@@ -465,9 +465,28 @@ def pairs(kind, rows=None, now=None):
 
 
 def pair_text(kind, pr, names=None):
-    """A pair -> "mod one + mod two" in the regex data's words (the stat id when its words aren't known)."""
+    """A pair -> "mod one + mod two" in the regex data's words, else the trade site's words for that stat."""
     names = names if names is not None else sid_names(kind)
-    return f"{names.get(pr['a'], pr['a'])} + {names.get(pr['b'], pr['b'])}"
+    return f"{names.get(pr['a']) or trade_words(pr['a'])} + {names.get(pr['b']) or trade_words(pr['b'])}"
+
+
+_TRADE_WORDS = {}
+
+
+def trade_words(sid):
+    """3.3.0 owner bug: a stat id like Explicit.stat_1276056105 showed as is. The game data's words for it, else the
+    id as it was."""
+    if not _TRADE_WORDS:
+        try:
+            from . import gamedata
+            for st in gamedata.load().get("stats") or []:
+                for ids in (st.get("trade") or {}).values():
+                    for i in ids or []:
+                        _TRADE_WORDS.setdefault(str(i).lower(), st.get("ref") or "")
+        except Exception:
+            buglog.caught()
+        _TRADE_WORDS.setdefault("", "")
+    return _TRADE_WORDS.get(str(sid).lower()) or str(sid)
 
 
 def pair_how(pr):

@@ -1475,7 +1475,7 @@ class TrackerPage:
                  "Farming Strategies", "checks:ledger_key"),
                 ("Go to Hideout", oc.get("hideout_key", ""), "Chat commands", "overlay:hideout_key")]
         rx = self.rx_keys() if hasattr(self, "rx_keys") else []
-        at = next((n + 1 for n, r in enumerate(rows) if r[2] == "Tools"), len(rows))
+        at = max((n + 1 for n, r in enumerate(rows) if r[2] == "Tools"), default=len(rows))   # after the last Tools row
         for i, k in enumerate(rx):                     # 2.132.7: Regex keys - each copies one favorite (Regex › Favorites)
             rows.insert(at + i, (f"Regex: {self.rx_ref_label(k['fav'])}", k.get("key", ""), "Regex",
                                  f"rxkey:{i}"))

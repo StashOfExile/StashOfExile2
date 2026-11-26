@@ -16,7 +16,7 @@ _busy = {"on": False}
 def source_of(n):
     """Where a post came from, by its address."""
     u = str(n.get("url") or "")
-    if "steampowered.com" in u or "steamcommunity.com" in u:
+    if "steam" in u.lower():                         # Steam's feed links through its own CDN, not steampowered.com
         return "Steam"
     if "pathofexile.com" in u:
         return "GGG Forum"

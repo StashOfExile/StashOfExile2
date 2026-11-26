@@ -911,7 +911,7 @@ class PriceCheckPage:
         from .cardscale import font_size
         from .style import Tooltip
         P2 = C["panel2"]
-        px, py = (12 if k >= 1 else 8), 4               # (owner, round 2: little room around the price)
+        px, py = (12 if k >= 1 else 8), 1               # owner, 3.3.0: less room above and below the price
         f = tk.Frame(parent, bg=P2, padx=px, pady=py, highlightthickness=1, highlightbackground=C["line"])
         top = tk.Frame(f, bg=P2)
         top.pack(fill="x")
@@ -1002,7 +1002,7 @@ class PriceCheckPage:
         if foot is not None and not foot.winfo_manager():     # the scroll bar's strip); the buttons keep the column
             foot.pack(side="bottom", fill="x", pady=(8, 0), **({"before": box} if box is not None else {}))
         if not f.winfo_manager():
-            f.pack(side="top", fill="x", pady=(0, 12), padx=(0, gap), **({"before": box} if box is not None else {}))
+            f.pack(side="top", fill="x", pady=(0, 4), padx=(0, gap), **({"before": box} if box is not None else {}))   # 3.3.0 owner: tighter
         fewer = self.price_card_paint(self._pc_vns, rec)
         try:                                             # how sure: said in the Price strip, not beside the price
             how = self._pc_vns.how

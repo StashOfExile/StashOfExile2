@@ -648,7 +648,21 @@ class CalendarPage:
         day_row("Day", day)
         many = tk.BooleanVar(value=first != last)            # a Shift-clicked range comes filled in
         ttk.Checkbutton(dlg, text="It runs for more than one day", variable=many, style="Card.TCheckbutton").pack(anchor="w")
+        last_box = tk.Frame(dlg, bg=P2)                      # 3.3.0 owner: Last day only for more than one day
+        anchor = tk.Frame(dlg, bg=P2, height=1)
+        anchor.pack(fill="x")
+        outer = dlg
+        dlg = last_box
         day_row("Last day", day2)
+        dlg = outer
+
+        def show_last(*_):
+            if many.get():
+                last_box.pack(fill="x", after=anchor)
+            else:
+                last_box.pack_forget()
+        many.trace_add("write", show_last)
+        show_last()
         tk.Label(dlg, text="Time", bg=P2, fg=C["text"]).pack(anchor="w")
         trow, clock = self._cal_time(dlg)
         trow.pack(anchor="w", pady=(2, 8))

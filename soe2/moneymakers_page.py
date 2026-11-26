@@ -38,6 +38,13 @@ def _hms(secs):
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
+
+def _file_name(s):
+    """3.3.0 owner: an export is named after its strat, "Hiveblood + Wombgift", not its board id."""
+    import re
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(s.get("name") or "")).strip(" .")
+    return name[:80] or str(s.get("id") or "strat")
+
 class MoneyMakersPage(StratViews, StratNewPage):
     """Mixed into App."""
 
@@ -1083,7 +1090,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         s = self.mm_current()
         if not s:
             return
-        path = filedialog.asksaveasfilename(parent=self.root, defaultextension=".csv", initialfile=s["id"] + ".csv",
+        path = filedialog.asksaveasfilename(parent=self.root, defaultextension=".csv", initialfile=_file_name(s) + ".csv",
                                             filetypes=[("Strat guide CSV for Excel or Google Sheets", "*.csv"),
                                                        ("Strat (JSON)", "*.json")])
         return self.mm_write_strat(s, path)
