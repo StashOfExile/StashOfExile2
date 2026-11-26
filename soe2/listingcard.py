@@ -361,6 +361,17 @@ def _price(app, head, f, bg, look):
     return box
 
 
+def _facts_line(f):
+    """ "Energy Shield 532 · Evasion Rating 120 · 2 sockets: Soul Core of Tacati, Greater Rune of Leadership" """
+    bits = [f"{n} {v}" for n, v in f.get("defenses") or ()]
+    n = int(f.get("sockets") or 0)
+    if n:
+        held = f.get("socketed") or []
+        word = f"{n} socket{'s' if n != 1 else ''}"
+        bits.append(f"{word}: {', '.join(held)}" if held else f"{word}, empty")
+    return " · ".join(bits)
+
+
 def _card(app, parent, f, e_key, opened, wrap, look):
     """One listing's card: the picture in the middle of its own column, the rest in the middle beside it.
     -> the card."""
@@ -396,6 +407,10 @@ def _card(app, parent, f, e_key, opened, wrap, look):
     _title(app, head, f, bg, look, max(120, wrap - rw - 12)).grid(row=0, column=0, sticky="nw")
     quick = tk.Frame(body, bg=bg)                        # (the mods and the flags; Whole item takes their place)
     quick.pack(fill="x")
+    facts = _facts_line(f)                               # 3.3.0 (a player's ask): total defences and the sockets
+    if facts:
+        tk.Label(quick, text=facts, bg=bg, fg=C["text"], font=look.f(9), anchor="w", justify="left", bd=0, padx=0,
+                 wraplength=max(120, wrap)).pack(fill="x", pady=(8, 0))
     mods = [m for m in f["mods"] if m[2] in SHOWN_KINDS]
     mine = getattr(look, "mine", None)
     if mine is not None:                                 # 3.3.0 owner: Compare - ✓ yours, ✗ yours it lacks

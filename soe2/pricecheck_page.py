@@ -449,6 +449,23 @@ def own_flags(rec):
     return {k for k, _m, _w in FLAG_MARKS if k in fl}
 
 
+DEFENSES = ("Armour", "Evasion Rating", "Energy Shield", "Ward", "Block chance", "Spirit")
+
+
+def defenses(item):
+    """3.3.0 (a player's ask): a listing's totals, as the game shows them - [("Energy Shield", "532")]."""
+    return [(n, v) for n, v, _a in prop_parts(item) if n in DEFENSES and v]
+
+
+def socketed(item, mods=()):
+    """3.3.0 (a player's ask): what a listing's sockets hold - each socketed item's name (a rune, a soul core), else
+    the rune lines it gives. [] when nothing is socketed."""
+    names = [_clean(s.get("typeLine") or s.get("baseType") or s.get("name")) for s in item.get("socketedItems") or []
+             if isinstance(s, dict)]
+    names = [n for n in names if n]
+    return names or [t for _t, t, k in mods if k == "rune"]
+
+
 def listing_facts(e):
     """One trade-site entry -> what its card shows."""
     it, lst = (e or {}).get("item") or {}, (e or {}).get("listing") or {}
@@ -472,6 +489,7 @@ def listing_facts(e):
                                                  for x in it.get("pseudoMods") or []],
             "note": _clean(it.get("note")) if it.get("note") else "",
             "price": (price.get("amount"), price.get("currency")) if price.get("amount") is not None else None,
+            "defenses": defenses(it), "sockets": len(it.get("sockets") or []), "socketed": socketed(it, mods),
             "seller": ((lst.get("account") or {}).get("name") or ""), "ts": ts, "id": (e or {}).get("id"),
             "times": int((e or {}).get("_times") or 1)}           # 2.113.0: the seller listed it this many times
 

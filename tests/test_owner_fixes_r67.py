@@ -77,5 +77,17 @@ class Hybrid(unittest.TestCase):
         self.assertEqual([r["text"] for r in addmod.matches(rows, "", "Desecrated")], ["# to strength and dexterity"])
 
 
+class ListingFacts(unittest.TestCase):
+    def test_defences_and_sockets(self):
+        from soe2.pricecheck_page import listing_facts
+        from soe2.listingcard import _facts_line
+        e = {"item": {"typeLine": "Ancestral Tiara", "properties": [
+            {"name": "Helmet"}, {"name": "Energy Shield", "values": [["532", 1]]}],
+            "sockets": [{}, {}], "socketedItems": [{"typeLine": "Soul Core of Tacati"}]}, "listing": {}}
+        self.assertEqual(_facts_line(listing_facts(e)), "Energy Shield 532 · 2 sockets: Soul Core of Tacati")
+        e["item"].pop("socketedItems")
+        self.assertEqual(_facts_line(listing_facts(e)), "Energy Shield 532 · 2 sockets, empty")
+
+
 if __name__ == "__main__":
     unittest.main()
