@@ -394,8 +394,8 @@ class StratViews:
         lg = self.mm_league.get() if hasattr(self, "mm_league") else MM.ALL_LEAGUES
         only_league = filtered and lg != MM.ALL_LEAGUES and not self.mm_filters_on_but_league()
         if only_league:                                  # 3.0.6: nothing for your league yet
-            head, body, btn, fn = (f"No strats for {lg} yet", "Strats for other leagues show under All leagues.",
-                                   MM.ALL_LEAGUES, lambda: self.mm_league_set(MM.ALL_LEAGUES))
+            head, body, btn, fn = (f"No strats for {lg} yet", "Post the first one.",     # 3.3.0 owner: a new
+                                   "＋ New strat", self.mm_add)                           # league's empty page
         elif filtered:
             head, body, btn, fn = ("No strats match", "Nothing here fits the search and filters.", "Clear filters",
                                    self.mm_clear_filters)

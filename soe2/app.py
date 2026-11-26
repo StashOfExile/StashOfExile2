@@ -5719,9 +5719,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         close.bind("<Button-1>", lambda e: win.destroy())
         pick_kind("All")
         win.update_idletasks()
-        sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+        from .style import monitor_rect                     # stays on the app's monitor, not the main one
+        L, T, R, B = monitor_rect(self.root, rx, ry)
         ww, wh = win.winfo_reqwidth(), win.winfo_reqheight()
-        win.geometry(f"+{max(0, min(rx, sw - ww))}+{max(0, min(ry + 8, sh - wh))}")
+        win.geometry(f"+{int(max(L, min(rx, R - ww)))}+{int(max(T, min(ry + 8, B - wh)))}")
         win.lift()
         win.attributes("-topmost", True)
         ent.focus_force()
@@ -6508,6 +6509,11 @@ def main():
     except Exception:
         buglog.caught()
     root = tk.Tk(className="StashOfExile2")      # 2.10.0: window managers (Hyprland) see class "Stashofexile2"
+    try:                                         # 3.3.0 owner: a fresh install showed Tk's feather while the start-up
+        root._soe_icon = tk.PhotoImage(data="".join(ICON_B64.split()))     # screen ran: our icon before any window
+        root.iconphoto(True, root._soe_icon)
+    except Exception:
+        buglog.caught()
     try:                                         # 2.115.0: every problem in one log (buglog), uncaught ones too
         from .buglog import install as _bug_install
         _bug_install(root, APP_VERSION)

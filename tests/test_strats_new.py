@@ -251,8 +251,8 @@ class Page(unittest.TestCase):
         self.assertIn("empty_btn", cv.acts)
         cv.acts["empty_btn"]()
         self.pump()
-        self.assertEqual(self.app.mm_league.get(), MM.ALL_LEAGUES, "its one button: All leagues")
-        self.assertEqual(len(self.app.mm_find_rows), 5)
+        self.assertTrue(self.app.mm_new_on, "its one button: New strat")
+        self.app.mm_new_close()
 
     # ---- New strat
     def fill(self, name="Breach in juiced T15 maps"):

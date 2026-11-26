@@ -104,10 +104,7 @@ class CalcOverlay:
             if not self.calc_ov_shown():
                 self.calc_ov_build()
                 self.calc_win.show()
-            try:
-                self.calc_entry.focus_set()
-            except tk.TclError:
-                pass
+            self.calc_keyboard()
         else:
             self.calc_ov_close(remember=False)
         self.calc_cfg()["shown"] = show
@@ -178,6 +175,8 @@ class CalcOverlay:
         ent.bind("<Return>", lambda e: self.calc_go())
         ent.bind("<KP_Enter>", lambda e: self.calc_go())
         ent.bind("<Escape>", lambda e: (self.calc_var.set(""), "break")[1])
+        # 3.3.0 owner bug: typing did nothing - a window over the game never gets the keyboard by itself
+        ent.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
         self.calc_entry = ent
         self.calc_out = tk.Label(body, text=fmt(self.calc_last) if self.calc_last is not None else "", bg=bg,   # (2.114.0: blank, not "0")
                                  fg=P["head"], font=(MONO, self.ov_font(16), "bold"), anchor="e")
@@ -222,7 +221,20 @@ class CalcOverlay:
             self.calc_go()
         else:
             self.calc_entry.insert("end", {"÷": "/", "×": "*"}.get(k, k))
-        self.calc_entry.focus_set()
+        self.calc_keyboard()
+
+    def calc_keyboard(self):
+        """The typing box gets the keyboard: the window is made one that can take it, then the box has focus."""
+        w, ent = getattr(self, "calc_win", None), getattr(self, "calc_entry", None)
+        if w is None or ent is None:
+            return
+        try:
+            if hasattr(w, "take_keyboard"):
+                w.take_keyboard(ent)
+            else:
+                ent.focus_force()
+        except tk.TclError:
+            pass
 
     def calc_go(self):
         text = self.calc_var.get()

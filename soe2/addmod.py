@@ -19,7 +19,7 @@ def candidates(rec):
         return []
     try:
         from .gearbook import class_mods
-        rows = class_mods(cls)
+        rows = class_mods(cls, it.get("base"))
     except Exception:
         buglog.caught()
         return []

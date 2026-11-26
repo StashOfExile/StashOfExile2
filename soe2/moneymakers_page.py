@@ -76,6 +76,14 @@ class MoneyMakersPage(StratViews, StratNewPage):
         P1 = C["panel"]
         self.mm_find_f = tk.Frame(page, bg=P1)
         self.mm_find_f.pack(fill="both", expand=True)
+        chips = tk.Frame(self.mm_find_f, bg=P1)              # 3.3.0 owner: All | Official | Community | Mine as chips
+        chips.pack(fill="x", padx=24, pady=(12, 0))
+        self.mm_from_chips = {}
+        for v in VIEWS:
+            b = ttk.Button(chips, text=v, style="Strip.TButton", padding=(12, 4), takefocus=0,
+                           command=lambda v=v: self.mm_view_set(v))
+            b.pack(side="left", padx=(0, 8))
+            self.mm_from_chips[v] = b
         bar = tk.Frame(self.mm_find_f, bg=P1, pady=12)
         bar.pack(fill="x", padx=24)
         self.mm_bar = bar
@@ -125,7 +133,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
                          ("budget", "What a strat costs to start."),
                          ("effort", "How much thinking a strat needs."),
                          ("type", "Mapping or Bossing, and its mechanic."),
-                         ("from", "Official, Community, Mine - or All."),
                          ("more", "Clicks per hour, content, waystone tier, tag."),
                          ("filters", "Every filter and the sort.")):
             self.mm_drops[key] = self._mm_drop(bar, key, tip)
@@ -134,12 +141,14 @@ class MoneyMakersPage(StratViews, StratNewPage):
                           command=lambda: self.mm_more_menu(self.mm_dots))
         Tooltip(dots, "Refresh, Import file…, community name")
         self.mm_dots = dots
-        self.mm_add_btn = self._mm_ghost(bar, "＋ New strat", self.mm_add)
+        # 3.3.0 owner: New strat is the page's one orange button, to get more strats posted
+        self.mm_add_btn = ttk.Button(bar, text="＋ New strat", style="Primary.TButton", padding=(12, 8),
+                                     command=self.mm_add, takefocus=0)
         Tooltip(self.mm_add_btn, "Write down how you farm.")
         self.mm_drops["sort"] = self._mm_drop(bar, "sort", "The order of the list.")
         for w, side, padx in ((self.mm_drops["league"], "left", (0, 8)),
                               (self.mm_drops["budget"], "left", (0, 8)), (self.mm_drops["effort"], "left", (0, 8)),
-                              (self.mm_drops["type"], "left", (0, 8)), (self.mm_drops["from"], "left", (0, 8)),
+                              (self.mm_drops["type"], "left", (0, 8)),
                               (self.mm_drops["more"], "left", (0, 8)), (self.mm_drops["filters"], "left", (0, 0)),
                               (dots, "right", (8, 0)), (self.mm_add_btn, "right", (8, 0)),
                               (self.mm_drops["sort"], "right", (8, 0)), (self.mm_live_lbl, "right", (8, 0))):
@@ -273,6 +282,12 @@ class MoneyMakersPage(StratViews, StratNewPage):
                  "more": ("More", f"{n_more} on" if n_more else "", bool(n_more)),
                  "filters": ("Filters", f"· {n_on}" if n_on else "", bool(n_on)),
                  "sort": ("Sort by", self.mm_csort.get(), False)}
+        for v, b in (getattr(self, "mm_from_chips", None) or {}).items():
+            try:
+                b.config(style="StripOn.TButton" if v == self.mm_view.get() else "Strip.TButton",
+                         text=("✓ " if v == self.mm_view.get() else "") + v)
+            except tk.TclError:
+                pass
         for key, (name, val, on) in texts.items():
             b = d.get(key)
             if b is None:
@@ -388,7 +403,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         elif key == "filters":                               # the Drawer: everything in one menu
             for k, name in (("league", f"League: {self.mm_league.get()}"),
                             ("budget", f"Budget: {self.mm_budget.get()}"), ("effort", f"Effort: {self.mm_max.get()}"),
-                            ("type", f"Type: {self.mm_type_word()}"), ("from", f"From: {self.mm_view.get()}"),
+                            ("type", f"Type: {self.mm_type_word()}"),
                             ("more", "More" + (f": {self.mm_more_count()} on" if self.mm_more_count() else "")),
                             ("sort", f"Sort by: {self.mm_csort.get()}")):
                 sub = self._mm_menu()
@@ -1043,6 +1058,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.mm_fill()                                            # (Cost per run: the rows and the opened strat)
 
     def mm_on_show(self):
+        if getattr(self, "mm_detail_on", False):              # 3.3.0 owner: the sidebar goes back to All strats
+            self.mm_close()
         if not getattr(self, "_mm_league_touched", True) and self.mm_league.get() != self.mm_league_default():
             self.mm_league.set(self.mm_league_default())          # (your league changed in Settings)
             self.mm_filters_changed()

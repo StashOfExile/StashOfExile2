@@ -25,3 +25,20 @@ class AddMod(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BaseOnly(unittest.TestCase):
+    def test_int_helmet_has_no_evasion(self):
+        from soe2 import gearbook as G, gamedata
+        cls = [c for c, v in gamedata.load()["classes"].items() if v.get("ee2") == "Helmet"][0]
+        own = [r["text"] for r in G.class_mods(cls, "Ancestral Tiara")]
+        self.assertTrue(own)
+        self.assertFalse([t for t in own if "vasion" in t or "to Armour" in t], "an int helmet rolls no evasion")
+        self.assertTrue(any("vasion" in r["text"] for r in G.class_mods(cls)), "the class as a whole does")
+
+    def test_popup_uses_the_apps_monitor(self):
+        import inspect
+        from soe2.app import App
+        src = inspect.getsource(App.card_add_mod_open)
+        self.assertIn("monitor_rect", src)
+        self.assertNotIn("winfo_screenwidth", src)
