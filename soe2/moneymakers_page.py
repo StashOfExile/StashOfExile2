@@ -28,7 +28,7 @@ CARD_SORT = {"Most profit per hour": ("profit", True), "Most upvoted": ("score",
 # and the button reads "Sort by: <choice>"
 SORT_OLD = {"Per hour": "Most profit per hour", "Profit": "Most profit per hour", "Upvotes": "Most upvoted",
             "Easiest": "Easiest first", "Name": "Name, A to Z"}
-TABS = ("Find", "Strat Tracker")                              # 3.0.6: Find (was Strats); Quick tips fold into it
+TABS = (MM.TAB_STRATS, "Strat Tracker")                              # 3.0.6: Find (was Strats); Quick tips fold into it
 
 
 def _hms(secs):
@@ -56,7 +56,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if getattr(self, "shell", None) is not None:          # 2.64.0: its tabs are listed in the sidebar
             self.shell.register_tabs("money", self.mm_page)
         self.mm_pages = {name: tk.Frame(body, bg=P1) for name in self.mm_page.btns}
-        self.mm_strat_page, self.mm_run_page = self.mm_pages["Find"], self.mm_pages["Strat Tracker"]
+        self.mm_strat_page, self.mm_run_page = self.mm_pages[MM.TAB_STRATS], self.mm_pages["Strat Tracker"]
         self.mm_build_strats(self.mm_strat_page)
         self.build_ledger(self.mm_run_page)                  # 2.45.0: Strat Tracker (was Run tracker: ledger_page.py)
         self.mm_strat_page.pack(fill="both", expand=True)

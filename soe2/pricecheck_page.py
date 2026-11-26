@@ -969,8 +969,8 @@ class PriceCheckPage:
         clear = self.pc_clear_lbl = tk.Label(f, text="Clear", bg=P2, fg=C["muted"], font=("Segoe UI", 9),
                                              cursor="hand2")
         clear.pack(side="right", padx=(8, 0))
-        clear.bind("<Button-1>", lambda e: self.pc_clear())
-        Tooltip(clear, "Clears every check on Price Checks, in Recent and History. Bulk Pricing and Favorites stay.")
+        clear.bind("<Button-1>", lambda e: self.pc_clear_view())
+        Tooltip(clear, "Clears this check from the page. History keeps it.")
         flowify(f)
         self._pc_foot_show(self.pc_fewer_btn, False)
 
@@ -1447,8 +1447,13 @@ class PriceCheckPage:
             except Exception:
                 self.log_error("opening Price Checks")
 
+    def pc_clear_view(self):
+        """3.3.0 owner: Clear empties the page - the check stays in Recent and History."""
+        self.pc_rid = None
+        self.pc_show(None)
+
     def pc_clear(self):
-        """2.93.1: clear the single searches - every item on Price Checks (Recent too). Bulk Pricing and Favorites
+        """History's Clear history (it asks first). 2.93.1: clear the single searches - every item on Price Checks (Recent too). Bulk Pricing and Favorites
         stay as they are."""
         for r in self.pc_recs():
             self.records.pop(r["id"], None)

@@ -218,7 +218,7 @@ class Page(unittest.TestCase):
         self.root.update()
 
     def test_tabs_and_search_first(self):
-        self.assertEqual(list(self.app.mm_page.btns), ["Find", "Strat Tracker"], "Lucrative Strats is gone")
+        self.assertEqual(list(self.app.mm_page.btns), ["All Strats", "Strat Tracker"], "Lucrative Strats is gone")
         lefts = self.app.mm_bar._flow_lefts
         self.assertIs(lefts[0]["w"], self.app.mm_sbox, "the search box is first, top left")
 

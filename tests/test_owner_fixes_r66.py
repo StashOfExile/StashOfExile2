@@ -13,12 +13,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 class Compare(unittest.TestCase):
     def test_marks(self):
         from soe2.youritem import mark_mods, _shape
-        mine = {_shape("+72 to maximum Energy Shield"): ("P1", "+72 to maximum Energy Shield", "explicit"),
-                _shape("+41% to Cold Resistance"): ("S1", "+41% to Cold Resistance", "fractured")}
+        mine = [(_shape("+72 to maximum Energy Shield"), "P1", "+72 to maximum Energy Shield", "explicit"),
+                (_shape("+41% to Cold Resistance"), "S1", "+41% to Cold Resistance", "fractured")]
         out, missing, shared = mark_mods([("P1", "+73(70-80) to maximum Energy Shield", "explicit"),
                                           ("P2", "+141 to maximum Mana", "explicit")], mine)
         self.assertEqual(shared, 1)
         self.assertTrue(out[0][1].startswith("✓ "))
+        self.assertTrue(out[0][1].endswith("▲ 1"), "how far its roll is from yours")
         self.assertFalse(out[1][1].startswith("✓"))
         self.assertEqual([m[1] for m in missing], ["+41% to Cold Resistance"])
 
@@ -51,17 +52,27 @@ class LeaguesAndSidebar(unittest.TestCase):
         import types
         from soe2.shell import Shell
         sh = Shell.__new__(Shell)
-        sh.tabs = {"money": types.SimpleNamespace(value="Find", btns=["Find", "Strat Tracker"])}
-        sh.tab_homes = {"money": "Find"}
+        sh.tabs = {"money": types.SimpleNamespace(value="All Strats", btns=["All Strats", "Strat Tracker"])}
+        sh.tab_homes = {}
         sh._tabs_changed = lambda: None
-        self.assertEqual(sh.tab_titles("money"), ["Strat Tracker"])
-        sh.set_open_item("money", "Breach farm")
-        self.assertEqual(sh.tab_titles("money"), ["Breach farm", "Strat Tracker"])
+        self.assertEqual(sh.tab_titles("money"), ["All Strats", "Strat Tracker"])
+        sh.set_open_item("money", "Breach farm", under="All Strats")
+        self.assertEqual(sh.tab_titles("money"), ["All Strats", "Breach farm", "Strat Tracker"], "under All Strats")
         self.assertEqual(sh.tab_current("money"), "Breach farm", "the open strat is the row that shows selected")
         sh.tabs["money"].value = "Strat Tracker"
         self.assertEqual(sh.tab_current("money"), "Strat Tracker")
         sh.set_open_item("money", None)
-        self.assertEqual(sh.tab_titles("money"), ["Strat Tracker"])
+        self.assertEqual(sh.tab_titles("money"), ["All Strats", "Strat Tracker"])
+
+class CompareTwoAlike(unittest.TestCase):
+    def test_closer_roll_matches(self):
+        from soe2.youritem import mark_mods, _shape
+        t1, t2 = "41% increased Energy Shield", "100% increased Energy Shield"
+        mine = [(_shape(t1), "P1", t1, "explicit"), (_shape(t2), "P1", t2, "desecrated")]
+        out, missing, shared = mark_mods([("P1", "97% increased Energy Shield", "explicit")], mine)
+        self.assertEqual(shared, 1)
+        self.assertEqual(missing[0][1], t1, "97% is closer to your 100%")
+        self.assertIn("▼ 3", out[0][1])
 
 
 if __name__ == "__main__":

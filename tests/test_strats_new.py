@@ -949,7 +949,7 @@ class Page(unittest.TestCase):
         LedgerPage.fl_new_strat(a)
         self.pump()
         self.assertTrue(a.mm_new_on, "the New strat page")
-        self.assertEqual(a.mm_page.current(), "Find") if hasattr(a.mm_page, "current") else None
+        self.assertEqual(a.mm_page.current(), "All Strats") if hasattr(a.mm_page, "current") else None
 
     def test_example_strats_render_all_sections(self):
         """Every example strat opens with all its parts - a broken one used to leave the hero empty."""

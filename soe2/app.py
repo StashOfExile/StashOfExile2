@@ -5130,6 +5130,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """2.97.2: fold / unfold one section of the card (remembered for every item)."""
         SETTINGS.setdefault("pc_fold", {})[key] = bool(shut)
         save_json("settings.json", SETTINGS)
+        self._card_refold(rec)
+
+    def _card_refold(self, rec):
+        """3.3.0 owner: a fold draws the card again only - the listings didn't change, so they don't flicker."""
+        if rec is not None and rec.get("src") == "pc":
+            return self.pc_show(rec, card_only=True)
         self.show_detail(rec)
 
     def card_fold_all(self, rec, shut):
@@ -5137,7 +5143,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for k in ("props", "req", "misc", "aug", "stats", "pseudo", "trade"):
             f[k] = bool(shut)
         save_json("settings.json", SETTINGS)
-        self.show_detail(rec)
+        self._card_refold(rec)
 
     def _card_box(self, cv, x, y, on, tag, enabled=True):
         box = _s(cv, 14)
@@ -5660,6 +5666,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.tag_bind(tag, "<Enter>", lambda e: cv.config(cursor="hand2"))
         cv.tag_bind(tag, "<Leave>", lambda e: cv.config(cursor=""))
 
+    def card_remove_added(self, rec, m):
+        """Take a mod you added with + Add mod off the item again, then price it again."""
+        mods = (rec.get("item") or {}).get("mods") or []
+        if m in mods:
+            mods.remove(m)
+        self.dirty = True
+        self.show_detail(rec) if rec.get("src") != "pc" else self.pc_show(rec)
+        self.reprice([rec["id"]])
+
     def card_add_mod_open(self, cv, rec, rx, ry):
         """The search box under + Add mod: type, pick a kind, click a mod or press Enter. Esc closes it."""
         from . import addmod
@@ -5699,15 +5714,28 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         shown = []
 
         def fill(*_):
-            shown[:] = addmod.matches(rows, q.get(), kind.get())[:200]
+            # 3.3.0 owner: grouped - Prefixes, Suffixes, then Desecrated - each A to Z, under its own heading
+            hits = addmod.matches(rows, q.get(), kind.get())[:200]
+            groups = (("PREFIXES", lambda r: not r.get("desecrated") and r["kind"] in ("Prefix", "Either")),
+                      ("SUFFIXES", lambda r: not r.get("desecrated") and r["kind"] == "Suffix"),
+                      ("DESECRATED", lambda r: r.get("desecrated")))
+            shown[:] = []
             lb.delete(0, "end")
-            for r in shown:
-                k = "" if r["kind"] == "Either" else f"   · {r['kind']}"
-                k += "   · Desecrated" if r.get("desecrated") else ""
-                lb.insert("end", r["text"] + k)
-            if shown:
-                lb.selection_set(0)
-            if not shown:
+            for head, fits in groups:
+                part = sorted((r for r in hits if fits(r)), key=lambda r: r["text"].lower())
+                if not part:
+                    continue
+                lb.insert("end", head)
+                lb.itemconfig("end", fg=C["accent"], selectbackground=C["panel2"], selectforeground=C["accent"])
+                shown.append(None)
+                for r in part:
+                    side = "" if not r.get("desecrated") or r["kind"] == "Either" else f"   · {r['kind']}"
+                    lb.insert("end", "   " + r["text"] + side)
+                    shown.append(r)
+            first = next((i for i, r in enumerate(shown) if r is not None), None)
+            if first is not None:
+                lb.selection_set(first)
+            else:
                 lb.insert("end", "No mod matches.")
 
         def pick_kind(k):
@@ -5725,7 +5753,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
         def done(_e=None):
             sel = lb.curselection()
-            if not shown or not sel:
+            if not shown or not sel or sel[0] >= len(shown) or shown[sel[0]] is None:
                 return
             m = addmod.add(rec, shown[sel[0]], self.engine)
             win.destroy()
@@ -5738,6 +5766,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         def move(d):
             sel = lb.curselection()
             i = max(0, min(len(shown) - 1, (sel[0] if sel else -1) + d))
+            while 0 <= i < len(shown) and shown[i] is None:          # (headings are skipped)
+                i += d
+            if not 0 <= i < len(shown):
+                return "break"
             lb.selection_clear(0, "end")
             lb.selection_set(i)
             lb.see(i)
@@ -5898,7 +5930,16 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """2.97.0 (feedback: ▲ / ▼ were a puzzle): "Rate ▾" left of Min - a menu S / A / B / C / D / F (ignore) / Clear,
         your rule for this mod on every item like it. Rated, it shows your grade ("A ▾"). With Community data sharing
         on it's your vote too."""
-        if m.get("added"):                                   # 3.3.0 owner: a mod you added isn't on the item to rate
+        if m.get("added"):                                   # 3.3.0 owner: a mod you added isn't on the item to rate -
+            x = _vbox_x(cv, w, 0) - _s(cv, 22)               # it gets ✕ to take it out again
+            tag = f"cardrm{idx}"
+            cv.create_text(x + _s(cv, 18), y + 1, text="✕", anchor="ne", font=_f(cv, 9, "bold"), fill=C["muted"],
+                           tags=(tag, "cardthumb"))
+            if _cl(cv):
+                TagTip(cv, tag, "Remove")
+            cv.tag_bind(tag, "<Button-1>", lambda e: self.card_remove_added(rec, m))
+            cv.tag_bind(tag, "<Enter>", lambda e: cv.config(cursor="hand2"))
+            cv.tag_bind(tag, "<Leave>", lambda e: cv.config(cursor=""))
             return
         from .ratemods import current
         cur = current([key])

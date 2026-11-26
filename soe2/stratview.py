@@ -634,7 +634,7 @@ class StratViews:
         narrow = self.mm_narrow(cv)
         pad = 16 if narrow else 24
         y = 14
-        i = cv.text(pad, y, "‹ All strats", ("Segoe UI", 10), fill=cv.c("link"), tags=("back",))
+        i = cv.text(pad, y, "‹ All Strats", ("Segoe UI", 10), fill=cv.c("link"), tags=("back",))
         cv.acts["back"] = self.mm_close
         cv.lifts["back"] = [(i, {"fill": cv.c("link")}, {"fill": cv.c("accent")})]
         y += 32

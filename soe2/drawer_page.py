@@ -1351,7 +1351,7 @@ class DrawerStrip(tk.Frame):
         for key, cmd, tip in (("away", lambda: app.drawer_put_away("strip"), "Put the app away - the Drawer key brings "
                                                                               "it back)"),
                               ("side", app.drawer_flip_side, "The Drawer on the other side of the game"),
-                              ("full", app.drawer_full, "A normal window, where you left it - remembered"),
+                              ("full", app.drawer_full, "Full window"),
                               ("dock", app.drawer_dock, "The Drawer: the app over the game's side - remembered")):
             b = IconButton(self, self.ICONS[key], cmd)
             self.btns[key] = (b, Tooltip(b, tip))
@@ -1470,7 +1470,7 @@ class DrawerStrip(tk.Frame):
             show = ("dock", "away")
             self._caps(t, bg, k, "full")
         self.say.config(text=text)
-        tips = {"full": "Full window: a normal window, where you left it - remembered",
+        tips = {"full": "Full window",
                 "dock": "Drawer: the app over the game's side - remembered" if k else
                         "Set a Drawer key first in Settings › Keybinds",
                 "away": "Put away" + (f" ({k} or Esc)" if k else " (Esc)") + ": the app is off screen",

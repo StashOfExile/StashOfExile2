@@ -74,9 +74,22 @@ class PCList(tk.Frame):
         self.cv.bind("<Button-1>", self._click)
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             self.cv.bind(ev, self._wheel)
-        self.count = tk.Label(self, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9), anchor="w", padx=12,
+        foot = tk.Frame(self, bg=C["panel"])
+        foot.pack(fill="x", side="bottom")
+        from tkinter import ttk                         # 3.3.0 owner: Clear history lives here, not on the check
+        ttk.Button(foot, text="Clear history", command=self._clear_all).pack(side="right", padx=12, pady=8)
+        self.count = tk.Label(foot, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9), anchor="w", padx=12,
                               pady=8)
-        self.count.pack(fill="x", side="bottom")
+        self.count.pack(fill="x", side="left")
+
+    def _clear_all(self):
+        from tkinter import messagebox
+        if not self.app.pc_recs():
+            return
+        if messagebox.askyesno("Clear history", "Clear every check in History? Bulk Pricing and Favorites stay.",
+                               parent=self):
+            self.app.pc_clear()
+            self.paint()
 
     def _ph(self):
         try:

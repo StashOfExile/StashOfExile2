@@ -119,7 +119,7 @@ class SettingsPage:
         self.set_anchors["pc_bulk"] = self.settings_group("Price checking", "BULK PRICING (CTRL+ALT+C)", used=(BP,))
         # 2.125.5 (feedback: they added nothing or did not work): no Skip cheap items - every item is searched
         row = section("Price checking", "The list", "What happens in Bulk Pricing's list as items are priced.")
-        ttk.Checkbutton(row, text="Play a sound when a valuable item is priced", variable=self.snd_var,
+        ttk.Checkbutton(row, text="Play a sound when Bulk Pricing finishes", variable=self.snd_var,
                         command=self.on_toggles).pack(side="left")
         ttk.Checkbutton(row, text="Copy an item's name when I click it", variable=self.copy_var,
                         command=self.on_toggles).pack(side="left", padx=(16, 0))

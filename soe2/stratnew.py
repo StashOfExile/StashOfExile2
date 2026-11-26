@@ -29,6 +29,8 @@ from . import themes as TH
 from .config import SETTINGS
 from .style import C
 from .stratview import R, _rr_points
+
+TAB_STRATS = MM.TAB_STRATS
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 
 PLAY = MM.TAG_GROUPS["Play style"]
@@ -127,7 +129,7 @@ class StratNewPage:
         sh = getattr(self, "shell", None)                   # 3.3.0 owner: the open strat is a row in the sidebar
         if sh is not None and hasattr(sh, "set_open_item"):
             s = self.mm_current() if det and not new else None
-            sh.set_open_item("money", str(s.get("name") or "")[:24] or None if s else None)
+            sh.set_open_item("money", str(s.get("name") or "")[:24] or None if s else None, under=TAB_STRATS)
 
     # ------------------------------------------------------------------ the typed fields (real entries on the canvas)
     def _mm_new_entry(self, value="", hint="", lines=0, right=False):
@@ -530,7 +532,7 @@ class StratNewPage:
         win = (getattr(getattr(self, "shell", None), "windows", None) or {}).get("money")
         if win is not None and getattr(win, "state_", "open") != "open":
             return False                                 # (another page shows)
-        return getattr(getattr(self, "mm_page", None), "value", "Find") == "Find"
+        return getattr(getattr(self, "mm_page", None), "value", TAB_STRATS) == TAB_STRATS
 
     def mm_new_wants(self, text):
         """(the window thread) Is this copy one for New strat - open, and a tablet or waystone?"""
@@ -785,7 +787,7 @@ class StratNewPage:
         side = not narrow and W >= 1100
         SW = 320
         y = 14
-        i = cv.text(pad, y, "‹ All strats", F10, fill=cv.c("link"), tags=("back",))
+        i = cv.text(pad, y, "‹ All Strats", F10, fill=cv.c("link"), tags=("back",))
         cv.acts["back"] = self.mm_new_close
         cv.lifts["back"] = [(i, {"fill": cv.c("link")}, {"fill": cv.c("accent")})]
         y += 32

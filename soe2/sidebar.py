@@ -76,8 +76,10 @@ class Sidebar(tk.Canvas):
         def tabs(m, depth):
             if self.compact or m.key != act:
                 return
-            for t in sh.tab_titles(m.key):
-                out.append({"key": f"{m.key}::{t}", "tab": t, "of": m.key, "depth": depth})
+            item = sh.open_item(m.key) if hasattr(sh, "open_item") else None
+            for t in sh.tab_titles(m.key):                 # (an open item one step in, under its tab)
+                out.append({"key": f"{m.key}::{t}", "tab": t, "of": m.key,
+                            "depth": depth + (1 if item and t == item else 0)})
         named = {k for _, keys in GROUPS for k in keys}
         listed = [m for m in sh.modules.values() if sh.listed(m) and getattr(m, "kind", "") != "core"]
         for label, keys in GROUPS:

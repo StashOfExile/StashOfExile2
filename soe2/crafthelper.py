@@ -29,6 +29,7 @@ Phase 3 (2.125.5):
     above either mod alone - pairs(). They get one letter (no prices), and a checked item carrying a good pair
     counts it in its verdict."""
 import json
+import re
 import os
 import statistics
 import time
@@ -428,10 +429,17 @@ def pairs(kind, rows=None, now=None):
     else:
         key = None
     junk = junk_sids(kind)                               # 3.3.0 owner: an F mod (gold found) is never half a pair
+    jw = junk_words(kind)                                # (by its words too: the trade site has more ids for it)
+
+    def is_junk(sid):
+        if sid in junk:
+            return True
+        w = re.sub(r"\s*\([^()#]*\)\s*$", "", M.norm(trade_words(sid)))
+        return w in jw
     by_base = {}
     for base, price, sids in rows:
         if _is_kind(kind, base) and price > 0:
-            by_base.setdefault(base, []).append((price, [s_ for s_ in sids if s_ not in junk]))
+            by_base.setdefault(base, []).append((price, [s_ for s_ in sids if not is_junk(s_)]))
     best = {}
     for base, items in by_base.items():
         if len(items) < PAIR_MIN_N * 2:
@@ -482,6 +490,20 @@ def junk_sids(kind):
     except Exception:
         buglog.caught()
     out.discard(None)
+    return out
+
+
+def junk_words(kind):
+    """The wordings (numbers as #, lower case) of this kind's mods rated F."""
+    from . import regex as R
+    out = set()
+    try:
+        R.load()
+        for m in R.mods(kind):
+            if rating(kind, m, pooled={})[0] == "F":
+                out |= {M.norm(x) for x in m.get("lines") or [m["line"]]}
+    except Exception:
+        buglog.caught()
     return out
 
 

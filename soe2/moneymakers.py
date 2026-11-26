@@ -563,6 +563,7 @@ LEAGUE_HISTORY = (
     ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", ""),
 )
 ALL_LEAGUES = "All leagues"
+TAB_STRATS = "All Strats"                  # 3.3.0 owner: Farming Strategies' list tab (was Find)
 _LEAGUE_HEAD = re.compile(r"^(hardcore|hc|ssf|solo self-found)\s+", re.I)
 
 

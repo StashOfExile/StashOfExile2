@@ -383,7 +383,7 @@ class LedgerPage:
         return self.mm_add()
 
     def _fl_to_strats(self):
-        self.mm_page.pick("Find", notify=False)
+        self.mm_page.pick(MM.TAB_STRATS, notify=False)
         self.mm_show_page()
 
     # ================================================================ filling it
@@ -1010,7 +1010,7 @@ class LedgerPage:
         except Exception:
             buglog.caught()
         try:
-            self.mm_page.pick("Find", notify=False)
+            self.mm_page.pick(MM.TAB_STRATS, notify=False)
             self.mm_show_page()
             self.mm_show_mine(sid)
         except Exception:
@@ -1018,7 +1018,7 @@ class LedgerPage:
 
     def fl_upload_fill(self, st, probs):
         """The strat still misses something the board needs -> Farming Strategies › Find, From: Mine, with it open."""
-        self.mm_page.pick("Find", notify=False)
+        self.mm_page.pick(MM.TAB_STRATS, notify=False)
         self.mm_show_page()
         self.mm_show_mine(st["id"])
         self.app_toast(f"\"{st['name']}\" is saved in Farming Strategies › Find, under From: Mine. Before it can go to the community "

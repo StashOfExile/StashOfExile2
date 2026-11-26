@@ -1627,25 +1627,34 @@ class Shell:
             except Exception:
                 buglog.caught()
 
-    def set_open_item(self, key, title):
-        """3.3.0 owner: a thing open on a page's home tab (a strat) shows as its own row under the page; clicking the
-        page then goes back to its list. None: nothing open."""
+    def set_open_item(self, key, title, under=None):
+        """3.3.0 owner: a thing open on one of a page's tabs (a strat, on All Strats) shows as its own row, nested
+        under that tab; the tab's row goes back to its list. None: nothing open."""
         items = self.__dict__.setdefault("open_items", {})
-        if items.get(key) != title:
-            items[key] = title
+        if items.get(key) != (title, under):
+            items[key] = (title, under) if title else None
             self._tabs_changed()
 
     def open_item(self, key):
-        return self.__dict__.get("open_items", {}).get(key)
+        return (self.__dict__.get("open_items", {}).get(key) or (None, None))[0]
+
+    def open_under(self, key):
+        """The tab the open item sits under (else the page's home tab)."""
+        return (self.__dict__.get("open_items", {}).get(key) or (None, None))[1] or \
+            getattr(self, "tab_homes", {}).get(key)
 
     def tab_titles(self, key):
-        """The tabs listed under a page (not its home tab), an open item first."""
+        """The tabs listed under a page (not its home tab); an open item right after the tab it's under."""
         bar = self.tabs.get(key)
         if bar is None:
             return []
         home = getattr(self, "tab_homes", {}).get(key)
-        extra = [self.open_item(key)] if self.open_item(key) else []
-        return extra + [t for t in (bar.titles if hasattr(bar, "titles") else bar.btns) if t != home]
+        out = [t for t in (bar.titles if hasattr(bar, "titles") else bar.btns) if t != home]
+        item = self.open_item(key)
+        if item:
+            under = self.open_under(key)
+            out.insert(out.index(under) + 1 if under in out else 0, item)
+        return out
 
     def tab_home(self, key):
         return getattr(self, "tab_homes", {}).get(key)
@@ -1655,7 +1664,7 @@ class Shell:
         if bar is None:
             return None
         cur = (bar.titles[bar.cur] if bar.cur is not None else None) if hasattr(bar, "titles") else bar.value
-        if self.open_item(key) and cur == getattr(self, "tab_homes", {}).get(key):
+        if self.open_item(key) and cur == self.open_under(key):
             return self.open_item(key)
         return cur
 
@@ -1667,7 +1676,7 @@ class Shell:
                 self.open(key)
             finally:
                 self._keep_open_item = False
-            title = getattr(self, "tab_homes", {}).get(key)
+            title = self.open_under(key)
         else:
             self.open(key)
         bar = self.tabs.get(key)

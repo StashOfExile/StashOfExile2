@@ -121,7 +121,7 @@ FEATURES = (
     # strat (best per hour first; no "Best for you right now" card - owner, 2026-11-17) and Quick tips folded at the bottom (was the Lucrative Strats
     # tab). An opened strat (3.0.6, mockup v2): In your map device (its slots), How it goes (its steps), Atlas master,
     # Content, Loot to sell, From the author (older text, folded); Where your money came from (your logs)
-    "Find",
+    "All Strats",               # 3.3.0 owner: the Find tab, renamed - an opened strat nests under it in the sidebar
     "Run this strat",
     "Quick tips",
     "How it goes",
