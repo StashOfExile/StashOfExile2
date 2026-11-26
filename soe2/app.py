@@ -5031,6 +5031,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     is_open = section("STAT FILTERS", "stats", count=ticked(own),
                                       boxes=any(self._card_has_vals(rec, m) for m in own))
                 if is_open:
+                    self._card_add_mod_link(cv, rec)          # in the section's head: the card stays as tall
                     for m in stats_seq:
                         y = self._card_mod_row(cv, rec, m, y, w, fmod, imp_c if m in first else mod_c, card_text(m))
 
@@ -5609,6 +5610,122 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     # ---------------- 2.78.3 (feedback: no way to check item level or enter mod values / ranges):
     # on the card itself - the item level with its own check box, Min / Max beside each mod
+    # ---------------- 3.3.0 owner: + Add mod - search the mods the item's class can roll, add one to the search
+    def _card_add_mod_link(self, cv, rec):
+        from . import addmod
+        bb = cv.bbox("cardsec_stats")
+        if not bb or not addmod.candidates(rec):
+            return
+        tag = "cardaddmod"
+        lines = [i for i in cv.find_overlapping(bb[2] + 2, bb[1] + 6, bb[2] + 300, bb[1] + 10)
+                 if cv.type(i) == "line"]
+        for i in lines:                                      # the head's rule starts after the link
+            c = cv.coords(i)
+            cv.coords(i, c[0] + _s(cv, 84), c[1], c[2], c[3])
+        cv.create_text(bb[2] + _s(cv, 12), bb[1], text="+ Add mod", anchor="nw", font=_f(cv, 9, "bold"),
+                       fill=C["accent"], tags=(tag,))
+        cv.tag_bind(tag, "<Button-1>", lambda e: self.card_add_mod_open(cv, rec, e.x_root, e.y_root))
+        cv.tag_bind(tag, "<Enter>", lambda e: cv.config(cursor="hand2"))
+        cv.tag_bind(tag, "<Leave>", lambda e: cv.config(cursor=""))
+
+    def card_add_mod_open(self, cv, rec, rx, ry):
+        """The search box under + Add mod: type, pick a kind, click a mod or press Enter. Esc closes it."""
+        from . import addmod
+        from .sidebar import ink_on
+        old = getattr(self, "_addmod_win", None)
+        if old is not None:
+            try:
+                old.destroy()
+            except tk.TclError:
+                pass
+        rows = addmod.candidates(rec)
+        win = tk.Toplevel(self.root)
+        self._addmod_win = win
+        win.overrideredirect(True)
+        win.configure(bg=C["accent"])
+        body = tk.Frame(win, bg=C["panel2"])
+        body.pack(fill="both", expand=True, padx=1, pady=1)
+        top = tk.Frame(body, bg=C["panel2"])
+        top.pack(fill="x", padx=8, pady=(8, 4))
+        q = tk.StringVar()
+        ent = tk.Entry(top, textvariable=q, bg=C["bg"], fg=C["text"], insertbackground=C["text"], relief="flat",
+                       highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["accent"])
+        ent.pack(side="left", fill="x", expand=True, ipady=4)
+        close = tk.Label(top, text="✕", bg=C["panel2"], fg=C["muted"], cursor="hand2", padx=8)
+        close.pack(side="left")
+        Tooltip(close, "Close")
+        kinds = tk.Frame(body, bg=C["panel2"])
+        kinds.pack(fill="x", padx=8, pady=(0, 4))
+        kind = tk.StringVar(value="All")
+        lb = tk.Listbox(body, height=10, width=52, bg=C["panel2"], fg=C["text"], selectbackground=C["accent"],
+                        selectforeground=ink_on(C["accent"]), highlightthickness=0, relief="flat", activestyle="none",
+                        font=("Segoe UI", 10))
+        lb.pack(fill="both", expand=True, padx=8)
+        tk.Label(body, text="↑↓ move · Enter adds · Esc closes", bg=C["panel2"], fg=C["muted"],
+                 font=("Segoe UI", 9)).pack(anchor="w", padx=8, pady=(2, 8))
+        shown = []
+
+        def fill(*_):
+            shown[:] = addmod.matches(rows, q.get(), kind.get())[:200]
+            lb.delete(0, "end")
+            for r in shown:
+                k = "" if r["kind"] == "Either" else f"   · {r['kind']}"
+                lb.insert("end", r["text"] + k)
+            if shown:
+                lb.selection_set(0)
+            if not shown:
+                lb.insert("end", "No mod matches.")
+
+        def pick_kind(k):
+            kind.set(k)
+            for b, kk in kbtn:
+                b.config(bg=C["accent"] if kk == k else C["panel2"], fg=ink_on(C["accent"]) if kk == k else C["text"])
+            fill()
+        kbtn = []
+        for k in ("All", "Prefix", "Suffix"):
+            b = tk.Label(kinds, text=k, bg=C["panel2"], fg=C["text"], padx=8, pady=1, cursor="hand2",
+                         highlightthickness=1, highlightbackground=C["line"])
+            b.pack(side="left", padx=(0, 8))
+            b.bind("<Button-1>", lambda e, k=k: pick_kind(k))
+            kbtn.append((b, k))
+
+        def done(_e=None):
+            sel = lb.curselection()
+            if not shown or not sel:
+                return
+            m = addmod.add(rec, shown[sel[0]], self.engine)
+            win.destroy()
+            if m is None:
+                self._say("The trade site has no filter for that mod.", 8)
+                return
+            self.card_set(rec, m, "normal")
+            self.show_detail(rec) if getattr(self, "shown_rec", None) is rec else self._card_mark(rec)
+
+        def move(d):
+            sel = lb.curselection()
+            i = max(0, min(len(shown) - 1, (sel[0] if sel else -1) + d))
+            lb.selection_clear(0, "end")
+            lb.selection_set(i)
+            lb.see(i)
+            return "break"
+        q.trace_add("write", fill)
+        ent.bind("<Return>", done)
+        ent.bind("<Down>", lambda e: move(1))
+        ent.bind("<Up>", lambda e: move(-1))
+        lb.bind("<Double-Button-1>", done)
+        lb.bind("<ButtonRelease-1>", done)
+        for w_ in (win, ent, lb):
+            w_.bind("<Escape>", lambda e: win.destroy())
+        close.bind("<Button-1>", lambda e: win.destroy())
+        pick_kind("All")
+        win.update_idletasks()
+        sw, sh = win.winfo_screenwidth(), win.winfo_screenheight()
+        ww, wh = win.winfo_reqwidth(), win.winfo_reqheight()
+        win.geometry(f"+{max(0, min(rx, sw - ww))}+{max(0, min(ry + 8, sh - wh))}")
+        win.lift()
+        win.attributes("-topmost", True)
+        ent.focus_force()
+
     def _card_has_vals(self, rec, m):
         if m.get("typed_only"):                             # 2.103.1: a waystone's mods - a range only if you type one
             return m.get("value") is not None and bool(m.get("sid"))
