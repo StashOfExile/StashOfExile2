@@ -89,5 +89,30 @@ class ListingFacts(unittest.TestCase):
         self.assertEqual(_facts_line(listing_facts(e)), "Energy Shield 532 · 2 sockets, empty")
 
 
+class ResistanceTotal(unittest.TestCase):
+    def test_one_resistance_is_searched_as_the_total(self):
+        from soe2 import gear as G
+        from soe2.trade import mod_impact
+        text = """Item Class: Gloves
+Rarity: Rare
+Doom Grasp
+Vaal Wraps
+--------
+Item Level: 80
+--------
+{ Prefix Modifier "Hale" (Tier: 5) }
++60(55-69) to maximum Life
+{ Suffix Modifier "of the Ice" (Tier: 4) }
++20(16-20)% to Cold Resistance
+"""
+        it = G.parse_gear(text)
+        rec = {"item": it, "ov": {}}
+        tot = [m for m in it["mods"] if "total Elemental Resistance" in m["text"]]
+        cold = [m for m in it["mods"] if "Cold Resistance" in m["text"] and m["kind"] == "Suffix"]
+        self.assertTrue(tot, "one resistance mod: the total is searched")
+        self.assertEqual(mod_impact(rec, cold[0]), "ignore", "the element itself isn't")
+        self.assertEqual(mod_impact(rec, tot[0]), "high")
+
+
 if __name__ == "__main__":
     unittest.main()

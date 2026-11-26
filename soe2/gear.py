@@ -563,12 +563,16 @@ def _parse_gear(text):
             feeding = [m for m in mods if m.get("ref") in weights and m["value"] is not None and not m["covered"]
                        and m["kind"] in AFFIX_KINDS + ("Implicit",)]
             pid = _pseudo_id(rule["pseudo"])
-            if len(feeding) < 2 or not pid:
-                continue
+            # 3.3.0 owner: resistances sell by their total, not their element - one elemental resistance mod is
+            # searched as the total too (other totals still need two mods)
+            least = 1 if "total Elemental Resistance" in rule["pseudo"] else 2
+            if len(feeding) < least or not pid or not any(m["kind"] in AFFIX_KINDS for m in feeding):
+                continue                                   # (an implicit alone comes with the base: no total)
             tot = sum(m["value"] * weights[m["ref"]] for m in feeding)
             name = re.sub(r"\s+", " ", re.sub(r"\+?#%?", "", rule["pseudo"])).strip()      # "total Elemental Resistance"
             t = _total(rule["pseudo"].replace("+#", "#"), rule["pseudo"].replace("#", f"{tot:g}", 1), tot, pid,
-                       f"{len(feeding)} mods add up to this {name}")
+                       f"{len(feeding)} mods add up to this {name}" if len(feeding) > 1 else
+                       f"searched as the {name}: the element doesn't set the price")
             t["group"] = "pseudo"
             totals.append(t)
             for m in feeding:

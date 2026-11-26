@@ -3623,6 +3623,22 @@
     "value": 48
    },
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 18
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "20% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 20
+   },
+   {
     "group": "explicit",
     "ids": [
      "explicit.stat_2250533757"
@@ -3639,17 +3655,19 @@
     "value": 30
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 20,
     "ids": [
      "explicit.stat_4220027924"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 16,
     "min_max": {
      "min": 18
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+20% to Cold Resistance",
     "sid": "explicit.stat_4220027924",
     "text": "+20(16-20)% to Cold Resistance",
@@ -3705,92 +3723,19 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_2250533757",
-        "value": {
-         "min": 27
-        }
-       },
-       {
-        "id": "explicit.stat_4220027924",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
          "min": 18
         }
-       }
-      ],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    }
-   },
-   {
-    "filters": {
-     "equipment_filters": {
-      "filters": {
-       "es": {
-        "min": 43
        },
-       "ev": {
-        "min": 140
-       },
-       "rune_sockets": {
-        "min": 2
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "true"
-       },
-       "twice_corrupted": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "category": {
-        "option": "armour.boots"
-       },
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
        {
         "id": "explicit.stat_2250533757",
         "value": {
          "min": 27
         }
-       },
-       {
-        "id": "explicit.stat_4220027924",
-        "value": {
-         "min": 18
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
@@ -4197,6 +4142,22 @@
     "value": 42
    },
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 18
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "20% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 20
+   },
+   {
     "auto": "high",
     "group": "enchant",
     "ids": [
@@ -4232,17 +4193,19 @@
     "value": 60
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 20,
     "ids": [
      "explicit.stat_4220027924"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 16,
     "min_max": {
      "min": 18
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+20% to Cold Resistance",
     "sid": "explicit.stat_4220027924",
     "text": "+20(16-20)% to Cold Resistance",
@@ -4295,6 +4258,12 @@
      {
       "filters": [
        {
+        "id": "pseudo.pseudo_total_elemental_resistance",
+        "value": {
+         "min": 18
+        }
+       },
+       {
         "id": "enchant.stat_210067635",
         "value": {
          "min": 3
@@ -4305,92 +4274,9 @@
         "value": {
          "min": 55
         }
-       },
-       {
-        "id": "explicit.stat_4220027924",
-        "value": {
-         "min": 18
-        }
        }
       ],
       "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    }
-   },
-   {
-    "filters": {
-     "equipment_filters": {
-      "filters": {
-       "es": {
-        "min": 37
-       },
-       "ev": {
-        "min": 126
-       },
-       "rune_sockets": {
-        "min": 2
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "category": {
-        "option": "armour.gloves"
-       },
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [
-       {
-        "id": "enchant.stat_210067635",
-        "value": {
-         "min": 3
-        }
-       }
-      ],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 55
-        }
-       },
-       {
-        "id": "explicit.stat_4220027924",
-        "value": {
-         "min": 18
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
      }
     ],
     "status": {
@@ -4542,6 +4428,22 @@
     "value": 45
    },
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 18
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "20% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 20
+   },
+   {
     "group": "explicit",
     "hi": 69,
     "ids": [
@@ -4560,17 +4462,19 @@
     "value": 60
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 20,
     "ids": [
      "explicit.stat_4220027924"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 16,
     "min_max": {
      "min": 18
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+20% to Cold Resistance",
     "sid": "explicit.stat_4220027924",
     "text": "+20(16-20)% to Cold Resistance",
@@ -4642,15 +4546,15 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_3299347043",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
-         "min": 55
+         "min": 18
         }
        },
        {
-        "id": "explicit.stat_4220027924",
+        "id": "explicit.stat_3299347043",
         "value": {
-         "min": 18
+         "min": 55
         }
        },
        {
@@ -4709,7 +4613,14 @@
     },
     "stats": [
      {
-      "filters": [],
+      "filters": [
+       {
+        "id": "pseudo.pseudo_total_elemental_resistance",
+        "value": {
+         "min": 18
+        }
+       }
+      ],
       "type": "and"
      },
      {
@@ -4721,12 +4632,6 @@
         }
        },
        {
-        "id": "explicit.stat_4220027924",
-        "value": {
-         "min": 18
-        }
-       },
-       {
         "id": "explicit.stat_210067635",
         "value": {
          "min": 6
@@ -4735,7 +4640,7 @@
       ],
       "type": "count",
       "value": {
-       "min": 2
+       "min": 1
       }
      }
     ],
@@ -6665,6 +6570,22 @@
   "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, unrevealed only)",
   "mods": [
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 27
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "31% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 31
+   },
+   {
     "covered": "implicit: comes with the base",
     "group": "implicit",
     "hi": 20,
@@ -6702,6 +6623,7 @@
     "value": 95
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "header": [
      "unrevealed"
@@ -6710,13 +6632,13 @@
     "ids": [
      "explicit.stat_3372524247"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 31,
     "min_max": {
      "min": 31
     },
-    "note": "Unrevealed in its header: read as a normal suffix mod",
+    "note": "counted in the total Elemental Resistance; Unrevealed in its header: read as a normal suffix mod",
     "shown": "+31% to Fire Resistance",
     "sid": "explicit.stat_3372524247",
     "text": "+31(31-35)% to Fire Resistance",
@@ -6755,77 +6677,19 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_3299347043",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
-         "min": 85
+         "min": 27
         }
        },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 31
-        }
-       }
-      ],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "veiled": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
        {
         "id": "explicit.stat_3299347043",
         "value": {
          "min": 85
         }
-       },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 31
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
@@ -6945,6 +6809,22 @@
   "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, mirrored only)",
   "mods": [
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 28
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "32% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 32
+   },
+   {
     "covered": "implicit: comes with the base",
     "group": "implicit",
     "hi": 20,
@@ -6982,17 +6862,19 @@
     "value": 95
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 35,
     "ids": [
      "explicit.stat_3372524247"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 31,
     "min_max": {
      "min": 31
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+32% to Fire Resistance",
     "sid": "explicit.stat_3372524247",
     "text": "+32(31-35)% to Fire Resistance",
@@ -7032,77 +6914,19 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_3299347043",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
-         "min": 85
+         "min": 28
         }
        },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 31
-        }
-       }
-      ],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "mirrored": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
        {
         "id": "explicit.stat_3299347043",
         "value": {
          "min": 85
         }
-       },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 31
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
@@ -8389,6 +8213,22 @@
   "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, sanctified only)",
   "mods": [
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 34
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "38% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 38
+   },
+   {
     "covered": "implicit: comes with the base",
     "group": "implicit",
     "hi": 20,
@@ -8426,17 +8266,19 @@
     "value": 104
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 35,
     "ids": [
      "explicit.stat_3372524247"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 31,
     "min_max": {
      "min": 34
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+38% to Fire Resistance",
     "sid": "explicit.stat_3372524247",
     "text": "+38(31-35)% to Fire Resistance",
@@ -8476,77 +8318,19 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 93
-        }
-       },
-       {
-        "id": "explicit.stat_3372524247",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
          "min": 34
         }
-       }
-      ],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
        },
-       "sanctified": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
        {
         "id": "explicit.stat_3299347043",
         "value": {
          "min": 93
         }
-       },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 34
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
