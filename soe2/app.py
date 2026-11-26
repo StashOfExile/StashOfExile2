@@ -2248,11 +2248,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.rates_list.pack(fill="both", expand=True)
         top = tk.Frame(w, bg=C["panel"])                  # (the old status line: kept for its callers, not shown)
         self.rates_status = tk.Label(top, text="", bg=C["panel"], fg=C["text"], anchor="w", justify="left", wraplength=360)
-        ttk.Button(self.rates_list.right, text="Refresh now", style="Primary.TButton",
-                   command=self.refresh_rates_now).pack(side="right")
-        bar_ = self.rates_list.right.master                # (laid out again with the button in it: it stays inside
-        if hasattr(bar_, "_flow_layout"):                  # the row's margin instead of past it)
-            bar_.after_idle(bar_._flow_layout)
+        # (3.3.0 owner: no Refresh now - rates are read hourly on their own, never on a press: poe.ninja's limits)
         # (2.105.0, feedback: no "Check for new rates every hour" switch - they're always checked hourly)
         # ---- 2.2.0: what to post on the in-game Currency Exchange (2.4.0: its own tab, "Exchange Helper")
         from .style import ScrollArea
@@ -2360,7 +2356,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not (w and w.winfo_exists()):
             return
         self.rates_status.config(text=RATES.status_text() + (f"\nLast problem: {RATES.error}" if RATES.error else "")
-                                 + ("" if RATES.table else "\nNo rates yet - pick a league and press Refresh now."))
+                                 + ("" if RATES.table else "\nNo rates yet - pick a league in Settings."))
         try:
             x = float(self.conv_var.get().replace(",", "."))
             eq = RATES.equivalents(x)
@@ -2432,7 +2428,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.ex_back.config(text="")
         if have is None or want is None or have == want:
             self._ex_cards_clear()
-            self.ex_out.config(text="Pick two different currencies." if RATES.table else "No rates yet - press Refresh now.")
+            self.ex_out.config(text="Pick two different currencies." if RATES.table else "No rates yet.")
             return
         res = exchange_offers(have, want, RATES)
         if not res:

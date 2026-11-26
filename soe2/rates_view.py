@@ -16,7 +16,7 @@ from .config import APP_UA, P, SETTINGS
 from .style import C
 
 ROW_H, ICON = 52, 32
-SORTS = ("Most traded", "Most valuable", "A–Z")
+SORTS = ("Most traded", "Most valuable", "Rising", "Falling", "A–Z")   # 3.3.0 owner: Rising / Falling - 7 days
 THIN = 5                     # divines traded: under this, the price is shaky
 CDN = "https://web.poecdn.com"
 
@@ -295,6 +295,12 @@ class RatesList(tk.Frame):
         self.status = tk.Label(self, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9), anchor="w", padx=16)
         self.status.pack(fill="x")
         self.status.bind("<Configure>", self._status_wrap, add="+")     # D3: a long line wraps, it isn't cut off
+        # 3.3.0 owner: Top Movers, as on the Dashboard (the same Daily / Hourly choice)
+        self.movers = tk.Canvas(self, height=1, bg=C["panel"], highlightthickness=0, bd=0)
+        self.movers.pack(fill="x", padx=(16, 24), pady=(8, 0))
+        self.movers.bind("<Button-1>", self._movers_click)
+        self.movers.bind("<Configure>", lambda e: self.paint_movers())
+        TH.self_painted(self.movers)
         head = tk.Canvas(self, height=28, bg=C["panel"], highlightthickness=0, bd=0)
         head.pack(fill="x", padx=(16, 24), pady=(8, 0))
         self.head = head
@@ -325,6 +331,77 @@ class RatesList(tk.Frame):
                 self.ph.place(in_=self.entry, x=0, rely=0.5, anchor="w")
         except (tk.TclError, KeyError):
             pass
+
+    def paint_movers(self):
+        """Top Movers: Up and Down side by side, the top few of each; a click on one searches for it."""
+        from . import movers as MV
+        from .pricefmt import fmt_div
+        from .wealth import WPRICES
+        t = TH.ST.theme
+        cv = self.movers
+        if t is None:
+            return
+        mode = SETTINGS.get("dash_movers")
+        sig = (getattr(WPRICES, "ts", 0), WPRICES.league, mode, cv.winfo_width(), id(t))
+        if sig == getattr(self, "_mv_sig", None):          # (paint runs on every hover: drawn only on a change)
+            return
+        self._mv_sig = sig
+        cv.delete("all")
+        self._mv_hit = []
+        with TH.raw():
+            bg, mut, txt, line = t.c("surface"), t.c("text_muted"), t.c("text"), t.c("border")
+            W = max(cv.winfo_width(), 400)
+            mode = SETTINGS.get("dash_movers") if SETTINGS.get("dash_movers") in ("daily", "hourly") else "daily"
+            try:
+                data = (MV.hourly if mode == "hourly" else MV.daily)(WPRICES) if WPRICES.for_league() else None
+            except Exception:
+                buglog.caught()
+                data = None
+            rows = 3
+            h = 34 + rows * 24 + 8
+            TH.round_rect(cv, 1, 1, W - 1, h - 1, 8, fill=bg, outline=line)
+            cv.create_text(14, 17, text="Top Movers", anchor="w", font=("Segoe UI", 10, "bold"),
+                           fill=t.c("accent"))
+            px = W - 12
+            for key, lab in (("hourly", "Hourly"), ("daily", "Daily")):
+                on = key == mode
+                tid = cv.create_text(px, 17, text=("✓ " if on else "") + lab, anchor="e",
+                                     font=("Segoe UI", 9, "bold" if on else "normal"), fill=txt if on else mut)
+                b = cv.bbox(tid)
+                self._mv_hit.append((b[0] - 6, b[2] + 6, 4, 30, ("mode", key)))
+                px = b[0] - 16
+            if not data or data.get("empty"):
+                cv.create_text(14, 46, text=(data or {}).get("empty") or "Reading prices from poe.ninja…",
+                               anchor="nw", font=("Segoe UI", 9), fill=mut)
+            else:
+                cw = (W - 28 - 24) / 2
+                for ci, (rows_, col, mark) in enumerate(((data["up"], t.c("good", txt), "▲"),
+                                                         (data["down"], t.c("bad", txt), "▼"))):
+                    cx = 14 + ci * (cw + 24)
+                    for i, r in enumerate(rows_[:rows]):
+                        y = 34 + i * 24 + 12
+                        pct = abs(r["pct"])
+                        pid = cv.create_text(cx + cw, y, text=f"{mark} {pct:.0f}%" if pct >= 10 else
+                                             f"{mark} {pct:.1f}%", anchor="e", font=("Segoe UI", 9, "bold"), fill=col)
+                        vid = cv.create_text(cv.bbox(pid)[0] - 10, y, text=fmt_div(r["div"]), anchor="e",
+                                             font=("Segoe UI", 9), fill=mut)
+                        cv.create_text(cx, y, text=r["name"], anchor="w", font=("Segoe UI", 9), fill=txt,
+                                       width=max(60, cv.bbox(vid)[0] - cx - 8))
+                        self._mv_hit.append((cx, cx + cw, y - 12, y + 12, ("find", r["name"])))
+            if int(cv.cget("height")) != h:
+                cv.configure(height=h)
+
+    def _movers_click(self, e):
+        from .config import save_json
+        for x0, x1, y0, y1, (what, val) in getattr(self, "_mv_hit", []):
+            if x0 <= e.x <= x1 and y0 <= e.y <= y1:
+                if what == "mode":
+                    SETTINGS["dash_movers"] = val
+                    save_json("settings.json", SETTINGS)
+                    self.paint_movers()
+                else:
+                    self.q.set(val)
+                return
 
     def _sort_click(self, e):
         for x0, x1, k in getattr(self, "_sort_hit", []):
@@ -397,11 +474,22 @@ class RatesList(tk.Frame):
             if q and not all(p in name.lower() for p in q.split()):
                 continue
             out.append((typ, cid, name, v, vol, image_url(path)))
+        from .wealth import WPRICES
+        trends = getattr(WPRICES, "trend_by_slug", {}) if WPRICES.for_league() else {}
+
+        def week(r):
+            tr = trends.get(str(r[1]).lower())
+            return tr[0] if tr else 0.0
         key = {"Most traded": lambda r: -r[4], "Most valuable": lambda r: -r[3],
+               "Rising": lambda r: -week(r), "Falling": lambda r: week(r),
                "A–Z": lambda r: r[2].lower()}[self.sort]
         return sorted(out, key=key)
 
     def paint(self):
+        try:
+            self.paint_movers()
+        except tk.TclError:
+            pass
         t = TH.ST.theme
         if t is None:
             return
@@ -428,7 +516,7 @@ class RatesList(tk.Frame):
             # sort chips
             sc = self.sorts
             sc.delete("all")
-            self._sort_hit, x = [], 0
+            self._sort_hit, x = [], 2                     # (2 px in: the picked chip's 2 px outline isn't cut off)
             for k in SORTS:
                 on = k == self.sort
                 tid = sc.create_text(0, 0, text=k, font=("Segoe UI", 9, "bold" if on else "normal"))
@@ -440,8 +528,8 @@ class RatesList(tk.Frame):
                                fill=strong if on else mut)
                 self._sort_hit.append((x, x + w, k))
                 x += w + 6
-            if int(sc.cget("width")) != max(x - 6, 1):
-                sc.configure(width=max(x - 6, 1))         # D3: as wide as its chips ask (it was fixed at 330)
+            if int(sc.cget("width")) != max(x - 6 + 2, 1):
+                sc.configure(width=max(x - 6 + 2, 1))     # D3: as wide as its chips ask (it was fixed at 330)
             self._ensure_prices()
             rows = self._rows = self.rows()
             kc = self.kinds
@@ -484,7 +572,7 @@ class RatesList(tk.Frame):
                 cv.create_text(8, 16, anchor="nw", font=("Segoe UI", 10), fill=mut, width=W - 16,
                                text="Nothing matches. Clear the search or pick All." if RATES.table or exchange_rows()
                                else ("Loading prices from poe.ninja…" if self._loading else
-                                     "No rates yet. Pick a league in Settings, then press Refresh now."))
+                                     "No rates yet. Pick a league in Settings."))
             top_vol = max((r[4] for r in rows), default=1) or 1
             cv.configure(scrollregion=(0, 0, W, max(len(rows) * ROW_H, cv.winfo_height())))
             vy = cv.canvasy(0)                         # 3.0.3: only the rows in view (and a few either side) are
