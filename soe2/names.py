@@ -114,6 +114,8 @@ FEATURES = (
                                 # runs the next widening step (one search); shown as "↔ Broaden Search". A white /
                                 # blue base widens its boxes; 3.0.6, any other item: values 10%, then 20% looser,
                                 # then one mod fewer (engine.broaden_step)
+    "Similar Listings",         # 3.3.0 owner: the listings beside your item (was Cheapest Listings)
+    "Your Item",                # 3.3.0 owner: your priced item, pinned above Similar Listings
     "Price check overlay",      # the price card over the game (pcpop.py) - "Where the price shows"
     "NEW chip",                 # 3.0.0 (newchip.py): the word NEW on a new feature's row and its page's rail icon,
                                 # until you open or use it

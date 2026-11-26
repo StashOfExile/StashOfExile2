@@ -1,7 +1,6 @@
 """3.3.0 owner: Your Item - the item you priced, above Cheapest Listings in a wide window, in the listings' own card
 style: its picture, name, mods (ticked ones bright, the rest dimmed), flags and the price. It stays put while the
 listings scroll, so each listing can be held up against it. Compare marks each listing's mods against yours."""
-import re
 import tkinter as tk
 
 from . import buglog
@@ -27,44 +26,34 @@ def _kind(m):
 
 
 def rows(app, rec):
-    """[(tier, text, kind, True)] - your item's own mods, all of them, as its card shows them. (3.3.0 owner: never
-    dimmed by the card's ticks - Your Item is the item itself.)"""
+    """[(tier, [lines], kind)] - your item's own mods, all of them, as its card shows them. A hybrid mod - two lines
+    under one header ("Angel's": % increased Energy Shield and + maximum Mana) - is ONE row (owner, 3.3.0)."""
     if not rec:
         return []
-    out = []
+    out, by = [], {}
     for m in (rec.get("item") or {}).get("mods") or []:
         if m.get("added") or str(m.get("group") or "explicit") not in SHOWN_GROUPS:
             continue
+        text = str(m.get("shown") or m.get("text") or "")
+        mid = m.get("mid")
+        if mid is not None and mid in by:
+            by[mid][1].append(text)
+            continue
         tier = f"{(m.get('kind') or ' ')[0]}{m['tier']}" if m.get("tier") else ""
-        out.append((tier, str(m.get("shown") or m.get("text") or ""), _kind(m), True))
+        row = (tier, [text], _kind(m))
+        out.append(row)
+        if mid is not None:
+            by[mid] = row
     return out
 
 
 def shapes(app, rec):
-    """[(shape, tier, text, kind)] of your mods - what Compare holds each listing up to (two alike stay two)."""
-    return [(_shape(t), tier, t, k) for tier, t, k, _on in rows(app, rec)]
+    """[(shapes of its lines, tier, lines, kind)] of your mods - what Compare holds each listing up to."""
+    return [([_shape(t) for t in lines], tier, lines, k) for tier, lines, k in rows(app, rec)]
 
 
 def compare_on():
     return bool(SETTINGS.get("pc_compare", True))
-
-
-_NUM = re.compile(r"[-+]?\d+(?:\.\d+)?")
-
-
-def _num(text):
-    m = _NUM.search(str(text or ""))
-    return float(m.group()) if m else None
-
-
-def delta(theirs, yours):
-    """" ▲ 3" / " ▼ 2" - how far a listing's roll is from yours (a mark and the number, never color alone)."""
-    a, b = _num(theirs), _num(yours)
-    if a is None or b is None or a == b:
-        return ""
-    d = abs(a - b)
-    d = f"{d:g}"
-    return f"   ▲ {d}" if a > b else f"   ▼ {d}"
 
 
 class YourItem:
@@ -76,11 +65,11 @@ class YourItem:
         self.box = tk.Frame(parent, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
         self.head = PanelHead(self.box, "Your Item")
         self.head.pack(fill="x")
-        self.chip = tk.Label(self.head, text="✓ Compare", width=10, font=("Segoe UI", 9), cursor="hand2", bd=0,
-                             padx=4, pady=1,
-                             highlightthickness=1)
+        from tkinter import ttk                      # 3.3.0 owner: a real tick box - easy to see on any theme
+        self.cmp_var = tk.BooleanVar(value=compare_on())
+        self.chip = ttk.Checkbutton(self.head, text="Compare", variable=self.cmp_var, style="Card.TCheckbutton",
+                                    command=self.toggle, takefocus=0)
         self.head.add_right(self.chip)
-        self.chip.bind("<Button-1>", lambda e: self.toggle())
         self.body = tk.Frame(self.box, bg=C["panel2"], padx=12, pady=8)
         self.body.pack(fill="x")
         self.ns = None
@@ -104,19 +93,10 @@ class YourItem:
             return int(self.box.master.winfo_width())
         except tk.TclError:
             return 0
-        self.chip_paint()
-
-    def chip_paint(self):
-        from .sidebar import ink_on
-        on = compare_on()                                 # (owner: on, it's filled - easy to see either way)
-        self.chip.config(text=("✓ " if on else "") + "Compare", bg=C["accent"] if on else C["panel2"],
-                         fg=ink_on(C["accent"]) if on else C["text"], font=("Segoe UI", 9, "bold"),
-                         highlightbackground=C["accent"])
 
     def toggle(self):
-        SETTINGS["pc_compare"] = not compare_on()
+        SETTINGS["pc_compare"] = bool(self.cmp_var.get())
         save_json("settings.json", SETTINGS)
-        self.chip_paint()
         rec = self.app.records.get(getattr(self.app, "pc_rid", None))
         try:
             self.app.pc_draw_list(rec)
@@ -132,7 +112,7 @@ class YourItem:
             return
         it = rec.get("item") or {}
         mods = rows(self.app, rec)
-        sig = (rec.get("id"), tuple(mods), self._width() // 40)
+        sig = (rec.get("id"), repr(mods), self._width() // 40)
         if sig != self.sig:
             self.sig = sig
             for w in self.body.winfo_children():
@@ -170,7 +150,8 @@ class YourItem:
                 g.pack(fill="x", pady=(8, 0))
                 tw = look.tier_w(mid)
                 g.columnconfigure(0, minsize=tw)
-                for r, (tier, text, kind, on) in enumerate(mods):
+                for r, (tier, lines, kind) in enumerate(mods):
+                    text = "\n".join(lines)                 # (a hybrid: its lines under one tier)
                     tk.Label(g, text=tier, bg=bg, fg=C["muted"], font=look.f(9), anchor="w", bd=0).grid(
                         row=r, column=0, sticky="nw")
                     tk.Label(g, text=LC.kind_text(text, kind) if kind != "explicit" else text, bg=bg,
@@ -193,18 +174,24 @@ class YourItem:
 
 
 def mark_mods(mods, mine):
-    """A listing's mods held up to yours ([(shape, tier, text, kind)]) -> ([(tier, mark + text + how far, kind)],
-    missing [(tier, text, kind)], shared). Each of yours matches one listing mod at most."""
-    left, out, shared = list(mine), [], 0
-    for tier, text, kind in mods:
-        s = _shape(text)
-        same = [i for i, x in enumerate(left) if x[0] == s]
-        a = _num(text)                                   # (two of yours alike: the closer roll is the match)
-        j = min(same, key=lambda i: abs((a or 0) - (_num(left[i][2]) or 0))) if same else None
-        if j is None:
-            out.append((tier, text, kind))
+    """A listing's mods held up to yours ([(shapes, tier, lines, kind)]) -> ([(tier, ✓ + text, kind)], missing
+    [(tier, text, kind)], shared). One of yours is shared when the listing has all its lines; a hybrid counts once."""
+    used, marks = set(), set()
+    shapes_ = [_shape(text) for _t, text, _k in mods]
+    shared, missing = 0, []
+    for sh, tier, lines, kind in mine:
+        idx = []
+        for s_ in sh:
+            j = next((i for i, x in enumerate(shapes_) if x == s_ and i not in used and i not in idx), None)
+            if j is None:
+                idx = None
+                break
+            idx.append(j)
+        if idx is None:
+            missing.append((tier, " / ".join(lines), kind))
             continue
         shared += 1
-        _s, _t, yours, _k = left.pop(j)
-        out.append((tier, "✓ " + text + delta(text, yours), kind))
-    return out, [(t, x, k) for _s, t, x, k in left], shared
+        used.update(idx)
+        marks.update(idx)
+    out = [(tier, ("✓ " if i in marks else "") + text, kind) for i, (tier, text, kind) in enumerate(mods)]
+    return out, missing, shared

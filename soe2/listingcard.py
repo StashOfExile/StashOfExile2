@@ -422,13 +422,14 @@ def _card(app, parent, f, e_key, opened, wrap, look):
             return
         if not slot.winfo_children():
             _detail(slot, f, wrap, bg, look).pack(fill="x")
-            _bind_all(slot, toggle)                      # (a click on the whole item closes it too)
         quick.pack_forget()
         slot.pack(fill="x", pady=(12, 0))
         tog.config(text=OPEN)
         opened_ids.add(e_key)
     opened_ids = parent._lc_ids
-    _bind_all(card, toggle)
+    # 3.3.0 owner: only ▸ Whole item is clickable - the mods don't light up as if they were links
+    tog.bind("<Button-1>", toggle, add="+")
+    slot.bind("<Button-1>", toggle, add="+")
     if opened:
         toggle()
     return card

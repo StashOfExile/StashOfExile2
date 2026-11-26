@@ -296,8 +296,12 @@ class RatesList(tk.Frame):
         self.status.pack(fill="x")
         self.status.bind("<Configure>", self._status_wrap, add="+")     # D3: a long line wraps, it isn't cut off
         # 3.3.0 owner: Top Movers, as on the Dashboard (the same Daily / Hourly choice)
-        self.movers = tk.Canvas(self, height=1, bg=C["panel"], highlightthickness=0, bd=0)
-        self.movers.pack(fill="x", padx=(16, 24), pady=(8, 0))
+        from .chrome import PanelHead                    # (the theme's own panel strip, as every titled panel)
+        mvbox = tk.Frame(self, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
+        mvbox.pack(fill="x", padx=(16, 24), pady=(8, 0))
+        PanelHead(mvbox, "Top Movers").pack(fill="x")
+        self.movers = tk.Canvas(mvbox, height=1, bg=C["panel2"], highlightthickness=0, bd=0)
+        self.movers.pack(fill="x")
         self.movers.bind("<Button-1>", self._movers_click)
         self.movers.bind("<Configure>", lambda e: self.paint_movers())
         TH.self_painted(self.movers)
@@ -358,20 +362,24 @@ class RatesList(tk.Frame):
                 buglog.caught()
                 data = None
             rows = 3
-            h = 34 + rows * 24 + 8
-            TH.round_rect(cv, 1, 1, W - 1, h - 1, 8, fill=bg, outline=line)
-            cv.create_text(14, 17, text="Top Movers", anchor="w", font=("Segoe UI", 10, "bold"),
-                           fill=t.c("accent"))
-            px = W - 12
-            for key, lab in (("hourly", "Hourly"), ("daily", "Daily")):
+            h = 40 + rows * 24 + 8
+            cv.configure(bg=bg)
+            from . import soft
+            chip = soft.chip_colors(bg, mut, t.c("text_strong"))
+            x = 14                                        # Daily / Hourly: the page's own chips (as Most traded ...)
+            for key, lab in (("daily", "Daily"), ("hourly", "Hourly")):
                 on = key == mode
-                tid = cv.create_text(px, 17, text=("✓ " if on else "") + lab, anchor="e",
-                                     font=("Segoe UI", 9, "bold" if on else "normal"), fill=txt if on else mut)
-                b = cv.bbox(tid)
-                self._mv_hit.append((b[0] - 6, b[2] + 6, 4, 30, ("mode", key)))
-                px = b[0] - 16
+                tid = cv.create_text(0, 0, text=lab, font=("Segoe UI", 9, "bold" if on else "normal"))
+                w = cv.bbox(tid)[2] - cv.bbox(tid)[0] + 24
+                cv.delete(tid)
+                TH.round_rect(cv, x, 8, x + w, 32, 10, fill=chip["on" if on else "off"][0],
+                              outline=t.c("accent") if on else chip["off"][1], width=2 if on else 1)
+                cv.create_text(x + w / 2, 20, text=lab, font=("Segoe UI", 9, "bold" if on else "normal"),
+                               fill=t.c("text_strong") if on else mut)
+                self._mv_hit.append((x, x + w, 8, 32, ("mode", key)))
+                x += w + 6
             if not data or data.get("empty"):
-                cv.create_text(14, 46, text=(data or {}).get("empty") or "Reading prices from poe.ninja…",
+                cv.create_text(14, 48, text=(data or {}).get("empty") or "Reading prices from poe.ninja…",
                                anchor="nw", font=("Segoe UI", 9), fill=mut)
             else:
                 cw = (W - 28 - 24) / 2
@@ -379,7 +387,7 @@ class RatesList(tk.Frame):
                                                          (data["down"], t.c("bad", txt), "▼"))):
                     cx = 14 + ci * (cw + 24)
                     for i, r in enumerate(rows_[:rows]):
-                        y = 34 + i * 24 + 12
+                        y = 40 + i * 24 + 12
                         pct = abs(r["pct"])
                         pid = cv.create_text(cx + cw, y, text=f"{mark} {pct:.0f}%" if pct >= 10 else
                                              f"{mark} {pct:.1f}%", anchor="e", font=("Segoe UI", 9, "bold"), fill=col)

@@ -33,7 +33,10 @@ def matches(rows, query, kind="All"):
     words = [w for w in str(query or "").lower().split() if w]
     out = []
     for r in rows:
-        if kind != "All" and r["kind"] not in (kind, "Either"):
+        if kind == "Desecrated":
+            if not r.get("desecrated"):
+                continue
+        elif kind != "All" and r["kind"] not in (kind, "Either"):
             continue
         t = r["text"].lower()
         if all(w in t for w in words):

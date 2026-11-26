@@ -55,5 +55,27 @@ class FoldCardOnly(unittest.TestCase):
         self.assertEqual(calls, [True])
 
 
+class Hybrid(unittest.TestCase):
+    def test_same_stat_rolls_add_up(self):
+        from soe2.mods import merge_dups
+        self.assertEqual(merge_dups([{"id": "a", "value": {"min": 39}}, {"id": "a", "value": {"min": 92}}]),
+                         [{"id": "a", "value": {"min": 131}}], "one filter: the trade site adds them up too")
+
+    def test_hybrid_lines(self):
+        from soe2.app import App
+        a = {"text": "41% increased Energy Shield", "kind": "Prefix", "mid": 2}
+        b = {"text": "+34 to maximum Mana", "kind": "Prefix", "mid": 2}
+        c = {"text": "+72 to maximum Energy Shield", "kind": "Prefix", "mid": 1}
+        rec = {"item": {"mods": [c, a, b]}}
+        self.assertEqual(App.hybrid_lines(rec, b), [a, b])
+        self.assertEqual(App.hybrid_lines(rec, c), [c])
+
+    def test_add_mod_desecrated_chip(self):
+        from soe2 import addmod
+        rows = [{"text": "# to strength and dexterity", "kind": "Suffix", "desecrated": True},
+                {"text": "# to intelligence", "kind": "Suffix", "desecrated": False}]
+        self.assertEqual([r["text"] for r in addmod.matches(rows, "", "Desecrated")], ["# to strength and dexterity"])
+
+
 if __name__ == "__main__":
     unittest.main()

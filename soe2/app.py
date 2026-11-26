@@ -3574,8 +3574,19 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 btn.config(state="normal" if recs else "disabled")
 
     def toggle_mod(self, rec, mod, checked):
-        g = impact_key(norm(mod["text"]))              # what the Mod rules tab says for every tablet
-        self.set_item_impact(rec, mod, ("normal" if g == "ignore" else g) if checked else "ignore")
+        for m in self.hybrid_lines(rec, mod):            # 3.3.0 owner: a hybrid's lines are one mod - tick both
+            g = impact_key(norm(m["text"]))              # what the Mod rules tab says for every tablet
+            self.set_item_impact(rec, m, ("normal" if g == "ignore" else g) if checked else "ignore")
+
+    @staticmethod
+    def hybrid_lines(rec, mod):
+        """The lines of the mod this line belongs to: two for a hybrid ("Angel's": % increased Energy Shield and
+        + maximum Mana under one header), else the line itself."""
+        mid = mod.get("mid")
+        if mid is None or mod.get("kind") not in ("Prefix", "Suffix"):
+            return [mod]
+        lines = [m for m in (rec.get("item") or {}).get("mods") or [] if m.get("mid") == mid]
+        return lines if mod in lines else [mod]
 
     def card_changed(self, rec):
         """2.88.2 (feedback): on Price Checks / Favorites a change on the card waits for Search; the card
@@ -5564,7 +5575,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 rec, mm, "normal" if mod_impact(rec, mm) == "high" else "high"))
             if dl:
                 TagTip(cv, f"cardstar{idx}", "★ Must match: only listings with this mod. A click turns it on or off.")
-        if can:
+        if m.get("added"):                                   # 3.3.0 owner: a mod you added has ✕ where its box is
+            cv.itemconfigure(rect, outline="", fill=_card_bg(cv))
+            cv.delete(f"cardchk{idx}")
+            rm = f"cardrm{idx}"
+            cv.create_text(bx + box / 2, by + box / 2, text="✕", anchor="center", font=_f(cv, 10, "bold"),
+                           fill=C["text"], tags=(rm,))
+            if dl:
+                TagTip(cv, rm, "Remove")
+            cv.tag_bind(rm, "<Button-1>", lambda e, mm=m: self.card_remove_added(rec, mm))
+            cv.tag_bind(rm, "<Enter>", lambda e: cv.config(cursor="hand2"))
+            cv.tag_bind(rm, "<Leave>", lambda e: cv.config(cursor=""))
+        elif can:
             self._card_tick_box(cv, rec, tag, lambda mm=m: mod_impact(rec, mm) != "ignore",
                                 lambda on, mm=m: self.card_toggle(rec, mm, on))
         if rkey:
@@ -5740,7 +5762,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 b.config(bg=C["accent"] if kk == k else C["panel2"], fg=ink_on(C["accent"]) if kk == k else C["text"])
             fill()
         kbtn = []
-        for k in ("All", "Prefix", "Suffix"):
+        for k in ("All", "Prefix", "Suffix", "Desecrated"):
             b = tk.Label(kinds, text=k, bg=C["panel2"], fg=C["text"], padx=8, pady=1, cursor="hand2",
                          highlightthickness=1, highlightbackground=C["line"])
             b.pack(side="left", padx=(0, 8))
@@ -5926,16 +5948,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """2.97.0 (feedback: ▲ / ▼ were a puzzle): "Rate ▾" left of Min - a menu S / A / B / C / D / F (ignore) / Clear,
         your rule for this mod on every item like it. Rated, it shows your grade ("A ▾"). With Community data sharing
         on it's your vote too."""
-        if m.get("added"):                                   # 3.3.0 owner: a mod you added isn't on the item to rate -
-            x = _vbox_x(cv, w, 0) - _s(cv, 22)               # it gets ✕ to take it out again
-            tag = f"cardrm{idx}"
-            cv.create_text(x + _s(cv, 18), y + 1, text="✕", anchor="ne", font=_f(cv, 9, "bold"), fill=C["muted"],
-                           tags=(tag, "cardthumb"))
-            if _cl(cv):
-                TagTip(cv, tag, "Remove")
-            cv.tag_bind(tag, "<Button-1>", lambda e: self.card_remove_added(rec, m))
-            cv.tag_bind(tag, "<Enter>", lambda e: cv.config(cursor="hand2"))
-            cv.tag_bind(tag, "<Leave>", lambda e: cv.config(cursor=""))
+        if m.get("added"):                                   # 3.3.0 owner: a mod you added isn't on the item to rate
             return
         from .ratemods import current
         cur = current([key])
@@ -6059,7 +6072,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def card_set(self, rec, m, imp):
         """2.103.3 (feedback: every tick still flickered - the whole card was built again): on Price Checks a tick or
-        a star changes only that row on the card, in place. -> True when done that way."""
+        a star changes only that row on the card, in place. -> True when done that way. 3.3.0 owner: a hybrid's other
+        line follows (one mod, one tick)."""
+        others = [x for x in self.hybrid_lines(rec, m) if x is not m]
+        done = self._card_set_one(rec, m, imp)
+        for x in others:
+            self._card_set_one(rec, x, imp)
+        return done
+
+    def _card_set_one(self, rec, m, imp):
         idx = self._card_row_of(rec, m)
         if idx is None:
             self.set_item_impact(rec, m, imp)

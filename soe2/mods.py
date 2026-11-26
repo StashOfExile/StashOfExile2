@@ -723,10 +723,24 @@ def search_sid(m, sid=None):
 
 
 def merge_dups(filters):
-    """2.79.1: the same stat more than once with no roll (two Legacy of Quicksilver) -> one filter, Min = how many."""
-    out, n = [], {}
+    """2.79.1: the same stat more than once with no roll (two Legacy of Quicksilver) -> one filter, Min = how many.
+    3.3.0 owner: the same stat more than once WITH rolls (41% and 100% increased Energy Shield, one from a hybrid) ->
+    one filter, the rolls added up - the trade site adds them up too, so two filters asked for an impossible item."""
+    out, n, rolled = [], {}, {}
     for f in filters:
         k = f.get("id")
+        v = f.get("value")
+        if isinstance(v, dict) and set(v) <= {"min", "max"} and v:
+            if k in rolled:
+                g = rolled[k]["value"]
+                for b in ("min", "max"):
+                    g[b] = (g[b] + v[b]) if g.get(b) is not None and v.get(b) is not None else None
+                rolled[k]["value"] = {b: x for b, x in g.items() if x is not None}
+                continue
+            f = dict(f, value=dict(v))
+            rolled[k] = f
+            out.append(f)
+            continue
         if "value" not in f and k in n:
             n[k] += 1
             continue

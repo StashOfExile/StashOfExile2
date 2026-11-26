@@ -436,7 +436,7 @@ class Layout(unittest.TestCase):
         self.assertTrue(cv.winfo_exists())
         self.assertIn("7.5", self.app.bk_price.big.cget("text"))
         self.assertTrue(self.app.bk_price.how.cget("text").startswith("~ "), "how sure: a mark and a word")
-        self.assertIn("CHEAPEST LISTINGS", self.app.bk_count.cget("text"))
+        self.assertIn("SIMILAR LISTINGS", self.app.bk_count.cget("text"))
         row = self.app.tree.item(str(rec["id"]), "values")
         self.assertTrue(str(row[1]).startswith("▸ "), "the picked row is marked")
         self.assertEqual(row[3], "✓ Priced")

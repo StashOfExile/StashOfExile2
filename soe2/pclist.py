@@ -44,6 +44,8 @@ class PCList(tk.Frame):
         top = tk.Frame(self, bg=C["panel"], padx=12, pady=12)
         top.pack(fill="x")
         self.q = tk.StringVar()
+        from tkinter import ttk                         # 3.3.0 owner: Clear history, up top beside the search
+        ttk.Button(top, text="Clear history", command=self._clear_all).pack(side="right", padx=(8, 0))
         box = tk.Frame(top, bg=C["odd"], highlightthickness=1, highlightbackground=C["line"])
         box.pack(fill="x")
         tk.Label(box, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(8, 0))
@@ -74,13 +76,9 @@ class PCList(tk.Frame):
         self.cv.bind("<Button-1>", self._click)
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             self.cv.bind(ev, self._wheel)
-        foot = tk.Frame(self, bg=C["panel"])
-        foot.pack(fill="x", side="bottom")
-        from tkinter import ttk                         # 3.3.0 owner: Clear history lives here, not on the check
-        ttk.Button(foot, text="Clear history", command=self._clear_all).pack(side="right", padx=12, pady=8)
-        self.count = tk.Label(foot, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9), anchor="w", padx=12,
+        self.count = tk.Label(self, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9), anchor="w", padx=12,
                               pady=8)
-        self.count.pack(fill="x", side="left")
+        self.count.pack(fill="x", side="bottom")
 
     def _clear_all(self):
         from tkinter import messagebox

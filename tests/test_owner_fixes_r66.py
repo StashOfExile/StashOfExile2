@@ -13,15 +13,24 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 class Compare(unittest.TestCase):
     def test_marks(self):
         from soe2.youritem import mark_mods, _shape
-        mine = [(_shape("+72 to maximum Energy Shield"), "P1", "+72 to maximum Energy Shield", "explicit"),
-                (_shape("+41% to Cold Resistance"), "S1", "+41% to Cold Resistance", "fractured")]
+        mine = [([_shape("+72 to maximum Energy Shield")], "P1", ["+72 to maximum Energy Shield"], "explicit"),
+                ([_shape("+41% to Cold Resistance")], "S1", ["+41% to Cold Resistance"], "fractured")]
         out, missing, shared = mark_mods([("P1", "+73(70-80) to maximum Energy Shield", "explicit"),
                                           ("P2", "+141 to maximum Mana", "explicit")], mine)
         self.assertEqual(shared, 1)
-        self.assertTrue(out[0][1].startswith("✓ "))
-        self.assertTrue(out[0][1].endswith("▲ 1"), "how far its roll is from yours")
+        self.assertEqual(out[0][1], "✓ +73(70-80) to maximum Energy Shield", "a mark only - no arrows")
         self.assertFalse(out[1][1].startswith("✓"))
         self.assertEqual([m[1] for m in missing], ["+41% to Cold Resistance"])
+
+    def test_hybrid_counts_once(self):
+        from soe2.youritem import mark_mods, _shape
+        hyb = ["41% increased Energy Shield", "+34 to maximum Mana"]
+        mine = [([_shape(x) for x in hyb], "P1", hyb, "explicit"),
+                ([_shape("100% increased Energy Shield")], "P1", ["100% increased Energy Shield"], "desecrated")]
+        out, missing, shared = mark_mods([("P1", "97% increased Energy Shield", "explicit"),
+                                          ("P1", "42% increased Energy Shield", "desecrated"),
+                                          ("P1", "+38 to maximum Mana", "explicit")], mine)
+        self.assertEqual((shared, len(mine), missing), (2, 2, []), "2 of your 2 - the hybrid is one mod")
 
 
 class JunkPairs(unittest.TestCase):
@@ -63,17 +72,6 @@ class LeaguesAndSidebar(unittest.TestCase):
         self.assertEqual(sh.tab_current("money"), "Strat Tracker")
         sh.set_open_item("money", None)
         self.assertEqual(sh.tab_titles("money"), ["All Strats", "Strat Tracker"])
-
-class CompareTwoAlike(unittest.TestCase):
-    def test_closer_roll_matches(self):
-        from soe2.youritem import mark_mods, _shape
-        t1, t2 = "41% increased Energy Shield", "100% increased Energy Shield"
-        mine = [(_shape(t1), "P1", t1, "explicit"), (_shape(t2), "P1", t2, "desecrated")]
-        out, missing, shared = mark_mods([("P1", "97% increased Energy Shield", "explicit")], mine)
-        self.assertEqual(shared, 1)
-        self.assertEqual(missing[0][1], t1, "97% is closer to your 100%")
-        self.assertIn("▼ 3", out[0][1])
-
 
 if __name__ == "__main__":
     unittest.main()

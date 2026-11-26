@@ -591,7 +591,7 @@ class PricePopup:
         if st == "done":
             entries, total, n = self.pc_entries(rec)
             if entries:
-                lab(inner, "CHEAPEST LISTINGS", fg=P["head"], size=9, bold=True, font=head, pady=(12, 2), **pad)
+                lab(inner, "SIMILAR LISTINGS", fg=P["head"], size=9, bold=True, font=head, pady=(12, 2), **pad)
             lvl = ilvl_matters(it)
             for e in entries:
                 f = listing_facts(e)

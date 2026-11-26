@@ -627,7 +627,7 @@ class PriceCheckPage:
         self.pc_show(recs[0] if recs else None)
 
     def _pc_list_head(self, parent, padx=0):
-        """CHEAPEST LISTINGS · 6 of 37 - the listings' heading: a panel's header strip, the count at its right."""
+        """SIMILAR LISTINGS · 6 of 37 - the listings' heading: a panel's header strip, the count at its right."""
         from .chrome import PanelHead
         lab = PanelHead(parent, "")
         lab.pack(fill="x", padx=padx, pady=(0, 0))
@@ -1174,8 +1174,8 @@ class PriceCheckPage:
     def _pc_table(self, v, entries, total, n, rec=None):
         """The cheapest listings as small item cards (soe2/listingcard.py; no seller names). A click on a card opens
         the whole item under its mods (▸)."""
-        v.count.config(text=f"CHEAPEST LISTINGS · {len(entries)} of {total:,}" if total else
-                       "CHEAPEST LISTINGS · none found")
+        v.count.config(text=f"SIMILAR LISTINGS · {len(entries)} of {total:,}" if total else
+                       "SIMILAR LISTINGS · none found")
         if n and not entries:
             tk.Label(v.lst, text="The listings aren't loaded any more - press Search again to load them.",
                      bg=C["panel"], fg=C["muted"], anchor="w").pack(fill="x", pady=8)
@@ -1753,7 +1753,7 @@ class PriceCheckPage:
             return self.pcv_entries(v, None, 0, 0, "")
         st = rec["state"]
         if st != "done":
-            self.pcv_entries(v, None, 0, 0, ("CHEAPEST LISTINGS" if st in ("pricing", "queued") else "")
+            self.pcv_entries(v, None, 0, 0, ("SIMILAR LISTINGS" if st in ("pricing", "queued") else "")
                              if v is getattr(self, "pcv", None) or getattr(v, "table", False) else   # (the price
                              # card says the rest)
                              "Searching the trade site…" if st == "pricing" else

@@ -192,9 +192,10 @@ class OnPriceChecks(Base):
         self.click(tog)
         self.assertEqual(tog.cget("text"), "▸ Whole item")
         self.assertEqual(self.cards_[2].winfo_height(), h0)
-        # a click on the card's body does the same as the toggle
+        # 3.3.0 owner: only ▸ Whole item opens it - the card's body (its mods) isn't a link
         self.click(self.cards_[2])
-        self.assertEqual(tog.cget("text"), "▾ Less")
+        self.assertEqual(tog.cget("text"), "▸ Whole item")
+        self.assertEqual(str(tog.cget("cursor")), "hand2")
 
     def test_picture_in_the_middle_of_its_column_and_body_beside_it(self):
         for c in (self.cards_[0], self.cards_[3]):
