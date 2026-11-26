@@ -29,7 +29,7 @@ from . import buglog, gamedata
 from .config import BASE
 from .mods import merge_dups, norm, option_for, read_numbers, search_sid, roll_pct, strip_markup
 from .net import call
-from .trade import apply_opts, _cached, flag_filters, _search_cache, listing_rules
+from .trade import ANY_FLAGS, apply_opts, _cached, flag_filters, _search_cache, listing_rules
 
 ARMOUR_CLASSES = {"body_armour", "helmet", "gloves", "boots", "shield", "buckler", "focus"}
 PER_BASE_CLASSES = {"ring", "amulet", "belt", "quiver", "charm", "flask", "relic"}
@@ -641,8 +641,7 @@ def _parse_gear(text):
         notes.append(f"corrupted with {g['sockets']} socket{'s' if g['sockets'] != 1 else ''}: searched at least that")
     if g.get("corrupted"):
         ench = [m for m in mods if m["kind"] == "Enchant" and m.get("auto") == "high"]
-        notes.append("corrupted" + (": " + ", ".join(m["shown"] for m in ench) if ench else "") + " - only corrupted "
-                     "listings are compared")
+        notes.append("corrupted" + (": " + ", ".join(m["shown"] for m in ench) if ench else ""))
     if q > 20:
         notes.append(f"exceptional: {q}% quality")
     return {"class": cinfo.get("name") or g.get("class_text") or "Gear", "gear": True, "gclass": cls,
@@ -843,15 +842,16 @@ def build_query(item, must, optional, count_min, values, plain=False):
         filters["equipment_filters"] = {"filters": eq}
     if mp:
         filters["map_filters"] = {"filters": mp}
-    if item.get("rarity") != "Currency":                      # (2.114.0: a Wombgift: its type only)
+    keep_flags = bool(s.get("base_exact") or s.get("gem") or item.get("waystone"))
+    if item.get("rarity") != "Currency" and keep_flags:       # (2.114.0: a Wombgift: its type only;
         filters["misc_filters"] = {"filters": {"corrupted": {"option": "true" if s.get("corrupted") else "false"}}}
-    else:
+    else:                                                     # 3.3.0 owner: Any, but for a base, gem, waystone)
         filters["misc_filters"] = {"filters": {}}
     for k, name in (("fractured", "fractured_item"), ("sanctified", "sanctified")):     # 2.79.0: white / blue bases
         if s.get(k) is False:
             filters["misc_filters"]["filters"][name] = {"option": "false"}
     # owner decision A: the item's own flags (corrupted, mirrored, fractured ...) - only listings with the same flags
-    filters["misc_filters"]["filters"].update(flag_filters(item.get("flags")))
+    filters["misc_filters"]["filters"].update(flag_filters(item.get("flags"), keep_all=keep_flags))
     if s.get("ilvl_min"):                                     # 2.72.0: crafting bases (item level: a type filter)
         filters.setdefault("type_filters", {"filters": {}})["filters"]["ilvl"] = {
             k: v for k, v in (("min", s["ilvl_min"]), ("max", s.get("ilvl_max"))) if v}
@@ -908,8 +908,10 @@ def summary(item):
         how = f"by base type ({s['type']})"
     else:
         how = f"by category ({item['class']}) and its totals"
-    bits = [how, "corrupted only" if s.get("corrupted") or "corrupted" in (item.get("flags") or ()) else
-            "uncorrupted only"] + gamedata.flag_words(item)
+    keep = bool(s.get("base_exact") or s.get("gem") or item.get("waystone"))   # 3.3.0 owner: Any, but for these
+    bits = [how] + ([("corrupted only" if s.get("corrupted") or "corrupted" in (item.get("flags") or ()) else
+                      "uncorrupted only")] if keep else []) + \
+        gamedata.flag_words({"flags": [f for f in item.get("flags") or () if keep or f not in ANY_FLAGS]})
     if s.get("sockets_min"):
         bits.append(f"{s['sockets_min']}+ sockets")
     return "Searched " + ", ".join(bits)

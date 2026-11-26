@@ -7,7 +7,7 @@ from . import buglog
 from .config import SETTINGS, save_json
 from .style import C
 
-SHOWN_GROUPS = ("explicit", "fractured", "desecrated", "crafted")
+SHOWN_GROUPS = ("implicit", "explicit", "fractured", "desecrated", "crafted")
 PRICE_W = 240                                 # the price's column, right of the mods
 
 
@@ -17,6 +17,8 @@ def _shape(text):
 
 
 def _kind(m):
+    if m.get("group") == "implicit":
+        return "implicit"
     fl = m.get("flags") or ()
     sid = str(m.get("sid") or "")
     for k in ("fractured", "desecrated"):
@@ -44,7 +46,8 @@ def rows(app, rec):
         out.append(row)
         if mid is not None:
             by[mid] = row
-    return out
+    rank = {"implicit": 0, "P": 1, "S": 2}                # 3.3.0 owner: implicits, prefixes, then suffixes
+    return sorted(out, key=lambda r: rank.get(r[2] if r[2] == "implicit" else r[0][:1], 3))
 
 
 def shapes(app, rec):

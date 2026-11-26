@@ -2120,7 +2120,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (stellar amulet), uncorrupted only, fractured only)",
+  "label": "no listings match - not priced (searched by base type (stellar amulet))",
   "mods": [
    {
     "group": "pseudo",
@@ -2224,14 +2224,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "fractured_item": {
-        "option": "true"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -2412,7 +2405,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (heavy belt), uncorrupted only, desecrated only)",
+  "label": "no listings match - not priced (searched by base type (heavy belt))",
   "mods": [
    {
     "group": "pseudo",
@@ -2516,14 +2509,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "desecrated": {
-        "option": "true"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -2688,7 +2674,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (body armours) and its totals, uncorrupted only)",
+  "label": "no listings match - not priced (searched by category (body armours) and its totals)",
   "mods": [
    {
     "group": "total",
@@ -2888,11 +2874,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -3146,7 +3128,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (body armours) and its totals, uncorrupted only)",
+  "label": "no listings match - not priced (searched by category (body armours) and its totals)",
   "mods": [
    {
     "group": "total",
@@ -3321,11 +3303,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -3384,11 +3362,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -3569,7 +3543,7 @@
    "name": "Gloom Tread",
    "notes": [
     "corrupted with 2 sockets: searched at least that",
-    "corrupted - only corrupted listings are compared"
+    "corrupted"
    ],
    "quality": 0,
    "rarity": "Rare",
@@ -3588,7 +3562,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (boots) and its totals, corrupted only, twice corrupted only, 2+ sockets)",
+  "label": "no listings match - not priced (searched by category (boots) and its totals, twice corrupted only, 2+ sockets)",
   "mods": [
    {
     "group": "total",
@@ -3693,9 +3667,6 @@
      },
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "true"
-       },
        "twice_corrupted": {
         "option": "true"
        }
@@ -3832,7 +3803,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (bows) and its totals, uncorrupted only)",
+  "label": "no listings match - not priced (searched by category (bows) and its totals)",
   "mods": [
    {
     "group": "total",
@@ -3939,11 +3910,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -4088,7 +4055,7 @@
    "name": "Blight Clutches",
    "notes": [
     "corrupted with 2 sockets: searched at least that",
-    "corrupted: 4% increased Attack Speed - only corrupted listings are compared"
+    "corrupted: 4% increased Attack Speed"
    ],
    "quality": 20,
    "rarity": "Rare",
@@ -4107,7 +4074,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (gloves) and its totals, corrupted only, 2+ sockets)",
+  "label": "no listings match - not priced (searched by category (gloves) and its totals, 2+ sockets)",
   "mods": [
    {
     "group": "total",
@@ -4230,11 +4197,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "true"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -4393,7 +4356,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (gloves) and its totals, uncorrupted only, 2+ sockets)",
+  "label": "no listings match - not priced (searched by category (gloves) and its totals, 2+ sockets)",
   "mods": [
    {
     "group": "total",
@@ -4518,11 +4481,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -4587,11 +4546,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -5317,7 +5272,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (urn relic), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (urn relic))",
   "mods": [
    {
     "group": "explicit",
@@ -5356,11 +5311,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -5404,11 +5355,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -5538,7 +5485,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -5676,11 +5623,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -5730,11 +5673,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -5949,7 +5888,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -6087,11 +6026,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -6298,7 +6233,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "covered": "implicit: comes with the base",
@@ -6360,11 +6295,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -6408,11 +6339,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -6567,7 +6494,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, unrevealed only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring), unrevealed only)",
   "mods": [
    {
     "group": "pseudo",
@@ -6650,9 +6577,6 @@
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
        "veiled": {
         "option": "true"
        }
@@ -6806,7 +6730,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, mirrored only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring), mirrored only)",
   "mods": [
    {
     "group": "pseudo",
@@ -6887,9 +6811,6 @@
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
        "mirrored": {
         "option": "true"
        }
@@ -7042,7 +6963,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -7149,11 +7070,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -7324,7 +7241,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -7424,11 +7341,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -7593,7 +7506,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -7712,11 +7625,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -7772,11 +7681,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -7979,7 +7884,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (gold ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (gold ring))",
   "mods": [
    {
     "covered": "implicit: comes with the base",
@@ -8045,11 +7950,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -8210,7 +8111,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, sanctified only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring), sanctified only)",
   "mods": [
    {
     "group": "pseudo",
@@ -8291,9 +8192,6 @@
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
        "sanctified": {
         "option": "true"
        }
@@ -8446,7 +8344,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -8546,11 +8444,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -8809,7 +8703,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (gold ring), uncorrupted only, desecrated only, unrevealed only)",
+  "label": "no listings match - not priced (searched by base type (gold ring), unrevealed only)",
   "mods": [
    {
     "group": "pseudo",
@@ -8918,12 +8812,6 @@
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "desecrated": {
-        "option": "true"
-       },
        "veiled": {
         "option": "true"
        }
@@ -10992,7 +10880,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (headhunter), uncorrupted only)",
+  "label": "no listings match - not priced (searched by name (headhunter))",
   "mods": [
    {
     "covered": "implicit: comes with the base",
@@ -11090,11 +10978,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -11139,11 +11023,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -11336,16 +11216,13 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (kaom's heart), uncorrupted only, unidentified only)",
+  "label": "no listings match - not priced (searched by name (kaom's heart), unidentified only)",
   "mods": [],
   "queries": [
    {
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
        "identified": {
         "option": "false"
        }
@@ -11435,7 +11312,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (mageblood) with legacy of gold, legacy of gold, legacy of quicksilver, uncorrupted only)",
+  "label": "no listings match - not priced (searched by name (mageblood) with legacy of gold, legacy of gold, legacy of quicksilver)",
   "mods": [
    {
     "auto": "high",
@@ -11522,11 +11399,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -11699,7 +11572,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (megalomaniac) with allocates overwhelm, allocates heavy ammunition, uncorrupted only)",
+  "label": "no listings match - not priced (searched by name (megalomaniac) with allocates overwhelm, allocates heavy ammunition)",
   "mods": [
    {
     "auto": "high",
@@ -11738,11 +11611,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -11860,7 +11729,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (andvarius), uncorrupted only)",
+  "label": "no listings match - not priced (searched by name (andvarius))",
   "mods": [
    {
     "covered": "implicit: comes with the base",
@@ -11925,11 +11794,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -12095,7 +11960,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (ornate wombgift), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (ornate wombgift))",
   "mods": [],
   "queries": [
    {

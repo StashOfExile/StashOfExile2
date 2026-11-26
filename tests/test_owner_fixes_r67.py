@@ -125,5 +125,30 @@ class DoneSound(unittest.TestCase):
             self.assertIn("sounds", open(os.path.join(root, f), encoding="utf-8").read(), f)
 
 
+class GameOrder(unittest.TestCase):
+    def test_implicit_prefix_suffix(self):
+        from soe2.listingcard import game_order
+        got = game_order([("S1", "+45% to Fire Resistance", "fractured"), ("P1", "41% increased Energy Shield",
+                          "explicit"), ("", "+34 to maximum Mana", "explicit"), ("", "+10% to Cold Resistance",
+                          "implicit"), ("P1", "+73 to maximum Energy Shield", "explicit")])
+        self.assertEqual([t for _x, t, _k in got], ["+10% to Cold Resistance", "41% increased Energy Shield",
+                         "+34 to maximum Mana", "+73 to maximum Energy Shield", "+45% to Fire Resistance"])
+
+
+class FlagsAreAny(unittest.TestCase):
+    def test_rare_flags_not_searched(self):
+        from soe2.trade import flag_filters
+        self.assertEqual(flag_filters({"fractured", "desecrated", "corrupted", "mirrored"}),
+                         {"mirrored": {"option": "true"}})
+        self.assertIn("fractured_item", flag_filters({"fractured"}, keep_all=True))
+
+    def test_default_opts_any(self):
+        from soe2.searchopts_page import default_opts
+        o = default_opts({"gear": True, "rarity": "Rare", "flags": ["fractured", "desecrated"], "search": {}})
+        self.assertEqual(o["corrupted"], "any")
+        self.assertNotIn("fractured", o)
+        self.assertNotIn("desecrated", o)
+
+
 if __name__ == "__main__":
     unittest.main()

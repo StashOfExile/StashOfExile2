@@ -361,6 +361,22 @@ def _price(app, head, f, bg, look):
     return box
 
 
+def game_order(mods):
+    """3.3.0 owner: implicits, then prefixes, then suffixes - however the trade site lists them. A hybrid's second
+    line (no tier of its own) stays with its first."""
+    groups = []
+    for m in mods:
+        if groups and not m[0] and m[2] not in ("implicit",) and groups[-1][0][0] and m[2] == groups[-1][-1][2]:
+            groups[-1].append(m)
+        else:
+            groups.append([m])
+
+    def rank(g):
+        tier, _t, kind = g[0]
+        return 0 if kind == "implicit" else 1 if tier.startswith("P") else 2 if tier.startswith("S") else 3
+    return [m for g in sorted(groups, key=rank) for m in g]
+
+
 def _facts_line(f):
     """ "Energy Shield 532 · Evasion Rating 120 · 2 sockets: Soul Core of Tacati, Greater Rune of Leadership" """
     bits = [f"{n} {v}" for n, v in f.get("defenses") or ()]
@@ -411,7 +427,7 @@ def _card(app, parent, f, e_key, opened, wrap, look):
     if facts:
         tk.Label(quick, text=facts, bg=bg, fg=C["text"], font=look.f(9), anchor="w", justify="left", bd=0, padx=0,
                  wraplength=max(120, wrap)).pack(fill="x", pady=(8, 0))
-    mods = [m for m in f["mods"] if m[2] in SHOWN_KINDS]
+    mods = game_order([m for m in f["mods"] if m[2] in SHOWN_KINDS + ("implicit",)])
     mine = getattr(look, "mine", None)
     if mine is not None:                                 # 3.3.0 owner: Compare - ✓ yours, ✗ yours it lacks
         from .youritem import mark_mods

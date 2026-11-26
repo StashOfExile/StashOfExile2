@@ -153,10 +153,16 @@ FLAG_FILTERS = {"corrupted": "corrupted", "twice_corrupted": "twice_corrupted", 
                 "unrevealed": "veiled", "crafted": "crafted", "cultivated": "mutated", "unidentified": "identified"}
 
 
-def flag_filters(flags):
-    """The item's flags -> {trade-site misc filter: {"option": ...}}: only listings with the same flags."""
+# 3.3.0 owner (a rule that got lost): fractured, desecrated and corrupted are shown on the card but searched as Any -
+# a listing without them is still a fair price for yours. A white / blue base (searched as the base) keeps them.
+ANY_FLAGS = frozenset({"corrupted", "fractured", "desecrated"})
+
+
+def flag_filters(flags, keep_all=False):
+    """The item's flags -> {trade-site misc filter: {"option": ...}}: only listings with the same flags (not
+    ANY_FLAGS, unless keep_all)."""
     return {FLAG_FILTERS[f]: {"option": "false" if f == "unidentified" else "true"}
-            for f in sorted(flags or ()) if f in FLAG_FILTERS}
+            for f in sorted(flags or ()) if f in FLAG_FILTERS and (keep_all or f not in ANY_FLAGS)}
 
 
 # Owner decision C: the trade site's own filter list (/data/filters, downloaded once a day with the other lists,

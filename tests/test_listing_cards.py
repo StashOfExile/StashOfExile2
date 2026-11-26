@@ -144,8 +144,8 @@ class OnPriceChecks(Base):
         self.assertGreater(self.label(c, meta).winfo_rooty(), name.winfo_rooty(), "under the name")
         self.assertTrue(any("listed" in t for t in txt), txt)
         ys = []
-        for want in ("+120 to maximum Mana", "+59 to maximum Energy Shield", "97% increased Energy Shield",
-                     "12% increased Cast Speed"):         # (the game's order: fractured first)
+        for want in ("+59 to maximum Energy Shield", "97% increased Energy Shield", "+120 to maximum Mana",
+                     "12% increased Cast Speed"):         # (3.3.0 owner: implicits, prefixes, then suffixes)
             lab = next(x for x in self.walk(c) if isinstance(x, tk.Label) and x.cget("text") == want)
             ys.append(lab.winfo_rooty())
         self.assertEqual(ys, sorted(set(ys)), "one mod per line, top to bottom")
@@ -155,7 +155,8 @@ class OnPriceChecks(Base):
         self.assertIn("✎ Crafted", txt)
         self.assertNotIn("⊘ Corrupted", txt)
         self.assertIn("⊘ Corrupted", self.texts(self.cards_[1]))
-        self.assertNotIn("+10% to Fire Resistance", txt, "implicits wait behind Whole item")
+        self.assertLess(txt.index("+10% to Fire Resistance"), txt.index("+59 to maximum Energy Shield"),
+                        "3.3.0 owner: implicits show, first")
 
     def test_tier_tag_has_the_item_cards_hover(self):
         tag = next(x for x in self.walk(self.cards_[0]) if isinstance(x, tk.Label) and x.cget("text") == "P1")
