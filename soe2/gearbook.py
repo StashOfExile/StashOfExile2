@@ -76,7 +76,8 @@ def class_mods(cls, base=None):
             if k in seen:
                 continue
             seen.add(k)
-            rows.append({"key": k, "text": line[:1].upper() + line[1:], "kind": kind, "tiers": tiers})
+            rows.append({"key": k, "text": line[:1].upper() + line[1:], "kind": kind, "tiers": tiers,
+                         "desecrated": all(e.get("a") for e in fit)})   # abyss mods: only by desecrating
     rows.sort(key=lambda r: r["text"].lower())
     _CACHE[ck] = rows
     return rows

@@ -251,6 +251,8 @@ def rating(kind, mod, ttype="All", pooled=None):
             p = _players(k)
             if p:
                 r = (p[0], "players", p[1])
+            elif M.default_impact(k) == "ignore":            # the app's starting F list (gold found ...)
+                r = ("F", "default", 0)
             else:
                 mk = _market(kind, mod.get("sid") or _sid(line), ttype, pooled)
                 if not mk:                                  # your own price checks (every base of the kind)
@@ -425,10 +427,11 @@ def pairs(kind, rows=None, now=None):
         rows = MARKET.listing_rows()
     else:
         key = None
+    junk = junk_sids(kind)                               # 3.3.0 owner: an F mod (gold found) is never half a pair
     by_base = {}
     for base, price, sids in rows:
         if _is_kind(kind, base) and price > 0:
-            by_base.setdefault(base, []).append((price, sids))
+            by_base.setdefault(base, []).append((price, [s_ for s_ in sids if s_ not in junk]))
     best = {}
     for base, items in by_base.items():
         if len(items) < PAIR_MIN_N * 2:
@@ -461,6 +464,24 @@ def pairs(kind, rows=None, now=None):
     out = sorted(best.values(), key=lambda r: (_rank(r["letter"]), -r["lift"], -r["n"]))
     if key is not None:
         _PAIRS.update(key=key, data=out)
+    return out
+
+
+def junk_sids(kind):
+    """Stat ids of this kind's mods rated F - by you, by players or by the app's defaults."""
+    from . import regex as R
+    out = set()
+    try:
+        R.load()
+        pooled = {}
+        for m in R.mods(kind):
+            letter, src, _n = rating(kind, m, pooled=pooled)
+            if letter == "F" and src in ("you", "players", "default"):
+                for line in m.get("lines") or [m["line"]]:
+                    out.add(m.get("sid") or _sid(line) or M.sid_for_line(line))
+    except Exception:
+        buglog.caught()
+    out.discard(None)
     return out
 
 

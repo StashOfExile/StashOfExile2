@@ -124,6 +124,10 @@ class StratNewPage:
             want.pack(fill="both", expand=True)
         for cv in (self.mm_find_cv, self.mm_detail_cv, self.mm_new_cv):
             cv.later(10)
+        sh = getattr(self, "shell", None)                   # 3.3.0 owner: the open strat is a row in the sidebar
+        if sh is not None and hasattr(sh, "set_open_item"):
+            s = self.mm_current() if det and not new else None
+            sh.set_open_item("money", str(s.get("name") or "")[:24] or None if s else None)
 
     # ------------------------------------------------------------------ the typed fields (real entries on the canvas)
     def _mm_new_entry(self, value="", hint="", lines=0, right=False):

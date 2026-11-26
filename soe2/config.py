@@ -211,6 +211,7 @@ DEFAULTS = {
     "pc_close_key": "Esc",  # 2.121.1: closes that card (only while it's open and the game is in front)
     "drawer_key": "Ctrl+Shift+Space",   # drawer build: shows the app and puts it away (SETTINGS["drawer"]: drawer.py)
     "pc_art": True,        # ...with the items' pictures from the trade site's image server
+    "pc_compare": False,   # 3.3.0: Price Checks › Your Item › Compare - mark each listing against your item
     "memory_hours": 24,
     "market_league": "",        # the league market.db's current data belongs to (1.23)
     "rates_auto": True,    # check the exchange rates once an hour (poe.ninja) so prices in other currencies can be converted

@@ -40,5 +40,7 @@ class BaseOnly(unittest.TestCase):
         import inspect
         from soe2.app import App
         src = inspect.getsource(App.card_add_mod_open)
-        self.assertIn("monitor_rect", src)
+        self.assertIn("place_near", src)
+        self.assertIn("win.withdraw()", src)
+        self.assertIn("<FocusOut>", src)
         self.assertNotIn("winfo_screenwidth", src)

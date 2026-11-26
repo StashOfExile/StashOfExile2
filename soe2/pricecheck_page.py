@@ -610,7 +610,9 @@ class PriceCheckPage:
         self.pc_ncount = self._pc_list_head(self.pc_nlist_box)
         self.pc_nlist = tk.Frame(self.pc_nlist_box, bg=C["panel"])
         self.pc_nlist.pack(fill="x")
-        # ---- right: the listings (a wide window)
+        # ---- right: Your Item (3.3.0 owner: pinned - out of the scroller), then the listings (a wide window)
+        from .youritem import YourItem
+        self.pc_yours = YourItem(self, right)
         self.pc_count_lbl = self._pc_list_head(right, padx=(8, 0))
         self.pc_rcanvas, self.pc_list = self._pc_scroller(right, padx=8, bg_key="panel")
         self.pcv = PCView(self.pc_left, self.pc_lcanvas, self.pc_list, self.pc_rcanvas, self.pc_count_lbl,
@@ -673,6 +675,8 @@ class PriceCheckPage:
                 v.cards, v.list_w = [], -1               # (drawn again once, for the width it gets: pcv_fit)
         except tk.TclError:
             pass
+        rec = self.records.get(getattr(self, "pc_rid", None))    # Your Item (wide) or the Price box (narrow)
+        self.root.after_idle(lambda: self.pc_verdict_paint(rec))
         return True
 
     def pc_layout_wide(self):
@@ -993,6 +997,8 @@ class PriceCheckPage:
         foot = getattr(self, "pc_foot", None)
         if rec is None:
             f.pack_forget()
+            if getattr(self, "pc_yours", None) is not None:
+                self.pc_yours.box.pack_forget()
             if foot is not None:
                 foot.pack_forget()
             return
@@ -1001,6 +1007,22 @@ class PriceCheckPage:
         gap = int(getattr(cv, "_gap_w", 0) or 0)       # owner: the price box ends where the card ends (not over
         if foot is not None and not foot.winfo_manager():     # the scroll bar's strip); the buttons keep the column
             foot.pack(side="bottom", fill="x", pady=(8, 0), **({"before": box} if box is not None else {}))
+        yours = getattr(self, "pc_yours", None)
+        if yours is not None and self.pc_layout_wide():      # 3.3.0 owner: the price sits in Your Item
+            f.pack_forget()
+            if not yours.box.winfo_manager():
+                yours.box.pack(side="top", fill="x", padx=(8, 0), pady=(0, 12), before=self.pc_count_lbl)
+            fewer = self.price_card_paint(self._pc_vns, rec)  # (still worked out: Broaden Search follows it)
+            yours.paint(rec)
+            try:
+                self.pc_search_paint(self.pc_search_btn, rec)
+                self._pc_foot_show(self.pc_fewer_btn, fewer)
+                self.pc_open_btn.config(state="normal" if rec.get("qid") else "disabled")
+            except tk.TclError:
+                pass
+            return
+        if yours is not None:
+            yours.box.pack_forget()
         if not f.winfo_manager():
             f.pack(side="top", fill="x", pady=(0, 4), padx=(0, gap), **({"before": box} if box is not None else {}))   # 3.3.0 owner: tighter
         fewer = self.price_card_paint(self._pc_vns, rec)

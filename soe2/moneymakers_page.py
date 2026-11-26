@@ -328,7 +328,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
             m.add_radiobutton(label=f"{MM.ALL_LEAGUES}  ({len(rows)})", variable=self.mm_league,
                               value=MM.ALL_LEAGUES, command=lambda: self.mm_league_set(MM.ALL_LEAGUES))
             m.add_separator()
-            names = ([mine] if mine != MM.ALL_LEAGUES else []) + sorted(x for x in have if x != mine)
+            live = [lg[0] for lg in MM.LEAGUE_HISTORY if not lg[4]]  # 3.3.0 owner: today's leagues, strats or not
+            names = ([mine] if mine != MM.ALL_LEAGUES else []) + sorted(x for x in set(have) | set(live) if x != mine)
             for lg in names:
                 label = MM.league_text(lg) + ("  (yours)" if lg == mine else "") + f"  ({have.get(lg, 0)})"
                 m.add_radiobutton(label=label, variable=self.mm_league, value=lg,
@@ -368,6 +369,11 @@ class MoneyMakersPage(StratViews, StratNewPage):
         elif key == "sort":
             for v in CARD_SORT:
                 m.add_radiobutton(label=v, variable=self.mm_csort, value=v, command=self.mm_sort_card)
+            if self.mm_view.get() == "Community":           # (was under From, now chips)
+                m.add_separator()
+                for v in ("Top", "New"):
+                    m.add_radiobutton(label=f"Board order: {v}", variable=self.mm_bsort, value=v,
+                                      command=self.mm_board_fetch)
         elif key == "more":
             cl = self._mm_menu()
             cl.add_radiobutton(label="Any", variable=self.mm_cmax, value="Any", command=go)
@@ -615,6 +621,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
             self.mm_detail_on = True
             self.mm_detail_cv.yview_moveto(0)
             self._mm_frames()                            # (New strat stays in front while it's open)
+        else:
+            self._mm_frames()                            # another strat: its name in the sidebar
         self.mm_detail_cv.later(10)
         try:
             self.mm_detail_cv.focus_set()
@@ -1058,7 +1066,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.mm_fill()                                            # (Cost per run: the rows and the opened strat)
 
     def mm_on_show(self):
-        if getattr(self, "mm_detail_on", False):              # 3.3.0 owner: the sidebar goes back to All strats
+        sh = getattr(self, "shell", None)                     # 3.3.0 owner: the sidebar goes back to All strats
+        if getattr(self, "mm_detail_on", False) and not getattr(sh, "_keep_open_item", False):
             self.mm_close()
         if not getattr(self, "_mm_league_touched", True) and self.mm_league.get() != self.mm_league_default():
             self.mm_league.set(self.mm_league_default())          # (your league changed in Settings)

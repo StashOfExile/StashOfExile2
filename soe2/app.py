@@ -814,10 +814,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             lrow.pack(fill="x", padx=12, pady=(8, 0))
             tk.Label(lrow, text="Which league do you play?", bg=P2, fg=C["accent"],
                      font=("Segoe UI", 12, "bold")).pack(side="left")
-            self.wn_league = self.league_link(lrow, P2)     # 2.59.0: set in one place - Settings › General
+            # 3.3.0 owner: picked right here - the card stays open (Settings › General is still its home)
+            self.wn_league = ttk.Combobox(lrow, textvariable=self.league_var, state="readonly", width=28,
+                                          values=list(self.league_box["values"]) or [self.league_var.get()])
+            self.wn_league.bind("<<ComboboxSelected>>", self.on_league)
             self.wn_league.pack(side="left", padx=8)
-            tk.Label(inner, text="The newest league is picked for you. Prices come from this league; click it to "
-                                 "change it in Settings › General.", bg=P1, fg=C["muted"], font=("Segoe UI", 9),
+            tk.Label(inner, text="Prices come from this league.", bg=P1, fg=C["muted"], font=("Segoe UI", 9),
                      anchor="w", padx=16).pack(fill="x", pady=(4, 0))
         tk.Label(inner, text="Stash of Exile 2 is a fan-made tool. It is not affiliated with or endorsed by "
                              "Grinding Gear Games.", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
@@ -1664,23 +1666,47 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         box.pack(fill="both", expand=True)
         tk.Label(box, text="What's shared, and why" if info else "Share anonymous data with the community?", bg=P2,
                  fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
-        tk.Label(box, text="It's off until you say yes. Nothing is shared unless you turn it on, and you get "
-                 "everyone else's data either way. We respect your privacy: no selling, no ads, no tracking.",
-                 bg=P2, fg=C["text"], justify="left", wraplength=520, anchor="w").pack(fill="x", pady=(8, 8))
+        # 3.3.0 owner: the same words, made to scan - each block leads with its point in bold, color by meaning
+        def rich(parent, text, lead_color, bg, lead_end=None):
+            """A wrapped paragraph whose first sentence (or text up to lead_end) is bold in lead_color."""
+            cut = (text.index(lead_end) + len(lead_end)) if lead_end and lead_end in text else text.find(". ") + 1
+            t = tk.Text(parent, bg=bg, fg=C["text"], relief="flat", wrap="word", width=74, height=1,
+                        highlightthickness=0, font=("Segoe UI", 9), cursor="arrow", padx=0, pady=0)
+            t.tag_configure("lead", foreground=lead_color, font=("Segoe UI", 9, "bold"))
+            t.insert("end", text[:cut], "lead")
+            t.insert("end", text[cut:])
+            t.config(state="disabled")
+
+            def fit(_e=None):
+                try:
+                    t.config(height=max(1, int(t.count("1.0", "end", "displaylines")[0])))
+                except (tk.TclError, TypeError):
+                    pass
+            t.bind("<Configure>", fit)
+            t.after_idle(fit)
+            return t
+        promise = tk.Frame(box, bg=P2, highlightthickness=1, highlightbackground=C["green"], padx=8, pady=8)
+        promise.pack(fill="x", pady=(8, 8))
+        rich(promise, "It's off until you say yes. Nothing is shared unless you turn it on, and you get everyone "
+             "else's data either way. We respect your privacy: no selling, no ads, no tracking.", C["green"],
+             P2).pack(fill="x")
         g = tk.Frame(box, bg=P2)
         g.pack(fill="x")
         for c, h in enumerate(("WHAT", "WHAT EXACTLY", "WHAT IT'S FOR")):
             tk.Label(g, text=h, bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
-                row=0, column=c, sticky="w", padx=(0, 12), pady=(0, 2))
+                row=0, column=c, sticky="w", padx=(8, 12), pady=(0, 2))
         for r, (what, exact, why) in enumerate(CM.DETAILS, start=1):
-            for c, (t, wl, col) in enumerate(((what, 150, C["text"]), (exact, 190, C["muted"]), (why, 170, C["muted"]))):
-                tk.Label(g, text=t, bg=P2, fg=col, font=("Segoe UI", 9, "bold" if c == 0 else "normal"), justify="left",
-                         wraplength=wl, anchor="nw").grid(row=r, column=c, sticky="nw", padx=(0, 12), pady=4)
+            rb = C["odd"] if r % 2 else P2                   # striped rows: the eye keeps its line
+            for c, (t, wl, col, fn) in enumerate(((what, 150, C["text"], ("Segoe UI", 9, "bold")),
+                                                  (exact, 190, C["muted"], ("Segoe UI", 9)),
+                                                  (why, 170, C["accent"], ("Segoe UI", 9)))):
+                tk.Label(g, text=t, bg=rb, fg=col, font=fn, justify="left", wraplength=wl, anchor="nw",
+                         padx=8, pady=4).grid(row=r, column=c, sticky="nsew")
         self.cm_ask_rows = len(CM.DETAILS)
-        tk.Label(box, text=CM.WHERE, bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
-            fill="x", pady=(8, 0))
-        tk.Label(box, text=CM.NEVER, bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
-            fill="x", pady=(8, 0))
+        rich(box, CM.WHERE, C["text"], P2).pack(fill="x", pady=(8, 0))
+        never = tk.Frame(box, bg=P2, highlightthickness=1, highlightbackground=C["red"], padx=8, pady=8)
+        never.pack(fill="x", pady=(8, 0))
+        rich(never, CM.NEVER, C["red"], P2).pack(fill="x")
         tk.Label(box, text="Change it any time: Settings › Privacy & community.", bg=P2, fg=C["muted"],
                  justify="left", wraplength=520, anchor="w").pack(fill="x", pady=(8, 16))
         row = tk.Frame(box, bg=P2)
@@ -3124,6 +3150,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.league_box.configure(state="normal")
             return
         self.league_box["values"] = leagues
+        wl = getattr(self, "wn_league", None)                # (the welcome card's own box, if it's open)
+        if isinstance(wl, ttk.Combobox):
+            try:
+                wl["values"] = leagues
+            except tk.TclError:
+                pass
         if SETTINGS["league"] not in leagues:              # first start, or your old league is gone from the list:
             self.league_changed(self.newest_league(leagues))   # the newest league (same handling as picking one)
         self.league_var.set(SETTINGS["league"])
@@ -5640,6 +5672,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 pass
         rows = addmod.candidates(rec)
         win = tk.Toplevel(self.root)
+        win.withdraw()                                       # placed first: shown at 0,0 it stayed there on Windows
         self._addmod_win = win
         win.overrideredirect(True)
         win.configure(bg=C["accent"])
@@ -5670,6 +5703,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             lb.delete(0, "end")
             for r in shown:
                 k = "" if r["kind"] == "Either" else f"   · {r['kind']}"
+                k += "   · Desecrated" if r.get("desecrated") else ""
                 lb.insert("end", r["text"] + k)
             if shown:
                 lb.selection_set(0)
@@ -5718,14 +5752,33 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             w_.bind("<Escape>", lambda e: win.destroy())
         close.bind("<Button-1>", lambda e: win.destroy())
         pick_kind("All")
-        win.update_idletasks()
-        from .style import monitor_rect                     # stays on the app's monitor, not the main one
-        L, T, R, B = monitor_rect(self.root, rx, ry)
-        ww, wh = win.winfo_reqwidth(), win.winfo_reqheight()
-        win.geometry(f"+{int(max(L, min(rx, R - ww)))}+{int(max(T, min(ry + 8, B - wh)))}")
-        win.lift()
+        from .style import place_near                       # stays on the card's monitor, not the main one
+        try:
+            bb = cv.bbox("cardaddmod")
+            if bb:
+                rx, ry = cv.winfo_rootx() + bb[0], cv.winfo_rooty() + bb[3]
+        except tk.TclError:
+            pass
+        place_near(self.root, win, rx, ry + 4)
         win.attributes("-topmost", True)
-        ent.focus_force()
+        win.deiconify()
+        win.lift()
+        try:
+            win.take_keyboard(ent) if hasattr(win, "take_keyboard") else ent.focus_force()
+        except tk.TclError:
+            pass
+
+        def gone(_e=None):                                   # a click anywhere else closes it
+            def check():
+                try:
+                    f = win.focus_get()
+                except (tk.TclError, KeyError):
+                    f = None
+                if f is None or not str(f).startswith(str(win)):
+                    if win.winfo_exists():
+                        win.destroy()
+            win.after(150, check)
+        win.bind("<FocusOut>", gone)
 
     def _card_has_vals(self, rec, m):
         if m.get("typed_only"):                             # 2.103.1: a waystone's mods - a range only if you type one
@@ -5845,6 +5898,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """2.97.0 (feedback: ▲ / ▼ were a puzzle): "Rate ▾" left of Min - a menu S / A / B / C / D / F (ignore) / Clear,
         your rule for this mod on every item like it. Rated, it shows your grade ("A ▾"). With Community data sharing
         on it's your vote too."""
+        if m.get("added"):                                   # 3.3.0 owner: a mod you added isn't on the item to rate
+            return
         from .ratemods import current
         cur = current([key])
         x = _vbox_x(cv, w, 0) - _s(cv, 22)

@@ -1627,13 +1627,25 @@ class Shell:
             except Exception:
                 buglog.caught()
 
+    def set_open_item(self, key, title):
+        """3.3.0 owner: a thing open on a page's home tab (a strat) shows as its own row under the page; clicking the
+        page then goes back to its list. None: nothing open."""
+        items = self.__dict__.setdefault("open_items", {})
+        if items.get(key) != title:
+            items[key] = title
+            self._tabs_changed()
+
+    def open_item(self, key):
+        return self.__dict__.get("open_items", {}).get(key)
+
     def tab_titles(self, key):
-        """The tabs listed under a page (not its home tab)."""
+        """The tabs listed under a page (not its home tab), an open item first."""
         bar = self.tabs.get(key)
         if bar is None:
             return []
         home = getattr(self, "tab_homes", {}).get(key)
-        return [t for t in (bar.titles if hasattr(bar, "titles") else bar.btns) if t != home]
+        extra = [self.open_item(key)] if self.open_item(key) else []
+        return extra + [t for t in (bar.titles if hasattr(bar, "titles") else bar.btns) if t != home]
 
     def tab_home(self, key):
         return getattr(self, "tab_homes", {}).get(key)
@@ -1642,13 +1654,22 @@ class Shell:
         bar = self.tabs.get(key)
         if bar is None:
             return None
-        if hasattr(bar, "titles"):
-            return bar.titles[bar.cur] if bar.cur is not None else None
-        return bar.value
+        cur = (bar.titles[bar.cur] if bar.cur is not None else None) if hasattr(bar, "titles") else bar.value
+        if self.open_item(key) and cur == getattr(self, "tab_homes", {}).get(key):
+            return self.open_item(key)
+        return cur
 
     def open_tab(self, key, title):
         """Open the module's page on one of its tabs."""
-        self.open(key)
+        if title and title == self.open_item(key):            # the open item's own row: show it, keep it open
+            self._keep_open_item = True
+            try:
+                self.open(key)
+            finally:
+                self._keep_open_item = False
+            title = getattr(self, "tab_homes", {}).get(key)
+        else:
+            self.open(key)
         bar = self.tabs.get(key)
         if bar is None:
             return

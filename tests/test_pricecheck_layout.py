@@ -375,17 +375,19 @@ class Layout(unittest.TestCase):
         self.show("rare_gloves_quality_sockets")
         self.assertTrue(self.app.pc_layout_wide())
         col, page = self.app.pc_pane.left, self.app.pc_pane
-        for w in (self.app.pc_verdict, self.app.pc_foot):
-            self.assertIs(w.master, col)
-            self.assertLess(w.winfo_width(), page.winfo_width() - 300, "not the whole page")
-        v, card, foot = self.app.pc_verdict, self.app.pc_item_box, self.app.pc_foot       # (the two panels' edges)
+        foot, card = self.app.pc_foot, self.app.pc_item_box
+        self.assertIs(foot.master, col)
+        self.assertLess(foot.winfo_width(), page.winfo_width() - 300, "not the whole page")
         self.assertEqual(foot.winfo_width(), col.winfo_width())
-        # owner (round 2): the price box has exactly the card's left and right edges (not over the scroll bar's strip)
-        self.assertEqual(v.winfo_rootx(), card.winfo_rootx())
-        self.assertEqual(v.winfo_rootx() + v.winfo_width(), card.winfo_rootx() + card.winfo_width())
-        self.assertLessEqual(v.winfo_rooty() + v.winfo_height(), card.winfo_rooty(), "the price on top")
         self.assertEqual(foot.winfo_rooty() + foot.winfo_height(), col.winfo_rooty() + col.winfo_height(),
                          "the buttons at the column's bottom")
+        # 3.3.0 owner: a wide window shows the price in Your Item, above Cheapest Listings - pinned (not scrolled)
+        self.assertFalse(self.app.pc_verdict.winfo_ismapped())
+        yours = self.app.pc_yours.box
+        self.assertTrue(yours.winfo_ismapped())
+        self.assertIs(yours.master, self.app.pc_pane.right)
+        self.assertLessEqual(yours.winfo_rooty() + yours.winfo_height(), self.app.pc_count_lbl.winfo_rooty())
+        self.assertGreaterEqual(yours.winfo_rootx(), card.winfo_rootx() + card.winfo_width())
         tb = self.table()
         self.assertGreaterEqual(tb.winfo_rootx(), col.winfo_rootx() + col.winfo_width(), "the listings beside")
 
@@ -527,9 +529,10 @@ class Layout(unittest.TestCase):
         self.assertEqual(how.cget("text"), "~ Medium confidence", "a mark and a word")
         # 3.3.0 look pass: how sure is said in the Price strip, at its right - not beside the price
         self.assertFalse(how.winfo_viewable())
-        self.assertEqual(self.app.pc_price_head.cget("text"), "Price · ~ Medium confidence")
-        self.assertEqual(self.app.pc_price_head.note(), "~ Medium confidence")
-        self.assertLess(f.winfo_height(), 100)
+        head = self.app.pc_yours.head                    # 3.3.0 owner: wide - said in the Your Item strip
+        self.assertEqual(head.cget("text"), "Your Item · ~ Medium confidence")
+        self.assertEqual(head.note(), "~ Medium confidence")
+        self.assertLess(self.app.pc_yours.ns.frame.winfo_height(), 100)
         from soe2.pricecheck_page import CONF_CHIP
         self.assertEqual(CONF_CHIP["medium"][:2], ("~", "Medium confidence"), "the words themselves are the owner's")
 

@@ -24,7 +24,8 @@ def candidates(rec):
         buglog.caught()
         return []
     have = {_shape(m.get("text")) for m in it.get("mods") or []}
-    return [{"text": r["text"], "kind": r["kind"]} for r in rows if _shape(r["text"]) not in have]
+    return [{"text": r["text"], "kind": r["kind"], "desecrated": r.get("desecrated", False)}
+            for r in rows if _shape(r["text"]) not in have]
 
 
 def matches(rows, query, kind="All"):

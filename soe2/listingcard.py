@@ -42,6 +42,8 @@ def kind_text(text, kind):
 
 
 def mod_color(kind):
+    if kind == "missing":                                # (Compare: your mod the listing doesn't have)
+        return C["red"]
     return MOD_COL.get({"crafted": "enchant"}.get(kind, kind), MOD_COL["explicit"])
 
 
@@ -395,8 +397,17 @@ def _card(app, parent, f, e_key, opened, wrap, look):
     quick = tk.Frame(body, bg=bg)                        # (the mods and the flags; Whole item takes their place)
     quick.pack(fill="x")
     mods = [m for m in f["mods"] if m[2] in SHOWN_KINDS]
+    mine = getattr(look, "mine", None)
+    if mine is not None:                                 # 3.3.0 owner: Compare - ✓ yours, ✗ yours it lacks
+        from .youritem import mark_mods
+        mods, missing, shared = mark_mods(mods, mine)
+        if missing:
+            mods = mods + [(t, "✗ " + x, "missing") for t, x, _k in missing]
     if mods:
         _mod_grid(quick, bg, mods, wrap, look).pack(fill="x", pady=(8, 0))
+    if mine:
+        tk.Label(quick, text=f"✓ {shared} of your {len(mine)} mods · ✗ {len(missing)} missing", bg=bg,
+                 fg=C["muted"], font=look.f(9), anchor="w", bd=0, padx=0).pack(fill="x", pady=(4, 0))
     fr = _flag_row(quick, bg, f.get("flags"), look)
     if fr is not None:
         fr.pack(fill="x", pady=(8, 0))
@@ -440,6 +451,11 @@ def draw(app, v, entries, rec=None):
     avail = max(240, cw - 24 - 2) if cw > 50 else 420
     wrap = max(160, avail - PIC - 12 - 24 - 2)
     look = _Look(scale_for(app, v))
+    look.mine = None
+    if v is getattr(app, "pcv", None) and rec is not None:
+        from . import youritem as YI
+        if YI.compare_on():
+            look.mine = YI.shapes(app, rec)
     # 3.3.0 look pass: one panel, a row for each listing - the holder's own color shows as the 1 px line between
     holder = tk.Frame(v.lst, bg=C["line"], highlightthickness=1, highlightbackground=C["line"])
     holder.pack(fill="x", pady=(0, 12))
