@@ -25,7 +25,7 @@ from . import buglog
 from .settings_page import SettingsPage      # 2.117.0: split out of this file
 from .config import (
     AGE_OPTIONS, DATA_UPDATED, APP_DIR, APP_TITLE, APP_VERSION, pretty_version, DATA_DIR, load_json, MIGRATED, MODBOOK, MODBOOK_NOTE, P,
-    save_json, save_modbook, SETTINGS, STATUS_OPTIONS, VIEWS, DEFAULTS,
+    save_json, save_modbook, SETTINGS, STATUS_OPTIONS, VIEWS, DEFAULTS, RESOURCE_DIR,
 )
 from . import clipread
 from . import packcheck
@@ -4421,11 +4421,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.toast.show("✔ All items checked", lines, C["green"], 15)
         if SETTINGS["sound"]:
             try:
-                if sys.platform == "win32":
-                    import winsound
-                    winsound.MessageBeep(winsound.MB_ICONASTERISK)
-                else:
-                    self.root.bell()
+                self.play_done_sound()
             except Exception:
                 buglog.caught()
 
@@ -5683,6 +5679,27 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.tag_bind(tag, "<Button-1>", lambda e: self.card_add_mod_open(cv, rec, e.x_root, e.y_root))
         cv.tag_bind(tag, "<Enter>", lambda e: cv.config(cursor="hand2"))
         cv.tag_bind(tag, "<Leave>", lambda e: cv.config(cursor=""))
+
+    def play_done_sound(self):
+        """3.3.0 owner: Bulk Pricing's own chime when its list is priced - a register and a tink, made for the app
+        (soe2/sounds/bulk_done.wav, no license needed). Never blocks: it plays in the background."""
+        path = os.path.join(RESOURCE_DIR, "soe2", "sounds", "bulk_done.wav")
+        if not os.path.exists(path):
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds", "bulk_done.wav")
+        if sys.platform == "win32":
+            import winsound
+            if os.path.exists(path):
+                winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+            else:
+                winsound.MessageBeep(winsound.MB_ICONASTERISK)
+            return
+        import shutil
+        import subprocess
+        player = next((p for p in ("paplay", "aplay", "pw-play") if shutil.which(p)), None)
+        if player and os.path.exists(path):
+            subprocess.Popen([player, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            self.root.bell()
 
     def card_remove_added(self, rec, m):
         """Take a mod you added with + Add mod off the item again, then price it again."""

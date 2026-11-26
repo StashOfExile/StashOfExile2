@@ -114,5 +114,16 @@ Item Level: 80
         self.assertEqual(mod_impact(rec, tot[0]), "high")
 
 
+class DoneSound(unittest.TestCase):
+    def test_chime_ships_and_is_bundled(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        wav = os.path.join(root, "soe2", "sounds", "bulk_done.wav")
+        import wave
+        with wave.open(wav) as w:
+            self.assertGreater(w.getnframes() / w.getframerate(), 0.5)
+        for f in ("build_exe.bat", "build_linux.sh", os.path.join(".github", "workflows", "release.yml")):
+            self.assertIn("sounds", open(os.path.join(root, f), encoding="utf-8").read(), f)
+
+
 if __name__ == "__main__":
     unittest.main()
