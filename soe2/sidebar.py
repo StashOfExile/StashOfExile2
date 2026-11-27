@@ -28,7 +28,7 @@ GROUPS = ((None, ("dashboard", "tracker")),
           ("Trade", ("pricecheck", "checks", "rates")),
           ("Mods", ("insights", "crafthelper")),
           ("Stash", ("wealth", "regex")),
-          ("League", ("plan", "mapprofit", "money", "leaderboards")),
+          ("League", ("plan", "mapprofit", "playtime", "money", "leaderboards")),
           (LAST, ("search", "ratemods", "maps", "library")))
 NO_GROUP = ("settings",)               # pages that live outside the groups (Settings sits at the bottom)
 
