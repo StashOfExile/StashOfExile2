@@ -26,8 +26,8 @@ def arenas():
 
 def boss_of(arena):
     """Who you fight there, when the app knows it by name - else the arena's own name."""
-    from .focus import BOSS_OF
-    who = BOSS_OF.get(arena)
+    from .focus import boss_of
+    who = boss_of(arena)
     return (who[4:] if who.startswith("the ") else who) if who else arena
 
 

@@ -71,14 +71,15 @@ class MapLibraryPage:
         bvp = Viewport(page)
         bvp.pack(fill="both", expand=True)
         box = bvp.body
-        cols = (("map", "Map", 200, "w"), ("kind", "Kind", 90, "w"), ("rank", "Your rank", 90, "center"),
+        cols = (("map", "Map", 200, "w"), ("kind", "Kind", 90, "w"), ("boss", "Boss", 240, "w"),
+                ("rank", "Your rank", 90, "center"),
                 ("com", "Community", 110, "center"), ("runs", "Your runs", 84, "e"), ("avg", "Avg time", 80, "e"),
                 ("best", "Best", 70, "e"))
         tv = ttk.Treeview(box, columns=[c[0] for c in cols], show="headings", selectmode="extended", height=8)
         self.ml_sort = ("map", False)
         for cid, title, w, anchor in cols:
             tv.heading(cid, text=title, command=lambda c=cid: self.ml_sort_by(c))
-            tv.column(cid, width=w, minwidth=50, anchor=anchor, stretch=cid == "map")
+            tv.column(cid, width=w, minwidth=50, anchor=anchor, stretch=cid in ("map", "boss"))
         for r, tag in RANK_TAG.items():
             tv.tag_configure(tag, foreground={"s": "#ffcf40", "a": "#ffd9a8", "b": C["text"], "c": C["text"],
                                               "d": C["muted"], "avoid": C["red"]}[tag])
@@ -109,13 +110,14 @@ class MapLibraryPage:
         except Exception:
             st = {}
         q, kind, rf = self.ml_q.get().strip().lower(), self.ml_kind.get(), self.ml_rankf.get()
+        from . import bosses as BS
         names = set(lib) | set(st) | set(mine)
         out = []
         for name in names:
             e = lib.get(name, {"kind": "Learned" if name in st else "Map", "learned": name in st})
             r = mine.get(name)
-            if q and q not in name.lower():
-                continue
+            if q and q not in name.lower() and q not in ", ".join(BS.bosses_for(name)).lower():   # (a boss finds
+                continue                                                                          # its maps too)
             if kind != "All" and e["kind"] != kind:
                 continue
             if rf == "Ranked" and not r or rf == "Not ranked" and r or rf in ML.RANKS and r != rf:
@@ -125,7 +127,10 @@ class MapLibraryPage:
             out.append((name, e, r, com.get(name), st.get(name)))
         col, rev = self.ml_sort
         order = {r: i for i, r in enumerate(ML.RANKS)}
-        keyf = {"map": lambda x: x[0].lower(), "kind": lambda x: (ML.KINDS.index(x[1]["kind"]) if x[1]["kind"] in ML.KINDS else 9, x[0]),
+        from . import bosses as BS
+        keyf = {"map": lambda x: x[0].lower(), "boss": lambda x: (not BS.bosses_for(x[0]),
+                                                                 ", ".join(BS.bosses_for(x[0])).lower(), x[0]),
+                "kind": lambda x: (ML.KINDS.index(x[1]["kind"]) if x[1]["kind"] in ML.KINDS else 9, x[0]),
                 "rank": lambda x: (order.get(x[2], 9), x[0]), "com": lambda x: (-(x[3] or {}).get("score", 0), x[0]),
                 "runs": lambda x: (-(x[4] or {}).get("runs", 0), x[0]), "avg": lambda x: ((x[4] or {}).get("avg", 1e9), x[0]),
                 "best": lambda x: ((x[4] or {}).get("best", 1e9), x[0])}[col]
@@ -133,6 +138,7 @@ class MapLibraryPage:
 
     def ml_fill(self):
         from .tracker import fmt_time
+        from . import bosses as BS                      # 3.3.0 owner: each map's boss, from the one boss list
         tv = self.ml_tv
         keep = set(tv.selection())
         tv.delete(*tv.get_children())
@@ -140,7 +146,7 @@ class MapLibraryPage:
         for name, e, r, c, s in rows:
             tags = ((RANK_TAG[r],) if r else ()) + (("learned",) if e.get("learned") else ())
             tv.insert("", "end", iid=name, tags=tags, values=(
-                name, e["kind"], ("✖ Avoid" if r == "Avoid" else r) or "",
+                name, e["kind"], ", ".join(BS.bosses_for(name)), ("✖ Avoid" if r == "Avoid" else r) or "",
                 f"{c['rank']}  ({c['votes']})" if c else "", s["runs"] if s else "",
                 fmt_time(s["avg"]) if s else "", fmt_time(s["best"]) if s else ""))
         sel = [n for n in keep if tv.exists(n)]

@@ -437,7 +437,7 @@ class GamePlanPage:
         """{what the list shows: arena}"""
         out = {}
         for arena in F.bosses():
-            who = F.BOSS_OF.get(arena)
+            who = F.boss_of(arena)
             out[f"{who[0].upper() + who[1:]} · {arena}" if who else arena] = arena
         return out
 

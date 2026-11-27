@@ -102,6 +102,13 @@ START_PLAN = (("campaign", None, None), ("reach_maps", None, None), ("level", 90
               ("networth", 10, None), ("boss", 1, "The Burning Monolith"))
 
 
+def boss_of(arena):
+    """The boss fought in this arena: the boss list (soe2/bosses.py) first, then BOSS_OF. -> name or None."""
+    from . import bosses as BS
+    who = ["the " + w[4:] if w.startswith("The ") else w for w in BS.bosses_for(arena)]   # (mid-sentence: "Kill the")
+    return " and ".join(who) if who else BOSS_OF.get(arena)
+
+
 def bosses():
     """[arena] - the pinnacle fights the Map library knows, which is what Leaderboards lists."""
     from .maplib import library
@@ -126,7 +133,7 @@ def goal_words(kind, target=None, ref_name=None):
     if kind == "tier":
         return f"Reach tier {n} maps"
     if kind == "boss":
-        who = BOSS_OF.get(ref_name or "")
+        who = boss_of(ref_name or "")
         base = f"Kill {who}" if who else f"Beat {ref_name}"
         return base + (f" {n} times" if target and float(target) > 1 else "")
     if kind == "networth":

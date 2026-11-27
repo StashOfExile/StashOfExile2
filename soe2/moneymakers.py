@@ -58,9 +58,11 @@ ALL_TAGS = tuple(t for g in TAG_GROUPS.values() for t in g) + ("example",)
 # Strat Tracker's Atlas step and filtered by in the Content row. The lists ship in the shared strats file
 # (strats/content.json -> moneymakers.json "content"), so a new league's content arrives without an app update.
 CONTENT = {
-    "Pinnacle & bosses": ("Arbiter of Ash", "Xesht (Breach)", "King in the Mists / Bodach", "Olroth (Expedition)",
-                          "Simulacrum", "Vessel of Kulemak", "Atziri (Vaal Temple)", "Citadel bosses", "Map bosses",
-                          "Trials (Sekhemas / Chaos)"),
+    # 3.3.0 owner: every pinnacle fight in the boss list (bossdata.json) has its tag
+    "Pinnacle & bosses": ("Arbiter of Ash", "Arbiter of Divinity", "Xesht (Breach)", "King in the Mists / Bodach",
+                          "Olroth (Expedition)", "Simulacrum", "Raven Trickster (Delirium)",
+                          "The Aberration (Fallen Star)", "It That Was Tul / Esh", "Vessel of Kulemak",
+                          "Atziri (Vaal Temple)", "Citadel bosses", "Map bosses", "Trials (Sekhemas / Chaos)"),
     "Map content": ("Azmerian Wisps", "Viridian Wildwood", "Towers", "Unique maps", "Abyssal Fractures",
                     "Expedition logbooks"),
 }
@@ -850,7 +852,9 @@ MAP_TYPE_CHIPS = (("City (+1 tablet slot)", "City"), ("Juiced maps", "Juiced map
 BOSS_CHIPS = (("Map bosses", "Map bosses"), ("Simulacrum", "Simulacrum"), ("Citadel bosses", "Citadel bosses"),
               ("Xesht", "Xesht (Breach)"), ("King in the Mists", "King in the Mists / Bodach"),
               ("Olroth", "Olroth (Expedition)"), ("Arbiter of Ash", "Arbiter of Ash"),
-              ("Vessel of Kulemak", "Vessel of Kulemak"), ("Atziri", "Atziri (Vaal Temple)"))
+              ("Vessel of Kulemak", "Vessel of Kulemak"), ("Atziri", "Atziri (Vaal Temple)"),
+              ("Arbiter of Divinity", "Arbiter of Divinity"), ("Raven Trickster", "Raven Trickster (Delirium)"),
+              ("The Aberration", "The Aberration (Fallen Star)"), ("It That Was Tul / Esh", "It That Was Tul / Esh"))
 BOSS_TYPE = {"Map bosses": "Map bosses", "Simulacrum": "Simulacrum"}      # Bossing's type from its first boss
 DEVICE_TABLETS = 3                                # tablets in your map device - a City has a 4th slot
 _TABLET_TEXT = re.compile(r"(?:(\d+)\s*[×x]?\s+)?(" + "|".join(MECH_TABLET) + r")\b[^.,;]*?\btablets?\b", re.I)

@@ -356,7 +356,12 @@ class LeaderboardPage:
         for k in keys:
             mb = self.lb_my_keys.get(k, (None, 0))[0]
             w = world.get(k) or {}
-            kv.insert("", "end", iid=k, text=k, values=(LB.fmt(mb), LB.fmt(w.get("best")) if w else "-",
+            shown = k
+            if self.lb_cat_key() == "boss":              # 3.3.0 owner: the arena and its boss, from the boss list
+                from . import bosses as BS
+                who = ", ".join(BS.bosses_for(k))
+                shown = f"{k} · {who}" if who else k
+            kv.insert("", "end", iid=k, text=shown, values=(LB.fmt(mb), LB.fmt(w.get("best")) if w else "-",
                                                          w.get("players", "") if w else ""))
         if not keys:
             self.lb_msg.config(text="No times yet." if self.lb_who.get() == "Mine"

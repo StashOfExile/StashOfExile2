@@ -1,0 +1,1153 @@
+{
+ "version": 1,
+ "game": "0.5",
+ "note": "Map and arena bosses. Boss names checked by hand; area ids from the game files.",
+ "maps": {
+  "Alpine Ridge": {
+   "bosses": [
+    "Ignatia, the Flame-Sworn",
+    "Gelida, the Frost-Tongue"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapAlpineRidge"
+   ]
+  },
+  "Arid Plains": {
+   "bosses": [
+    "Akthi, the Final Sting",
+    "Anundr, the Sandworm"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapAridPlains"
+   ]
+  },
+  "Augury": {
+   "bosses": [
+    "Gressor-Kul, the Apex"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapAugury"
+   ]
+  },
+  "Azmerian Ranges": {
+   "bosses": [
+    "Morwyn, the Kinslayer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapAzmerianRanges"
+   ]
+  },
+  "Backwash": {
+   "bosses": [
+    "Yaota, the Loathsome"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBackwash"
+   ]
+  },
+  "Bastille": {
+   "bosses": [
+    "Veynar, the Frostbane"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBastille"
+   ]
+  },
+  "Bazaar": {
+   "bosses": [
+    "Viper Napuatzi"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBazaar"
+   ]
+  },
+  "Bloodwood": {
+   "bosses": [
+    "Gorian, the Moving Earth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBloodwood"
+   ]
+  },
+  "Blooming Field": {
+   "bosses": [
+    "The Black Crow"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBloomingField"
+   ]
+  },
+  "Bluff": {
+   "bosses": [
+    "Gressor-Kul, the Apex"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapBluff"
+   ]
+  },
+  "Burial Bog": {
+   "bosses": [
+    "Grudgelash, Vile Thorn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBurialBog"
+   ]
+  },
+  "Caer Tarth": {
+   "bosses": [
+    "The Bodach"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_Ritual"
+   ]
+  },
+  "Caldera": {
+   "bosses": [
+    "The Ravenous Fang"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCaldera"
+   ]
+  },
+  "Canyon": {
+   "bosses": [
+    "Morvak, the Infernal"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCanyon"
+   ]
+  },
+  "Castaway": {
+   "bosses": [
+    "Torrek of the Drowned Fleet"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapUniqueCastaway"
+   ]
+  },
+  "Cenotes": {
+   "bosses": [
+    "Bahlak, the Sky Seer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCenotes"
+   ]
+  },
+  "Channel": {
+   "bosses": [
+    "Hask, the Fallen Son"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapChannel"
+   ]
+  },
+  "Chasm": {
+   "bosses": [
+    "Diamora, Song of Death"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapChasm"
+   ]
+  },
+  "Cliffside": {
+   "bosses": [
+    "Brakkus, the Juggernaut"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCliffside"
+   ]
+  },
+  "Confluence": {
+   "bosses": [
+    "Manassa, the Serpent Queen"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSevenWaters"
+   ]
+  },
+  "Creek": {
+   "bosses": [
+    "Tierney, the Hateful"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCreek"
+   ]
+  },
+  "Crimson Shores": {
+   "bosses": [
+    "Volkhar, the Emberborn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCrimsonShores"
+   ]
+  },
+  "Crux of Nothingness": {
+   "bosses": [
+    "The King in the Mists"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "RitualLeagueBoss"
+   ]
+  },
+  "Crypt": {
+   "bosses": [
+    "Meltwax, Mockery of Faith"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCrypt"
+   ]
+  },
+  "Decay": {
+   "bosses": [
+    "The Fungus Behemoth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapDecay"
+   ]
+  },
+  "Deforestation": {
+   "bosses": [
+    "Morwyn, the Kinslayer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapDeforestation"
+   ]
+  },
+  "Derelict Mansion": {
+   "bosses": [
+    "Varloch, the Ashen Lord",
+    "Avelyne, the Withered Rose"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapDerelictMansion"
+   ]
+  },
+  "Deserted": {
+   "bosses": [
+    "Lord of the Pit"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapDeserted"
+   ]
+  },
+  "Digsite": {
+   "bosses": [
+    "Aurelian, the Grand Adjudicator"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapExcavation"
+   ]
+  },
+  "Eastern Enigma Chamber": {
+   "bosses": [
+    "Doryani, Royal Thaumaturge",
+    "Doryani's Triumph"
+   ],
+   "kind": "Map",
+   "ids": []
+  },
+  "Eastern Gateway": {
+   "bosses": [
+    "Precursor Refiner"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapUniqueReactor_03"
+   ]
+  },
+  "Epitaph": {
+   "bosses": [
+    "Saphira, The Dread Consort"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapEpitaph"
+   ]
+  },
+  "Flotsam": {
+   "bosses": [
+    "Malgor, the Nautilord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapFlotsam"
+   ]
+  },
+  "Forge": {
+   "bosses": [
+    "Vastweld, the Colossal Guardian"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapForge"
+   ]
+  },
+  "Fortress": {
+   "bosses": [
+    "Pirasha, the Forgotten Prisoner"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapFortress"
+   ]
+  },
+  "Frozen Falls": {
+   "bosses": [
+    "Thraeven, Wing of Winter"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapFrozenFalls"
+   ]
+  },
+  "Greenhouse": {
+   "bosses": [
+    "Rootgrasp, the Hateful Forest"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapGreenhouse"
+   ]
+  },
+  "Grimhaven": {
+   "bosses": [
+    "Saphira, The Dread Consort"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapGrimhaven"
+   ]
+  },
+  "Headland": {
+   "bosses": [
+    "Hask, the Fallen Son"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapHeadland"
+   ]
+  },
+  "Hidden Grotto": {
+   "bosses": [
+    "Zar Wali, the Bone Tyrant"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapHiddenGrotto"
+   ]
+  },
+  "Hive": {
+   "bosses": [
+    "The Fungus Behemoth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapHive"
+   ]
+  },
+  "Hive Colony": {
+   "bosses": [
+    "It That Was Tul",
+    "It That Was Esh"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "ChayulaLeague_TowerBoss"
+   ]
+  },
+  "Ice Cave": {
+   "bosses": [
+    "The Frostborn Fiend"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapIceCave"
+   ]
+  },
+  "Kalguuran Tomb": {
+   "bosses": [
+    "Olroth, Origin of the Fall"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "ExpeditionLeagueBoss"
+   ]
+  },
+  "Lofty Summit": {
+   "bosses": [
+    "Oloton, the Remorseless"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapLoftySummit"
+   ]
+  },
+  "Lost Towers": {
+   "bosses": [
+    "Chetza, the Feathered Plague"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapLostTowers"
+   ]
+  },
+  "Marrow": {
+   "bosses": [
+    "Zar Wali, the Bone Tyrant"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMarrow"
+   ]
+  },
+  "Mesa": {
+   "bosses": [
+    "Karash, The Dune Dweller"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapMesa"
+   ]
+  },
+  "Mineshaft": {
+   "bosses": [
+    "Vorrik, The Infernal Engineer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMineshaft"
+   ]
+  },
+  "Mire": {
+   "bosses": [
+    "Riona, Winter's Cackle"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMire"
+   ]
+  },
+  "Molten Vault": {
+   "bosses": [
+    "Gulzal, the Living Furnace"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapVaalFoundry"
+   ]
+  },
+  "Mortuary": {
+   "bosses": [
+    "Micata, the Remade"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMortuary"
+   ]
+  },
+  "Mournful Cliffside": {
+   "bosses": [
+    "Vorana, Last to Fall"
+   ],
+   "kind": "League area",
+   "ids": [
+    "ExpeditionSubArea_VoranaBoss"
+   ]
+  },
+  "Necropolis": {
+   "bosses": [
+    "Tycho, the Black Praetor"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapNecropolis"
+   ]
+  },
+  "Oasis": {
+   "bosses": [
+    "Ishtaroth, the Perennial"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapOasis"
+   ]
+  },
+  "Obscure Island": {
+   "bosses": [
+    "Olroth, Origin of the Fall"
+   ],
+   "kind": "League area",
+   "ids": [
+    "ExpeditionSubArea_OlrothBoss"
+   ]
+  },
+  "Orbala's Crossing": {
+   "bosses": [
+    "Serath, the Scaled One"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapOrbalasCrossing"
+   ]
+  },
+  "Ornate Chambers": {
+   "bosses": [
+    "Serath, the Scaled One"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapOrnateChambers"
+   ]
+  },
+  "Overgrown": {
+   "bosses": [
+    "Tetzcatl, the Blazing Guardian"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapOvergrown"
+   ]
+  },
+  "Penitentiary": {
+   "bosses": [
+    "Incarnation of Death"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPenitentiary"
+   ]
+  },
+  "Pit": {
+   "bosses": [
+    "Brakkus, the Juggernaut"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPit"
+   ]
+  },
+  "Plantation": {
+   "bosses": [
+    "Varloch, the Ashen Lord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPlantation"
+   ]
+  },
+  "Port": {
+   "bosses": [
+    "Malgor, the Nautilord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPort"
+   ]
+  },
+  "Precipice": {
+   "bosses": [
+    "Morvak, the Infernal"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPrecipice"
+   ]
+  },
+  "Precursor Tower": {
+   "bosses": [
+    "Precursor Displacer",
+    "Precursor Extractor",
+    "Karash, The Dune Dweller"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapPrecursorTower",
+    "MapPrecursorTowerDesert",
+    "MapPrecursorTowerForest",
+    "MapPrecursorTowerGrass",
+    "MapPrecursorTowerMountain",
+    "MapPrecursorTowerSwamp",
+    "MapUniqueInitialTower"
+   ]
+  },
+  "Ravine": {
+   "bosses": [
+    "Tetzcatl, the Blazing Guardian"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRavine"
+   ]
+  },
+  "Razed Fields": {
+   "bosses": [
+    "Elvara, the Savage Flame",
+    "Rael, the Frost Hand"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRazedFields"
+   ]
+  },
+  "Reservoir": {
+   "bosses": [
+    "Grudgelash, Vile Thorn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapReservoir"
+   ]
+  },
+  "Riverhold": {
+   "bosses": [
+    "Thariel, the Umbral Wraith"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRiverhold"
+   ]
+  },
+  "Riverside": {
+   "bosses": [
+    "Zekoa, the Headcrusher"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRiverside"
+   ]
+  },
+  "Rockpools": {
+   "bosses": [
+    "Brughor, the Insatiable"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRockpools"
+   ]
+  },
+  "Rugosa": {
+   "bosses": [
+    "Syvora, Daughter of the Deep"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRugosa"
+   ]
+  },
+  "Ruins of Kingsmarch": {
+   "bosses": [
+    "The Aberration"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_FallenStar"
+   ]
+  },
+  "Rupture": {
+   "bosses": [
+    "Zekoa, the Headcrusher"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRupture"
+   ]
+  },
+  "Rustbowl": {
+   "bosses": [
+    "Gozen, Rebellious Rustlord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRustbowl"
+   ]
+  },
+  "Sacred Reservoir": {
+   "bosses": [
+    "Zahmir, the Blade Sovereign"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCavernCity"
+   ]
+  },
+  "Sanctuary": {
+   "bosses": [
+    "Pirasha, the Forgotten Prisoner"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSanctuary"
+   ]
+  },
+  "Sandspit": {
+   "bosses": [
+    "The Sandstrider"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSandspit"
+   ]
+  },
+  "Savannah": {
+   "bosses": [
+    "Caedron, the Hyena Lord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSavanna"
+   ]
+  },
+  "Sealed Vault": {
+   "bosses": [
+    "Ytzara, Blood Oracle",
+    "Maztli, Flesh-Shaper"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapVaalVault"
+   ]
+  },
+  "Secluded Temple": {
+   "bosses": [
+    "Uhtred, the Stardrinker"
+   ],
+   "kind": "League area",
+   "ids": [
+    "ExpeditionSubArea_UhtredBoss"
+   ]
+  },
+  "Seepage": {
+   "bosses": [
+    "The Fungus Behemoth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSeepage"
+   ]
+  },
+  "Sinkhole": {
+   "bosses": [
+    "Yama The White"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSinkhole"
+   ]
+  },
+  "Sinking Spire": {
+   "bosses": [
+    "Stormgore, the Guardian"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapSwampTower"
+   ]
+  },
+  "Sinter Rift": {
+   "bosses": [
+    "Brughor, the Insatiable"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSinterRift"
+   ]
+  },
+  "Slash": {
+   "bosses": [
+    "The Black Crow"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSlash"
+   ]
+  },
+  "Slick": {
+   "bosses": [
+    "Vorrik, The Infernal Engineer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSlick"
+   ]
+  },
+  "Snowfall": {
+   "bosses": [
+    "Thariel, the Umbral Wraith"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSnowfall"
+   ]
+  },
+  "Spider Woods": {
+   "bosses": [
+    "Rootgrasp, the Hateful Forest"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSpiderWoods"
+   ]
+  },
+  "Sprawling Jungle": {
+   "bosses": [
+    "Medved, the Fallen Seer"
+   ],
+   "kind": "League area",
+   "ids": [
+    "ExpeditionSubArea_MedvedBoss"
+   ]
+  },
+  "Spring": {
+   "bosses": [
+    "Manassa, the Serpent Queen"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSpring_"
+   ]
+  },
+  "Steaming Springs": {
+   "bosses": [
+    "Manassa, the Serpent Queen"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSteamingSprings"
+   ]
+  },
+  "Steppe": {
+   "bosses": [
+    "Gozen, Rebellious Rustlord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSteppe"
+   ]
+  },
+  "Stronghold": {
+   "bosses": [
+    "The Shackled Horror"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapStronghold"
+   ]
+  },
+  "Sulphuric Caverns": {
+   "bosses": [
+    "The Bone Colossus",
+    "Lord of the Pit"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSulphuricCaverns"
+   ]
+  },
+  "Sump": {
+   "bosses": [
+    "Brakka, the Withered Crone"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSump"
+   ]
+  },
+  "Sun Temple": {
+   "bosses": [
+    "Tonqui, Seer of the Sun"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSunTemple"
+   ]
+  },
+  "Swarm": {
+   "bosses": [
+    "Volkhar, the Emberborn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSwarm"
+   ]
+  },
+  "The Assembly": {
+   "bosses": [
+    "Tetzcatl, the Blazing Guardian"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapVaalFactory"
+   ]
+  },
+  "The Burning Monolith": {
+   "bosses": [
+    "The Arbiter of Ash"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_Monolith"
+   ]
+  },
+  "The Copper Citadel": {
+   "bosses": [
+    "Jamanra, the Abomination"
+   ],
+   "kind": "Citadel",
+   "ids": [
+    "MapUberBoss_CopperCitadel"
+   ]
+  },
+  "The Iron Citadel": {
+   "bosses": [
+    "Count Geonor",
+    "Geonor, the Putrid Wolf"
+   ],
+   "kind": "Citadel",
+   "ids": [
+    "MapUberBoss_IronCitadel"
+   ]
+  },
+  "The Jade Isles": {
+   "bosses": [
+    "Manoki, the Chosen",
+    "Manoki, the Fevered",
+    "Manoki, the Defiled"
+   ],
+   "kind": "Citadel",
+   "ids": [
+    "MapUberBoss_JadeCitadel"
+   ]
+  },
+  "The Matriarch Halls": {
+   "bosses": [
+    "Phya, Sentinel of the Cradle"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapMothersoul_Female"
+   ]
+  },
+  "The Origin Tower": {
+   "bosses": [
+    "The Arbiter of Divinity"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_Divinity"
+   ]
+  },
+  "The Patriarch Halls": {
+   "bosses": [
+    "Phyx, Sentinel of the Spark"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapMothersoul_Male"
+   ]
+  },
+  "The Stone Citadel": {
+   "bosses": [
+    "Doryani, Royal Thaumaturge",
+    "Doryani's Triumph"
+   ],
+   "kind": "Citadel",
+   "ids": [
+    "MapUberBoss_StoneCitadel"
+   ]
+  },
+  "The Well of Souls": {
+   "bosses": [
+    "Vessel of Kulemak"
+   ],
+   "kind": "League area",
+   "ids": [
+    "Abyss_Hub",
+    "Abyss_Pinnacle"
+   ]
+  },
+  "The Withered Willow": {
+   "bosses": [
+    "The Raven Trickster"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_Delirium"
+   ]
+  },
+  "Trenches": {
+   "bosses": [
+    "Gorian, the Moving Earth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapTrenches"
+   ]
+  },
+  "Vaal City": {
+   "bosses": [
+    "Viper Napuatzi"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapVaalCity"
+   ]
+  },
+  "Wayward Isle": {
+   "bosses": [
+    "Lord of the Pit"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapWaywardIsle"
+   ]
+  },
+  "Western Enigma Chamber": {
+   "bosses": [
+    "Count Geonor",
+    "Geonor, the Putrid Wolf"
+   ],
+   "kind": "Map",
+   "ids": []
+  },
+  "Western Gateway": {
+   "bosses": [
+    "Precursor Separator"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapUniqueReactor_01"
+   ]
+  },
+  "Wetlands": {
+   "bosses": [
+    "Caedron, the Hyena Lord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapWetlands"
+   ]
+  },
+  "Willow": {
+   "bosses": [
+    "Connal, the Tormented"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapWillow"
+   ]
+  },
+  "Woodland": {
+   "bosses": [
+    "Murtagh, the Engorged",
+    "Colm, the Rancorous"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapWoodland"
+   ]
+  },
+  "Lightless Void": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "Abyss_Boss1"
+   ]
+  },
+  "Dark Domain": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "Abyss_Boss2"
+   ]
+  },
+  "Twisted Domain": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "BreachDomain_01"
+   ]
+  },
+  "Loathsome Mire": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "Delirium_HungerBoss"
+   ]
+  },
+  "Tomb of the Fallen Knight": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "ExpeditionSubArea_BlackKnightBoss"
+   ]
+  },
+  "Simulacrum of Delusion": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "Delirium_Act1Town"
+   ]
+  },
+  "Arroyo": {
+   "bosses": [
+    "Akthi, the Final Sting",
+    "Anundr, the Sandworm"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapArroyo"
+   ],
+   "by_game_data": true
+  },
+  "Geode": {
+   "bosses": [
+    "Volkhar, the Emberborn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapGeode"
+   ],
+   "by_game_data": true
+  },
+  "Terrace": {
+   "bosses": [
+    "Aurelian, the Grand Adjudicator"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapTerrace"
+   ],
+   "by_game_data": true
+  }
+ },
+ "info": {}
+}
