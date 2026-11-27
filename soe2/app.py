@@ -3028,8 +3028,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
                 ctypes.windll.user32.FlashWindow(hwnd, True)
                 if SETTINGS.get("sound"):
-                    import winsound
-                    winsound.MessageBeep(winsound.MB_ICONQUESTION)
+                    from . import sound
+                    sound.play(self.root)
             except Exception:
                 buglog.caught()
 
@@ -3278,6 +3278,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.update_total_soon()                             # 2.25.1: once per burst of prices, not per price
         self.dirty = True
         if rec["state"] == "done":
+            if rec.get("src") == "pc" and SETTINGS.get("pc_sound", True):     # 3.3.0 owner: a single price check
+                from . import sound
+                sound.play(self.root)
             self.done_times.append(time.time())
             self.append_history(rec)
             if VALUE_LOG.add(rec, SETTINGS.get("league")):             # 2.4.0: Top value keeps it after a Clear list
@@ -5761,25 +5764,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.tag_bind(tag, "<Leave>", lambda e: cv.config(cursor=""))
 
     def play_done_sound(self):
-        """3.3.0 owner: Bulk Pricing's own chime when its list is priced - a register and a tink, made for the app
-        (soe2/sounds/bulk_done.wav, no license needed). Never blocks: it plays in the background."""
-        path = os.path.join(RESOURCE_DIR, "soe2", "sounds", "bulk_done.wav")
-        if not os.path.exists(path):
-            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds", "bulk_done.wav")
-        if sys.platform == "win32":
-            import winsound
-            if os.path.exists(path):
-                winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
-            else:
-                winsound.MessageBeep(winsound.MB_ICONASTERISK)
-            return
-        import shutil
-        import subprocess
-        player = next((p for p in ("paplay", "aplay", "pw-play") if shutil.which(p)), None)
-        if player and os.path.exists(path):
-            subprocess.Popen([player, path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        else:
-            self.root.bell()
+        """Bulk Pricing finished: the app's sound (soe2/sound.py)."""
+        from . import sound
+        sound.play(self.root)
 
     def card_remove_added(self, rec, m):
         """Take a mod you added with + Add mod off the item again, then price it again."""

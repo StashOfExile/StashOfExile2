@@ -117,7 +117,7 @@ Item Level: 80
 class DoneSound(unittest.TestCase):
     def test_chime_ships_and_is_bundled(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        wav = os.path.join(root, "soe2", "sounds", "bulk_done.wav")
+        wav = os.path.join(root, "soe2", "sounds", "app_sound.wav")
         import wave
         with wave.open(wav) as w:
             self.assertGreater(w.getnframes() / w.getframerate(), 0.5)
@@ -175,3 +175,20 @@ class UpdateSplash(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OneSound(unittest.TestCase):
+    """3.3.0 owner: every sound is the app's one sound, each with its own switch."""
+    def test_no_other_beeps(self):
+        import glob
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        for f in glob.glob(os.path.join(root, "soe2", "*.py")):
+            if f.endswith("sound.py"):
+                continue
+            src = open(f, encoding="utf-8").read()
+            self.assertNotIn("MessageBeep", src, f)
+            self.assertNotIn(".bell()", src, f)
+
+    def test_price_check_switch(self):
+        from soe2.config import DEFAULTS
+        self.assertTrue(DEFAULTS["pc_sound"])

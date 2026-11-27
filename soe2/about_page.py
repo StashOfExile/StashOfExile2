@@ -37,6 +37,7 @@ def open_link(url):
 
 # 2.98.3: who we thank, and their GitHub pages (README › Credits says the same)
 CREDITS = (
+    ("Aeske", "the app's sound.", "https://soundcloud.com/aeskemeanything"),   # 3.3.0 owner: first
     ("RePoE (repoe-fork)", "the game data behind the mod lists, Regex, Game Search and tiers - exported from Path of "
                            "Exile 2's own files.", "https://github.com/repoe-fork/repoe-fork"),
     ("poe.ninja (rasmuskl)", "the economy data: Exchange Rates, the rates window over the game, Remnant prices and "

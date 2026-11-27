@@ -198,6 +198,7 @@ DEFAULTS = {
     "good_div": 0.5,       # a mod is "good" if the cheapest listings with it cost at least this many divines
     "popups": True,
     "sound": True,         # beep when a batch finishes
+    "pc_sound": True,      # 3.3.0 owner: the app's sound when a single price check finishes
     "toast_secs": 6,
     "range_factor": 0.9,   # search for rolls >= 90% of yours
     "min_results": 3,

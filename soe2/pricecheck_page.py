@@ -1897,13 +1897,14 @@ class PriceCheckPage:
         if not hasattr(self, "_pc_art_cache"):          # (3.0.6: Farming Strategies may ask before Price Checks is built)
             self._pc_art_cache, self._pc_art_wait = {}, set()
 
-    def pc_art(self, url, px=ART_PX):
+    def pc_art(self, url, px=ART_PX, trim=False):
         """The item's picture, from the cache or loaded in the background (the cards are redrawn once it's here).
-        px: its size (3.0.6: Farming Strategies' tablets are smaller)."""
+        px: its size (3.0.6: Farming Strategies' tablets are smaller). trim: cut the clear border first, so runes
+        with different padding fill their sockets alike."""
         if not url or not url.startswith("https://"):
             return None
         self._pc_art_init()
-        key = url if px == ART_PX else f"{url}#{px}"
+        key = url if px == ART_PX and not trim else f"{url}#{px}{'t' if trim else ''}"
         if key in self._pc_art_cache:
             return self._pc_art_cache[key]
         path = self._pc_art_path(url)
@@ -1911,7 +1912,12 @@ class PriceCheckPage:
             try:
                 from PIL import Image, ImageTk
                 im = Image.open(path)
-                if px == ART_PX:
+                if trim:
+                    im = im.convert("RGBA")
+                    box = im.getchannel("A").getbbox()
+                    if box:
+                        im = im.crop(box)
+                if px == ART_PX and not trim:
                     im.thumbnail((px, px))
                 else:                                # 3.3.0 owner: a tall picture, a flask, a relic or a spear,
                     k = px / max(1, im.width, im.height)          # spilled over its row. It fits a px square now

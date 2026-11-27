@@ -792,11 +792,8 @@ class AlertsPage:
         secs = int(W.cfg().get("secs") or 20)
         self.root.after(secs * 1000, lambda: w.winfo_exists() and w.destroy())
         if W.cfg().get("sound") and not test:
-            try:
-                import winsound
-                winsound.MessageBeep(winsound.MB_ICONASTERISK)
-            except Exception:
-                buglog.caught()
+            from . import sound
+            sound.play(self.root)
         self.alerts_refresh()
         return w
 
@@ -1269,11 +1266,8 @@ class AlertsPage:
                              rank=1, vital=True, on_close=lambda: self.br_win is win and self.breach_dismiss())
         self.br_win, self.br_level = win, level
         if self.breach_cfg().get("sound", True):
-            try:
-                import winsound
-                winsound.MessageBeep(winsound.MB_ICONHAND if level == "full" else winsound.MB_ICONEXCLAMATION)
-            except Exception:
-                self.root.bell()
+            from . import sound
+            sound.play(self.root)
         self.alerts_refresh()
         self.alerts_overlay_redraw()
 

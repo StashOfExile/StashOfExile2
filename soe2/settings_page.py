@@ -104,6 +104,11 @@ class SettingsPage:
         ttk.Checkbutton(row, text="Show the items' pictures", variable=v, style="Card.TCheckbutton",
                         command=lambda: (SETTINGS.__setitem__("pc_art", bool(v.get())),
                                          save_json("settings.json", SETTINGS))).pack(side="left", padx=(16, 0))
+        v2 = tk.BooleanVar(value=bool(SETTINGS.get("pc_sound", True)))
+        self.pc_set_vars["pc_sound"] = v2
+        ttk.Checkbutton(row, text="Play a sound when a price check finishes", variable=v2, style="Card.TCheckbutton",
+                        command=lambda: (SETTINGS.__setitem__("pc_sound", bool(v2.get())),
+                                         save_json("settings.json", SETTINGS))).pack(side="left", padx=(16, 0))
         # 2.125.5 (feedback): the overlay's close key lives on Keys only (it was shown here too)
         # 2.131.2 (feedback: asking to rate mods needs an opt-in): off until you say
         row = section("Price checking", "Mods you haven't rated", "Your ratings tune every price check of items like "

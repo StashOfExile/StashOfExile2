@@ -25,6 +25,8 @@ from .config import SETTINGS
 from .style import C, MOD_COL, TagTip, Tooltip
 
 PIC = 78                                    # the picture's box (the art cache's size)
+BIG_PIC = 132                               # 3.3.0 owner: the wide card's picture - tall enough for 6 sockets
+SOCK = 30                                   # a socket's ring; its rune fills SOCK - 6
 SHOWN_KINDS = ("explicit", "fractured", "desecrated", "crafted")
 FLAG_COL = {"fractured": "fractured", "desecrated": "desecrated", "crafted": "enchant"}
 OPEN, SHUT = "Less ▴", "Full Stats ▾"           # 3.3.0 owner: was "▸ Whole item"
@@ -119,7 +121,8 @@ def _place_art(cv, img):
     """Put the picture into its box (replacing the placeholder)."""
     cv.delete("ph")
     cv.delete("art")
-    cv.create_image(PIC // 2, PIC // 2, image=img, anchor="center", tags=("art",))
+    w, h = int(cv["width"]), int(cv["height"])
+    cv.create_image(w // 2, h // 2, image=img, anchor="center", tags=("art",))
     cv._img = img
     cv.tag_raise("sock")                                 # (the sockets stay over the picture)
 
@@ -135,18 +138,20 @@ def _overlay_sockets(app, cv, f):
     effects = [t for _t, t, k in f.get("mods") or () if k == "rune"]
     cols = 1 if n == 1 else 2
     rows = (n + cols - 1) // cols
-    size = max(14, min(26, (PIC - 4) // rows - 2))
-    gap = 3
-    x0 = (PIC - (cols * size + (cols - 1) * gap)) // 2
-    y0 = (PIC - (rows * size + (rows - 1) * gap)) // 2
+    w, h = int(cv["width"]), int(cv["height"])
+    gap = 4
+    size = max(14, min(SOCK, (h - 4) // rows - gap))      # (the small card's box keeps the old, smaller sockets)
+    x0 = (w - (cols * size + (cols - 1) * gap)) // 2
+    y0 = (h - (rows * size + (rows - 1) * gap)) // 2
     imgs = cv.__dict__.setdefault("_sock_imgs", [])
     for i in range(n):
         x, y = x0 + (i % cols) * (size + gap), y0 + (i // cols) * (size + gap)
         tag = f"sock{i}"
-        cv.create_oval(x, y, x + size, y + size, fill=C["panel"], outline=C["muted"], width=2, tags=("sock", tag))
+        # Why a dark fill and a thin rim: the game's sockets read as holes in the item, not as buttons.
+        cv.create_oval(x, y, x + size, y + size, fill=C["bg"], outline=C["line"], width=1, tags=("sock", tag))
         url = icons[i] if i < len(icons) else ""
         if url:
-            img = app.pc_art(url, px=size - 2)
+            img = app.pc_art(url, px=size - 6, trim=True)
             if img is not None:
                 imgs.append(img)
                 cv.create_image(x + size // 2, y + size // 2, image=img, anchor="center", tags=("sock", tag))
@@ -159,7 +164,8 @@ def _overlay_sockets(app, cv, f):
 
 def _placeholder(cv):
     from . import themes as _th
-    _th.round_rect(cv, 1, 1, PIC - 1, PIC - 1, 8, fill=C["panel"], outline=C["line"], tags=("ph",))
+    w, h = int(cv["width"]), int(cv["height"])
+    _th.round_rect(cv, 1, 1, w - 1, h - 1, 8, fill=C["panel"], outline=C["line"], tags=("ph",))
 
 
 def draw_art(app, done):
@@ -172,7 +178,7 @@ def draw_art(app, done):
                 if not cv.winfo_exists():
                     continue
                 keep.append(cv)
-                img = app.pc_art(url)
+                img = app.pc_art(url, **({"px": cv._px} if getattr(cv, "_px", 0) else {}))
                 if img is not None:
                     _place_art(cv, img)
             except tk.TclError:
@@ -184,7 +190,7 @@ def draw_art(app, done):
             try:
                 if not cv.winfo_exists():
                     continue
-                img = app.pc_art(url, px=size - 2)
+                img = app.pc_art(url, px=size - 6, trim=True)
                 if img is not None:
                     cv.__dict__.setdefault("_sock_imgs", []).append(img)
                     cv.create_image(x + size // 2, y + size // 2, image=img, anchor="center", tags=("sock", tag))
@@ -502,12 +508,15 @@ def _card_wide(app, parent, f, look, wrap):
     left = tk.Frame(card, bg=bg, padx=8, pady=12)
     left.grid(row=0, column=0, sticky="ns")
     tk.Frame(card, bg=C["line"], width=1).grid(row=0, column=0, sticky="nse")
-    pic = tk.Canvas(left, width=PIC, height=PIC, bg=bg, highlightthickness=0, bd=0)
+    big = int(f.get("sockets") or 0) > 2                  # (3+ sockets: a bigger picture, so the runes read)
+    pw, ph_ = (PIC + 18, BIG_PIC) if big else (PIC, PIC)
+    pic = tk.Canvas(left, width=pw, height=ph_, bg=bg, highlightthickness=0, bd=0)
+    pic._px = BIG_PIC - 8 if big else 0
     pic.pack()
     _placeholder(pic)
     url = f["icon"] if SETTINGS.get("pc_art", True) else ""
     if url:
-        img = app.pc_art(url)
+        img = app.pc_art(url, **({"px": pic._px} if pic._px else {}))
         if img is not None:
             _place_art(pic, img)
         else:
