@@ -1035,6 +1035,14 @@ class SettingsPage:
                     i += 2
                     chat_said = True
                 continue
+            if where == "Overlay" and group != "Overlay" and hasattr(self, "rx_keys"):   # 3.3.0 owner: + Add, as
+                if group != "Regex":                              # Chat commands has - pick a favorite, then its key
+                    tk.Label(f, text="REGEX", bg=P2, fg=C["accent"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
+                        row=i, column=0, columnspan=3, sticky="w", pady=(10 if i else 0, 2))
+                    i += 1
+                ttk.Button(f, text="+ Add a Regex key", style="Quiet.TButton", command=self.hk_rx_add).grid(
+                    row=i, column=0, sticky="w", padx=(12, 0), pady=(2, 0))
+                i += 1
             if where != group:                                    # 2.57.0: a heading per group
                 group = where
                 tk.Label(f, text=group.upper(), bg=P2, fg=C["accent"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
@@ -1070,6 +1078,20 @@ class SettingsPage:
                     tk.Label(cell, text="○ Not set - nothing reads the screen", bg=P2, fg=C["muted"], wraplength=100,
                              justify="left", font=("Segoe UI", 9)).pack(side="left")
             i += 1
+
+    def hk_rx_add(self):
+        """+ Add a Regex key: a menu of your Regex favorites; the one you pick gets a key (Regex › Key… does the same)."""
+        favs = [f for f in getattr(self, "rx_favs", []) or [] if f.get("name")]
+        from .listkit import _menu
+        from .style import menu_popup
+        menu = _menu(self.root)
+        if not favs:
+            menu.add_command(label="No Regex favorites yet.", state="disabled")
+        for fv in favs:
+            menu.add_command(label=f"{fv['name']}  ·  {fv.get('kind', '').title()}",
+                             command=lambda fv=fv: self.rx_key_assign(f"preset:{fv['kind']}:{fv['name']}"))
+        x, y = self.root.winfo_pointerxy()
+        menu_popup(menu, x, y)
 
     def hotkeys_open(self, kid=None):
         """2.57.0: Settings › Keybinds (2.127.0: was Keys), where every key is set - the row asked for is lit up for a moment."""

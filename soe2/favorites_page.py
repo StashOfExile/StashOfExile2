@@ -1112,6 +1112,35 @@ class FavoritesPage:
         elif f:
             self.fav_say("Search it first (Enter) - then it opens on the trade site.")    # (an item not searched yet)
 
+    def fav_regex(self, f):
+        """3.3.0 owner: a stash search for this favorite's searched mods, as Farming Strategies makes for its tablets.
+        -> text or ''."""
+        from . import moneymakers as MM
+        from .trade import mod_impact
+        if not f or f.get("kind") != "item" or not f.get("item"):
+            return ""
+        rec = self.fav_rec(f, make=False) or {"item": FV.unpack_item(f["item"]), "opts": f.get("opts") or {}}
+        it = rec.get("item") or {}
+        lines = [m.get("text") for m in it.get("mods") or [] if m.get("text") and m.get("group") != "pseudo"
+                 and m.get("kind") not in ("Total", "Rune") and mod_impact(rec, m) != "ignore"]
+        cls = str(it.get("gclass") or it.get("class") or "").lower()
+        kind = "waystone" if "waystone" in cls else "tablet" if "tablet" in cls else "relic" if "relic" in cls \
+            else "jewel" if "jewel" in cls else "gear"
+        try:
+            return MM.item_regex([{"kind": kind, "key_mods": lines}]) if lines else ""
+        except Exception:
+            buglog.caught()
+            return ""
+
+    def fav_copy_regex(self):
+        f = self._fav_one()
+        rx = self.fav_regex(f)
+        if not rx:
+            return self.fav_say("No searched mods to make a regex from.")
+        self.root.clipboard_clear()
+        self.root.clipboard_append(rx)
+        self.fav_say(f"Regex copied: {rx}")
+
     def fav_copy_link(self):
         f = self._fav_one()
         url = self._fav_url(f) if f else None
@@ -1310,5 +1339,7 @@ class FavoritesPage:
             side="left", fill="x", expand=True)
         ob = trade_icon(ttk.Button(btns, text="Trade Site", command=self.fav_open_trade))   # P2: under the card
         ob.pack(side="left", padx=(8, 0))
+        ttk.Button(btns, text="Copy regex", style="Quiet.TButton", command=self.fav_copy_regex).pack(   # 3.3.0 owner
+            side="left", padx=(8, 0))
         v.open_btn = ob
         v.lcanvas.yview_moveto(0)

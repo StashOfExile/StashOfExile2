@@ -795,10 +795,12 @@ class PricePopup:
         tier_col = {"P": ink(C["red"], P["bg"]), "S": ink(C["blue"], P["bg"])}
         r = 0
         for grp in mod_groups(mods):
-            tier = grp[0][0] or ("C" if grp[0][2] == "crafted" else "")     # (a crafted mod's tier: "C")
+            from .listingcard import tier_tag
+            tier = tier_tag(grp[0][0], grp[0][2])                       # (C, S1F, S1D - as on Price Checks)
             for j, (_t, text, k) in enumerate(grp):
                 hit = text.startswith("✓ ")
-                tk.Label(g, text=tier if j == 0 else "", bg=P["bg"], fg=tier_col.get(tier[:1], P["muted"]),
+                tk.Label(g, text=tier if j == 0 else "", bg=P["bg"],
+                         fg=ink(MOD_COL["crafted"], P["bg"]) if tier == "C" else tier_col.get(tier[:1], P["muted"]),
                          font=(body, 8), width=3, anchor="w").grid(row=r, column=0, sticky="w")
                 tk.Label(g, text="✓" if hit else "", bg=P["bg"], fg=ink(C["green"], P["bg"]), font=(body, 9, "bold"),
                          width=2).grid(row=r, column=1)
@@ -818,7 +820,7 @@ class PricePopup:
                         l2.grid(row=r + 1, column=2, sticky="w")
                         self.pp_wraps_mod.append(l2)
                         r += 1
-                if j == 0 and k in TAG_KINDS:            # (a small pin after the mod, as on Price Checks)
+                if False and j == 0 and k in TAG_KINDS:  # (no pin: the tier tag says it, as on Price Checks)
                     tc = ink(MOD_COL[FLAG_COL[k]], P["bg"])
                     tk.Label(cell, text=k.lower(), bg=P["bg"], fg=tc, font=(body, 7), padx=4, pady=0,
                              highlightthickness=1, highlightbackground=tc).pack(side="left", padx=(8, 0))

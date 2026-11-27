@@ -45,7 +45,7 @@ def _cols():
     turned gray."""
     return C["blue"], _tint(C["blue"], 0.6, C["panel2"]), {"P": C["red"], "S": C["blue"]}
 SHOWN_KINDS = ("explicit", "fractured", "desecrated", "crafted")
-FLAG_COL = {"fractured": "fractured", "desecrated": "desecrated", "crafted": "enchant"}
+FLAG_COL = {"fractured": "fractured", "desecrated": "desecrated", "crafted": "crafted"}
 OPEN, SHUT = "Less ▴", "Full Stats ▾"           # 3.3.0 owner: was "▸ Whole item"
 WIDE = 620                                    # 3.3.0 owner: a list this wide shows every listing in full (no fold)
 ATTR_COL = {"Str": "#e0574a", "Dex": "#7fd17f", "Int": "#6fa8ff"}     # the game's requirement colors
@@ -67,7 +67,7 @@ def kind_text(text, kind):
 def mod_color(kind):
     if kind == "missing":                                # (Compare: your mod the listing doesn't have)
         return C["red"]
-    return MOD_COL.get({"crafted": "enchant"}.get(kind, kind), MOD_COL["explicit"])
+    return MOD_COL.get(kind, MOD_COL["explicit"])
 
 
 def tier_tip(tier):
@@ -625,6 +625,19 @@ def _mods(f, look):
     return mods, missing, shared, mine
 
 
+def tier_tag(tier, kind):
+    """3.3.0 owner: a mod's tier as the game marks it - "C" for crafted (the trade site's "S0" too), the tier plus F
+    for fractured or D for desecrated ("S1F", "S1D"). The pins after the mods are gone; the color and this say it."""
+    tier = tier or ""
+    if kind == "crafted" or (len(tier) >= 2 and tier[1:] == "0"):
+        return "C"
+    if tier and kind == "fractured":
+        return tier + "F"
+    if tier and kind == "desecrated":
+        return tier + "D"
+    return tier
+
+
 def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
     """One row a line: the tier (prefix red, suffix blue; a hybrid once), ✓ when you have it, the text in its mod
     color, and a Fractured / Desecrated / Crafted tag (once a mod). -> the grid."""
@@ -633,14 +646,17 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
     g.columnconfigure(2, weight=1)
     r = 0
     for grp in mod_groups(mods):
-        tier = grp[0][0] or ("C" if grp[0][2] == "crafted" else "")   # 3.3.0 owner: a crafted mod's tier is "C"
+        tier = tier_tag(grp[0][0], grp[0][2])      # 3.3.0 owner: C, S1F, S1D
         for j, (_t, text, k) in enumerate(grp):
             hit = text.startswith("✓ ")
-            tl = tk.Label(g, text=tier if j == 0 else "", bg=bg, fg=TIER_COL.get(tier[:1], C["muted"]),
+            tl = tk.Label(g, text=tier if j == 0 else "", bg=bg,
+                          fg=MOD_COL["crafted"] if tier == "C" else TIER_COL.get(tier[:1], C["muted"]),
                           font=look.f(8), bd=0, padx=0, width=3, anchor="w")
             tl.grid(row=r, column=0, sticky="w")
             if tier and j == 0 and tier != "C":
-                Tooltip(tl, tier_tip(tier))
+                Tooltip(tl, tier_tip(tier.rstrip("FD")) + {"F": " · fractured", "D": " · desecrated"}.get(tier[-1], ""))
+            elif tier == "C" and j == 0:
+                Tooltip(tl, "Crafted")
             tk.Label(g, text="✓" if hit else "", bg=bg, fg=C["green"], font=look.f(9, "bold"), bd=0, width=2).grid(
                 row=r, column=1)
             cell = tk.Frame(g, bg=bg)
@@ -663,7 +679,7 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
                              anchor="w", justify="left", wraplength=max(120, wrap - 60)).grid(
                         row=r + 1, column=2, sticky="w")
                     r += 1
-            if tags and j == 0 and k in TAG_KINDS:       # 3.3.0 owner: a small pin right after the mod, not a box
+            if False and tags and j == 0 and k in TAG_KINDS:   # (3.3.0 owner: no pin - the tier tag says it)
                 c2 = MOD_COL[FLAG_COL[k]]                # far off at the side
                 tk.Label(cell, text=k.lower(), bg=bg, fg=c2, font=look.f(7), bd=0, padx=4, pady=0,
                          highlightthickness=1, highlightbackground=c2).pack(side="left", padx=(8, 0))

@@ -5580,8 +5580,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if word and not text.startswith(word):
             text = f"{word} \u00b7 {text}"
         hit = cv.create_rectangle(4, y - s_(2), w - 4, y + s_(18), outline="", fill=_card_bg(cv), tags=(tag,))   # the row's click area
-        tier = f"{(m.get('kind') or ' ')[0]}{m['tier']}" if m.get("tier") else \
-            ("C" if m.get("group") == "crafted" else "")     # 3.3.0 owner: a crafted mod's tier is "C"
+        from .listingcard import tier_tag                   # 3.3.0 owner: C, S1F, S1D
+        fl_ = m.get("flags") or ()
+        sid_ = str(m.get("sid") or "")
+        kind_ = "crafted" if m.get("group") == "crafted" or "crafted" in fl_ or sid_.startswith("crafted.") else \
+            next((x for x in ("fractured", "desecrated") if x in fl_ or sid_.startswith(x + ".")), "explicit")
+        tier = tier_tag(f"{(m.get('kind') or ' ')[0]}{m['tier']}" if m.get("tier") else "", kind_)
         if tier:
             cv.create_text(tx, y + 1, text=tier, anchor="nw", font=_f(cv, 8), fill=C["muted"],
                            tags=(tag, f"cardtier{idx}"))

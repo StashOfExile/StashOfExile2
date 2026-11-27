@@ -38,3 +38,17 @@ class Listed(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TierTags(unittest.TestCase):
+    """3.3.0 owner: C for crafted (the trade site's S0 too), S1F fractured, S1D desecrated."""
+
+    def test_tags(self):
+        from soe2.listingcard import tier_tag
+        self.assertEqual(tier_tag("S0", "crafted"), "C")
+        self.assertEqual(tier_tag("S0", "explicit"), "C")
+        self.assertEqual(tier_tag("", "crafted"), "C")
+        self.assertEqual(tier_tag("S1", "fractured"), "S1F")
+        self.assertEqual(tier_tag("S1", "desecrated"), "S1D")
+        self.assertEqual(tier_tag("P1", "explicit"), "P1")
+        self.assertEqual(tier_tag("P10", "explicit"), "P10")

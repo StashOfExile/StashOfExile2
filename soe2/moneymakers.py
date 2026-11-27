@@ -862,8 +862,8 @@ MAP_TYPE_CHIPS = (("Campaign zones", "Campaign zones"), ("City (+1 tablet slot)"
 BOSS_CHIPS = tuple(sorted((                          # r72 owner: A to Z, left to right; Expedition's other bosses
     ("Map bosses", "Map bosses"), ("Simulacrum", "Simulacrum"), ("Citadel bosses", "Citadel bosses"),
     ("Xesht", "Xesht (Breach)"), ("King in the Mists", "King in the Mists / Bodach"),
-    ("Olroth", "Olroth (Expedition)"), ("Medved", "Medved (Expedition)"), ("Vorana", "Vorana (Expedition)"),
-    ("Uhtred", "Uhtred (Expedition)"), ("Arbiter of Ash", "Arbiter of Ash"),
+    ("Olroth", "Olroth (Expedition)"), ("Medved", "Medved"), ("Vorana", "Vorana"),
+    ("Uhtred", "Uhtred"), ("Arbiter of Ash", "Arbiter of Ash"),
     ("Vessel of Kulemak", "Vessel of Kulemak"), ("Atziri", "Atziri (Vaal Temple)"),
     ("Arbiter of Divinity", "Arbiter of Divinity"), ("Raven Trickster", "Raven Trickster"),
     ("The Aberration", "The Aberration"), ("It That Was Tul / Esh", "It That Was Tul / Esh")),
@@ -1565,7 +1565,8 @@ def item_regex(items):
     from . import regex as R
     if not items:
         return ""
-    kind = "waystone" if all(i.get("kind") == "waystone" for i in items) else "tablet"
+    kinds = {i.get("kind") for i in items}
+    kind = kinds.pop() if len(kinds) == 1 and next(iter(kinds)) in R.KINDS else "tablet"   # (3.3.0: gear, jewels too)
     lines = [l for i in items for l in i.get("key_mods") or []]
     if not lines:
         return ""
@@ -1594,7 +1595,8 @@ def item_regex(items):
         except Exception:
             out = ""
         if out:
-            return out
+            parts = re.findall(r'"[^"]*"|\S+', out)            # (3.3.0: a term once - gear's mods share wordings)
+            return " ".join(dict.fromkeys(parts))
     words = []
     for l in lines:
         w = re.sub(r"[-+]?\d+(\.\d+)?%?", "", l).strip(" :").lower()

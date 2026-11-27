@@ -25,7 +25,7 @@ def _kind(m):
     for k in ("fractured", "desecrated"):
         if k in fl or sid.startswith(k + "."):
             return k
-    return "crafted" if m.get("group") == "crafted" else "explicit"
+    return "crafted" if m.get("group") == "crafted" or "crafted" in fl or sid.startswith("crafted.") else "explicit"
 
 
 def rows(app, rec):
