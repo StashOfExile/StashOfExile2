@@ -294,6 +294,35 @@ class Sidebar(tk.Canvas):
                 self.create_text(x1 - 3, y + 3, text="BETA", anchor="ne", font=("Segoe UI", 7, "bold"), fill=acc)
             self._rows.append((k, y, y1))
             return y1
+        def child_row(k, y, mod, depth):
+            """A child page under its parent: a smaller icon and name, set in from a guide line, so the page's own
+            pages are one look away in the Drawer (owner, 3.3.0: the eyes stay on the rail)."""
+            sel = k == active or k in chain
+            hov = k == self.hover
+            col = sel_txt if sel else txt if hov else mut
+            gx = x0 + 6 + 6 * (depth - 1)
+            cx = (gx + 6 + x1) // 2
+            lab = self.create_text(cx, y + 24, text=self.rail_label(k), anchor="n",
+                                   font=(font[0], 8, "bold" if sel else "normal"), fill=col,
+                                   width=x1 - gx - 8, justify="center", tags=("lab",))
+            bb = self.bbox(lab) or (0, y, 0, y + 36)
+            y1 = bb[3] + 4
+            if sel or hov:
+                rr = TH.round_rect(self, gx + 4, y, x1, y1, 5, fill=sel_bg if sel else hov_bg, outline="")
+                self.tag_lower(rr, lab)
+            self.create_line(gx, y - gap, gx, y1 + gap, fill=line)
+            if sel:                                          # a mark on the guide line, not color alone
+                self.create_rectangle(gx - 1, y + 5, gx + 2, y1 - 5, fill=acc, outline="")
+            img = lineicons.icon(self, lineicons.PAGE_ICON.get(k, "dot"), 16, acc if sel else col)
+            if img is not None:
+                self._imgs.append(img)
+                self.create_image(cx, y + 12, image=img)
+            if newchip.page_new(k):
+                newchip.draw(self, x1 - 3, y + 6, acc, ink_on(acc), size=6)
+            elif mod is not None and _beta(mod):
+                self.create_text(x1 - 3, y + 2, text="BETA", anchor="ne", font=("Segoe UI", 6, "bold"), fill=acc)
+            self._rows.append((k, y, y1))
+            return y1
         upd = self.update_tag()
         bottom = (["_update"] if upd else []) + ["settings"]
         y = y0
@@ -307,7 +336,10 @@ class Sidebar(tk.Canvas):
                     self.create_line((w - 32) // 2, y + 6, (w + 32) // 2, y + 6, fill=line)
                     y += 13
                 continue
-            if "tab" in it or it.get("child"):
+            if "tab" in it:
+                continue
+            if it.get("child"):                             # 3.3.0 owner: the open page's child pages, on the rail
+                y = child_row(it["key"], y, it.get("mod"), it.get("depth", 1)) + gap
                 continue
             y = row(it["key"], y, it.get("mod")) + gap
         need = y + getattr(self, "_rail_top", 0) + len(bottom) * 54 + 16
