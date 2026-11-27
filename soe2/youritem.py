@@ -9,6 +9,7 @@ from .style import C
 
 SHOWN_GROUPS = ("implicit", "explicit", "fractured", "desecrated", "crafted")
 PRICE_W = 240                                 # the price's column, right of the mods
+COMPACT_W = 760                               # narrower than this: Your Item is the name and the price
 
 
 def _shape(text):
@@ -115,7 +116,9 @@ class YourItem:
             return
         it = rec.get("item") or {}
         mods = rows(self.app, rec)
-        sig = (rec.get("id"), repr(mods), self._width() // 40)
+        if 0 < self._width() < COMPACT_W:                # 3.3.0 owner: too narrow for the mods beside the price -
+            mods = []                                    # name and price only, nothing cut off
+        sig = (rec.get("id"), repr(mods), self._width() // 40, rec.get("state"))
         if sig != self.sig:
             self.sig = sig
             for w in self.body.winfo_children():
@@ -150,19 +153,23 @@ class YourItem:
             f = {"name": it.get("name") or it.get("base") or "", "base": it.get("base") or "",
                  "rarity": it.get("rarity") or "", "ilvl": it.get("ilvl"), "ts": None}
             LC._title(self.app, mid, f, bg, look, room).pack(fill="x")
-            if mods:
-                g = tk.Frame(mid, bg=bg)
-                g.pack(fill="x", pady=(8, 0))
-                tw = look.tier_w(mid)
-                g.columnconfigure(0, minsize=tw)
-                for r, (tier, lines, kind) in enumerate(mods):
-                    text = "\n".join(lines)                 # (a hybrid: its lines under one tier)
-                    tk.Label(g, text=tier, bg=bg, fg=C["muted"], font=look.f(9), anchor="w", bd=0).grid(
-                        row=r, column=0, sticky="nw")
-                    tk.Label(g, text=LC.kind_text(text, kind) if kind != "explicit" else text, bg=bg,
-                             fg=LC.mod_color(kind), font=look.f(9), anchor="w",
-                             justify="left", bd=0, wraplength=max(80, room - tw)).grid(
-                        row=r, column=1, sticky="w", pady=(0, 2))
+            seen = set()
+            for tier, lines, kind in mods:               # 3.3.0 owner: game order, PREFIXES / SUFFIXES lines
+                side = "PREFIXES" if tier.startswith("P") else "SUFFIXES" if tier.startswith("S") else None
+                if side and side not in seen:
+                    seen.add(side)
+                    LC._divider(mid, bg, side, look).pack(fill="x", pady=(8, 1))
+                row = tk.Frame(mid, bg=bg)
+                row.pack(fill="x")
+                tk.Label(row, text=tier, bg=bg, fg=C["muted"], font=look.f(9), width=3, anchor="w", bd=0).pack(
+                    side="left", anchor="n")
+                text = "\n".join(lines)                     # (a hybrid: its lines under one tier)
+                tk.Label(row, text=text, bg=bg, fg=LC.mod_color(kind), font=look.f(9), anchor="w", justify="left",
+                         bd=0, wraplength=max(80, room - 40)).pack(side="left", anchor="w")
+                if kind in ("fractured", "desecrated", "crafted"):
+                    col = LC.MOD_COL[LC.FLAG_COL[kind]]
+                    tk.Label(row, text=kind.title(), bg=bg, fg=col, font=look.f(9), bd=0, padx=4,
+                             highlightthickness=1, highlightbackground=col).pack(side="right", anchor="n")
             fr = LC._flag_row(mid, bg, own_flags(rec), look)
             if fr is not None:
                 fr.pack(fill="x", pady=(8, 0))

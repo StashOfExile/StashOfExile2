@@ -212,6 +212,7 @@ DEFAULTS = {
     "drawer_key": "Ctrl+Shift+Space",   # drawer build: shows the app and puts it away (SETTINGS["drawer"]: drawer.py)
     "pc_art": True,        # ...with the items' pictures from the trade site's image server
     "pc_compare": True,    # 3.3.0: Price Checks › Your Item › Compare - mark each listing against your item
+    "pc_no_runes": False,  # 3.3.0: Price Checks › Similar Listings › Without runes - numbers as if sockets were empty
     "memory_hours": 24,
     "market_league": "",        # the league market.db's current data belongs to (1.23)
     "rates_auto": True,    # check the exchange rates once an hour (poe.ninja) so prices in other currencies can be converted

@@ -121,6 +121,40 @@ def _place_art(cv, img):
     cv.delete("art")
     cv.create_image(PIC // 2, PIC // 2, image=img, anchor="center", tags=("art",))
     cv._img = img
+    cv.tag_raise("sock")                                 # (the sockets stay over the picture)
+
+
+def _overlay_sockets(app, cv, f):
+    """3.3.0 owner: the sockets over the item's picture, as the game draws them - two to a row, each showing what's in
+    it (its own picture; hover: its name and what it gives); an empty one is an open ring."""
+    n = int(f.get("sockets") or 0)
+    if not n:
+        return
+    held = list(f.get("socketed") or [])
+    icons = list(f.get("socket_icons") or [])
+    effects = [t for _t, t, k in f.get("mods") or () if k == "rune"]
+    cols = 1 if n == 1 else 2
+    rows = (n + cols - 1) // cols
+    size = max(14, min(26, (PIC - 4) // rows - 2))
+    gap = 3
+    x0 = (PIC - (cols * size + (cols - 1) * gap)) // 2
+    y0 = (PIC - (rows * size + (rows - 1) * gap)) // 2
+    imgs = cv.__dict__.setdefault("_sock_imgs", [])
+    for i in range(n):
+        x, y = x0 + (i % cols) * (size + gap), y0 + (i // cols) * (size + gap)
+        tag = f"sock{i}"
+        cv.create_oval(x, y, x + size, y + size, fill=C["panel"], outline=C["muted"], width=2, tags=("sock", tag))
+        url = icons[i] if i < len(icons) else ""
+        if url:
+            img = app.pc_art(url, px=size - 2)
+            if img is not None:
+                imgs.append(img)
+                cv.create_image(x + size // 2, y + size // 2, image=img, anchor="center", tags=("sock", tag))
+            else:
+                app.__dict__.setdefault("_lc_socks", {}).setdefault(url, []).append((cv, x, y, size, tag))
+        name = held[i] if i < len(held) else "Empty socket"
+        eff = effects[i] if i < len(effects) and i < len(held) and effects[i] != name else ""
+        TagTip(cv, tag, f"{name}\n{eff}" if eff else name)
 
 
 def _placeholder(cv):
@@ -144,6 +178,18 @@ def draw_art(app, done):
             except tk.TclError:
                 continue
         pics[url] = keep
+    socks = getattr(app, "_lc_socks", None) or {}
+    for url in done:
+        for cv, x, y, size, tag in socks.pop(url, ()):
+            try:
+                if not cv.winfo_exists():
+                    continue
+                img = app.pc_art(url, px=size - 2)
+                if img is not None:
+                    cv.__dict__.setdefault("_sock_imgs", []).append(img)
+                    cv.create_image(x + size // 2, y + size // 2, image=img, anchor="center", tags=("sock", tag))
+            except tk.TclError:
+                continue
 
 
 def _bind_all(w, fn):
@@ -438,28 +484,6 @@ def rail(f):
     return None
 
 
-def _sockets(parent, bg, f, look):
-    """The sockets as circles under the picture, each filled when something is in it (hover: its name)."""
-    n = int(f.get("sockets") or 0)
-    if not n:
-        return None
-    held = list(f.get("socketed") or [])
-    k = look.k
-    d = max(14, int(20 * k))
-    cv = tk.Canvas(parent, width=n * (d + 5), height=d + 4, bg=bg, highlightthickness=0, bd=0)
-    for i in range(n):
-        x = 2 + i * (d + 5)
-        tag = f"s{i}"
-        cv.create_oval(x, 2, x + d, 2 + d, outline=C["muted"], width=2, fill=C["panel"], tags=(tag,))
-        if i < len(held):
-            low = held[i].lower()
-            col = "#56a0ff" if "soul core" in low else "#c9c9c9" if "rune" in low else "#b07be0"
-            m = d // 4
-            cv.create_oval(x + m, 2 + m, x + d - m, 2 + d - m, outline="", fill=col, tags=(tag,))
-        TagTip(cv, tag, held[i] if i < len(held) else "Empty socket")
-    return cv
-
-
 def _divider(parent, bg, word, look):
     """PREFIXES / SUFFIXES: a small word and a line, to split the mods the way the game's item view does."""
     row = tk.Frame(parent, bg=bg)
@@ -488,10 +512,11 @@ def _card_wide(app, parent, f, look, wrap):
             _place_art(pic, img)
         else:
             app.__dict__.setdefault("_lc_pics", {}).setdefault(url, []).append(pic)
-    sk = _sockets(left, bg, f, look)
-    if sk is not None:
-        sk.pack(pady=(8, 0))
+    _overlay_sockets(app, pic, f)
     r = rail(f)
+    if getattr(look, "no_runes", False):                 # 3.3.0 owner: Without runes - the numbers as if empty
+        from .augments import rail_without
+        r = rail_without(f) or r
     if r:
         val, lab, sub_ = r
         tk.Label(left, text=val, bg=bg, fg=TOTAL_COL, font=look.f(16, "bold"), bd=0).pack(pady=(8, 0))
@@ -557,14 +582,23 @@ def _card_wide(app, parent, f, look, wrap):
                  wraplength=max(120, wrap)).pack(fill="x", pady=(8, 0))
     runes = [t for _t, t, k in f["mods"] if k == "rune"]
     held = list(f.get("socketed") or [])
-    chips = [f"{h} · {r}" if h != r else r for h, r in zip(held, runes)] if held and runes and held != runes else \
-        (runes or held)
-    if chips:
-        row = tk.Frame(body, bg=bg)
-        row.pack(fill="x", pady=(8, 0))
-        for c in chips:
-            tk.Label(row, text=c, bg=bg, fg="#9cc3ff", font=look.f(9), bd=0, padx=8, highlightthickness=1,
-                     highlightbackground="#2f4a6f").pack(side="left", padx=(0, 4))
+    if runes or held:                                    # 3.3.0 owner: one line each, easy to read - not chips
+        off = getattr(look, "no_runes", False)           # (Without runes: still shown, struck through)
+        _divider(body, bg, "SOCKETED", look).pack(fill="x", pady=(8, 1))
+        n = max(len(runes), len(held))
+        for i in range(n):
+            name = held[i] if i < len(held) else ""
+            eff = runes[i] if i < len(runes) else ""
+            row = tk.Frame(body, bg=bg)
+            row.pack(fill="x")
+            if name and name != eff:
+                tk.Label(row, text=name, bg=bg, fg=C["muted"], font=look.f(9, "overstrike") if off else look.f(9),
+                         bd=0, padx=0).pack(side="left")
+            if eff:
+                tk.Label(row, text=("   " if name and name != eff else "") + eff, bg=bg,
+                         fg=C["muted"] if off else "#9cc3ff", font=look.f(9, "overstrike") if off else look.f(9),
+                         bd=0, padx=0, anchor="w", justify="left", wraplength=max(120, wrap - 200)).pack(
+                    side="left")
     if f.get("note"):
         tk.Label(body, text=f"Note: {f['note']}", bg=bg, fg=C["muted"], font=look.f(9), anchor="w", bd=0,
                  padx=0).pack(fill="x", pady=(8, 0))
@@ -667,6 +701,7 @@ def draw(app, v, entries, rec=None):
     wrap = max(160, avail - PIC - 12 - 24 - 2)
     look = _Look(scale_for(app, v))
     look.mine = None
+    look.no_runes = bool(SETTINGS.get("pc_no_runes", False)) and v is getattr(app, "pcv", None)
     if v is getattr(app, "pcv", None) and rec is not None:
         from . import youritem as YI
         if YI.compare_on():

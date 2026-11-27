@@ -490,6 +490,7 @@ def listing_facts(e):
             "note": _clean(it.get("note")) if it.get("note") else "",
             "price": (price.get("amount"), price.get("currency")) if price.get("amount") is not None else None,
             "defenses": defenses(it), "sockets": len(it.get("sockets") or []), "socketed": socketed(it, mods),
+            "socket_icons": [s.get("icon") or "" for s in it.get("socketedItems") or [] if isinstance(s, dict)],
             "seller": ((lst.get("account") or {}).get("name") or ""), "ts": ts, "id": (e or {}).get("id"),
             "times": int((e or {}).get("_times") or 1)}           # 2.113.0: the seller listed it this many times
 
@@ -647,8 +648,23 @@ class PriceCheckPage:
     def _pc_list_head(self, parent, padx=0):
         """SIMILAR LISTINGS · 6 of 37 - the listings' heading: a panel's header strip, the count at its right."""
         from .chrome import PanelHead
+        from .config import save_json
         lab = PanelHead(parent, "")
         lab.pack(fill="x", padx=padx, pady=(0, 0))
+        if not getattr(self, "pc_norunes_var", None):     # 3.3.0 owner: Without runes (on Price Checks' own list)
+            self.pc_norunes_var = tk.BooleanVar(value=bool(SETTINGS.get("pc_no_runes", False)))
+
+            def flip():
+                SETTINGS["pc_no_runes"] = bool(self.pc_norunes_var.get())
+                save_json("settings.json", SETTINGS)
+                try:
+                    self.pc_draw_list(self.records.get(getattr(self, "pc_rid", None)))
+                except Exception:
+                    buglog.caught()
+            cb = ttk.Checkbutton(lab, text="Without runes", variable=self.pc_norunes_var, style="Card.TCheckbutton",
+                                 command=flip, takefocus=0)
+            lab.add_right(cb)
+            self.pc_norunes_cb = cb
         return lab
 
     def pc_fold_label(self, d):
@@ -916,8 +932,15 @@ class PriceCheckPage:
         under it (while searching: the last price and when). As tall in every state - nothing below it jumps."""
         from .chrome import PanelHead                     # 3.3.0 look pass: a titled panel - Price, how sure at its right
         box = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
-        self.pc_price_head = PanelHead(box, "Price")
+        self.pc_price_head = PanelHead(box, "Your Item")     # 3.3.0 owner: the Drawer's Your Item - name and price
         self.pc_price_head.pack(fill="x")
+        nm = tk.Frame(box, bg=C["panel2"], padx=12)
+        nm.pack(fill="x", pady=(8, 0))
+        self.pc_v_name = tk.Label(nm, text="", bg=C["panel2"], fg=C["text"], font=("Georgia", 12, "bold"), bd=0,
+                                  anchor="w")
+        self.pc_v_name.pack(side="left")
+        self.pc_v_base = tk.Label(nm, text="", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", 9), bd=0, anchor="w")
+        self.pc_v_base.pack(side="left", padx=(8, 0))
         ns = self._pc_vns = self.price_card_build(box)
         ns.frame.config(highlightthickness=0)
         ns.frame.pack(fill="x")
@@ -1040,10 +1063,18 @@ class PriceCheckPage:
         if not f.winfo_manager():
             f.pack(side="top", fill="x", pady=(0, 4), padx=(0, gap), **({"before": box} if box is not None else {}))   # 3.3.0 owner: tighter
         fewer = self.price_card_paint(self._pc_vns, rec)
+        try:                                             # the item's name in its rarity color, the base beside it
+            it = rec.get("item") or {}
+            rar = str(it.get("rarity") or "").lower()
+            self.pc_v_name.config(text=it.get("name") or it.get("base") or "",
+                                  fg={"rare": "#f2d36b", "unique": "#c97b35", "magic": "#8fa8ff"}.get(rar, C["text"]))
+            self.pc_v_base.config(text=it.get("base") if it.get("name") and it.get("name") != it.get("base") else "")
+        except tk.TclError:
+            pass
         try:                                             # how sure: said in the Price strip, not beside the price
             how = self._pc_vns.how
             shown = bool(how.winfo_manager())
-            self.pc_price_head.config(text="Price" + (" · " + how.cget("text") if shown else ""))
+            self.pc_price_head.config(text="Your Item" + (" · " + how.cget("text") if shown else ""))
             if shown:
                 how.pack_forget()
         except tk.TclError:

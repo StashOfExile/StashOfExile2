@@ -72,10 +72,21 @@ class SectionBar(tk.Canvas):
         return widget
 
     def add_right(self, widget):
+        if widget.winfo_class() == "TCheckbutton":       # 3.3.0 owner (every strip): a tick box is drawn on the
+            self._toggles = getattr(self, "_toggles", []) + [widget]   # strip itself - no box of another color
+            self.redraw()                                # behind it; the hidden widget keeps its variable / command
+            return widget
         TH.self_painted(widget)
         self._right.append(widget)
         self.redraw()
         return widget
+
+    def _toggle_click(self, w):
+        try:
+            w.invoke()
+        except tk.TclError:
+            return
+        self.redraw()
 
     def redraw(self):
         if TH.ST.theme is None:
@@ -115,6 +126,20 @@ class SectionBar(tk.Canvas):
             except tk.TclError:
                 continue
         x = w - 8
+        for i, wd in enumerate(reversed(getattr(self, "_toggles", []))):
+            try:
+                on = wd.instate(["selected"])
+                text = str(wd.cget("text"))
+            except tk.TclError:
+                continue
+            tag = f"tog{i}"
+            tt = self.create_text(x, h // 2, text=("☑ " if on else "☐ ") + text, anchor="e", fill=fg,
+                                  font=("Segoe UI", 9),
+                                  tags=("fore", tag))
+            self.tag_bind(tag, "<Button-1>", lambda e, wd=wd: self._toggle_click(wd))
+            self.tag_bind(tag, "<Enter>", lambda e: self.config(cursor="hand2"))
+            self.tag_bind(tag, "<Leave>", lambda e: self.config(cursor=""))
+            x = (self.bbox(tt) or (x, 0, x, 0))[0] - 16
         for wd in reversed(right):
             try:
                 if wd.winfo_class() in ("Label", "Checkbutton"):

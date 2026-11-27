@@ -5576,10 +5576,27 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             colr = MOD_COL[src0]
         from . import themes as _th2                         # unticked: its own color, dimmed (not gray)
         shown_c = colr if on and can else (_dim_mod(colr, cv) if can else C["muted"])
-        tid = cv.create_text(tx, y, text=text, anchor="nw", font=font, width=w - tx - 12 - right, justify="left",
-                             fill=shown_c, tags=("cardmod", tag, f"cardtxt{idx}"))
+        room = w - tx - 12 - right
+        if dl:                                               # 3.3.0 owner: centered, as the game's item view
+            tid = cv.create_text(tx + room // 2, y, text=text, anchor="n", font=font, width=room, justify="center",
+                                 fill=shown_c, tags=("cardmod", tag, f"cardtxt{idx}"))
+        else:
+            tid = cv.create_text(tx, y, text=text, anchor="nw", font=font, width=room, justify="left",
+                                 fill=shown_c, tags=("cardmod", tag, f"cardtxt{idx}"))
         bb = cv.bbox(tid)
         y1 = (bb[3] if bb else y + 16) + s_(4)
+        from .pricecheck_page import broaden_offer
+        from .trade import ov_key
+        nxt = broaden_offer(rec) or {}
+        if dl and nxt.get("drop") and on and can and nxt.get("drop") == ov_key(m):
+            # 3.3.0 owner: Broaden Search's next step drops this mod - shown before you press (untick another to choose)
+            from . import themes as _thn
+            gold = "#f2d36b"
+            cv.create_rectangle(s_(4), y - s_(3), w - s_(4), y1 - s_(1), outline=_thn.mix(_card_bg(cv), gold, .7),
+                                dash=(3, 3), tags=(tag, "cardnext"))
+            chip = cv.create_text(tx + room, y1 - s_(1), text="next to go", anchor="ne", font=_f(cv, 8),
+                                  fill=gold, tags=(tag, "cardnext"))
+            y1 = max(y1, (cv.bbox(chip) or (0, 0, 0, y1))[3] + s_(2))
         if not can:                                          # not on the trade site: nothing to tick
             nt = cv.create_text(tx, y1 - s_(2), text="not on the trade site", anchor="nw", font=_f(cv, 8),
                                 fill=C["red"], tags=(tag,))
