@@ -120,6 +120,15 @@ class UtilitiesPage:
                         return True
             except Exception:
                 buglog.caught()
+        try:                                           # 3.3.0 owner r72: Map Boss's own key - the card from the
+            k = parse_key(SETTINGS.get("mapboss_key") or "")     # log alone, nothing read from the screen
+            if k and k == (vk, ctrl, alt, shift) and getattr(self, "mb_on", lambda: False)():
+                from .overlay import game_active, POE_TITLE
+                if game_active((getattr(self, "overlay", None) and self.overlay.cfg.get("poe_title")) or POE_TITLE):
+                    self.ui_q.put(("mapboss_key",))
+                    return True
+        except Exception:
+            buglog.caught()
         try:
             if self.tracker_on_key(vk, ctrl, alt, shift):
                 return True

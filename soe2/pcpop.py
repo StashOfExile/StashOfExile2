@@ -812,7 +812,8 @@ class PricePopup:
                     from .gamesearch import notable_effect
                     eff = notable_effect(str(text).lstrip("✓ ")[len("Allocates "):])
                     if eff:
-                        l2 = tk.Label(g, text="\n".join(eff), bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
+                        l2 = tk.Label(g, text="\n".join(eff), bg=P["bg"], fg=ink(C["steel"], P["bg"]), font=(body, 9),
+                                      anchor="w",
                                       justify="left")
                         l2.grid(row=r + 1, column=2, sticky="w")
                         self.pp_wraps_mod.append(l2)

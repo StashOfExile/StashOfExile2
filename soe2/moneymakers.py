@@ -857,14 +857,17 @@ def item_card(it):
 
 
 # New strat (3.0.6, mockup v2): the Map type chips (City adds a tablet slot) and the Bosses chips -> their tags
-MAP_TYPE_CHIPS = (("City (+1 tablet slot)", "City"), ("Juiced maps", "Juiced maps"), ("Low-tier maps", "Low-tier maps"),
-                  ("Campaign zones", "Campaign zones"))
-BOSS_CHIPS = (("Map bosses", "Map bosses"), ("Simulacrum", "Simulacrum"), ("Citadel bosses", "Citadel bosses"),
-              ("Xesht", "Xesht (Breach)"), ("King in the Mists", "King in the Mists / Bodach"),
-              ("Olroth", "Olroth (Expedition)"), ("Arbiter of Ash", "Arbiter of Ash"),
-              ("Vessel of Kulemak", "Vessel of Kulemak"), ("Atziri", "Atziri (Vaal Temple)"),
-              ("Arbiter of Divinity", "Arbiter of Divinity"), ("Raven Trickster", "Raven Trickster"),
-              ("The Aberration", "The Aberration"), ("It That Was Tul / Esh", "It That Was Tul / Esh"))
+MAP_TYPE_CHIPS = (("Campaign zones", "Campaign zones"), ("City (+1 tablet slot)", "City"),
+                  ("Juiced maps", "Juiced maps"), ("Low-tier maps", "Low-tier maps"))       # (r72: A to Z)
+BOSS_CHIPS = tuple(sorted((                          # r72 owner: A to Z, left to right; Expedition's other bosses
+    ("Map bosses", "Map bosses"), ("Simulacrum", "Simulacrum"), ("Citadel bosses", "Citadel bosses"),
+    ("Xesht", "Xesht (Breach)"), ("King in the Mists", "King in the Mists / Bodach"),
+    ("Olroth", "Olroth (Expedition)"), ("Medved", "Medved (Expedition)"), ("Vorana", "Vorana (Expedition)"),
+    ("Uhtred", "Uhtred (Expedition)"), ("Arbiter of Ash", "Arbiter of Ash"),
+    ("Vessel of Kulemak", "Vessel of Kulemak"), ("Atziri", "Atziri (Vaal Temple)"),
+    ("Arbiter of Divinity", "Arbiter of Divinity"), ("Raven Trickster", "Raven Trickster"),
+    ("The Aberration", "The Aberration"), ("It That Was Tul / Esh", "It That Was Tul / Esh")),
+    key=lambda c: c[0].lower().removeprefix("the ")))
 BOSS_TYPE = {"Map bosses": "Map bosses", "Simulacrum": "Simulacrum"}      # Bossing's type from its first boss
 DEVICE_TABLETS = 3                                # tablets in your map device - a City has a 4th slot
 _TABLET_TEXT = re.compile(r"(?:(\d+)\s*[×x]?\s+)?(" + "|".join(MECH_TABLET) + r")\b[^.,;]*?\btablets?\b", re.I)

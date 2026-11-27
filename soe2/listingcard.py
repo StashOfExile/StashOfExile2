@@ -645,13 +645,21 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
                 row=r, column=1)
             cell = tk.Frame(g, bg=bg)
             cell.grid(row=r, column=2, sticky="w")
-            tk.Label(cell, text=text[2:] if hit else text, bg=bg, fg=mod_color(k), font=look.f(size), bd=0, padx=0,
-                     anchor="w", justify="left", wraplength=max(120, wrap - (130 if tags else 40))).pack(side="left")
+            shown_ = text[2:] if hit else text
+            if str(shown_).startswith("Allocates "):          # r72 owner: the notable's name in its own color
+                tk.Label(cell, text="Allocates ", bg=bg, fg=mod_color(k), font=look.f(size), bd=0, padx=0).pack(
+                    side="left")
+                tk.Label(cell, text=shown_[len("Allocates "):], bg=bg, fg=C["orange"], font=look.f(size, "bold"),
+                         bd=0, padx=0).pack(side="left")
+            else:
+                tk.Label(cell, text=shown_, bg=bg, fg=mod_color(k), font=look.f(size), bd=0, padx=0,
+                         anchor="w", justify="left", wraplength=max(120, wrap - (130 if tags else 40))).pack(
+                    side="left")
             if str(text).lstrip("✓ ").startswith("Allocates "):    # 3.3.0 owner: what the passive does, as the
                 from .gamesearch import notable_effect                # trade site shows it
                 eff = notable_effect(str(text).lstrip("✓ ")[len("Allocates "):])
                 if eff:
-                    tk.Label(g, text="\n".join(eff), bg=bg, fg=C["muted"], font=look.f(size - 1), bd=0, padx=0,
+                    tk.Label(g, text="\n".join(eff), bg=bg, fg=C["steel"], font=look.f(size - 1), bd=0, padx=0,
                              anchor="w", justify="left", wraplength=max(120, wrap - 60)).grid(
                         row=r + 1, column=2, sticky="w")
                     r += 1

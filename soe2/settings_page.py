@@ -565,7 +565,7 @@ class SettingsPage:
         self.log_path_lbl.pack(side="left")
         self.log_path_tip = Tooltip(self.log_path_lbl, "")
         ttk.Button(row, text="Change…", command=self.tracker_pick_log, style="Quiet.TButton").pack(side="left", padx=8)
-        ttk.Button(row, text="Find it by itself", style="Quiet.TButton",
+        ttk.Button(row, text="Find", style="Quiet.TButton",
                    command=lambda: self.tracker_set_log("")).pack(side="left")
         self.game_log_text()
         if sys.platform.startswith("linux"):                     # Linux build: the Linux check (lincheck.py)

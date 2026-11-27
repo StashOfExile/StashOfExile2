@@ -78,6 +78,15 @@ class MapBossPage:
                 self.mb_card(*res)
         return (MB.NAME, work, done)
 
+    def ev_mapboss_key(self):
+        """(window thread) Map Boss's own key: in a map, its boss card; anywhere else, nothing."""
+        got = MB.card_for(getattr(self, "mb_area_id", None)) if self.look_area() == "map" else None
+        if got:
+            self.mb_card(*got)
+        else:
+            from . import screenread as SR
+            SR.nothing("Map Boss: not in a map with a known boss")
+
     def mb_card(self, name, who, lines):
         from . import alertcard
         from .alerts_page import game_rect

@@ -50,7 +50,7 @@ HAND_W = 650                                             # the by-hand pickers' 
 
 def _map_content():
     g = MM.content_groups()
-    return tuple(g.get("Map content") or MM.CONTENT["Map content"])
+    return tuple(sorted(g.get("Map content") or MM.CONTENT["Map content"], key=str.lower))   # (r72: A to Z)
 
 
 class StratNewPage:
