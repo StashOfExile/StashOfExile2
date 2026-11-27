@@ -10,7 +10,7 @@ from .config import SETTINGS
 
 EVERY = (15, 30, 45, 60, 75, 90, 120, 150, 180)     # the list's choices (owner: more of them, and your own)
 LOWEST, HIGHEST = 5, 600                           # minutes a typed value may be
-DEFAULTS = {"on": True, "every": 60}
+DEFAULTS = {"on": True, "every": 60, "custom": []}   # custom (3.3.0 owner): [{"text", "every"}] - your own reminders
 # (hours played from, lines) - every line whose hours have come is in the rotation
 LINES = [
     (0, ("Drink some water", "Stretch your back, neck and wrists", "Rest your eyes: look far away for 20 seconds",
@@ -30,6 +30,36 @@ def cfg():
         c.setdefault(k, v)
     c["every"] = minutes(c["every"]) or DEFAULTS["every"]
     return c
+
+
+def custom():
+    """3.3.0 owner: your own reminders, each with its own minutes: [{"text", "every"}]."""
+    return [r for r in cfg().get("custom") or [] if str(r.get("text") or "").strip() and minutes(r.get("every"))]
+
+
+def add_custom(text, every):
+    """-> the reminder added, or None when the text is empty or the minutes aren't a number."""
+    text, m = str(text or "").strip(), minutes(every)
+    if not text or m is None:
+        return None
+    r = {"text": text[:120], "every": m}
+    cfg().setdefault("custom", []).append(r)
+    return r
+
+
+def remove_custom(i):
+    lst = cfg().setdefault("custom", [])
+    if 0 <= i < len(lst):
+        lst.pop(i)
+
+
+def custom_due(played, last):
+    """Played seconds now and {index: played seconds at its last card} -> the index of the first custom reminder
+    that's due, or None. A reminder's first card comes after its own minutes of play."""
+    for i, r in enumerate(custom()):
+        if played - (last.get(i) or 0) >= minutes(r["every"]) * 60:
+            return i
+    return None
 
 
 def minutes(value):

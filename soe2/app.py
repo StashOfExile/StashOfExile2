@@ -5144,17 +5144,25 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     return
                 from .searchopts_page import default_opts
                 cur = {**default_opts(it), **(rec.get("opts") or {})}
-                for key, label, choices in (("status", "Seller", STATUS_CHOICES), ("currency", "Priced in", CURRENCY_CHOICES)):
-                    cv.create_text(0 if dl else 16, y + s_(13), text=label, anchor="w", font=_f(cv, 9),
-                                   fill=C["muted"])
-                    names = [n for n, _v in choices]
-                    var = tk.StringVar(value=next((n for n, v in choices if v == cur.get(key)), names[0]))
-                    cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
-                                      **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
-                    cb.bind("<<ComboboxSelected>>", lambda e, k=key, v=var, c=choices: (
-                        self.search_opt_set(rec, k, dict(c)[v.get()], redraw=False), self._card_mark(rec)))
-                    cv.create_window(s_(110), y, window=cb, anchor="nw", width=w - s_(126), height=s_(26))
-                    self.card_opts[key] = var
+                from .trade import LISTED_CHOICES
+                # 3.3.0 owner: Listed (the site's own choices) shares Seller's row - the card keeps its height
+                x0, full = (0 if dl else 16), w - s_(126)
+                for row_ in ((("status", "Seller", STATUS_CHOICES), ("listed", "Listed", LISTED_CHOICES)),
+                             (("currency", "Priced in", CURRENCY_CHOICES),)):
+                    cw = full if len(row_) == 1 else (full - s_(64)) // 2
+                    for i, (key, label, choices) in enumerate(row_):
+                        lx = x0 if i == 0 else s_(110) + cw + s_(8)
+                        cv.create_text(lx, y + s_(13), text=label, anchor="w", font=_f(cv, 9), fill=C["muted"])
+                        names = [n for n, _v in choices]
+                        var = tk.StringVar(value=next((n for n, v in choices if v == cur.get(key)), names[0]))
+                        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
+                                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+                        cb.bind("<<ComboboxSelected>>", lambda e, k=key, v=var, c=choices: (
+                            self.search_opt_set(rec, k, dict(c)[v.get()], redraw=False), self._card_mark(rec)))
+                        cx_ = s_(110) if i == 0 else lx + s_(56)
+                        cv.create_window(cx_, y, window=cb, anchor="nw", width=cw if i == 0 else w - s_(16) - cx_,
+                                         height=s_(26))
+                        self.card_opts[key] = var
                     y += s_(30)
                 # owner decision C: the trade site's other numbers this item has (off until ticked)
                 from .trade import site_has
@@ -5824,34 +5832,52 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         # 3.3.0 owner (mods looked missing - the rest were below, with nothing saying so): taller, and a scroll bar
         lbox = tk.Frame(body, bg=C["panel2"])
         lbox.pack(fill="both", expand=True, padx=8)
-        lb = tk.Listbox(lbox, height=18, width=52, bg=C["panel2"], fg=C["text"], selectbackground=C["accent"],
+        lb = tk.Listbox(lbox, height=18, width=78, bg=C["panel2"], fg=C["text"], selectbackground=C["accent"],
                         selectforeground=ink_on(C["accent"]), highlightthickness=0, relief="flat", activestyle="none",
                         font=("Segoe UI", 10))
         sb = ttk.Scrollbar(lbox, orient="vertical", command=lb.yview)
         lb.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
         lb.pack(side="left", fill="both", expand=True)
-        tk.Label(body, text="↑↓ move · Enter adds · Esc closes", bg=C["panel2"], fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(anchor="w", padx=8, pady=(2, 8))
+        foot_ = tk.Frame(body, bg=C["panel2"])
+        foot_.pack(fill="x", padx=8, pady=(2, 8))
+        tk.Label(foot_, text="↑↓ move · Enter adds · Esc closes", bg=C["panel2"], fg=C["muted"],
+                 font=("Segoe UI", 9)).pack(side="left")
+        grip = tk.Label(foot_, text="◢", bg=C["panel2"], fg=C["muted"], cursor="size_nw_se")  # 3.3.0 r73: resize
+        grip.pack(side="right")
+        Tooltip(grip, "Drag to resize")
+
+        def _grip_start(e):
+            grip._from = (e.x_root, e.y_root, win.winfo_width(), win.winfo_height())
+
+        def _grip_move(e):
+            x0, y0, w0, h0 = getattr(grip, "_from", (e.x_root, e.y_root, win.winfo_width(), win.winfo_height()))
+            win.geometry(f"{max(360, w0 + e.x_root - x0)}x{max(240, h0 + e.y_root - y0)}")
+        grip.bind("<Button-1>", _grip_start)
+        grip.bind("<B1-Motion>", _grip_move)
         shown = []
 
         def fill(*_):
-            # 3.3.0 owner: grouped - Prefixes, then Suffixes - each A to Z, under its own heading; a desecrated mod sits
-            # on its own side, marked
-            hits = addmod.matches(rows, q.get(), kind.get())[:200]
-            groups = (("PREFIXES", lambda r: r["kind"] in ("Prefix", "Either")),
-                      ("SUFFIXES", lambda r: r["kind"] == "Suffix"))
+            # 3.3.0 owner r73: grouped by where a mod comes from - normal, desecrated, crafted - and by side; each A to
+            # Z under its own heading, a desecrated or crafted mod marked with its side
+            hits = addmod.matches(rows, q.get(), kind.get())[:300]
+            plain_ = lambda r: not r.get("desecrated") and not r.get("crafted")
+            groups = (("PREFIXES", lambda r: plain_(r) and r["kind"] in ("Prefix", "Either")),
+                      ("SUFFIXES", lambda r: plain_(r) and r["kind"] == "Suffix"),
+                      ("DESECRATED", lambda r: r.get("desecrated")),
+                      ("CRAFTED", lambda r: r.get("crafted")))
             shown[:] = []
             lb.delete(0, "end")
             for head, fits in groups:
-                part = sorted((r for r in hits if fits(r)), key=lambda r: r["text"].lower())
+                part = sorted((r for r in hits if fits(r)), key=lambda r: (r["kind"] != "Prefix", r["text"].lower()))
                 if not part:
                     continue
                 lb.insert("end", head)
                 lb.itemconfig("end", fg=C["accent"], selectbackground=C["panel2"], selectforeground=C["accent"])
                 shown.append(None)
                 for r in part:
-                    side = "   · Desecrated" if r.get("desecrated") else ""
+                    side = f"   · {r['kind']}" if (r.get("desecrated") or r.get("crafted")) and r["kind"] != "Either" \
+                        else ""
                     lb.insert("end", "   " + r["text"] + side)
                     shown.append(r)
             first = next((i for i, r in enumerate(shown) if r is not None), None)
@@ -5866,7 +5892,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 b.config(bg=C["accent"] if kk == k else C["panel2"], fg=ink_on(C["accent"]) if kk == k else C["text"])
             fill()
         kbtn = []
-        for k in ("All", "Prefix", "Suffix", "Desecrated"):
+        for k in ("All", "Prefix", "Suffix", "Desecrated", "Crafted"):
             b = tk.Label(kinds, text=k, bg=C["panel2"], fg=C["text"], padx=8, pady=1, cursor="hand2",
                          highlightthickness=1, highlightbackground=C["line"])
             b.pack(side="left", padx=(0, 8))

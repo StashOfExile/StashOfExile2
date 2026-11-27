@@ -9,7 +9,8 @@ Exchange Rates fills - 3.1: no game pictures ship; its name in words when there 
 and the flags as chips. Whole item opens the item inside that card in the item card's own order and words
 (names.CARD_SECTIONS): BASE AND PROPERTIES, REQUIREMENTS, AUGMENTS, ITEM FLAGS, MODS, PSEUDO FILTERS - only the
 parts it has - headed as the item card heads its sections, the rows indented under them, labels muted and values
-bright ("Quality" "+21%"), the seller's note as a quiet last row. No seller names anywhere (privacy). A click
+bright ("Quality" "+21%"), the seller's note as a quiet last row. 3.3.0 owner r73: the seller's account name
+sits by the price - shown from the search, never saved (trade.scrub_raw). A click
 anywhere on a card does what the toggle does.
 
 Scale (soe2/cardscale.py): Price Checks' full window WIDE, Bulk Pricing BULK, else 1 - text never below MIN_PT.
@@ -431,6 +432,9 @@ def _price(app, head, f, bg, look):
         tk.Label(row, text=cur_label(f["price"][1]), bg=bg, fg=C["text"], font=look.f(10), bd=0, padx=0).pack(
             side="left")
     Tooltip(amt, price_text(f))
+    if f.get("seller"):                                  # 3.3.0 owner r73: who sells it, by the price (shown from the
+        who = f["seller"] + (f"  ·  {f['times']} listings" if f.get("times", 1) > 1 else "")   # search; never saved)
+        tk.Label(row, text=who, bg=bg, fg=C["muted"], font=look.f(9), bd=0, padx=0).pack(side="left", padx=(8, 0))
     box._amt = amt
     return box
 

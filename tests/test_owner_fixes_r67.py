@@ -263,7 +263,7 @@ class ViewsEveryWidth(unittest.TestCase):
         it = {"gear": True, "gclass": "helmet", "base": "x",
               "mods": [{"text": "+38 to maximum Mana", "mid": "h1"}, {"text": "42% increased Energy Shield", "mid": "h1"}]}
         with mock.patch("soe2.gearbook.class_mods", return_value=rows):
-            self.assertEqual(len(addmod.candidates({"item": it})), 1)
+            self.assertEqual(len([r for r in addmod.candidates({"item": it}) if not r.get("crafted")]), 1)
 
 
 class NinjaThroughTheBoard(unittest.TestCase):
@@ -329,7 +329,15 @@ class AddModSides(unittest.TestCase):
         src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "soe2", "app.py"), encoding="utf-8").read()
         self.assertIn('side_rank.get(m.get("kind"), 2)', src)
 
-    def test_list_has_no_desecrated_group(self):
+    def test_list_groups_by_source_with_sides(self):
+        """r73: the DESECRATED group stays, each mod marked with its side; CRAFTED has its own group."""
         src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "soe2", "app.py"), encoding="utf-8").read()
-        self.assertNotIn('("DESECRATED", lambda r', src)
-        self.assertIn('"   · Desecrated" if r.get("desecrated")', src)
+        self.assertIn('("DESECRATED", lambda r: r.get("desecrated"))', src)
+        self.assertIn('("CRAFTED", lambda r: r.get("crafted"))', src)
+
+    def test_crafted_rows_take_the_lines_side(self):
+        from soe2 import addmod
+        rows = [{"text": "+# to maximum Life", "kind": "Prefix"}, {"text": "+# to Strength", "kind": "Suffix"}]
+        got = {r["text"].lower(): r["kind"] for r in addmod.crafted_rows(rows)}
+        self.assertEqual(got.get("# to strength"), "Suffix")
+        self.assertTrue(any("modifier allowed" in t for t in got))

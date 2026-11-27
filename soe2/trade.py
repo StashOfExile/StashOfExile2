@@ -100,6 +100,9 @@ def listing_rules():
     status = dict(STATUS_OPTIONS).get(SETTINGS.get("status"), "securable")      # unknown -> Instant Buyout
     api_age, hours = next(((a, h) for lab, a, h in AGE_OPTIONS if lab == SETTINGS.get("age")), ("3days", 48))
     o = current_opts() or {}
+    if o.get("listed"):                              # 3.3.0 owner: this item's own Listed choice, as on the site
+        api = o["listed"]
+        return status, (None if api == "any" else api), LISTED_HOURS.get(api)
     if o.get("age_any"):                             # 2.99.0: nothing listed lately - this search looks at any age
         return status, None, None
     wide = next(((a, h) for lab, a, h in AGE_OPTIONS if lab == o.get("age")), None)
@@ -124,6 +127,27 @@ def listed_ts(s):
 _OPTS = threading.local()
 STATUS_CHOICES = [("Instant Buyout", "securable"), ("Instant Buyout and In Person", "available"),
                   ("In Person (Online)", "online"), ("Any", "any")]
+# 3.3.0 owner: the trade site's Listed choices, word for word; "As in Settings" = the Listed within setting
+LISTED_CHOICES = [("As in Settings", None), ("Any Time", "any"), ("Up to an Hour Ago", "1hour"),
+                  ("Up to 3 Hours Ago", "3hours"), ("Up to 12 Hours Ago", "12hours"), ("Up to a Day Ago", "1day"),
+                  ("Up to 3 Days Ago", "3days"), ("Up to a Week Ago", "1week"), ("Up to 2 Weeks Ago", "2weeks"),
+                  ("Up to 1 Month Ago", "1month"), ("Up to 2 Months Ago", "2months")]
+LISTED_HOURS = {"any": None, "1hour": 1, "3hours": 3, "12hours": 12, "1day": 24, "3days": 72, "1week": 168,
+                "2weeks": 336, "1month": 720, "2months": 1440}
+# 3.3.0 owner r73: the trade site's Collapse Listings by Account - one listing per seller
+COLLAPSE_CHOICES = [("No", None), ("Yes", "true")]
+
+
+def trade_filters(api_age):
+    """The search's trade_filters part: the listed-within window and, when this item asks, one listing per seller."""
+    f = {}
+    if api_age:
+        f["indexed"] = {"option": api_age}
+    if (current_opts() or {}).get("collapse"):
+        f["collapse"] = {"option": "true"}
+    return {"filters": f} if f else None
+
+
 # 2.79.2: "Exalted Orb Equivalent" = the trade site's default (no price option)
 CURRENCY_CHOICES = [("Exalted Orb Equivalent", None), ("Divine Orbs", "divine"), ("Exalted Orbs", "exalted"),
                     ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine")]
@@ -298,8 +322,9 @@ def search_ids(league, base, filters, count_min, corrupted=None, rarity=None):
             flt["misc_filters"] = {"filters": flag_filters(corrupted)}
     elif corrupted is not None:
         flt["misc_filters"] = {"filters": {"corrupted": {"option": "true" if corrupted else "false"}}}
-    if api_age:
-        flt["trade_filters"] = {"filters": {"indexed": {"option": api_age}}}
+    tf = trade_filters(api_age)
+    if tf:
+        flt["trade_filters"] = tf
     if rarity:                                        # 3.0.6: a tablet priced by its base - same rarity only
         flt["type_filters"] = {"filters": {"rarity": {"option": rarity}}}
     if flt:

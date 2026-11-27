@@ -20,7 +20,8 @@ class CraftCostView:
         self.app, self.d = app, CC.load()
         if not CC.current(self.d):
             CC.new_craft(self.d)
-        self.base, self.ilvl, self.base_cost = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        self.name, self.base, self.ilvl, self.base_cost = tk.StringVar(), tk.StringVar(), tk.StringVar(), \
+            tk.StringVar()
         self.cur, self.qty, self.res, self.pick = tk.StringVar(), tk.StringVar(value="1"), tk.StringVar(), \
             tk.StringVar()
         self.page = tk.Frame(parent, bg=C["panel"])
@@ -55,15 +56,23 @@ class CraftCostView:
 
         left = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
         left.grid(row=0, column=0, sticky="nsew", padx=(0, S_))
+        tk.Label(left, text="Log each step of your craft: the currency you used and what it gave.", bg=C["panel2"],
+                 fg=C["text"], font=("Segoe UI", BODY), anchor="w").pack(fill="x", padx=S_, pady=(S_, 0))
         start = tk.Frame(left, bg=C["panel2"])
         start.pack(fill="x", padx=S_, pady=S_)
-        for label, var, w in (("Base", self.base, 22), ("Item level", self.ilvl, 5), ("Base cost", self.base_cost, 8)):
-            tk.Label(start, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL)).pack(side="left",
-                                                                                                      padx=(0, XS))
-            e = ttk.Entry(start, textvariable=var, width=w)
-            e.pack(side="left", padx=(0, M))
+        from . import makeitem as MI
+        fields = (("Craft name", self.name, None, 22), ("Base", self.base, sorted(MI.bases()), 24),
+                  ("Item level", self.ilvl, None, 6), ("Base cost, divines", self.base_cost, None, 10))
+        for col, (label, var, values, w) in enumerate(fields):
+            tk.Label(start, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").grid(
+                row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
+            e = ttk.Combobox(start, textvariable=var, values=values, width=w) if values else \
+                ttk.Entry(start, textvariable=var, width=w)
+            e.grid(row=1, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
             e.bind("<FocusOut>", lambda ev: self._save_start())
             e.bind("<Return>", lambda ev: self._save_start())
+            if values:
+                e.bind("<<ComboboxSelected>>", lambda ev: self._save_start())
 
         wrap = tk.Frame(left, bg=C["panel2"])
         wrap.pack(fill="both", expand=True, padx=S_)
@@ -81,17 +90,18 @@ class CraftCostView:
 
         add = tk.Frame(left, bg=C["panel2"])
         add.pack(fill="x", padx=S_, pady=S_)
+        add.columnconfigure(2, weight=1)
+        for col, label in enumerate(("Currency used", "How many", "What it gave")):
+            tk.Label(add, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").grid(
+                row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
         cb = ttk.Combobox(add, textvariable=self.cur, values=CC.CURRENCY, width=28)
-        cb.pack(side="left")
-        Tooltip(cb, "Currency used")
+        cb.grid(row=1, column=0, sticky="w")
         sp = ttk.Spinbox(add, from_=1, to=9999, textvariable=self.qty, width=5)
-        sp.pack(side="left", padx=(S_, 0))
-        Tooltip(sp, "How many")
+        sp.grid(row=1, column=1, sticky="w", padx=(S_, 0))
         re_ = ttk.Entry(add, textvariable=self.res)
-        re_.pack(side="left", fill="x", expand=True, padx=(S_, 0))
-        Tooltip(re_, "Result")
-        ttk.Button(add, text="Add step", style="Primary.TButton", command=self.add_step).pack(side="left",
-                                                                                            padx=(S_, 0))
+        re_.grid(row=1, column=2, sticky="ew", padx=(S_, 0))
+        ttk.Button(add, text="Add step", style="Primary.TButton", command=self.add_step).grid(row=1, column=3,
+                                                                                              padx=(S_, 0))
         foot = tk.Frame(left, bg=C["panel2"])
         foot.pack(fill="x", padx=S_, pady=(0, S_))
         self.total_lbl = tk.Label(foot, text="", bg=C["panel2"], fg=C["text"], font=("Segoe UI", BODY, "bold"),
@@ -105,6 +115,15 @@ class CraftCostView:
         right.grid(row=0, column=1, sticky="nsew", padx=(S_, 0))
         tk.Label(right, text="STASH SCAN", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL, "bold"),
                  anchor="w").pack(fill="x", padx=S_, pady=(S_, XS))
+        tk.Label(right, text="Count your currency before a craft and after it.", bg=C["panel2"], fg=C["text"],
+                 font=("Segoe UI", BODY), anchor="w", wraplength=360, justify="left").pack(fill="x", padx=S_)
+        self.fresh = tk.Frame(right, bg=C["panel2"])
+        self.fresh.pack(fill="x", padx=S_, pady=(XS, XS))
+        self.fresh_lbl = tk.Label(self.fresh, text="", bg=C["panel2"], fg=C["orange"], font=("Segoe UI", SMALL),
+                                  anchor="w")
+        self.fresh_lbl.pack(side="left")
+        self.fresh_btn = ttk.Button(self.fresh, text="Open Wealth", style="Quiet.TButton",
+                                    command=lambda: self.app.shell.open("wealth"))
         self.scan = ttk.Treeview(right, columns=("before", "now", "used"), show="tree headings", height=8)
         self.scan.heading("#0", text="Currency", anchor="w")
         for c, t in (("before", "Before"), ("now", "Now"), ("used", "Used")):
@@ -124,6 +143,7 @@ class CraftCostView:
         c = self.craft
         self.picker.configure(values=[self._label(x) for x in reversed(self.d["crafts"])])
         self.pick.set(self._label(c))
+        self.name.set(c.get("name") or "")
         self.base.set(c.get("base") or "")
         self.ilvl.set("" if c.get("ilvl") is None else str(c["ilvl"]))
         self.base_cost.set("" if c.get("base_cost") is None else f"{c['base_cost']:g}")
@@ -144,7 +164,7 @@ class CraftCostView:
         if not c:
             return ""
         when = time.strftime("%b %d %H:%M", time.localtime(c["ts"]))
-        return f"{when} · {c.get('base') or 'No base yet'}"
+        return f"{when} · {c.get('name') or c.get('base') or 'New craft'}"
 
     def _sel(self):
         sel = self.tree.selection()
@@ -159,6 +179,7 @@ class CraftCostView:
     # ---- edit
     def _save_start(self):
         c = self.craft
+        c["name"] = self.name.get().strip()
         c["base"] = self.base.get().strip()
         il = _num(self.ilvl.get())
         c["ilvl"] = int(il) if il else None
@@ -205,7 +226,22 @@ class CraftCostView:
         CC.save(self.d)
         self.show_scan()
 
+    def scan_age(self):
+        """Seconds since your last stash scan or count in Wealth, or None when there is none."""
+        from .wealth import WEALTH
+        ts = [h.get("ts") or 0 for h in WEALTH.holdings.values()]
+        return (time.time() - max(ts)) if ts and max(ts) else None
+
     def show_scan(self):
+        age = self.scan_age()                            # (owner r73: ask for a fresh scan, not last week's counts)
+        if age is None or age > 15 * 60:
+            from .dashboard_page import ago
+            self.fresh_lbl.configure(text="⚠ No stash scan yet." if age is None
+                                     else f"⚠ Last stash scan {ago(time.time() - age)}.")
+            self.fresh_btn.pack(side="left", padx=(S_, 0))
+        else:
+            self.fresh_lbl.configure(text="✓ Stash scanned in the last 15 minutes.")
+            self.fresh_btn.pack_forget()
         s = self.scan
         s.delete(*s.get_children())
         before = self.craft.get("before")

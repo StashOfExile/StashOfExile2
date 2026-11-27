@@ -163,7 +163,29 @@ WORTH = (
     ("search", None, "search", "Game Search", "*Every skill, item and mod* in the game, one search box.",
      "Game Search looks through the game's own data, *thousands of entries*, as fast as you type.",
      "No wiki tab needed."),
+    ("makeitem", None, "make", "Make an Item", "Dreaming of a *perfect item*? Build it first.",
+     "Pick a base and add the mods you want. Each one shows its *chance to roll*, and one click checks whether "
+     "it's already for sale.", "Know before you craft."),
+    ("craftcost", None, "receipt", "Craft Cost Tracker", "What did that craft *cost you*?",
+     "Log each step as you go. The tracker adds up the *currency you spent* at today's prices.",
+     "The whole craft, step by step, with a total."),
+    ("tracker", "Helpers", "layers", "Map Boss", "Which boss is *at the end of this map*?",
+     "Press your Read Key in a map. A card over the game *names its boss*, from the game's own log.",
+     "No alt-tabbing to a wiki mid-map."),
+    ("wealth", None, "coins", "Wealth", "How much is your stash *actually worth*?",
+     "Scan your stash tabs and Wealth *prices everything* in them at today's rates.",
+     "Watch your net worth climb, day by day."),
+    ("mapprofit", None, "map", "Map Profit", "Are your maps *making you money*?",
+     "Map Profit counts what you *spend and earn* on each map run.",
+     "Find out which strategy pays best."),
+    ("calendar", None, "calendar", "Calendar", "Never miss a *Twitch Drops* campaign again.",
+     "Calendar keeps *leagues, drops, events and races* on one page, by month.", "All the dates, one look."),
+    ("rates", None, "coins", "Exchange Rates", "Is that trade *a good deal*?",
+     "Exchange Rates shows *every currency* in divines and exalts, and how it moved today.",
+     "Spot the movers before everyone else."),
 )
+
+SET_SIZE = 5                                        # 3.3.0 owner: a different set of cards each day, up to 5
 
 
 def marked(text):
@@ -203,6 +225,15 @@ def worth_items():
             except Exception:
                 buglog.caught()
     return out
+
+
+def worth_today(day=None):
+    """3.3.0 owner: today's Feature Spotlight cards - every card in sets of SET_SIZE, a different set each day."""
+    import datetime
+    items = worth_items()
+    sets = [items[i:i + SET_SIZE] for i in range(0, len(items), SET_SIZE)] or [[]]
+    day = datetime.date.today().toordinal() if day is None else day
+    return sets[day % len(sets)]
 
 
 def worth_secs(item):
@@ -659,7 +690,7 @@ class Dashboard(tk.Canvas):
         mut, strong, txt, acc = t.c("text_muted"), t.c("text_strong"), t.c("text"), t.c("accent")
         self._wl_box = (x0, y, x1, y + h)
         try:
-            items = worth_items()
+            items = worth_today()
         except Exception:
             buglog.caught()
             items = []

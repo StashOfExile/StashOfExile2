@@ -884,8 +884,10 @@ def build_query(item, must, optional, count_min, values, plain=False):
             mf["gem_sockets"] = {"min": n, "max": n} if n <= 2 else {"min": n}
         q = gem.get("quality") or 0
         filters.setdefault("type_filters", {"filters": {}})["filters"]["quality"] = {"min": q} if q else {"max": 0}
-    if api_age:
-        filters["trade_filters"] = {"filters": {"indexed": {"option": api_age}}}
+    from .trade import trade_filters
+    tf = trade_filters(api_age)
+    if tf:
+        filters["trade_filters"] = tf
     query["filters"] = filters
     return apply_opts(query, item)                            # 2.4.1: this item's own search filters
 

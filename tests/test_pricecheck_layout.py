@@ -280,7 +280,8 @@ class Layout(unittest.TestCase):
         self.show("rare_gloves_quality_sockets")
         texts = [str(w.cget("text")) for w in self.walk(self.table()) if isinstance(w, tk.Label)]
         self.assertIn("item level 80", " ".join(texts))
-        self.assertFalse([t for t in texts if "seller" in t.lower()], texts)
+        # 3.3.0 owner r73: the seller's name sits by the price - once per listing, nowhere else
+        self.assertLessEqual(len([t for t in texts if "seller" in t.lower()]), 6, texts)
 
     # ---- UI rule 22
     def test_tick_paints_in_place(self):

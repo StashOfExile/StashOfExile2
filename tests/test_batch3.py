@@ -241,3 +241,18 @@ class TitleBar(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WorthSets(unittest.TestCase):
+    """3.3.0 owner: a different set of Feature Spotlight cards each day, up to 5."""
+
+    def test_daily_sets(self):
+        from soe2 import features as FEAT
+        with mock.patch.object(FEAT, "on", lambda k: True), mock.patch.object(FEAT, "helper_on", lambda k: True):
+            want = sorted(i["name"] for i in DP.worth_items())
+            n = len(want)
+            a, b = DP.worth_today(0), DP.worth_today(1)
+            every = [i["name"] for d in range(-(-n // DP.SET_SIZE)) for i in DP.worth_today(d)]
+        self.assertLessEqual(len(a), DP.SET_SIZE)
+        self.assertNotEqual([i["name"] for i in a], [i["name"] for i in b])
+        self.assertEqual(sorted(every), want, "every card has its day")

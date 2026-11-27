@@ -454,6 +454,8 @@ class AlertsPage:
                 Tooltip(ecb, f"How often a reminder comes while you play. Pick one, or type your own minutes "
                              f"({_BR.LOWEST}-{_BR.HIGHEST}) and press Enter.")
                 self.al_break_every = ecb
+                yb = ttk.Button(oc, text="Your reminders…", command=self.break_custom_open)   # 3.3.0 owner
+                yb.pack(side="left", padx=(8, 0))
                 info(oc, "Reminders to keep up with your basic needs during long sessions: water, stretch, food, "
                          "sleep. Never in a map.").pack(side="left", padx=(8, 0))
             elif key == "topup":                                  # 2.131.0: Top Up Reminders
@@ -1307,8 +1309,23 @@ class AlertsPage:
             return None
         played = self.break_played()
         st = self.__dict__.setdefault("_break", {"last": 0.0, "n": 0})
+        st.setdefault("custom", {})
         if not force and not BR.due(played, st["last"], c["every"]):
-            return None
+            i = BR.custom_due(played, st["custom"])          # 3.3.0 owner: your own reminders, each on its own time
+            if i is None:
+                return None
+            try:
+                from .overlaywin import foreground_ok
+                if not foreground_ok():
+                    return None
+            except Exception:
+                buglog.caught()
+            st["custom"][i] = played
+            from . import alertcard
+            text = BR.custom()[i]["text"]
+            self.break_win = alertcard.show(self.root, text, BR.played_text(played), color="#7fd9a0", mark="♥",
+                                            secs=10, game=game_rect(), tag="Breaks", rank=4)
+            return text
         line, st["n"] = BR.next_line(played / 3600.0, st["n"])
         st["last"] = played
         from . import alertcard
@@ -1322,6 +1339,63 @@ class AlertsPage:
         self.break_win = alertcard.show(self.root, line, BR.played_text(played), color="#7fd9a0", mark="♥", secs=10,
                                         game=game_rect(), tag="Breaks", rank=4)
         return line
+
+    def break_custom_open(self):
+        """3.3.0 owner: your own break reminders - your words, your minutes."""
+        from . import breaks as BR
+        old = getattr(self, "_brc_win", None)
+        if old is not None and old.winfo_exists():
+            old.lift()
+            return old
+        win = tk.Toplevel(self.root)
+        self._brc_win = win
+        win.title("Your reminders")
+        win.configure(bg=C["panel2"])
+        tk.Label(win, text="Your own reminders, each on its own time.", bg=C["panel2"], fg=C["text"],
+                 anchor="w").pack(fill="x", padx=12, pady=(12, 8))
+        tv = ttk.Treeview(win, columns=("every",), show="tree headings", height=8, selectmode="browse")
+        tv.heading("#0", text="Reminder", anchor="w")
+        tv.heading("every", text="Every")
+        tv.column("#0", width=320)
+        tv.column("every", width=80, anchor="e")
+        tv.pack(fill="both", expand=True, padx=12)
+        form = tk.Frame(win, bg=C["panel2"])
+        form.pack(fill="x", padx=12, pady=8)
+        form.columnconfigure(0, weight=1)
+        tk.Label(form, text="Reminder", bg=C["panel2"], fg=C["muted"], anchor="w").grid(row=0, column=0, sticky="w")
+        tk.Label(form, text="Every, minutes", bg=C["panel2"], fg=C["muted"], anchor="w").grid(row=0, column=1,
+                                                                                            sticky="w", padx=(8, 0))
+        txt, every = tk.StringVar(), tk.StringVar(value="30")
+        ttk.Entry(form, textvariable=txt).grid(row=1, column=0, sticky="ew")
+        ttk.Spinbox(form, from_=BR.LOWEST, to=BR.HIGHEST, textvariable=every, width=6).grid(row=1, column=1,
+                                                                                         padx=(8, 0))
+
+        def fill():
+            tv.delete(*tv.get_children())
+            for i, r in enumerate(BR.cfg().get("custom") or []):
+                tv.insert("", "end", iid=str(i), text=r.get("text", ""), values=(f"{r.get('every')} min",))
+            rm.configure(state="disabled")
+
+        def add(_e=None):
+            if BR.add_custom(txt.get(), every.get()):
+                save_json("settings.json", SETTINGS)
+                txt.set("")
+                fill()
+
+        def remove():
+            sel = tv.selection()
+            if sel:
+                BR.remove_custom(int(sel[0]))
+                st = self.__dict__.get("_break") or {}
+                st["custom"] = {}
+                save_json("settings.json", SETTINGS)
+                fill()
+        ttk.Button(form, text="Add", style="Primary.TButton", command=add).grid(row=1, column=2, padx=(8, 0))
+        rm = ttk.Button(win, text="Remove", style="Quiet.TButton", command=remove, state="disabled")
+        rm.pack(anchor="w", padx=12, pady=(0, 12))
+        tv.bind("<<TreeviewSelect>>", lambda e: rm.configure(state="normal" if tv.selection() else "disabled"))
+        fill()
+        return win
 
     def break_set(self, key, value):
         from . import breaks as BR

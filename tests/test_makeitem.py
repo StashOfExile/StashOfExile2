@@ -49,7 +49,32 @@ class Chance(unittest.TestCase):
         self.assertTrue(any("maximum Life" in m["text"] for m in it["mods"]))
 
     def test_no_weight_shows_a_dash(self):
-        self.assertEqual(MI.pct(None), "—")
+        self.assertEqual(MI.pct(None), "no weight data")
+
+
+class R73(unittest.TestCase):
+    """Checklist r73: hybrids priced, item level steps mods down, tiers to swap."""
+
+    def test_hybrid_is_two_lines_with_capitals(self):
+        opts = MI.options("Slicing Quarterstaff", 82)
+        hy = next(o for o in opts if " / " in o["tpl"] and "cold damage" in o["tpl"].lower())
+        self.assertIn("Cold Damage", hy["text"])
+        lines = MI.item_text("Slicing Quarterstaff", 82, [hy]).splitlines()
+        self.assertTrue(any("Cold Damage" in ln and "/" not in ln for ln in lines))
+        self.assertTrue(any("Freeze Buildup" in ln for ln in lines))
+
+    def test_item_level_steps_down(self):
+        hi = MI.options("Sapphire Ring", 82)
+        life = next(o for o in hi if o["tpl"] == "+# to maximum Life" and o["tier"] == 1)
+        down = MI.best_allowed(life, MI.options("Sapphire Ring", 40))
+        self.assertTrue(down and down["ilvl"] <= 40 and down["group"] == life["group"])
+
+    def test_tiers_of(self):
+        hi = MI.options("Sapphire Ring", 82)
+        life = next(o for o in hi if o["tpl"] == "+# to maximum Life" and o["tier"] == 1)
+        ts = MI.tiers_of(life, hi)
+        self.assertEqual([t["tier"] for t in ts], sorted(t["tier"] for t in ts))
+        self.assertGreater(len(ts), 3)
 
 
 class CraftCost(unittest.TestCase):

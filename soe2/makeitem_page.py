@@ -1,6 +1,7 @@
-"""3.3.0 owner: Make an Item (a page under Price Checks, mockup C): the item as the game shows it on the left, the
-mods its base can roll on the right. Each mod shows its tier, item level and chance to roll; the item can be price
-checked to see whether it's already for sale."""
+"""3.3.0 owner: Make an Item (BETA, a page under Price Checks): the item as the game shows it on the left - its
+picture, name, item level, quality and sockets, then its prefixes and suffixes - and the mods its base can roll on
+the right. Each mod shows its tier, item level and chance to roll. Click a mod on the item to swap its tier. The item
+can be price checked to see whether it's already for sale (each mod at the low end of its tier)."""
 import tkinter as tk
 from tkinter import ttk
 
@@ -9,33 +10,43 @@ from . import makeitem as MI
 from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, HEAD, Tooltip
 
+KINDS = ("All", "Prefix", "Suffix", "Desecrated")
+ART_PX = 72
+
+
 class MakeItemView:
     def __init__(self, app, parent):
-        self.app, self.mods, self.rid, self.opts, self.total = app, [], None, [], 0
+        self.app, self.mods, self.rid, self.opts, self.total, self.open_key = app, [], None, [], 0, None
         cfg = SETTINGS.setdefault("make_item", {})
         self.base = tk.StringVar(value=cfg.get("base") or "Sapphire Ring")
         self.ilvl = tk.StringVar(value=str(cfg.get("ilvl") or 82))
-        self.q = tk.StringVar()
+        self.quality = tk.StringVar(value=str(cfg.get("quality") or 0))
+        self.sockets = tk.StringVar(value=str(cfg.get("sockets") or 0))
+        self.q, self.kind = tk.StringVar(), tk.StringVar(value="All")
         self.page = tk.Frame(parent, bg=C["panel"])
         self.page.pack(fill="both", expand=True)
         self._build()
         self.reload()
 
     # ---- layout
+    def _label(self, parent, text):
+        return tk.Label(parent, text=text, bg=parent["bg"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w")
+
     def _build(self):
         p = self.page
-        bar = tk.Frame(p, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
+        bar = tk.Frame(p, bg=C["panel"])
         bar.pack(fill="x", padx=M, pady=(M, S_))
-        self.result = tk.Label(bar, text="", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", BODY), anchor="w")
-        self.result.pack(side="left", padx=M, pady=S_)
+        self.result = tk.Label(bar, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", BODY, "bold"),
+                               anchor="w")
+        self.result.pack(side="left")
         self.check_btn = ttk.Button(bar, text="Price check this item", style="Primary.TButton", command=self.price)
-        self.check_btn.pack(side="right", padx=S_, pady=S_)
+        self.check_btn.pack(side="right")
         self.open_btn = ttk.Button(bar, text="Open in Bulk Pricing", style="Quiet.TButton", command=self.open_check)
 
         body = tk.Frame(p, bg=C["panel"])
         body.pack(fill="both", expand=True, padx=M, pady=(0, M))
-        body.columnconfigure(0, weight=1, uniform="mi")
-        body.columnconfigure(1, weight=1, uniform="mi")
+        body.columnconfigure(0, weight=5, uniform="mi")
+        body.columnconfigure(1, weight=4, uniform="mi")
         body.rowconfigure(0, weight=1)
 
         self.card = tk.Frame(body, bg=C["bg"], highlightthickness=2, highlightbackground=C["gold_dim"])
@@ -43,22 +54,30 @@ class MakeItemView:
 
         right = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
         right.grid(row=0, column=1, sticky="nsew", padx=(S_, 0))
-        top = tk.Frame(right, bg=C["panel2"])
-        top.pack(fill="x", padx=S_, pady=(S_, XS))
-        se = ttk.Entry(top, textvariable=self.q)
-        se.pack(side="left", fill="x", expand=True)
-        Tooltip(se, "Search mods")
-        names = sorted(MI.bases())
-        cb = ttk.Combobox(top, textvariable=self.base, values=names, width=24)
-        cb.pack(side="left", padx=(S_, 0))
-        Tooltip(cb, "Base")
-        sp = ttk.Spinbox(top, from_=1, to=100, textvariable=self.ilvl, width=5, command=self.reload)
-        sp.pack(side="left", padx=(S_, 0))
-        Tooltip(sp, "Item level")
+        form = tk.Frame(right, bg=C["panel2"])
+        form.pack(fill="x", padx=S_, pady=(S_, XS))
+        form.columnconfigure(0, weight=1)
+        for col, text in enumerate(("Base", "Item level", "Quality %", "Sockets")):
+            self._label(form, text).grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
+        cb = ttk.Combobox(form, textvariable=self.base, values=sorted(MI.bases()))
+        cb.grid(row=1, column=0, sticky="ew")
+        for col, (var, lo, hi) in enumerate(((self.ilvl, 1, 100), (self.quality, 0, 20), (self.sockets, 0, 6)), 1):
+            sp = ttk.Spinbox(form, from_=lo, to=hi, textvariable=var, width=5, command=self.reload)
+            sp.grid(row=1, column=col, sticky="w", padx=(S_, 0))
+            sp.bind("<Return>", lambda e: self.reload())
+            sp.bind("<FocusOut>", lambda e: self.reload())
         cb.bind("<<ComboboxSelected>>", lambda e: self.reload())
         cb.bind("<Return>", lambda e: self.reload())
-        sp.bind("<Return>", lambda e: self.reload())
+
+        self._label(right, "Search mods").pack(fill="x", padx=S_, pady=(S_, 0))
+        se = ttk.Entry(right, textvariable=self.q)
+        se.pack(fill="x", padx=S_)
         self.q.trace_add("write", lambda *_: self.fill())
+        chips = tk.Frame(right, bg=C["panel2"])
+        chips.pack(fill="x", padx=S_, pady=(XS, XS))
+        for k in KINDS:
+            ttk.Radiobutton(chips, text=k, value=k, variable=self.kind, style="Toolbutton",
+                            command=self.fill).pack(side="left", padx=(0, XS))
 
         wrap = tk.Frame(right, bg=C["panel2"])
         wrap.pack(fill="both", expand=True, padx=S_, pady=(0, XS))
@@ -67,8 +86,8 @@ class MakeItemView:
         self.tree.heading("tier", text="Tier")
         self.tree.heading("ilvl", text="Item level")
         self.tree.heading("chance", text="Chance")
-        self.tree.column("#0", width=320, stretch=True)
-        for c, w in (("tier", 50), ("ilvl", 80), ("chance", 120)):
+        self.tree.column("#0", width=300, stretch=True)
+        for c, w in (("tier", 46), ("ilvl", 72), ("chance", 160)):
             self.tree.column(c, width=w, anchor="e", stretch=False)
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
@@ -85,22 +104,34 @@ class MakeItemView:
         self.add_btn.pack(side="left")
 
     # ---- data
+    def _int(self, var, lo, hi, dflt):
+        try:
+            return max(lo, min(hi, int(float(var.get()))))
+        except (ValueError, tk.TclError):
+            return dflt
+
     def reload(self):
         base = self.base.get().strip()
-        try:
-            ilvl = max(1, min(100, int(self.ilvl.get())))
-        except ValueError:
-            ilvl = 82
         if base not in MI.bases():
             return
+        ilvl = self._int(self.ilvl, 1, 100, 82)
         cfg = SETTINGS.setdefault("make_item", {})
         if cfg.get("base") != base:
             self.mods = []
-        cfg.update(base=base, ilvl=ilvl)
+        cfg.update(base=base, ilvl=ilvl, quality=self._int(self.quality, 0, 20, 0),
+                   sockets=self._int(self.sockets, 0, 6, 0))
         self.opts = MI.options(base, ilvl)
         self.total = MI.total_weight(self.opts)
-        keep = {o["key"] for o in self.opts}
-        self.mods = [m for m in self.mods if m["key"] in keep]
+        keys = {o["key"] for o in self.opts}
+        kept = []
+        for m in self.mods:                             # (owner r73: a lower item level steps a mod down to the
+            if m["key"] in keys:                        # best tier still allowed - it doesn't drop it)
+                kept.append(next(o for o in self.opts if o["key"] == m["key"]))
+            else:
+                down = MI.best_allowed(m, self.opts)
+                if down:
+                    kept.append(down)
+        self.mods = kept
         self.rid = None
         self.fill()
         self.draw_card()
@@ -109,8 +140,12 @@ class MakeItemView:
         t = self.tree
         t.delete(*t.get_children())
         words = [w for w in self.q.get().lower().split() if w]
+        kind = self.kind.get()
         for side, head in (("Prefix", "PREFIXES"), ("Suffix", "SUFFIXES")):
-            rows = [o for o in self.opts if o["side"] == side and all(w in o["text"].lower() for w in words)]
+            if kind in ("Prefix", "Suffix") and kind != side:
+                continue
+            rows = [o for o in self.opts if o["side"] == side and all(w in o["text"].lower() for w in words)
+                    and (kind != "Desecrated" or o["desecrated"])]
             if not rows:
                 continue
             hid = t.insert("", "end", text=head, open=True, tags=("head",))
@@ -141,6 +176,18 @@ class MakeItemView:
 
     def remove(self, key):
         self.mods = [m for m in self.mods if m["key"] != key]
+        self.open_key = None if self.open_key == key else self.open_key
+        self.rid = None
+        self.fill()
+        self.draw_card()
+
+    def toggle(self, key):
+        self.open_key = None if self.open_key == key else key
+        self.draw_card()
+
+    def swap(self, key, new):
+        self.mods = [new if m["key"] == key else m for m in self.mods]
+        self.open_key = new["key"]
         self.rid = None
         self.fill()
         self.draw_card()
@@ -150,55 +197,107 @@ class MakeItemView:
         cd = self.card
         for w in cd.winfo_children():
             w.destroy()
-        dark, edge, rare, magic = C["bg"], C["gold_dim"], C["rare"], C["magic"]
+        cfg = SETTINGS["make_item"]
+        dark, rare, magic = C["bg"], C["rare"], C["magic"]
         head = tk.Frame(cd, bg=C["panel2"])
         head.pack(fill="x")
-        tk.Label(head, text=f"Rare {self.base.get()}", bg=C["panel2"], fg=rare,
-                 font=("Segoe UI", HEAD, "bold")).pack(pady=(S_, 0))
-        tk.Label(head, text=f"Item level {SETTINGS.get('make_item', {}).get('ilvl', '')}", bg=C["panel2"], fg=rare,
-                 font=("Segoe UI", BODY)).pack(pady=(0, S_))
-        tk.Frame(cd, bg=edge, height=1).pack(fill="x")
+        pic = None
+        try:
+            from .pricecheck_page import art_url
+            pic = self.app.pc_art(art_url(self.base.get()), ART_PX) if hasattr(self.app, "pc_art") else None
+        except Exception:
+            buglog.caught()
+        if pic is not None:
+            lab = tk.Label(head, image=pic, bg=C["panel2"])
+            lab.image = pic
+            lab.pack(side="left", padx=(M, 0), pady=S_)
+        elif hasattr(self.app, "pc_art") and not getattr(self, "_art_tries", 0) > 5:
+            self._art_tries = getattr(self, "_art_tries", 0) + 1
+            self.page.after(800, self._art_retry)
+        names = tk.Frame(head, bg=C["panel2"])
+        names.pack(side="left", fill="x", expand=True, padx=M, pady=S_)
+        tk.Label(names, text="Made Item", bg=C["panel2"], fg=rare, font=("Segoe UI", HEAD + 2, "bold"),
+                 anchor="center").pack(fill="x")
+        tk.Label(names, text=self.base.get(), bg=C["panel2"], fg=rare, font=("Segoe UI", HEAD),
+                 anchor="center").pack(fill="x")
+        props = [f"Item level {cfg['ilvl']}"] + ([f"Quality +{cfg['quality']}%"] if cfg.get("quality") else []) \
+            + ([f"{cfg['sockets']} socket{'s' if cfg['sockets'] != 1 else ''}"] if cfg.get("sockets") else [])
+        tk.Label(names, text="  ·  ".join(props), bg=C["panel2"], fg=C["text"], font=("Segoe UI", BODY),
+                 anchor="center").pack(fill="x")
+        tk.Frame(cd, bg=C["gold_dim"], height=1).pack(fill="x")
+
         rows = tk.Frame(cd, bg=dark)
-        rows.pack(fill="both", expand=True, padx=M, pady=M)
+        rows.pack(fill="both", expand=True, padx=M, pady=(S_, M))
         rows.columnconfigure(1, weight=1)
         r = 0
-        for side, letter, col in (("Prefix", "P", C["red"]), ("Suffix", "S", C["blue"])):
-            for m in [m for m in self.mods if m["side"] == side]:
-                tk.Label(rows, text=f"{letter}{m['tier']}", bg=dark, fg=col,
-                         font=("Segoe UI", BODY, "bold")).grid(row=r, column=0, sticky="w", padx=(0, S_), pady=2)
-                tk.Label(rows, text=m["text"], bg=dark, fg=C["purple"] if m["desecrated"] else magic, anchor="w",
-                         font=("Segoe UI", BODY)).grid(row=r, column=1, sticky="w", pady=2)
-                c = MI.chance(m, self.total)
-                info = tk.Label(rows, text=f"ilvl {m['ilvl']} · {MI.pct(c)}", bg=dark, fg=C["muted"],
-                                font=("Segoe UI", SMALL))
-                info.grid(row=r, column=2, sticky="e", padx=(S_, S_))
-                if c is not None:
-                    Tooltip(info, f"{m['weight']:,} of {self.total:,} weight at item level "
-                                  f"{SETTINGS['make_item']['ilvl']}")
-                x = tk.Label(rows, text="✕", bg=dark, fg=C["muted"], cursor="hand2", font=("Segoe UI", BODY))
-                x.grid(row=r, column=3, sticky="e", padx=(XS, 0))
-                x.bind("<Button-1>", lambda e, k=m["key"]: self.remove(k))
-                x.bind("<Enter>", lambda e, w=x: w.configure(fg=C["red"]))
-                x.bind("<Leave>", lambda e, w=x: w.configure(fg=C["muted"]))
-                Tooltip(x, "Remove mod")
-                r += 1
-        foot = tk.Frame(cd, bg=dark, highlightthickness=0)
+        for side, head_t, letter, col in (("Prefix", "PREFIXES", "P", C["red"]),
+                                          ("Suffix", "SUFFIXES", "S", C["blue"])):
+            mine = [m for m in self.mods if m["side"] == side]
+            tk.Label(rows, text=f"{head_t} · {len(mine)} of {MI.MAX_SIDE}", bg=dark, fg=col,
+                     font=("Segoe UI", SMALL, "bold"), anchor="w").grid(row=r, column=0, columnspan=4, sticky="w",
+                                                                       pady=(S_, XS))
+            r += 1
+            for m in mine:
+                r = self._mod_row(rows, r, m, letter, col, dark, magic)
+        foot = tk.Frame(cd, bg=dark)
         foot.pack(fill="x", side="bottom")
         tk.Frame(foot, bg=C["line"], height=1).pack(fill="x")
-        n_p = sum(1 for m in self.mods if m["side"] == "Prefix")
-        n_s = sum(1 for m in self.mods if m["side"] == "Suffix")
-        tk.Label(foot, text=f"Prefixes {n_p} of {MI.MAX_SIDE}    Suffixes {n_s} of {MI.MAX_SIDE}", bg=dark,
-                 fg=C["muted"], font=("Segoe UI", SMALL)).pack(side="left", padx=M, pady=S_)
         tk.Label(foot, text="Chance: one roll on a blank base", bg=dark, fg=C["muted"],
                  font=("Segoe UI", SMALL)).pack(side="right", padx=M, pady=S_)
         self.check_btn.configure(state="normal" if self.mods else "disabled")
         self.show_result()
 
+    def _art_retry(self):
+        if self.page.winfo_exists():
+            self.draw_card()
+
+    def _mod_row(self, rows, r, m, letter, col, dark, magic):
+        sel = m["key"] == self.open_key
+        bg = C["panel2"] if sel else dark
+        tag = tk.Label(rows, text=f"{letter}{m['tier']}", bg=bg, fg=col, font=("Segoe UI", BODY, "bold"))
+        tag.grid(row=r, column=0, sticky="nw", padx=(0, S_), pady=2)
+        txt = tk.Label(rows, text=m["text"].replace(" / ", "\n"), bg=bg,
+                       fg=C["purple"] if m["desecrated"] else magic, anchor="w", justify="left",
+                       font=("Segoe UI", BODY))
+        txt.grid(row=r, column=1, sticky="ew", pady=2)
+        c = MI.chance(m, self.total)
+        info = tk.Label(rows, text=f"ilvl {m['ilvl']} · {MI.pct(c)}", bg=bg, fg=C["muted"],
+                        font=("Segoe UI", SMALL))
+        info.grid(row=r, column=2, sticky="ne", padx=(S_, S_), pady=2)
+        if c is not None:
+            Tooltip(info, f"{m['weight']:,} of {self.total:,} weight at item level {SETTINGS['make_item']['ilvl']}")
+        x = tk.Label(rows, text="✕", bg=bg, fg=C["muted"], cursor="hand2", font=("Segoe UI", BODY))
+        x.grid(row=r, column=3, sticky="ne", pady=2)
+        x.bind("<Button-1>", lambda e, k=m["key"]: self.remove(k))
+        x.bind("<Enter>", lambda e, w=x: w.configure(fg=C["red"]))
+        x.bind("<Leave>", lambda e, w=x: w.configure(fg=C["muted"]))
+        Tooltip(x, "Remove mod")
+        for w in (tag, txt, info):
+            w.configure(cursor="hand2")
+            w.bind("<Button-1>", lambda e, k=m["key"]: self.toggle(k))
+        r += 1
+        if sel:                                          # (owner r73: its other tiers, to swap to)
+            strip = tk.Frame(rows, bg=C["panel2"])
+            strip.grid(row=r, column=0, columnspan=4, sticky="ew", pady=(0, XS))
+            for i, o in enumerate(MI.tiers_of(m, self.opts)):
+                on = o["key"] == m["key"]
+                b = tk.Label(strip, text=("✓ " if on else "") + f"T{o['tier']} · ilvl {o['ilvl']}",
+                             bg=C["accent"] if on else C["panel"], fg=C["bg"] if on else C["text"],
+                             font=("Segoe UI", SMALL, "bold" if on else "normal"), padx=S_, pady=2,
+                             cursor="hand2")
+                b.grid(row=i // 6, column=i % 6, sticky="ew", padx=(XS, 0), pady=(XS, 0))
+                if not on:
+                    b.bind("<Button-1>", lambda e, o=o, k=m["key"]: self.swap(k, o))
+                Tooltip(b, o["text"].replace(" / ", "\n"))
+            r += 1
+        return r
+
     # ---- price check: is it already for sale?
     def price(self):
         if not self.mods:
             return
-        text = MI.item_text(self.base.get(), SETTINGS["make_item"]["ilvl"], self.mods)
+        cfg = SETTINGS["make_item"]
+        text = MI.item_text(self.base.get(), cfg["ilvl"], self.mods, cfg.get("quality"), cfg.get("sockets"))
         try:
             self.rid = self.app.add_item_text(text)
         except Exception:
@@ -225,7 +324,7 @@ class MakeItemView:
             txt, col = "… Searching", C["muted"]
             self.page.after(600, self.show_result)
         self.result.configure(text=txt, fg=col)
-        self.open_btn.pack(side="right", padx=(0, S_), pady=S_)
+        self.open_btn.pack(side="right", padx=(0, S_))
 
     def open_check(self):
         rid = self.rid

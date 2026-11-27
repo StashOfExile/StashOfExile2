@@ -170,14 +170,17 @@ class OnPriceChecks(Base):
         self.assertEqual(tag._tip.text, "Prefix, tier 1 (1 is the best roll)")
 
     def test_no_seller_or_account_name(self):
+        """3.3.0 owner r73 changed this: the seller's account name sits by the price, once - nowhere else."""
+        for c in self.cards_:
+            hits = [x for x in self.texts(c) if "acct" in x.lower()]
+            self.assertLessEqual(len(hits), 1, "the name once, by the price")
         for c in self.cards_:
             for x in self.texts(c):
+                if "acct" in x.lower():
+                    continue
                 self.assertNotIn("seller", x.lower())
-                self.assertNotIn("acct", x.lower())
         self.click(self.toggle_of(self.cards_[0]))          # (opened too)
-        for x in self.texts(self.cards_[0]):
-            self.assertNotIn("seller", x.lower())
-            self.assertNotIn("acct", x.lower())
+        self.assertLessEqual(len([x for x in self.texts(self.cards_[0]) if "acct" in x.lower()]), 1)
 
     def test_toggle_changes_only_its_card(self):
         before = [list(self.walk(c)) for c in self.cards_]
@@ -368,9 +371,8 @@ class OnFavorites(Base):
         self.assertTrue(str(ns.big.cget("text")).startswith("≈"))
         cs = self.cards(app.favv.lst)
         self.assertEqual(len(cs), 6, "the same listing cards")
-        for x in self.texts(app.favv.lst):
-            self.assertNotIn("acct", x.lower())
-            self.assertNotIn("seller", x.lower())
+        for x in self.texts(app.favv.lst):                 # (3.3.0 r73: the name only by the price)
+            self.assertFalse("acct" in x.lower() and not x.lower().startswith("acct"))
         self.assertFalse([x for x in self.walk(app.favv.lst) if isinstance(x, tk.Canvas)
                           and x.find_withtag("pcprice")], "no asking-price box drawn over a card")
 
@@ -397,9 +399,8 @@ class OnBulkPricing(Base):
         txt = self.texts(cs[0])
         self.assertIn("Fractured", txt)
         self.assertIn("P1", txt)
-        for x in self.texts(app.bulkv.lst):
-            self.assertNotIn("acct", x.lower())
-            self.assertNotIn("seller", x.lower())
+        for x in self.texts(app.bulkv.lst):                # (3.3.0 r73: the name only by the price)
+            self.assertFalse("acct" in x.lower() and not x.lower().startswith("acct"))
         self.click(self.toggle_of(cs[0]))
         self.assertEqual(self.toggle_of(cs[0]).cget("text"), "Less ▴")
         self.assertEqual(self.toggle_of(cs[1]).cget("text"), "Full Stats ▾")

@@ -75,10 +75,10 @@ class MapBossPage:
 
         def done(res):
             if res:
-                self.mb_show(*res)
+                self.mb_card(*res)
         return (MB.NAME, work, done)
 
-    def mb_show(self, name, who, lines):
+    def mb_card(self, name, who, lines):
         from . import alertcard
         from .alerts_page import game_rect
         title = " and ".join(who)
@@ -89,4 +89,4 @@ class MapBossPage:
     def mb_test(self):
         """Overlay › Helpers › Test: the card as it shows in Sump."""
         got = MB.card_for(SAMPLE_AREA)
-        return self.mb_show(*got) if got else None
+        return self.mb_card(*got) if got else None

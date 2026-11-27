@@ -84,7 +84,10 @@ def _wkey(tpl):
 
 
 def nice(tpl):
-    """The game's own words and capitals: "# to maximum life" -> "+# to maximum Life"."""
+    """The game's own words and capitals: "# to maximum life" -> "+# to maximum Life". A hybrid's lines one by one
+    ("a / b")."""
+    if " / " in tpl:
+        return " / ".join(nice(p) for p in tpl.split(" / "))
     text = tpl[:1].upper() + tpl[1:]
     try:
         from . import gamedata
@@ -111,15 +114,16 @@ def _range_text(tpl, rng):
     return re.sub(r"#", one, tpl)
 
 
-def _mid_text(tpl, rng):
+def _low_text(tpl, rng):
+    """Each number at the low end of its tier's range: the price check asks "does this tier exist for sale"."""
     parts = iter(rng or [])
 
     def one(_m):
         r = next(parts, None)
         if not r:
             return "1"
-        v = (float(r[0]) + float(r[1])) / 2
-        return str(int(round(v))) if float(r[0]).is_integer() else f"{v:.1f}"
+        v = float(r[0])
+        return str(int(v)) if v.is_integer() else f"{v:g}"
     return re.sub(r"#", one, tpl)
 
 
@@ -148,7 +152,7 @@ def options(base, ilvl):
                     w = sw[n - 1][1]
                 words = names.get(tpl) or names.setdefault(tpl, nice(tpl))
                 out.append({"key": e.get("id") or f"{g}{n}", "tpl": words,
-                            "text": _range_text(words, e.get("r")), "mid": _mid_text(words, e.get("r")), "side": side, "tier": n,
+                            "text": _range_text(words, e.get("r")), "low": _low_text(words, e.get("r")), "side": side, "tier": n,
                             "ilvl": e["l"], "weight": w, "group": g, "desecrated": bool(e.get("a"))})
     return out
 
@@ -167,17 +171,35 @@ def chance(opt, total):
 
 def pct(c):
     if c is None:
-        return "—"
+        return "no weight data"
     return f"{c * 100:.2f}%" if c < 0.01 else f"{c * 100:.1f}%"
 
 
-def item_text(base, ilvl, mods):
-    """The item as the game copies it, each mod at the middle of its range - what Price Checks reads."""
+def item_text(base, ilvl, mods, quality=0, sockets=0):
+    """The item as the game copies it, each mod at the low end of its tier - what Price Checks reads. A hybrid mod
+    is two lines, as in the game."""
     info = bases().get(base) or {}
-    lines = [f"Item Class: {info.get('cname', '')}", "Rarity: Rare", "Made Item", base, "--------",
-             f"Item Level: {int(ilvl)}", "--------"]
-    lines += [m["mid"] for m in mods if not m.get("desecrated")]
+    lines = [f"Item Class: {info.get('cname', '')}", "Rarity: Rare", "Made Item", base, "--------"]
+    if quality:
+        lines += [f"Quality: +{int(quality)}%", "--------"]
+    if sockets:
+        lines += ["Sockets: " + " ".join("S" for _ in range(int(sockets))), "--------"]
+    lines += [f"Item Level: {int(ilvl)}", "--------"]
+    for m in mods:
+        lines += m["low"].split(" / ")
     return "\n".join(lines) + "\n"
+
+
+def best_allowed(mod, opts):
+    """After the item level changed: the same mod's best tier still allowed, or None when none is."""
+    same = [o for o in opts if o["group"] == mod["group"] and o["side"] == mod["side"]]
+    return min(same, key=lambda o: o["tier"]) if same else None
+
+
+def tiers_of(mod, opts):
+    """Every tier of this mod the item can roll now, best first."""
+    return sorted((o for o in opts if o["group"] == mod["group"] and o["side"] == mod["side"]),
+                  key=lambda o: o["tier"])
 
 
 def can_add(mods, opt):

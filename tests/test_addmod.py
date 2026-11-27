@@ -20,7 +20,7 @@ class AddMod(unittest.TestCase):
                 {"key": "b", "text": "+#% to Cold Resistance", "kind": "Suffix", "tiers": 1}]
         rec = {"item": {"gear": True, "gclass": "Gloves", "mods": [{"text": "+20(16-20)% to Cold Resistance"}]}}
         with mock.patch("soe2.gearbook.class_mods", return_value=rows):
-            self.assertEqual([r["text"] for r in addmod.candidates(rec)], ["+# to maximum Life"])
+            self.assertEqual([r["text"] for r in addmod.candidates(rec) if not r.get("crafted")], ["+# to maximum Life"])
 
 
 if __name__ == "__main__":

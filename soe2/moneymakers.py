@@ -525,6 +525,7 @@ MECH_ICON = {"Abyss": "Preserved Jawbone", "Breach": "Breach Splinter", "Deliriu
              "Expedition": "Expedition Logbook", "Ritual": "Petition Splinter", "Temple": "Vaal Cultivation Orb",
              "Essence": "Lesser Essence of Flames", "Strongbox": _ART + "2DItems/Currency/StrongboxSkeletonKey.png",
              "Shrines": _ART + "2DArt/BuffIcons/ResonatingShrine.png"}
+# (r73: the owner's stash-tab icons can't ship - GGG ToS 7a, tests/test_game_art.py - and have no web link yet)
 MECH_TABLET = {"Breach": "Breach Tablet", "Ritual": "Ritual Tablet", "Expedition": "Expedition Tablet",
                "Delirium": "Delirium Tablet", "Abyss": "Abyss Tablet", "Temple": "Temple Tablet",
                "Overseer": "Overseer Tablet"}
