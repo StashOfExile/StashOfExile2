@@ -35,7 +35,7 @@ class JewelArt(unittest.TestCase):
 class PictureFits(unittest.TestCase):
     def test_tall_picture_fits_the_square(self):
         src = open(os.path.join(ROOT, "soe2", "pricecheck_page.py"), encoding="utf-8").read()
-        self.assertIn("k = px / max(1, im.width, im.height)", src)
+        self.assertIn("k = min(1.0, px / max(1, im.width, im.height))", src)   # (3.3.0: never grows past its size)
 
 
 if __name__ == "__main__":

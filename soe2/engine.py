@@ -64,7 +64,10 @@ def fewer_offer(rec, ticked):
     from .ratemods import current, key_for
     from .mods import TIER_ORDER, tier_rank
     from .trade import ov_key
-    mods = [m for m in ticked if m.get("sid") and not str(m["sid"]).startswith(("equip:", "map:"))]
+    # 3.3.0 owner (a Megalomaniac broadened down to "any Megalomaniac", 1 chaos): a mod that decides what the item
+    # is - which passive a Megalomaniac allocates, a unique's choice - is never the one dropped
+    mods = [m for m in ticked if m.get("sid") and not str(m["sid"]).startswith(("equip:", "map:"))
+            and not (m.get("option") is not None and m.get("auto") == "high")]
     if len(ticked) < 2 or not mods:
         return None
 

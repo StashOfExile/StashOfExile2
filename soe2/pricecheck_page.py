@@ -1130,7 +1130,7 @@ class PriceCheckPage:
             why = f"{reason}. {hint}" if not reason.endswith(".") else f"{reason} {hint}"
             fewer = "complex" in low and on > 1
         else:
-            ns.big.config(text="… Searching the trade site" if st == "pricing" else "… Waiting in line",
+            ns.big.config(text="… Searching" if st == "pricing" else "… Waiting in line",   # (3.3.0: fits the price box)
                           fg=C["muted"])
             if rec.get("est") is not None and rec.get("priced_at") and not rec.get("nomatch"):
                 why = f"Last price: ≈ {fmt_div(rec['est'])}, {ago(rec['priced_at'])}"
@@ -1920,7 +1920,8 @@ class PriceCheckPage:
                 if px == ART_PX and not trim:
                     im.thumbnail((px, px))
                 else:                                # 3.3.0 owner: a tall picture, a flask, a relic or a spear,
-                    k = px / max(1, im.width, im.height)          # spilled over its row. It fits a px square now
+                    k = min(1.0, px / max(1, im.width, im.height))   # spilled over its row. It fits a px square
+                    # now - and never grows past its own size (3.3.0 owner: a jewel came out huge and blurred)
                     im = im.convert("RGBA").resize((max(1, round(im.width * k)), max(1, round(im.height * k))),
                                                    Image.LANCZOS)
                 ph = ImageTk.PhotoImage(im, master=self.root)

@@ -155,7 +155,7 @@ FLAG_FILTERS = {"corrupted": "corrupted", "twice_corrupted": "twice_corrupted", 
 
 # 3.3.0 owner (a rule that got lost): fractured, desecrated and corrupted are shown on the card but searched as Any -
 # a listing without them is still a fair price for yours. A white / blue base (searched as the base) keeps them.
-ANY_FLAGS = frozenset({"corrupted", "fractured", "desecrated"})
+ANY_FLAGS = frozenset({"corrupted", "fractured", "desecrated", "crafted"})   # 3.3.0 owner: crafted too
 
 
 def flag_filters(flags, keep_all=False):

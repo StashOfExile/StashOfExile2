@@ -218,3 +218,23 @@ class FewListingsPrice(unittest.TestCase):
     def test_enough_listings_cheapest_cluster(self):
         self.assertEqual(self.est(2, 5, 45, 850, 900), 3.5)
         self.assertEqual(self.est(10, 11, 12, 13, 14), 12)
+
+
+class CraftedIsAny(unittest.TestCase):
+    """3.3.0 owner: crafted searches as Any, like fractured, desecrated and corrupted."""
+    def test_crafted_not_sent(self):
+        from soe2.trade import flag_filters
+        self.assertEqual(flag_filters({"crafted"}), {})
+
+    def test_default_opts_leaves_it_any(self):
+        from soe2.searchopts_page import default_opts
+        self.assertNotIn("crafted", default_opts({"gear": True, "flags": ["crafted"], "search": {"type": "x"}}))
+
+
+class BroadenKeepsWhatTheItemIs(unittest.TestCase):
+    """3.3.0 owner: a Megalomaniac was broadened down to any Megalomaniac and priced at 1 chaos."""
+    def test_passives_never_dropped(self):
+        from soe2.engine import fewer_offer
+        a = {"sid": "enchant.stat_2954116742", "option": 20686, "auto": "high", "text": "Allocates Paragon"}
+        b = {"sid": "enchant.stat_2954116742", "option": 40985, "auto": "high", "text": "Allocates Empowering Remnants"}
+        self.assertIsNone(fewer_offer({"item": {"mods": [a, b]}, "ov": {}}, [a, b]))
