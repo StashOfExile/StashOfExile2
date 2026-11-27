@@ -35,7 +35,7 @@ def open_link(url):
         buglog.caught()
 
 
-# 2.98.3: who we thank, and their GitHub pages (README › Credits says the same)
+# 2.98.3: who we thank, and their GitHub pages (CREDITS.md says the same)
 CREDITS = (
     ("Aeske", "Created the custom sound used in the app. ♥", "https://soundcloud.com/aeskemeanything",
      "Check out their SoundCloud!"),                                                # 3.3.0 owner: first, the owner's words
