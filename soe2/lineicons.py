@@ -15,6 +15,8 @@ ICONS = {
     "grid": '<rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/>'
             '<rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/>',
     "layers": '<path d="M12 4l8 4.5-8 4.5-8-4.5z"/><path d="M4 13l8 4.5 8-4.5"/>',
+    "make": '<path d="M5 4h10l4 4v12H5z"/><path d="M12 10v7M8.5 13.5h7"/>',          # 3.3.0 Make an Item: a page with a plus
+    "receipt": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',   # 3.3.0 Craft Cost Tracker
     "tag": '<path d="M4 12V4h8l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
     "history": '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
     "stack": '<rect x="4" y="5" width="16" height="4"/><rect x="4" y="11" width="16" height="4"/>'
@@ -64,6 +66,7 @@ PAGE_ICON = {
     "wealth": "coins", "regex": "regex", "crafthelper": "hammer", "plan": "flag", "mapprofit": "route",
     "money": "trend", "maps": "map", "leaderboards": "trophy", "search": "book",
     "library": "history", "modbook": "book", "notes": "note", "calendar": "calendar",
+    "makeitem": "make", "craftcost": "receipt",
 }
 
 SS = 4                       # drawn this many times larger, then scaled down (smooth edges)

@@ -21,6 +21,8 @@ PAGES = {
     "wealth": "Wealth",
     "money": "Farming Strategies",          # UI overhaul: was Money Makers (Craft Helper moved to its own page)
     "crafthelper": "Craft Helper",      # UI overhaul: was a Money Makers tab
+    "makeitem": "Make an Item",         # 3.3.0 owner: under Price Checks
+    "craftcost": "Craft Cost Tracker",  # 3.3.0 owner: BETA, under Craft Helper
     "regex": "Regex",
     "search": "Game Search",
     "rates": "Exchange Rates",

@@ -47,6 +47,7 @@ CREDITS = (
                                   "pseudo-total rules in gamedata.json, from its data files under its MIT license; "
                                   "and (2.113.0) the ideas of counting each seller once and keeping a mod's Min "
                                   "within its tier - written our own way.", "https://github.com/Kvan7/Exiled-Exchange-2"),
+    ("Krakenbul and the Prohibited Library", "the mod weights behind each mod's chance in Make an Item.", ""),
     ("Sidekick (Sidekick-Poe)", "general ideas. None of its code is used.", "https://github.com/Sidekick-Poe/Sidekick"),
     ("hypr-exiled (gfsd3v)", "the idea for the Trade Whisper Watcher - ours is built from scratch, none of its code "
                              "is used.", "https://github.com/gfsd3v/hypr-exiled"),
@@ -173,9 +174,11 @@ class AboutPage:
                                                         "its code is used (it isn't open source).", CREDIT_URL),):
             row = tk.Frame(box, bg=P2)
             row.pack(fill="x", pady=(8, 0))
-            ln = tk.Label(row, text=name + " ›" + (f" {extra[0]}" if extra else ""), bg=P2, fg=C["blue"], anchor="w", font=("Segoe UI", 9, "bold"),
-                          cursor="hand2")
+            ln = tk.Label(row, text=name + (" ›" if url else "") + (f" {extra[0]}" if extra else ""), bg=P2,
+                          fg=C["blue"] if url else C["text"], anchor="w", font=("Segoe UI", 9, "bold"),
+                          cursor="hand2" if url else "")
             ln.pack(anchor="w")
-            ln.bind("<Button-1>", lambda e, u=url: open_link(u))
+            if url:                                  # (3.3.0: a credit with no page of its own is plain words)
+                ln.bind("<Button-1>", lambda e, u=url: open_link(u))
             tk.Label(row, text=what, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
                      font=("Segoe UI", 9)).pack(fill="x")

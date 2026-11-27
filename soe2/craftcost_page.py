@@ -1,0 +1,230 @@
+"""3.3.0 owner: Craft Cost Tracker (BETA, under Craft Helper): the steps of a craft on the left, the stash count before
+and after on the right, and what it all cost at today's prices."""
+import time
+import tkinter as tk
+from tkinter import ttk
+
+from . import craftcost as CC
+from .style import C, M, S_, XS, BODY, SMALL, Tooltip
+
+
+def _num(text):
+    try:
+        return float(str(text).replace(",", ".").strip())
+    except ValueError:
+        return None
+
+
+class CraftCostView:
+    def __init__(self, app, parent):
+        self.app, self.d = app, CC.load()
+        if not CC.current(self.d):
+            CC.new_craft(self.d)
+        self.base, self.ilvl, self.base_cost = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        self.cur, self.qty, self.res, self.pick = tk.StringVar(), tk.StringVar(value="1"), tk.StringVar(), \
+            tk.StringVar()
+        self.page = tk.Frame(parent, bg=C["panel"])
+        self.page.pack(fill="both", expand=True)
+        self._build()
+        self.show()
+
+    @property
+    def craft(self):
+        return CC.current(self.d)
+
+    def _fmt(self, x):
+        from .pricefmt import fmt_div
+        return fmt_div(x) if x is not None else "—"
+
+    # ---- layout
+    def _build(self):
+        p = self.page
+        top = tk.Frame(p, bg=C["panel"])
+        top.pack(fill="x", padx=M, pady=(M, S_))
+        self.picker = ttk.Combobox(top, textvariable=self.pick, state="readonly", width=34)
+        self.picker.pack(side="left")
+        Tooltip(self.picker, "Craft")
+        self.picker.bind("<<ComboboxSelected>>", lambda e: self._open_picked())
+        ttk.Button(top, text="New craft", style="Quiet.TButton", command=self.new).pack(side="left", padx=(S_, 0))
+
+        body = tk.Frame(p, bg=C["panel"])
+        body.pack(fill="both", expand=True, padx=M, pady=(0, M))
+        body.columnconfigure(0, weight=3, uniform="cc")
+        body.columnconfigure(1, weight=2, uniform="cc")
+        body.rowconfigure(0, weight=1)
+
+        left = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
+        left.grid(row=0, column=0, sticky="nsew", padx=(0, S_))
+        start = tk.Frame(left, bg=C["panel2"])
+        start.pack(fill="x", padx=S_, pady=S_)
+        for label, var, w in (("Base", self.base, 22), ("Item level", self.ilvl, 5), ("Base cost", self.base_cost, 8)):
+            tk.Label(start, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL)).pack(side="left",
+                                                                                                      padx=(0, XS))
+            e = ttk.Entry(start, textvariable=var, width=w)
+            e.pack(side="left", padx=(0, M))
+            e.bind("<FocusOut>", lambda ev: self._save_start())
+            e.bind("<Return>", lambda ev: self._save_start())
+
+        wrap = tk.Frame(left, bg=C["panel2"])
+        wrap.pack(fill="both", expand=True, padx=S_)
+        self.tree = ttk.Treeview(wrap, columns=("used", "result", "cost"), show="headings", selectmode="browse")
+        for c, t, w, a in (("used", "Used", 240, "w"), ("result", "Result", 240, "w"), ("cost", "Cost", 90, "e")):
+            self.tree.heading(c, text=t, anchor=a)
+            self.tree.column(c, width=w, anchor=a, stretch=c != "cost")
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        self.tree.bind("<<TreeviewSelect>>", lambda e: self._sel())
+        self.why = tk.Label(left, text="", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w")
+        self.why.pack(fill="x", padx=S_)
+
+        add = tk.Frame(left, bg=C["panel2"])
+        add.pack(fill="x", padx=S_, pady=S_)
+        cb = ttk.Combobox(add, textvariable=self.cur, values=CC.CURRENCY, width=28)
+        cb.pack(side="left")
+        Tooltip(cb, "Currency used")
+        sp = ttk.Spinbox(add, from_=1, to=9999, textvariable=self.qty, width=5)
+        sp.pack(side="left", padx=(S_, 0))
+        Tooltip(sp, "How many")
+        re_ = ttk.Entry(add, textvariable=self.res)
+        re_.pack(side="left", fill="x", expand=True, padx=(S_, 0))
+        Tooltip(re_, "Result")
+        ttk.Button(add, text="Add step", style="Primary.TButton", command=self.add_step).pack(side="left",
+                                                                                            padx=(S_, 0))
+        foot = tk.Frame(left, bg=C["panel2"])
+        foot.pack(fill="x", padx=S_, pady=(0, S_))
+        self.total_lbl = tk.Label(foot, text="", bg=C["panel2"], fg=C["text"], font=("Segoe UI", BODY, "bold"),
+                                  anchor="w")
+        self.total_lbl.pack(side="left", fill="x", expand=True)
+        self.del_btn = ttk.Button(foot, text="Remove step", style="Quiet.TButton", command=self.del_step,
+                                  state="disabled")
+        self.del_btn.pack(side="right")
+
+        right = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
+        right.grid(row=0, column=1, sticky="nsew", padx=(S_, 0))
+        tk.Label(right, text="STASH SCAN", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL, "bold"),
+                 anchor="w").pack(fill="x", padx=S_, pady=(S_, XS))
+        self.scan = ttk.Treeview(right, columns=("before", "now", "used"), show="tree headings", height=8)
+        self.scan.heading("#0", text="Currency", anchor="w")
+        for c, t in (("before", "Before"), ("now", "Now"), ("used", "Used")):
+            self.scan.heading(c, text=t)
+            self.scan.column(c, width=64, anchor="e", stretch=False)
+        self.scan.column("#0", width=180)
+        self.scan.pack(fill="both", expand=True, padx=S_)
+        row = tk.Frame(right, bg=C["panel2"])
+        row.pack(fill="x", padx=S_, pady=S_)
+        ttk.Button(row, text="Count before", style="Quiet.TButton", command=self.take_before).pack(side="left")
+        self.use_btn = ttk.Button(row, text="Add as a step", style="Quiet.TButton", command=self.add_scan_step,
+                                  state="disabled")
+        self.use_btn.pack(side="left", padx=(S_, 0))
+
+    # ---- show
+    def show(self):
+        c = self.craft
+        self.picker.configure(values=[self._label(x) for x in reversed(self.d["crafts"])])
+        self.pick.set(self._label(c))
+        self.base.set(c.get("base") or "")
+        self.ilvl.set("" if c.get("ilvl") is None else str(c["ilvl"]))
+        self.base_cost.set("" if c.get("base_cost") is None else f"{c['base_cost']:g}")
+        t = self.tree
+        t.delete(*t.get_children())
+        for i, s in enumerate(c.get("steps") or []):
+            cost, _parts = CC.step_cost(s)
+            used = " · ".join(f"{u['name']} ×{u['qty']}" if u["qty"] != 1 else u["name"] for u in s["used"])
+            t.insert("", "end", iid=str(i), values=(used, s.get("result") or "", self._fmt(cost)))
+        tot, missing = CC.total(c)
+        n = len(c.get("steps") or [])
+        self.total_lbl.configure(text=f"Total {self._fmt(tot)} · {n} step{'s' if n != 1 else ''}"
+                                      + (f" · ✕ {missing} with no price" if missing else ""))
+        self.show_scan()
+        self._sel()
+
+    def _label(self, c):
+        if not c:
+            return ""
+        when = time.strftime("%b %d %H:%M", time.localtime(c["ts"]))
+        return f"{when} · {c.get('base') or 'No base yet'}"
+
+    def _sel(self):
+        sel = self.tree.selection()
+        self.del_btn.configure(state="normal" if sel else "disabled")
+        if not sel:
+            self.why.configure(text="")
+            return
+        s = self.craft["steps"][int(sel[0])]
+        _c, parts = CC.step_cost(s)
+        self.why.configure(text="  ·  ".join(f"{q} × {n} at {self._fmt(p)}" for n, q, p in parts))
+
+    # ---- edit
+    def _save_start(self):
+        c = self.craft
+        c["base"] = self.base.get().strip()
+        il = _num(self.ilvl.get())
+        c["ilvl"] = int(il) if il else None
+        c["base_cost"] = _num(self.base_cost.get())
+        CC.save(self.d)
+        self.show()
+
+    def _open_picked(self):
+        lab = self.pick.get()
+        c = next((x for x in self.d["crafts"] if self._label(x) == lab), None)
+        if c:
+            self.d["open"] = c["id"]
+            CC.save(self.d)
+            self.show()
+
+    def new(self):
+        CC.new_craft(self.d)
+        CC.save(self.d)
+        self.show()
+
+    def add_step(self):
+        name, q = self.cur.get().strip(), _num(self.qty.get())
+        if not name or not q or q <= 0:
+            return
+        self.craft["steps"].append({"used": [{"name": name, "qty": int(q)}], "result": self.res.get().strip()})
+        CC.save(self.d)
+        self.res.set("")
+        self.show()
+
+    def del_step(self):
+        sel = self.tree.selection()
+        if sel:
+            del self.craft["steps"][int(sel[0])]
+            CC.save(self.d)
+            self.show()
+
+    # ---- stash count before and after (Wealth's Scan stash)
+    def _now(self):
+        from .wealth import WEALTH
+        return {n: h.get("qty", 0) for n, h in WEALTH.holdings.items()}
+
+    def take_before(self):
+        self.craft["before"] = self._now()
+        CC.save(self.d)
+        self.show_scan()
+
+    def show_scan(self):
+        s = self.scan
+        s.delete(*s.get_children())
+        before = self.craft.get("before")
+        if not before:
+            self.use_btn.configure(state="disabled")
+            return
+        now = self._now()
+        used = {u["name"]: u["qty"] for u in CC.used_between(before, now)}
+        for n in sorted(before, key=lambda n: (-used.get(n, 0), n)):
+            if n in used or before[n]:
+                s.insert("", "end", text=n, values=(before[n], now.get(n, 0), used.get(n, "")))
+        self.use_btn.configure(state="normal" if used else "disabled")
+
+    def add_scan_step(self):
+        used = CC.used_between(self.craft.get("before"), self._now())
+        if not used:
+            return
+        self.craft["steps"].append({"used": used, "result": self.res.get().strip()})
+        self.craft["before"] = self._now()
+        CC.save(self.d)
+        self.res.set("")
+        self.show()

@@ -1,0 +1,189 @@
+"""3.3.0 owner: Make an Item - build an item before it exists: pick a base and item level, add mods, see each mod's
+tier, item level and chance to roll, then price check it to see whether it already exists for sale.
+
+Chance: a tier's weight out of every tier the base can roll at that item level, prefixes and suffixes together - one
+roll on a blank base. Weights are Krakenbul's (weightdata.json, credit Krakenbul and the Prohibited Library);
+tiers, item levels and ranges are the game's own data (gearbook)."""
+import re
+
+from . import buglog
+from .config import APP_DIR, P, RESOURCE_DIR
+
+WFILE = "weightdata.json"
+
+MAX_SIDE = 3
+_CACHE = {}
+
+
+def _ws():
+    from . import wellsouls as W
+    return W
+
+
+def weights():
+    if "w" not in _CACHE:
+        import json
+        import os
+        _CACHE["w"] = {"bases": {}}
+        for path in (P(WFILE), os.path.join(RESOURCE_DIR, WFILE), os.path.join(APP_DIR, WFILE)):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    d = json.load(f)
+            except Exception:
+                continue
+            if isinstance(d.get("bases"), dict):
+                _CACHE["w"] = d
+                break
+    return _CACHE["w"]
+
+
+def bases():
+    """{base name: {"cls": class key, "cname": "Rings", "ee2": "Ring", "tags": [...]}} - gear the game data rolls."""
+    if "bases" in _CACHE:
+        return _CACHE["bases"]
+    from . import gearbook as G
+    by_ee2 = {}
+    from . import gamedata
+    for k, v in (gamedata.load().get("classes") or {}).items():
+        if v.get("ee2") and k in dict(G.classes()):
+            by_ee2[v["ee2"]] = (k, v.get("name") or k)
+    out = {}
+    for b in _ws().data().get("bases") or []:
+        got = by_ee2.get(b["c"])
+        if got and "not_for_sale" not in b["t"]:
+            out[b["n"]] = {"cls": got[0], "cname": got[1], "ee2": b["c"], "tags": list(b["t"])}
+    _CACHE["bases"] = out
+    return out
+
+
+def weight_base(base):
+    """The weight sheet's name for a base: "RING", "BOOTS (STR/DEX)" - None when the sheet has no such base."""
+    info = bases().get(base)
+    if not info:
+        return None
+    name = info["ee2"].upper()
+    if info["ee2"] == "Quarterstaff":
+        name = "WARSTAFF"
+    have = weights().get("bases") or {}
+    for t in info["tags"]:
+        m = re.fullmatch(r"((?:str|dex|int)(?:_(?:str|dex|int))?)_armour", t)
+        if m and f"{name} ({m.group(1).upper().replace('_', '/')})" in have:
+            return f"{name} ({m.group(1).upper().replace('_', '/')})"
+    for t in info["tags"]:
+        m = re.fullmatch(r"((?:str|dex|int)(?:_(?:str|dex))?)_shield", t)
+        if m and f"{name} ({m.group(1).upper().replace('_', '/')})" in have:
+            return f"{name} ({m.group(1).upper().replace('_', '/')})"
+    return name if name in have else None
+
+
+def _wkey(tpl):
+    """A mod's key in the weight sheet: lower case, no plus, a hybrid's lines in A-Z order (the sheet and the game
+    data list them in different orders)."""
+    parts = re.split(r" / |, (?=#|\+#)", tpl.strip().lower())
+    return " | ".join(sorted(p.strip().lstrip("+") for p in parts))
+
+
+def nice(tpl):
+    """The game's own words and capitals: "# to maximum life" -> "+# to maximum Life"."""
+    text = tpl[:1].upper() + tpl[1:]
+    try:
+        from . import gamedata
+        entry, _neg = gamedata.stat_for(tpl.replace("#", "1"), learn=False)
+        if entry and entry.get("ref") and entry["ref"].lower() == tpl.lower():
+            text = entry["ref"]
+    except Exception:
+        buglog.caught()
+    if re.match(r"#%? to ", text):              # the game writes a plus on "to" lines: "+43% to Fire Resistance"
+        text = "+" + text
+    return text
+
+
+def _range_text(tpl, rng):
+    """"+# to maximum Life" with [[100, 119]] -> "+(100–119) to maximum Life"."""
+    parts = iter(rng or [])
+
+    def one(_m):
+        r = next(parts, None)
+        if not r:
+            return "#"
+        lo, hi = (int(x) if float(x).is_integer() else x for x in r)
+        return str(lo) if lo == hi else f"({lo}–{hi})"
+    return re.sub(r"#", one, tpl)
+
+
+def _mid_text(tpl, rng):
+    parts = iter(rng or [])
+
+    def one(_m):
+        r = next(parts, None)
+        if not r:
+            return "1"
+        v = (float(r[0]) + float(r[1])) / 2
+        return str(int(round(v))) if float(r[0]).is_integer() else f"{v:.1f}"
+    return re.sub(r"#", one, tpl)
+
+
+def options(base, ilvl):
+    """Every tier this base can roll at this item level: [{"key", "tpl", "text", "side", "tier", "ilvl", "weight",
+    "group", "desecrated"}], tier 1 the best. weight is None when the sheet has none for it."""
+    info = bases().get(base)
+    if not info:
+        return []
+    W = _ws()
+    tagset = set(info["tags"])
+    raw = ((weights().get("bases") or {}).get(weight_base(base) or "") or {})
+    sheet = {k: {_wkey(t): v for t, v in (raw.get(k) or {}).items()} for k in ("p", "s")}
+    out, names = [], _CACHE.setdefault("names", {})
+    for tpl, entries in (W.data().get("mods") or {}).items():
+        fit = [e for e in entries if W.weight(e["s"], tagset) > 0]
+        for g in sorted({e["g"] for e in fit}):
+            tiers = sorted((e for e in fit if e["g"] == g), key=lambda e: -e["l"])
+            for n, e in enumerate(tiers, 1):
+                if e["l"] > ilvl:
+                    continue
+                side = "Prefix" if e.get("k") == "p" else "Suffix"
+                sw = sheet.get(e.get("k", "s"), {}).get(_wkey(tpl)) or []
+                w = next((x[1] for x in sw if x[0] == e["l"]), None)
+                if w is None and n <= len(sw):           # (the sheet's patch moved an item level: tier by tier)
+                    w = sw[n - 1][1]
+                words = names.get(tpl) or names.setdefault(tpl, nice(tpl))
+                out.append({"key": e.get("id") or f"{g}{n}", "tpl": words,
+                            "text": _range_text(words, e.get("r")), "mid": _mid_text(words, e.get("r")), "side": side, "tier": n,
+                            "ilvl": e["l"], "weight": w, "group": g, "desecrated": bool(e.get("a"))})
+    return out
+
+
+def total_weight(opts):
+    """The weight of every normal (not desecrated) tier in the list: the pool one roll draws from."""
+    return sum(o["weight"] or 0 for o in opts if not o["desecrated"])
+
+
+def chance(opt, total):
+    """-> a 0..1 chance, or None when the mod has no weight."""
+    if not opt.get("weight") or not total or opt.get("desecrated"):
+        return None
+    return opt["weight"] / total
+
+
+def pct(c):
+    if c is None:
+        return "—"
+    return f"{c * 100:.2f}%" if c < 0.01 else f"{c * 100:.1f}%"
+
+
+def item_text(base, ilvl, mods):
+    """The item as the game copies it, each mod at the middle of its range - what Price Checks reads."""
+    info = bases().get(base) or {}
+    lines = [f"Item Class: {info.get('cname', '')}", "Rarity: Rare", "Made Item", base, "--------",
+             f"Item Level: {int(ilvl)}", "--------"]
+    lines += [m["mid"] for m in mods if not m.get("desecrated")]
+    return "\n".join(lines) + "\n"
+
+
+def can_add(mods, opt):
+    """None when the mod fits, else why not: "Prefixes full" / "Suffixes full" / "Already on the item"."""
+    if any(m["group"] == opt["group"] for m in mods):
+        return "Already on the item"
+    if sum(1 for m in mods if m["side"] == opt["side"]) >= MAX_SIDE:
+        return "Prefixes full" if opt["side"] == "Prefix" else "Suffixes full"
+    return None
