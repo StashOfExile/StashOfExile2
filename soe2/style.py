@@ -1095,8 +1095,11 @@ class Tooltip:
         """P4: gone as soon as its widget isn't on screen (a page change doesn't send a Leave)."""
         if self.win is None:
             return
-        try:
-            gone = not self.w.winfo_viewable()
+        try:                                       # 3.3.0 owner (a tip stuck on screen): also gone once the
+            gone = not self.w.winfo_viewable()     # mouse is off its widget - a missed Leave no longer keeps it up
+            px, py = self.w.winfo_pointerxy()
+            wx, wy = self.w.winfo_rootx(), self.w.winfo_rooty()
+            gone = gone or not (wx <= px < wx + self.w.winfo_width() and wy <= py < wy + self.w.winfo_height())
         except tk.TclError:
             gone = True
         if gone:

@@ -189,6 +189,7 @@ class Sidebar(tk.Canvas):
         """D3: in the rail, hovering a row shows its name beside it (the status line alone is no tip)."""
         tip = self._tip
         tip._leave()
+        tip.text = ""                                    # (3.3.0: else entering the sidebar showed the last row's tip)
         if not (k and self.compact):
             return
         row = next((r for r in self._rows if r[0] == k), None)

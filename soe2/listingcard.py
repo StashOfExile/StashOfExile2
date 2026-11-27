@@ -31,8 +31,16 @@ RUNE_PAD = 8
 # 3.3.0 owner (mockup A v2): the game's sockets - a thin dark metal rim round a black hole, the rune inside.
 SOCK_RIM, SOCK_EDGE, SOCK_HOLE = "#3b3833", "#0d0c0a", "#060708"
 ORN_COL, ORN_DIM = "#b98a3e", "#4a3c24"      # the gold lines between a card's sections (the game tooltip's)
-RUNE_COL, BOND_COL = "#a9b5d8", "#7c879b"     # a rune's effect; a Bonded one, dimmer
-RUNE_FOLD = 5                                # rune lines shown before "+ N more rune lines"
+# 3.3.0 owner (mockup "trade site style"): the trade site's listing - picture, the game's tooltip, the price
+TIP_BG, SIDE_BG = "#050505", "#0d0e10"
+BAND_BG, BAND_EDGE = "#2a2010", "#6d5426"
+ROW_TINT = 0.13                               # a fractured / desecrated row: this much of its color on the black
+# (a value's blue, a Bonded line's dim blue and the tiers' red and blue come from the theme: fixed ones turned gray)
+
+
+def _cols():
+    """-> (value / rune blue, Bonded blue, {"P": prefix tier red, "S": suffix tier blue})."""
+    return C["blue"], _tint(C["blue"], 0.6, C["panel2"]), {"P": C["red"], "S": C["blue"]}
 SHOWN_KINDS = ("explicit", "fractured", "desecrated", "crafted")
 FLAG_COL = {"fractured": "fractured", "desecrated": "desecrated", "crafted": "enchant"}
 OPEN, SHUT = "Less ▴", "Full Stats ▾"           # 3.3.0 owner: was "▸ Whole item"
@@ -506,17 +514,12 @@ def _divider(parent, bg, word, look):
     return row
 
 
-def _orn(parent, bg, width, thin=False):
-    """A gold line between a card's sections (thin: a faint short one between prefixes and suffixes), as the game's
-    tooltip draws them."""
-    w = max(60, int(width * (0.4 if thin else 0.7)))
-    cv = tk.Canvas(parent, width=w, height=9, bg=bg, highlightthickness=0, bd=0)
-    if thin:
-        cv.create_line(0, 4, w, 4, fill=ORN_DIM)
-    else:
-        cv.create_line(0, 4, w, 4, fill=ORN_DIM)
-        cv.create_line(w // 5, 4, w - w // 5, 4, fill=ORN_COL)
-        cv.create_polygon(w // 2, 1, w // 2 + 3, 4, w // 2, 7, w // 2 - 3, 4, fill=ORN_COL, outline="")
+def _orn(parent, bg, width):
+    """The gold line between a tooltip's sections, as the game draws it."""
+    w = max(60, int(width * 0.7))
+    cv = tk.Canvas(parent, width=w, height=3, bg=bg, highlightthickness=0, bd=0)
+    cv.create_line(0, 1, w, 1, fill=ORN_DIM)
+    cv.create_line(w // 5, 1, w - w // 5, 1, fill=ORN_COL)
     return cv
 
 
@@ -531,51 +534,53 @@ def mod_groups(mods):
     return groups
 
 
-def defence_line(f, look):
-    """ "1217 Evasion · 649 Armour · 181 Energy Shield" (or a weapon's DPS) -> [(text, color, bold)] or []."""
-    r = rail(f)
-    if getattr(look, "no_runes", False):                 # 3.3.0 owner: Without runes - the numbers as if empty
-        from .augments import rail_without
-        r = rail_without(f) or r
-    if not r:
-        return []
-    val, lab, sub_ = r
-    out = [(val, TOTAL_COL, True), (f" {lab}", C["text"], False)]
-    for t, _col in sub_:
-        if t.startswith("Quality"):
-            continue
-        num, _sp, rest = t.partition(" ")
-        out += [("  ·  ", C["muted"], False), (num, TOTAL_COL, True), (f" {rest.replace(' Rating', '')}",
-                                                                        C["text"], False)]
-    return out
+def _tint(col, amt=ROW_TINT, base=TIP_BG):
+    """col laid over base at amt (a tinted row's fill)."""
+    try:
+        a = [int(col[i:i + 2], 16) for i in (1, 3, 5)]
+        b_ = [int(base[i:i + 2], 16) for i in (1, 3, 5)]
+        return "#%02x%02x%02x" % tuple(round(y + (x - y) * amt) for x, y in zip(a, b_))
+    except (ValueError, IndexError, TypeError):
+        return base
 
 
-def _line(parent, bg, parts, look, size=9):
-    """One centered line made of (text, color, bold) parts."""
+def price_note(f):
+    """The seller's note, or "" when it only repeats the price ("~b/o 5 divine")."""
+    import re
+    note = str(f.get("note") or "").strip()
+    return "" if re.match(r"^~(b/o|price)\s", note) else note
+
+
+def _kv(parent, bg, key, val, look, vcol=None):
+    """ "Energy Shield: 297" - the name muted, the value in the property blue."""
+    VAL_COL = _cols()[0]
     row = tk.Frame(parent, bg=bg)
-    for t, col, bold in parts:
-        tk.Label(row, text=t, bg=bg, fg=col, font=look.f(size, "bold") if bold else look.f(size), bd=0,
-                 padx=0).pack(side="left")
+    tk.Label(row, text=f"{key}: ", bg=bg, fg=C["muted"], font=look.f(10), bd=0, padx=0).pack(side="left")
+    tk.Label(row, text=val, bg=bg, fg=vcol or VAL_COL, font=look.f(10), bd=0, padx=0).pack(side="left")
     return row
 
 
 def _card_wide(app, parent, f, look, wrap):
-    """3.3.0 owner (mockup A v2, the game's tooltip): a side column with the price, the picture with its sockets and
-    how many of your mods it has; then one centered column - name, base, defences, item level, requirements, the
-    implicits, prefixes and suffixes split by gold lines, the runes' effects (Bonded dimmer, folded after
-    RUNE_FOLD), the flags in words, the seller's note."""
+    """3.3.0 owner (mockup "trade site style"): a listing as the trade site shows it - the picture with its sockets
+    on the left, the game's tooltip in the middle (a gold band with the name and base; properties; item level and
+    requirements; the runes, Bonded lines folded; implicits; the mods with their tier on the left, prefixes red and
+    suffixes blue, a hybrid once, fractured and desecrated rows tinted and named; the flags), the price on the
+    right with how many of your mods it has."""
     from . import themes as _th
     from .trade import ago
-    bg, side_bg = C["panel2"], C["panel"]
-    card = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=C["line"])
+    VAL_COL, BOND_COL, TIER_COL = _cols()
+    card = tk.Frame(parent, bg=TIP_BG, highlightthickness=1, highlightbackground=C["line"])
     card.columnconfigure(1, weight=1)
-    side = tk.Frame(card, bg=side_bg, padx=8, pady=12, width=150)
-    side.grid(row=0, column=0, sticky="ns")
-    tk.Frame(card, bg=C["line"], width=1).grid(row=0, column=0, sticky="nse")
-    _price(app, side, f, side_bg, look).pack()
-    pic = tk.Canvas(side, width=PIC + 32, height=BIG_PIC, bg=side_bg, highlightthickness=0, bd=0)
+    side_w, price_w = 170, 200
+    tip_w = max(320, wrap + PIC - side_w - price_w)
+    # ---- picture
+    art = tk.Frame(card, bg=SIDE_BG, width=side_w)
+    art.grid(row=0, column=0, sticky="nsew")
+    pic = tk.Canvas(art, width=PIC + 32, height=BIG_PIC, bg=SIDE_BG, highlightthickness=0, bd=0)
     pic._px = BIG_PIC - 8
-    pic.pack(pady=(8, 0))
+    pic.place(relx=0.5, rely=0.5, anchor="center")
+    art.configure(height=BIG_PIC + 16)
+    art.grid_propagate(False)
     url = f["icon"] if SETTINGS.get("pc_art", True) else ""
     if url:
         img = app.pc_art(url, px=pic._px)
@@ -584,116 +589,164 @@ def _card_wide(app, parent, f, look, wrap):
         else:
             app.__dict__.setdefault("_lc_pics", {}).setdefault(url, []).append(pic)
     _overlay_sockets(app, pic, f)
+    # ---- the tooltip
+    tip = tk.Frame(card, bg=TIP_BG)
+    tip.grid(row=0, column=1, sticky="nsew")
+    t = _th.ST.theme
+    rar = str(f.get("rarity") or "").lower()
+    col = {"rare": C["rare"], "magic": C["magic"],
+           "unique": t.c("unique", "#af6025") if t is not None else "#af6025"}.get(rar, C["text"])
+    band = tk.Frame(tip, bg=BAND_BG, highlightthickness=1, highlightbackground=BAND_EDGE)
+    band.pack(fill="x")
+    band.columnconfigure(1, weight=1)
+    for c_ in (0, 2):
+        tk.Label(band, text="❖", bg=BAND_BG, fg=ORN_COL, font=look.f(11), bd=0, padx=8).grid(
+            row=0, column=c_, rowspan=2)
+    name = f.get("name") or f.get("base") or "Item"
+    hf = _th.head_font()
+    tk.Label(band, text=name, bg=BAND_BG, fg=col, font=(hf, font_size(12, look.k)), bd=0, padx=0).grid(
+        row=0, column=1, pady=(4, 0))
+    if f.get("base") and f["base"] != name:
+        tk.Label(band, text=f["base"], bg=BAND_BG, fg=col, font=(hf, font_size(11, look.k)), bd=0, padx=0).grid(
+            row=1, column=1, pady=(0, 4))
+    sections = []
+
+    def section():
+        if sections:
+            _orn(tip, TIP_BG, tip_w).pack(pady=(2, 2))
+        sec = tk.Frame(tip, bg=TIP_BG)
+        sec.pack(pady=(4, 4))
+        sections.append(sec)
+        return sec
+    no_runes = getattr(look, "no_runes", False)
+    props = [(n, v) for n, v, _a in f.get("parts") or () if v and n != "Waystone Tier"]
+    if no_runes:                                         # 3.3.0 owner: Without runes - the numbers as if empty
+        from .augments import prop_without
+        props = [(n, prop_without(f, n, v)) for n, v in props]
+    if props:
+        sec = section()
+        for n, v in props:
+            _kv(sec, TIP_BG, n, str(v), look).pack()
+    if f.get("ilvl") or f.get("req_parts"):
+        sec = section()
+        if f.get("ilvl"):
+            _kv(sec, TIP_BG, "Item Level", str(f["ilvl"]), look, C["text"]).pack()
+        if f.get("req_parts"):
+            row = tk.Frame(sec, bg=TIP_BG)
+            row.pack()
+            tk.Label(row, text="Requires: ", bg=TIP_BG, fg=C["muted"], font=look.f(10), bd=0, padx=0).pack(
+                side="left")
+            for i, part in enumerate(f["req_parts"]):
+                word, _sp, num = part.partition(" ")
+                tail = ", " if i < len(f["req_parts"]) - 1 else ""
+                if word == "Level":
+                    bits = [("Level ", C["muted"]), (num, C["text"])]
+                else:                                    # "72 Str": the number white, the word in its color
+                    bits = [(num + " ", C["text"]), (word, C["blue"] if word == "Int" else ATTR_COL.get(word,
+                                                                                                    C["text"]))]
+                for txt, c_ in bits + ([(tail, C["muted"])] if tail else []):
+                    tk.Label(row, text=txt, bg=TIP_BG, fg=c_, font=look.f(10), bd=0, padx=0).pack(side="left")
+    runes = [t_ for _t, t_, k in f["mods"] if k == "rune"]
+    if runes:
+        sec = section()
+        fnt = look.f(10, "overstrike") if no_runes else look.f(10)
+        plain = [r for r in runes if not r.startswith("Bonded")]
+        bonded = [r for r in runes if r.startswith("Bonded")]
+        for r in plain:
+            tk.Label(sec, text=r, bg=TIP_BG, fg=C["muted"] if no_runes else VAL_COL, font=fnt, bd=0, padx=0,
+                     wraplength=tip_w - 40, justify="center").pack()
+        labs = [tk.Label(sec, text=r, bg=TIP_BG, fg=C["muted"] if no_runes else BOND_COL, font=fnt, bd=0,
+                         padx=0, wraplength=tip_w - 40, justify="center") for r in bonded]
+        if len(labs) <= 1:
+            for lb in labs:
+                lb.pack()
+        else:
+            more = tk.Label(sec, text=f"+ {len(labs)} Bonded lines ▾", bg=TIP_BG, fg=C["blue"], font=look.f(9),
+                            bd=0, padx=0, cursor="hand2")
+            more.pack()
+
+            def unfold(_e=None, more=more, labs=labs):
+                for lb in labs:
+                    lb.pack(before=more)
+                more.destroy()
+            more.bind("<Button-1>", unfold)
     mods = game_order([m for m in f["mods"] if m[2] in SHOWN_KINDS + ("implicit",)])
     mine = getattr(look, "mine", None)
     missing, shared = [], 0
     if mine is not None:
         from .youritem import mark_mods
         mods, missing, shared = mark_mods(mods, mine)
-    if mine:
-        m = _line(side, side_bg, [(f"✓ {shared}", C["green"], True), (f" of your {len(mine)}", C["muted"], False)],
-                  look)
-        m.pack(pady=(8, 0))
-        if missing:
-            for w in (m, *m.winfo_children()):
-                Tooltip(w, "Missing: " + ", ".join(x for _t, x, _k in missing))
-    body = tk.Frame(card, bg=bg, padx=16, pady=8)
-    body.grid(row=0, column=1, sticky="nsew")
-    t = _th.ST.theme
-    rar = str(f.get("rarity") or "").lower()
-    col = {"rare": C["rare"], "magic": C["magic"],
-           "unique": t.c("unique", "#af6025") if t is not None else "#af6025"}.get(rar, C["text"])
-    name = f.get("name") or f.get("base") or "Item"
-    tk.Label(body, text=name, bg=bg, fg=col, font=(_th.head_font(), font_size(14, look.k), "bold"), bd=0,
-             padx=0, wraplength=max(120, wrap)).pack()
-    if f.get("base") and f["base"] != name:
-        tk.Label(body, text=f["base"], bg=bg, fg=col, font=(_th.head_font(), font_size(11, look.k)), bd=0,
-                 padx=0).pack()
-    dl = defence_line(f, look)
-    if dl:
-        _line(body, bg, dl, look, 10).pack(pady=(4, 0))
-    parts = {n: v for n, v, _a in f.get("parts") or () if v}
-    meta = [x for x in ((f"item level {f['ilvl']}" if f["ilvl"] else ""),
-                        (f"quality {parts['Quality']}" if parts.get("Quality") else ""),
-                        ("listed " + ago(f["ts"]) if f["ts"] else "")) if x]
-    if meta:
-        tk.Label(body, text=" · ".join(meta), bg=bg, fg=C["muted"], font=look.f(9), bd=0, padx=0).pack(pady=(2, 0))
-    if f.get("req_parts"):
-        req = [("Requires ", C["muted"], False)]
-        for i, part in enumerate(f["req_parts"]):
-            word = part.split()[0]                       # (Int: the theme's blue - the fixed one turned gray)
-            req.append((part + (", " if i < len(f["req_parts"]) - 1 else ""),
-                        C["blue"] if word == "Int" else ATTR_COL.get(word, C["text"]), False))
-        _line(body, bg, req, look).pack()
     groups = mod_groups(mods)
-    tagged = [g for g in groups if g[0][2] in ("fractured", "desecrated", "crafted")]
-    one_kind = {g[0][2] for g in groups if g[0][2] != "implicit"}
-    all_same = len(one_kind) == 1 and len(tagged) >= 2 and len(tagged) == len([g for g in groups
-                                                                               if g[0][2] != "implicit"])
-    shown_side = None
-    if groups:
-        _orn(body, bg, wrap).pack(pady=(8, 4))
-    for g in groups:
-        tier, _t0, kind = g[0]
-        part = "I" if kind == "implicit" else tier[:1]
-        if shown_side is not None and part != shown_side:
-            _orn(body, bg, wrap, thin=True).pack(pady=(4, 4))
-        shown_side = part
-        for j, (_tier, text, k) in enumerate(g):
-            hit = text.startswith("✓ ")
-            row = tk.Frame(body, bg=bg)
-            row.pack()
-            if hit:
-                tk.Label(row, text="✓ ", bg=bg, fg=C["green"], font=look.f(10, "bold"), bd=0, padx=0).pack(
-                    side="left")
-            lab = tk.Label(row, text=text[2:] if hit else text, bg=bg, fg=mod_color(k), font=look.f(10), bd=0,
-                           padx=0, justify="center", wraplength=max(120, wrap - 160))
-            lab.pack(side="left")
-            if tier:
-                Tooltip(lab, tier_tip(tier))
-            if j == 0 and k in FLAG_COL and not all_same:          # (a hybrid: one tag for the mod)
-                c2 = MOD_COL[FLAG_COL[k]]
-                tk.Label(row, text=k.upper(), bg=bg, fg=c2, font=look.f(7), bd=0, padx=4, highlightthickness=1,
-                         highlightbackground=c2).pack(side="left", padx=(8, 0))
-    if all_same:
-        k = next(iter(one_kind))
-        c2 = MOD_COL[FLAG_COL[k]]
-        tk.Label(body, text=f"{k.upper()} · ALL {len(tagged)}", bg=bg, fg=c2, font=look.f(7), bd=0, padx=4,
-                 highlightthickness=1, highlightbackground=c2).pack(pady=(4, 0))
-    runes = [t_ for _t, t_, k in f["mods"] if k == "rune"]
-    if runes:
-        off = getattr(look, "no_runes", False)           # (Without runes: still shown, struck through)
-        _orn(body, bg, wrap).pack(pady=(8, 4))
-        labs = []
-        for t_ in runes:
-            bonded = t_.startswith("Bonded")
-            fnt = look.f(10, "overstrike") if off else look.f(10)
-            labs.append(tk.Label(body, text=t_, bg=bg, fg=C["muted"] if off else BOND_COL if bonded else RUNE_COL,
-                                 font=fnt, bd=0, padx=0, justify="center", wraplength=max(120, wrap - 120)))
-        cut = len(labs) if len(labs) <= RUNE_FOLD + 1 else RUNE_FOLD
-        for lb in labs[:cut]:
-            lb.pack()
-        if cut < len(labs):
-            more = tk.Label(body, text=f"+ {len(labs) - cut} more rune lines ▾", bg=bg, fg=C["blue"],
-                            font=look.f(9), bd=0, padx=0, cursor="hand2")
-            more.pack(pady=(2, 0))
-
-            def unfold(_e=None, more=more, rest=labs[cut:]):
-                for lb in rest:
-                    lb.pack(before=more)
-                more.destroy()
-            more.bind("<Button-1>", unfold)
-    fr = _flag_row(body, bg, [k for k in (f.get("flags") or ()) if k not in ("fractured", "desecrated")], look,
-                   chips=False)
+    imps = [g for g in groups if g[0][2] == "implicit"]
+    rest = [g for g in groups if g[0][2] != "implicit"]
+    for part in (imps, rest):
+        if not part:
+            continue
+        sec = section()
+        sec.pack_configure(fill="x")
+        grid = tk.Frame(sec, bg=TIP_BG)
+        grid.pack(fill="x")
+        grid.columnconfigure(2, weight=1)
+        r = 0
+        for g in part:
+            tier, _t0, kind = g[0]
+            fill = _tint(MOD_COL[FLAG_COL[kind]]) if kind in ("fractured", "desecrated") else TIP_BG
+            for j, (_tier, text, k) in enumerate(g):
+                hit = text.startswith("✓ ")
+                cells = [
+                    tk.Label(grid, text=tier if j == 0 else "", bg=fill, fg=TIER_COL.get(tier[:1], C["muted"]),
+                             font=look.f(9), bd=0, padx=8, width=4, anchor="w"),
+                    tk.Label(grid, text="✓" if hit else "", bg=fill, fg=C["green"], font=look.f(9, "bold"), bd=0,
+                             width=2),
+                    tk.Label(grid, text=text[2:] if hit else text, bg=fill, fg=mod_color(k), font=look.f(10),
+                             bd=0, padx=0, wraplength=max(120, tip_w - 190), justify="center"),
+                    tk.Label(grid, text=k if j == 0 and k in FLAG_COL else "", bg=fill,
+                             fg=MOD_COL[FLAG_COL[k]] if k in FLAG_COL else C["muted"], font=look.f(8), bd=0,
+                             padx=8, width=10, anchor="e"),
+                ]
+                for c_, w_ in enumerate(cells):
+                    w_.grid(row=r, column=c_, sticky="nsew", ipady=1)
+                if tier:
+                    Tooltip(cells[0], tier_tip(tier))
+                r += 1
+    flags = [k for k in (f.get("flags") or ()) if k not in ("fractured", "desecrated", "crafted")]
+    fr = _flag_row(tip, TIP_BG, flags, look, chips=False)
     if fr is not None:
-        _orn(body, bg, wrap).pack(pady=(8, 4))
-        for w in fr.winfo_children():
-            w.config(font=look.f(9, "bold"))
-        fr.pack()
-    if f.get("note"):
-        tk.Label(body, text=f"Note: {f['note']}", bg=bg, fg=C["muted"], font=look.f(9), bd=0, padx=0).pack(
+        for w_ in fr.winfo_children():
+            w_.config(font=(hf, font_size(11, look.k)))
+        fr.pack(pady=(4, 2))
+    note = price_note(f)
+    if note:
+        tk.Label(tip, text=note, bg=TIP_BG, fg=C["muted"], font=look.f(9), bd=0, padx=0,
+                 wraplength=tip_w - 40).pack(pady=(2, 4))
+    tk.Frame(tip, bg=TIP_BG, height=4).pack()
+    # ---- the price
+    pc = tk.Frame(card, bg=SIDE_BG, width=price_w, padx=12, pady=12)
+    pc.grid(row=0, column=2, sticky="nsew")
+    box = tk.Frame(pc, bg=C["panel2"], padx=8, pady=8, highlightthickness=1, highlightbackground=C["line"])
+    box.pack(fill="x")
+    tk.Label(box, text="Asking price", bg=C["panel2"], fg=C["muted"], font=(hf, font_size(9, look.k)), bd=0).pack()
+    _price(app, box, f, C["panel2"], look).pack()
+    if f.get("ts"):
+        tk.Label(pc, text="listed " + ago(f["ts"]), bg=SIDE_BG, fg=C["muted"], font=look.f(9), bd=0).pack(
             pady=(8, 0))
+    if mine:
+        m = _line(pc, SIDE_BG, [(f"✓ {shared}", C["green"], True), (f" of your {len(mine)} mods", C["muted"],
+                                                                     False)], look)
+        m.pack(pady=(4, 0))
+        if missing:
+            for w_ in (m, *m.winfo_children()):
+                Tooltip(w_, "Missing: " + ", ".join(x for _t, x, _k in missing))
     return card
+
+
+def _line(parent, bg, parts, look, size=9):
+    """One line made of (text, color, bold) parts."""
+    row = tk.Frame(parent, bg=bg)
+    for t_, col, bold in parts:
+        tk.Label(row, text=t_, bg=bg, fg=col, font=look.f(size, "bold") if bold else look.f(size), bd=0,
+                 padx=0).pack(side="left")
+    return row
 
 
 def _card(app, parent, f, e_key, opened, wrap, look):

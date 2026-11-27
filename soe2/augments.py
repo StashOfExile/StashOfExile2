@@ -122,3 +122,16 @@ def rail_without(f):
     if round(new) == round(_num(val)):
         return None
     return str(round(new)), lab, [(f"{val} with runes", C["muted"])]
+
+
+def prop_without(f, name, value):
+    """One property's value as if the listing's runes weren't there ("Energy Shield", "297" -> "212"); value itself
+    when the runes don't change it or it isn't a defence."""
+    key = DEFENCE.get(name)
+    if not key or not has_runes(f):
+        return value
+    lines = [t for _ti, t, k in f.get("mods") or () if k in ("explicit", "fractured", "desecrated", "crafted",
+                                                            "implicit", "rune")]
+    runes = [t for _ti, t, k in f.get("mods") or () if k == "rune"]
+    q = _num({n: v for n, v, _a in f.get("parts") or () if v}.get("Quality"))
+    return str(round(defence_without(_num(value), q, lines, runes, key)))
