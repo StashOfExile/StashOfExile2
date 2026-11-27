@@ -238,3 +238,29 @@ class BroadenKeepsWhatTheItemIs(unittest.TestCase):
         a = {"sid": "enchant.stat_2954116742", "option": 20686, "auto": "high", "text": "Allocates Paragon"}
         b = {"sid": "enchant.stat_2954116742", "option": 40985, "auto": "high", "text": "Allocates Empowering Remnants"}
         self.assertIsNone(fewer_offer({"item": {"mods": [a, b]}, "ov": {}}, [a, b]))
+
+
+class ViewsEveryWidth(unittest.TestCase):
+    """3.3.0 owner: the four views looked the same in the Drawer - the columns follow the room, the view stays."""
+    def test_columns(self):
+        from soe2 import listingcard as LC
+        from soe2.config import SETTINGS
+        old = SETTINGS.get("pc_view")
+        try:
+            SETTINGS["pc_view"] = "Tiles"
+            self.assertEqual(LC.view_cols(640), 2)
+            self.assertEqual(LC.view_cols(1820), 4)
+            SETTINGS["pc_view"] = "Two per row"
+            self.assertEqual(LC.view_cols(600), 1)
+            self.assertEqual(LC.view_cols(900), 2)
+        finally:
+            SETTINGS["pc_view"] = old
+
+    def test_hybrid_line_doesnt_hide_the_single_mod(self):
+        from soe2 import addmod
+        from unittest import mock
+        rows = [{"text": "# to maximum mana", "kind": "Prefix"}]
+        it = {"gear": True, "gclass": "helmet", "base": "x",
+              "mods": [{"text": "+38 to maximum Mana", "mid": "h1"}, {"text": "42% increased Energy Shield", "mid": "h1"}]}
+        with mock.patch("soe2.gearbook.class_mods", return_value=rows):
+            self.assertEqual(len(addmod.candidates({"item": it})), 1)

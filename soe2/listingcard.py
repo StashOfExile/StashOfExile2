@@ -545,6 +545,19 @@ def price_note(f):
     return "" if re.match(r"^~(b/o|price)\s", note) else note
 
 
+NARROW_MIN = 300                             # under this the old folded card; above it the picked view
+
+
+def view_cols(avail):
+    """How many listings side by side for the picked view at this width."""
+    v = view()
+    if v == "Two per row":
+        return 2 if avail >= 760 else 1
+    if v == "Tiles":
+        return max(1, min(4, avail // 320))
+    return 1
+
+
 def view():
     v = SETTINGS.get("pc_view") or VIEWS[0]
     return v if v in VIEWS else VIEWS[0]
@@ -576,12 +589,24 @@ def _rarity_col(f):
 def _defs(f, look):
     """ "297 Energy Shield" parts -> [(text, color, bold)] (Without runes: as if the sockets were empty)."""
     out = []
+    r = rail(f)
+    if r and r[1] == "DPS":                              # 3.3.0 owner: a weapon's DPS, as a defence would show
+        if getattr(look, "no_runes", False):
+            from .augments import rail_without
+            r = rail_without(f) or r
+        val, _lab, sub_ = r
+        out = [[(val, C["blue"], True), (" DPS", C["muted"], False)]]
+        for t_, _c in sub_:
+            num, _sp, rest = t_.partition(" ")
+            if rest in ("Physical", "Elemental", "Chaos"):
+                out += [(" · ", C["muted"], False), [(num, C["blue"], False), (" " + rest, C["muted"], False)]]
+        return out
     for n, v in f.get("defenses") or ():
         if getattr(look, "no_runes", False):
             from .augments import prop_without
             v = prop_without(f, n, v)
-        out += ([(" · ", C["muted"], False)] if out else []) + [(str(v), C["blue"], True),
-                                                                (" " + n.replace(" Rating", ""), C["muted"], False)]
+        out += ([(" · ", C["muted"], False)] if out else []) + [[(str(v), C["blue"], True),
+                                                                 (" " + n.replace(" Rating", ""), C["muted"], False)]]
     return out
 
 
@@ -705,7 +730,7 @@ def _card_row(app, parent, f, look, wrap):
     top.pack(fill="x")
     top.columnconfigure(0, weight=1)
     left = tk.Frame(top, bg=BAND_BG, padx=12, pady=8)
-    left.grid(row=0, column=0, sticky="w")
+    left.grid(row=0, column=0, sticky="we")
     from . import themes as _th
     name = f.get("name") or f.get("base") or "Item"
     tk.Label(left, text=name, bg=BAND_BG, fg=_rarity_col(f), font=(_th.head_font(), font_size(12, look.k), "bold"),
@@ -721,7 +746,10 @@ def _card_row(app, parent, f, look, wrap):
     if d:
         line += ([(" · ", C["muted"], False)] if line else []) + d
     if line:
-        _line(left, BAND_BG, line, look, 9).pack(anchor="w")
+        ln = _line(left, BAND_BG, line, look, 9)
+        ln.pack(anchor="w", fill="x")
+        from .style import flowify                       # (3.3.0 owner: a narrow list wraps it, nothing cut off)
+        flowify(ln, vgap=0)
     right = tk.Frame(top, bg=BAND_BG, padx=12, pady=8)
     right.grid(row=0, column=1, sticky="e")
     _price(app, right, f, BAND_BG, look).pack(anchor="e")
@@ -793,7 +821,7 @@ def _card_compact(app, parent, f, look, wrap):
     bg = C["panel2"]
     card = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=C["line"], padx=8, pady=8)
     card.columnconfigure(2, weight=1)
-    _pic(app, card, f, bg, 110, 110).grid(row=0, column=0, sticky="nw", padx=(0, 8))
+    _pic(app, card, f, bg, 110, 110).grid(row=0, column=0, rowspan=2, sticky="nw", padx=(0, 8))
     info = tk.Frame(card, bg=bg, width=230)
     info.grid(row=0, column=1, sticky="nw", padx=(0, 12))
     tk.Label(info, text=f.get("name") or f.get("base") or "Item", bg=bg, fg=_rarity_col(f),
@@ -811,8 +839,14 @@ def _card_compact(app, parent, f, look, wrap):
         rb.pack(anchor="w")
     mods, missing, shared, mine = _mods(f, look)
     col = tk.Frame(card, bg=bg)
-    col.grid(row=0, column=2, sticky="nwe")
-    _mod_rows(col, bg, mods, look, max(200, wrap - 420), size=9).pack(fill="x")
+    narrow = wrap < 640                                  # (the Drawer: the mods under the name, not beside it)
+    if narrow:
+        col.grid(row=1, column=1, columnspan=3, sticky="nwe", pady=(8, 0))
+        card.columnconfigure(1, weight=1)
+        card.columnconfigure(2, weight=0)
+    else:
+        col.grid(row=0, column=2, sticky="nwe")
+    _mod_rows(col, bg, mods, look, max(200, wrap - 120 if narrow else wrap - 420), size=9).pack(fill="x")
     _flags_note(col, bg, f, look)
     pr = tk.Frame(card, bg=bg)
     pr.grid(row=0, column=3, sticky="ne", padx=(12, 0))
@@ -837,9 +871,14 @@ def _card_wide(app, parent, f, look, wrap):
 def _line(parent, bg, parts, look, size=9):
     """One line made of (text, color, bold) parts."""
     row = tk.Frame(parent, bg=bg)
-    for t_, col, bold in parts:
-        tk.Label(row, text=t_, bg=bg, fg=col, font=look.f(size, "bold") if bold else look.f(size), bd=0,
-                 padx=0).pack(side="left")
+    for part in parts:
+        box = row
+        if isinstance(part, list):                       # (a unit that wraps as one: "1217 Evasion")
+            box = tk.Frame(row, bg=bg)
+            box.pack(side="left")
+        for t_, col, bold in (part if isinstance(part, list) else [part]):
+            tk.Label(box, text=t_, bg=bg, fg=col, font=look.f(size, "bold") if bold else look.f(size), bd=0,
+                     padx=0).pack(side="left")
     return row
 
 
@@ -945,7 +984,7 @@ def draw(app, v, entries, rec=None):
         if YI.compare_on():
             look.mine = YI.shapes(app, rec)
     # 3.3.0 look pass: one panel, a row for each listing - the holder's own color shows as the 1 px line between
-    wide = avail >= WIDE
+    wide = avail >= NARROW_MIN
     holder = tk.Frame(v.lst, bg=v.lst.cget("bg") if wide else C["line"], highlightthickness=0 if wide else 1,
                       highlightbackground=C["line"])
     holder.pack(fill="x", pady=(0, 12))
@@ -954,8 +993,8 @@ def draw(app, v, entries, rec=None):
     for i, e in enumerate(entries):
         f = listing_facts(e)
         key = f.get("id") or f"#{i}"
-        if avail >= WIDE:                              # 3.3.0 owner: wide - every listing in full, no fold
-            cols = {"Two per row": 2, "Tiles": 4 if avail >= 1400 else 3 if avail >= 1000 else 2}.get(view(), 1)
+        if avail >= NARROW_MIN:                        # 3.3.0 owner: the picked view at every width (the Drawer
+            cols = view_cols(avail)                    # too): only the columns follow the room
             cw = (avail - 12 * (cols - 1)) // cols
             c = _card_wide(app, holder, f, look, cw - 40)
             c.grid(row=i // cols, column=i % cols, sticky="nsew", padx=(0, 12 if i % cols < cols - 1 else 0),

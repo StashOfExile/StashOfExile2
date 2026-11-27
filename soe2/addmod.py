@@ -23,7 +23,11 @@ def candidates(rec):
     except Exception:
         buglog.caught()
         return []
-    have = {_shape(m.get("text")) for m in it.get("mods") or []}
+    from collections import Counter
+    n = Counter(m.get("mid") for m in it.get("mods") or [] if m.get("mid"))
+    # 3.3.0 owner: a hybrid line (+# to maximum Mana with % Energy Shield) doesn't stand for the mod of its own -
+    # only single mods the item has are left out
+    have = {_shape(m.get("text")) for m in it.get("mods") or [] if not m.get("mid") or n[m["mid"]] < 2}
     return [{"text": r["text"], "kind": r["kind"], "desecrated": r.get("desecrated", False)}
             for r in rows if _shape(r["text"]) not in have]
 

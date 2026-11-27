@@ -5162,9 +5162,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                            srch["gem"]["level"], y, w)
                     TagTip(cv, "cardopt_gem_level", "Ticked: gems of this level or more, set by Min and Max. "
                                                     "Unticked: any level.")
+                # 3.3.0 owner: a weapon's DPS, crit and attacks per second sit in Base and Properties - not twice
+                in_base = {str(m.get("sid") or "")[6:] for m in it.get("mods") or [] if m.get("kind") == "Total"
+                           and str(m.get("sid") or "").startswith("equip:")}
                 for key, label, group, fid in EXTRA_NUMS:
                     v = nums.get(key)
-                    if v is None or not site_has(group, fid) or (key == "stack" and (v or 0) <= 1):
+                    if v is None or not site_has(group, fid) or (key == "stack" and (v or 0) <= 1) or key in in_base:
                         continue
                     shown = f"{v:.2f}" if key in ("aps", "reload") else f"{v:g}%" if key in ("crit", "block") else f"{v}"
                     y = self._card_opt_row(cv, rec, key, f"{label}: {shown}", v, y, w, lower=key == "reload")

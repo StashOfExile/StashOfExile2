@@ -52,6 +52,8 @@ class Base(unittest.TestCase):
         from soe2 import listingcard as _LC              # (these tests: the short card with Full Stats ▾; the
         cls._wide = _LC.WIDE                             # wide card has its own test)
         _LC.WIDE = 10 ** 6
+        cls._nmin = _LC.NARROW_MIN                       # (3.3.0: the views reach the Drawer too - kept off here)
+        _LC.NARROW_MIN = 10 ** 6
         S.setup_style(cls.root)
         SETTINGS.update(league="Standard", min_results=3, range_factor=0.9, status="Instant Buyout", age="2 days",
                         pc_fold={}, pc_art=False, view="Not yet listed", detail_adv=False)
@@ -64,6 +66,8 @@ class Base(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        from soe2 import listingcard as _LC
+        _LC.NARROW_MIN = getattr(cls, "_nmin", _LC.NARROW_MIN)
         cls.root.destroy()
 
     def tearDown(self):

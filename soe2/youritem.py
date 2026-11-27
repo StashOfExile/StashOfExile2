@@ -166,13 +166,16 @@ class YourItem:
                 text = "\n".join(lines)                     # (a hybrid: its lines under one tier)
                 tk.Label(row, text=text, bg=bg, fg=LC.mod_color(kind), font=look.f(9), anchor="w", justify="left",
                          bd=0, wraplength=max(80, room - 40)).pack(side="left", anchor="w")
-                if kind in ("fractured", "desecrated", "crafted"):
+                if kind in ("fractured", "desecrated", "crafted"):     # (a small pin, as on the listings)
                     col = LC.MOD_COL[LC.FLAG_COL[kind]]
-                    tk.Label(row, text=kind.title(), bg=bg, fg=col, font=look.f(9), bd=0, padx=4,
-                             highlightthickness=1, highlightbackground=col).pack(side="right", anchor="n")
+                    tk.Label(row, text=kind.lower(), bg=bg, fg=col, font=look.f(7), bd=0, padx=4,
+                             highlightthickness=1, highlightbackground=col).pack(side="left", anchor="n",
+                                                                                padx=(8, 0), pady=(2, 0))
             fr = LC._flag_row(mid, bg, own_flags(rec), look)
             if fr is not None:
                 fr.pack(fill="x", pady=(8, 0))
+                from .style import flowify               # 3.3.0 owner (Crafted was cut off in the Drawer): wraps
+                flowify(fr)
         if self.ns is not None:
             try:
                 self.app.price_card_paint(self.ns, rec)
