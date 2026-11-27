@@ -37,7 +37,8 @@ def open_link(url):
 
 # 2.98.3: who we thank, and their GitHub pages (README › Credits says the same)
 CREDITS = (
-    ("Aeske", "the app's sound.", "https://soundcloud.com/aeskemeanything"),   # 3.3.0 owner: first
+    ("Aeske", "Created the custom sound used in the app. ♥", "https://soundcloud.com/aeskemeanything",
+     "Check out their SoundCloud!"),                                                # 3.3.0 owner: first, the owner's words
     ("RePoE (repoe-fork)", "the game data behind the mod lists, Regex, Game Search and tiers - exported from Path of "
                            "Exile 2's own files.", "https://github.com/repoe-fork/repoe-fork"),
     ("poe.ninja (rasmuskl)", "the economy data: Exchange Rates, the rates window over the game, Remnant prices and "
@@ -168,11 +169,11 @@ class AboutPage:
         tk.Label(box, text="Credits - thank you!", bg=P2, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
         from .remnant import CREDIT_NAME, CREDIT_URL
-        for name, what, url in CREDITS + ((CREDIT_NAME, "the idea for the Expedition Remnant Price Checker. None of "
+        for name, what, url, *extra in CREDITS + ((CREDIT_NAME, "the idea for the Expedition Remnant Price Checker. None of "
                                                         "its code is used (it isn't open source).", CREDIT_URL),):
             row = tk.Frame(box, bg=P2)
             row.pack(fill="x", pady=(8, 0))
-            ln = tk.Label(row, text=name + " ›", bg=P2, fg=C["blue"], anchor="w", font=("Segoe UI", 9, "bold"),
+            ln = tk.Label(row, text=name + " ›" + (f" {extra[0]}" if extra else ""), bg=P2, fg=C["blue"], anchor="w", font=("Segoe UI", 9, "bold"),
                           cursor="hand2")
             ln.pack(anchor="w")
             ln.bind("<Button-1>", lambda e, u=url: open_link(u))

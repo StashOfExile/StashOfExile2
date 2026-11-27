@@ -44,14 +44,39 @@ def _label_enter(e):
         return
     if not fg:
         return
+    if _is_link(w, fg):                            # 3.3.0 owner: a blue link stays blue - underlined, not whitened
+        try:
+            from tkinter import font as tkfont
+            f = tkfont.Font(font=w.cget("font"))
+            f.configure(underline=1)
+            w._hover_font = (w.cget("font"), f)
+            w.configure(font=f)
+        except tk.TclError:
+            pass
+        return
     lit = _mix(fg, "#ffffff", 0.45)
     if lit and lit != fg:
         w._hover_fg = (fg, lit)
         w.configure(fg=lit)
 
 
+def _is_link(w, fg):
+    try:
+        from .style import C
+        return fg == _hex(w, C["blue"])
+    except Exception:
+        return False
+
+
 def _label_leave(e):
     w = e.widget
+    hf = getattr(w, "_hover_font", None)
+    if hf:
+        w._hover_font = None
+        try:
+            w.configure(font=hf[0])
+        except tk.TclError:
+            pass
     old = getattr(w, "_hover_fg", None)
     if not old:
         return
