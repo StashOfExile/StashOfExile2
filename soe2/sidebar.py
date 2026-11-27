@@ -338,8 +338,7 @@ class Sidebar(tk.Canvas):
                 continue
             if "tab" in it:
                 continue
-            if it.get("child"):                             # 3.3.0 owner: the open page's child pages, on the rail
-                y = child_row(it["key"], y, it.get("mod"), it.get("depth", 1)) + gap
+            if it.get("child"):                             # (3.3.0 owner: child pages are tabs under the page title)
                 continue
             y = row(it["key"], y, it.get("mod")) + gap
         need = y + getattr(self, "_rail_top", 0) + len(bottom) * 54 + 16

@@ -80,5 +80,4 @@ class RailChildren(unittest.TestCase):
         sb.delete("all")
         sb._redraw_rail(TH.ST.theme)
         keys = [k for k, _y0, _y1 in sb._rows]
-        self.assertIn("craftcost", keys)
-        self.assertEqual(keys.index("craftcost"), keys.index("crafthelper") + 1, "right under its parent")
+        self.assertNotIn("craftcost", keys, "owner: child pages are tabs under the page title, not on the rail")
