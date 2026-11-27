@@ -764,7 +764,7 @@ class PricePopup:
         (prefix red, suffix blue; a hybrid once), ✓ when you have it, the text in its mod color, a Fractured /
         Desecrated / Crafted word; the runes after them, Bonded lines folded."""
         from .listingcard import TAG_KINDS, game_order, mod_groups, FLAG_COL, SHOWN_KINDS
-        mods = game_order([m for m in f.get("mods") or [] if m[2] in SHOWN_KINDS + ("implicit",)])
+        mods = game_order([m for m in f.get("mods") or [] if m[2] in SHOWN_KINDS + ("implicit", "enchant")])
         mine = self._pcpop_your_mods()
         if mine is not None:
             from .youritem import mark_mods
@@ -782,14 +782,16 @@ class PricePopup:
                          font=(body, 8), width=3, anchor="w").grid(row=r, column=0, sticky="w")
                 tk.Label(g, text="✓" if hit else "", bg=P["bg"], fg=ink(C["green"], P["bg"]), font=(body, 9, "bold"),
                          width=2).grid(row=r, column=1)
-                l_ = tk.Label(g, text=text[2:] if hit else text, bg=P["bg"], fg=ink(MOD_COL.get(k, P["text"]), P["bg"]),
-                              font=(body, 10), anchor="w", justify="left")
-                l_.grid(row=r, column=2, sticky="w")
+                cell = tk.Frame(g, bg=P["bg"])
+                cell.grid(row=r, column=2, sticky="w")
+                l_ = tk.Label(cell, text=text[2:] if hit else text, bg=P["bg"],
+                              fg=ink(MOD_COL.get(k, P["text"]), P["bg"]), font=(body, 10), anchor="w", justify="left")
+                l_.pack(side="left")
                 self.pp_wraps_mod = getattr(self, "pp_wraps_mod", []) + [l_]
-                if j == 0 and k in TAG_KINDS:
+                if j == 0 and k in TAG_KINDS:            # (a small pin after the mod, as on Price Checks)
                     tc = ink(MOD_COL[FLAG_COL[k]], P["bg"])
-                    tk.Label(g, text=k.title(), bg=P["bg"], fg=tc, font=(body, 8), padx=4, highlightthickness=1,
-                             highlightbackground=tc).grid(row=r, column=3, sticky="e", padx=(8, 0))
+                    tk.Label(cell, text=k.lower(), bg=P["bg"], fg=tc, font=(body, 7), padx=4, pady=0,
+                             highlightthickness=1, highlightbackground=tc).pack(side="left", padx=(8, 0))
                 r += 1
         runes = [t for _t, t, k in f.get("mods") or [] if k == "rune"]
         if runes:
@@ -805,15 +807,24 @@ class PricePopup:
                                 font=(body, 8), anchor="w", cursor="hand2")
                 more.pack(fill="x")
 
-                def unfold(_e=None, more=more):
-                    for x in bonded:
-                        l_ = tk.Label(full, text=x, bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
-                                      justify="left")
-                        l_.pack(fill="x", before=more)
-                        self.pp_wraps.append(l_)
-                    more.destroy()
+                labs = []
+                for x in bonded:
+                    l_ = tk.Label(full, text=x, bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
+                    self.pp_wraps.append(l_)
+                    labs.append(l_)
+                word = more.cget("text")
+
+                def flip(_e=None, more=more, labs=labs, word=word):     # (3.3.0 owner: it folds back too)
+                    if more.cget("text") == word:
+                        for l_ in labs:
+                            l_.pack(fill="x", before=more)
+                        more.config(text="Hide Bonded lines ▴")
+                    else:
+                        for l_ in labs:
+                            l_.pack_forget()
+                        more.config(text=word)
                     self._pcpop_wrap(self.pp_inner.winfo_width())
-                more.bind("<Button-1>", unfold)
+                more.bind("<Button-1>", flip)
 
     def _pcpop_props(self, inner, P, rec, it, body, head):
         """PROPERTIES: [✓] Base type (unticked = any base of its kind), [✓] Item level / Quality / Sockets with

@@ -447,7 +447,8 @@ def game_order(mods):
 
     def rank(g):
         tier, _t, kind = g[0]
-        return 0 if kind == "implicit" else 1 if tier.startswith("P") else 2 if tier.startswith("S") else 3
+        return 0 if kind in ("enchant", "implicit") else 1 if tier.startswith("P") else 2 if tier.startswith("S") \
+            else 3
     return [m for g in sorted(groups, key=rank) for m in g]
 
 
@@ -586,7 +587,7 @@ def _defs(f, look):
 
 def _mods(f, look):
     """The listing's mods in the game's order, ✓ marked against your item -> (mods, missing, shared, mine)."""
-    mods = game_order([m for m in f["mods"] if m[2] in SHOWN_KINDS + ("implicit",)])
+    mods = game_order([m for m in f["mods"] if m[2] in SHOWN_KINDS + ("implicit", "enchant")])
     mine = getattr(look, "mine", None)
     missing, shared = [], 0
     if mine is not None:
@@ -613,13 +614,14 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
                 Tooltip(tl, tier_tip(tier))
             tk.Label(g, text="✓" if hit else "", bg=bg, fg=C["green"], font=look.f(9, "bold"), bd=0, width=2).grid(
                 row=r, column=1)
-            tk.Label(g, text=text[2:] if hit else text, bg=bg, fg=mod_color(k), font=look.f(size), bd=0, padx=0,
-                     anchor="w", justify="left", wraplength=max(120, wrap - (110 if tags else 40))).grid(
-                row=r, column=2, sticky="w")
-            if tags and j == 0 and k in TAG_KINDS:
-                c2 = MOD_COL[FLAG_COL[k]]
-                tk.Label(g, text=k.title(), bg=bg, fg=c2, font=look.f(8), bd=0, padx=4, highlightthickness=1,
-                         highlightbackground=c2).grid(row=r, column=3, sticky="e", padx=(8, 0))
+            cell = tk.Frame(g, bg=bg)
+            cell.grid(row=r, column=2, sticky="w")
+            tk.Label(cell, text=text[2:] if hit else text, bg=bg, fg=mod_color(k), font=look.f(size), bd=0, padx=0,
+                     anchor="w", justify="left", wraplength=max(120, wrap - (130 if tags else 40))).pack(side="left")
+            if tags and j == 0 and k in TAG_KINDS:       # 3.3.0 owner: a small pin right after the mod, not a box
+                c2 = MOD_COL[FLAG_COL[k]]                # far off at the side
+                tk.Label(cell, text=k.lower(), bg=bg, fg=c2, font=look.f(7), bd=0, padx=4, pady=0,
+                         highlightthickness=1, highlightbackground=c2).pack(side="left", padx=(8, 0))
             r += 1
     return g
 
@@ -656,12 +658,18 @@ def _runes(parent, bg, f, look, wrap, summary=False):
         more = tk.Label(box, text=word, bg=bg, fg=C["blue"], font=look.f(8), bd=0, padx=0, anchor="w",
                         cursor="hand2")
         more.pack(fill="x")
+        shut = "Hide Bonded lines ▴" if not summary else "Hide runes ▴"
 
-        def unfold(_e=None, more=more, hidden=hidden):
-            for lb in hidden:
-                lb.pack(fill="x", before=more)
-            more.destroy()
-        more.bind("<Button-1>", unfold)
+        def flip(_e=None, more=more, hidden=hidden):     # 3.3.0 owner: it folds back too
+            if more.cget("text") == shut:
+                for lb in hidden:
+                    lb.pack_forget()
+                more.config(text=word)
+            else:
+                for lb in hidden:
+                    lb.pack(fill="x", before=more)
+                more.config(text=shut)
+        more.bind("<Button-1>", flip)
     return box
 
 
@@ -769,7 +777,7 @@ def _card_tile(app, parent, f, look, wrap):
         line += ([(" · ", C["muted"], False)] if line else []) + [(ago(f["ts"]), C["muted"], False)]
     if line:
         _line(body, bg, line, look, 8).pack(anchor="w", pady=(0, 4))
-    _mod_rows(body, bg, mods, look, wrap, tags=False, size=9).pack(fill="x")
+    _mod_rows(body, bg, mods, look, wrap, size=9).pack(fill="x")
     rb = _runes(body, bg, f, look, wrap, summary=True)
     if rb is not None:
         rb.pack(fill="x", pady=(4, 0))
@@ -785,7 +793,7 @@ def _card_compact(app, parent, f, look, wrap):
     bg = C["panel2"]
     card = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=C["line"], padx=8, pady=8)
     card.columnconfigure(2, weight=1)
-    _pic(app, card, f, bg, 64, 64).grid(row=0, column=0, sticky="nw", padx=(0, 8))
+    _pic(app, card, f, bg, 110, 110).grid(row=0, column=0, sticky="nw", padx=(0, 8))
     info = tk.Frame(card, bg=bg, width=230)
     info.grid(row=0, column=1, sticky="nw", padx=(0, 12))
     tk.Label(info, text=f.get("name") or f.get("base") or "Item", bg=bg, fg=_rarity_col(f),
@@ -874,7 +882,7 @@ def _card(app, parent, f, e_key, opened, wrap, look):
     if facts:
         tk.Label(quick, text=facts, bg=bg, fg=C["text"], font=look.f(9), anchor="w", justify="left", bd=0, padx=0,
                  wraplength=max(120, wrap)).pack(fill="x", pady=(8, 0))
-    mods = game_order([m for m in f["mods"] if m[2] in SHOWN_KINDS + ("implicit",)])
+    mods = game_order([m for m in f["mods"] if m[2] in SHOWN_KINDS + ("implicit", "enchant")])
     mine = getattr(look, "mine", None)
     if mine is not None:                                 # 3.3.0 owner: Compare - ✓ yours, ✗ yours it lacks
         from .youritem import mark_mods

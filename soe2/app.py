@@ -5072,11 +5072,21 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 # the left, the value as a small pill on the right, a faint line under each row; no box per flag
                 x0, room, gap = (0, w, 20) if dl else (16, w - 32, 20)
                 cols = 2 if room >= 2 * (lw + s_(56)) + gap else 1
+                k0 = _k(cv)
+                if cols == 1 and k0 > 1:                 # 3.3.0 owner (a short card, drawn bigger to fill the
+                    lw1 = lw / k0                        # window, put the flags in one long list): the flags keep
+                    k2 = (room - gap) / (2 * (lw1 + 56 + 10))   # two columns at a smaller scale of their own
+                    if k2 >= 0.9:
+                        cv._k, cols = min(k0, k2), 2
+                        lw = max(_tkf.Font(font=_f(cv, 9)).measure(label) for _k_, label in grid) + s_(10)
                 col_w = (room - gap * (cols - 1)) // cols
-                for i, (key, label) in enumerate(grid):
-                    self._card_tri(cv, rec, key, label, x0 + (i % cols) * (col_w + gap), y + (i // cols) * s_(30),
-                                   facts, lw, cell=col_w)
-                y += s_(30) * ((len(grid) + cols - 1) // cols) + s_(4)
+                try:
+                    for i, (key, label) in enumerate(grid):
+                        self._card_tri(cv, rec, key, label, x0 + (i % cols) * (col_w + gap),
+                                       y + (i // cols) * s_(30), facts, lw, cell=col_w)
+                    y += s_(30) * ((len(grid) + cols - 1) // cols) + s_(4)
+                finally:
+                    cv._k = k0
 
             def ticked(ms):
                 return sum(1 for m in ms if mod_impact(rec, m) != "ignore")
@@ -5551,10 +5561,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         box, bx, tx = s_(14), s_(10), s_(32)
         dl = _cl(cv)
         word = KIND_WORD.get(m.get("kind") or "")           # 3.0.6 (owner): an implicit always says so, any width
-        if dl:                                               # the Drawer: fractured / desecrated in a word too
-            fl_ = m.get("flags") or ()
-            word = word or next((x.title() for x in ("fractured", "desecrated") if x in fl_ or
-                                 str(m.get("sid") or "").startswith(x + ".")), None)
+        # (3.3.0 owner: no "Fractured · " / "Desecrated · " - its color and its "... only" box say it already)
         if word and not text.startswith(word):
             text = f"{word} \u00b7 {text}"
         hit = cv.create_rectangle(4, y - s_(2), w - 4, y + s_(18), outline="", fill=_card_bg(cv), tags=(tag,))   # the row's click area
@@ -5580,7 +5587,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         from . import themes as _th2                         # unticked: its own color, dimmed (not gray)
         shown_c = colr if on and can else (_dim_mod(colr, cv) if can else C["muted"])
         room = w - tx - 12 - right
-        if dl:                                               # 3.3.0 owner: centered, as the game's item view
+        if dl and m.get("kind") != "Total":                  # 3.3.0 owner: centered, as the game's item view
             tid = cv.create_text(tx + room // 2, y, text=text, anchor="n", font=font, width=room, justify="center",
                                  fill=shown_c, tags=("cardmod", tag, f"cardtxt{idx}"))
         else:
@@ -5618,8 +5625,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             otag = f"cardonly{idx}"
             fc = MOD_COL[src]                                # 2.97.1 / 2.97.2: the mod's own color
             ob = s_(8)                                       # ...and a small box right under it, tied with └
-            cv.create_text(tx, y1 - s_(3), text="└", anchor="nw", font=_f(cv, 8), fill=fc, tags=(otag,))
-            bx0 = tx + s_(12)
+            cv.create_text(tx + s_(14), y1 - s_(3), text="└", anchor="nw", font=_f(cv, 8), fill=fc, tags=(otag,))
+            bx0 = tx + s_(26)                                # (3.3.0 owner: a little to the right, under the text)
             cv.create_rectangle(bx0, y1, bx0 + ob, y1 + ob, outline=fc, fill=fc if only else _card_bg(cv),
                                 tags=(otag, otag + "_r"))
             if only:
@@ -5807,10 +5814,16 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         kinds = tk.Frame(body, bg=C["panel2"])
         kinds.pack(fill="x", padx=8, pady=(0, 4))
         kind = tk.StringVar(value="All")
-        lb = tk.Listbox(body, height=10, width=52, bg=C["panel2"], fg=C["text"], selectbackground=C["accent"],
+        # 3.3.0 owner (mods looked missing - the rest were below, with nothing saying so): taller, and a scroll bar
+        lbox = tk.Frame(body, bg=C["panel2"])
+        lbox.pack(fill="both", expand=True, padx=8)
+        lb = tk.Listbox(lbox, height=18, width=52, bg=C["panel2"], fg=C["text"], selectbackground=C["accent"],
                         selectforeground=ink_on(C["accent"]), highlightthickness=0, relief="flat", activestyle="none",
                         font=("Segoe UI", 10))
-        lb.pack(fill="both", expand=True, padx=8)
+        sb = ttk.Scrollbar(lbox, orient="vertical", command=lb.yview)
+        lb.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        lb.pack(side="left", fill="both", expand=True)
         tk.Label(body, text="↑↓ move · Enter adds · Esc closes", bg=C["panel2"], fg=C["muted"],
                  font=("Segoe UI", 9)).pack(anchor="w", padx=8, pady=(2, 8))
         shown = []

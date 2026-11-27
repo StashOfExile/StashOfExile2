@@ -137,26 +137,51 @@ def mod_rows(item):
     ext = item.get("extended") or {}
     hashes, mods = ext.get("hashes") or {}, ext.get("mods") or {}
     out = []
+    # 3.3.0 owner (a hybrid showed as two mods, each with its tier and tag): lines of one mod - the same entry in the
+    # listing's mod list - become one group: the tier on the first, the rest right under it with none
+    last = {}                                            # (kind, mod key) -> index in out of its last line
     for key, kind in MOD_KEYS:
         lines = item.get(key) or []
         hk = {"explicitMods": "explicit", "fracturedMods": "fractured", "desecratedMods": "desecrated",
               "implicitMods": "implicit", "craftedMods": "crafted"}.get(key)
         hl, ml = (hashes.get(hk) or []) if hk else [], (mods.get(hk) or []) if hk else []
         for i, line in enumerate(lines):
+            mk = None
             if isinstance(line, dict):                   # 2.81.0: the trade site's mods are objects now
-                out.extend(_mod_obj(line, kind))
-                continue
-            tier = ""
-            try:
-                idx = (hl[i][1] or [None])[0]
-                if idx is not None and idx < len(ml):
-                    tier = str(ml[idx].get("tier") or "")
-            except (IndexError, TypeError, AttributeError):
+                rows = _mod_obj(line, kind)
+                m_ = line.get("mods")
+                m_ = m_[0] if isinstance(m_, list) and m_ and isinstance(m_[0], dict) else m_
+                if isinstance(m_, dict) and (m_.get("name") or m_.get("tier")):
+                    mk = (m_.get("name"), m_.get("tier"), str(m_.get("magnitudes") or ""))
+            else:
                 tier = ""
-            for part in str(line).split("\n"):
-                if part.strip():
-                    out.append((tier, _clean(part), kind))
+                try:
+                    idx = (hl[i][1] or [None])[0]
+                    if idx is not None and idx < len(ml):
+                        tier = str(ml[idx].get("tier") or "")
+                        mk = ("i", idx)
+                except (IndexError, TypeError, AttributeError):
                     tier = ""
+                rows = []
+                for part in str(line).split("\n"):
+                    if part.strip():
+                        rows.append((tier, _clean(part), kind))
+                        tier = ""
+            if not rows:
+                continue
+            k = (hk or kind, mk) if mk is not None else None
+            if k is not None and k in last:                 # another line of a mod already shown
+                at = last[k] + 1
+                rows = [("", t, kd) for _t, t, kd in rows]
+                out[at:at] = rows
+                for kk, v in last.items():
+                    if v >= at:
+                        last[kk] = v + len(rows)
+                last[k] = at + len(rows) - 1
+            else:
+                out.extend(rows)
+                if k is not None:
+                    last[k] = len(out) - 1
     return out
 
 
@@ -669,17 +694,31 @@ class PriceCheckPage:
         if not views:                                     # (the views are the wide list's; narrow cards fold)
             return lab
         from .listingcard import VIEWS, view
-        from .style import SegBar
+        from .style import menu_popup
+
+        # 3.3.0 owner (the four buttons were too loud): one quiet "View: One per row ▾" that opens a short menu
+        btn = tk.Label(lab, text=f"View: {view()} ▾", bg=lab.cget("bg"), fg=C["text"], font=("Segoe UI", 9),
+                       cursor="hand2", padx=8)
 
         def pick(v):                                      # 3.3.0 owner: the four views, remembered
             SETTINGS["pc_view"] = v
             save_json("settings.json", SETTINGS)
+            btn.config(text=f"View: {v} ▾")
             try:
                 self.pc_draw_list(self.records.get(getattr(self, "pc_rid", None)))
             except Exception:
                 buglog.caught()
-        self.pc_view_seg = SegBar(lab, list(VIEWS), value=view(), size=9, pad=(8, 2), plain=True, command=pick)
-        lab.add_right(self.pc_view_seg)
+
+        def open_menu(_e=None):
+            from .listkit import _menu
+            m = _menu(btn)
+            cur = view()
+            for v in VIEWS:
+                m.add_command(label=("✓  " if v == cur else "     ") + v, command=lambda v=v: pick(v))
+            menu_popup(m, btn.winfo_rootx(), btn.winfo_rooty() + btn.winfo_height())
+        btn.bind("<Button-1>", open_menu)
+        self.pc_view_btn = btn
+        lab.add_right(btn)
         return lab
 
     def pc_fold_label(self, d):
