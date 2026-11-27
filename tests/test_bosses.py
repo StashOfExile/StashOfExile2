@@ -28,3 +28,12 @@ class Bosses(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MapBossCard(unittest.TestCase):
+    def test_card_for_a_map(self):
+        from soe2 import mapboss as MB
+        name, who, _lines = MB.card_for("MapSump")
+        self.assertEqual((name, who), ("Sump", ["Brakka, the Withered Crone"]))
+        self.assertIsNone(MB.card_for("MapNoSuchPlace"))
+        self.assertIsNone(MB.card_for(None))

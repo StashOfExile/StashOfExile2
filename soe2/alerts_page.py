@@ -140,14 +140,16 @@ HELPER_BLURBS = {"breach": "Better alerts for full Hiveblood.",
                  "mapprofit": "What each map earned.",
                  "temple": "Helps place Temple Console rooms for Atziri rushing.",
                  "music": "Previous, play, pause and next for any music player.",   # 2.134.0
-                 "sekhemas": "Room, affliction and boon legend."}
+                 "sekhemas": "Room, affliction and boon legend.",
+                 "mapboss": "Names the boss of the map you're in."}
 HELPER_HOW = {"ritual": f"Press {LOOK} with a Ritual altar's Favours window open.",
               "remnant": f"Press {LOOK} with an Expedition remnant's book open.",
               "desecrate": f"Press {LOOK} at The Well of Souls.",
               "topup": f"Back from a map, open your inventory and press {LOOK}.",
               "mapprofit": f"Back from a map, open your inventory and press {LOOK}.",
               "temple": f"Press {LOOK} with the Temple Console open in Vaal Ruins.",
-              "sekhemas": f"Press {LOOK} on the trial map."}
+              "sekhemas": f"Press {LOOK} on the trial map.",
+              "mapboss": f"Press {LOOK} in a map."}
 
 
 from .look_page import UNSET_STATUS  # noqa: E402  (the helpers' status line while no Read Key is set)
@@ -211,7 +213,8 @@ class AlertsPage:
                     or bool(SETTINGS.get("topup", {}).get("on"))                  # 2.131.0: Top Up (hideout / town)
                     or bool(SETTINGS.get("map_profit", {}).get("on"))             # 2.132.0: Map profit (maps)
                     or bool(SETTINGS.get("temple", {}).get("on"))                 # 2.132.1: the Temple Helper (areas)
-                    or bool(SETTINGS.get("sekhemas", {}).get("on")))              # Trial of the Sekhemas (the trial)
+                    or bool(SETTINGS.get("sekhemas", {}).get("on"))               # Trial of the Sekhemas (the trial)
+                    or bool(SETTINGS.get("map_boss", {}).get("on")))              # 3.3.0 Map Boss (which map)
 
     def alerts_init(self):
         """At start-up (start_utilities): the Breach watcher runs whether or not the tracker window was opened."""
@@ -230,7 +233,7 @@ class AlertsPage:
     # nav phase 2: every helper in ONE table - Break reminders, Top Up Reminders and Map profit were rows below it.
     # (key, row label) per group; a BETA helper (features.BETA_HELPERS) is said in its gray line, not a chip
     # (owner: Map profit is Play; Music is in a last group, Misc. Quick settings and Setup use these groups too.)
-    HELPER_GROUPS = (("In maps", ("breach", "ritual", "remnant", "temple", "sekhemas")),
+    HELPER_GROUPS = (("In maps", ("breach", "ritual", "remnant", "temple", "sekhemas", "mapboss")),
                      ("Play", ("desecrate", "campaign", "focus", "topup", "breaks", "mapprofit")),
                      ("Trading", ("whispers",)),
                      ("Misc", ("music",)))
@@ -239,7 +242,7 @@ class AlertsPage:
                     "focus": "League Plan", "campaign": "Campaign Helper", "whispers": "Trade Whisper Watcher",
                     "desecrate": "Desecration Helper", "temple": "Temple Helper", "music": "Music Controls",
                     "topup": "Top Up Reminders", "breaks": "Break reminders", "mapprofit": "Map profit",
-                    "sekhemas": "Trial of the Sekhemas"}
+                    "sekhemas": "Trial of the Sekhemas", "mapboss": "Map Boss"}
 
     def build_alerts_panel(self, parent):
         """2.112.0 (rework): one row per helper, the same columns for all - on / off, the name with what it does and
@@ -389,11 +392,12 @@ class AlertsPage:
                  "whispers": lambda: self.ww_show_test(), "desecrate": self.alerts_test_desecrate,
                  "temple": self.temple_pad_test, "music": self.music_open,
                  "breaks": lambda: self.break_check(force=True), "topup": lambda: self.topup_remind(force=True),
-                 "mapprofit": self.mp_list_open, "sekhemas": self.sek_test}
+                 "mapprofit": self.mp_list_open, "sekhemas": self.sek_test, "mapboss": self.mb_test}
         test_tips = {"breaks": "Shows the next reminder now.", "topup": "Shows the reminder now, with what it last saw.",
                      "temple": "Shows the Vaal Lens card now, with your last crystal count.",
                      "mapprofit": "The Map Profit page: every map counted, with how each number was worked out.",
-                     "sekhemas": "Shows the legend over the game now: Afflictions left, Rooms and Boons right."}
+                     "sekhemas": "Shows the legend over the game now: Afflictions left, Rooms and Boons right.",
+                     "mapboss": "Shows the card for Sump now."}
         names = self.HELPER_NAMES
         from . import features as _FEAT
         from . import newchip as _NEW
@@ -573,6 +577,8 @@ class AlertsPage:
         self.al_temple = self.al_rows["temple"]["on"]
         self.al_rows["sekhemas"]["on"].set(bool(self.sek_on()))                       # Trial of the Sekhemas
         self.al_sek = self.al_rows["sekhemas"]["on"]
+        self.al_rows["mapboss"]["on"].set(bool(self.mb_on()))                         # 3.3.0 Map Boss
+        self.al_mb = self.al_rows["mapboss"]["on"]
         self.al_rows["music"]["on"].set(bool(self.music_wanted()))                     # 2.134.0
         self.al_music = self.al_rows["music"]["on"]
         self.al_rows["desecrate"]["on"].set(bool(self.ws_cfg().get("on")))            # 2.81.0
@@ -705,6 +711,11 @@ class AlertsPage:
         elif key == "sekhemas":                               # Trial of the Sekhemas (Quick settings too)
             self.sek_set(bool(want))
             v = getattr(self, "al_sek", None)
+            if v is not None and bool(v.get()) != bool(want):
+                v.set(bool(want))
+        elif key == "mapboss":                                # 3.3.0 Map Boss
+            self.mb_set(bool(want))
+            v = getattr(self, "al_mb", None)
             if v is not None and bool(v.get()) != bool(want):
                 v.set(bool(want))
         elif key == "breaks":
@@ -933,7 +944,7 @@ class AlertsPage:
                 "breaks": "on" if _BR.cfg().get("on") else "off",
                 "mapprofit": "on" if _MP.cfg().get("on") else "off", "temple": "on" if _TM.cfg().get("on") else "off",
                 "music": "on" if self.music_wanted() else "off",
-                "sekhemas": "on" if self.sek_on() else "off"}
+                "sekhemas": "on" if self.sek_on() else "off", "mapboss": "on" if self.mb_on() else "off"}
 
     def alerts_refresh(self):
         """Every 2 s (util_refresh) and after a change: dots, checkboxes and status lines."""
@@ -992,6 +1003,8 @@ class AlertsPage:
             else rows["temple"]["what"]
         rows["sekhemas"]["on"].set(bool(self.sek_on()))                                 # Trial of the Sekhemas
         stxt = self.sek_status() if self.sek_on() else rows["sekhemas"]["what"]
+        rows["mapboss"]["on"].set(bool(self.mb_on()))                                   # 3.3.0 Map Boss
+        mbtxt = self.mb_status() if self.mb_on() else rows["mapboss"]["what"]
         self.music_sync()                                                               # 2.134.0
         rows["music"]["on"].set(bool(self.music_wanted()))
         utxt = (("On - drag it where you want it." if self.music_on() else "On - shows while the overlay is on.")
@@ -1010,7 +1023,7 @@ class AlertsPage:
                 more.append((k, txt if on else rows[k]["what"]))
         for k, txt in [("breach", btxt), ("ritual", rtxt), ("remnant", mtxt), ("desecrate", wtxt),
                        ("focus", ftxt), ("campaign", ctxt), ("whispers", vtxt), ("temple", ttxt),
-                       ("music", utxt), ("sekhemas", stxt)] + more:
+                       ("music", utxt), ("sekhemas", stxt), ("mapboss", mbtxt)] + more:
             st = states[k]
             if st == "on" and txt == UNSET_STATUS:  # GGG policy: on, but nothing reads without a Read Key
                 st = "warn"
@@ -1192,6 +1205,10 @@ class AlertsPage:
         """2.11.0: leaving a map (to your hideout or a town) with Hiveblood still waiting -> one reminder per exit,
         every exit, until the Genesis Tree has been opened."""
         before, self.br_area = self.br_area, kind
+        try:
+            self.mb_area(kind, where)                        # 3.3.0 Map Boss: which map you're in
+        except Exception:
+            buglog.caught()
         if before != kind:
             buglog.debug("area", f"{before} -> {kind}")     # 2.129.3: kinds only (map, hideout, town), no names
         try:

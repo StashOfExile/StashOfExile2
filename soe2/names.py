@@ -52,6 +52,7 @@ FEATURES = (
     "Trial of the Sekhemas",    # BETA helper: press the Read Key on the trial map - its legend beside it: Rooms,
                                 # Boons, Afflictions (✓ Take / ✕ Avoid / ! Mild); a hovered affliction or boon gets
                                 # a one-line card
+    "Map Boss",                 # 3.3.0 BETA helper: the Read Key in a map - a card names its boss (bosses.py)
     "Map profit",               # 2.132.0 what each map earned, from your inventory (Overlay › Helpers)
     "Alerts show",              # 2.131.0 Overlay › Helpers: where and how big the alert card is
     "Hide all overlay information from screen captures",   # 3.0.6 one switch, in Overlay › Options (Helpers and

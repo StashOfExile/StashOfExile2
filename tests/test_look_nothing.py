@@ -33,8 +33,11 @@ GAME = (0, 0, 1920, 1080)
 AREAS = ("map", "hideout", "town", "other", None)
 
 
+from soe2.mapboss_page import MapBossPage  # noqa: E402
+
+
 class App(LookPage, AP.AlertsPage, HoverPage, TemplePage, RemnantPage, FavoursPage, RumoursPage, WellSoulsPage,
-          TopUpPage, SekhemasPage, StashScanPage, MapProfitPage):
+          TopUpPage, SekhemasPage, StashScanPage, MapProfitPage, MapBossPage):
     """Every Read Key helper of the app (look_page.look_jobs' list), without windows."""
     mm_sync = True
 

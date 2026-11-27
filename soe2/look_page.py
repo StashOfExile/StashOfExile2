@@ -143,7 +143,7 @@ class LookPage:
                 skip = (self.hover_look_job, self.temple_console_job)
         for make in (self.hover_look_job, self.temple_console_job,
                      self.remnant_look_job, self.favours_look_job, self.ru_look_job, self.ws_look_job,
-                     self.topup_look_job, self.sekhemas_look_job):
+                     self.topup_look_job, self.sekhemas_look_job, self.mapboss_look_job):
             if make in skip:
                 continue
             try:

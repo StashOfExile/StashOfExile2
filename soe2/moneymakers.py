@@ -60,8 +60,8 @@ ALL_TAGS = tuple(t for g in TAG_GROUPS.values() for t in g) + ("example",)
 CONTENT = {
     # 3.3.0 owner: every pinnacle fight in the boss list (bossdata.json) has its tag
     "Pinnacle & bosses": ("Arbiter of Ash", "Arbiter of Divinity", "Xesht (Breach)", "King in the Mists / Bodach",
-                          "Olroth (Expedition)", "Simulacrum", "Raven Trickster (Delirium)",
-                          "The Aberration (Fallen Star)", "It That Was Tul / Esh", "Vessel of Kulemak",
+                          "Olroth (Expedition)", "Simulacrum", "Raven Trickster",
+                          "The Aberration", "It That Was Tul / Esh", "Vessel of Kulemak",
                           "Atziri (Vaal Temple)", "Citadel bosses", "Map bosses", "Trials (Sekhemas / Chaos)"),
     "Map content": ("Azmerian Wisps", "Viridian Wildwood", "Towers", "Unique maps", "Abyssal Fractures",
                     "Expedition logbooks"),
@@ -853,8 +853,8 @@ BOSS_CHIPS = (("Map bosses", "Map bosses"), ("Simulacrum", "Simulacrum"), ("Cita
               ("Xesht", "Xesht (Breach)"), ("King in the Mists", "King in the Mists / Bodach"),
               ("Olroth", "Olroth (Expedition)"), ("Arbiter of Ash", "Arbiter of Ash"),
               ("Vessel of Kulemak", "Vessel of Kulemak"), ("Atziri", "Atziri (Vaal Temple)"),
-              ("Arbiter of Divinity", "Arbiter of Divinity"), ("Raven Trickster", "Raven Trickster (Delirium)"),
-              ("The Aberration", "The Aberration (Fallen Star)"), ("It That Was Tul / Esh", "It That Was Tul / Esh"))
+              ("Arbiter of Divinity", "Arbiter of Divinity"), ("Raven Trickster", "Raven Trickster"),
+              ("The Aberration", "The Aberration"), ("It That Was Tul / Esh", "It That Was Tul / Esh"))
 BOSS_TYPE = {"Map bosses": "Map bosses", "Simulacrum": "Simulacrum"}      # Bossing's type from its first boss
 DEVICE_TABLETS = 3                                # tablets in your map device - a City has a 4th slot
 _TABLET_TEXT = re.compile(r"(?:(\d+)\s*[×x]?\s+)?(" + "|".join(MECH_TABLET) + r")\b[^.,;]*?\btablets?\b", re.I)

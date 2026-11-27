@@ -160,7 +160,7 @@ class YourItem:
                 room = max(160, self._width() - 40)
             flat = [(tier if j == 0 else "", t_, kind) for tier, lines, kind in mods for j, t_ in enumerate(lines)]
             if flat:                                     # (the listings' own rows: tier colors, pins, hybrids once)
-                LC._mod_rows(where, bg, flat, look, room, size=9).pack(fill="x", pady=(6, 0))
+                LC._mod_rows(where, bg, flat, look, room, size=9).pack(fill="x", pady=(8, 0))
             fr = LC._flag_row(mid, bg, own_flags(rec), look)
             if fr is not None:
                 fr.pack(fill="x", pady=(8, 0))

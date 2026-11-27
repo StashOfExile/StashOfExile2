@@ -208,7 +208,7 @@ class Ocr(unittest.TestCase):
     def test_no_picture_for_text_only_helpers(self):
         from soe2.look_page import LookPage
         names = ("hover_look_job", "temple_console_job", "remnant_look_job", "favours_look_job",
-                 "ru_look_job", "ws_look_job", "topup_look_job", "sekhemas_look_job")
+                 "ru_look_job", "ws_look_job", "topup_look_job", "sekhemas_look_job", "mapboss_look_job")
         App = type("App", (LookPage,), {n: (lambda n: lambda self, ctx: (n, None, None))(n) for n in names})
         OE.TESS[0] = ""
         OE._FOUND["pyt"] = False
