@@ -18,7 +18,7 @@ from . import gamedata
 # 3.0.7 (GGG policy audit): Wealth no longer reads stash tabs through the trade site (it searched your account's
 # listings at a marker price) - Scan stash and Count by hand fill it, poe.ninja prices it.
 
-NINJA_ECON = (os.environ.get("SOE2_NINJA") or "https://poe.ninja") + "/poe2/api/economy"
+NINJA_ECON = "/poe2/api/economy"                    # (3.3.0: through the board - soe2/ninja.py)
 
 
 NINJA_EXCHANGE_TYPES = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores",
@@ -258,7 +258,8 @@ class WealthPrices:
         if self.src == league and self.etags.get(typ) and typ in self.parts and \
                 (typ not in NINJA_ITEM_TYPES or "icons" in self.parts[typ]):   # (3.0.6: a part from before icons)
             hdr["If-None-Match"] = self.etags[typ]
-        r = requests.get(f"{NINJA_ECON}/{path}", params={"league": league, "type": typ}, headers=hdr, timeout=20)
+        from . import ninja
+        r = ninja.get(f"{NINJA_ECON}/{path}", params={"league": league, "type": typ}, headers=hdr, timeout=20)
         if r.status_code == 304:
             return None
         r.raise_for_status()

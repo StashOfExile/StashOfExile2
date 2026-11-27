@@ -1,0 +1,46 @@
+"""3.3.0 owner: poe.ninja's economy prices through the community board (board/src/index.js, ninjaProxy). poe.ninja's
+API page asks desktop apps to call it through their own server; the board keeps one copy per league and type for
+5 minutes and every app shares it. When the board doesn't answer, the app asks poe.ninja itself, so prices never
+stop. SOE2_NINJA (tests) points both at a local server."""
+import os
+
+import requests
+
+DIRECT = "https://poe.ninja"
+
+
+def bases():
+    """The addresses to try, in order: the board's /ninja, then poe.ninja itself."""
+    env = os.environ.get("SOE2_NINJA")
+    if env:
+        return [env.rstrip("/")]
+    out = []
+    try:
+        from . import board
+        if board.configured():
+            out.append(board.url() + "/ninja")
+    except Exception:
+        pass
+    return out + [DIRECT]
+
+
+def get(path, params=None, headers=None, timeout=20):
+    """GET poe.ninja's path ("/poe2/api/economy/...") -> the requests.Response of the first address that answers.
+    A board that fails (no answer, or a 5xx) hands over to the next; poe.ninja's own answer is returned as it is."""
+    last = None
+    tries = bases()
+    for i, base in enumerate(tries):
+        try:
+            r = requests.get(base + path, params=params, headers=headers, timeout=timeout)
+        except requests.RequestException as e:
+            last = e
+            if i == len(tries) - 1:
+                raise
+            continue
+        if r.status_code >= 500 and i < len(tries) - 1:
+            last = r
+            continue
+        return r
+    if isinstance(last, Exception):
+        raise last
+    return last

@@ -2002,6 +2002,52 @@ async function getImage(env, me, key) {
     "cache-control": "private, max-age=3600" } });
 }
 
+
+// ------------------------------------------------------------------ 3.3.0 poe.ninja economy, through the board
+// poe.ninja's API page asks desktop apps to call it through their own server, with a User-Agent that names them,
+// and to keep to its cache headers. Every app asks here; the board asks poe.ninja at most once per NINJA_TTL per
+// league and type, and everyone shares that copy. Economy endpoints only - nothing else is passed on.
+const NINJA_TTL = 300;                                   // seconds: poe.ninja's own cache is about 5 minutes
+const NINJA_PATHS = /^\/ninja\/(poe1|poe2)\/api\/economy\/(leagues|exchange\/current\/overview|stash\/current\/item\/overview|stash\/current\/currency\/overview)$/;
+const NINJA_UA = "StashOfExile2-board (contact: stashofexile@gmail.com)";
+
+function ninjaUpstream(url) {
+  const m = NINJA_PATHS.exec(url.pathname.replace(/\/+$/, ""));
+  if (!m) return null;
+  const q = new URLSearchParams();
+  for (const k of ["league", "type"]) {                 // (only what the endpoints use: one cache entry per pair)
+    const v = url.searchParams.get(k);
+    if (v) q.set(k, v.slice(0, 80));
+  }
+  const s = q.toString();
+  return "https://poe.ninja" + url.pathname.replace(/^\/ninja/, "").replace(/\/+$/, "") + (s ? "?" + s : "");
+}
+
+async function ninjaProxy(req, url, ctx) {
+  const up = ninjaUpstream(url);
+  if (!up) return fail(404, "not found");
+  const cache = caches.default;
+  const key = new Request(up, { method: "GET" });
+  let res = await cache.match(key);
+  if (!res) {
+    let got;
+    try {
+      got = await fetch(up, { headers: { "User-Agent": NINJA_UA, "Accept": "application/json" } });
+    } catch (_e) {
+      return fail(502, "poe.ninja did not answer");
+    }
+    if (!got.ok) return fail(got.status === 404 ? 404 : 502, "poe.ninja said " + got.status);
+    const body = await got.arrayBuffer();
+    const etag = got.headers.get("ETag") || ('"' + (await sha256(new TextDecoder().decode(body))).slice(0, 32) + '"');
+    res = new Response(body, { headers: { "content-type": "application/json", "ETag": etag,
+      "cache-control": `public, max-age=${NINJA_TTL}` } });
+    try { ctx?.waitUntil?.(cache.put(key, res.clone())); } catch (_e) { /* served without caching */ }
+  }
+  const tag = res.headers.get("ETag");
+  if (tag && req.headers.get("If-None-Match") === tag) return new Response(null, { status: 304, headers: { "ETag": tag } });
+  return res;
+}
+
 // ------------------------------------------------------------------ routing
 export default {
   async fetch(req, env, ctx) {
@@ -2010,6 +2056,8 @@ export default {
     const m = /^\/posts\/(\d+)(?:\/(vote|report|admin|suggest|revisions|review))?$/.exec(path);
     const rv = /^\/revisions\/(\d+)(?:\/(review))?$/.exec(path);
     try {
+      // 3.3.0: poe.ninja's prices for every app, cached here - no database work on this path
+      if (path.startsWith("/ninja/") && req.method === "GET") return await ninjaProxy(req, url, ctx);
       await migrate(env);
       try { await housekeeping(env); } catch (_e) { /* next request */ }
       // 3.3.0: Steam news is looked at every 6 hours, after the answer is sent, so no request waits for Steam

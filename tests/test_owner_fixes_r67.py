@@ -264,3 +264,30 @@ class ViewsEveryWidth(unittest.TestCase):
               "mods": [{"text": "+38 to maximum Mana", "mid": "h1"}, {"text": "42% increased Energy Shield", "mid": "h1"}]}
         with mock.patch("soe2.gearbook.class_mods", return_value=rows):
             self.assertEqual(len(addmod.candidates({"item": it})), 1)
+
+
+class NinjaThroughTheBoard(unittest.TestCase):
+    """3.3.0 owner: poe.ninja asks desktop apps to come through their own server - the board first, then poe.ninja."""
+    def test_order(self):
+        from unittest import mock
+        from soe2 import ninja, board
+        with mock.patch.dict(os.environ, {"SOE2_NINJA": ""}), \
+                mock.patch.object(board, "configured", return_value=True), \
+                mock.patch.object(board, "url", return_value="https://b.example"):
+            self.assertEqual(ninja.bases(), ["https://b.example/ninja", "https://poe.ninja"])
+
+    def test_board_down_falls_back(self):
+        from unittest import mock
+        import requests
+        from soe2 import ninja
+        seen = []
+
+        def fake(url, **k):
+            seen.append(url)
+            if url.startswith("https://b.example"):
+                raise requests.ConnectionError("down")
+            return mock.Mock(status_code=200)
+        with mock.patch.object(ninja, "bases", return_value=["https://b.example/ninja", "https://poe.ninja"]), \
+                mock.patch.object(requests, "get", side_effect=fake):
+            self.assertEqual(ninja.get("/poe2/api/economy/leagues").status_code, 200)
+        self.assertEqual(seen[-1], "https://poe.ninja/poe2/api/economy/leagues")
