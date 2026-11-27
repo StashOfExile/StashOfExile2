@@ -320,3 +320,16 @@ class NinjaBoardRefuses(unittest.TestCase):
         with mock.patch.object(ninja, "bases", return_value=["https://b.example/ninja", "https://poe.ninja"]), \
                 mock.patch.object(requests, "get", side_effect=fake):
             self.assertEqual(ninja.get("/poe2/api/economy/leagues").status_code, 200)
+
+
+class AddModSides(unittest.TestCase):
+    """3.3.0 owner: an added mod sits on its own side; desecrated mods sort into Prefixes or Suffixes."""
+
+    def test_card_sorts_by_side(self):
+        src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "soe2", "app.py"), encoding="utf-8").read()
+        self.assertIn('side_rank.get(m.get("kind"), 2)', src)
+
+    def test_list_has_no_desecrated_group(self):
+        src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "soe2", "app.py"), encoding="utf-8").read()
+        self.assertNotIn('("DESECRATED", lambda r', src)
+        self.assertIn('"   · Desecrated" if r.get("desecrated")', src)

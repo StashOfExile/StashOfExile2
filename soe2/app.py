@@ -5095,7 +5095,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             aug = [m for m in own if m.get("kind") == "Rune"]
             own = [m for m in own if m not in aug]
             first = [m for m in own if m.get("kind") in ("Implicit", "Enchant")]
-            stats_seq = first + [m for m in own if m not in first]
+            # 3.3.0 owner: a mod added with + Add mod sits on its own side, not at the end
+            side_rank = {"Prefix": 0, "Suffix": 1}
+            stats_seq = first + sorted((m for m in own if m not in first), key=lambda m: side_rank.get(m.get("kind"), 2))
 
             def aug_section():
                 nonlocal y
@@ -5834,11 +5836,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         shown = []
 
         def fill(*_):
-            # 3.3.0 owner: grouped - Prefixes, Suffixes, then Desecrated - each A to Z, under its own heading
+            # 3.3.0 owner: grouped - Prefixes, then Suffixes - each A to Z, under its own heading; a desecrated mod sits
+            # on its own side, marked
             hits = addmod.matches(rows, q.get(), kind.get())[:200]
-            groups = (("PREFIXES", lambda r: not r.get("desecrated") and r["kind"] in ("Prefix", "Either")),
-                      ("SUFFIXES", lambda r: not r.get("desecrated") and r["kind"] == "Suffix"),
-                      ("DESECRATED", lambda r: r.get("desecrated")))
+            groups = (("PREFIXES", lambda r: r["kind"] in ("Prefix", "Either")),
+                      ("SUFFIXES", lambda r: r["kind"] == "Suffix"))
             shown[:] = []
             lb.delete(0, "end")
             for head, fits in groups:
@@ -5849,7 +5851,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 lb.itemconfig("end", fg=C["accent"], selectbackground=C["panel2"], selectforeground=C["accent"])
                 shown.append(None)
                 for r in part:
-                    side = "" if not r.get("desecrated") or r["kind"] == "Either" else f"   · {r['kind']}"
+                    side = "   · Desecrated" if r.get("desecrated") else ""
                     lb.insert("end", "   " + r["text"] + side)
                     shown.append(r)
             first = next((i for i, r in enumerate(shown) if r is not None), None)
