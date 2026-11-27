@@ -632,7 +632,7 @@ class PriceCheckPage:
         # ---- right: Your Item (3.3.0 owner: pinned - out of the scroller), then the listings (a wide window)
         from .youritem import YourItem
         self.pc_yours = YourItem(self, right)
-        self.pc_count_lbl = self._pc_list_head(right, padx=(8, 0))
+        self.pc_count_lbl = self._pc_list_head(right, padx=(8, 0), views=True)
         self.pc_rcanvas, self.pc_list = self._pc_scroller(right, padx=8, bg_key="panel")
         self.pcv = PCView(self.pc_left, self.pc_lcanvas, self.pc_list, self.pc_rcanvas, self.pc_count_lbl,
                           self.pc_open_btn)
@@ -645,7 +645,7 @@ class PriceCheckPage:
         recs = self.pc_recs()
         self.pc_show(recs[0] if recs else None)
 
-    def _pc_list_head(self, parent, padx=0):
+    def _pc_list_head(self, parent, padx=0, views=False):
         """SIMILAR LISTINGS · 6 of 37 - the listings' heading: a panel's header strip, the count at its right."""
         from .chrome import PanelHead
         from .config import save_json
@@ -654,17 +654,32 @@ class PriceCheckPage:
         if not getattr(self, "pc_norunes_var", None):     # 3.3.0 owner: Without runes (on Price Checks' own list)
             self.pc_norunes_var = tk.BooleanVar(value=bool(SETTINGS.get("pc_no_runes", False)))
 
-            def flip():
-                SETTINGS["pc_no_runes"] = bool(self.pc_norunes_var.get())
-                save_json("settings.json", SETTINGS)
-                try:
-                    self.pc_draw_list(self.records.get(getattr(self, "pc_rid", None)))
-                except Exception:
-                    buglog.caught()
-            cb = ttk.Checkbutton(lab, text="Without runes", variable=self.pc_norunes_var, style="Card.TCheckbutton",
-                                 command=flip, takefocus=0)
-            lab.add_right(cb)
-            self.pc_norunes_cb = cb
+        def flip():
+            SETTINGS["pc_no_runes"] = bool(self.pc_norunes_var.get())
+            save_json("settings.json", SETTINGS)
+            try:
+                self.pc_draw_list(self.records.get(getattr(self, "pc_rid", None)))
+            except Exception:
+                buglog.caught()
+        # (3.3.0: on every head made - the wide layout makes its own, and it showed neither)
+        cb = ttk.Checkbutton(lab, text="Without runes", variable=self.pc_norunes_var, style="Card.TCheckbutton",
+                             command=flip, takefocus=0)
+        lab.add_right(cb)
+        self.pc_norunes_cb = cb
+        if not views:                                     # (the views are the wide list's; narrow cards fold)
+            return lab
+        from .listingcard import VIEWS, view
+        from .style import SegBar
+
+        def pick(v):                                      # 3.3.0 owner: the four views, remembered
+            SETTINGS["pc_view"] = v
+            save_json("settings.json", SETTINGS)
+            try:
+                self.pc_draw_list(self.records.get(getattr(self, "pc_rid", None)))
+            except Exception:
+                buglog.caught()
+        self.pc_view_seg = SegBar(lab, list(VIEWS), value=view(), size=9, pad=(8, 2), plain=True, command=pick)
+        lab.add_right(self.pc_view_seg)
         return lab
 
     def pc_fold_label(self, d):

@@ -415,6 +415,11 @@ class PricePopup:
                 lbl.configure(wraplength=max(160, width - 40))
             except tk.TclError:
                 pass
+        for lbl in getattr(self, "pp_wraps_mod", []):          # (a listing's mod rows: tier, ✓ and tag beside them)
+            try:
+                lbl.configure(wraplength=max(140, width - 150))
+            except tk.TclError:
+                pass
 
     # ---------------------------------------------------------------- what it shows
     def pcpop_refresh(self, rec):
@@ -464,6 +469,7 @@ class PricePopup:
         for c in inner.winfo_children():
             c.destroy()
         self.pp_wraps = []
+        self.pp_wraps_mod = []
         self.pp_ticks = []                                   # every box on the card - for drag-to-tick
         self.pp_boxes = {}
         it = rec.get("item") or {}
@@ -701,6 +707,12 @@ class PricePopup:
             tk.Label(top, text=when, bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="right")
         if f.get("flags"):                                   # spotted at a glance, folded or not
             tk.Label(top, text=flag_text(f["flags"]), bg=P["bg"], fg=P["text"], font=(body, 9)).pack(side="left")
+        mine = self._pcpop_your_mods()
+        if mine:                                             # 3.3.0 owner: how many of your mods it has
+            from .youritem import mark_mods
+            _m, _miss, shared = mark_mods([m for m in f.get("mods") or [] if m[2] != "rune"], mine)
+            tk.Label(top, text=f"✓ {shared} of {len(mine)}", bg=P["bg"], fg=ink(C["green"], P["bg"]),
+                     font=(body, 9)).pack(side="left", padx=(8, 0))
         mods = [t for _tier, t, k in f.get("mods") or [] if k not in ("implicit", "enchant", "rune")]
         summ = " · ".join(mods[:3]) + (" …" if len(mods) > 3 else "")
         sl = tk.Label(card, text=summ or "(no mods)", bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
@@ -721,11 +733,7 @@ class PricePopup:
                 l_ = tk.Label(full, text=parts, bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
                 l_.pack(fill="x")
                 self.pp_wraps.append(l_)
-            for tier, text, kind in f.get("mods") or []:
-                l_ = tk.Label(full, text=(f"{tier}  " if tier else "") + text, bg=P["bg"],
-                              fg=ink(MOD_COL.get(kind, P["text"]), P["bg"]), font=(body, 10), anchor="w", justify="left")
-                l_.pack(fill="x")
-                self.pp_wraps.append(l_)
+            self._pcpop_mod_rows(full, P, f, body)        # 3.3.0 owner: as Similar Listings' Compact view
             if f.get("flags"):
                 tk.Label(full, text=flag_text(f["flags"]), bg=P["bg"], anchor="w", font=(body, 9, "bold"),
                          fg=ink(C["red"] if "corrupted" in f["flags"] else P["text"], P["bg"])).pack(fill="x")
@@ -741,6 +749,71 @@ class PricePopup:
                 self.pcpop_fill(rec)
         for wdg in (top, arrow, sl, *top.winfo_children()):
             wdg.bind("<Button-1>", flip)
+
+    def _pcpop_your_mods(self):
+        """Your item's mods for Compare (Price Checks' Compare switch), or None."""
+        try:
+            from . import youritem as YI
+            rec = self.records.get(self.pp_rid)
+            return YI.shapes(self, rec) if rec is not None and YI.compare_on() else None
+        except Exception:
+            return None
+
+    def _pcpop_mod_rows(self, full, P, f, body):
+        """3.3.0 owner (the overlay matches Similar Listings): the mods in the game's order, one row a line - the tier
+        (prefix red, suffix blue; a hybrid once), ✓ when you have it, the text in its mod color, a Fractured /
+        Desecrated / Crafted word; the runes after them, Bonded lines folded."""
+        from .listingcard import TAG_KINDS, game_order, mod_groups, FLAG_COL, SHOWN_KINDS
+        mods = game_order([m for m in f.get("mods") or [] if m[2] in SHOWN_KINDS + ("implicit",)])
+        mine = self._pcpop_your_mods()
+        if mine is not None:
+            from .youritem import mark_mods
+            mods, _missing, _shared = mark_mods(mods, mine)
+        g = tk.Frame(full, bg=P["bg"])
+        g.pack(fill="x", pady=(2, 0))
+        g.columnconfigure(2, weight=1)
+        tier_col = {"P": ink(C["red"], P["bg"]), "S": ink(C["blue"], P["bg"])}
+        r = 0
+        for grp in mod_groups(mods):
+            tier = grp[0][0]
+            for j, (_t, text, k) in enumerate(grp):
+                hit = text.startswith("✓ ")
+                tk.Label(g, text=tier if j == 0 else "", bg=P["bg"], fg=tier_col.get(tier[:1], P["muted"]),
+                         font=(body, 8), width=3, anchor="w").grid(row=r, column=0, sticky="w")
+                tk.Label(g, text="✓" if hit else "", bg=P["bg"], fg=ink(C["green"], P["bg"]), font=(body, 9, "bold"),
+                         width=2).grid(row=r, column=1)
+                l_ = tk.Label(g, text=text[2:] if hit else text, bg=P["bg"], fg=ink(MOD_COL.get(k, P["text"]), P["bg"]),
+                              font=(body, 10), anchor="w", justify="left")
+                l_.grid(row=r, column=2, sticky="w")
+                self.pp_wraps_mod = getattr(self, "pp_wraps_mod", []) + [l_]
+                if j == 0 and k in TAG_KINDS:
+                    tc = ink(MOD_COL[FLAG_COL[k]], P["bg"])
+                    tk.Label(g, text=k.title(), bg=P["bg"], fg=tc, font=(body, 8), padx=4, highlightthickness=1,
+                             highlightbackground=tc).grid(row=r, column=3, sticky="e", padx=(8, 0))
+                r += 1
+        runes = [t for _t, t, k in f.get("mods") or [] if k == "rune"]
+        if runes:
+            plain = [x for x in runes if not x.startswith("Bonded")]
+            bonded = [x for x in runes if x.startswith("Bonded")]
+            for x in plain + (bonded if len(bonded) <= 1 else []):
+                l_ = tk.Label(full, text=x, bg=P["bg"], fg=ink(C["blue"], P["bg"]), font=(body, 9), anchor="w",
+                              justify="left")
+                l_.pack(fill="x")
+                self.pp_wraps.append(l_)
+            if len(bonded) > 1:
+                more = tk.Label(full, text=f"+ {len(bonded)} Bonded lines ▾", bg=P["bg"], fg=ink(C["blue"], P["bg"]),
+                                font=(body, 8), anchor="w", cursor="hand2")
+                more.pack(fill="x")
+
+                def unfold(_e=None, more=more):
+                    for x in bonded:
+                        l_ = tk.Label(full, text=x, bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
+                                      justify="left")
+                        l_.pack(fill="x", before=more)
+                        self.pp_wraps.append(l_)
+                    more.destroy()
+                    self._pcpop_wrap(self.pp_inner.winfo_width())
+                more.bind("<Button-1>", unfold)
 
     def _pcpop_props(self, inner, P, rec, it, body, head):
         """PROPERTIES: [✓] Base type (unticked = any base of its kind), [✓] Item level / Quality / Sockets with
