@@ -116,9 +116,9 @@ class YourItem:
             return
         it = rec.get("item") or {}
         mods = rows(self.app, rec)
-        if 0 < self._width() < COMPACT_W:                # 3.3.0 owner: too narrow for the mods beside the price -
-            mods = []                                    # name and price only, nothing cut off
-        sig = (rec.get("id"), repr(mods), self._width() // 40, rec.get("state"))
+        # 3.3.0 owner (narrow, the mods were gone): too narrow for them beside the price - they go under it instead
+        narrow = 0 < self._width() < COMPACT_W
+        sig = (rec.get("id"), repr(mods), self._width() // 40, rec.get("state"), narrow)
         if sig != self.sig:
             self.sig = sig
             for w in self.body.winfo_children():
@@ -153,24 +153,14 @@ class YourItem:
             f = {"name": it.get("name") or it.get("base") or "", "base": it.get("base") or "",
                  "rarity": it.get("rarity") or "", "ilvl": it.get("ilvl"), "ts": None}
             LC._title(self.app, mid, f, bg, look, room).pack(fill="x")
-            seen = set()
-            for tier, lines, kind in mods:               # 3.3.0 owner: game order, PREFIXES / SUFFIXES lines
-                side = "PREFIXES" if tier.startswith("P") else "SUFFIXES" if tier.startswith("S") else None
-                if side and side not in seen:
-                    seen.add(side)
-                    LC._divider(mid, bg, side, look).pack(fill="x", pady=(8, 1))
-                row = tk.Frame(mid, bg=bg)
-                row.pack(fill="x")
-                tk.Label(row, text=tier, bg=bg, fg=C["muted"], font=look.f(9), width=3, anchor="w", bd=0).pack(
-                    side="left", anchor="n")
-                text = "\n".join(lines)                     # (a hybrid: its lines under one tier)
-                tk.Label(row, text=text, bg=bg, fg=LC.mod_color(kind), font=look.f(9), anchor="w", justify="left",
-                         bd=0, wraplength=max(80, room - 40)).pack(side="left", anchor="w")
-                if kind in ("fractured", "desecrated", "crafted"):     # (a small pin, as on the listings)
-                    col = LC.MOD_COL[LC.FLAG_COL[kind]]
-                    tk.Label(row, text=kind.lower(), bg=bg, fg=col, font=look.f(7), bd=0, padx=4,
-                             highlightthickness=1, highlightbackground=col).pack(side="left", anchor="n",
-                                                                                padx=(8, 0), pady=(2, 0))
+            where = mid
+            if narrow:                                   # (under the picture, name and price, the full width)
+                where = tk.Frame(card, bg=bg)
+                where.grid(row=1, column=0, columnspan=3, sticky="we", pady=(8, 0))
+                room = max(160, self._width() - 40)
+            flat = [(tier if j == 0 else "", t_, kind) for tier, lines, kind in mods for j, t_ in enumerate(lines)]
+            if flat:                                     # (the listings' own rows: tier colors, pins, hybrids once)
+                LC._mod_rows(where, bg, flat, look, room, size=9).pack(fill="x", pady=(6, 0))
             fr = LC._flag_row(mid, bg, own_flags(rec), look)
             if fr is not None:
                 fr.pack(fill="x", pady=(8, 0))

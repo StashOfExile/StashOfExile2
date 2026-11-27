@@ -695,24 +695,28 @@ class PricePopup:
         arrow = tk.Label(top, text="▾" if opened else "▸", bg=P["bg"], fg=P["muted"], font=("Segoe UI Symbol", 10))
         arrow.pack(side="left")
         tk.Label(top, text=price, bg=P["bg"], fg=P["big"], font=(head, 10, "bold")).pack(side="left", padx=(4, 8))
-        when = ago(f["ts"]) if f.get("ts") else ""
-        seller = f.get("seller") or ""
-        if seller:
-            when = f"{seller} · {when}" if when else seller
-        if f.get("times", 1) > 1:                             # 2.113.0: one row per seller
-            when = f"listed {f['times']}× · {when}" if when else f"listed {f['times']}×"
-        if lvl and f.get("ilvl"):                             # Round 18: its item level, where that matters
-            when = f"ilvl {f['ilvl']} · {when}" if when else f"ilvl {f['ilvl']}"
-        if when:
-            tk.Label(top, text=when, bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="right")
-        if f.get("flags"):                                   # spotted at a glance, folded or not
-            tk.Label(top, text=flag_text(f["flags"]), bg=P["bg"], fg=P["text"], font=(body, 9)).pack(side="left")
         mine = self._pcpop_your_mods()
         if mine:                                             # 3.3.0 owner: how many of your mods it has
             from .youritem import mark_mods
             _m, _miss, shared = mark_mods([m for m in f.get("mods") or [] if m[2] != "rune"], mine)
             tk.Label(top, text=f"✓ {shared} of {len(mine)}", bg=P["bg"], fg=ink(C["green"], P["bg"]),
-                     font=(body, 9)).pack(side="left", padx=(8, 0))
+                     font=(body, 9)).pack(side="right")
+        # 3.3.0 owner (the head row overlapped - "red Desecrated C"): the rest on its own line, which wraps
+        bits = [flag_text({k}) for k in ("fractured", "desecrated", "crafted", "corrupted", "mirrored")
+                if k in (f.get("flags") or ())]
+        if lvl and f.get("ilvl"):                             # Round 18: its item level, where that matters
+            bits.append(f"ilvl {f['ilvl']}")
+        if f.get("times", 1) > 1:                             # 2.113.0: one row per seller
+            bits.append(f"listed {f['times']}×")
+        if f.get("seller"):
+            bits.append(f["seller"])
+        if f.get("ts"):
+            bits.append(ago(f["ts"]))
+        if bits:
+            sub = tk.Label(card, text=" · ".join(bits), bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
+                           justify="left", cursor="hand2")
+            sub.pack(fill="x", padx=(24, 8))
+            self.pp_wraps.append(sub)
         mods = [t for _tier, t, k in f.get("mods") or [] if k not in ("implicit", "enchant", "rune")]
         summ = " · ".join(mods[:3]) + (" …" if len(mods) > 3 else "")
         sl = tk.Label(card, text=summ or "(no mods)", bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
@@ -726,7 +730,7 @@ class PricePopup:
             rcol = ink(C.get(RARITY_COL.get(f.get("rarity"), ""), P["text"]), P["bg"])
             nm = " ".join(x for x in (f.get("name"), f.get("base")) if x)
             tk.Label(full, text=nm, bg=P["bg"], fg=rcol, font=(head, 10, "bold"), anchor="w").pack(fill="x")
-            parts = " · ".join(str(p) for p in (f.get("parts") or []) if p)
+            parts = " · ".join(f"{n_} {v_}" for n_, v_, *_r in (f.get("parts") or []) if v_)   # (3.3.0: was raw tuples)
             if f.get("ilvl"):
                 parts = (parts + " · " if parts else "") + f"item level {f['ilvl']}"
             if parts:
@@ -734,9 +738,9 @@ class PricePopup:
                 l_.pack(fill="x")
                 self.pp_wraps.append(l_)
             self._pcpop_mod_rows(full, P, f, body)        # 3.3.0 owner: as Similar Listings' Compact view
-            if f.get("flags"):
-                tk.Label(full, text=flag_text(f["flags"]), bg=P["bg"], anchor="w", font=(body, 9, "bold"),
-                         fg=ink(C["red"] if "corrupted" in f["flags"] else P["text"], P["bg"])).pack(fill="x")
+            if "corrupted" in (f.get("flags") or ()):     # (the other flags: on the head's second line, and as pins)
+                tk.Label(full, text=flag_text({"corrupted"}), bg=P["bg"], anchor="w", font=(body, 9, "bold"),
+                         fg=ink(C["red"], P["bg"])).pack(fill="x")
             if f.get("note"):
                 l_ = tk.Label(full, text=f["note"], bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
                 l_.pack(fill="x")
