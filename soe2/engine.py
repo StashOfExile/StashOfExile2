@@ -16,7 +16,7 @@ from .rates import RATES
 from .mods import DUPS, OPTS, find_stat, norm, pretty, vfilter
 from . import gear, waystone
 from .gear import only_source
-from .trade import (cheapest_real,
+from .trade import (FEW,
     _flt, build_sidtext, current_opts, estimate, fetch_rich, listing_rules, mod_impact, search_ids, unconvertible,
     use_opts, uses_filter, verify_listings, collapse_sellers, more_ids, MIN_SELLERS,
 )
@@ -920,11 +920,8 @@ class Engine(StratCostJobs, threading.Thread):
             label += " · ⚠ listings priced in " + ", ".join(skipped) + " left out (no exchange rate)"
         ratio, lo, hi = spread_of([chosen], league)
         est, wide = chosen["est"], False
-        if item.get("waystone") and thin and chosen["prices"]:     # 2.41.0: few listings - the cheapest real offer
-            low = cheapest_real(chosen["prices"], league)
-            if low is not None and est is not None and low < est:
-                est = low
-                label += " · few listings: priced at the cheapest"
+        if chosen["prices"] and len(chosen["prices"]) < FEW and est is not None:   # 3.3.0: trade.estimate
+            label += " · priced from the cheapest"
         status_any = SETTINGS.get("status") == "Any"               # 2.41.0: say when offline sellers count
         if status_any:
             label += " · Listings: Any counts offline and whisper-only sellers. Instant Buyout is closer to real sales."

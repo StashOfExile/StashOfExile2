@@ -510,34 +510,38 @@ def _flt(m, with_roll=True):
     return f
 
 
+FEW = 5          # under this many listings, the middle one says little: a buyer takes the cheapest real offer
+CLUSTER = 2.5    # with enough listings: the cheapest ones within this factor of the cheapest real one
+
+
+def _real(conv):
+    """Sorted prices in divines, price-fixers left out: a listing under a fifth of the next one up (1 chaos before
+    2 divine). Why not the middle: with 2, 5, 45 and 850 the middle throws out the real offers at 2 and 5."""
+    conv = sorted(conv)
+    while len(conv) >= 2 and conv[0] < conv[1] / 5:
+        conv = conv[1:]
+    return conv
+
+
 def estimate(prices, league):
-    """Median of the cheapest 5 listings, in divines (None if currencies can't be converted).
-    2.3.0: listings far from the rest (under a fifth or over five times their median) are left out first - one
-    1-chaos price-fixer or one 500-divine "offers" listing no longer moves the price. Two listings far apart: the
-    cheaper one (it's what yours competes with)."""
-    conv = []
-    for amt, cur in prices[:5]:
-        d = RATES.to_div(amt, cur, league)
-        if d is not None:
-            conv.append(d)
-    if not conv:
-        return None
-    if len(conv) == 2 and max(conv) > 5 * min(conv):
-        return min(conv)
-    med = statistics.median(conv)
-    kept = [d for d in conv if med / 5 <= d <= med * 5] or conv
-    return statistics.median(kept)
-
-
-def cheapest_real(prices, league):
-    """2.41.0: the cheapest listing that isn't a price-fixer (under a fifth of the cheapest 5's median), in divines.
-    With only a few listings (waystones often) the middle one says little - a buyer takes the cheapest real offer."""
+    """The price, in divines, from the cheapest 5 listings (None if currencies can't be converted).
+    3.3.0 owner (a 2-exalt Doom Cloak priced 25 div from listings at 2, 5, 45 and 850): the middle of a few listings
+    far apart is no price. Price-fixers out first (_real); under FEW listings: the cheapest real one, because the
+    listings that match beat your item on what was searched; otherwise the middle of the cheapest cluster."""
     conv = [d for d in (RATES.to_div(a, c, league) for a, c in prices[:5]) if d is not None]
     if not conv:
         return None
-    med = statistics.median(conv)
-    kept = sorted(d for d in conv if d >= med / 5) or sorted(conv)
-    return kept[0]
+    kept = _real(conv)
+    if len(conv) < FEW:
+        return kept[0]
+    near = [d for d in kept if d <= kept[0] * CLUSTER]
+    return statistics.median(near)
+
+
+def cheapest_real(prices, league):
+    """2.41.0: the cheapest listing that isn't a price-fixer, in divines (_real)."""
+    conv = [d for d in (RATES.to_div(a, c, league) for a, c in prices[:5]) if d is not None]
+    return _real(conv)[0] if conv else None
 
 
 def unconvertible(prices, league):

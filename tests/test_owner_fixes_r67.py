@@ -192,3 +192,29 @@ class OneSound(unittest.TestCase):
     def test_price_check_switch(self):
         from soe2.config import DEFAULTS
         self.assertTrue(DEFAULTS["pc_sound"])
+
+
+class FewListingsPrice(unittest.TestCase):
+    """3.3.0 owner: a 2-exalt Doom Cloak came out 25 div from listings at 2, 5, 45 and 850 div."""
+    def setUp(self):
+        from soe2 import trade
+        self.t = trade
+        self._to = trade.RATES.to_div
+        trade.RATES.to_div = lambda a, c, lg: float(a) if c == "divine" else None
+
+    def tearDown(self):
+        self.t.RATES.to_div = self._to
+
+    def est(self, *v):
+        return self.t.estimate([(x, "divine") for x in v], "L")
+
+    def test_few_far_apart_is_the_cheapest(self):
+        self.assertEqual(self.est(2, 5, 45, 850), 2)
+
+    def test_fixer_left_out(self):
+        self.assertEqual(self.est(0.01, 2, 2.2), 2)
+        self.assertAlmostEqual(self.est(0.01, 2, 2.1, 2.2, 2.5), 2.15)
+
+    def test_enough_listings_cheapest_cluster(self):
+        self.assertEqual(self.est(2, 5, 45, 850, 900), 3.5)
+        self.assertEqual(self.est(10, 11, 12, 13, 14), 12)
