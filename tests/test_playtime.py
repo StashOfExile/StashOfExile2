@@ -64,3 +64,16 @@ class Reader(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CreditGroups(unittest.TestCase):
+    """3.3.0 owner: credits in groups that open and close; Claude credited."""
+
+    def test_every_credit_in_one_group(self):
+        from soe2 import about_page as AP
+        groups = AP.credit_groups(AP.CREDITS)
+        names = [c[0] for _g, rows in groups for c in rows]
+        self.assertEqual(sorted(names), sorted(c[0] for c in AP.CREDITS))
+        self.assertEqual(groups[0][0], "Made with")
+        self.assertIn("Claude by Anthropic", names)
+        self.assertIn("Themes", [g for g, _r in groups])

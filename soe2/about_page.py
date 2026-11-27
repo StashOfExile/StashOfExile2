@@ -37,6 +37,8 @@ def open_link(url):
 
 # 2.98.3: who we thank, and their GitHub pages (CREDITS.md says the same)
 CREDITS = (
+    ("Claude by Anthropic", "Turned the owner's ADHD spaghetti thoughts into a tangible, working program.",
+     "https://www.anthropic.com/claude"),                                          # 3.3.0 owner's ask
     ("Aeske", "Created the custom sound used in the app. ♥", "https://soundcloud.com/aeskemeanything",
      "Check out their SoundCloud!"),                                                # 3.3.0 owner: first, the owner's words
     ("RePoE (repoe-fork)", "the game data behind the mod lists, Regex, Game Search and tiers - exported from Path of "
@@ -92,6 +94,36 @@ CREDITS = (
     ("IM FELL English SC (Igino Marini)", "the font of the Guildhall overlay style. SIL Open Font License.",
      "https://github.com/google/fonts/tree/main/ofl/imfellenglishsc"),
 )
+
+
+# 3.3.0 owner: the credits in groups that open and close. A name not listed here goes under Ideas.
+CREDIT_GROUPS = (
+    ("Made with", ("Claude by Anthropic",)),
+    ("Sound", ("Aeske",)),
+    ("Data sources", ("RePoE (repoe-fork)", "poe.ninja (rasmuskl)", "Exiled Exchange 2 (Kvan7)",
+                      "Krakenbul and the Prohibited Library Discord", "Path of Building PoE2 (PathOfBuildingCommunity)")),
+    ("Ideas", ()),
+    ("Themes", ("gruvbox by Pavel Pertsev (morhetz)", "Catppuccin by the Catppuccin team",
+                "Nord by Sven Greb (Arctic Ice Studio)", "Dracula by Zeno Rocha and the Dracula Theme team",
+                "Tokyo Night by Enkia", "Rosé Pine by the Rosé Pine team", "Everforest by sainnhe",
+                "Kanagawa by Tommaso Laurenzi (rebelot)", "Solarized by Ethan Schoonover")),
+    ("Fonts", ("Cinzel (Natanael Gama)", "EB Garamond (Georg Duffner, Octavio Pardo)",
+               "Cormorant (Christian Thalmann)", "Marcellus SC (Brian J. Bonislawsky, Astigmatic)",
+               "Marcellus (Brian J. Bonislawsky, Astigmatic)", "Metamorphous (Sorkin Type)",
+               "IM FELL English SC (Igino Marini)")),
+)
+OPEN_GROUPS = ("Made with", "Sound")
+
+
+def credit_groups(credits):
+    """[(group, [credit rows])] in CREDIT_GROUPS order; any credit not named in a group goes under Ideas."""
+    named = {n for _g, names in CREDIT_GROUPS for n in names}
+    out = []
+    for g, names in CREDIT_GROUPS:
+        rows = [c for c in credits if c[0] in names] if names else [c for c in credits if c[0] not in named]
+        if rows:
+            out.append((g, rows))
+    return out
 
 
 class AboutPage:
@@ -172,15 +204,34 @@ class AboutPage:
         tk.Label(box, text="Credits - thank you!", bg=P2, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
         from .remnant import CREDIT_NAME, CREDIT_URL
-        for name, what, url, *extra in CREDITS + ((CREDIT_NAME, "the idea for the Expedition Remnant Price Checker. None of "
-                                                        "its code is used (it isn't open source).", CREDIT_URL),):
-            row = tk.Frame(box, bg=P2)
-            row.pack(fill="x", pady=(8, 0))
-            ln = tk.Label(row, text=name + (" ›" if url else "") + (f" {extra[0]}" if extra else ""), bg=P2,
-                          fg=C["blue"] if url else C["text"], anchor="w", font=("Segoe UI", 9, "bold"),
-                          cursor="hand2" if url else "")
-            ln.pack(anchor="w")
-            if url:                                  # (3.3.0: a credit with no page of its own is plain words)
-                ln.bind("<Button-1>", lambda e, u=url: open_link(u))
-            tk.Label(row, text=what, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
-                     font=("Segoe UI", 9)).pack(fill="x")
+        allc = CREDITS + ((CREDIT_NAME, "the idea for the Expedition Remnant Price Checker. None of its code is used "
+                                        "(it isn't open source).", CREDIT_URL),)
+        for group, rows in credit_groups(allc):          # 3.3.0 owner: groups that open and close
+            gbox = tk.Frame(box, bg=P2)
+            gbox.pack(fill="x", pady=(8, 0))
+            body = tk.Frame(gbox, bg=P2)
+            hd = tk.Label(gbox, text="", bg=P2, fg=C["text"], anchor="w", font=("Segoe UI", 10, "bold"),
+                          cursor="hand2")
+            hd.pack(fill="x")
+
+            def flip(_e=None, b=body, h=hd, g=group, n=len(rows), st={"open": group in OPEN_GROUPS}):
+                if _e is not None:
+                    st["open"] = not st["open"]
+                h.configure(text=f"{'▾' if st['open'] else '▸'} {g} · {n}")
+                if st["open"]:
+                    b.pack(fill="x", padx=(16, 0))
+                else:
+                    b.pack_forget()
+            hd.bind("<Button-1>", flip)
+            flip()
+            for name, what, url, *extra in rows:
+                row = tk.Frame(body, bg=P2)
+                row.pack(fill="x", pady=(8, 0))
+                ln = tk.Label(row, text=name + (" ›" if url else "") + (f" {extra[0]}" if extra else ""), bg=P2,
+                              fg=C["blue"] if url else C["text"], anchor="w", font=("Segoe UI", 9, "bold"),
+                              cursor="hand2" if url else "")
+                ln.pack(anchor="w")
+                if url:                              # (3.3.0: a credit with no page of its own is plain words)
+                    ln.bind("<Button-1>", lambda e, u=url: open_link(u))
+                tk.Label(row, text=what, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
+                         font=("Segoe UI", 9)).pack(fill="x")
