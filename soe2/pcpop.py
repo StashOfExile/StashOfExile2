@@ -792,6 +792,15 @@ class PricePopup:
                               fg=ink(MOD_COL.get(k, P["text"]), P["bg"]), font=(body, 10), anchor="w", justify="left")
                 l_.pack(side="left")
                 self.pp_wraps_mod = getattr(self, "pp_wraps_mod", []) + [l_]
+                if str(text).lstrip("✓ ").startswith("Allocates "):    # (what the passive does, as on Price Checks)
+                    from .gamesearch import notable_effect
+                    eff = notable_effect(str(text).lstrip("✓ ")[len("Allocates "):])
+                    if eff:
+                        l2 = tk.Label(g, text="\n".join(eff), bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
+                                      justify="left")
+                        l2.grid(row=r + 1, column=2, sticky="w")
+                        self.pp_wraps_mod.append(l2)
+                        r += 1
                 if j == 0 and k in TAG_KINDS:            # (a small pin after the mod, as on Price Checks)
                     tc = ink(MOD_COL[FLAG_COL[k]], P["bg"])
                     tk.Label(cell, text=k.lower(), bg=P["bg"], fg=tc, font=(body, 7), padx=4, pady=0,

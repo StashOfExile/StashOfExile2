@@ -643,6 +643,14 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
             cell.grid(row=r, column=2, sticky="w")
             tk.Label(cell, text=text[2:] if hit else text, bg=bg, fg=mod_color(k), font=look.f(size), bd=0, padx=0,
                      anchor="w", justify="left", wraplength=max(120, wrap - (130 if tags else 40))).pack(side="left")
+            if str(text).lstrip("✓ ").startswith("Allocates "):    # 3.3.0 owner: what the passive does, as the
+                from .gamesearch import notable_effect                # trade site shows it
+                eff = notable_effect(str(text).lstrip("✓ ")[len("Allocates "):])
+                if eff:
+                    tk.Label(g, text="\n".join(eff), bg=bg, fg=C["muted"], font=look.f(size - 1), bd=0, padx=0,
+                             anchor="w", justify="left", wraplength=max(120, wrap - 60)).grid(
+                        row=r + 1, column=2, sticky="w")
+                    r += 1
             if tags and j == 0 and k in TAG_KINDS:       # 3.3.0 owner: a small pin right after the mod, not a box
                 c2 = MOD_COL[FLAG_COL[k]]                # far off at the side
                 tk.Label(cell, text=k.lower(), bg=bg, fg=c2, font=look.f(7), bd=0, padx=4, pady=0,

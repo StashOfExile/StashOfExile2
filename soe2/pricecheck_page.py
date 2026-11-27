@@ -151,8 +151,8 @@ def mod_rows(item):
                 rows = _mod_obj(line, kind)
                 m_ = line.get("mods")
                 m_ = m_[0] if isinstance(m_, list) and m_ and isinstance(m_[0], dict) else m_
-                if isinstance(m_, dict) and (m_.get("name") or m_.get("tier")):
-                    mk = (m_.get("name"), m_.get("tier"), str(m_.get("magnitudes") or ""))
+                if isinstance(m_, dict) and m_.get("name"):     # (an affix name and tier: one mod - each line of a
+                    mk = (m_.get("name"), m_.get("tier"))           # hybrid carries only its own magnitude)
             else:
                 tier = ""
                 try:

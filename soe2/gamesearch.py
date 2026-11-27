@@ -73,6 +73,17 @@ def load():
 
 
 ANOINTS = "Anoints"
+_NOTABLES = {}
+
+
+def notable_effect(name):
+    """3.3.0 owner (a Megalomaniac listing said "Allocates Paragon" and not what Paragon does): a notable's effect
+    lines, from anointdata.json -> [lines] or []."""
+    if not _NOTABLES:
+        _NOTABLES[""] = []
+        for r in anoint_rows():
+            _NOTABLES[r["ln"]] = [x.strip() for x in str(r["t"] or "").split("|") if x.strip()]
+    return list(_NOTABLES.get(str(name or "").strip().lower(), []))
 
 
 def _find(name):

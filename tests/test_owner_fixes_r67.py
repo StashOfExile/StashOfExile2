@@ -291,3 +291,19 @@ class NinjaThroughTheBoard(unittest.TestCase):
                 mock.patch.object(requests, "get", side_effect=fake):
             self.assertEqual(ninja.get("/poe2/api/economy/leagues").status_code, 200)
         self.assertEqual(seen[-1], "https://poe.ninja/poe2/api/economy/leagues")
+
+
+class ListingHybridsAndPassives(unittest.TestCase):
+    def test_hybrid_lines_in_object_form_group(self):
+        from soe2.pricecheck_page import mod_rows
+        it = {"explicitMods": [
+            {"description": "40% increased Energy Shield", "mods": [{"name": "Angel's", "tier": "P1", "magnitudes": [1]}]},
+            {"description": "+73 to maximum Energy Shield", "mods": [{"name": "Shimmering", "tier": "P1"}]},
+            {"description": "+38 to maximum Mana", "mods": [{"name": "Angel's", "tier": "P1", "magnitudes": [2]}]}]}
+        rows = mod_rows(it)
+        self.assertEqual([r[0] for r in rows], ["P1", "", "P1"])
+        self.assertEqual(rows[1][1], "+38 to maximum Mana")
+
+    def test_notable_effect(self):
+        from soe2.gamesearch import notable_effect
+        self.assertTrue(notable_effect("Empowering Remnants"))
