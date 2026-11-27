@@ -2,7 +2,7 @@
 tier, item level and chance to roll, then price check it to see whether it already exists for sale.
 
 Chance: a tier's weight out of every tier the base can roll at that item level, prefixes and suffixes together - one
-roll on a blank base. Weights are Krakenbul's (weightdata.json, credit Krakenbul and the Prohibited Library);
+roll on a blank base. Weights are Krakenbul's (weightdata.json, credit Krakenbul and the Prohibited Library Discord);
 tiers, item levels and ranges are the game's own data (gearbook)."""
 import re
 

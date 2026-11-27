@@ -47,7 +47,9 @@ CREDITS = (
                                   "pseudo-total rules in gamedata.json, from its data files under its MIT license; "
                                   "and (2.113.0) the ideas of counting each seller once and keeping a mod's Min "
                                   "within its tier - written our own way.", "https://github.com/Kvan7/Exiled-Exchange-2"),
-    ("Krakenbul and the Prohibited Library", "the mod weights behind each mod's chance in Make an Item.", ""),
+    ("Krakenbul and the Prohibited Library Discord", "Path of Exile 2 weighting data: each mod's chance in Make an "
+                                                     "Item, and the crafting sheets from the Discord's members.",
+     "https://discord.gg/FyH8MEvSPz"),
     ("Sidekick (Sidekick-Poe)", "general ideas. None of its code is used.", "https://github.com/Sidekick-Poe/Sidekick"),
     ("hypr-exiled (gfsd3v)", "the idea for the Trade Whisper Watcher - ours is built from scratch, none of its code "
                              "is used.", "https://github.com/gfsd3v/hypr-exiled"),
