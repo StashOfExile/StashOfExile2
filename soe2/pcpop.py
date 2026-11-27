@@ -74,6 +74,9 @@ def ink(c, bg):
         return c
 
 
+WHEEL_TAG = "SoePcPopWheel"
+
+
 class PricePopup:
     """Mixin on the App."""
 
@@ -392,13 +395,26 @@ class PricePopup:
         inner = tk.Frame(cv, bg=P["bg"])
         win = cv.create_window((0, 0), window=inner, anchor="nw")
         cv.bind("<Configure>", lambda e: (cv.itemconfigure(win, width=e.width), self._pcpop_wrap(e.width)))
-        inner.bind("<Configure>", lambda e: cv.configure(scrollregion=(0, 0, e.width, e.height)))
+        def tag_all(wdg):
+            # 3.3.0 owner (the wheel stopped scrolling): an app-wide wheel binding made later replaced ours. Every
+            # widget in the card carries our own bind tag instead, so nothing else can take the wheel from it.
+            try:
+                tags = wdg.bindtags()
+                if WHEEL_TAG not in tags:
+                    wdg.bindtags((WHEEL_TAG,) + tuple(tags))
+                for ch in wdg.winfo_children():
+                    tag_all(ch)
+            except tk.TclError:
+                pass
+        inner.bind("<Configure>", lambda e: (cv.configure(scrollregion=(0, 0, e.width, e.height)), tag_all(w)))
 
         def wheel(e):
             d = -1 if (getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4) else 1
             cv.yview_scroll(d * 3, "units")
+            return "break"
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            w.bind_all(ev, lambda e: wheel(e) if self._pcpop_under(e) else None, add="+")
+            w.bind_class(WHEEL_TAG, ev, wheel)
+        tag_all(w)
         self.pp_cv, self.pp_inner, self.pp_sb = cv, inner, sb
 
     def _pcpop_under(self, e):
@@ -779,7 +795,7 @@ class PricePopup:
         tier_col = {"P": ink(C["red"], P["bg"]), "S": ink(C["blue"], P["bg"])}
         r = 0
         for grp in mod_groups(mods):
-            tier = grp[0][0]
+            tier = grp[0][0] or ("C" if grp[0][2] == "crafted" else "")     # (a crafted mod's tier: "C")
             for j, (_t, text, k) in enumerate(grp):
                 hit = text.startswith("✓ ")
                 tk.Label(g, text=tier if j == 0 else "", bg=P["bg"], fg=tier_col.get(tier[:1], P["muted"]),

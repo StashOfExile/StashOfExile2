@@ -18,9 +18,15 @@ def card_for(area_id):
     """The map you're in (its area id from the log) -> (map name, [bosses], info lines) or None (no boss known)."""
     if not area_id:
         return None
-    from . import bosses as BS
     from .tracker import pretty_area
-    name = pretty_area(area_id)
+    return card_for_name(pretty_area(area_id))
+
+
+def card_for_name(name):
+    """A map's name (the log's, or read off the Atlas) -> (map name, [bosses], info lines) or None."""
+    if not name:
+        return None
+    from . import bosses as BS
     who = BS.bosses_for(name)
     if not who:
         return None
@@ -30,8 +36,10 @@ def card_for(area_id):
         bits = []
         if inf.get("resist"):
             bits.append(" · ".join(f"{k} {v}" for k, v in inf["resist"].items()))
+        if inf.get("immune"):
+            bits.append(", ".join(inf["immune"]))
         if inf.get("damage"):
-            bits.append(", ".join(inf["damage"]))
+            bits.append("Deals " + ", ".join(inf["damage"]))
         bits += list(inf.get("mechanics") or [])
         if bits:
             lines.append((b if len(who) > 1 else "") + ("\n" if len(who) > 1 else "") + "\n".join(bits))

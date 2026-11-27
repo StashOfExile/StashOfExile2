@@ -21,22 +21,53 @@ class MapBossPage:
                 buglog.caught()
 
     def mb_status(self):
-        return self.look_status(f"On - press {self.look_key_text()} in a map.")
+        return self.look_status(f"On - press {self.look_key_text()} in a map, or on a map on the Atlas.")
 
     def mb_area(self, kind, where):
         """(the game's log) Each area you enter: in a map, its id is kept for the Read Key."""
         self.mb_area_id = where[0] if kind == "map" and where else None
 
     def mapboss_look_job(self, ctx):
-        """A press in a map with a boss on the list -> its card. Nothing is read from the picture."""
-        if not self.mb_on() or ctx.get("area") != "map":
+        """A press in a map with a boss on the list -> its card (the map from the game's log: nothing read from the
+        picture). On the Atlas - your hideout or a town, a map hovered - its tooltip round the mouse is read for the
+        map's name: the Atlas map check."""
+        if not self.mb_on():
             return None
-        got = MB.card_for(getattr(self, "mb_area_id", None))
-        if not got:
-            return None
+        if ctx.get("area") == "map":
+            got = MB.card_for(getattr(self, "mb_area_id", None))
+            if not got:
+                return None
 
-        def work():
-            return got
+            def work():
+                return got
+        elif ctx.get("area") in ("hideout", "town") and ctx.get("ptr") is not None:
+            from . import remnant as RM
+            if getattr(self, "mb_ocr", None) is None:
+                try:
+                    self.mb_ocr = RM.ocr_available() == ""
+                except Exception:
+                    self.mb_ocr = False
+            if not self.mb_ocr:
+                return None
+            g, ptr = ctx["g"], ctx["ptr"]
+
+            def work():
+                from . import screenread as SR, hover_page as HP, bosses as BS
+                gx, gy, gw, gh = g
+                pic = SR.capture((gx, gy, gx + gw, gy + gh), MB.NAME)
+                if pic is None:
+                    return None
+                box = HP.region(ptr, g)
+                if box[2] <= box[0] or box[3] <= box[1]:
+                    return None
+                cut = pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy))
+                try:
+                    lines = HP.read_lines(cut, gh, RM.ocr, want=lambda ls: any(BS.match_map(x) for x in ls))
+                except Exception:
+                    lines = []
+                return MB.card_for_name(next((BS.match_map(x) for x in lines if BS.match_map(x)), None))
+        else:
+            return None
 
         def found(res):
             return bool(res)

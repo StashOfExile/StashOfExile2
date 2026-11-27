@@ -307,3 +307,16 @@ class ListingHybridsAndPassives(unittest.TestCase):
     def test_notable_effect(self):
         from soe2.gamesearch import notable_effect
         self.assertTrue(notable_effect("Empowering Remnants"))
+
+
+class NinjaBoardRefuses(unittest.TestCase):
+    def test_401_falls_back(self):
+        from unittest import mock
+        import requests
+        from soe2 import ninja
+
+        def fake(url, **k):
+            return mock.Mock(status_code=401 if url.startswith("https://b.example") else 200)
+        with mock.patch.object(ninja, "bases", return_value=["https://b.example/ninja", "https://poe.ninja"]), \
+                mock.patch.object(requests, "get", side_effect=fake):
+            self.assertEqual(ninja.get("/poe2/api/economy/leagues").status_code, 200)

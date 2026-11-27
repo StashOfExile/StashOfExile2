@@ -35,8 +35,8 @@ from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across t
 
 PLAY = MM.TAG_GROUPS["Play style"]
 ALSO = MM.TAG_GROUPS["Also uses"]                 # the mechanics: the first picked is the main one, the rest Also uses
-MECH_ORDER = ("Breach", "Delirium", "Ritual", "Expedition", "Abyss", "Essence", "Temple", "Overseer", "Strongbox",
-              "Rogue Exiles", "Shrines")              # (the mockup's order: the tablets first)
+MECH_ORDER = ("Abyss", "Breach", "Delirium", "Expedition", "Overseer", "Ritual", "Temple",       # 3.3.0 owner: the
+              "Essence", "Rogue Exiles", "Shrines", "Strongbox")      # main ones A-Z, then the rest A-Z (1.0's joins the first)              # (the mockup's order: the tablets first)
 MAP_TYPES = MM.TAG_GROUPS["Map type"]
 BOSS_TAGS = tuple(tag for _w, tag in MM.BOSS_CHIPS)
 F9, F10, FB = ("Segoe UI", 9), ("Segoe UI", 10), ("Segoe UI", 8, "bold")  # token-ok (canvas)
@@ -983,7 +983,7 @@ class StratNewPage:
             if on:
                 cv.text(x + w / 2, y + 15, "MAIN" if d["mechs"][0] == t else "ALSO", FB, fill=col, anchor="center",
                         tags=(tag,))
-            base = MM.MECH_TABLET.get(t)
+            base = MM.MECH_ICON.get(t)                  # 3.3.0 owner: the mechanic's own picture, not its tablet
             got = cv.icon(base, x + w / 2, y + 46, 32, anchor="center", tags=(tag,)) if base else None
             if got is None:
                 TH.round_rect(cv, x + w / 2 - 17, y + 30, x + w / 2 + 17, y + 64, 5, fill="",
@@ -993,7 +993,7 @@ class StratNewPage:
             cv.acts[tag] = lambda t=t: self.mm_new_pick("mech", t)
             cv.lifts[tag] = [(b, {"outline": line}, {"outline": col if on else cv.c("text_muted")})]
             cv.tips[tag] = (f"{t}: the main one" if on and d["mechs"][0] == t else f"{t}: also used" if on
-                            else t) + ("" if base else " (no tablet picture)")
+                            else t)
             x += w + gap
         return y + h
 

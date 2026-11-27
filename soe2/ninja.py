@@ -26,7 +26,8 @@ def bases():
 
 def get(path, params=None, headers=None, timeout=20):
     """GET poe.ninja's path ("/poe2/api/economy/...") -> the requests.Response of the first address that answers.
-    A board that fails (no answer, or a 5xx) hands over to the next; poe.ninja's own answer is returned as it is."""
+    A board that fails (no answer, or anything but 200) hands over to the next; poe.ninja's own answer is returned
+    as it is."""
     last = None
     tries = bases()
     for i, base in enumerate(tries):
@@ -37,7 +38,8 @@ def get(path, params=None, headers=None, timeout=20):
             if i == len(tries) - 1:
                 raise
             continue
-        if r.status_code >= 500 and i < len(tries) - 1:
+        if r.status_code != 200 and i < len(tries) - 1:   # (3.3.0: a board without the route said 401 - any
+                                                          # answer but a price list goes to the next address)
             last = r
             continue
         return r

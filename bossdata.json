@@ -1,7 +1,7 @@
 {
  "version": 1,
  "game": "0.5",
- "note": "Map and arena bosses. Boss names checked by hand; area ids from the game files.",
+ "note": "Map and arena bosses. Boss names checked by hand and against the voice lines in the owner's Client.txt; area ids from the game files.",
  "maps": {
   "Alpine Ridge": {
    "bosses": [
@@ -1090,7 +1090,9 @@
    ]
   },
   "Twisted Domain": {
-   "bosses": [],
+   "bosses": [
+    "Xesht, We That Are One"
+   ],
    "kind": "Pinnacle",
    "ids": [
     "BreachDomain_01"
@@ -1101,7 +1103,8 @@
    "kind": "Pinnacle",
    "ids": [
     "Delirium_HungerBoss"
-   ]
+   ],
+   "no_boss": true
   },
   "Tomb of the Fallen Knight": {
    "bosses": [],
@@ -1147,7 +1150,33 @@
     "MapTerrace"
    ],
    "by_game_data": true
+  },
+  "Atziri's Temple": {
+   "bosses": [
+    "Atziri"
+   ],
+   "kind": "Map",
+   "ids": [
+    "IncursionTemple"
+   ]
   }
  },
- "info": {}
+ "info": {
+  "Brakka, the Withered Crone": {
+   "resist": {
+    "Fire": "75%",
+    "Cold": "-30%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "immune": [
+    "Cannot be Frozen",
+    "Cannot be Stunned"
+   ],
+   "damage": [
+    "Physical",
+    "Fire"
+   ]
+  }
+ }
 }

@@ -629,13 +629,13 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
     g.columnconfigure(2, weight=1)
     r = 0
     for grp in mod_groups(mods):
-        tier = grp[0][0]
+        tier = grp[0][0] or ("C" if grp[0][2] == "crafted" else "")   # 3.3.0 owner: a crafted mod's tier is "C"
         for j, (_t, text, k) in enumerate(grp):
             hit = text.startswith("✓ ")
             tl = tk.Label(g, text=tier if j == 0 else "", bg=bg, fg=TIER_COL.get(tier[:1], C["muted"]),
                           font=look.f(8), bd=0, padx=0, width=3, anchor="w")
             tl.grid(row=r, column=0, sticky="w")
-            if tier and j == 0:
+            if tier and j == 0 and tier != "C":
                 Tooltip(tl, tier_tip(tier))
             tk.Label(g, text="✓" if hit else "", bg=bg, fg=C["green"], font=look.f(9, "bold"), bd=0, width=2).grid(
                 row=r, column=1)

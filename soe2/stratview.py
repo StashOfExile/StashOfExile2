@@ -248,7 +248,7 @@ class StratCanvas(tk.Canvas):
         the word alone."""
         try:
             from .pricecheck_page import art_url
-            url = art_url(base)
+            url = base if str(base).startswith("https://") else art_url(base)    # (3.3.0: a picture's own link too)
             img = self.app.pc_art(url, px) if url and hasattr(self.app, "pc_art") else None
         except Exception:
             buglog.caught()
@@ -698,7 +698,7 @@ class StratViews:
         for m in self._mm_mechs_of(s):
             if x + 70 > wr:
                 break
-            x = cv.chip(x, ty, m, MECH_COL.get(m, "money"), MM.MECH_TABLET.get(m)) + 6
+            x = cv.chip(x, ty, m, MECH_COL.get(m, "money"), MM.MECH_ICON.get(m)) + 6
         b = MM.budget_of(s)
         if b and x + cv.tw(b, f9) + 20 < wr:
             x = cv.chip(x, ty, b) + 8
