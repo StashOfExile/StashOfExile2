@@ -1480,6 +1480,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._upd_busy = self._upd_downloading = True
         self.upd_btn.config(state="disabled")
         base = APP_DIR
+        self._upd_splash_open()
 
         def work():
             use, use_tag = asset, tag
@@ -1493,9 +1494,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 buglog.caught()
             dest = os.path.join(base, ("StashOfExile2_update.exe" if FROZEN and sys.platform == "win32" else use["name"]))
 
+            last = [-1]
+
             def prog(got, total):
-                self.status_text = f"Downloading the update... {got * 100 // total if total else 0}%"
+                pct = got * 100 // total if total else 0
+                self.status_text = f"Downloading the update... {pct}%"
                 self.status_until = time.time() + 5
+                if pct != last[0]:                         # (the splash's bar: once per percent)
+                    last[0] = pct
+                    self.ui_q.put(("update_progress", pct))
             ok, msg, verified = download_asset(use, dest, prog)
             self.ui_q.put(("update_downloaded", ok, msg, dest, verified, use_tag if use_tag != tag else ""))
         threading.Thread(target=work, daemon=True).start()
@@ -1909,8 +1916,43 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def cm_share_changed(self):
         self.cm_set_sharing(bool(self.cm_share_var.get()), say=False)
 
+    def _upd_splash_open(self):
+        """3.3.0 owner: while the update downloads and installs, the app steps aside for the splash, with a bar.
+        (Windows app only - elsewhere the file is saved for you to start.)"""
+        if not (FROZEN and sys.platform == "win32"):
+            return
+        try:
+            from .splash import Splash
+            self.save_window_place()
+            self._upd_splash = sp = Splash(self.root, ICON_B64, pretty_version(), SETTINGS.get("league") or "")
+            sp.keep_open()
+            sp.progress(0, "Downloading the update…")
+            self.root.withdraw()
+        except Exception:
+            buglog.caught()
+            self._upd_splash = None
+
+    def _upd_splash_close(self):
+        sp = getattr(self, "_upd_splash", None)
+        self._upd_splash = None
+        if sp is not None:
+            sp.close(fade=False)
+            try:
+                self.root.deiconify()
+            except tk.TclError:
+                pass
+
+    def ev_update_progress(self, pct):
+        sp = getattr(self, "_upd_splash", None)
+        if sp is not None:
+            sp.progress(pct / 100, f"Downloading the update… {pct}%")
+
     def ev_update_downloaded(self, ok, msg, dest, verified, newer=""):
         self._upd_downloading = False
+        if not ok:
+            self._upd_splash_close()
+        elif getattr(self, "_upd_splash", None) is not None:
+            self._upd_splash.progress(1.0, "Installing the update…")
         if newer:
             self._say(f"Version {pretty_version(newer)} came out meanwhile - installing that one instead.", 10)
         if ok and FROZEN and sys.platform == "win32":     # (2.125.5: still busy - it's being installed)
@@ -1949,12 +1991,14 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 return
             self._upd_installing = False
             self._upd_done()
+            self._upd_splash_close()
             messagebox.showerror("Update", f"The new version was downloaded to:\n{dest}\n\nbut could not be installed automatically ({e}).\n"
                                            "Close this program and replace the old file with it yourself.")
             return
         except Exception as e:
             self._upd_installing = False
             self._upd_done()
+            self._upd_splash_close()
             messagebox.showerror("Update", f"The new version was downloaded to:\n{dest}\n\nbut could not be installed automatically ({e}).\n"
                                            "Close this program and replace the old file with it yourself.")
             return

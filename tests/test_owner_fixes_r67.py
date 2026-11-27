@@ -150,5 +150,28 @@ class FlagsAreAny(unittest.TestCase):
         self.assertNotIn("desecrated", o)
 
 
+class UpdateSplash(unittest.TestCase):
+    def test_bar_follows_the_download(self):
+        import tkinter as tk
+        from soe2.splash import Splash, W
+        from soe2.winsys import ICON_B64
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            sp = Splash(root, ICON_B64, "3.3.1")
+            sp.keep_open()
+            sp.progress(0.42, "Downloading the update… 42%")
+            self.assertEqual(sp.msg.cget("text"), "Downloading the update… 42%")
+            self.assertAlmostEqual(sp.bar.coords(sp.fill)[2], (W - 80) * 0.42, delta=1)
+            sp.close(fade=False)
+        finally:
+            root.destroy()
+
+    def test_app_wires_it(self):
+        from soe2.app import App
+        self.assertIn("_upd_splash_open", inspect.getsource(App._download_update))
+        self.assertTrue(hasattr(App, "ev_update_progress"))
+
+
 if __name__ == "__main__":
     unittest.main()
