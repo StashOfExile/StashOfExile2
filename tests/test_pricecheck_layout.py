@@ -215,8 +215,8 @@ class Layout(unittest.TestCase):
         filled = [w for w in ws if isinstance(w, (tk.Label, tk.Frame, tk.Button)) and
                   str(w.cget("bg")).lower() in {C["accent"].lower(), C["orange"].lower()}]
         self.assertEqual(filled, [], "nothing else is orange-filled")
-        for lab in (self.app.pc_recent_all, self.app.pc_clear_lbl):
-            self.assertNotIn(str(lab.cget("fg")).lower(), {C["accent"].lower(), C["orange"].lower()})
+        self.assertNotIn(str(self.app.pc_recent_all.cget("fg")).lower(), {C["accent"].lower(), C["orange"].lower()})
+        self.assertNotEqual(str(self.app.pc_clear_lbl.cget("style")), "Primary.TButton")
         foot = self.app.pc_foot
         self.assertEqual(foot.winfo_manager(), "pack")
         self.assertGreaterEqual(foot.winfo_rooty() + foot.winfo_height(),
@@ -486,23 +486,19 @@ class Layout(unittest.TestCase):
         self.assertEqual(v.winfo_rootx() + v.winfo_width(), card.winfo_rootx() + card.winfo_width(),
                          "the price box: the card's edges in the Drawer too")
 
-    def test_footer_one_row_when_it_fits_wrapped_lines_line_up(self):
-        """Owner (round 2): Search again | Trade Site | Add to favorites | Clear on one row where the width allows;
-        narrower, a wrapped line starts at the same edge as the first."""
-        self.show("rare_gloves_quality_sockets")
+    def test_footer_one_row_clear_beneath(self):
+        """3.3.0 owner: Search again | Trade Site | ☆ Favorite on one row, sharing it evenly, at any width; Clear its
+        own button under them."""
         a = self.app
-        btns = (a.pc_search_btn, a.pc_open_btn, a.pc_fav_btn)
-        self.assertEqual(len({b.winfo_y() for b in btns}), 1, "one row")
-        cy = a.pc_clear_lbl.winfo_y() + a.pc_clear_lbl.winfo_height() / 2
-        sb = a.pc_search_btn
-        self.assertTrue(sb.winfo_y() <= cy <= sb.winfo_y() + sb.winfo_height(), "Clear on that row too")
-        self.size(460, 1000)
-        rows = sorted({b.winfo_y() for b in btns})
-        self.assertGreater(len(rows), 1, "narrow: it wraps")
-        first = {b for b in btns if b.winfo_y() == rows[0]}
-        starts = [min((b for b in btns if b.winfo_y() == y), key=lambda b: b.winfo_x()) for y in rows]
-        self.assertTrue(first)
-        self.assertEqual({b.winfo_x() for b in starts}, {a.pc_search_btn.winfo_x()}, "each line starts at the edge")
+        for wid in (None, 460):
+            if wid:
+                self.size(wid, 1000)
+            self.show("rare_gloves_quality_sockets")
+            btns = (a.pc_search_btn, a.pc_open_btn, a.pc_fav_btn)
+            self.assertEqual(len({b.winfo_y() for b in btns}), 1, "one row")
+            self.assertLessEqual(max(b.winfo_width() for b in btns) - min(b.winfo_width() for b in btns), 8,
+                                 "evenly shared")
+            self.assertGreater(a.pc_clear_lbl.winfo_rooty(), a.pc_search_btn.winfo_rooty(), "Clear beneath")
 
     def test_scaled_card_ticks_in_place(self):
         SETTINGS["pc_fold"] = {}

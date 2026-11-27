@@ -3822,6 +3822,57 @@
     "value": 238
    },
    {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:dps"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 213
+    },
+    "note": "damage per second, physical and elemental together",
+    "shown": "DPS: 237.6  (at 20% quality)",
+    "sid": "equip:dps",
+    "text": "DPS",
+    "value": 237.6
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:crit"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 4
+    },
+    "note": "the weapon's critical hit chance",
+    "shown": "Critical Hit Chance: 5.00%",
+    "sid": "equip:crit",
+    "text": "Critical Hit Chance",
+    "value": 5
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:aps"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 1.32
+    },
+    "note": "the weapon's attacks per second",
+    "shown": "Attacks per Second: 1.32",
+    "sid": "equip:aps",
+    "text": "Attacks per Second",
+    "value": 1.32
+   },
+   {
     "covered": "counted in the weapon's DPS",
     "group": "explicit",
     "hi": 169,
@@ -9012,6 +9063,40 @@
     "sid": "equip:pdps",
     "text": "Physical DPS",
     "value": 91
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:dps"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 81
+    },
+    "note": "damage per second, physical and elemental together",
+    "shown": "DPS: 90.8  (at 25% quality)",
+    "sid": "equip:dps",
+    "text": "DPS",
+    "value": 90.8
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:aps"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 1.65
+    },
+    "note": "the weapon's attacks per second",
+    "shown": "Attacks per Second: 1.65",
+    "sid": "equip:aps",
+    "text": "Attacks per Second",
+    "value": 1.65
    },
    {
     "covered": "counted in the weapon's DPS",

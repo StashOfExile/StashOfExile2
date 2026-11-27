@@ -552,6 +552,23 @@ def _parse_gear(text):
                 totals.append(_total("Elemental DPS", f"Elemental DPS: {e:.0f}", e, "equip:edps",
                                      "elemental damage per second: the local added elemental damage mods are counted in it"))
             if phys or ele:
+                # 3.3.0 owner: every weapon line is searchable - total DPS, crit, attacks per second (unticked:
+                # Physical / Elemental DPS stay what's searched first)
+                d = _q20(phys, q) * aps + ele * aps
+                extra = [_total("DPS", f"DPS: {d:.1f}  (at {max(20, q)}% quality)", d, "equip:dps",
+                                "damage per second, physical and elemental together")]
+                cm = re.search(r"^Critical Hit Chance:\s*(\d+(?:\.\d+)?)%", text or "", re.M)
+                if cm:
+                    extra.append(_total("Critical Hit Chance", f"Critical Hit Chance: {cm.group(1)}%", 0, "equip:crit",
+                                        "the weapon's critical hit chance"))
+                    extra[-1]["value"] = float(cm.group(1))
+                extra.append(_total("Attacks per Second", f"Attacks per Second: {aps:g}", 0, "equip:aps",
+                                    "the weapon's attacks per second"))
+                extra[-1]["value"] = float(aps)
+                extra[0]["value"] = round(d, 1)
+                for t in extra:
+                    t["auto"] = "ignore"
+                totals += extra
                 for m in mods:
                     if m.get("ref") in WEAPON_FEEDERS and m["kind"] in AFFIX_KINDS:
                         m["covered"] = "counted in the weapon's DPS"

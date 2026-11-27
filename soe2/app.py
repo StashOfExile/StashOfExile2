@@ -116,7 +116,8 @@ from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across t
 
 
 CARD_BOX = 46                 # 2.78.3: a Min / Max / item level box on the item card (px)
-REQ_NAMES = {"lvl": "Level", "str": "Str", "dex": "Dex", "int": "Int"}         # 2.79.0
+REQ_NAMES = {"lvl": "Level", "str": "Str", "dex": "Dex", "int": "Int"}
+REQ_COLORS = {"str": "#e0574a", "dex": "#7fd17f", "int": "#6fa8ff"}       # 3.3.0 owner: as the game draws them         # 2.79.0
 MISC_ROWS = (("corrupted", "Corrupted"), ("twice_corrupted", "Twice Corrupted"), ("fractured", "Fractured"),
              ("desecrated", "Desecrated"), ("sanctified", "Sanctified"), ("mirrored", "Mirrored"),
              ("unrevealed", "Unrevealed"), ("crafted", "Crafted"), ("cultivated", "Cultivated Vaal Unique"),
@@ -5044,7 +5045,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 if req and section(CARD_SECTIONS["req"], "req",
                                    summary="  ·  ".join(f"{REQ_NAMES[k]} {v}" for k, v in req.items())):
                     for k, v in req.items():
-                        y = self._card_opt_row(cv, rec, "req_" + k, f"{REQ_NAMES[k]}: {v}", v, y, w)
+                        y = self._card_opt_row(cv, rec, "req_" + k, f"{REQ_NAMES[k]}: {v}", v, y, w,
+                                               color=REQ_COLORS.get(k))
 
             # ---- miscellaneous (Price Checks: Item Flags): Any / Yes / No - the item's own flags first, at Yes
             def misc_section():
@@ -5111,7 +5113,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                       boxes=any(self._card_has_vals(rec, m) for m in own))
                 if is_open:
                     self._card_add_mod_link(cv, rec)          # in the section's head: the card stays as tall
+                    seen = set()
                     for m in stats_seq:
+                        side = {"Prefix": "PREFIXES", "Suffix": "SUFFIXES"}.get(m.get("kind"))
+                        if side and side not in seen and dl:  # 3.3.0 owner: a clear line between the two
+                            seen.add(side)
+                            y = self._card_divider(cv, side, y, w)
                         y = self._card_mod_row(cv, rec, m, y, w, fmod, imp_c if m in first else mod_c, card_text(m))
 
             # ---- trade filters
@@ -5265,7 +5272,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 continue
             fc = kc.get(key, C["text"])                  # (the mark and the edge in the flag's color, the word in
             p8, p3 = _s(cv, 8), _s(cv, 3)
-            chip = cv.create_text(x + p8, y + p3, text=f"{mark} {word}", anchor="nw", fill=C["text"],   # the text's)
+            chip = cv.create_text(x + p8, y + p3, text=word, anchor="nw", fill=fc,   # 3.3.0 owner: the word in the flag's color,
                                   font=_f(cv, 9), tags=("cardflags",))
             cb = cv.bbox(chip) or (x + p8, y, x + 70, y + 16)
             if cb[2] + p8 > w and x > 0:                 # (no room on this line: the next one)
@@ -5275,8 +5282,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 cb = cv.bbox(chip) or cb
             _th.round_rect(cv, x, cb[1] - p3, cb[2] + p8, cb[3] + p3, _s(cv, 9), fill=_card_bg(cv), outline=fc,
                            tags=("cardflags",))
-            cv.tag_raise(chip)
-            cv.create_text(cb[0], cb[1], text=mark, anchor="nw", fill=fc, font=_f(cv, 9), tags=("cardflags",))
+            cv.tag_raise(chip)                           # a colored box - no icon
             row_h = max(row_h, cb[3] + p3 - (cb[1] - p3))
             x = cb[2] + _s(cv, 16)
         if row_h:
@@ -5331,7 +5337,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return [r for r in rows if r[0] in has] + \
             [r for r in rows if r[0] not in has]                 # (its own: the word and its Yes - no icons, never color alone)
 
-    def _card_opt_row(self, cv, rec, key, label, have, y, w, lower=False):
+    def _card_divider(self, cv, word, y, w):
+        """PREFIXES / SUFFIXES: a small word and a line across the card. -> the y under it."""
+        from . import themes as _th
+        s_ = lambda v: _s(cv, v)
+        t = cv.create_text(s_(4), y + s_(6), text=word, anchor="w", font=_f(cv, 8, "bold"), fill=C["muted"],
+                           tags=("carddiv",))
+        bb = cv.bbox(t) or (0, y, s_(60), y + s_(12))
+        cv.create_line(bb[2] + s_(8), y + s_(6), w - s_(4), y + s_(6), fill=_th.mix(_card_bg(cv), C["text"], .18),
+                       tags=("carddiv",))
+        return y + s_(14)
+
+    def _card_opt_row(self, cv, rec, key, label, have, y, w, lower=False, color=None):
         """[✓] Quality: +22%   [min] [max] - one of the item's own filters (rec["opts"][key]); ticked = searched.
         lower: less is better (Reload time) - ticking it puts your number in Max."""
         from .searchopts_page import default_opts
@@ -5346,8 +5363,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.create_rectangle(4, y - s_(2), _vbox_x(cv, w, 0) - 4, y + s_(18), outline="", fill=_card_bg(cv),
                             tags=(tag,))
         self._card_box(cv, s_(10), y + s_(2), on, tag)
+        from . import themes as _th
+        lit = color or C["text"]                     # 3.3.0 owner: Str / Dex / Int in the game's colors
         txt = cv.create_text(s_(32), y, text=label, anchor="nw", font=_f(cv, 10),
-                             fill=C["text"] if on else C["muted"], tags=(tag,))
+                             fill=lit if on else _th.mix(_card_bg(cv), lit, .6), tags=(tag,))
         st = {"on": on}
         boxes = {}
         for i, (k, v) in enumerate((("min", lo if on else None if lower else have),
@@ -5375,7 +5394,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if self._card_mark(rec):                  # 2.104.1: painted in place
                 self._card_box_paint(cv, s_(10), y + s_(2), st["on"], tag)
                 try:
-                    cv.itemconfigure(txt, fill=C["text"] if st["on"] else C["muted"])
+                    cv.itemconfigure(txt, fill=lit if st["on"] else _th.mix(_card_bg(cv), lit, .6))
                 except tk.TclError:
                     pass
             return vals

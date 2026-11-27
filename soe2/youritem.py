@@ -138,6 +138,8 @@ class YourItem:
             mid.grid(row=0, column=1, sticky="new")
             right = tk.Frame(card, bg=bg)
             right.grid(row=0, column=2, sticky="ne", padx=(12, 0))
+            tk.Label(right, text="PRICE", bg=bg, fg=C["muted"], font=look.f(8, "bold"), anchor="e", bd=0).pack(
+                anchor="e")                                  # 3.3.0 owner: the number says what it is
             self.ns = self.app.price_card_build(right)
             self.ns.frame.config(highlightthickness=0, padx=0, width=PRICE_W)   # (fixed height: a width too)
             self.ns.frame.pack(anchor="e")

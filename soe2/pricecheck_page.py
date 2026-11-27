@@ -413,7 +413,7 @@ def search_tip(rec):
 
 def flag_text(flags):
     """{"corrupted", "mirrored" ...} -> "⊘ Corrupted   ◈ Mirrored" (the game's order), or ""."""
-    return "   ".join(f"{mark} {word}" for key, mark, word in FLAG_MARKS if key in (flags or ()))
+    return "   ".join(word for key, _mark, word in FLAG_MARKS if key in (flags or ()))   # 3.3.0 owner: words, no icons
 
 
 def listing_flags(it, mods=()):
@@ -961,51 +961,47 @@ class PriceCheckPage:
         return types.SimpleNamespace(frame=f, big=big, how=how, info=info, info_tip=info_tip, why=why, k=k)
 
     def _pc_foot_build(self, body):
-        """Search again (the page's one orange button) | Trade Site | ☆ Favorite, then Broaden Search (too many
-        filters for one search); Clear on the right - at the bottom of the page, always in view."""
+        """3.3.0 owner: one row - Search again (the page's one orange button) | Trade Site | ☆ Favorite, Broaden Search
+        too when it's offered - each as wide as the column allows; Clear its own quiet button under them."""
         from .style import Tooltip
         P2 = C["panel2"]
         self.pc_foot = tk.Frame(body, bg=P2, highlightthickness=1, highlightbackground=C["line"])
         f = self.pc_foot_row = tk.Frame(self.pc_foot, bg=P2)
-        f.pack(fill="x", padx=12, pady=8)
-        btn = self.pc_search_btn = ttk.Button(f, text="Search again", style="Primary.TButton",
+        f.pack(fill="x", padx=8, pady=(8, 4))
+        pad = (8, 4)
+        btn = self.pc_search_btn = ttk.Button(f, text="Search again", style="Primary.TButton", padding=pad,
                                               command=lambda: self._pc_cur() and self.pc_search_go(self._pc_cur()))
         btn._search_tip = Tooltip(btn, "Searches the trade site with these filters.")
-        btn.pack(side="left")
-        self.pc_fewer_btn = ttk.Button(f, text=BROADEN, command=lambda: self._pc_cur() and
+        self.pc_fewer_btn = ttk.Button(f, text=BROADEN, padding=pad, command=lambda: self._pc_cur() and
                                        self.pc_fewer(self._pc_cur()))
-        self.pc_fewer_btn.pack(side="left", padx=(8, 0))
         Tooltip(self.pc_fewer_btn, "Searches without your lowest-rated ticked mod.")
         self.pc_open_btn0 = self.pc_open_btn = trade_icon(ttk.Button(f, text="Trade Site", command=self.pc_open_trade,
-                                                                     state="disabled"))
-        self.pc_open_btn.pack(side="left", padx=(8, 0))
+                                                                     state="disabled", padding=pad))
         Tooltip(self.pc_open_btn, "Opens this search on the trade site")
         self.pc_fav_btn0 = self.pc_fav_btn = ttk.Button(f, text="☆ Favorite", command=self.pc_add_fav,
-                                                        state="disabled")
-        self.pc_fav_btn.pack(side="left", padx=(8, 0))
+                                                        state="disabled", padding=pad)
         Tooltip(self.pc_fav_btn, "Keeps this item and its filters in Price Checks › Favorites")
-        clear = self.pc_clear_lbl = tk.Label(f, text="Clear", bg=P2, fg=C["muted"], font=("Segoe UI", 9),
-                                             cursor="hand2")
-        clear.pack(side="right", padx=(8, 0))
-        clear.bind("<Button-1>", lambda e: self.pc_clear_view())
+        f._foot_order = [btn, self.pc_fewer_btn, self.pc_open_btn, self.pc_fav_btn]
+        f._foot_hidden = set()
+        clear = self.pc_clear_lbl = ttk.Button(self.pc_foot, text="Clear", padding=(8, 2),
+                                               command=lambda: self.pc_clear_view())
+        clear.pack(fill="x", padx=8, pady=(0, 8))
         Tooltip(clear, "Clears this check from the page. History keeps it.")
-        flowify(f)
         self._pc_foot_show(self.pc_fewer_btn, False)
 
     def _pc_foot_show(self, w, on):
-        """Show / hide one of the footer's buttons (the row wraps by itself: flowify)."""
+        """Show / hide one of the footer row's buttons; the shown ones share the row evenly."""
         row = self.pc_foot_row
-        kids = getattr(row, "_flow_kids", None) or []
-        k = next((k for k in kids if k["w"] is w), None)
-        if k is None or k["hidden"] == (not on):
-            return
-        k["hidden"] = not on
-        if not on:
-            w.place_forget()
-        try:
-            row._flow_layout()
-        except tk.TclError:
-            pass
+        hidden = row._foot_hidden
+        (hidden.discard if on else hidden.add)(w)
+        shown = [b for b in row._foot_order if b not in hidden]
+        for i in range(len(row._foot_order)):
+            row.columnconfigure(i, weight=0, uniform="")
+        for b in row._foot_order:
+            b.grid_forget()
+        for i, b in enumerate(shown):
+            row.columnconfigure(i, weight=1, uniform="foot")
+            b.grid(row=0, column=i, sticky="ew", padx=(0 if i == 0 else 6, 0))
 
     def pc_verdict_paint(self, rec):
         """The price card says it with a mark and a word, never by color alone. In place: only its words change."""
@@ -1084,14 +1080,16 @@ class PriceCheckPage:
             else:
                 note = self._detail_note(rec)
                 why = note[0] if note else (rec.get("memory") or "").replace("Memory: ", "Last time: ", 1)
-            ns.big.config(text=big, fg=C["good"])
+            from .cardscale import font_size
+            ns.big.config(text=big, fg=C["good"], font=("Segoe UI", font_size(22, ns.k), "bold"))
         elif st == "done":
-            ns.big.config(text="✕ No match" if not rec.get("manual") else "! Check by hand", fg=C["red"])
-            why = ("No listings matched these filters. " if not rec.get("manual") else "") + \
-                (f"{on} mod filter{'s are' if on != 1 else ' is'} on. " if on else "") + \
-                "Untick the rarest mod or lower a Min, then search again."
+            # 3.3.0 owner: calm, not a red ✕ - the normal text color, the next step named once
+            from .cardscale import font_size
+            ns.big.config(text="○ No matching listings" if not rec.get("manual") else "Check by hand",
+                          fg=C["text"], font=("Segoe UI", font_size(14, ns.k), "bold"))
+            why = "Untick a mod or lower a Min." if not rec.get("manual") else ""
             if broaden_offer(rec):                       # owner: the next step, one click (3.0.6: every item)
-                why = f"Press {BROADEN} to try {broaden_offer(rec)['next']}."
+                why = f"Next: {broaden_offer(rec)['next']}"
         elif st == "error":
             reason = rec.get("label") or "The trade site didn't answer."
             low = reason.lower()

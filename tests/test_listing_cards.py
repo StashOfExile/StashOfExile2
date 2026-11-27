@@ -49,6 +49,9 @@ class Base(unittest.TestCase):
             raise unittest.SkipTest(f"no display: {e}")
         from soe2 import style as S, themes as TH
         S.apply_look(TH.DEFAULT, cls.root)
+        from soe2 import listingcard as _LC              # (these tests: the short card with Full Stats ▾; the
+        cls._wide = _LC.WIDE                             # wide card has its own test)
+        _LC.WIDE = 10 ** 6
         S.setup_style(cls.root)
         SETTINGS.update(league="Standard", min_results=3, range_factor=0.9, status="Instant Buyout", age="2 days",
                         pc_fold={}, pc_art=False, view="Not yet listed", detail_adv=False)
@@ -91,7 +94,7 @@ class Base(unittest.TestCase):
 
     def toggle_of(self, card):
         return next(x for x in self.walk(card) if isinstance(x, tk.Label)
-                    and str(x.cget("text")) in ("▸ Whole item", "▾ Less"))
+                    and str(x.cget("text")) in ("Full Stats ▾", "Less ▴"))
 
     def click(self, w):
         w.event_generate("<Button-1>", x=2, y=2)
@@ -151,10 +154,10 @@ class OnPriceChecks(Base):
         self.assertEqual(ys, sorted(set(ys)), "one mod per line, top to bottom")
         self.assertIn("P1", txt)
         self.assertIn("S2", txt)
-        self.assertIn("◆ Fractured", txt)
-        self.assertIn("✎ Crafted", txt)
-        self.assertNotIn("⊘ Corrupted", txt)
-        self.assertIn("⊘ Corrupted", self.texts(self.cards_[1]))
+        self.assertIn("Fractured", txt)
+        self.assertIn("Crafted", txt)
+        self.assertNotIn("Corrupted", txt)
+        self.assertIn("Corrupted", self.texts(self.cards_[1]))
         self.assertLess(txt.index("+10% to Fire Resistance"), txt.index("+59 to maximum Energy Shield"),
                         "3.3.0 owner: implicits show, first")
 
@@ -176,26 +179,26 @@ class OnPriceChecks(Base):
         before = [list(self.walk(c)) for c in self.cards_]
         self.assertEqual(self.cards(self.app.pcv.lst), self.cards_)
         tog = self.toggle_of(self.cards_[2])
-        self.assertEqual(tog.cget("text"), "▸ Whole item")
+        self.assertEqual(tog.cget("text"), "Full Stats ▾")
         h0 = self.cards_[2].winfo_height()
         self.click(tog)
-        self.assertEqual(tog.cget("text"), "▾ Less")
+        self.assertEqual(tog.cget("text"), "Less ▴")
         self.assertGreater(self.cards_[2].winfo_height(), h0)
         self.assertIn("Implicit · +10% to Fire Resistance", self.texts(self.cards_[2]))
         self.assertIn("Note: ~price 5 divine", self.texts(self.cards_[2]))
         es, val = self.label(self.cards_[2], "Energy Shield"), self.label(self.cards_[2], "211")
         self.assertEqual(es.winfo_rooty(), val.winfo_rooty(), "label and value on one row")
         for i, c in enumerate(self.cards_):
-            self.assertEqual(self.toggle_of(c).cget("text"), "▾ Less" if i == 2 else "▸ Whole item")
+            self.assertEqual(self.toggle_of(c).cget("text"), "Less ▴" if i == 2 else "Full Stats ▾")
         for i, c in enumerate(self.cards_):                 # (the same widgets: nothing rebuilt)
             if i != 2:
                 self.assertEqual(list(self.walk(c)), before[i])
         self.click(tog)
-        self.assertEqual(tog.cget("text"), "▸ Whole item")
+        self.assertEqual(tog.cget("text"), "Full Stats ▾")
         self.assertEqual(self.cards_[2].winfo_height(), h0)
         # 3.3.0 owner: only ▸ Whole item opens it - the card's body (its mods) isn't a link
         self.click(self.cards_[2])
-        self.assertEqual(tog.cget("text"), "▸ Whole item")
+        self.assertEqual(tog.cget("text"), "Full Stats ▾")
         self.assertEqual(str(tog.cget("cursor")), "hand2")
 
     def test_picture_in_the_middle_of_its_column_and_body_beside_it(self):
@@ -248,7 +251,7 @@ class OnPriceChecks(Base):
         props = [by[x] for x in ("Base type", "Item level", "Quality", "Energy Shield")]
         vals = [next(x for x in shown if x.winfo_rooty() == p.winfo_rooty() and x is not p) for p in props]
         self.assertEqual(len({v.winfo_rootx() for v in vals}), 1, "the values in one column")
-        for row in ("Implicit · +10% to Fire Resistance", "+120 total maximum Mana", "◆ Fractured", "✎ Crafted",
+        for row in ("Implicit · +10% to Fire Resistance", "+120 total maximum Mana", "Fractured", "Crafted",
                     "P1", "S2"):
             self.assertIn(row, words)
         # headed as the item card heads its sections; the rows indented under them
@@ -282,7 +285,7 @@ class OnPriceChecks(Base):
         self.pump()
         again = self.cards(self.app.pcv.lst)
         self.assertEqual([self.toggle_of(c).cget("text") for c in again],
-                         ["▸ Whole item", "▾ Less"] + ["▸ Whole item"] * 4)
+                         ["Full Stats ▾", "Less ▴"] + ["Full Stats ▾"] * 4)
 
     def test_picture_replaces_the_placeholder_in_place(self):
         SETTINGS["pc_art"] = True
@@ -388,14 +391,14 @@ class OnBulkPricing(Base):
         cs = self.cards(app.bulkv.lst)
         self.assertEqual(len(cs), 6)
         txt = self.texts(cs[0])
-        self.assertIn("◆ Fractured", txt)
+        self.assertIn("Fractured", txt)
         self.assertIn("P1", txt)
         for x in self.texts(app.bulkv.lst):
             self.assertNotIn("acct", x.lower())
             self.assertNotIn("seller", x.lower())
         self.click(self.toggle_of(cs[0]))
-        self.assertEqual(self.toggle_of(cs[0]).cget("text"), "▾ Less")
-        self.assertEqual(self.toggle_of(cs[1]).cget("text"), "▸ Whole item")
+        self.assertEqual(self.toggle_of(cs[0]).cget("text"), "Less ▴")
+        self.assertEqual(self.toggle_of(cs[1]).cget("text"), "Full Stats ▾")
         from soe2 import cardscale
         import tkinter.font as tkf
         holder = next(w for w in app.bulkv.lst.winfo_children() if hasattr(w, "_lc_ids"))
@@ -403,6 +406,20 @@ class OnBulkPricing(Base):
         sizes = {abs(int(tkf.Font(font=x.cget("font")).actual("size"))) for x in self.walk(holder)
                  if isinstance(x, tk.Label) and x.cget("text")}
         self.assertGreaterEqual(min(sizes), cardscale.MIN_PT, "never below the app's normal small size")
+
+
+class WideCard(unittest.TestCase):
+    def test_rail_weapon_and_armour(self):
+        from soe2.listingcard import rail
+        w = {"parts": [("Quality", "+20%", True), ("Physical Damage", "66-109", True),
+                       ("Elemental Damage", "137-233, 6-341", True), ("Critical Hit Chance", "16.98%", True),
+                       ("Attacks per Second", "1.75", True)], "defenses": []}
+        val, lab, sub_ = rail(w)
+        self.assertEqual((val, lab), ("780.5", "DPS"))
+        self.assertEqual(sub_[0][0], "153.1 Physical")
+        a = {"parts": [("Quality", "+25%", True)], "defenses": [("Energy Shield", "614"), ("Armour", "120")]}
+        self.assertEqual(rail(a)[:2], ("614", "Energy Shield"))
+        self.assertIsNone(rail({"parts": [], "defenses": []}))
 
 
 if __name__ == "__main__":
