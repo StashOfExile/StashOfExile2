@@ -105,12 +105,13 @@ class CalcOverlay:
                 self.calc_ov_build()
                 self.calc_win.show()
             self.calc_keyboard()
+            self.root.after(120, self.calc_keyboard)     # (r75: again once the window is on screen)
         else:
             self.calc_ov_close(remember=False)
         self.calc_cfg()["shown"] = show
         self.calc_save()
         if getattr(self, "mg_win", None) is not None:
-            self.merged_build()                          # (Calc ▾ / ▴ on the bar)
+            self.merged_tool_mark("calc")                # (r75: its icon only - no flicker)
         return show
 
     def calc_ov_restore(self):
@@ -132,7 +133,7 @@ class CalcOverlay:
             self.calc_cfg()["shown"] = False
             self.calc_save()
             if getattr(self, "mg_win", None) is not None:
-                self.merged_build()
+                self.merged_tool_mark("calc")
 
     def calc_ov_restyle(self):
         """The overlay's lock or the theme changed: built again, where it was."""
@@ -179,6 +180,11 @@ class CalcOverlay:
         # read with NumLock off carries no character, so the box is given the keypad's own character here.
         for wdg in (ent, w):
             wdg.bind("<KeyPress>", self.calc_keypad, add="+")
+        # r75 owner: the window itself being active is enough - a click anywhere in it, or it getting the keyboard,
+        # puts the cursor in the box
+        w.bind("<FocusIn>", lambda e: e.widget is w and ent.focus_set(), add="+")
+        for wdg in (w.body, body):
+            wdg.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
         # 3.3.0 owner bug: typing did nothing - a window over the game never gets the keyboard by itself
         ent.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
         self.calc_entry = ent

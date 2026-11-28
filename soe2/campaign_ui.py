@@ -1404,7 +1404,7 @@ class CampaignUI:
         else:
             self.camp_vendor_show()
         if getattr(self, "mg_win", None) is not None:
-            self.merged_build()
+            self.merged_tool_mark("vendor")              # (r75: its icon only - no flicker)
 
     def camp_vendor_switch(self, var=None):
         on = bool((var or self.tk_cvendor_var).get())

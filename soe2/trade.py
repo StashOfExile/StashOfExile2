@@ -341,7 +341,7 @@ def search_ids(league, base, filters, count_min, corrupted=None, rarity=None):
     if hit is None:
         res = call("POST", f"{BASE}/search/poe2/{league}", json={"query": query, "sort": {"price": "asc"}})
         hit = (res.get("total", 0), res.get("result", [])[:10], res.get("id"))
-        MORE_IDS[res.get("id")] = list(res.get("result", [])[10:20])   # 2.113.0: for more sellers (collapse)
+        MORE_IDS[res.get("id")] = list(res.get("result", [])[10:100])  # 2.113.0 / r75: Show more, 10 a click
         _search_cache[key] = (time.time(), hit)
     return hit
 
@@ -437,8 +437,9 @@ MORE_IDS = {}                 # 2.113.0: search id -> its listings 11-20 (fetche
 MIN_SELLERS = 5
 
 
-def more_ids(qid):
-    return MORE_IDS.get(qid) or []
+def more_ids(qid, start=0):
+    """The search's next 10 listings after the first 10 (start: how many of those are already shown)."""
+    return (MORE_IDS.get(qid) or [])[start:start + 10]
 
 
 def collapse_sellers(rich):

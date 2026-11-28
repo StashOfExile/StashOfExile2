@@ -20,7 +20,8 @@ C = {   # Xfire-style steel blue and navy, with orange for actions and gold for 
 }
 
 # 2.97.2 (feedback: visual hierarchy, as the game and the trade site show them): a mod's color says where it comes from.
-MOD_COL = {"explicit": "#8f9bff", "rune": "#9fd8ff", "implicit": "#9fd8ff", "enchant": "#b8daf2", "crafted": "#cfe6f5",
+# r75 owner: enchant, crafted and a notable's effect share the item card's enchant blue - one color, one meaning
+MOD_COL = {"explicit": "#8f9bff", "rune": "#9fd8ff", "implicit": "#9fd8ff", "enchant": "#9fd8ff", "crafted": "#9fd8ff",
            "fractured": "#d9b871", "desecrated": "#a8d65c", "pseudo": "#e07ce0"}
 _BASE = dict(C)                       # (as shipped - tools/check_contrast.py starts each theme from it)
 

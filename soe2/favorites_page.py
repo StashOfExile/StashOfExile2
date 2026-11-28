@@ -9,6 +9,7 @@ GGG ToS: trade-site searches within its limits; nothing is bought, listed or whi
 import copy
 import threading
 import time
+import re
 import tkinter as tk
 import webbrowser
 from tkinter import simpledialog, ttk
@@ -1135,24 +1136,49 @@ class FavoritesPage:
             return ""
 
     def _fav_link_regex(self, f):
-        from . import moneymakers as MM
+        """A trade-link favorite -> a stash regex. r75 owner (Breach Tablets ANY gave only "fou"): the item kind is the
+        one whose mods match the searched lines best (tablet, waystone, relic, jewel, gear - fuzzier last), and each
+        stat group keeps its meaning - All of these: every term; At least N: any one of them (a regex can't count);
+        None of these: not."""
+        from . import regex as R
         from .mods import TEXT2SID
         back = {}
         for text, sid in TEXT2SID.items():
             back.setdefault(sid, text)
-        lines = []
+        groups = []                                     # [(type, [line])]
         for grp in (f.get("query") or {}).get("stats") or []:
-            for flt in grp.get("filters") or []:
-                if flt.get("disabled"):
-                    continue
-                t = back.get(flt.get("id"))
-                if t:
-                    lines.append(t)
+            lines = [back.get(flt.get("id")) for flt in grp.get("filters") or [] if not flt.get("disabled")]
+            lines = [t for t in lines if t]
+            if lines:
+                groups.append((grp.get("type") or "and", lines))
+        if not groups:
+            return ""
+        every = [ln for _t, ls in groups for ln in ls]
+        kind = max(R.KINDS, key=lambda k: (sum(1 for ln in every if R.matching_mods(k, ln)), -R.KINDS.index(k)))
+        if not any(R.matching_mods(kind, ln) for ln in every):
+            return ""
+
+        def ids(lines):
+            out = []
+            for ln in lines:
+                for x in R.matching_mods(kind, ln)[:1]:        # (the closest one: a line is one mod)
+                    if x not in out:
+                        out.append(x)
+            return out
+        must = ids([ln for t, ls in groups if t in ("and", "weight") for ln in ls])
+        anyof = ids([ln for t, ls in groups if t in ("count", "if") for ln in ls])
+        never = ids([ln for t, ls in groups if t == "not" for ln in ls])
+        parts = []
         try:
-            return MM.item_regex([{"kind": "gear", "key_mods": lines}]) if lines else ""
+            if must or never:
+                parts.append(R.build(kind, [(x, None) for x in must], [(x, None) for x in never], True, {})[0])
+            if anyof:
+                parts.append(R.build(kind, [(x, None) for x in anyof], [], False, {})[0])
         except Exception:
             buglog.caught()
             return ""
+        terms = re.findall(r'"[^"]*"|\S+', " ".join(p for p in parts if p))
+        return " ".join(dict.fromkeys(terms))
 
     def fav_copy_regex(self):
         f = self._fav_one()

@@ -96,7 +96,7 @@ class StashLine(unittest.TestCase):
         self.assertEqual(DP.stash_line(None, now), ("", ""))
         fresh = {"total": 10.0, "today": 2.0, "ts": now - 1800}
         text, nudge = DP.stash_line(fresh, now)
-        self.assertIn("on your last scan, 30 min ago", text)
+        self.assertIn("last scanned 30 min ago", text)
         self.assertIn("▲ up", text)
         self.assertEqual(nudge, "", "just scanned: nothing to ask")
         text, nudge = DP.stash_line({"total": 10.0, "today": 0, "ts": now - 8 * 3600}, now)

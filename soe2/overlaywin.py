@@ -643,7 +643,7 @@ class OverlayWindow(tk.Toplevel):
                 if fg and fg != h:
                     if D._pid_of(fg) != os.getpid():
                         before = fg
-                    du.SetForegroundWindow(h)
+                    D.force_foreground(h)            # (r75: plain SetForegroundWindow is often refused)
             except Exception:
                 buglog.caught()
         try:

@@ -80,3 +80,76 @@ class BuildTag(unittest.TestCase):
                 f.write("r75 \n Nov 28 01:12\r\n")
             self.assertEqual(buildtag.tag(), "r75 Nov 28 01:12")
             self.assertEqual(buildtag.round_of(buildtag.tag()), "r75")
+
+
+class OneChange(unittest.TestCase):
+    """r75 owner: Dashboard and Wealth show the same change, for the same period."""
+
+    def test_periods(self):
+        from soe2 import wealth as W
+        now = 1_800_000_000
+        mid = W._day_start(now)
+        snaps = [{"ts": now - 9 * 86400, "total": 100, "league": "L"},
+                 {"ts": now - 3 * 86400, "total": 300, "league": "L"},
+                 {"ts": mid - 60, "total": 900, "league": "L"},
+                 {"ts": now - 10, "total": 1000, "league": "L"}]
+        self.assertEqual(W.change(1100, "L", "Today", now, snaps), (200, "today"))
+        self.assertEqual(W.change(1100, "L", "7 days", now, snaps), (1000, "in 7 days"))
+        self.assertEqual(W.change(1100, "L", "League", now, snaps), (1000, "this league"))
+        self.assertEqual(W.change(1100, "X", "Today", now, snaps), (None, ""))
+
+
+class FavLinkRegex(unittest.TestCase):
+    """r75 owner: Breach Tablets ANY copied only "fou"."""
+
+    def test_tablet_groups(self):
+        from unittest import mock
+        from soe2 import favorites_page as FP
+        t2s = {"#% increased Quantity of Hiveblood found in Map": "s1",
+               "#% increased Quantity of Wombgifts found in Map": "s2",
+               "#% increased Rarity of Items found": "s3", "#% increased Pack size in Map": "s4",
+               "#% increased Gold found in Map (Gold Piles)": "s5"}
+        fav = {"query": {"stats": [
+            {"type": "and", "filters": [{"id": "s1"}, {"id": "s2"}, {"id": "pseudo.x"}]},
+            {"type": "count", "filters": [{"id": "s3"}, {"id": "s4"}]},
+            {"type": "not", "filters": [{"id": "s5"}]}]}}
+        with mock.patch("soe2.mods.TEXT2SID", t2s):
+            rx = FP.FavoritesPage._fav_link_regex(None, fav)
+        self.assertNotEqual(rx, '"fou"')
+        terms = rx.split(" ")
+        self.assertGreaterEqual(len(terms), 4, rx)        # two must-haves, one any-of, one not
+        self.assertTrue(any(t.startswith('"!') for t in terms), rx)
+        self.assertTrue(any("|" in t for t in terms), rx)
+
+
+class ShowMore(unittest.TestCase):
+    def test_more_ids_pages(self):
+        from soe2 import trade as T
+        T.MORE_IDS["q"] = [f"i{n}" for n in range(25)]
+        self.assertEqual(T.more_ids("q"), [f"i{n}" for n in range(10)])
+        self.assertEqual(T.more_ids("q", 20), [f"i{n}" for n in range(20, 25)])
+        self.assertEqual(T.more_ids("none"), [])
+
+
+class NoFlicker(unittest.TestCase):
+    """r75 owner: opening a tool from the bar recolors its icon only - the bar isn't drawn again."""
+
+    def test_icon_only(self):
+        from soe2 import merged_page as MP
+        cls = next(c for c in vars(MP).values() if isinstance(c, type) and hasattr(c, "merged_tool_mark"))
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        try:
+            cv = tk.Canvas(root)
+            cv.pack()
+            it = cv.create_text(10, 10, text="x", fill="#000000", tags=("mg", "mg_calc"))
+            built = []
+            fake = type("F", (), {"root": root, "calc_ov_shown": lambda self: True,
+                                  "merged_build": lambda self: built.append(1)})()
+            cls.merged_tool_mark(fake, "calc")
+            self.assertEqual(built, [])
+            self.assertNotEqual(cv.itemcget(it, "fill"), "#000000")
+        finally:
+            root.destroy()

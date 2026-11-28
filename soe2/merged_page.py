@@ -809,6 +809,37 @@ class MergedOverlay:
         bb = cv.bbox(tag)
         return (bb[0] if bb else x) - 12
 
+    def merged_tool_mark(self, what):
+        """r75 owner (a click made the whole overlay flicker): a tool opened or closed - only its icon's color
+        changes, in place. Falls back to drawing the bar again when the icon isn't there or shows ▾ / ▴ in words."""
+        tag = "mg_notes" if what == "notes" else "mg_" + what
+        shown = {"notes": lambda: self.overlay.notes_shown(), "calc": lambda: self.calc_ov_shown(),
+                 "regex": lambda: self.rx_ov_shown(), "rates": lambda: self.ovr_shown(),
+                 "vendor": lambda: getattr(self, "camp_vendor_win", None) is not None}.get(what, lambda: False)()
+        P = pal()
+        fill = P.get("accent", P["text"]) if shown else P["muted"]
+        found, words = False, False
+
+        def walk(w):
+            nonlocal found, words
+            for ch in w.winfo_children():
+                if isinstance(ch, tk.Canvas):
+                    for it in ch.find_withtag(tag):
+                        if ch.type(it) != "text":
+                            continue
+                        if any(m in str(ch.itemcget(it, "text")) for m in ("▾", "▴")):
+                            words = True
+                        else:
+                            ch.itemconfigure(it, fill=fill)
+                            found = True
+                walk(ch)
+        try:
+            walk(self.root)
+        except tk.TclError:
+            words = True
+        if words or not found:
+            self.merged_build()
+
     def mg_tool_tip(self, what):
         """A tool's name on hover. App ▸ says where it opens the app (the Drawer or the full window)."""
         tip = self.TOOL_TIPS[what]
@@ -949,7 +980,7 @@ class MergedOverlay:
         else:
             self.rx_ov_close()
         if getattr(self, "mg_win", None) is not None:
-            self.merged_build()                          # (Regex ▾ / ▴ on the bar)
+            self.merged_tool_mark("regex")               # (r75: its icon only - no flicker)
         return show
 
     def rx_ov_favs(self):
@@ -1106,7 +1137,7 @@ class MergedOverlay:
                 pass
             ov.show_notes()
         if getattr(self, "mg_win", None) is not None:
-            self.merged_build()                              # (the ▾ / ▴)
+            self.merged_tool_mark("notes")                   # (r75: its icon only - no flicker)
 
     # ---------------------------------------------------------------- 2.66.1: the Panel (the game's Treasurer window)
     def _mg_classic_panel(self, w, cv, P, want):

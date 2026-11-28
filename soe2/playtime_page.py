@@ -1,23 +1,21 @@
 """3.3.0 owner: Play Time (a Wealth tab) - each day's played, active and AFK time, where it went, and your Wealth
-gain per active hour. Read from Client.txt on this PC (playtime.py); nothing is sent."""
-import threading
+gain per active hour. r75: from the session tracker's sessions (playtime.py); nothing is sent."""
 import tkinter as tk
 from datetime import datetime, timedelta
 from tkinter import ttk
 
-from . import buglog
 from . import playtime as PT
 from .style import C, M, S_, XS, BODY, SMALL, Tooltip
 
 RANGES = (("Last 7 days", 7), ("Last 30 days", 30), ("All time", None))
 COLS = (("played", "Played", 90), ("active", "Active", 90), ("afk", "AFK", 80), ("map", "Maps", 80),
-        ("hideout", "Hideout", 80), ("town", "Town", 70), ("runs", "Map runs", 70), ("deaths", "Deaths", 60),
-        ("trades", "Trades", 60), ("worth", "Net worth", 90), ("gain", "Gain", 80), ("perhour", "Per active hour", 110))
+        ("hideout", "Hideout", 80), ("other", "Elsewhere", 80), ("runs", "Map runs", 70), ("deaths", "Deaths", 60),
+        ("worth", "Net worth", 90), ("gain", "Gain", 80), ("perhour", "Per active hour", 110))
 
 
 class PlayTimeView:
     def __init__(self, app, parent):
-        self.app, self.dd, self.busy = app, PT.days(), False
+        self.app, self.dd = app, PT.days(app)
         self.rng, self.q = tk.StringVar(value=RANGES[0][0]), tk.StringVar()
         self.page = tk.Frame(parent, bg=C["panel"])
         self.page.pack(fill="both", expand=True)
@@ -37,8 +35,6 @@ class PlayTimeView:
         cb.bind("<<ComboboxSelected>>", lambda e: self.show())
         self.status = tk.Label(bar, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", SMALL))
         self.status.pack(side="left", padx=(M, 0))
-        self.read_btn = ttk.Button(bar, text="Read Client.txt", style="Quiet.TButton", command=self.refresh)
-        self.read_btn.pack(side="right")
 
         self.tiles = tk.Frame(p, bg=C["panel"])
         self.tiles.pack(fill="x", padx=M)
@@ -63,50 +59,10 @@ class PlayTimeView:
         self.tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
 
-    # ---- reading Client.txt (a background thread: the first read takes a few seconds)
+    # ---- r75: the tracker's sessions (fast: no file read beyond sessions.json, already loaded)
     def refresh(self):
-        import time as _t
-        if self.busy or _t.time() - getattr(self, "_read_at", 0) < 60:    # (once a minute at most)
-            return
-        self._read_at = _t.time()
-        from .gamelog import find_log
-        cfg = self.app.tracker_cfg() if hasattr(self.app, "tracker_cfg") else {}
-        path = find_log(cfg.get("log_path"))
-        if not path:
-            self.status.configure(text="✕ Client.txt not found.")
-            return
-        try:
-            from . import identity
-            mine = list(identity.cfg().get("mine") or {})
-        except Exception:
-            buglog.caught()
-            mine = []
-        self.busy = True
-        self.status.configure(text="… Reading Client.txt")
-        self.read_btn.configure(state="disabled")
-
-        def work():
-            try:
-                dd = PT.refresh(path, mine)
-            except Exception:
-                buglog.caught()
-                dd = None
-            try:
-                self.page.after(0, lambda: self._done(dd))
-            except (RuntimeError, tk.TclError):
-                pass
-        threading.Thread(target=work, daemon=True).start()
-
-    def _done(self, dd):
-        self.busy = False
-        if not self.page.winfo_exists():
-            return
-        self.read_btn.configure(state="normal")
-        if dd is None:
-            self.status.configure(text="✕ Couldn't read Client.txt.")
-            return
-        self.dd = dd
-        self.status.configure(text=f"✓ Read at {datetime.now().strftime('%H:%M')}")
+        self.dd = PT.days(self.app)
+        self.status.configure(text="" if self.dd else "No sessions yet. Start one on the Session timer.")
         self.show()
 
     # ---- show
@@ -132,7 +88,7 @@ class PlayTimeView:
         for head, frm in (("TODAY", today), ("LAST 7 DAYS", week), ("ALL TIME", None)):
             t = PT.totals(self.dd, frm)
             self._tile(self.tiles, head, PT.hours(PT.active(t)), f"active · {PT.hours(t['afk'])} AFK",
-                       f"{PT.hours(t['played'])} with the game open, minus {PT.hours(t['afk'])} in AFK mode.")
+                       f"{PT.hours(t['played'])} of session time, minus {PT.hours(t['afk'])} in AFK mode.")
         worth = PT.wealth_by_day()
         days_ = sorted(worth)
         if len(days_) >= 2:
@@ -167,7 +123,7 @@ class PlayTimeView:
             v = self.dd.get(day) or PT._day()
             t.insert("", 0, text=day, values=(
                 PT.hours(v["played"]), PT.hours(PT.active(v)), PT.hours(v["afk"]), PT.hours(v["map"]),
-                PT.hours(v["hideout"]), PT.hours(v["town"]), v["runs"], v["deaths"], v["trades"],
+                PT.hours(v["hideout"]), PT.hours(v["other"]), v["runs"], v["deaths"],
                 f"{w_:,.0f} div" if w_ is not None else "—", f"{gain:+,.0f}" if gain is not None else "—",
                 f"{per:,.1f} div" if per is not None else "—"))
 

@@ -47,10 +47,16 @@ def wealth_numbers(now=None):
     if not snaps:
         return None
     last = snaps[-1]
-    before = [s for s in snaps if s.get("ts", 0) < day_start(now)]
-    base = before[-1]["total"] if before else snaps[0]["total"]
+    # r75 owner: the same worth (today's prices) and the same change (Wealth's period) as the Wealth page
+    from .wealth import worth_now, change
+    try:
+        total, priced, n = worth_now()
+    except Exception:
+        buglog.caught()
+        total, priced, n = last.get("total") or 0, last.get("n", 0), last.get("n", 0)
+    d, words = change(total, lg, now=now, snaps=snaps)
     cut = (now or time.time()) - 30 * 86400
-    return {"total": last.get("total") or 0, "today": (last.get("total") or 0) - (base or 0), "n": last.get("n", 0),
+    return {"total": total, "today": d or 0, "words": words, "priced": priced, "n": n,
             "ts": last.get("ts", 0), "series": [(s["ts"], s.get("total") or 0) for s in snaps if s.get("ts", 0) >= cut]}
 
 
@@ -64,12 +70,13 @@ def stash_line(wn, now=None):
     from .pricefmt import fmt_div
     now = now or time.time()
     age = max(0, now - (wn.get("ts") or now))
-    text = f"Your stash was worth {fmt_div(wn['total'])} on your last scan, {F.ago(wn.get('ts') or now, now)}"
+    text = f"Your stash is worth {fmt_div(wn['total'])}, last scanned {F.ago(wn.get('ts') or now, now)}"
+    words = wn.get("words") or "today"
     if age < 6 * 3600:
         if wn["today"] > 0:
-            text += f"  ·  ▲ up {fmt_div(wn['today'])} today"
+            text += f"  ·  ▲ up {fmt_div(wn['today'])} {words}"
         elif wn["today"] < 0:
-            text += f"  ·  ▼ down {fmt_div(-wn['today'])} today"
+            text += f"  ·  ▼ down {fmt_div(-wn['today'])} {words}"
         return text, ""
     return text + ".", ("Scan again to see what you've earned since" if age >= 86400 else
                         "Scan again to see today's gains")
@@ -965,18 +972,20 @@ class Dashboard(tk.Canvas):
         tiles = []
         if vis["wealth"]:
             if wn:
-                tiles.append(("Stash worth", fmt_div(wn["total"]), f"from {wn['n']:,} items · {ago(wn['ts'], now)}", mut,
-                              "Every item from your last stash scan, each at the Middle of its listings, added up.", "wealth"))
-                d = wn["today"]
-                tiles.append(("Today", ("+" if d >= 0 else "−") + fmt_div(abs(d)),
-                              "▲ Up" if d > 0 else "▼ Down" if d < 0 else "— No change",
+                tiles.append(("Stash worth", fmt_div(wn["total"]), f"{wn['priced']:,} of {wn['n']:,} items priced", mut,
+                              "Every item from your last stash scan at today's poe.ninja price, added up. "
+                              "The same number as Wealth.", "wealth"))
+                d, words = wn["today"], wn.get("words") or "today"
+                tiles.append(("Change", ("+" if d >= 0 else "−") + fmt_div(abs(d)),
+                              f"▲ Up {words}" if d > 0 else f"▼ Down {words}" if d < 0 else f"— No change {words}",
                               good if d > 0 else bad if d < 0 else mut,
-                              "Stash worth now, minus your last scan before midnight, or your first scan today.", "wealth"))
+                              "Stash worth now, minus your stash at the start of the period you picked on Wealth "
+                              "(Today, 7 days or League). The same number as Wealth.", "wealth"))
             else:
                 tiles.append(("Stash worth", "—", "Scan your stash on Wealth", mut,
                               "Shows after your first stash scan on the Wealth page.", "wealth"))
-                tiles.append(("Today", "—", "After your first scan", mut, "Stash worth now, minus your last scan before "
-                              "midnight.", "wealth"))
+                tiles.append(("Change", "—", "After your first scan", mut, "Stash worth now, minus your stash at "
+                              "the start of the period you picked on Wealth.", "wealth"))
         if vis["map"]:
             if mn and mn["map"] is not None:
                 tiles.append(("Last map", fmt_div(mn["map"]), f"{mn['name']} · {max(1, mn['secs'] // 60)} min", mut,

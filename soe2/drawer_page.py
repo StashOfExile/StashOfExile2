@@ -1343,7 +1343,7 @@ class DrawerStrip(tk.Frame):
         self.name.pack(side="left")
         from . import buildtag                                # local test builds: which checklist round it is
         bt = buildtag.tag()
-        self.build = tk.Label(self, text=f"TEST {bt}", bd=0, padx=6) if bt else None
+        self.build = tk.Label(self, text=f"TEST {bt}", bd=0, padx=8) if bt else None
         if self.build is not None:
             self.build.pack(side="left", padx=(8, 0))
             Tooltip(self.build, f"Test build for checklist {buildtag.round_of(bt)}, version {pretty_version()}")
@@ -1467,7 +1467,7 @@ class DrawerStrip(tk.Frame):
             self.mark_paint(t, bg)
             self.name.configure(bg=bg, fg=t.c("text"), font=(TH.head_font(t), 12))
             if getattr(self, "build", None) is not None:
-                self.build.configure(bg=t.c("accent"), fg=bg, font=("Segoe UI", 8, "bold"))
+                self.build.configure(bg=t.c("accent"), fg=bg, font=("Segoe UI", 9, "bold"))
             self.say.configure(bg=bg, fg=t.c("text_muted"), font=("Segoe UI", 9))
         if st.eff == "drawer":
             text = f"Drawer \u00b7 {side}"

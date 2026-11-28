@@ -630,23 +630,16 @@ def _mods(f, look):
 
 
 def tier_tag(tier, kind):
-    """3.3.0 owner: a mod's tier as the game marks it - "C" for crafted (the trade site's "S0" too), the tier plus F
-    for fractured or D for desecrated ("S1F", "S1D"). The pins after the mods are gone; the color and this say it."""
+    """A mod's tier ("P1", "S3"). r75 owner: back to the plain tier - the [ Fractured ] [ Desecrated ] [ Crafted ] box
+    beside the mod says the kind. A crafted mod has no tier of its own (the trade site's "S0"): blank."""
     tier = tier or ""
     if kind == "crafted" or (len(tier) >= 2 and tier[1:] == "0"):
-        return "C"
-    if tier and kind == "fractured":
-        return tier + "F"
-    if tier and kind == "desecrated":
-        return tier + "D"
+        return ""
     return tier
 
 
 def tier_parts(tag):
-    """"S1F" -> ("S1", "•F", MOD_COL["fractured"]); "S1D" -> ("S1", "•D", desecrated green); else (tag, "", None).
-    r74 owner: the F or D after a dot, in the fractured or desecrated color."""
-    if len(tag) >= 3 and tag[-1] in "FD" and tag[-2].isdigit():
-        return tag[:-1], "•" + tag[-1], MOD_COL["fractured" if tag[-1] == "F" else "desecrated"]
+    """-> (tier, "", None). (r74's •F / •D marks are gone again - r75 owner: the box beside the mod.)"""
     return tag, "", None
 
 
@@ -698,9 +691,9 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
                              anchor="w", justify="left", wraplength=max(120, wrap - 60)).grid(
                         row=r + 1, column=2, sticky="w")
                     r += 1
-            if False and tags and j == 0 and k in TAG_KINDS:   # (3.3.0 owner: no pin - the tier tag says it)
-                c2 = MOD_COL[FLAG_COL[k]]                # far off at the side
-                tk.Label(cell, text=k.lower(), bg=bg, fg=c2, font=look.f(7), bd=0, padx=4, pady=0,
+            if tags and j == 0 and k in TAG_KINDS:       # r75 owner: [ Fractured ] [ Desecrated ] [ Crafted ]
+                c2 = MOD_COL[FLAG_COL[k]]
+                tk.Label(cell, text=k.capitalize(), bg=bg, fg=c2, font=look.f(7), bd=0, padx=4, pady=0,
                          highlightthickness=1, highlightbackground=c2).pack(side="left", padx=(8, 0))
             r += 1
     return g

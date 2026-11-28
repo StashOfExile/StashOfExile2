@@ -565,3 +565,46 @@ WEALTH = WealthStore()
 
 
 WPRICES = WealthPrices()
+
+
+# ---------------------------------------------------------------- r75 owner: one worth and one change everywhere
+# (the Dashboard said +1188, Wealth +102 and What moved it -1900 / +3899 - each against a different time)
+PERIODS = ("Today", "7 days", "League")
+
+
+def period():
+    p = SETTINGS.get("wealth_period")
+    return p if p in PERIODS else PERIODS[0]
+
+
+def worth_now():
+    """Stash worth at today's prices -> (total, priced, items). The Dashboard and Wealth both show this one."""
+    _rows, total, priced = wealth_rows(WEALTH.all_items(), WPRICES)
+    return total, priced, len(_rows)
+
+
+def _day_start(now):
+    lt = time.localtime(now)
+    return time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
+
+
+def change(total, league=None, which=None, now=None, snaps=None):
+    """Stash worth now minus the snapshot the period starts from -> (divines, words) or (None, "").
+    Today: your last scan before midnight, else today's first. 7 days: your last scan at least 7 days old, else your
+    first. League: your first scan of the league."""
+    now = now or time.time()
+    which = which or period()
+    lg = league if league is not None else SETTINGS.get("league", "")
+    snaps = [s for s in (snaps if snaps is not None else WEALTH.snapshots)
+             if (not lg or s.get("league") == lg) and s.get("total") is not None]
+    if not snaps:
+        return None, ""
+    if which == "Today":
+        before = [s for s in snaps if s["ts"] < _day_start(now)]
+        base, words = (before[-1] if before else snaps[0]), "today"
+    elif which == "7 days":
+        old = [s for s in snaps if s["ts"] <= now - 7 * 86400]
+        base, words = (old[-1] if old else snaps[0]), "in 7 days"
+    else:
+        base, words = snaps[0], "this league"
+    return total - base["total"], words

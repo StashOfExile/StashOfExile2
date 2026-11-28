@@ -277,7 +277,7 @@ class MakeItemView:
         bg = C["panel2"] if sel else dark
         from .style import MOD_COL
         crafted = m.get("crafted")
-        tag = tk.Label(rows, text="C" if crafted else f"{letter}{m['tier']}" + ("•D" if m["desecrated"] else ""),
+        tag = tk.Label(rows, text="C" if crafted else f"{letter}{m['tier']}",
                        bg=bg, fg=MOD_COL["crafted"] if crafted else col, font=("Segoe UI", BODY, "bold"))
         tag.grid(row=r, column=0, sticky="nw", padx=(0, S_), pady=2)
         txt = tk.Label(rows, text=m["text"].replace(" / ", "\n"), bg=bg,

@@ -827,9 +827,9 @@ class PricePopup:
                         l2.grid(row=r + 1, column=2, sticky="w")
                         self.pp_wraps_mod.append(l2)
                         r += 1
-                if False and j == 0 and k in TAG_KINDS:  # (no pin: the tier tag says it, as on Price Checks)
+                if j == 0 and k in TAG_KINDS:           # r75 owner: the box beside the mod, as on Price Checks
                     tc = ink(MOD_COL[FLAG_COL[k]], P["bg"])
-                    tk.Label(cell, text=k.lower(), bg=P["bg"], fg=tc, font=(body, 7), padx=4, pady=0,
+                    tk.Label(cell, text=k.capitalize(), bg=P["bg"], fg=tc, font=(body, 7), padx=4, pady=0,
                              highlightthickness=1, highlightbackground=tc).pack(side="left", padx=(8, 0))
                 r += 1
         runes = [t for _t, t, k in f.get("mods") or [] if k == "rune"]

@@ -1070,9 +1070,13 @@ class SettingsPage:
                 tk.Label(f, text="the game's own copy - always on", bg=P2, fg=C["muted"], wraplength=120,
                          justify="left", font=("Segoe UI", 9)).grid(row=i, column=2, sticky="w", padx=(12, 0))
             elif kid.startswith("rxkey:"):                         # r74 owner: a Regex key can be removed too
-                xb = ttk.Button(f, text="✕ Remove", style="Quiet.TButton",
-                                command=lambda n=int(kid.split(":")[1]): self.hk_rx_remove(n))
-                xb.grid(row=i, column=2, sticky="w", padx=(12, 0))
+                xb = tk.Label(f, text="✕", bg=P2, fg=C["muted"], cursor="hand2", padx=4,   # r75: a small ×
+                              font=("Segoe UI", 10))
+                xb.grid(row=i, column=2, sticky="w", padx=(8, 0))
+                xb.bind("<Button-1>", lambda e, n=int(kid.split(":")[1]): self.hk_rx_remove(n))
+                xb.bind("<Enter>", lambda e, x=xb: x.configure(fg=C["red"]))
+                xb.bind("<Leave>", lambda e, x=xb: x.configure(fg=C["muted"]))
+                Tooltip(xb, "Remove this Regex key")
             elif kid == "checks:look_key":                         # GGG policy: no Read Key = no screen reads
                 cell = tk.Frame(f, bg=P2)
                 cell.grid(row=i, column=2, sticky="w", padx=(12, 0))

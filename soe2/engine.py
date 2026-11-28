@@ -1000,8 +1000,10 @@ class Engine(StratCostJobs, threading.Thread):
         mods = [m for g in gs for m in g["mods"]]
         rich = fetch_rich(qid, ids, hours) if total > 0 else []
         rich = collapse_sellers(rich)                 # 2.113.0 (core): one row per seller, their cheapest
+        more_at = 0
         if len(rich) < MIN_SELLERS and total > len(ids) and more_ids(qid):
             rich = collapse_sellers(rich + fetch_rich(qid, more_ids(qid), hours))   # too few sellers: the next 10
+            more_at = len(more_ids(qid))
         lab = getattr(MARKET, "lab", None)            # 3.0.6: the owner's Mod Lab copy (off unless modlab_record)
         if lab is not None:
             lab(rich)
@@ -1015,6 +1017,7 @@ class Engine(StratCostJobs, threading.Thread):
               "verify": info, "unk": unconvertible(prices, league)}
         st["weight"] = 1 if st["n"] and st["est"] is not None else 0
         st["ids"] = [r["id"] for r in rich if r.get("id")]            # so the model's guess can't peek at these listings
+        st["more_at"] = more_at                                         # (r75: Show 10 more goes on from here)
         ages = sorted((time.time() - r["ts"]) / 3600 for r in kept)
         st["age_h"] = ages[len(ages) // 2] if ages else None
         from .trade import current_opts

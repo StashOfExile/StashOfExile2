@@ -110,6 +110,13 @@ class WealthPage:
         self.w_steps_top = tk.Frame(ov, bg=P1)
         self.w_steps_top.pack(fill="x", padx=8, pady=(8, 0))
         from .cards import StatTiles                        # UI overhaul: the numbers first, each with its ⓘ
+        prow = tk.Frame(ov, bg=P1)                          # r75 owner: one period for Change, here and on the Dashboard
+        prow.pack(fill="x", padx=8, pady=(8, 0))
+        from .wealth import PERIODS, period as _period
+        self.w_period = SegBar(prow, list(PERIODS), value=_period(), command=self.wealth_period_set, size=9,
+                               pad=(8, 2))
+        self.w_period.pack(side="right")
+        tk.Label(prow, text="Change over", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="right", padx=(0, 8))
         self.w_tiles = StatTiles(ov, bg_role="surface", pad=(8, 12), h=92)
         self.w_tiles.pack(fill="x")
 
@@ -870,14 +877,13 @@ class WealthPage:
             if r and rows:
                 eq.append(f"{_amt(total / r)} {name}")
         self.w_equiv.config(text=("or about " + " or ".join(eq)) if eq else "")
-        snaps = [s for s in WEALTH.snapshots if s.get("league") == lg]
         delta = ""
-        if snaps and rows:
-            prev = self.wealth_compare_point(snaps)
-            if prev:
-                d = total - prev["total"]
+        if rows:
+            from .wealth import change
+            d, words = change(total, lg)
+            if d is not None:
                 delta = f"{'+' if d >= 0 else '-'}{fmt_div(abs(d))}"
-                self.w_delta_since = self.wealth_since_words(prev["ts"])
+                self.w_delta_since = words
                 self.w_delta.config(fg=C["green"] if d >= 0 else C["red"])
         self.w_delta.config(text=delta)
         facts = []
@@ -914,7 +920,9 @@ class WealthPage:
                  "Items without a price aren't in it."),
             Tile("Change", delta or "—", (f"▲ Up {since}" if up else f"▼ Down {since}") if delta else
                  "Shows from your second scan", ("good" if up else "bad") if delta else "text_muted",
-                 "Stash worth now, minus your snapshot from about a day ago, or the last one at least 30 minutes old."),
+                 "Stash worth now, minus your stash at the start of the period: Today, your last scan before "
+                 "midnight; 7 days, your last scan at least 7 days old; League, your first scan. The Dashboard "
+                 "shows the same."),
             Tile("In Exalted", eq[0].split(" ")[0] if eq else "—", "at poe.ninja's rate" if eq else "No rate yet",
                  "text_muted", "Stash worth divided by what one Exalted Orb is worth in divines, from poe.ninja."),
             Tile("Last stash scan", self._w_ago(last_count) if last_count else "—",
@@ -922,6 +930,13 @@ class WealthPage:
                  "When you last pressed Scan stash. Prices update by themselves from poe.ninja about "
                  "hourly - that doesn't count your stash again."),
         ])
+
+    def wealth_period_set(self, value):
+        from .wealth import PERIODS
+        if value in PERIODS:
+            SETTINGS["wealth_period"] = value
+            save_json("settings.json", SETTINGS)
+            self.refresh_wealth(force=True)
 
     @staticmethod
     def wealth_compare_point(snaps, now=None):
@@ -1128,27 +1143,39 @@ class WealthPage:
             b.pack(side="right")
             for x in (f, a, b):
                 Tooltip(x, tip)
+        wk = self._w_week_snapshot()
+        total_now = sum(t or 0 for _i, _e, t, _s in getattr(self, "w_rows", []))
+        if wk:                                       # r75 owner: the net first - the two parts add up to it
+            net = total_now - wk["total"]
+            f = tk.Frame(box, bg=P2)
+            f.pack(fill="x", pady=(0, 8))
+            tk.Label(f, text="Net", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(side="left")
+            nl = tk.Label(f, text=self._w_signed(net), bg=P2, fg=C["green"] if net >= 0 else C["red"],
+                          font=("Segoe UI", 16, "bold"), anchor="e")
+            nl.pack(side="right")
+            Tooltip(nl, f"Stash worth now {fmt_div(total_now)} − on "
+                        f"{datetime.fromtimestamp(wk['ts']).strftime('%b %d')} {fmt_div(wk['total'])}. "
+                        "The two lines under it add up to this.")
         up = prices >= 0
-        line(("▲ Prices went up" if up else "▼ Prices went down") if abs(prices) >= 0.005 else "• Prices held",
+        line(("▲ From prices" if up else "▼ From prices") if abs(prices) >= 0.005 else "• Prices held",
              self._w_signed(prices),
              f"Your {len(moved)} item{'s' if len(moved) != 1 else ''} with a 7-day price: amount × (price now − price "
              f"7 days ago), added up = {self._w_signed(prices)}."
              + (f" {unpriced} priced item{'s' if unpriced != 1 else ''} have no 7-day price and aren't in it."
                 if unpriced > 0 else ""),
              C["green"] if up else C["red"])
-        wk = self._w_week_snapshot()
-        total_now = sum(t or 0 for _i, _e, t, _s in getattr(self, "w_rows", []))
         if wk:
             amounts = (total_now - wk["total"]) - prices
             more = amounts >= 0
-            line(("▲ You hold more" if more else "▼ You hold less") if abs(amounts) >= 0.005 else "• Same amounts",
+            line(("▲ From holding more" if more else "▼ From holding less") if abs(amounts) >= 0.005 else
+                 "• Same amounts",
                  self._w_signed(amounts),
                  f"Change since {datetime.fromtimestamp(wk['ts']).strftime('%b %d')}: now {fmt_div(total_now)} − then "
                  f"{fmt_div(wk['total'])} = {self._w_signed(total_now - wk['total'])}; minus the price part "
                  f"{self._w_signed(prices)} = {self._w_signed(amounts)}.",
                  C["green"] if more else C["red"])
         else:
-            tk.Label(box, text="You hold more / less: needs a snapshot from about 7 days ago.", bg=P2, fg=C["muted"],
+            tk.Label(box, text="Net and holding more or less: needs a snapshot from about 7 days ago.", bg=P2, fg=C["muted"],
                      anchor="w", font=("Segoe UI", 9)).pack(fill="x", pady=(0, 8))
         tk.Label(box, text="BIGGEST PRICE MOVES", bg=P2, fg=C["muted"], anchor="w",
                  font=("Segoe UI", 9, "bold")).pack(fill="x", pady=(2, 2))

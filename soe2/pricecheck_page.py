@@ -1285,8 +1285,54 @@ class PriceCheckPage:
             return
         from . import listingcard
         listingcard.draw(self, v, entries, rec)       # 3.0.7: each listing as a small item card
+        self._pc_more_btn(v, rec, len(entries), total)
         if v.rcanvas is not getattr(self, "pc_lcanvas", None) and not getattr(v, "keep_scroll", False):
             v.rcanvas.yview_moveto(0)                    # (a narrow window, or Bulk Pricing: the card's scroll stays)
+
+    def _pc_stage(self, rec):
+        stages = (rec or {}).get("stages") or []
+        return next((s for s in stages if s.get("qid") and s.get("qid") == rec.get("qid")), None) or \
+            next((s for s in stages if s.get("ids")), None)
+
+    def _pc_more_btn(self, v, rec, shown, total):
+        """r75 owner (only 7 listings): one click fetches the search's next 10 listings - one press, one request."""
+        from .trade import more_ids
+        st = self._pc_stage(rec)
+        if not st or shown >= total or not more_ids(st.get("qid"), st.get("more_at", 0)):
+            return
+        b = ttk.Button(v.lst, text="Show 10 more", style="Quiet.TButton",
+                       command=lambda: self.pc_more(rec, b))
+        b.pack(anchor="w", pady=(0, 12))
+
+    def pc_more(self, rec, btn=None):
+        from .trade import more_ids, fetch_rich, collapse_sellers
+        st = self._pc_stage(rec)
+        if not st:
+            return
+        ids = more_ids(st.get("qid"), st.get("more_at", 0))
+        if not ids:
+            return
+        if btn is not None:
+            btn.configure(state="disabled", text="Loading…")
+        st["more_at"] = st.get("more_at", 0) + len(ids)
+
+        def work():
+            try:
+                rich = collapse_sellers(fetch_rich(st["qid"], ids))
+            except Exception:
+                buglog.caught()
+                rich = []
+
+            def done():
+                have = st.setdefault("ids", [])
+                have += [r["id"] for r in rich if r.get("id") and r["id"] not in have]
+                if self.records.get(self.pc_rid) is rec:
+                    self.pc_draw_list(rec)
+            try:
+                self.root.after(0, done)
+            except (RuntimeError, tk.TclError):
+                pass
+        threading.Thread(target=work, daemon=True).start()
 
     def pcv_fit(self, v, page, side, lo=380, share=0.32, hi=620, layout=None):
         """2.97.0 (feedback: scale to fit, nothing cut off): the card's side takes about a third of the page (wider
