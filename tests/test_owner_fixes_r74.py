@@ -153,3 +153,25 @@ class NoFlicker(unittest.TestCase):
             self.assertNotEqual(cv.itemcget(it, "fill"), "#000000")
         finally:
             root.destroy()
+
+
+class PatchLabels(unittest.TestCase):
+    """r75 owner: Old vs New by league and patch, side by side off by default."""
+
+    def test_label(self):
+        from soe2 import gamesnap as GS
+        self.assertEqual(GS.label("0.5.5.10"), "Forbidden Rites · 0.5.5.10")
+        self.assertEqual(GS.label("0.5.2"), "Runes of Aldur · 0.5.2")
+        self.assertEqual(GS.label("0.4.0.3"), "Fate of the Vaal · 0.4.0.3")
+        self.assertEqual(GS.label("9.9"), "9.9")
+
+    def test_change_card_has_columns(self):
+        from soe2 import gamecards as GC
+        it = {"n": "X", "g": "Changed in 1.0", "c": "Unique Ring", "chg": [("changed", "+20 to Str", "+10 to Str")],
+              "chg_status": "Changed", "vs": ("0.5.5.10", "1.0.0"), "labels": ("Forbidden Rites · 0.5.5.10", "1.0.0")}
+        c = GC.card(it)
+        self.assertEqual(c["cols"], ("Forbidden Rites · 0.5.5.10", ["+10 to Str"], "1.0.0", ["+20 to Str"]))
+        from soe2.cardlist import side_by_side
+        from soe2.config import SETTINGS
+        SETTINGS.pop("gs_side_by_side", None)
+        self.assertFalse(side_by_side())

@@ -63,6 +63,15 @@ class SearchPage:
         info.pack(side="left", padx=(8, 0))
         Tooltip(info, f"The game's own data ({d['version']}, {len(d['rows']):,} entries), searched on your PC. Click a "
                       "result's wiki › to open its page on poe2wiki.net.")
+        from . import gamesnap as _snap                     # r75 owner: which league and patch the data is from
+        stamp = _snap.newest_label()
+        if stamp:
+            tk.Label(help_row, text=f"Data: {stamp}", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(
+                side="right")
+        if len(_snap.versions()) >= 2:                      # Old vs New in two columns, off by default
+            self.gs_sbs = tk.BooleanVar(value=bool(SETTINGS.get("gs_side_by_side", False)))
+            ttk.Checkbutton(help_row, text="Side by side", variable=self.gs_sbs,
+                            command=self.gs_side_by_side_set).pack(side="right", padx=(0, 12))
         mid = tk.Frame(body, bg=P1)
         mid.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.gs_side = tk.Frame(mid, bg=P1, width=240)
@@ -356,6 +365,14 @@ class SearchPage:
         if it["k"]:
             self._gs_put(it["k"] if opened else self._gs_cut(it["k"], terms, 160), terms, ("kw",))
             t.insert("end", "\n")
+
+    def gs_side_by_side_set(self):
+        SETTINGS["gs_side_by_side"] = bool(self.gs_sbs.get())
+        save_json("settings.json", SETTINGS)
+        cl = getattr(self, "gs_cards", None)
+        if cl is not None:
+            cl.layouts.clear()
+            cl._redraw()
 
     def _gs_db(self, it, terms, n, opened):
         """A gamedb.json row: its first line; opened, every line, its tags, and where it comes from."""

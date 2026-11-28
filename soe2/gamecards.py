@@ -212,11 +212,15 @@ def _change_card(it, cls):
     for kind, now, was in it.get("chg") or []:
         lines.append(f"{CHANGE_MARK[kind]} {now}" + (f"   · was: {was}" if was else ""))
     status = it.get("chg_status") or "Changed"
+    lo, ln = it.get("labels") or (ov, nv)
     if status == "Removed":
         lines = [f"Not in the {nv} game files."]
-    return {"kind": f"{cls} · {status} in {nv}", "props": [], "req": "", "lines": lines,
-            "muted": ["Compared with the game data saved for the patch before."], "chips": [status],
-            "db": False}
+    # r75 owner: Old vs New side by side (Settings off by default) - each patch under its league's name
+    old = [was for kind, _now, was in it.get("chg") or [] if was] or ["—"]
+    new = [now for _kind, now, _was in it.get("chg") or [] if now] or ["—"]
+    return {"kind": f"{cls} · {status} in {ln}", "props": [], "req": "", "lines": lines,
+            "muted": [f"Compared with {lo}."], "chips": [status], "db": False,
+            "cols": (lo, old if status != "New" else ["—"], ln, new if status != "Removed" else ["—"])}
 
 
 def card(it):
@@ -240,12 +244,15 @@ def card(it):
             kind = f"Unique {KIND_WORDS.get(cls, cls)}"
             lines = [x for x in lines if x != f"Unique {cls}"] + list(it.get("ul") or [])
             muted = list(muted) + unique_history(it.get("n"))
+        if it.get("changed_in"):                             # r75 owner: flagged on its own entry too
+            muted = list(muted) + [f"Changed in {it['changed_in']}"]
         if it.get("gone"):                                   # kept by tools/update_game_data.py, never removed
             muted = list(muted) + [f"Not in the {it['gone']} files"]
         elif it.get("added"):
             muted = list(muted) + [f"New in {it['added']}"]
         c = {"kind": kind + (f" · {attr}" if attr else ""), "props": props, "req": req, "lines": lines, "muted": muted,
-             "chips": chips(it.get("k"), skip=(cls, humanize(cls), *attr.split("/"))), "db": False}
+             "chips": (["Changed"] if it.get("changed_in") else []) +
+             chips(it.get("k"), skip=(cls, humanize(cls), *attr.split("/"))), "db": False}
         if it.get("g") == "Modifiers":                        # a mod row's tags are its stat group ids: one chip each is noise
             c["chips"] = c["chips"][:3]
         if it.get("a"):                                       # an anoint: its Liquid Emotions, not the search words

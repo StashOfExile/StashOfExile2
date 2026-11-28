@@ -55,6 +55,11 @@ def load():
             from . import gamesnap
             chg = gamesnap.change_rows()
             if chg:
+                by = {r["n"]: r["labels"][1] for r in chg}
+                for r in rows:                           # r75 owner: the entry itself says it changed
+                    if r.get("n") in by and r.get("g") in ("Unique Items", "Skill Gems", "Support Gems",
+                                                           "Spirit Gems"):
+                        r["changed_in"] = by[r["n"]]
                 rows = chg + rows
                 order.insert(0, chg[0]["g"])
         except Exception:
