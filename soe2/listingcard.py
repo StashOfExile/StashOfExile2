@@ -631,10 +631,10 @@ def _mods(f, look):
 
 def tier_tag(tier, kind):
     """A mod's tier ("P1", "S3"). r75 owner: back to the plain tier - the [ Fractured ] [ Desecrated ] [ Crafted ] box
-    beside the mod says the kind. A crafted mod has no tier of its own (the trade site's "S0"): blank."""
+    beside the mod says the kind. A crafted mod has no tier of its own (the trade site's "S0"): "C"."""
     tier = tier or ""
     if kind == "crafted" or (len(tier) >= 2 and tier[1:] == "0"):
-        return ""
+        return "C"                                   # (r76 owner: C stays where P / S would be, with the box too)
     return tier
 
 

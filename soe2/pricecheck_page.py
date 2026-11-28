@@ -1299,6 +1299,8 @@ class PriceCheckPage:
         from .trade import more_ids
         st = self._pc_stage(rec)
         if not st or shown >= total or not more_ids(st.get("qid"), st.get("more_at", 0)):
+            buglog.debug("show more", f"none: stage {bool(st)}, {shown} of {total}, "     # (r76: owner saw no button)
+                                      f"next ids {len(more_ids((st or {}).get('qid'), (st or {}).get('more_at', 0)))}")
             return
         b = ttk.Button(v.lst, text="Show 10 more", style="Quiet.TButton",
                        command=lambda: self.pc_more(rec, b))

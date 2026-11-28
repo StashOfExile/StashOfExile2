@@ -45,9 +45,9 @@ class TierTags(unittest.TestCase):
 
     def test_tags(self):
         from soe2.listingcard import tier_tag
-        self.assertEqual(tier_tag("S0", "crafted"), "")
-        self.assertEqual(tier_tag("S0", "explicit"), "")
-        self.assertEqual(tier_tag("", "crafted"), "")
+        self.assertEqual(tier_tag("S0", "crafted"), "C")
+        self.assertEqual(tier_tag("S0", "explicit"), "C")
+        self.assertEqual(tier_tag("", "crafted"), "C")
         self.assertEqual(tier_tag("S1", "fractured"), "S1")
         self.assertEqual(tier_tag("S1", "desecrated"), "S1")
         self.assertEqual(tier_tag("P1", "explicit"), "P1")

@@ -521,8 +521,20 @@ def div_value(d):
 # 3.3.0 owner (the tablet on a mechanic's tile read as the tablet section's): each mechanic's own picture - an item of
 # it from the trade site's list, or from the game's art (an "https:" link). Overseer and Rogue Exiles have none yet.
 _ART = "https://raw.githubusercontent.com/repoe-fork/poe2/1905f2adc28e07848cb925605c24e2c8bbf82197/data/Art/"
-# r74 owner: the pictures tried so far didn't fit - only the Strongbox key stays; the rest show their word alone
-MECH_ICON = {"Strongbox": _ART + "2DItems/Currency/StrongboxSkeletonKey.png"}
+# r76 owner: the Atlas's own mechanic pictures (the game's art, from GGG's image server when shown - never shipped:
+# ToS 7a). No picture (not found, offline): the word alone. The Strongbox key stays.
+_UI = "https://web.poecdn.com/image/Art/2DArt/"
+MECH_ICON = {
+    "Strongbox": _ART + "2DItems/Currency/StrongboxSkeletonKey.png",
+    "Breach": _UI + "UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContentBreach.png",
+    "Ritual": _UI + "UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContentRitual.png",
+    "Delirium": _UI + "UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContentDelirium.png",
+    "Expedition": _UI + "UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContentExpedition.png",
+    "Abyss": _UI + "UIImages/InGame/WorldMap/MapButtonAbyssHub.png",
+    "Essence": _UI + "Minimap/Player/Essence.png",
+    "Shrines": _UI + "Minimap/Player/ShrineActive.png",
+    "Rogue Exiles": _UI + "Minimap/Player/RogueExile.png",
+}
 MECH_TABLET = {"Breach": "Breach Tablet", "Ritual": "Ritual Tablet", "Expedition": "Expedition Tablet",
                "Delirium": "Delirium Tablet", "Abyss": "Abyss Tablet", "Temple": "Temple Tablet",
                "Overseer": "Overseer Tablet"}

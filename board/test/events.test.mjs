@@ -43,7 +43,7 @@ const fetchStub = async (url, opts) => {
   return { ok: true, json: async () => ({ appnews: { newsitems: FEEDS[appid] ?? [] } }) };
 };
 const E = new Function("json", "fail", "now", "readBody", "textProblem", "metaGet", "metaSet", "fetch",
-  code + "; return { eventProblem, eventList, eventDrafts, eventSave, eventDelete, canPostEvents, steamKind, steamStart, steamTime, steamDrafts, steamCheck, eventCheckNow };")(json, fail, now, readBody, textProblem, metaGet, metaSet, fetchStub);
+  code + "; return { eventProblem, eventList, eventDrafts, eventSave, eventDelete, canPostEvents, steamKind, steamStart, steamTime, steamDrafts, steamCheck, eventCheckNow, saleNext, saleCheck };")(json, fail, now, readBody, textProblem, metaGet, metaSet, fetchStub);
 
 const admin = { id: "a1", admin: 1 }, user = { id: "u1", admin: 0 }, banned = { id: "a2", admin: 1, banned: 1 };
 const good = { kind: "league", name: "  League   start ", start: NOW + 86400, end: 0, link: "https://example.com/x", note: "" };
@@ -228,5 +228,23 @@ assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status = 'live'
   assert.equal(E.steamTime("Launches December 11 PST"), null, "a zone with no time is not a time");
   assert.equal(E.steamTime("at 1pm PST")?.said, "1pm PST");
   assert.equal(E.steamStart("Full Release on December 11 PST", posted), Date.UTC(2026, 11, 11, 20) / 1000, "no time: 20:00 UTC as before");
+}
+// r75 owner: the Stash Tab Sale - every 3 weeks from June 19, 2026; drafted 10 days ahead for an admin to confirm
+{
+  assert.equal(E.saleNext(Date.UTC(2026, 10, 28) / 1000), Date.UTC(2026, 11, 4) / 1000, "Nov 28 -> Dec 4 00:00 UTC");
+  assert.equal(E.saleNext(Date.UTC(2026, 11, 5) / 1000), Date.UTC(2026, 11, 4) / 1000, "during the sale: this one");
+  assert.equal(E.saleNext(Date.UTC(2026, 11, 9) / 1000), Date.UTC(2026, 11, 25) / 1000, "after it: the next");
+  const keep = NOW;
+  NOW = Date.UTC(2026, 10, 28) / 1000;
+  const auto = { ...env, AUTO_EVENTS: "1" };
+  assert.equal((await E.saleCheck(auto)).drafted, true, "drafted 6 days ahead");
+  assert.equal((await E.saleCheck(auto)).drafted, false, "once");
+  const d = (await E.eventDrafts(auto, { admin: 1 })).body.events.find((e) => e.kind === "sale");
+  assert.ok(d && d.name === "Stash Tab Sale", "a draft, even with AUTO_EVENTS on");
+  assert.ok(!(await E.eventList(auto)).body.events.some((e) => e.kind === "sale"), "players don't see it yet");
+  NOW = Date.UTC(2026, 10, 18) / 1000;                  // (Dec 4 is 16 days off)
+  raw.exec("DELETE FROM events WHERE kind = 'sale'");
+  assert.equal((await E.saleCheck(auto)).drafted, false, "not more than 10 days ahead");
+  NOW = keep;
 }
 console.log("events: ok");

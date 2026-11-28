@@ -580,7 +580,8 @@ class Dashboard(tk.Canvas):
                              text=f"● {waiting} draft{'s' if waiting != 1 else ''} to review",
                              font=("Segoe UI", 10, "underline" if self.hover == "cal_drafts" else "bold"), fill=acc)
             self.acts["cal_drafts"] = lambda: (sh.open("calendar"), self.app.cal_drafts())
-            self.tips["cal_drafts"] = "Admin: events the board drafted from Steam news. None reaches a user until you post it."
+            self.tips["cal_drafts"] = ("Admin: events the board drafted from Steam news, and the next Stash Tab Sale "
+                                       "from its 3-week pattern. None reaches a user until you post it.")
         if not rows:
             self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
                              text="Nothing coming up yet.")

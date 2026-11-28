@@ -183,8 +183,9 @@ class CalcOverlay:
         # r75 owner: the window itself being active is enough - a click anywhere in it, or it getting the keyboard,
         # puts the cursor in the box
         w.bind("<FocusIn>", lambda e: e.widget is w and ent.focus_set(), add="+")
-        for wdg in (w.body, body):
-            wdg.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
+        # r76 owner: a click anywhere on it - title, keys, history - is enough. A Toplevel's binding is in every
+        # child's bindtags, so this one line covers the whole window.
+        w.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
         # 3.3.0 owner bug: typing did nothing - a window over the game never gets the keyboard by itself
         ent.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
         self.calc_entry = ent

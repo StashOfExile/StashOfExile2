@@ -30,6 +30,8 @@ class _MenuItem:
         self.menu, self.index = menu, index
 
     def config(self, state="normal", **_kw):
+        if self.menu is None:
+            return
         try:
             self.menu.entryconfigure(self.index, state=state)
         except Exception:
@@ -65,21 +67,18 @@ class WealthPage:
         abar.pack(fill="x", padx=8, pady=(8, 0))
         self.w_synced = tk.Label(abar, text="", anchor="w", **lab)
         self.w_synced.pack(side="left", fill="x", expand=True)
-        more = tk.Menubutton(abar, text="More ▾", bg="#1b2a48", fg=C["text"], activebackground="#2c4a84",
-                             activeforeground="#ffffff", relief="flat", padx=8, pady=4, cursor="hand2")
+        # r76 owner: More is a button the size of Scan stash; prices update by themselves (hourly), so no menu line
+        more = ttk.Button(abar, text="More ▾", style="Quiet.TButton")
         mm = menu_theme(more)
-        mm.add_command(label="Update prices from poe.ninja", command=self.wealth_update_prices)
-        # UI overhaul (feedback: drop the duplicate - Count by hand stays as a fallback): Scan stash is the
-        # way; Count by hand is for a currency it can't read
         mm.add_command(label="Count by hand…", command=self.wealth_count_toggle)
         mm.add_separator()
         mm.add_command(label="Export history as CSV…", command=self.wealth_export_history)    # 2.2.0
         mm.add_command(label="Export items as CSV…", command=self.wealth_export_items)
         mm.add_separator()
         mm.add_command(label="How Wealth works", command=self.wealth_guide)
-        more.config(menu=mm)
+        more.configure(command=lambda: mm.tk_popup(more.winfo_rootx(), more.winfo_rooty() + more.winfo_height()))
         more.pack(side="right")
-        self.w_price_btn = _MenuItem(mm, 0)
+        self.w_price_btn = _MenuItem(None, 0)               # (no menu line any more: config does nothing)
         # P3 (2.105.1): no synced stash tabs - Scan stash is the main button
         self.w_scan_btn = ttk.Button(abar, text="Scan stash…", command=self.stash_scan_start,    # 2.102.0
                                      style="Primary.TButton")                                    # (2.135.0: the main one)

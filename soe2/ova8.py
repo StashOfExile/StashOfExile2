@@ -249,7 +249,9 @@ class OverlayA8:
             room = map_w or u(240)
         else:
             room = right - x - fixed - u(6)
-            if room < u(150) and ses_w:                     # narrow: the session leaves first (the profit stays)
+            # r76 owner (the session time had gone): the map's name shortens first; the session leaves only when
+            # the map part would be too narrow to read
+            if room < u(100) and ses_w:
                 fixed -= ses_w + gap
                 ses_w = 0
                 room = right - x - fixed - u(6)
