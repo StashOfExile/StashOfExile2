@@ -163,11 +163,10 @@ class RemnantPage:
                 return None
             img = RM.mask_own(pic, ar[:2])            # 2.128.1: our tags show in captures - not to us
             share = RM.parchment_share(img)
+            untitled = False
             if share >= RM.PARCHMENT:                 # 2.129.0: parchment-colored, but not the book (no title)
                 tg = SR.capture(RM.area_rect(RM.TITLE_AREA, rect), "Expedition")
-                if tg is None or not RM.has_title(tg, rect[3] - rect[1]):
-                    RM.log(f"parchment ({share:.0%}) but no book title")
-                    share = 0.0
+                untitled = tg is None or not RM.has_title(tg, rect[3] - rect[1])
             if share < RM.PARCHMENT:
                 return []                             # no book open: the tags go
             t0 = time.time()
@@ -186,6 +185,12 @@ class RemnantPage:
             RM.log(f"book read in a {getattr(self, 'rm_zone', None)} in {time.time() - t0:.2f} s: {len(lines)} lines, "
                    f"{len(rows)} priced" + (f" ({rows[0]['name']} ...)" if rows else "")
                    + (f"; not used: {left[:6]}" if left else ""))
+            if untitled:                              # 3.3.0 (owner: "nothing here" on an open book): the title's
+                qty = sum(1 for r in rows if RM.QTY.search(str(r.get("text") or "")))    # script font can defeat OCR,
+                if qty < RM.UNTITLED_ROWS:            # so a book is also known by its "2x Chaos Orb" reward lines
+                    RM.log(f"parchment ({share:.0%}) but no book title, {qty} reward lines")
+                    return []
+                RM.log(f"no title read, but {qty} reward lines: read as a book")
             if rows and unsure:
                 if len(rows) < RM.UNSURE_ROWS:        # a real book lists several rewards
                     return []

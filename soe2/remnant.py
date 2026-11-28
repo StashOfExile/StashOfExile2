@@ -327,6 +327,7 @@ def reread_lines(img, lines, names, ocr=None, most=REREAD_MOST):
 # aspect ratio (16:9, 21:9 ...), the same way the Delirium and Ritual watchers find their spot.
 AREA = (0.02, 0.10, 0.53, 0.66)   # x0, y0, x1, y1 in game heights
 PARCHMENT = 0.35                  # share of the area that must look like the book's light parchment before reading
+UNTITLED_ROWS = 2                 # 3.3.0: reward lines ("1x Swift Alloy") that stand in for a title OCR can't read
 TITLE_MIN = 0.65                  # 2.129.0: the "Runeshape Combinations" title's match (the book 1.0, other screens <0.45)
 TITLE_AREA = (0.05, 0.04, 0.55, 0.22)   # 2.129.1: where the title is looked for (game heights from the top-left) - its
 #                                         own place: a learned reading area may start inside the title (the log)
@@ -356,7 +357,7 @@ def title_score(img, game_h):
         a = cv2.cvtColor(np.asarray(img.convert("RGB")), cv2.COLOR_RGB2GRAY)
         if GA.screen_look(TITLE_KEY) is not None:
             return GA.match_look(a, TITLE_KEY, game_h)[0]
-        box = GA.find_word(img, ("runeshape",))
+        box = GA.find_word(img, ("runeshape", "combinations", "runeshap", "combinat"))   # (script font: part of a word)
         if box is None:
             return 0.0
         p = max(2, int(round(4 * game_h / 1440.0)))
