@@ -25,3 +25,7 @@ counts.json
 .claude/settings.local.json
 _update_backup/
 _update_report.md
+
+# local test builds: the checklist round (build_soe2.bat makes build_tag.txt from it)
+checklist.txt
+build_tag.txt

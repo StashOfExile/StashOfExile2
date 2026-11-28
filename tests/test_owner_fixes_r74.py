@@ -66,3 +66,17 @@ class SellerGroups(unittest.TestCase):
         from soe2.listingcard import seller_groups, SELLER_COLS
         g = seller_groups([{"seller": "a"}, {"seller": "b"}, {"seller": "a"}, {"seller": "c"}, {"seller": "c"}, {}])
         self.assertEqual(g, {"a": SELLER_COLS[0], "c": SELLER_COLS[1]})
+
+
+class BuildTag(unittest.TestCase):
+    def test_tag(self):
+        import os, tempfile
+        from unittest import mock
+        from soe2 import buildtag
+        d = tempfile.mkdtemp()
+        with mock.patch.object(buildtag, "RESOURCE_DIR", d):
+            self.assertEqual(buildtag.tag(), "")                       # releases and source: nothing shows
+            with open(os.path.join(d, buildtag.FILE), "w") as f:
+                f.write("r75 \n Nov 28 01:12\r\n")
+            self.assertEqual(buildtag.tag(), "r75 Nov 28 01:12")
+            self.assertEqual(buildtag.round_of(buildtag.tag()), "r75")

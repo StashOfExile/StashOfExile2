@@ -16,7 +16,7 @@ from tkinter import ttk
 
 from . import buglog
 from . import drawer as D
-from .config import save_json, SETTINGS
+from .config import pretty_version, save_json, SETTINGS
 from .style import bind_own_configure
 
 
@@ -1341,6 +1341,12 @@ class DrawerStrip(tk.Frame):
         self.mark_tip = Tooltip(self.mark, "")
         self.name = tk.Label(self, text="Stash of Exile 2", bd=0)
         self.name.pack(side="left")
+        from . import buildtag                                # local test builds: which checklist round it is
+        bt = buildtag.tag()
+        self.build = tk.Label(self, text=f"TEST {bt}", bd=0, padx=6) if bt else None
+        if self.build is not None:
+            self.build.pack(side="left", padx=(8, 0))
+            Tooltip(self.build, f"Test build for checklist {buildtag.round_of(bt)}, version {pretty_version()}")
         self.sep = tk.Frame(self, width=1, height=16)
         self.sep.pack(side="left", padx=12)
         self.say = tk.Label(self, text="", anchor="w", bd=0)
@@ -1460,6 +1466,8 @@ class DrawerStrip(tk.Frame):
             self._mark = lineicons.icon(self, "mark", 24, t.c("text"))
             self.mark_paint(t, bg)
             self.name.configure(bg=bg, fg=t.c("text"), font=(TH.head_font(t), 12))
+            if getattr(self, "build", None) is not None:
+                self.build.configure(bg=t.c("accent"), fg=bg, font=("Segoe UI", 8, "bold"))
             self.say.configure(bg=bg, fg=t.c("text_muted"), font=("Segoe UI", 9))
         if st.eff == "drawer":
             text = f"Drawer \u00b7 {side}"
