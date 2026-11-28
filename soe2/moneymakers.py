@@ -521,20 +521,21 @@ def div_value(d):
 # 3.3.0 owner (the tablet on a mechanic's tile read as the tablet section's): each mechanic's own picture - an item of
 # it from the trade site's list, or from the game's art (an "https:" link). Overseer and Rogue Exiles have none yet.
 _ART = "https://raw.githubusercontent.com/repoe-fork/poe2/1905f2adc28e07848cb925605c24e2c8bbf82197/data/Art/"
-# r79 owner: each mechanic shows its item - its Precursor Tablet where there is one - from RePoE, the same place every
-# item picture comes from (downloaded when shown, never shipped: ToS 7a). Shrines and Rogue Exiles have no item:
-# the word alone. The Strongbox key stays.
-_TAB = _ART + "2DItems/Currency/PrecursorTablets/PrecursorTablet"
+# r80 owner: each mechanic shows an item he picked, from RePoE - the same place every item picture comes from
+# (downloaded when shown, never shipped: ToS 7a). Overseer: its Precursor Tablet (no pick yet).
+_I = _ART + "2DItems/"
 MECH_ICON = {
-    "Strongbox": _ART + "2DItems/Currency/StrongboxSkeletonKey.png",
-    "Abyss": _TAB + "Abyss.png",
-    "Breach": _TAB + "Breach.png",
-    "Delirium": _TAB + "Delirium.png",
-    "Expedition": _TAB + "Expedition.png",
-    "Ritual": _TAB + "Ritual.png",
-    "Temple": _TAB + "Incursion.png",
-    "Overseer": _TAB + "Boss.png",
-    "Essence": _ART + "2DItems/Currency/Essence/AttackEssence.png",
+    "Abyss": _I + "Currency/Abyss/PreservedCranium.png",                       # Preserved Cranium
+    "Breach": _I + "Currency/Breach/Breachstone.png",                          # Breachstone
+    "Delirium": _I + "Maps/DeliriumFragment.png",                              # Simulacrum
+    "Expedition": _I + "Currency/Expedition2/ExpeditionLogbook5.png",          # Expedition Logbook
+    "Overseer": _I + "Currency/PrecursorTablets/PrecursorTabletBoss.png",      # Overseer Tablet
+    "Ritual": _I + "QuestItems/KingoftheMistHead.png",                         # Head of the King
+    "Temple": _I + "Currency/IncursionCraftingOrbs/IncursionGreaterVaalOrb.png",   # Architect's Orb
+    "Essence": _I + "Currency/Essence/CorruptedEssenceHysteria.png",           # Essence of Hysteria
+    "Strongbox": _I + "Currency/Omens/VoodooOmens4Dark.png",                   # Omen of Secret Compartments
+    "Shrines": _I + "Currency/Omens/VoodooOmens4Blue.png",                     # Omen of Answered Prayers
+    "Rogue Exiles": _I + "Currency/Omens/VoodooOmens4Purple.png",              # Omen of Reinforcements
 }
 MECH_TABLET = {"Breach": "Breach Tablet", "Ritual": "Ritual Tablet", "Expedition": "Expedition Tablet",
                "Delirium": "Delirium Tablet", "Abyss": "Abyss Tablet", "Temple": "Temple Tablet",
