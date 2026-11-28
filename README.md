@@ -7,6 +7,13 @@
 
 A free, open-source Windows and Linux companion for **Path of Exile 2**: price checks, exchange rates, helpers over the game, league planning and a searchable copy of the game's data.
 
+**Open source, always free.**
+
+- No logins. No account to make, and nothing asks for your Path of Exile password.
+- No tiers. Every feature is in the one free build.
+- You can read every line before you run it.
+- Vibe coded: Claude writes the code; the ideas come from players.
+
 ![Full window: the Dashboard](docs/screenshots/full-window.png)
 
 | Game Search | Mod Lab |
