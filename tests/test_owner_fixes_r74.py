@@ -175,3 +175,4 @@ class PatchLabels(unittest.TestCase):
         from soe2.config import SETTINGS
         SETTINGS.pop("gs_side_by_side", None)
         self.assertFalse(side_by_side())
+

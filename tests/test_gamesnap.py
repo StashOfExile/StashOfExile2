@@ -96,3 +96,13 @@ class Compare(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LeagueTie(unittest.TestCase):
+    """Owner (r75): a patch is compared only when it is tied to a league. The daily game-data workflow runs this, so a
+    new patch without its moneymakers.LEAGUE_HISTORY line stops there instead of reaching players."""
+
+    def test_every_snapshot_has_a_league(self):
+        from soe2 import gamesnap as GS
+        for v in GS.versions():
+            self.assertIn(" · ", GS.label(v), f"snapshot {v}: add its league to moneymakers.LEAGUE_HISTORY")
