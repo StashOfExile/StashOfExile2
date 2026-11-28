@@ -29,3 +29,17 @@ _update_report.md
 # local test builds: the checklist round (build_soe2.bat makes build_tag.txt from it)
 checklist.txt
 build_tag.txt
+
+# Private: owner notes, rules, handovers, test data and research stay on the PC - never in git
+testdata/
+_to_delete/
+_private/
+_research/
+icon_refs/
+Client.txt
+*.credentials
+CLAUDE.md
+HANDOVER*.md
+NEW_CHAT_START_HERE.md
+ROADMAP_UIOVERHAUL.md
+build_soe2.bat
