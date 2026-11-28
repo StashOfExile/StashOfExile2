@@ -108,7 +108,7 @@ class Reader:
             if m and m.group(1).decode("utf-8", "replace").strip().lower() in self.mine:
                 self._count(ts, "levels")
 
-    def read(self, path):
+    def read(self, path, save_every=None):
         """Reads from the last position to the end. -> days changed (bool)."""
         try:
             size = os.path.getsize(path)
@@ -118,6 +118,7 @@ class Reader:
             self.pos, self.days, self.last = 0, {}, None
         if size == self.pos:
             return False
+        n = 0
         with open(path, "rb") as f:
             f.seek(self.pos)
             for raw in f:
@@ -125,13 +126,18 @@ class Reader:
                     break                                      # (a half-written last line: next time)
                 self.line(raw)
                 self.pos += len(raw)
+                n += 1
+                if not n % 2000:                               # (r74: a 600 MB log froze the app - the window
+                    time.sleep(0.001)                          # thread gets its turn every 2000 lines)
+                if save_every and not n % 500000:              # (progress kept: a closed app reads on from here)
+                    save_every(self.state())
         return True
 
 
 def refresh(path, mine=None):
     """Reads what's new in Client.txt and saves the counts. -> the days. Safe on a background thread."""
     r = Reader(load_json(FILE, {}), mine)
-    if path and r.read(path):
+    if path and r.read(path, save_every=lambda st: save_json(FILE, st)):
         save_json(FILE, r.state())
     return r.days
 

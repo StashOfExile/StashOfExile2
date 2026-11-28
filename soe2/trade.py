@@ -127,8 +127,8 @@ def listed_ts(s):
 _OPTS = threading.local()
 STATUS_CHOICES = [("Instant Buyout", "securable"), ("Instant Buyout and In Person", "available"),
                   ("In Person (Online)", "online"), ("Any", "any")]
-# 3.3.0 owner: the trade site's Listed choices, word for word; "As in Settings" = the Listed within setting
-LISTED_CHOICES = [("As in Settings", None), ("Any Time", "any"), ("Up to an Hour Ago", "1hour"),
+# 3.3.0 owner: the trade site's Listed choices, word for word (r74: nothing else)
+LISTED_CHOICES = [("Any Time", "any"), ("Up to an Hour Ago", "1hour"),
                   ("Up to 3 Hours Ago", "3hours"), ("Up to 12 Hours Ago", "12hours"), ("Up to a Day Ago", "1day"),
                   ("Up to 3 Days Ago", "3days"), ("Up to a Week Ago", "1week"), ("Up to 2 Weeks Ago", "2weeks"),
                   ("Up to 1 Month Ago", "1month"), ("Up to 2 Months Ago", "2months")]
@@ -136,6 +136,12 @@ LISTED_HOURS = {"any": None, "1hour": 1, "3hours": 3, "12hours": 12, "1day": 24,
                 "2weeks": 336, "1month": 720, "2months": 1440}
 # 3.3.0 owner r73: the trade site's Collapse Listings by Account - one listing per seller
 COLLAPSE_CHOICES = [("No", None), ("Yes", "true")]
+
+
+def listed_default():
+    """The Listed choice that matches Settings' Listed within (the trade site has no "2 days": its 3 days)."""
+    api = next((a for lab, a, _h in AGE_OPTIONS if lab == SETTINGS.get("age")), "3days")
+    return api or "any"
 
 
 def trade_filters(api_age):

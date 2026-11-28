@@ -434,7 +434,11 @@ def _price(app, head, f, bg, look):
     Tooltip(amt, price_text(f))
     if f.get("seller"):                                  # 3.3.0 owner r73: who sells it, by the price (shown from the
         who = f["seller"] + (f"  ·  {f['times']} listings" if f.get("times", 1) > 1 else "")   # search; never saved)
-        tk.Label(row, text=who, bg=bg, fg=C["muted"], font=look.f(9), bd=0, padx=0).pack(side="left", padx=(8, 0))
+        grp = f.get("_grp")                              # r74 owner: the same seller's cards share a mark and color
+        if grp:
+            who = f"◆ {who}"
+        tk.Label(row, text=who, bg=bg, fg=grp[0] if grp else C["muted"], font=look.f(9), bd=0, padx=0).pack(
+            side="left", padx=(8, 0))
     box._amt = amt
     return box
 
@@ -638,6 +642,14 @@ def tier_tag(tier, kind):
     return tier
 
 
+def tier_parts(tag):
+    """"S1F" -> ("S1", "•F", MOD_COL["fractured"]); "S1D" -> ("S1", "•D", desecrated green); else (tag, "", None).
+    r74 owner: the F or D after a dot, in the fractured or desecrated color."""
+    if len(tag) >= 3 and tag[-1] in "FD" and tag[-2].isdigit():
+        return tag[:-1], "•" + tag[-1], MOD_COL["fractured" if tag[-1] == "F" else "desecrated"]
+    return tag, "", None
+
+
 def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
     """One row a line: the tier (prefix red, suffix blue; a hybrid once), ✓ when you have it, the text in its mod
     color, and a Fractured / Desecrated / Crafted tag (once a mod). -> the grid."""
@@ -649,10 +661,17 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
         tier = tier_tag(grp[0][0], grp[0][2])      # 3.3.0 owner: C, S1F, S1D
         for j, (_t, text, k) in enumerate(grp):
             hit = text.startswith("✓ ")
-            tl = tk.Label(g, text=tier if j == 0 else "", bg=bg,
+            main_, mark_, mcol_ = tier_parts(tier) if j == 0 else ("", "", None)
+            tf_ = tk.Frame(g, bg=bg)
+            tf_.grid(row=r, column=0, sticky="w")
+            tl = tk.Label(tf_, text=main_, bg=bg,
                           fg=MOD_COL["crafted"] if tier == "C" else TIER_COL.get(tier[:1], C["muted"]),
-                          font=look.f(8), bd=0, padx=0, width=3, anchor="w")
-            tl.grid(row=r, column=0, sticky="w")
+                          font=look.f(8), bd=0, padx=0, anchor="w")
+            tl.pack(side="left")
+            if not main_:
+                tl.configure(width=3)
+            if mark_:
+                tk.Label(tf_, text=mark_, bg=bg, fg=mcol_, font=look.f(8, "bold"), bd=0, padx=0).pack(side="left")
             if tier and j == 0 and tier != "C":
                 Tooltip(tl, tier_tip(tier.rstrip("FD")) + {"F": " · fractured", "D": " · desecrated"}.get(tier[-1], ""))
             elif tier == "C" and j == 0:
@@ -675,7 +694,7 @@ def _mod_rows(parent, bg, mods, look, wrap, tags=True, size=10):
                 from .gamesearch import notable_effect                # trade site shows it
                 eff = notable_effect(str(text).lstrip("✓ ")[len("Allocates "):])
                 if eff:
-                    tk.Label(g, text="\n".join(eff), bg=bg, fg=C["steel"], font=look.f(size - 1), bd=0, padx=0,
+                    tk.Label(g, text="\n".join(eff), bg=bg, fg=MOD_COL["enchant"], font=look.f(size - 1), bd=0, padx=0,
                              anchor="w", justify="left", wraplength=max(120, wrap - 60)).grid(
                         row=r + 1, column=2, sticky="w")
                     r += 1
@@ -996,6 +1015,19 @@ def _card(app, parent, f, e_key, opened, wrap, look):
     return card
 
 
+SELLER_COLS = ("#e0a458", "#6fb7e8", "#9ad17a", "#d88ad8", "#e8d36f", "#7fd6c4")
+
+
+def seller_groups(facts):
+    """r74 owner: sellers with more than one card here -> {seller: color}, in the order they first show."""
+    n = {}
+    for f in facts:
+        if f.get("seller"):
+            n[f["seller"]] = n.get(f["seller"], 0) + 1
+    many = [s for s in dict.fromkeys(f.get("seller") for f in facts) if s and n[s] > 1]
+    return {s: SELLER_COLS[i % len(SELLER_COLS)] for i, s in enumerate(many)}
+
+
 def draw(app, v, entries, rec=None):
     """The listings (entries: trade-site results) as cards, in v.lst. Drawn once per call."""
     from .pricecheck_page import listing_facts
@@ -1026,8 +1058,11 @@ def draw(app, v, entries, rec=None):
     holder.pack(fill="x", pady=(0, 12))
     holder._lc_ids = st["ids"]
     holder._lc_k = look.k
-    for i, e in enumerate(entries):
-        f = listing_facts(e)
+    all_f = [listing_facts(e) for e in entries]
+    groups = seller_groups(all_f)
+    for i, f in enumerate(all_f):
+        if f.get("seller") in groups:
+            f["_grp"] = (groups[f["seller"]],)
         key = f.get("id") or f"#{i}"
         if avail >= NARROW_MIN:                        # 3.3.0 owner: the picked view at every width (the Drawer
             cols = view_cols(avail)                    # too): only the columns follow the room
@@ -1040,4 +1075,6 @@ def draw(app, v, entries, rec=None):
         else:
             c = _card(app, holder, f, key, key in st["ids"], wrap, look)
             c.pack(fill="x", pady=(0, 0 if i == len(entries) - 1 else 1))
+        if f.get("_grp"):                                # (a strip down the card's left edge in the seller's color)
+            tk.Frame(c, bg=f["_grp"][0], width=3).place(x=0, y=0, relheight=1)
     return holder

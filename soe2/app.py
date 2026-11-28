@@ -5155,7 +5155,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                         lx = x0 if i == 0 else s_(110) + cw + s_(8)
                         cv.create_text(lx, y + s_(13), text=label, anchor="w", font=_f(cv, 9), fill=C["muted"])
                         names = [n for n, _v in choices]
-                        var = tk.StringVar(value=next((n for n, v in choices if v == cur.get(key)), names[0]))
+                        want_ = cur.get(key)
+                        if key == "listed" and not want_:            # (r74: the setting's window, in the site's words)
+                            from .trade import listed_default
+                            want_ = listed_default()
+                        var = tk.StringVar(value=next((n for n, v in choices if v == want_), names[0]))
                         cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
                                           **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
                         cb.bind("<<ComboboxSelected>>", lambda e, k=key, v=var, c=choices: (
@@ -5587,8 +5591,14 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             next((x for x in ("fractured", "desecrated") if x in fl_ or sid_.startswith(x + ".")), "explicit")
         tier = tier_tag(f"{(m.get('kind') or ' ')[0]}{m['tier']}" if m.get("tier") else "", kind_)
         if tier:
-            cv.create_text(tx, y + 1, text=tier, anchor="nw", font=_f(cv, 8), fill=C["muted"],
-                           tags=(tag, f"cardtier{idx}"))
+            from .listingcard import tier_parts
+            main_, mark_, mcol_ = tier_parts(tier)
+            tid_ = cv.create_text(tx, y + 1, text=main_, anchor="nw", font=_f(cv, 8), fill=C["muted"],
+                                  tags=(tag, f"cardtier{idx}"))
+            if mark_:                                        # (r74 owner: •F / •D in their colors)
+                bb_ = cv.bbox(tid_) or (tx, y, tx + 14, y)
+                cv.create_text(bb_[2], y + 1, text=mark_, anchor="nw", font=_f(cv, 8), fill=mcol_,
+                               tags=(tag, f"cardtier{idx}"))
             if dl:                                           # (one hover: what P1 / S3 means)
                 TagTip(cv, f"cardtier{idx}", f"{m.get('kind') or 'Mod'}, tier {m['tier']} (1 is the best roll)")
             tx += s_(22)

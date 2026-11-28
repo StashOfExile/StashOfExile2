@@ -37,7 +37,8 @@ def _hex(w, color):
 def _label_enter(e):
     w = e.widget
     try:
-        if str(w.cget("cursor")) not in HOVER_CURSORS or str(w.cget("state")) == "disabled":
+        if str(w.cget("cursor")) not in HOVER_CURSORS or str(w.cget("state")) == "disabled" or \
+                getattr(w, "_keep_fg", False):           # (r74: a clickable mod line keeps its mod color)
             return
         fg = _hex(w, w.cget("fg"))
     except (tk.TclError, AttributeError):

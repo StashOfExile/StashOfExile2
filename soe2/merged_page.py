@@ -777,20 +777,20 @@ class MergedOverlay:
         return self.TOOL_NAMES[what], (P["font"], self._hf(9))
 
     def mg_tools_w(self, cv, P, keys=None):
-        """How wide the tools are, drawn as icons (each with room for its ▴)."""
+        """How wide the tools are, drawn as icons."""
         keys = self.bar_buttons() if keys is None else keys
         out = 0
         for k in keys:
             text, font = self._mg_tool_face(k, P)
-            out += tkfont.Font(root=cv, font=font).measure(text) + tkfont.Font(root=cv, font=(P["font"], self._hf(8))).measure(" ▴") + 12
+            out += tkfont.Font(root=cv, font=font).measure(text) + 12
         return out
 
     def _mg_tool(self, cv, P, x, y, what, shown, click, anchor="e"):
-        """One tool on the bar: its icon (▴ beside it while its window is open - a mark, not just a color), its name
-        on hover, a click opens / closes it. -> the next x."""
+        """One tool on the bar: its icon (r74 owner: in the accent color while its window is open - no ▴ mark), its
+        name on hover, a click opens / closes it. -> the next x."""
         tag = "mg_notes" if what == "notes" else "mg_" + what
         text, font = self._mg_tool_face(what, P)
-        mark = " ▴" if shown else ""
+        mark = ""
         fill = P.get("accent", P["text"]) if shown else P["muted"]
         if anchor == "e":
             if mark:

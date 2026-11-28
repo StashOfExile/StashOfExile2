@@ -799,9 +799,16 @@ class PricePopup:
             tier = tier_tag(grp[0][0], grp[0][2])                       # (C, S1F, S1D - as on Price Checks)
             for j, (_t, text, k) in enumerate(grp):
                 hit = text.startswith("✓ ")
-                tk.Label(g, text=tier if j == 0 else "", bg=P["bg"],
+                from .listingcard import tier_parts
+                main_, mark_, mcol_ = tier_parts(tier) if j == 0 else ("", "", None)
+                tf_ = tk.Frame(g, bg=P["bg"])
+                tf_.grid(row=r, column=0, sticky="w")
+                tk.Label(tf_, text=main_, bg=P["bg"],
                          fg=ink(MOD_COL["crafted"], P["bg"]) if tier == "C" else tier_col.get(tier[:1], P["muted"]),
-                         font=(body, 8), width=3, anchor="w").grid(row=r, column=0, sticky="w")
+                         font=(body, 8), anchor="w", **({} if main_ else {"width": 3})).pack(side="left")
+                if mark_:
+                    tk.Label(tf_, text=mark_, bg=P["bg"], fg=ink(mcol_, P["bg"]), font=(body, 8, "bold")).pack(
+                        side="left")
                 tk.Label(g, text="✓" if hit else "", bg=P["bg"], fg=ink(C["green"], P["bg"]), font=(body, 9, "bold"),
                          width=2).grid(row=r, column=1)
                 cell = tk.Frame(g, bg=P["bg"])
@@ -814,7 +821,7 @@ class PricePopup:
                     from .gamesearch import notable_effect
                     eff = notable_effect(str(text).lstrip("✓ ")[len("Allocates "):])
                     if eff:
-                        l2 = tk.Label(g, text="\n".join(eff), bg=P["bg"], fg=ink(C["steel"], P["bg"]), font=(body, 9),
+                        l2 = tk.Label(g, text="\n".join(eff), bg=P["bg"], fg=ink(MOD_COL["enchant"], P["bg"]), font=(body, 9),
                                       anchor="w",
                                       justify="left")
                         l2.grid(row=r + 1, column=2, sticky="w")

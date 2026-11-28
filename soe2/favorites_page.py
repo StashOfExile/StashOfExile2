@@ -1117,6 +1117,8 @@ class FavoritesPage:
         -> text or ''."""
         from . import moneymakers as MM
         from .trade import mod_impact
+        if f and f.get("kind") == "link":            # r74: a trade link - its search's stat filters, in words
+            return self._fav_link_regex(f)
         if not f or f.get("kind") != "item" or not f.get("item"):
             return ""
         rec = self.fav_rec(f, make=False) or {"item": FV.unpack_item(f["item"]), "opts": f.get("opts") or {}}
@@ -1132,13 +1134,39 @@ class FavoritesPage:
             buglog.caught()
             return ""
 
+    def _fav_link_regex(self, f):
+        from . import moneymakers as MM
+        from .mods import TEXT2SID
+        back = {}
+        for text, sid in TEXT2SID.items():
+            back.setdefault(sid, text)
+        lines = []
+        for grp in (f.get("query") or {}).get("stats") or []:
+            for flt in grp.get("filters") or []:
+                if flt.get("disabled"):
+                    continue
+                t = back.get(flt.get("id"))
+                if t:
+                    lines.append(t)
+        try:
+            return MM.item_regex([{"kind": "gear", "key_mods": lines}]) if lines else ""
+        except Exception:
+            buglog.caught()
+            return ""
+
     def fav_copy_regex(self):
         f = self._fav_one()
+        if not f:
+            self._say("Pick a favorite first.", 5)
+            return self.fav_say("Pick a favorite first.")
         rx = self.fav_regex(f)
         if not rx:
+            self._say("No searched mods to make a regex from.", 6)
             return self.fav_say("No searched mods to make a regex from.")
         self.root.clipboard_clear()
         self.root.clipboard_append(rx)
+        self.root.update()                            # (Windows keeps the clipboard after the call returns)
+        self._say(f"Regex copied: {rx}", 8)
         self.fav_say(f"Regex copied: {rx}")
 
     def fav_copy_link(self):

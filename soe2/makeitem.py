@@ -157,6 +157,30 @@ def options(base, ilvl):
     return out
 
 
+def crafted_options(opts):
+    """r74 owner: the crafted versions of the mods this base rolls (the trade site's crafted stats with the same
+    words) - tier "C", no item level or weight."""
+    have = {}
+    for o in opts:
+        if not o["desecrated"]:
+            have.setdefault(o["tpl"].lower().lstrip("+"), o["side"])
+    out = []
+    try:
+        from . import gamedata
+        for st in gamedata.load().get("stats") or []:
+            if not (st.get("trade") or {}).get("crafted"):
+                continue
+            ref = st.get("ref") or ""
+            side = have.get(ref.lower().lstrip("+"))
+            if side:
+                out.append({"key": "c:" + ref, "tpl": ref, "text": ref, "low": ref.replace("#", "1"), "side": side,
+                            "tier": 0, "ilvl": 0, "weight": None, "group": "crafted:" + ref.lower(),
+                            "desecrated": False, "crafted": True})
+    except Exception:
+        buglog.caught()
+    return out
+
+
 def total_weight(opts):
     """The weight of every normal (not desecrated) tier in the list: the pool one roll draws from."""
     return sum(o["weight"] or 0 for o in opts if not o["desecrated"])
@@ -164,7 +188,7 @@ def total_weight(opts):
 
 def chance(opt, total):
     """-> a 0..1 chance, or None when the mod has no weight."""
-    if not opt.get("weight") or not total or opt.get("desecrated"):
+    if not opt.get("weight") or not total or opt.get("desecrated") or opt.get("crafted"):
         return None
     return opt["weight"] / total
 

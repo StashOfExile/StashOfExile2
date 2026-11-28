@@ -521,13 +521,8 @@ def div_value(d):
 # 3.3.0 owner (the tablet on a mechanic's tile read as the tablet section's): each mechanic's own picture - an item of
 # it from the trade site's list, or from the game's art (an "https:" link). Overseer and Rogue Exiles have none yet.
 _ART = "https://raw.githubusercontent.com/repoe-fork/poe2/1905f2adc28e07848cb925605c24e2c8bbf82197/data/Art/"
-_BOOK = _ART + "2DItems/QuestItems/Skillbooks/"     # r73: the Atlas skill books carry each mechanic's own emblem
-MECH_ICON = {"Abyss": _BOOK + "AbyssAtlasSkillBook.png", "Breach": _BOOK + "BreachAtlasSkillBook.png",
-             "Delirium": _BOOK + "DeliriumAtlasSkillBook.png", "Expedition": _BOOK + "ExpeditionAtlasSkillBook.png",
-             "Ritual": _BOOK + "RitualAtlasSkillBook.png", "Overseer": _BOOK + "MapBossAtlasSkillBook.png",
-             "Temple": "Vaal Cultivation Orb", "Essence": "Lesser Essence of Flames",
-             "Strongbox": _ART + "2DItems/Currency/StrongboxSkeletonKey.png",
-             "Shrines": _ART + "2DArt/BuffIcons/ResonatingShrine.png"}     # (downloaded when shown; nothing ships)
+# r74 owner: the pictures tried so far didn't fit - only the Strongbox key stays; the rest show their word alone
+MECH_ICON = {"Strongbox": _ART + "2DItems/Currency/StrongboxSkeletonKey.png"}
 MECH_TABLET = {"Breach": "Breach Tablet", "Ritual": "Ritual Tablet", "Expedition": "Expedition Tablet",
                "Delirium": "Delirium Tablet", "Abyss": "Abyss Tablet", "Temple": "Temple Tablet",
                "Overseer": "Overseer Tablet"}

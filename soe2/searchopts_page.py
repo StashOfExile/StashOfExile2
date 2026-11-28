@@ -105,6 +105,9 @@ class SearchOptsPage:
 
     def search_opt_set(self, rec, key, value, redraw=True):
         base = default_opts(rec["item"])
+        if key == "listed":                          # (r74: the setting's own window is the default, not saved)
+            from .trade import listed_default
+            base = {**base, "listed": listed_default()}
         o = dict(rec.get("opts") or {})
         if base.get(key) == value:
             o.pop(key, None)

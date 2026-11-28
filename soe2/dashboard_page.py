@@ -231,7 +231,8 @@ def worth_today(day=None):
     """3.3.0 owner: today's Feature Spotlight cards - every card in sets of SET_SIZE, a different set each day."""
     import datetime
     items = worth_items()
-    sets = [items[i:i + SET_SIZE] for i in range(0, len(items), SET_SIZE)] or [[]]
+    n = max(1, -(-len(items) // SET_SIZE))           # (r74: sets of near-equal size - never one card alone)
+    sets = [items[i::n] for i in range(n)] or [[]]
     day = datetime.date.today().toordinal() if day is None else day
     return sets[day % len(sets)]
 

@@ -1,4 +1,4 @@
-"""3.3.0 owner: Play Time (BETA, League) - each day's played, active and AFK time, where it went, and your Wealth
+"""3.3.0 owner: Play Time (a Wealth tab) - each day's played, active and AFK time, where it went, and your Wealth
 gain per active hour. Read from Client.txt on this PC (playtime.py); nothing is sent."""
 import threading
 import tkinter as tk
@@ -47,8 +47,8 @@ class PlayTimeView:
         self.scan.pack(fill="x", padx=M, pady=(S_, 0))
         self.scan_lbl = tk.Label(self.scan, text="", bg=C["panel"], fg=C["text"], font=("Segoe UI", BODY))
         self.scan_lbl.pack(side="left")
-        self.scan_btn = ttk.Button(self.scan, text="Scan stash in Wealth", style="Primary.TButton",
-                                   command=lambda: self.app.shell.open("wealth"))
+        self.scan_btn = ttk.Button(self.scan, text="Scan stash", style="Quiet.TButton",
+                                   command=lambda: self.app.wealth_show_page("Overview"))
 
         wrap = tk.Frame(p, bg=C["panel"])
         wrap.pack(fill="both", expand=True, padx=M, pady=(S_, M))
@@ -65,8 +65,10 @@ class PlayTimeView:
 
     # ---- reading Client.txt (a background thread: the first read takes a few seconds)
     def refresh(self):
-        if self.busy:
+        import time as _t
+        if self.busy or _t.time() - getattr(self, "_read_at", 0) < 60:    # (once a minute at most)
             return
+        self._read_at = _t.time()
         from .gamelog import find_log
         cfg = self.app.tracker_cfg() if hasattr(self.app, "tracker_cfg") else {}
         path = find_log(cfg.get("log_path"))
@@ -177,8 +179,8 @@ class PlayTimeView:
             return
         if PT.scanned_today(worth):
             self.scan_lbl.configure(text="✓ Stash scanned today.", fg=C["good"])
-            self.scan_btn.configure(text="End-of-day scan in Wealth", style="Quiet.TButton")
+            self.scan_btn.configure(text="End-of-day scan")
         else:
             self.scan_lbl.configure(text="⚠ No stash scan today.", fg=C["orange"])
-            self.scan_btn.configure(text="Start-of-day scan in Wealth", style="Primary.TButton")
+            self.scan_btn.configure(text="Start-of-day scan")
         self.scan_btn.pack(side="left", padx=(S_, 0))

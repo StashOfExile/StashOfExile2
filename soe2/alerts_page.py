@@ -149,7 +149,7 @@ HELPER_HOW = {"ritual": f"Press {LOOK} with a Ritual altar's Favours window open
               "mapprofit": f"Back from a map, open your inventory and press {LOOK}.",
               "temple": f"Press {LOOK} with the Temple Console open in Vaal Ruins.",
               "sekhemas": f"Press {LOOK} on the trial map.",
-              "mapboss": f"Press {LOOK} in a map, or on a map on the Atlas."}
+              "mapboss": "Press its key, Ctrl+Shift+F by default, in a map or on a map on the Atlas."}
 
 
 from .look_page import UNSET_STATUS  # noqa: E402  (the helpers' status line while no Read Key is set)
@@ -1363,21 +1363,21 @@ class AlertsPage:
         form.pack(fill="x", padx=12, pady=8)
         form.columnconfigure(0, weight=1)
         tk.Label(form, text="Reminder", bg=C["panel2"], fg=C["muted"], anchor="w").grid(row=0, column=0, sticky="w")
-        tk.Label(form, text="Every, minutes", bg=C["panel2"], fg=C["muted"], anchor="w").grid(row=0, column=1,
-                                                                                            sticky="w", padx=(8, 0))
-        txt, every = tk.StringVar(), tk.StringVar(value="30")
+        tk.Label(form, text="Every", bg=C["panel2"], fg=C["muted"], anchor="w").grid(row=0, column=1,
+                                                                                   sticky="w", padx=(8, 0))
+        txt, every = tk.StringVar(), tk.StringVar(value=BR.preset_text(30))
         ttk.Entry(form, textvariable=txt).grid(row=1, column=0, sticky="ew")
-        ttk.Spinbox(form, from_=BR.LOWEST, to=BR.HIGHEST, textvariable=every, width=6).grid(row=1, column=1,
-                                                                                         padx=(8, 0))
+        ttk.Combobox(form, textvariable=every, values=[BR.preset_text(m) for m in BR.PRESETS], state="readonly",
+                     width=10).grid(row=1, column=1, padx=(8, 0))
 
         def fill():
             tv.delete(*tv.get_children())
             for i, r in enumerate(BR.cfg().get("custom") or []):
-                tv.insert("", "end", iid=str(i), text=r.get("text", ""), values=(f"{r.get('every')} min",))
+                tv.insert("", "end", iid=str(i), text=r.get("text", ""), values=(BR.preset_text(r.get("every") or 0),))
             rm.configure(state="disabled")
 
         def add(_e=None):
-            if BR.add_custom(txt.get(), every.get()):
+            if BR.add_custom(txt.get(), BR.preset_minutes(every.get())):
                 save_json("settings.json", SETTINGS)
                 txt.set("")
                 fill()

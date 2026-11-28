@@ -9,7 +9,19 @@ import time
 from .config import SETTINGS
 
 EVERY = (15, 30, 45, 60, 75, 90, 120, 150, 180)     # the list's choices (owner: more of them, and your own)
-LOWEST, HIGHEST = 5, 600                           # minutes a typed value may be
+LOWEST, HIGHEST = 5, 1080                          # minutes a value may be (r74: up to 18 hours)
+# r74 owner: your own reminders pick from these, like a timer: minutes -> words
+PRESETS = (5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1080)
+
+
+def preset_text(m):
+    h, mm = divmod(int(m), 60)
+    return f"{h} h {mm} min" if h and mm else f"{h} h" if h else f"{mm} min"
+
+
+def preset_minutes(text):
+    """"1 h 30 min" -> 90; anything else: None."""
+    return next((m for m in PRESETS if preset_text(m) == str(text).strip()), None)
 DEFAULTS = {"on": True, "every": 60, "custom": []}   # custom (3.3.0 owner): [{"text", "every"}] - your own reminders
 # (hours played from, lines) - every line whose hours have come is in the rotation
 LINES = [

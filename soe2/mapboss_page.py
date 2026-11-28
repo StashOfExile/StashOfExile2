@@ -21,7 +21,8 @@ class MapBossPage:
                 buglog.caught()
 
     def mb_status(self):
-        return self.look_status(f"On - press {self.look_key_text()} in a map, or on a map on the Atlas.")
+        from .config import SETTINGS
+        return f"On - press {SETTINGS.get('mapboss_key') or 'its key'} in a map, or on a map on the Atlas."
 
     def mb_area(self, kind, where):
         """(the game's log) Each area you enter: in a map, its id is kept for the Read Key."""
@@ -80,12 +81,15 @@ class MapBossPage:
 
     def ev_mapboss_key(self):
         """(window thread) Map Boss's own key: in a map, its boss card; anywhere else, nothing."""
-        got = MB.card_for(getattr(self, "mb_area_id", None)) if self.look_area() == "map" else None
-        if got:
-            self.mb_card(*got)
-        else:
-            from . import screenread as SR
-            SR.nothing("Map Boss: not in a map with a known boss")
+        if self.look_area() == "map":
+            got = MB.card_for(getattr(self, "mb_area_id", None))
+            if got:
+                self.mb_card(*got)
+            else:
+                from . import screenread as SR
+                SR.nothing("Map Boss: no boss known for this map")
+            return
+        self.ev_look(only="Map Boss")                 # (hideout or town: the Atlas map under the mouse, one read)
 
     def mb_card(self, name, who, lines):
         from . import alertcard
@@ -93,7 +97,7 @@ class MapBossPage:
         title = " and ".join(who)
         sub = name + ("\n" + "\n".join(lines) if lines else "")
         return alertcard.show(self.root, title, sub, color="#e0574a", mark="☠", secs=12, game=game_rect(),
-                              tag=MB.NAME, rank=4)
+                              tag=MB.NAME, rank=4, elements=True)
 
     def mb_test(self):
         """Overlay › Helpers › Test: the card as it shows in Sump."""

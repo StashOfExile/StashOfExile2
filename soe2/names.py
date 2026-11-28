@@ -23,7 +23,7 @@ PAGES = {
     "crafthelper": "Craft Helper",      # UI overhaul: was a Money Makers tab
     "makeitem": "Make an Item",         # 3.3.0 owner: under Price Checks
     "craftcost": "Craft Cost Tracker",  # 3.3.0 owner: BETA, under Craft Helper
-    "playtime": "Play Time",            # 3.3.0 owner: BETA, League - active vs AFK time from Client.txt
+    "playtime": "Play Time",            # 3.3.0 owner: a Wealth tab - active vs AFK time from Client.txt
     "regex": "Regex",
     "search": "Game Search",
     "rates": "Exchange Rates",

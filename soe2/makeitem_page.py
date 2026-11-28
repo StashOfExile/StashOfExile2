@@ -10,7 +10,7 @@ from . import makeitem as MI
 from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, HEAD, Tooltip
 
-KINDS = ("All", "Prefix", "Suffix", "Desecrated")
+KINDS = ("All", "Prefix", "Suffix", "Desecrated", "Crafted")
 ART_PX = 72
 
 
@@ -41,6 +41,8 @@ class MakeItemView:
         self.result.pack(side="left")
         self.check_btn = ttk.Button(bar, text="Price check this item", style="Primary.TButton", command=self.price)
         self.check_btn.pack(side="right")
+        self.clear_btn = ttk.Button(bar, text="Clear", style="Quiet.TButton", command=self.clear)   # r74 owner
+        self.clear_btn.pack(side="right", padx=(0, S_))
         self.open_btn = ttk.Button(bar, text="Open in Bulk Pricing", style="Quiet.TButton", command=self.open_check)
 
         body = tk.Frame(p, bg=C["panel"])
@@ -86,15 +88,18 @@ class MakeItemView:
         self.tree.heading("tier", text="Tier")
         self.tree.heading("ilvl", text="Item level")
         self.tree.heading("chance", text="Chance")
-        self.tree.column("#0", width=300, stretch=True)
-        for c, w in (("tier", 46), ("ilvl", 72), ("chance", 160)):
+        self.tree.column("#0", width=240, minwidth=160, stretch=True)
+        for c, w in (("tier", 46), ("ilvl", 84), ("chance", 96)):
             self.tree.column(c, width=w, anchor="e", stretch=False)
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")                  # (first: the list never pushes it, or Chance, out of sight)
         self.tree.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
         self.tree.tag_configure("head", foreground=C["accent"])
         self.tree.tag_configure("off", foreground=C["muted"])
+        from .style import MOD_COL
+        self.tree.tag_configure("des", foreground=MOD_COL["desecrated"])
+        self.tree.tag_configure("craft", foreground=MOD_COL["crafted"])
         self.tree.bind("<Double-1>", lambda e: self.add())
         self.tree.bind("<Return>", lambda e: self.add())
         self.tree.bind("<<TreeviewSelect>>", lambda e: self._sel())
@@ -122,6 +127,7 @@ class MakeItemView:
                    sockets=self._int(self.sockets, 0, 6, 0))
         self.opts = MI.options(base, ilvl)
         self.total = MI.total_weight(self.opts)
+        self.opts += MI.crafted_options(self.opts)
         keys = {o["key"] for o in self.opts}
         kept = []
         for m in self.mods:                             # (owner r73: a lower item level steps a mod down to the
@@ -141,20 +147,26 @@ class MakeItemView:
         t.delete(*t.get_children())
         words = [w for w in self.q.get().lower().split() if w]
         kind = self.kind.get()
-        for side, head in (("Prefix", "PREFIXES"), ("Suffix", "SUFFIXES")):
-            if kind in ("Prefix", "Suffix") and kind != side:
+        # r74 owner: desecrated and crafted mods in their own groups, each marked with its side and in its color
+        groups = (("PREFIXES", lambda o: o["side"] == "Prefix" and not o["desecrated"] and not o.get("crafted")),
+                  ("SUFFIXES", lambda o: o["side"] == "Suffix" and not o["desecrated"] and not o.get("crafted")),
+                  ("DESECRATED", lambda o: o["desecrated"]), ("CRAFTED", lambda o: o.get("crafted")))
+        for head, fits in groups:
+            if kind == "Prefix" and head not in ("PREFIXES",) or kind == "Suffix" and head != "SUFFIXES" or \
+                    kind == "Desecrated" and head != "DESECRATED" or kind == "Crafted" and head != "CRAFTED":
                 continue
-            rows = [o for o in self.opts if o["side"] == side and all(w in o["text"].lower() for w in words)
-                    and (kind != "Desecrated" or o["desecrated"])]
+            rows = [o for o in self.opts if fits(o) and all(w in o["text"].lower() for w in words)]
             if not rows:
                 continue
             hid = t.insert("", "end", text=head, open=True, tags=("head",))
-            for o in sorted(rows, key=lambda o: (o["tpl"].lower(), o["tier"])):
+            for o in sorted(rows, key=lambda o: (o["side"], o["tpl"].lower(), o["tier"])):
                 why = MI.can_add(self.mods, o)
-                text = o["text"] + ("  · Desecrated" if o["desecrated"] else "")
+                extra = f"  · {o['side']}" if o["desecrated"] or o.get("crafted") else ""
                 chance = f"✕ {why}" if why else MI.pct(MI.chance(o, self.total))
-                t.insert(hid, "end", iid=o["key"], text=text, values=(f"T{o['tier']}", o["ilvl"], chance),
-                         tags=("off",) if why else ())
+                tag = "off" if why else "des" if o["desecrated"] else "craft" if o.get("crafted") else ""
+                t.insert(hid, "end", iid=o["key"], text=o["text"] + extra,
+                         values=("C" if o.get("crafted") else f"T{o['tier']}", o["ilvl"] or "", chance),
+                         tags=(tag,) if tag else ())
         self._sel()
 
     def _sel(self):
@@ -178,6 +190,11 @@ class MakeItemView:
         self.mods = [m for m in self.mods if m["key"] != key]
         self.open_key = None if self.open_key == key else self.open_key
         self.rid = None
+        self.fill()
+        self.draw_card()
+
+    def clear(self):
+        self.mods, self.open_key, self.rid = [], None, None
         self.fill()
         self.draw_card()
 
@@ -230,6 +247,10 @@ class MakeItemView:
         rows.pack(fill="both", expand=True, padx=M, pady=(S_, M))
         rows.columnconfigure(1, weight=1)
         r = 0
+        if self.mods:                                    # r74 owner: what the numbers on the right are
+            tk.Label(rows, text="Item level · Chance", bg=dark, fg=C["muted"], font=("Segoe UI", SMALL)).grid(
+                row=r, column=2, sticky="e", padx=(S_, S_))
+            r += 1
         for side, head_t, letter, col in (("Prefix", "PREFIXES", "P", C["red"]),
                                           ("Suffix", "SUFFIXES", "S", C["blue"])):
             mine = [m for m in self.mods if m["side"] == side]
@@ -254,14 +275,18 @@ class MakeItemView:
     def _mod_row(self, rows, r, m, letter, col, dark, magic):
         sel = m["key"] == self.open_key
         bg = C["panel2"] if sel else dark
-        tag = tk.Label(rows, text=f"{letter}{m['tier']}", bg=bg, fg=col, font=("Segoe UI", BODY, "bold"))
+        from .style import MOD_COL
+        crafted = m.get("crafted")
+        tag = tk.Label(rows, text="C" if crafted else f"{letter}{m['tier']}" + ("•D" if m["desecrated"] else ""),
+                       bg=bg, fg=MOD_COL["crafted"] if crafted else col, font=("Segoe UI", BODY, "bold"))
         tag.grid(row=r, column=0, sticky="nw", padx=(0, S_), pady=2)
         txt = tk.Label(rows, text=m["text"].replace(" / ", "\n"), bg=bg,
-                       fg=C["purple"] if m["desecrated"] else magic, anchor="w", justify="left",
+                       fg=MOD_COL["desecrated"] if m["desecrated"] else MOD_COL["crafted"] if crafted else magic,
+                       anchor="w", justify="left",
                        font=("Segoe UI", BODY))
         txt.grid(row=r, column=1, sticky="ew", pady=2)
         c = MI.chance(m, self.total)
-        info = tk.Label(rows, text=f"ilvl {m['ilvl']} · {MI.pct(c)}", bg=bg, fg=C["muted"],
+        info = tk.Label(rows, text="crafted" if crafted else f"ilvl {m['ilvl']} · {MI.pct(c)}", bg=bg, fg=C["muted"],
                         font=("Segoe UI", SMALL))
         info.grid(row=r, column=2, sticky="ne", padx=(S_, S_), pady=2)
         if c is not None:
@@ -274,12 +299,13 @@ class MakeItemView:
         Tooltip(x, "Remove mod")
         for w in (tag, txt, info):
             w.configure(cursor="hand2")
+            w._keep_fg = True
             w.bind("<Button-1>", lambda e, k=m["key"]: self.toggle(k))
         r += 1
         if sel:                                          # (owner r73: its other tiers, to swap to)
             strip = tk.Frame(rows, bg=C["panel2"])
             strip.grid(row=r, column=0, columnspan=4, sticky="ew", pady=(0, XS))
-            for i, o in enumerate(MI.tiers_of(m, self.opts)):
+            for i, o in enumerate([] if crafted else MI.tiers_of(m, self.opts)):
                 on = o["key"] == m["key"]
                 b = tk.Label(strip, text=("✓ " if on else "") + f"T{o['tier']} · ilvl {o['ilvl']}",
                              bg=C["accent"] if on else C["panel"], fg=C["bg"] if on else C["text"],

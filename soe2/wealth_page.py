@@ -280,7 +280,7 @@ class WealthPage:
         self.wealth_show_page()
         self.refresh_wealth(force=True)
 
-    W_PAGES = ("Overview", "Snapshots")          # P3 (2.105.1): no Stash tabs page
+    W_PAGES = ("Overview", "Snapshots", "Play Time")   # 3.3.0 owner: Play Time lives in Wealth, not a page of its own
     SNAP_WHY = {"counted": "Counted currency", "scanned": "Scanned stash", "prices updated": "Prices updated",
                 "synced": "Old synced tabs", "rares priced": "Old rares priced", "session start": "Session start",
                 "session end": "Session end"}
@@ -297,6 +297,12 @@ class WealthPage:
                 f.pack_forget()
         if cur == "Snapshots":
             self.wealth_side()
+        if cur == "Play Time":                       # (built when first opened; reads Client.txt in the background)
+            v = getattr(self, "w_playtime", None)
+            if v is None:
+                from .playtime_page import PlayTimeView
+                self.w_playtime = v = PlayTimeView(self, self.w_pages["Play Time"])
+            v.refresh()
 
     WEALTH_GUIDE = [
         ("What Wealth is", "Tracks and logs your overall net worth, converts all currency items to Divine values."),

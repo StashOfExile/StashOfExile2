@@ -1,7 +1,7 @@
 # Credits
 
 
-- **[Claude by Anthropic](https://www.anthropic.com/claude)**: turned the owner's ADHD spaghetti thoughts into a tangible, working program.
+- **[Claude by Anthropic](https://www.anthropic.com/claude)**: turned my ADHD spaghetti thoughts into a tangible, working program.
 - **[Aeske](https://soundcloud.com/aeskemeanything)**: created the custom sound used in the app. ♥ Check out their SoundCloud!
 - **[RePoE](https://github.com/repoe-fork/repoe-fork)** (repoe-fork): the game data behind the mod lists, Regex, Game Search and tiers, exported from Path of Exile 2's own files.
 - **[poe.ninja](https://github.com/rasmuskl)** (rasmuskl): the economy data behind Exchange Rates, the rates window over the game, the Remnant prices and currency values.

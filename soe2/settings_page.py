@@ -1069,6 +1069,10 @@ class SettingsPage:
             if not kid:
                 tk.Label(f, text="the game's own copy - always on", bg=P2, fg=C["muted"], wraplength=120,
                          justify="left", font=("Segoe UI", 9)).grid(row=i, column=2, sticky="w", padx=(12, 0))
+            elif kid.startswith("rxkey:"):                         # r74 owner: a Regex key can be removed too
+                xb = ttk.Button(f, text="✕ Remove", style="Quiet.TButton",
+                                command=lambda n=int(kid.split(":")[1]): self.hk_rx_remove(n))
+                xb.grid(row=i, column=2, sticky="w", padx=(12, 0))
             elif kid == "checks:look_key":                         # GGG policy: no Read Key = no screen reads
                 cell = tk.Frame(f, bg=P2)
                 cell.grid(row=i, column=2, sticky="w", padx=(12, 0))
@@ -1092,6 +1096,17 @@ class SettingsPage:
                              command=lambda fv=fv: self.rx_key_assign(f"preset:{fv['kind']}:{fv['name']}"))
         x, y = self.root.winfo_pointerxy()
         menu_popup(menu, x, y)
+
+    def hk_rx_remove(self, n):
+        ks = self.rx_keys() if hasattr(self, "rx_keys") else []
+        if 0 <= n < len(ks):
+            del ks[n]
+            save_json("settings.json", SETTINGS)
+            try:
+                self.overlay.rebind()
+            except Exception:
+                buglog.caught()
+            self.fill_hotkeys()
 
     def hotkeys_open(self, kid=None):
         """2.57.0: Settings › Keybinds (2.127.0: was Keys), where every key is set - the row asked for is lit up for a moment."""

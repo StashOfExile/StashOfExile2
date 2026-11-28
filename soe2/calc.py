@@ -175,6 +175,10 @@ class CalcOverlay:
         ent.bind("<Return>", lambda e: self.calc_go())
         ent.bind("<KP_Enter>", lambda e: self.calc_go())
         ent.bind("<Escape>", lambda e: (self.calc_var.set(""), "break")[1])
+        # r74 owner, the 4th time: the number pad typed nothing. A key passed on to the box (shell._stray_key) or
+        # read with NumLock off carries no character, so the box is given the keypad's own character here.
+        for wdg in (ent, w):
+            wdg.bind("<KeyPress>", self.calc_keypad, add="+")
         # 3.3.0 owner bug: typing did nothing - a window over the game never gets the keyboard by itself
         ent.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
         self.calc_entry = ent
@@ -222,6 +226,26 @@ class CalcOverlay:
         else:
             self.calc_entry.insert("end", {"÷": "/", "×": "*"}.get(k, k))
         self.calc_keyboard()
+
+    KEYPAD = {**{f"KP_{d}": str(d) for d in range(10)}, "KP_Decimal": ".", "KP_Separator": ".", "KP_Add": "+",
+              "KP_Subtract": "-", "KP_Multiply": "*", "KP_Divide": "/", "KP_Insert": "0", "KP_End": "1",
+              "KP_Down": "2", "KP_Next": "3", "KP_Left": "4", "KP_Begin": "5", "KP_Right": "6", "KP_Home": "7",
+              "KP_Up": "8", "KP_Prior": "9", "KP_Delete": "."}
+
+    def calc_keypad(self, e):
+        ch = self.KEYPAD.get(e.keysym)
+        ent = getattr(self, "calc_entry", None)
+        if ch is None or ent is None:
+            return None
+        try:
+            if ent.selection_present():
+                ent.delete("sel.first", "sel.last")
+            ent.insert("insert", ch)
+            if e.widget is not ent:
+                self.calc_keyboard()
+        except tk.TclError:
+            return None
+        return "break"
 
     def calc_keyboard(self):
         """The typing box gets the keyboard: the window is made one that can take it, then the box has focus."""

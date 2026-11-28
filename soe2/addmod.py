@@ -15,8 +15,8 @@ def candidates(rec):
     """[{"text", "kind"}] for a gear item: every line its class rolls, minus what it has. [] when not gear."""
     it = (rec or {}).get("item") or {}
     cls = it.get("gclass")
-    if not it.get("gear") or not cls:
-        return []
+    if not it.get("gear") or not cls or str(it.get("rarity") or "").lower() == "unique":
+        return []                                    # (r74: a unique - Megalomaniac - rolls no class mods)
     try:
         from .gearbook import class_mods
         rows = class_mods(cls, it.get("base"))

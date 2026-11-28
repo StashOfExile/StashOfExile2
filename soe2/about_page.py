@@ -37,7 +37,7 @@ def open_link(url):
 
 # 2.98.3: who we thank, and their GitHub pages (CREDITS.md says the same)
 CREDITS = (
-    ("Claude by Anthropic", "Turned the owner's ADHD spaghetti thoughts into a tangible, working program.",
+    ("Claude by Anthropic", "Turned my ADHD spaghetti thoughts into a tangible, working program.",
      "https://www.anthropic.com/claude"),                                          # 3.3.0 owner's ask
     ("Aeske", "Created the custom sound used in the app. ♥", "https://soundcloud.com/aeskemeanything",
      "Check out their SoundCloud!"),                                                # 3.3.0 owner: first, the owner's words
@@ -177,10 +177,33 @@ class AboutPage:
         box.pack(fill="x", pady=(0, 8))
         tk.Label(box, text=f"What's new in {pretty_version()}", bg=P2, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
-        notes = plain_lines(dict(notes_between(None, APP_VERSION)).get(APP_VERSION) or ["(nothing listed)"])
-        for line in notes:
-            tk.Label(box, text="•  " + line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
-                     font=("Segoe UI", 9)).pack(fill="x", pady=(4, 0))
+        entry = dict(notes_between(None, APP_VERSION)).get(APP_VERSION)
+        groups = entry.get("lead") if isinstance(entry, dict) and entry.get("lead") else \
+            [("•", "Notes", [("•", x) for x in plain_lines(entry or ["Nothing listed."])])]
+        # r74 owner: New, Improved, Fixes, Removed - each a colored heading that opens and closes
+        col_of = {"New": C["green"], "Improved": C["blue"], "Changed": C["orange"], "Fixes": C["accent"],
+                  "Removed": C["red"]}
+        for mark, head, lines in groups:
+            gbox = tk.Frame(box, bg=P2)
+            gbox.pack(fill="x", pady=(8, 0))
+            body = tk.Frame(gbox, bg=P2)
+            hd = tk.Label(gbox, text="", bg=P2, fg=col_of.get(head, C["text"]), anchor="w",
+                          font=("Segoe UI", 10, "bold"), cursor="hand2")
+            hd.pack(fill="x")
+
+            def flip(_e=None, b=body, h=hd, g=head, mk=mark, n=len(lines), st={"open": head == "New"}):
+                if _e is not None:
+                    st["open"] = not st["open"]
+                h.configure(text=f"{'▾' if st['open'] else '▸'} {mk} {g} · {n}")
+                if st["open"]:
+                    b.pack(fill="x", padx=(16, 0))
+                else:
+                    b.pack_forget()
+            hd.bind("<Button-1>", flip)
+            flip()
+            for _i, line in lines:
+                tk.Label(body, text="•  " + line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
+                         font=("Segoe UI", 9)).pack(fill="x", pady=(4, 0))
         # (3.0.6: the "Every version's notes" line showed only this version's - removed)
 
         box = tk.Frame(wrap, bg=P2, padx=16, pady=8, highlightthickness=1, highlightbackground=C["line"])

@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import craftcost as CC
+from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, Tooltip
 
 
@@ -47,6 +48,10 @@ class CraftCostView:
         Tooltip(self.picker, "Craft")
         self.picker.bind("<<ComboboxSelected>>", lambda e: self._open_picked())
         ttk.Button(top, text="New craft", style="Quiet.TButton", command=self.new).pack(side="left", padx=(S_, 0))
+        ttk.Button(top, text="Delete craft", style="Quiet.TButton", command=self.delete).pack(side="left",
+                                                                                            padx=(S_, 0))
+        self.league_lbl = tk.Label(top, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", BODY))
+        self.league_lbl.pack(side="right")
 
         body = tk.Frame(p, bg=C["panel"])
         body.pack(fill="both", expand=True, padx=M, pady=(0, M))
@@ -73,6 +78,7 @@ class CraftCostView:
             e.bind("<Return>", lambda ev: self._save_start())
             if values:
                 e.bind("<<ComboboxSelected>>", lambda ev: self._save_start())
+                e.bind("<KeyRelease>", lambda ev, cb=e, allv=values: self._filter_bases(ev, cb, allv))
 
         wrap = tk.Frame(left, bg=C["panel2"])
         wrap.pack(fill="both", expand=True, padx=S_)
@@ -157,6 +163,8 @@ class CraftCostView:
         n = len(c.get("steps") or [])
         self.total_lbl.configure(text=f"Total {self._fmt(tot)} · {n} step{'s' if n != 1 else ''}"
                                       + (f" · ✕ {missing} with no price" if missing else ""))
+        tot_l, n_l = CC.league_total(self.d, SETTINGS.get("league") or None)
+        self.league_lbl.configure(text=f"This league: {self._fmt(tot_l)} on {n_l} craft{'s' if n_l != 1 else ''}")
         self.show_scan()
         self._sel()
 
@@ -177,6 +185,13 @@ class CraftCostView:
         self.why.configure(text="  ·  ".join(f"{q} × {n} at {self._fmt(p)}" for n, q, p in parts))
 
     # ---- edit
+    def _filter_bases(self, ev, cb, allv):
+        """r74 owner: type part of a base ("mnemonic") and the list shows only the bases with it."""
+        if ev.keysym in ("Return", "Up", "Down", "Escape", "Tab"):
+            return
+        q = cb.get().strip().lower()
+        cb.configure(values=[v for v in allv if q in v.lower()] if q else allv)
+
     def _save_start(self):
         c = self.craft
         c["name"] = self.name.get().strip()
@@ -195,6 +210,17 @@ class CraftCostView:
             CC.save(self.d)
             self.show()
 
+    def delete(self):
+        from tkinter import messagebox
+        c = self.craft
+        if not c or not messagebox.askyesno("Delete craft", f"Delete {self._label(c)}?", parent=self.page):
+            return
+        CC.delete(self.d, c["id"])
+        if not CC.current(self.d):
+            CC.new_craft(self.d)
+        CC.save(self.d)
+        self.show()
+
     def new(self):
         CC.new_craft(self.d)
         CC.save(self.d)
@@ -204,7 +230,7 @@ class CraftCostView:
         name, q = self.cur.get().strip(), _num(self.qty.get())
         if not name or not q or q <= 0:
             return
-        self.craft["steps"].append({"used": [{"name": name, "qty": int(q)}], "result": self.res.get().strip()})
+        self.craft["steps"].append(CC.stamp({"used": [{"name": name, "qty": int(q)}], "result": self.res.get().strip()}))
         CC.save(self.d)
         self.res.set("")
         self.show()
@@ -259,7 +285,7 @@ class CraftCostView:
         used = CC.used_between(self.craft.get("before"), self._now())
         if not used:
             return
-        self.craft["steps"].append({"used": used, "result": self.res.get().strip()})
+        self.craft["steps"].append(CC.stamp({"used": used, "result": self.res.get().strip()}))
         self.craft["before"] = self._now()
         CC.save(self.d)
         self.res.set("")

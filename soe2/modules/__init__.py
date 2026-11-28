@@ -85,7 +85,6 @@ def load(app):
     from .calendar import Calendar
     from .makeitem import MakeItem
     from .craftcost import CraftCost
-    from .playtime import PlayTime
     return [cls(app) for cls in (Dashboard, Calendar, PriceCheck, PriceChecks, Wealth, ModBook, Library, Regex, Search, Tracker, Notes,
-                                 Rates, Insights, RateMods, MoneyMakers, CraftHelper, MakeItem, CraftCost, PlayTime, MapLibrary, MapProfit, Leaderboards, GamePlan,
+                                 Rates, Insights, RateMods, MoneyMakers, CraftHelper, MakeItem, CraftCost, MapLibrary, MapProfit, Leaderboards, GamePlan,
                                  Settings)]
