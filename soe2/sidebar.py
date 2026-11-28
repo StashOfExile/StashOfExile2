@@ -26,7 +26,7 @@ RAIL = 96                              # drawer-look: the Drawer's rail - a bigg
 LAST = "Codex"
 GROUPS = ((None, ("dashboard", "tracker")),
           ("Trade", ("pricecheck", "checks", "rates")),
-          ("Mods", ("insights", "crafthelper")),
+          ("Modifiers", ("insights", "crafthelper")),
           ("Stash", ("wealth", "regex")),
           ("League", ("plan", "mapprofit", "money", "leaderboards")),
           (LAST, ("search", "ratemods", "maps", "library")))
