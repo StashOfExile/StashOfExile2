@@ -170,6 +170,15 @@ KEY_TOOL = [None]           # tests: "xdotool" / "ydotool" / "" (none) - else li
 KEY_RUNNER = [None]         # tests: fn(args)
 
 
+def paste_text(sender=None, sleep=time.sleep):
+    """r77 owner: a Regex key pastes its search into the game's stash search box - one key press, one paste (Ctrl+V).
+    The text is already on the clipboard; the modifier keys still held are let go first, so Ctrl+V isn't Ctrl+Shift+V.
+    Nothing else is pressed: no Enter, the search box takes it as typed. GGG policy: one action per key press."""
+    sleep(0.05)
+    (sender or _send_keys)([(0x11, None, True), (0x12, None, True), (0x10, None, True),
+                            (0x11, None, False), (0x56, None, False), (0x56, None, True), (0x11, None, True)])
+
+
 def _send_keys_linux(events):
     """The same key events with the tool linsys.key_tool() picks -> True if sent. While they go, the app's own key
     watcher ignores them (linkeys.SENDING: they aren't your key presses)."""

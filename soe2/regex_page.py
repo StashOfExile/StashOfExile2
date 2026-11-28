@@ -734,7 +734,8 @@ class RegexPage:
         return self.rx_search_for(ref)
 
     def rx_key_press(self, i):
-        """Regex key i was pressed in game: its favorite goes on the clipboard (Ctrl+V in the stash search)."""
+        """Regex key i was pressed in game: its favorite goes on the clipboard and, with the game in front, is pasted
+        (r77 owner: click the stash search box, press the key)."""
         keys = self.rx_keys()
         if i >= len(keys):
             return None
@@ -746,7 +747,13 @@ class RegexPage:
         self.ignore_clip(s)
         self.own_clip = s
         write_text(s)
-        self.toast.show("Copied", [f"{name} - Ctrl+V in the stash search"], C["accent"], 3)
+        from . import overlay as OV
+        if OV.game_active(getattr(self.overlay, "cfg", {}).get("poe_title") or OV.POE_TITLE):
+            import threading
+            threading.Thread(target=OV.paste_text, daemon=True).start()
+            self.toast.show("Pasted", [name], C["accent"], 3)
+        else:
+            self.toast.show("Copied", [f"{name} - Ctrl+V in the stash search"], C["accent"], 3)
         return name, s
 
     def rx_key_hit(self, vk, ctrl, alt, shift):

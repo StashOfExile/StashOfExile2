@@ -229,22 +229,24 @@ assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status = 'live'
   assert.equal(E.steamTime("at 1pm PST")?.said, "1pm PST");
   assert.equal(E.steamStart("Full Release on December 11 PST", posted), Date.UTC(2026, 11, 11, 20) / 1000, "no time: 20:00 UTC as before");
 }
-// r75 owner: the Stash Tab Sale - every 3 weeks from June 19, 2026; drafted 10 days ahead for an admin to confirm
+// r75 / r77 owner: the Stash Tab Sale - every 3 weeks from June 19, 2026; drafted once it has started, for an admin
 {
   assert.equal(E.saleNext(Date.UTC(2026, 10, 28) / 1000), Date.UTC(2026, 11, 4) / 1000, "Nov 28 -> Dec 4 00:00 UTC");
   assert.equal(E.saleNext(Date.UTC(2026, 11, 5) / 1000), Date.UTC(2026, 11, 4) / 1000, "during the sale: this one");
   assert.equal(E.saleNext(Date.UTC(2026, 11, 9) / 1000), Date.UTC(2026, 11, 25) / 1000, "after it: the next");
   const keep = NOW;
-  NOW = Date.UTC(2026, 10, 28) / 1000;
   const auto = { ...env, AUTO_EVENTS: "1" };
-  assert.equal((await E.saleCheck(auto)).drafted, true, "drafted 6 days ahead");
+  NOW = Date.UTC(2026, 11, 3, 23) / 1000;
+  assert.equal((await E.saleCheck(auto)).drafted, false, "not before it starts");
+  NOW = Date.UTC(2026, 11, 4, 0, 10) / 1000;
+  assert.equal((await E.saleCheck(auto)).drafted, true, "drafted once it has started");
   assert.equal((await E.saleCheck(auto)).drafted, false, "once");
   const d = (await E.eventDrafts(auto, { admin: 1 })).body.events.find((e) => e.kind === "sale");
   assert.ok(d && d.name === "Stash Tab Sale", "a draft, even with AUTO_EVENTS on");
   assert.ok(!(await E.eventList(auto)).body.events.some((e) => e.kind === "sale"), "players don't see it yet");
-  NOW = Date.UTC(2026, 10, 18) / 1000;                  // (Dec 4 is 16 days off)
   raw.exec("DELETE FROM events WHERE kind = 'sale'");
-  assert.equal((await E.saleCheck(auto)).drafted, false, "not more than 10 days ahead");
+  NOW = Date.UTC(2026, 11, 8, 1) / 1000;
+  assert.equal((await E.saleCheck(auto)).drafted, false, "not after it ended");
   NOW = keep;
 }
 console.log("events: ok");

@@ -176,3 +176,16 @@ class PatchLabels(unittest.TestCase):
         SETTINGS.pop("gs_side_by_side", None)
         self.assertFalse(side_by_side())
 
+
+
+class RegexPaste(unittest.TestCase):
+    """r77 owner: a Regex key pastes (Ctrl+V only - the game has no Ctrl+F)."""
+
+    def test_keys(self):
+        from soe2 import overlay as OV
+        sent = []
+        OV.paste_text(sender=sent.extend, sleep=lambda s: None)
+        downs = [vk for vk, _c, up in sent if not up]
+        self.assertEqual(downs, [0x11, 0x56])                 # Ctrl, V - nothing else pressed
+        self.assertNotIn(0x0D, [vk for vk, _c, _u in sent])   # no Enter
+        self.assertNotIn(0x46, [vk for vk, _c, _u in sent])   # no F

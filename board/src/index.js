@@ -1636,17 +1636,18 @@ async function steamCheck(env, force = false) {
   return { checked: true, added, read };
 }
 // r75 owner: the Stash Tab Sale. GGG runs one every 3 weeks, Friday 00:00 UTC to Tuesday 00:00 UTC (June 19, 2026
-// and every 21 days since). The board drafts the next one 10 days ahead; it reaches players only once an admin
-// confirms it (always a draft, whatever AUTO_EVENTS says). A dismissed estimate is not drafted again.
+// and every 21 days since). r77 owner: an admin can only confirm a sale he can see in the shop, so the board drafts it
+// once its start time has come, while it runs; it reaches players only once an admin confirms it (always a draft,
+// whatever AUTO_EVENTS says). A dismissed one is not drafted again. The game's log says nothing about sales.
 const SALE_ANCHOR = Date.UTC(2026, 5, 19) / 1000, SALE_EVERY = 21 * 86400, SALE_LASTS = 4 * 86400;
-const SALE_AHEAD = 10 * 86400, SALE_NEAR = 3 * 86400;
+const SALE_NEAR = 3 * 86400;
 function saleNext(nowSecs) {
   const n = Math.ceil((nowSecs - SALE_LASTS - SALE_ANCHOR) / SALE_EVERY);
   return SALE_ANCHOR + Math.max(0, n) * SALE_EVERY;
 }
 async function saleCheck(env) {
   const start = saleNext(now());
-  if (start - now() > SALE_AHEAD) return { drafted: false };
+  if (now() < start || now() >= start + SALE_LASTS) return { drafted: false };   // only while it runs
   const near = await env.DB.prepare("SELECT 1 AS x FROM events WHERE kind = 'sale' AND ABS(start - ?1) < ?2 LIMIT 1")
     .bind(start, SALE_NEAR).all();
   if (near.results.length) return { drafted: false };

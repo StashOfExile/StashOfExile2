@@ -61,7 +61,8 @@ also ask for this notice, word for word, and a User-Agent that says how to reach
    change marks items Rating changed with Re-price N items. After a 429 the app stops, says how long to wait and never
    tries again by itself. The one automatic request is the trade site's data lists at the start (once, cached).
 4. **The app's only input to the game:** after *your* key press, one game action - the game's own item copy
-   (Ctrl+Alt+C), or one chat command (pasted, one Enter). The mouse is never moved or clicked for you.
+   (Ctrl+Alt+C), one chat command (pasted, one Enter), or one Regex key's search pasted where you clicked (Ctrl+V,
+   no Enter - the stash search box). The mouse is never moved or clicked for you.
 5. **What the app reads, and when** (the user is told - each helper's one line names the Read Key, the read mark
    shows each read for a second, and the app's log writes each one: "F9 pressed: read the screen once for Ritual,
    Temple" / "Ctrl+C pressed: read the clipboard once for Price Checks"):
