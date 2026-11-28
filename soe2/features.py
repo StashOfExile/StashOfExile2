@@ -116,7 +116,6 @@ def any_beta():
 
 def set_on(key, value):
     cfg()[key] = bool(value)
-    SETTINGS["labs"] = any_beta()          # (older code: "a beta feature is on")
 
 
 def asked():

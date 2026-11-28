@@ -25,6 +25,9 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.3.0", "the Labs setting and the modules' labs flag (the Labs switch went in 2.131.0; beta pages have their "
+              "switches in Settings › Features)",
+     ("Labs",), ('SETTINGS["labs"]',)),
     ("3.3.0", "the Upvote button and the vote column on Price Checks' and Regex's Favorites (owner: dropped, as on "
               "strats; the two screens now share one toolbar)",
      (), ("fav_vote", "rx_fav_vote", "fav_share_bar", "fav_share_btns", "fav_admin_btn")),

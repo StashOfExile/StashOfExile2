@@ -68,8 +68,8 @@ def monitor_of(win):
 
 
 def is_beta(mod):
-    """2.38.0: tagged BETA - a Labs one (hidden unless Labs is on) or one marked beta (always shown)."""
-    return bool(getattr(mod, "labs", False) or getattr(mod, "beta", False))
+    """Tagged BETA: its switch is in the Beta group of Settings › Features (the Labs switch is gone, 2.131.0)."""
+    return bool(getattr(mod, "beta", False))
 
 
 CLOCK = {"format": "auto"}       # 2.0 beta 21: "auto" (like Windows), "12" or "24" (Settings > Appearance)
@@ -1747,7 +1747,7 @@ class Shell:
         self.paint_children()
 
     def paint_children(self):
-        """Labs child tools (Market Insights) show only while Labs is on."""
+        """Child tools show only while their page is shown."""
         for w in self.windows.values():
             for b, item in getattr(w, "child_btns", []):
                 on = self.visible(b._mod) if hasattr(b, "_mod") else True

@@ -631,8 +631,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.top_var = tk.BooleanVar(value=SETTINGS.get("on_top", True))
         self.league_var = tk.StringVar(value=SETTINGS["league"])
         self.total_txt = ""
-        if "labs" not in SETTINGS:                   # 2.0 beta 10: Labs on for whoever already uses Wealth / the tracker
-            SETTINGS["labs"] = bool(WEALTH.tabs or WEALTH.holdings or WEALTH.snapshots or os.path.exists(P("sessions.json")))
         self.shell = Shell(self, r, SETTINGS, lambda: save_json("settings.json", SETTINGS))
         self.parent_dialogs()
         self.mods = modules.load(self)

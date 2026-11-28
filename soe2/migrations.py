@@ -365,6 +365,11 @@ def _insights_mods_gone_330(S):
     S.pop("ins_hidden_mods", None)
 
 
+def _labs_gone_330(S):
+    """3.3.0: the old Labs setting. Nothing reads it: beta pages have their switches in Settings › Features."""
+    S.pop("labs", None)
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -400,6 +405,7 @@ STEPS = (
     ("topup_key_gone", "3.0.6", "settings", _topup_key_gone, None),
     ("no_stash_reading_307", "3.0.7", "settings", _no_stash_reading_307, None),
     ("insights_mods_gone_330", "3.3.0", "settings", _insights_mods_gone_330, None),
+    ("labs_gone_330", "3.3.0", "settings", _labs_gone_330, None),
 )
 
 

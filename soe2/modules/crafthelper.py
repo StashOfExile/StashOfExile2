@@ -4,7 +4,7 @@ from . import Module
 class CraftHelper(Module):
     """UI overhaul: was a Money Makers tab; its own page under Earn."""
     key, title, short, icon, kind = "crafthelper", "Craft Helper", "Craft", "⚒", "module"
-    labs = True
+    beta = True
     blurb = "Copy a tablet or jewel: each mod gets a letter, S to F, and the item a next step - no prices."
 
     def build(self, body):
