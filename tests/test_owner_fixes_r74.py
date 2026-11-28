@@ -189,3 +189,25 @@ class RegexPaste(unittest.TestCase):
         self.assertEqual(downs, [0x11, 0x56])                 # Ctrl, V - nothing else pressed
         self.assertNotIn(0x0D, [vk for vk, _c, _u in sent])   # no Enter
         self.assertNotIn(0x46, [vk for vk, _c, _u in sent])   # no F
+
+
+class GameColorsKeep(unittest.TestCase):
+    """r78 owner: crafted and enchant text turned grey under a theme - the game's item colors never re-tone."""
+
+    def test_every_theme(self):
+        from soe2 import themes as T
+        from soe2 import style
+        from soe2.style import MOD_COL
+        if not T.ST.base:
+            T.init(style.C, style._BASE)
+        was = T.ST.theme
+        packs = T.packs()
+        self.assertGreater(len(packs), 3)
+        try:
+            for tid, t in packs.items():
+                T.set_theme(t)
+                for k in ("crafted", "enchant", "fractured", "desecrated", "explicit"):
+                    self.assertEqual(T.from_base(MOD_COL[k]), MOD_COL[k].lower(), (tid, k))
+        finally:
+            if was is not None:
+                T.set_theme(was)

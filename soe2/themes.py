@@ -277,7 +277,16 @@ def base_of(c):
     return ST.cur_src.get(c) or ST.src.get(c, c)
 
 
+def _game_cols():
+    """r78 owner (crafted and enchant text came out grey): the game's own item colors - mod kinds, fractured,
+    desecrated - are the same in every theme. Without this, #9fd8ff fell in "the app's steel blues" and was re-toned."""
+    from .style import MOD_COL
+    return {v.lower() for v in MOD_COL.values()}
+
+
 def from_base(b):
+    if str(b).lower() in _game_cols():
+        return str(b).lower()
     k = ST.base_rev.get(b)
     if k and k in ST.C:
         return ST.C[k].lower()
