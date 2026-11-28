@@ -521,19 +521,24 @@ def div_value(d):
 # 3.3.0 owner (the tablet on a mechanic's tile read as the tablet section's): each mechanic's own picture - an item of
 # it from the trade site's list, or from the game's art (an "https:" link). Overseer and Rogue Exiles have none yet.
 _ART = "https://raw.githubusercontent.com/repoe-fork/poe2/1905f2adc28e07848cb925605c24e2c8bbf82197/data/Art/"
-# r76 owner: the Atlas's own mechanic pictures (the game's art, from GGG's image server when shown - never shipped:
-# ToS 7a). No picture (not found, offline): the word alone. The Strongbox key stays.
-_UI = "https://web.poecdn.com/image/Art/2DArt/"
+# r77 owner: the Atlas's own mechanic pictures - the game's art, downloaded when shown and cached, never shipped
+# (ToS 7a). GGG's image server doesn't serve these UI pictures; poe2db's copy does (fetched once per PC). No picture:
+# the word alone. The Strongbox key stays.
+_DB = "https://cdn.poe2db.tw/image/"
+_ATLAS = _DB + "art/2dart/uiimages/ingame/atlasscreen/atlasiconcontent/atlasiconcontent"
+_MINI = _DB + "Art/2DArt/minimap/player/"
 MECH_ICON = {
     "Strongbox": _ART + "2DItems/Currency/StrongboxSkeletonKey.png",
-    "Breach": _UI + "UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContentBreach.png",
-    "Ritual": _UI + "UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContentRitual.png",
-    "Delirium": _UI + "UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContentDelirium.png",
-    "Expedition": _UI + "UIImages/InGame/AtlasScreen/AtlasIconContent/AtlasIconContentExpedition.png",
-    "Abyss": _UI + "UIImages/InGame/WorldMap/MapButtonAbyssHub.png",
-    "Essence": _UI + "Minimap/Player/Essence.png",
-    "Shrines": _UI + "Minimap/Player/ShrineActive.png",
-    "Rogue Exiles": _UI + "Minimap/Player/RogueExile.png",
+    "Breach": _ATLAS + "breach.webp",
+    "Ritual": _ATLAS + "ritual.webp",
+    "Delirium": _ATLAS + "delirium.webp",
+    "Expedition": _ATLAS + "expedition.webp",
+    "Abyss": _DB + "art/textures/interface/2d/2dart/uiimages/ingame/worldmap/mapbuttonabysshub.webp",
+    "Essence": _MINI + "Essence.webp",
+    "Shrines": _MINI + "ShrineActive.webp",
+    "Rogue Exiles": _MINI + "RogueExile.webp",
+    "Temple": _MINI + "IncursionAtziriActive.webp",
+    "Overseer": _MINI + "RareMonsterAlive.webp",
 }
 MECH_TABLET = {"Breach": "Breach Tablet", "Ritual": "Ritual Tablet", "Expedition": "Expedition Tablet",
                "Delirium": "Delirium Tablet", "Abyss": "Abyss Tablet", "Temple": "Temple Tablet",

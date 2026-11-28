@@ -5614,6 +5614,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     None)
         if src0:                                             # 2.97.2: fractured tan, desecrated green
             colr = MOD_COL[src0]
+        elif kind_ == "crafted":                             # r77 owner: crafted in the Enchant line's blue
+            colr = MOD_COL["crafted"]
         from . import themes as _th2                         # unticked: its own color, dimmed (not gray)
         shown_c = colr if on and can else (_dim_mod(colr, cv) if can else C["muted"])
         room = w - tx - 12 - right
