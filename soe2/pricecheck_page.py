@@ -1410,11 +1410,29 @@ class PriceCheckPage:
             except Exception:
                 self.log_error("opening Price Checks")
             return rid
+        self.pc_show_when_released()                     # 3.3.2: In the app - once the key is up
+        return rid
+
+    PC_RELEASE_WAIT = 1.0                                # 3.3.2: the longest wait for the key's release, in seconds
+    PC_RELEASE_TICK = 30                                 # how often it looks, in ms - a flag, never a read
+
+    def pc_show_when_released(self, t0=None):
+        """3.3.2 (players who move with WASD: the character walked after Ctrl+D, In the app only): the app is shown
+        quietly once the price check key is up. Showing it while the key is held moves the game's focus mid-press,
+        and the game then takes the held D as movement. No release within PC_RELEASE_WAIT: shown anyway, one log
+        line. Nothing is read or sent to the game; the read already happened on the press."""
+        t0 = time.time() if t0 is None else t0
+        if getattr(self, "pc_key_held", None) is not None and time.time() - t0 < self.PC_RELEASE_WAIT:
+            self.root.after(self.PC_RELEASE_TICK, lambda: self.pc_show_when_released(t0))
+            return False
+        if getattr(self, "pc_key_held", None) is not None:
+            self.pc_key_held = None
+            buglog.record("debug", "price check showing", "no key release within 1 s, shown anyway")
         try:                                             # drawer build: In the app - shown quietly on Price Checks,
             self.app_show("pricecheck", focus=False, why="price")    # the game keeps the keyboard (pc_front isn't
         except Exception:                                # read in this build; the main build still reads it)
             self.log_error("opening Price Checks")
-        return rid
+        return True
 
     def _pc_open_pending(self, _e=None):
         """You came back to the app after a price check shown over the game: Price Checks, with it."""

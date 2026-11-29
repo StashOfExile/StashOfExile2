@@ -242,6 +242,14 @@ class KeyWatch:
         now = time.time()
         return self.active and now - self.last_phys > secs and now - self.last_inj > secs
 
+    SLOW_HOOK = 0.2          # 3.3.2: an answer slower than this is logged (Windows lets the key through when too slow)
+    on_slow = None           # set by the app: f(seconds) - writes one log line, off the hook's thread
+
+    def slow_check(self, t0):
+        dt = time.perf_counter() - t0
+        if dt > self.SLOW_HOOK and self.on_slow is not None:
+            threading.Thread(target=self.on_slow, args=(dt,), daemon=True).start()
+
     def rehook(self):
         if sys.platform == "win32" and self._tid:
             try:
@@ -290,6 +298,7 @@ class KeyWatch:
             kernel32.GetModuleHandleW.restype = wintypes.HMODULE
 
             def proc(n, w, l):
+                t0 = time.perf_counter()
                 try:
                     if n >= 0:
                         k = ctypes.cast(l, ctypes.POINTER(KBD)).contents
@@ -299,9 +308,11 @@ class KeyWatch:
                             if k.vkCode == 0x43 and w in (0x100, 0x104):
                                 self.sync_mods(user32)              # (3.0.6: C down - Ctrl / Alt / Shift as they are)
                             if self.feed(k.vkCode, w in (0x100, 0x104), w in (0x101, 0x105)):
+                                self.slow_check(t0)
                                 return 1                            # the key did something: the game doesn't get it
                 except Exception:
                     buglog.caught()
+                self.slow_check(t0)
                 return user32.CallNextHookEx(None, n, w, l)
             self._proc = HOOKPROC(proc)                             # keep a reference or Python frees it
             hook = user32.SetWindowsHookExW(13, self._proc, kernel32.GetModuleHandleW(None), 0)

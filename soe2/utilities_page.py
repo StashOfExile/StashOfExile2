@@ -142,6 +142,8 @@ class UtilitiesPage:
         from . import clipread, screenread
         screenread.release(vk)
         clipread.release(vk)
+        if vk == getattr(self, "pc_key_held", None):      # 3.3.2: the price check key is up
+            self.pc_key_held = None
 
     def clip_on_key(self, vk, ctrl, alt, shift):
         """(keyboard thread) GGG policy: your Ctrl+C or Ctrl+Alt+C while the game is in front lets the app read the
@@ -258,6 +260,7 @@ class UtilitiesPage:
         gid = clipread.grant(key_label_vk(vk, ctrl, alt, shift), hold=vk)
         if not gid:
             return True                                    # (a held key's repeat: nothing more)
+        self.pc_key_held = vk                              # 3.3.2: In the app waits for its release to show
 
         def go():
             self.keys.pc_time = time.time()
