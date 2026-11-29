@@ -156,7 +156,7 @@ class Layouts(unittest.TestCase):
 
 class Migration(unittest.TestCase):
     def test_saved_flanks_becomes_split(self):        # (test data: the removed style's key)
-        cfg = {"look": "flanks", "layout": "xpbar", "lt_pos": {"flanks": [[1, 2]]}}
+        cfg = {"look": "flanks", "layout": "xpbar", "lt_pos": {"flanks": [[1, 2]]}}  # removed: old setting, migration test data
         self.assertTrue(OL.retire_look(cfg))
         self.assertEqual((cfg["look"], cfg["layout"]), ("hairline", "split"))
         self.assertNotIn("lt_pos", cfg)

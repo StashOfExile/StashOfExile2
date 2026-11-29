@@ -43,9 +43,6 @@ class TempleConsoleOnly(unittest.TestCase):
 
     def test_hover_job_reads_nothing_for_temple_in_maps(self):
         class App(HoverPage):
-            def ritid_on(self):
-                return False
-
             def temple_pad_on(self):
                 return True                       # (the Temple Helper on, Vaal Lens on - but not in the temple)
         app = App()

@@ -15,7 +15,7 @@ class Gone(unittest.TestCase):
                          and "worth the most" in src.split('"""', 2)[2])
 
     def test_the_saved_list_is_cleared(self):
-        S = {"ins_hidden_mods": ["a|b"], "league": "Standard"}
+        S = {"ins_hidden_mods": ["a|b"], "league": "Standard"}  # removed: old setting, migration test data
         migrations._insights_mods_gone_330(S)
         self.assertEqual(S, {"league": "Standard"})
         self.assertIn("insights_mods_gone_330", [s[0] for s in migrations.STEPS])

@@ -71,7 +71,7 @@ class Words(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(ROOT, "soe2", "ritualid.py")))
 
     def test_old_settings_cleared(self):
-        S = {"ritual_alert": {"on": True, "sound": True, "leave_reminder": True, "readout": True, "identify": True,
+        S = {"ritual_alert": {"on": True, "sound": True, "leave_reminder": True, "readout": True, "identify": True,  # removed: old setting, migration test data
                               "favours": True}}
         MG._ritual_only_favours_306(S)
         self.assertEqual(S["ritual_alert"], {"on": True})
@@ -192,7 +192,7 @@ class Panel(unittest.TestCase):
             cfg.update(old)
 
     def test_breach_reminder_setting_dropped(self):
-        S = {"breach_alert": {"on": True, "sound": True, "leave_reminder": False}}
+        S = {"breach_alert": {"on": True, "sound": True, "leave_reminder": False}}  # removed: old setting, migration test data
         MG._breach_reminder_follows_helper(S)
         self.assertEqual(S["breach_alert"], {"on": True, "sound": True})
         MG._breach_reminder_follows_helper({})
