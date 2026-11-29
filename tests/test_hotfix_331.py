@@ -28,3 +28,25 @@ class StartClose(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Breadcrumbs(unittest.TestCase):
+    def test_steps_and_off_after(self):
+        from soe2 import drawer as D
+        got = []
+        D.CRUMB[0] = lambda step, code="": got.append((step, code))
+        D.crumb("dpi switch", "fg")
+        D.CRUMB[0] = None
+        D.crumb("not written")
+        self.assertEqual(got, [("dpi switch", "fg")])
+
+    def test_quiet_show_has_steps(self):
+        from soe2 import drawer as D
+        src = inspect.getsource(D.Win32.show_quiet)
+        for s in ("dpi switch", "window placement", "window position", "SetWindowPos", "quiet show done"):
+            self.assertIn(f'"{s}"', src)
+
+    def test_lines_have_no_paths(self):
+        from soe2 import drawer_page as DP
+        src = inspect.getsource(DP.DrawerHost._drawer_crumbs_on)
+        self.assertNotIn("winfo", src)                 # (a step name and a code only: no names, no paths)
