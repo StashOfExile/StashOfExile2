@@ -350,7 +350,7 @@ class FeaturesPage:
             screens[i]()
             fit()
 
-        def apply(feats, overlay, helpers, layout, shape="drawer"):
+        def apply(feats, overlay, helpers, layout, shape="drawer", how="Done"):
             lv = st.get("look")
             if overlay and lv is not None and lv.get().strip() != self.look_key() and not st.get("look_bad"):
                 self.look_key_save(lv.get())                    # (the Read Key asked on the helpers step)
@@ -373,6 +373,7 @@ class FeaturesPage:
                         self.merged_set(layout=layout)
                     except Exception:
                         buglog.caught()
+            self.setup_log(how)
             self.features_close(w, answered=True)
             self._say("Saved. Change these any time: Settings › General › Features and Overlay › Helpers.", 8)
             try:
@@ -391,7 +392,8 @@ class FeaturesPage:
                   st["shape"].get())
 
         def defaults():
-            apply({k: True for k in feat_keys}, True, {k: True for k in st["helpers"]}, "xpbar", st["shape"].get())
+            apply({k: True for k in feat_keys}, True, {k: True for k in st["helpers"]}, "xpbar", st["shape"].get(),
+                  how="Skip")
         skip.bind("<Button-1>", lambda _e: defaults())
 
         def fit():
@@ -448,7 +450,21 @@ class FeaturesPage:
         except Exception:
             buglog.caught()
 
+    def setup_log(self, how):
+        """3.3.2 (a new player's app was barebones after Setup): one log line - the version, how Setup was closed and
+        each feature and helper's name with on / off. Names and on / off only."""
+        try:
+            from .config import APP_VERSION
+            feats = ", ".join(f"{g['key']} {'on' if FEAT.on(g['key']) else 'off'}" for g in FEAT.ALL)
+            helpers = ", ".join(f"{k} {'on' if self.helper_switch_on(k) else 'off'}"
+                                for _g, ks in self.HELPER_GROUPS for k in ks)
+            buglog.record("debug", "Setup closed", f"v{APP_VERSION}, by {how}. Features: {feats}. Helpers: {helpers}.")
+        except Exception:
+            buglog.caught()
+
     def features_close(self, w, answered=False):
+        if not answered:                                 # 3.3.2: the X or Esc - nothing applied
+            self.setup_log("X or Esc")
         try:
             if w.winfo_exists():
                 w.destroy()

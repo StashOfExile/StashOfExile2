@@ -6422,6 +6422,9 @@ def main():
         if _crash_start(os.path.dirname(_P("hang_report.txt")), APP_VERSION):
             CRASHED[0] = True
         buglog.record("debug", "app started")        # 3.3.1: with "app closed normally", a silent exit is a gap
+        from .config import SETTINGS_NEW
+        if SETTINGS_NEW:                             # 3.3.2: a first start on this PC, once
+            buglog.record("debug", "first start", "settings.json was new")
     except Exception:
         buglog.caught()
     try:                               # the start-up screen (2.119.0: always - its switch is gone)

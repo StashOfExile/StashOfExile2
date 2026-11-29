@@ -83,3 +83,45 @@ class SlowHook(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SetupLog(unittest.TestCase):
+    def page(self):
+        from soe2 import features_page as FP
+        cls = next(c for c in vars(FP).values() if isinstance(c, type) and hasattr(c, "setup_log"))
+        p = cls.__new__(cls)
+        p.HELPER_GROUPS = [("Maps", ("breach", "remnant"))]
+        p.helper_switch_on = lambda k: k == "breach"
+        p.feat_win = None
+        return p
+
+    def lines(self, fn):
+        got = []
+        with mock.patch("soe2.buglog.record", lambda kind, where, detail="", exc=None: got.append((where, detail))):
+            fn()
+        return got
+
+    def test_names_and_on_off_only(self):
+        p = self.page()
+        got = self.lines(lambda: p.setup_log("Done"))
+        self.assertEqual(len(got), 1)
+        where, detail = got[0]
+        self.assertEqual(where, "Setup closed")
+        self.assertIn("by Done", detail)
+        self.assertIn("breach on", detail)
+        self.assertIn("remnant off", detail)
+        self.assertIn("price ", detail)
+
+    def test_x_or_esc_is_logged_once(self):
+        p = self.page()
+
+        class W:
+            def winfo_exists(self):
+                return False
+        self.assertEqual([w for w, _d in self.lines(lambda: p.features_close(W()))], ["Setup closed"])
+        self.assertIn("X or Esc", self.lines(lambda: p.features_close(W()))[0][1])
+        self.assertEqual(self.lines(lambda: p.features_close(W(), answered=True)), [])
+
+    def test_first_start_flag(self):
+        from soe2 import config
+        self.assertIsInstance(config.SETTINGS_NEW, bool)
