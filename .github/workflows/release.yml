@@ -178,7 +178,7 @@ jobs:
       - name: Tests (headless)
         env:
           PYTHONUTF8: "1"
-        run: xvfb-run -a -s "-screen 0 1920x1200x24" bash tests/runall.sh
+        run: xvfb-run -a -s "-screen 0 2560x1440x24" bash tests/runall.sh
 
       - name: Build and smoke-run the binary
         run: PYTHON=python SMOKE=1 ./build_linux.sh          # no display here: build_linux.sh uses xvfb-run
