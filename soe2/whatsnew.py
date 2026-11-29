@@ -45,6 +45,15 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.3.1": {
+        "lead": [
+            ("✓", "Fixes", [
+                ("•", "Potential fix for errors when scrolling the price check overlay"),
+                ("•", "Updated trade search message when too many filters are used"),
+                ("•", "Updated Read Key message when nothing is found"),
+            ]),
+        ],
+    },
     "3.3.0": {
         "lead": [
             ("✦", "New", [

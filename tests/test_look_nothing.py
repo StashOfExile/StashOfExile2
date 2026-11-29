@@ -156,8 +156,20 @@ class NothingFound(Base):
         from soe2 import readmark as RMK
         self.assertEqual(RMK.card_text("screen", ["Trial of the Sekhemas"]), RMK.READING)
         self.assertEqual(RMK.card_text("screen", ["Trial of the Sekhemas", SR.NOTHING]), RMK.READ_NOTHING)
-        self.assertEqual(RMK.READ_NOTHING, "Read the screen · nothing here")
+        self.assertEqual(RMK.READ_NOTHING, "Nothing found here.")      # 3.3.1 words
         self.assertEqual(RMK.mark_text("screen", ["Ritual", SR.NOTHING]), "👁 Screen read once: Ritual - nothing found")
+
+    def test_scan_not_started(self):
+        """3.3.1 (a player pressed the Read Key on the Currency tab without Start reading): the mark says what to do.
+        Words only: what is read doesn't change."""
+        from soe2 import readmark as RMK
+        RMK.SCAN_WAITING[0] = True
+        try:
+            self.assertEqual(RMK.card_text("screen", ["Favours prices", SR.NOTHING]),
+                             "Press Start reading on the card first.")
+            self.assertEqual(RMK.card_text("screen", ["Favours prices"]), RMK.READING)
+        finally:
+            RMK.SCAN_WAITING[0] = False
 
     def test_finish_says_so(self):
         SR.release(0x78)

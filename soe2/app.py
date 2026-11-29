@@ -3166,6 +3166,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 except Exception:
                     said_txt = said.group(1)
                 msg = f"the trade site refused the search: {said_txt}"
+                if "complex" in str(said_txt).lower():     # 3.3.1: the site's own text asked to log in
+                    msg = "Too many filters for one search: untick a few mods."
             rec.update(state="error", label=msg[:160])
             if rid == getattr(self, "lib_rid", None):
                 self.lib_price_show()
@@ -6324,6 +6326,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         WEALTH.save()
         LIMITER._save(True)
         self.tray.hide_icon()
+        buglog.record("debug", "app closed normally")
         self.root.destroy()
 
 
@@ -6403,6 +6406,7 @@ def main():
         from .hangwatch import crash_start as _crash_start   # 2.114.3: closed by itself last time? crash_report.txt
         if _crash_start(os.path.dirname(_P("hang_report.txt")), APP_VERSION):
             CRASHED[0] = True
+        buglog.record("debug", "app started")        # 3.3.1: with "app closed normally", a silent exit is a gap
     except Exception:
         buglog.caught()
     try:                               # the start-up screen (2.119.0: always - its switch is gone)
