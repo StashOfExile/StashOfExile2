@@ -1317,23 +1317,19 @@ class PriceCheckPage:
             btn.configure(state="disabled", text="Loading…")
         st["more_at"] = st.get("more_at", 0) + len(ids)
 
-        def work():
+        def work():                                  # background thread: the one trade request of this click
             try:
-                rich = collapse_sellers(fetch_rich(st["qid"], ids))
+                return collapse_sellers(fetch_rich(st["qid"], ids))
             except Exception:
                 buglog.caught()
-                rich = []
+                return []
 
-            def done():
-                have = st.setdefault("ids", [])
-                have += [r["id"] for r in rich if r.get("id") and r["id"] not in have]
-                if self.records.get(self.pc_rid) is rec:
-                    self.pc_draw_list(rec)
-            try:
-                self.root.after(0, done)
-            except (RuntimeError, tk.TclError):
-                pass
-        threading.Thread(target=work, daemon=True).start()
+        def done(rich):                              # window thread: Tk is only touched here
+            have = st.setdefault("ids", [])
+            have += [r["id"] for r in rich if r.get("id") and r["id"] not in have]
+            if self.records.get(self.pc_rid) is rec:
+                self.pc_draw_list(rec)
+        self.run_bg(work, done)
 
     def pcv_fit(self, v, page, side, lo=380, share=0.32, hi=620, layout=None):
         """2.97.0 (feedback: scale to fit, nothing cut off): the card's side takes about a third of the page (wider

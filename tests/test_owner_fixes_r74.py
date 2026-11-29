@@ -130,6 +130,58 @@ class ShowMore(unittest.TestCase):
         self.assertEqual(T.more_ids("q", 20), [f"i{n}" for n in range(20, 25)])
         self.assertEqual(T.more_ids("none"), [])
 
+    def _page(self, fetch):
+        """A Price Checks page with just what pc_more needs; run_bg runs work() on a real thread, done() here."""
+        import threading
+        from soe2.pricecheck_page import PriceCheckPage
+        main = threading.current_thread()
+        page = PriceCheckPage.__new__(PriceCheckPage)
+        rec, st = {}, {"qid": "q", "more_at": 0, "ids": ["a"]}
+        page.records, page.pc_rid = {"r1": rec}, "r1"
+        page._pc_stage = lambda r: st
+        page.drawn = []
+        page.pc_draw_list = lambda r: page.drawn.append(threading.current_thread() is main)
+
+        def run_bg(work, done):
+            box = []
+            t = threading.Thread(target=lambda: box.append(work()))
+            t.start()
+            t.join()
+            done(box[0])
+        page.run_bg = run_bg
+        return page, rec, st
+
+    def test_more_runs_on_the_window_thread(self):
+        """check_threads: Show 10 more fetched on a thread and redrew from it. Now the redraw is on the window's
+        thread, and one click is one fetch."""
+        from unittest import mock
+        from soe2 import trade as T
+        calls = []
+
+        def fetch(qid, ids):
+            calls.append(list(ids))
+            return [{"id": "b"}, {"id": "c"}]
+        page, rec, st = self._page(fetch)
+        with mock.patch.object(T, "more_ids", lambda q, at=0: ["b", "c"]), \
+                mock.patch.object(T, "fetch_rich", fetch), mock.patch.object(T, "collapse_sellers", lambda r: r):
+            page.pc_more(rec)
+        self.assertEqual(calls, [["b", "c"]])
+        self.assertEqual(st["ids"], ["a", "b", "c"])
+        self.assertEqual(page.drawn, [True])
+
+    def test_failed_more_keeps_the_list(self):
+        from unittest import mock
+        from soe2 import trade as T
+
+        def fetch(qid, ids):
+            raise OSError("no network")
+        page, rec, st = self._page(fetch)
+        with mock.patch.object(T, "more_ids", lambda q, at=0: ["b"]), mock.patch.object(T, "fetch_rich", fetch), \
+                mock.patch.object(T, "collapse_sellers", lambda r: r), mock.patch("soe2.buglog.caught"):
+            page.pc_more(rec)
+        self.assertEqual(st["ids"], ["a"])
+        self.assertEqual(page.drawn, [True])
+
 
 class NoFlicker(unittest.TestCase):
     """r75 owner: opening a tool from the bar recolors its icon only - the bar isn't drawn again."""
