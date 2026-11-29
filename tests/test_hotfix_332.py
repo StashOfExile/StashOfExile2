@@ -125,3 +125,110 @@ class SetupLog(unittest.TestCase):
     def test_first_start_flag(self):
         from soe2 import config
         self.assertIsInstance(config.SETTINGS_NEW, bool)
+
+
+class SetupCounts(unittest.TestCase):
+    """3.3.2 owner: Setup says everything is on, and a line above each list counts the ticks as they change."""
+
+    def test_count_words(self):
+        from soe2.features_page import setup_count_text
+        self.assertEqual(setup_count_text(9, 9, "features"), "✓ 9 of 9 features on")
+        self.assertEqual(setup_count_text(5, 9, "features"), "✓ 5 of 9 features on")
+        self.assertEqual(setup_count_text(0, 9, "features"), "✖ 0 of 9 features on")
+        self.assertEqual(setup_count_text(13, 13, "helpers"), "✓ 13 of 13 helpers on")
+
+    def _setup(self):
+        import tkinter as tk
+        from soe2.features_page import FeaturesPage
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        root.withdraw()
+
+        class App(FeaturesPage):
+            HELPER_GROUPS = [("In maps", ["breach", "ritual"]), ("Misc", ["music"])]
+            HELPER_NAMES = {"breach": "Breach", "ritual": "Ritual", "music": "Music"}
+
+            def helper_switch_on(self, k):
+                return True
+
+            def merged_layout(self):
+                return "xpbar"
+
+            def drawer_cfg(self):
+                return {}
+
+            def look_key(self):
+                return "Ctrl+Shift+R"
+
+            def look_key_text(self):
+                return "Ctrl+Shift+R"
+
+            def look_key_others(self, *a, **k):
+                return []
+
+            def popup_over_app(self, w):
+                pass
+        app = App()
+        app.root = root
+        with mock.patch("soe2.features.on", lambda k: True), \
+                mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
+            w = app.features_picker(first=True)
+        return w, root
+
+    def _count_line(self, w):
+        import tkinter as tk
+        out = []
+
+        def walk(x):
+            for c in x.winfo_children():
+                if isinstance(c, tk.Label) and " of " in str(c.cget("text")) and str(c.cget("text"))[:1] in "✓✖":
+                    out.append(c.cget("text"))
+                walk(c)
+        walk(w)
+        return out
+
+    def test_features_count_follows_the_ticks(self):
+        w, root = self._setup()
+        vars_ = w.setup_state["feats"]
+        n = len(vars_)
+        root.update_idletasks()
+        self.assertEqual(self._count_line(w), [f"✓ {n} of {n} features on"])
+        keys = list(vars_)
+        vars_[keys[0]].set(False)
+        vars_[keys[1]].set(False)
+        self.assertEqual(self._count_line(w), [f"✓ {n - 2} of {n} features on"])
+        for v in vars_.values():
+            v.set(False)
+        self.assertEqual(self._count_line(w), [f"✖ 0 of {n} features on"])
+
+    def test_helpers_count_follows_the_ticks(self):
+        w, root = self._setup()
+        with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
+            w.setup_go(2)
+        hv = w.setup_state["helpers"]
+        self.assertEqual(self._count_line(w), ["✓ 3 of 3 helpers on"])
+        hv["ritual"].set(False)
+        self.assertEqual(self._count_line(w), ["✓ 2 of 3 helpers on"])
+        w.setup_go(0)                                   # back to step 1 and on again: one line, the same ticks
+        with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
+            w.setup_go(2)
+        self.assertEqual(self._count_line(w), ["✓ 2 of 3 helpers on"])
+
+    def test_titles(self):
+        w, root = self._setup()
+        texts = []
+
+        def walk(x):
+            for c in x.winfo_children():
+                if hasattr(c, "cget"):
+                    try:
+                        texts.append(str(c.cget("text")))
+                    except Exception:
+                        pass
+                walk(c)
+        walk(w)
+        self.assertIn("Everything is on. Untick what you don't need.", texts)
+        self.assertIn("An unticked feature leaves the menu. The Overlay is next.", texts)

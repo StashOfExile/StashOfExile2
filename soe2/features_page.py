@@ -11,6 +11,11 @@ from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
+def setup_count_text(on, total, what):
+    """Setup's count line: "✓ 5 of 9 features on"; with none ticked, "✖ 0 of 9 features on"."""
+    return f"{'✓' if on else '✖'} {on} of {total} {what} on"
+
+
 class FeaturesPage:
     # ---------------------------------------------------------------- applying
     def features_set(self, key, value):
@@ -188,19 +193,44 @@ class FeaturesPage:
             intro_l.config(text=intro)
             tip.text = info
 
+        def count_label():
+            lab = tk.Label(body, text="", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"), anchor="w")
+            lab.pack(fill="x", pady=(0, 8))
+            return lab
+
+        def live_count(lab, vars_, what):
+            """The line above a list: how many of its boxes are ticked, kept up to date as they're clicked."""
+            def paint(*_a):
+                try:
+                    lab.config(text=setup_count_text(sum(bool(v.get()) for v in vars_.values()), len(vars_), what))
+                except tk.TclError:
+                    pass                                     # (the screen was cleared)
+            ids = [(v, v.trace_add("write", paint)) for v in vars_.values()]
+
+            def gone(_e):                                    # Back and Next keep the same ticks, not their old lines
+                for v, t in ids:
+                    try:
+                        v.trace_remove("write", t)
+                    except tk.TclError:
+                        pass
+            lab.bind("<Destroy>", gone)
+            paint()
+
         def total():
             return 4 if st["overlay"].get() == "yes" else 3             # (the last one: how the app sits with the game)
 
         def features_screen():
             clear()
-            head(1, total(), "Which features do you want?",
-                 "Untick what you don't need - it leaves the menu and its keys do nothing. The Overlay is next.",
+            head(1, total(), "Everything is on. Untick what you don't need.",
+                 "An unticked feature leaves the menu. The Overlay is next.",
                  "Your data is kept while a feature is off. Change these any time: Settings › General › Features.")
             old_v = st["feats"]
+            count_l = count_label()
             st["feats"] = self.features_rows(body, P2, keys=feat_keys, wrap=600)
             if old_v:                                        # (back from screen 2: your ticks, not the saved ones)
                 for k, v in st["feats"].items():
                     v.set(old_v[k])
+            live_count(count_l, st["feats"], "features")
             back.pack_forget()
             nxt.config(text="Next", command=lambda: go(1))
 
@@ -229,9 +259,10 @@ class FeaturesPage:
 
         def helpers_screen():
             clear()
-            head(3, total(), "Which helpers do you want on the Overlay?",
-                 "Each one warns you or shows something over the game. Untick what you don't need.",
+            head(3, total(), "Every helper is on. Untick what you don't need.",
+                 "Each one warns you or shows something over the game.",
                  "Each helper's switch and options: Overlay › Helpers. Beta helpers still have rough edges.")
+            live_count(count_label(), st["helpers"], "helpers")
             cols = tk.Frame(body, bg=P2)
             cols.pack(fill="x")
             from .alerts_page import helper_blurb
