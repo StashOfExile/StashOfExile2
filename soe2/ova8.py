@@ -25,6 +25,7 @@ from .overlaywin import CanvasText
 CHIPS = {"map": ("●", "IN MAP"), "paused": ("❚❚", "PAUSED"), "hideout": ("⌂", "HIDEOUT"), "town": ("⌂", "TOWN"),
          "idle": ("▶", "START SESSION"), "zone": ("●", "CAMPAIGN"), "other": ("●", "TRACKING")}
 CHIP_TIPS = {"paused": "Resume the session", "idle": "Start a session"}
+BAR_VALUE = 10                         # The Bar's value text: the map's name, its timer, SESSION, LAST MAP'S PROFIT.
 LONGEST_CHIP = "● TRACKING"           # (a running session's longest; START SESSION has the bar to itself)
 
 
@@ -234,7 +235,7 @@ class OverlayA8:
         if self.ov_camp_mode():                             # the Campaign Bar
             return self.a8_camp_bar(cv, P, x0, right, mid, ly, vy, sep)
         x = x0 + self._a8_chip(cv, P, x0, mid, u(18)) + u(10)
-        fl, fv = self._lt_fm(cv, P, 8, True), self._lt_fm(cv, P, 10, True)
+        fl, fv = self._lt_fm(cv, P, 8, True), self._lt_fm(cv, P, BAR_VALUE, True)
         ses_w = max(fl.measure("SESSION ⓘ"), fv.measure("00:00:00")) if ln.get("session", True) else 0
         prof = False
         try:
@@ -259,11 +260,12 @@ class OverlayA8:
         if show_map and room > u(60):
             px = x + self._a8_pin(cv, P, x, mid) + u(8)
             self._a8_label(cv, P, px, ly, "THIS MAP", key="a8_label")
-            tf = self._lt_fm(cv, P, 11, True)
+            # The map's name and its timer use BAR_VALUE, the size of the SESSION and profit values beside them.
+            tf = self._lt_fm(cv, P, BAR_VALUE, True)
             tw = tf.measure("00:00") + u(4)
-            tm = self._lt_text(cv, P, px, vy, "", 11, P.get("accent") or P["big"], bold=True, key="a8_timer")
-            t = self._lt_text(cv, P, px, vy, "", 11, P["big"], bold=True, key="a8_place", cls=_Fit)
-            t.width, t.font = max(u(40), x + room - px - tw - u(8)), (P["font"], self._hf(11), "bold")
+            tm = self._lt_text(cv, P, px, vy, "", BAR_VALUE, P.get("accent") or P["big"], bold=True, key="a8_timer")
+            t = self._lt_text(cv, P, px, vy, "", BAR_VALUE, P["big"], bold=True, key="a8_place", cls=_Fit)
+            t.width, t.font = max(u(40), x + room - px - tw - u(8)), (P["font"], self._hf(BAR_VALUE), "bold")
             t.follow, t.gap = tm, u(10)
             x += room
         if ses_w:
@@ -271,7 +273,7 @@ class OverlayA8:
             x += gap
             from .merged_page import _Time
             lab = self._a8_label(cv, P, x, ly, "SESSION ⓘ")
-            t = self._lt_text(cv, P, x, vy, "", 10, P["big"], bold=True, key="session", cls=_Time)
+            t = self._lt_text(cv, P, x, vy, "", BAR_VALUE, P["big"], bold=True, key="session", cls=_Time)
             t.num, t.dim = True, (P["big"], P["muted"])
             cv.addtag_withtag("mg_a8ses", t.item)
             cv.addtag_withtag("mg_a8ses", lab.item)
@@ -281,7 +283,7 @@ class OverlayA8:
             sep(x + gap // 2)
             x += gap
             lab = self._a8_label(cv, P, x, ly, "LAST MAP'S PROFIT ⓘ")
-            t = self._lt_text(cv, P, x, vy, "", 10, P.get("accent") or P["big"], bold=True, key="profit")
+            t = self._lt_text(cv, P, x, vy, "", BAR_VALUE, P.get("accent") or P["big"], bold=True, key="profit")
             try:
                 self.mp_bar_bind(cv, t.item)
                 self.mp_bar_bind(cv, lab.item)
