@@ -13,6 +13,7 @@ Left alone: migrations.py (it clears the old settings) and whatsnew.py (the rele
 Removing a feature: add a line to REMOVED (version, what it was, its words, its names), then run this.
 A line marked pending=True is a known leftover still to clear: it is listed as a warning and doesn't fail the run.
 Run: python tools/check_removed.py [--tests DIR]   (exit 1 lists each place)."""
+import glob
 import io
 import os
 import re
@@ -384,6 +385,33 @@ REMOVED = [
       "flip_cur", "flip_box", "flip_out", "CXN.flip")),
 ]
 ABSENT = re.compile(r"\bnot\b|\bgone\b|\bremoved\b|\bno longer\b|\.pop\(|\bdel\b|None\)", re.I)
+TEST_ABSENT = re.compile(r"assertFalse|assertNotIn|assertIsNone")     # a test line that checks a name is gone
+# tools that name an old page on purpose: smoke_pages' MERGED maps each removed page to the page and tabs that replaced it
+TOOL_MAPS = {"smoke_pages.py": ("MERGED = ",)}
+
+
+def absent_lists(src):
+    """Lines of a test's `for x in (old names): ... assertFalse / assertIsNone(... x ...)` loop header: a list of old
+    names the loop body checks are gone. assertNotIn is not counted here."""
+    import ast
+    lines = set()
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return lines
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.For):
+            continue
+        targets = {n.id for n in ast.walk(node.target) if isinstance(n, ast.Name)}
+        for inner in ast.walk(node):
+            if isinstance(inner, ast.For) and inner is not node:
+                targets |= {n.id for n in ast.walk(inner.target) if isinstance(n, ast.Name)}
+        checks = [c for c in ast.walk(node) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)
+                  and c.func.attr in ("assertFalse", "assertIsNone")
+                  and any(isinstance(n, ast.Name) and n.id in targets for n in ast.walk(c))]
+        if checks:
+            lines.update(range(node.iter.lineno, node.iter.end_lineno + 1))
+    return lines
 
 
 def tokens(path):
@@ -414,14 +442,20 @@ def word_rx(w):
 def check_code(found):
     files = [os.path.join(ROOT, "stashofexile2.py")] + sorted(
         os.path.join(ROOT, "soe2", f) for f in os.listdir(os.path.join(ROOT, "soe2")) if f.endswith(".py"))
+    files += sorted(glob.glob(os.path.join(ROOT, "soe2", "modules", "*.py")))
+    # tools: the check_*.py files list old and banned names on purpose
+    files += sorted(f for f in glob.glob(os.path.join(ROOT, "tools", "*.py")) if not os.path.basename(f).startswith("check_"))
     for path in files:
         if os.path.basename(path) in SKIP:
             continue
         toks, lines = tokens(path)
+        skip_maps = TOOL_MAPS.get(os.path.basename(path), ()) if os.sep + "tools" + os.sep in path else ()
         for ent in REMOVED:
             words, names = [word_rx(w) for w in ent[2]], set(ent[3])
             for kind, text, ln in toks:
                 line = lines[ln - 1]
+                if skip_maps and line.lstrip().startswith(skip_maps):
+                    continue
                 if kind == "str":
                     inner = re.sub(r"^[rbfuRBFU]*['\"]{1,3}|['\"]{1,3}$", "", text)
                     if inner in names and not ABSENT.search(line):
@@ -434,7 +468,9 @@ def check_code(found):
 
 
 def check_docs(found):
-    for rel in DOCS:
+    docs = list(DOCS) + ["CREDITS.md"] + sorted(os.path.relpath(f, ROOT) for f in
+                                                 glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True))
+    for rel in docs:
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path):
             continue
@@ -446,19 +482,23 @@ def check_docs(found):
 
 
 def check_tests(found, folder):
-    run = os.path.join(folder, "runall.sh")
-    names = sorted(set(re.findall(r"\b(test_\w+)", open(run).read()))) if os.path.exists(run) else []
-    for n in names:
-        path = os.path.join(folder, n + ".py")
-        if not os.path.exists(path):
-            continue
-        for ln, line in enumerate(open(path, encoding="utf-8", errors="ignore").read().splitlines(), 1):
-            if ABSENT.search(line) or line.lstrip().startswith("#"):
+    """Every tests/test_*.py, read directly (runall.sh runs unittest discover, so it names no test). One pattern of
+    every old name keeps this to about a second."""
+    owner = {}
+    for ent in REMOVED:
+        for nm in ent[3]:
+            owner.setdefault(nm, ent)
+    if not owner:
+        return
+    rx = re.compile(r"(?<!\w)(?:" + "|".join(sorted(map(re.escape, owner), key=len, reverse=True)) + r")(?!\w)")
+    for path in sorted(glob.glob(os.path.join(folder, "test_*.py"))):
+        src = open(path, encoding="utf-8", errors="ignore").read()
+        gone_lists = absent_lists(src)
+        for ln, line in enumerate(src.splitlines(), 1):
+            if ABSENT.search(line) or TEST_ABSENT.search(line) or line.lstrip().startswith("#") or ln in gone_lists:
                 continue
-            for ent in REMOVED:
-                for nm in ent[3]:
-                    if re.search(r"(?<!\w)" + re.escape(nm) + r"(?!\w)", line):
-                        found.append((ent, path, ln, f"test uses {nm}"))
+            for m in rx.finditer(line):
+                found.append((owner[m.group(0)], path, ln, f"test uses {m.group(0)}"))
 
 
 def main(argv):

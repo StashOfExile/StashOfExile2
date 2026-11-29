@@ -130,6 +130,130 @@ class ShowMore(unittest.TestCase):
         self.assertEqual(T.more_ids("q", 20), [f"i{n}" for n in range(20, 25)])
         self.assertEqual(T.more_ids("none"), [])
 
+    def _page(self, fetch):
+        """A Price Checks page with just what pc_more needs; run_bg runs work() on a real thread, done() here."""
+        import threading
+        from soe2.pricecheck_page import PriceCheckPage
+        main = threading.current_thread()
+        page = PriceCheckPage.__new__(PriceCheckPage)
+        rec, st = {}, {"qid": "q", "more_at": 0, "ids": ["a"]}
+        page.records, page.pc_rid = {"r1": rec}, "r1"
+        page._pc_stage = lambda r: st
+        page.drawn = []
+        page.pc_draw_list = lambda r: page.drawn.append(threading.current_thread() is main)
+
+        def run_bg(work, done):
+            box = []
+            t = threading.Thread(target=lambda: box.append(work()))
+            t.start()
+            t.join()
+            done(box[0])
+        page.run_bg = run_bg
+        return page, rec, st
+
+    def test_more_runs_on_the_window_thread(self):
+        """check_threads: Show 10 more fetched on a thread and redrew from it. Now the redraw is on the window's
+        thread, and one click is one fetch."""
+        from unittest import mock
+        from soe2 import trade as T
+        calls = []
+
+        def fetch(qid, ids):
+            calls.append(list(ids))
+            return [{"id": "b"}, {"id": "c"}]
+        page, rec, st = self._page(fetch)
+        with mock.patch.object(T, "more_ids", lambda q, at=0: ["b", "c"]), \
+                mock.patch.object(T, "fetch_rich", fetch), mock.patch.object(T, "collapse_sellers", lambda r: r):
+            page.pc_more(rec)
+        self.assertEqual(calls, [["b", "c"]])
+        self.assertEqual(st["ids"], ["a", "b", "c"])
+        self.assertEqual(page.drawn, [True])
+
+    def test_failed_more_keeps_the_list(self):
+        from unittest import mock
+        from soe2 import trade as T
+
+        def fetch(qid, ids):
+            raise OSError("no network")
+        page, rec, st = self._page(fetch)
+        with mock.patch.object(T, "more_ids", lambda q, at=0: ["b"]), mock.patch.object(T, "fetch_rich", fetch), \
+                mock.patch.object(T, "collapse_sellers", lambda r: r), mock.patch("soe2.buglog.caught"):
+            page.pc_more(rec)
+        self.assertEqual(st["ids"], ["a"])
+        self.assertEqual(page.drawn, [True])
+
+    def _click(self, page, rec, fetch):
+        from unittest import mock
+        from soe2 import trade as T
+        st = page._pc_stage(rec)
+        with mock.patch.object(T, "more_ids", lambda q, at=0: ["x%d" % (at + i) for i in range(2)]), \
+                mock.patch.object(T, "fetch_rich", fetch), mock.patch.object(T, "collapse_sellers", lambda r: r), \
+                mock.patch("soe2.buglog.caught"):
+            page.pc_more(rec)
+        return st
+
+    def test_failure_messages_and_reset(self):
+        """Owner 2026-11-29: first failure Try again, a second in a row offers Report a bug; a success resets."""
+        from soe2.net import RateLimited
+
+        def fail(qid, ids):
+            raise OSError("no network")
+
+        def slow(qid, ids):
+            raise RateLimited("429")
+        page, rec, st = self._page(fail)
+        self._click(page, rec, fail)
+        self.assertEqual((st.get("more_err"), st.get("more_fails"), st["more_at"]), (1, 1, 0))
+        self._click(page, rec, fail)
+        self.assertEqual((st.get("more_err"), st.get("more_fails")), (2, 2))
+        self._click(page, rec, lambda q, ids: [{"id": "z"}])
+        self.assertNotIn("more_err", st)
+        self.assertEqual((st["more_fails"], st["more_at"]), (0, 2))
+        self._click(page, rec, slow)                      # a 429: the first message only, never counted
+        self._click(page, rec, slow)
+        self.assertEqual((st.get("more_err"), st.get("more_fails")), (1, 0))
+        self._click(page, rec, fail)
+        self.assertEqual(st.get("more_err"), 1)          # a 429 in between is not a failure in a row
+
+    def test_new_search_starts_clean(self):
+        page, rec, st = self._page(None)
+        st.update(more_err=2, more_fails=2)
+        fresh = {"qid": "q2", "more_at": 0}
+        page._pc_stage = lambda r: fresh
+        self.assertNotIn("more_err", fresh)
+
+    def test_message_text_and_link(self):
+        import tkinter as tk
+        from soe2.pricecheck_page import PriceCheckPage
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        try:
+            page = PriceCheckPage.__new__(PriceCheckPage)
+            opened = []
+            page.bug_report_open = lambda *a, **k: opened.append(1)
+            v = type("V", (), {})()
+            v.lst = tk.Frame(root)
+            v.lst.pack()
+
+            def texts():
+                return "".join(w.cget("text") for r in v.lst.winfo_children() for w in r.winfo_children())
+            page._pc_more_err(v, 1)
+            self.assertEqual(texts(), "Unable to load more. Try again.")
+            for w in v.lst.winfo_children():
+                w.destroy()
+            page._pc_more_err(v, 2)
+            self.assertEqual(texts(), "Unable to load more. Report a bug?")
+            self.assertEqual(opened, [])                  # never opens by itself
+            link = [w for r in v.lst.winfo_children() for w in r.winfo_children() if w.cget("text") == "Report a bug"][0]
+            root.update()
+            link.event_generate("<Button-1>", x=2, y=2)
+            root.update()
+            self.assertEqual(opened, [1])
+        finally:
+            root.destroy()
+
 
 class NoFlicker(unittest.TestCase):
     """r75 owner: opening a tool from the bar recolors its icon only - the bar isn't drawn again."""

@@ -153,7 +153,7 @@ class ItemsWindow(unittest.TestCase):
             self.assertFalse(hasattr(TopUpPage, n), n)
         self.assertFalse(hasattr(TU, "learn"))
         from soe2 import migrations
-        S = {"topup_key": "Ctrl+C", "topup_key_2131": True}
+        S = {"topup_key": "Ctrl+C", "topup_key_2131": True}  # removed: old setting, migration test data
         migrations._topup_key_gone(S)
         self.assertEqual(S, {})
 
