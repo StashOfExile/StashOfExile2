@@ -6,7 +6,7 @@ from tkinter import ttk
 from . import buglog
 from . import gamesearch
 from .config import SETTINGS, save_json
-from .style import C, FONT_TITLE, ScrollArea, SegBar
+from .style import C, FONT_TITLE, ScrollArea
 from .chrome import SectionBar, Viewport
 from .cardlist import CardList, ICON
 from . import cleanguard as _cleanguard

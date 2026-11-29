@@ -4,7 +4,6 @@ import shutil
 import subprocess
 import sys
 import tkinter as tk
-from tkinter import ttk
 import unittest
 from unittest import mock
 

@@ -20,7 +20,6 @@ How it reads (pure functions here; the watcher and the tags are in favours_page.
 Only looks at the screen: no keys, no clicks, nothing sent to the game. Nothing about you is saved: the pictures are
 of items, and the log (ritual/favours_log.txt) says which item was found where and how sure."""
 import base64
-import os
 from . import buglog
 
 BASE_H = 1440

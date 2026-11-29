@@ -15,7 +15,6 @@ How it reads (pixels of your screen, like any capture tool):
 Nothing is sent anywhere. GGG ToS: one screenshot per Read Key press - nothing is sent to the game."""
 import base64
 import re
-import sys
 import time
 
 from . import buglog

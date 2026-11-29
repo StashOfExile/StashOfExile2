@@ -429,7 +429,6 @@ def child(out, display, shots):
         return orig_record(kind, where, detail, exc)
     buglog.record = record
 
-    import tkinter as tk
     import soe2.app as A
     orig_init = A.App.__init__
     APP = []
@@ -729,7 +728,7 @@ class Driver:
         fixed = (self.tk.Button, self.tk.Label) + ((SegBar,) if SegBar else ())
         out = []
         try:
-            px0, px1 = win.winfo_rootx(), win.winfo_rootx() + win.winfo_width()
+            px1 = win.winfo_rootx() + win.winfo_width()
             py0, py1 = win.winfo_rooty(), win.winfo_rooty() + win.winfo_height()
         except self.tk.TclError:
             return out
@@ -839,7 +838,6 @@ class Driver:
 
     # ---- the plan
     def plan(self):
-        sh = self.sh
         self.R["app_version"] = getattr(__import__("soe2"), "__version__", "?")
         self.then(self.check_startup)
         keys = [m.key for m in self.app.mods if m.key != "settings"]

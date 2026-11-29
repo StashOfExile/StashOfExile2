@@ -278,7 +278,7 @@ def base_of(c):
 
 
 def _game_cols():
-    """r78 owner (crafted and enchant text came out grey): the game's own item colors - mod kinds, fractured,
+    """r78 owner (crafted and enchant text came out gray): the game's own item colors - mod kinds, fractured,
     desecrated - are the same in every theme. Without this, #9fd8ff fell in "the app's steel blues" and was re-toned."""
     from .style import MOD_COL
     return {v.lower() for v in MOD_COL.values()}
@@ -815,7 +815,6 @@ def box_head(cv, t, x0, y0, x1, r, title, tags=()):
     if k["head"] == "plain":
         return cv.create_text(x0 + 20, y0 + 18, text=title, anchor="nw", font=(head_font(t), 16),
                               fill=t.c("text_strong"), tags=tags), 0
-    rr = r if k["shape"] == "round" else 0
     h, mid = BOX_HEAD, y0 + BOX_HEAD // 2
     if k["head"] == "rule":
         tid = cv.create_text(x0 + 20, mid, text=word, anchor="w", font=(head_font(t), 13 if k["caps"] else 15),

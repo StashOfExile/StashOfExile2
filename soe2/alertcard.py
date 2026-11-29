@@ -251,7 +251,6 @@ class Card:
         if not self.alive() or not self.rows:
             return
         from .overlaywin import pal
-        from .style import Tooltip
         P = pal()
         c = cfg()
         k = SIZES[c["size"]][1]

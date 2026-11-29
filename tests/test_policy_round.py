@@ -9,7 +9,6 @@
 
     python3.12 -m unittest discover -s tests        (or tests/runall.sh)"""
 import os
-import re
 import sys
 import tempfile
 import unittest

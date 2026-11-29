@@ -17,13 +17,12 @@ import re
 import threading
 import time
 import tkinter as tk
-import tkinter.font as tkfont
 from tkinter import ttk
 
 from . import buglog
 from .config import APP_UA, P, SETTINGS
 from .inplace import set_cfg, tv_sync
-from .style import C, Splitter, Tooltip, flowify, trade_icon
+from .style import C, Splitter, flowify, trade_icon
 from .trade import ago, RAW_LISTINGS, strip_markup
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app

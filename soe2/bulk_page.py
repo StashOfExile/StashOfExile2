@@ -15,7 +15,7 @@ from . import buglog
 from .config import save_json, SETTINGS
 from .cardscale import BULK
 from .pricecheck_page import CONF_CHIP, WIDE_PX, search_tip
-from .style import C, Splitter, Tooltip, flowify, flow_show, trade_icon
+from .style import C, Splitter, Tooltip, flowify, trade_icon
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 

@@ -3,7 +3,6 @@
 Every Codex page header has Report a Problem: it reports the row picked on that page. Rows also have it on their
 right-click menu. Admins get a Reports link in the same header, with how many wait. Hide leaves the row out of Game
 Search and Mod Lab for every user at once; on Map Library and Under the Hood a fix comes with the next update."""
-import time
 import tkinter as tk
 from tkinter import ttk
 

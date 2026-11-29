@@ -1017,7 +1017,6 @@ class StratViews:
         acc = cv.c("accent")
         warm = TH.mix(cv.c("surface_raised"), acc, .18)
         f9, fb = ("Segoe UI", 9), ("Segoe UI", 8, "bold")  # token-ok (canvas)
-        W = x1 - x0
         names = list(MM.MASTERS)
         pad = 16
         frame = TH.round_rect(cv, x0, y, x1, y + 10, 8, fill=cv.c("surface"), outline=cv.c("border"))

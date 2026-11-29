@@ -27,7 +27,7 @@ def draw(cv, t, w=W, h=H, shape="full"):
     from .sidebar import draw_marker
     with TH.raw():
         cv.delete("all")
-        c, mix = t.c, TH.mix
+        c = t.c
         acc = _accent(t)
         head, body = TH.head_font(t), "Segoe UI"
         cv.create_rectangle(0, 0, w, h, fill=c("chassis"), outline=c("border"))

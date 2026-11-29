@@ -3,7 +3,6 @@
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
 import json
-import os
 import re
 import requests
 import threading
@@ -11,7 +10,6 @@ import time
 from .config import load_json, save_json, SETTINGS
 from . import buglog
 from .rates import Rates
-from . import gamedata
 
 
 # ------------------------------------------------------------------ wealth: net worth of what you hold (1.33)

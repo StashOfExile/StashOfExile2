@@ -562,7 +562,6 @@ class LightOverlay:
     def _lt_row(self, w, cv, P, want, W, style):
         """Hairline / Slate bar, as wide as the XP bar, one row: ⏸ time | ★ rank  Map 3:12  Arcane Isle | Maps | Avg
         ... menus | clock, lock, ⚙. (2.118.0: no helper switches - the row never needs a second line.)"""
-        from .merged_page import _MapPart, _PartOf
         u = self._u
         slate = style == "slate" or style in ORNATE
         cfg, ln = self.tracker_cfg(), self.ov_lines()

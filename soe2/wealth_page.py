@@ -11,8 +11,7 @@ from tkinter import ttk
 from . import buglog
 from .config import save_json, SETTINGS
 from .chrome import SectionBar, Viewport, section as chrome_section
-from .util import _amt, _num
-from .net import fmt_stamp
+from .util import _amt
 from .rates import RATES
 from .trade import ago
 from .pricefmt import fmt_div

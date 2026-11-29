@@ -3,9 +3,7 @@
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
 import math
-import os
 import re
-import requests
 import threading
 import time
 from . import buglog

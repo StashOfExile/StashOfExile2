@@ -11,7 +11,7 @@ from . import board as B
 from . import leaderboard as LB
 from .config import SETTINGS, save_json
 from . import buglog
-from .style import C, SegBar, Tooltip
+from .style import C, SegBar
 
 ALL_LEAGUES = "All leagues"
 LEVEL_HEADER = "Area level"

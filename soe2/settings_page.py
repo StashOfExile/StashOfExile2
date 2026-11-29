@@ -632,7 +632,7 @@ class SettingsPage:
         the trade site beside the closest trade wording, so each mismatch points at its fix."""
         from .style import over_app
         rows = self.unmatched_rows()
-        P1, P2 = C["panel"], C["panel2"]
+        P1 = C["panel"]
         w = tk.Toplevel(self.root, bg=P1, padx=16, pady=12)
         over_app(w, self.dlg_parent())
         w.title("Unmatched mods")
