@@ -78,7 +78,7 @@ def edge_pairs():
 
 def pairs():
     from soe2 import themes as TH
-    C, mix = S.C, S.mix
+    C = S.C
     t = TH.ST.theme
     out = []
     for surf in ("bg", "panel", "panel2", "odd", "stripe"):

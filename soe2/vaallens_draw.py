@@ -104,7 +104,6 @@ def render(game, marks, P, icons=None, chain=None):
 
     d = ImageDraw.Draw(img)
     small = _font(max(10, int(18 * s * k)))
-    side = max(16, int(hh * 1.1 * k))
     badges, wbadges = [], []
     for t, (m, what) in marks.items():
         c = at(t)

@@ -11,7 +11,6 @@ from . import regex as R
 from .config import load_json, save_json, SETTINGS
 from .style import C, MONO, SegBar, Tooltip, flowify
 from .chrome import section as chrome_section
-from .share_page import VIEWS as SHARE_VIEWS
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 

@@ -120,9 +120,7 @@ class Marks:
         accent, warn = P.get("head") or "#f0a04a", RED
         bg = P.get("bg") or "#15120f"
         fam = P.get("font") or "Segoe UI"
-        big = -max(14, int(40 * s))
         small = -max(10, int(20 * s))
-        side = max(16, int(hh * 1.15))
         # 2.143.0: the path to the Architect - a gold lane from your tiles through its tiles to him, like the game's
         # own paths (chain: [your tile, the path's tiles..., the Architect])
         if chain and len(chain) >= 2:

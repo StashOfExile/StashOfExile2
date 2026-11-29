@@ -18,7 +18,7 @@ from . import gear, waystone
 from .gear import only_source
 from .trade import (FEW,
     _flt, build_sidtext, current_opts, estimate, fetch_rich, listing_rules, mod_impact, search_ids, unconvertible,
-    use_opts, uses_filter, verify_listings, collapse_sellers, more_ids, MIN_SELLERS,
+    uses_filter, verify_listings, collapse_sellers, more_ids, MIN_SELLERS,
 )
 from .searchopts_page import default_opts
 from .market import MARKET, Market

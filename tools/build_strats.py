@@ -12,7 +12,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import soe2.moneymakers as MM  # noqa: E402
-from soe2.moneymakers import SCHEMA, from_text, tidy, tidy_one, validate, validate_one  # noqa: E402
+from soe2.moneymakers import SCHEMA, tidy, tidy_one, validate, validate_one  # noqa: E402
 
 FOLDER, OUT = os.path.join(ROOT, "strats"), os.path.join(ROOT, "moneymakers.json")
 BOARD_SCHEMA = os.path.join(ROOT, "board", "src", "schema.json")

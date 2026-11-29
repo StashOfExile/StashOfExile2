@@ -4,7 +4,6 @@ import os
 import sys
 import tempfile
 import tkinter as tk
-import types
 import unittest
 
 HOME = tempfile.mkdtemp(prefix="soe2-topup-")

@@ -60,7 +60,6 @@ class FavoritesPage:
         P1, P2 = C["panel"], C["panel2"]
         self.fav_sel, self.fav_res, self.fav_busy = None, {}, set()
         from .share_page import VIEWS as SHARE_VIEWS  # noqa: F401
-        from .style import Tooltip
         # 3.3.0 owner: the same three rows as Regex's Favorites: find, act, add (share_page.share_toolbar)
         self.fav_q = tk.StringVar()
         self.fav_q.trace_add("write", lambda *_a: self.root.after_idle(self.fav_refill))

@@ -815,7 +815,6 @@ def box_head(cv, t, x0, y0, x1, r, title, tags=()):
     if k["head"] == "plain":
         return cv.create_text(x0 + 20, y0 + 18, text=title, anchor="nw", font=(head_font(t), 16),
                               fill=t.c("text_strong"), tags=tags), 0
-    rr = r if k["shape"] == "round" else 0
     h, mid = BOX_HEAD, y0 + BOX_HEAD // 2
     if k["head"] == "rule":
         tid = cv.create_text(x0 + 20, mid, text=word, anchor="w", font=(head_font(t), 13 if k["caps"] else 15),

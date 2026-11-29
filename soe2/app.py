@@ -14,8 +14,6 @@ import threading
 import time
 import types
 import tkinter as tk
-import traceback
-import types
 import webbrowser
 from datetime import datetime
 from tkinter import filedialog
@@ -24,21 +22,21 @@ from tkinter import ttk
 from . import buglog
 from .settings_page import SettingsPage      # 2.117.0: split out of this file
 from .config import (
-    AGE_OPTIONS, DATA_UPDATED, APP_DIR, APP_TITLE, APP_VERSION, pretty_version, DATA_DIR, load_json, MIGRATED, MODBOOK, MODBOOK_NOTE, P,
-    save_json, save_modbook, SETTINGS, STATUS_OPTIONS, VIEWS, DEFAULTS, RESOURCE_DIR,
+    DATA_UPDATED, APP_DIR, APP_TITLE, APP_VERSION, pretty_version, DATA_DIR, load_json, MIGRATED, MODBOOK, MODBOOK_NOTE, P,
+    save_json, save_modbook, SETTINGS, RESOURCE_DIR,
 )
 from . import clipread
 from . import packcheck
 from .util import _amt, _num, mmss
 from .inplace import set_cfg, tv_sync
 from .net import _STATUS_HOOK, fmt_stamp, LIMITER, per_text
-from .updates import clean_env, cleanup_update, download_asset, FROZEN, latest_release, pick_asset, REPO, is_newer, vtuple
+from .updates import clean_env, cleanup_update, download_asset, FROZEN, latest_release, pick_asset, REPO, is_newer
 from .rates import RATES
 from .mods import (
-    auto_impact, COMMUNITY, COMMUNITY_ACTIVE, COMMUNITY_DISAGREE, default_impact, impact_key, IMPACT_LABEL,
-    IMPACTS, JEWEL_KINDS, JEWELS, LEARNED, learned_info, mod_cat, norm, parse_item, pretty, rebuild_community,
-    RULES, SHARE_MAX_HIGH, SIDTEXT, TAB_KINDS, TABS, TEXT2SID, vfilter, rule_key, SCOPED_CATS, migrate_scoped_rules,
-    default_tier, scoped, tier_key, TIER_ORDER, TIERS, SHOWN_TIERS, TIER_F, F_TIP,
+    auto_impact, COMMUNITY, COMMUNITY_ACTIVE, COMMUNITY_DISAGREE, default_impact, impact_key,
+    IMPACTS, JEWEL_KINDS, JEWELS, learned_info, mod_cat, norm, parse_item, pretty, rebuild_community,
+    RULES, SHARE_MAX_HIGH, SIDTEXT, TAB_KINDS, TABS, TEXT2SID, vfilter, rule_key, SCOPED_CATS,
+    scoped, tier_key, TIER_ORDER, TIERS, SHOWN_TIERS, TIER_F, F_TIP,
 )
 from .mods import DUPS, find_stat, current_key
 from .trade import ago, mod_impact, CURRENCY_CHOICES, STATUS_CHOICES
@@ -48,7 +46,7 @@ from .wealth import WEALTH, parse_stack, WPRICES
 from .engine import Engine
 from . import gear, waystone
 from .toasts import Toasts
-from .style import C, MOD_COL, FLAG_COLORS, FONT_TITLE, hotkey_blocked, MONO, Plate, SegBook, SegBar, setup_style, Toast, KeyCapture, TagTip, Tooltip, flowify, trade_icon, bind_own_configure
+from .style import C, MOD_COL, FONT_TITLE, hotkey_blocked, MONO, Plate, SegBook, SegBar, setup_style, Toast, TagTip, Tooltip, flowify, trade_icon, bind_own_configure
 from .chrome import BarNote, SectionBar, Viewport, section as chrome_section
 from .winsys import ICON_B64, KeyWatch, Tray
 from .wealth_page import WealthPage
@@ -690,7 +688,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         strip.bind("<Configure>", lambda e: e.widget is strip and strip_fit(), add="+")
 
         # ---- taskbar, right side: league (opens Settings), clock (2.97.3: no utility dots, no 📌)
-        tb = "#111b30"
         self.league_chip = tk.Label(self.shell.task_right, text="", bg="#162544", fg=C["good"], padx=8, pady=4,
                                     cursor="hand2", font=("Segoe UI", 9, "bold"), highlightthickness=1,
                                     highlightbackground="#3d5582")
@@ -2889,7 +2886,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not g:
             self.status_text, self.status_until = "Heard an item copy, but couldn't read it as an item", time.time() + 10
             return
-        what = f"{g.get('name') or g.get('base') or 'item'}" + (f" ({g['base']})" if g.get("base") and g["base"] != g.get("name") else "")
         try:                                                 # 1.42: keep the text, so the reason can be found
             path = P("unpriced_items.txt")
             if not os.path.exists(path) or os.path.getsize(path) < 500_000:
@@ -5515,7 +5511,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def _card_misc_count(self, cv, rec):
         """MISCELLANEOUS  (n) (Price Checks: ITEM FLAGS · n set) - the count follows the picks, in place."""
-        from .searchopts_page import default_opts, item_facts
+        from .searchopts_page import default_opts
         cur = {**default_opts(rec["item"]), **(rec.get("opts") or {})}
         grid = self._card_misc_keys(rec["item"])
         n = sum(1 for key, _l in grid if cur.get(key) not in (None, "any", "", "Any"))
@@ -5525,7 +5521,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     # ---------------- ▸ Advanced (2.79.0): everything that isn't a filter
     def _detail_advanced(self, d, rec, it, wrap):
-        P2, P1 = C["panel2"], C["panel"]
+        P1 = C["panel"]
 
         def block(title):
             f = tk.Frame(d, bg=P1, padx=12, pady=8, highlightthickness=1, highlightbackground=C["line"])

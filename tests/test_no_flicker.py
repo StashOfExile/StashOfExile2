@@ -417,7 +417,7 @@ class Plan(Tk):
         return out
 
     def test_a_tick_changes_marks_not_rows(self):
-        s, F = self.s, self.F
+        s = self.s
         before = self.all_widgets()
         s.gp_goal_done(self.a["id"], True)
         self.assertEqual(self.all_widgets(), before, "no widget made or destroyed")
