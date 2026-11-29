@@ -434,11 +434,16 @@ class DrawerHost:
             except Exception:
                 buglog.caught()
         rect = None
+        if why == "price":                          # 3.3.1: breadcrumbs for this showing (drawer.crumb)
+            self._drawer_crumbs_on()
         if shape == "drawer":
             side = st.side
             if why == "price":                      # the item just copied is under the mouse: the other side, once
+                D.crumb("mouse and game read")
                 side = self.drawer_price_side(side)
+                D.crumb("side picked", side)
             rect = self.drawer_target(side)
+            D.crumb("place worked out", "ok" if rect else "none")
             self._drawer_rect_now, self._drawer_side_now = rect, side
             self.root.minsize(*D.DRAWER_MIN)
             self._drawer_geom = "drawer"
@@ -457,9 +462,13 @@ class DrawerHost:
         except Exception:
             buglog.caught()
         if not focus and fg and D.foreground() != fg:
+            D.crumb("keyboard back to the game", "again")
             D.set_foreground(fg)                    # (the keyboard stays with the game)
         self._drawer_compact()
         self.drawer_strip_paint()
+        if why == "price":
+            D.crumb("shown", "ok")
+            D.CRUMB[0] = None
         if page:
             try:
                 self.shell.open(page)
@@ -469,6 +478,14 @@ class DrawerHost:
             self.root.after(30, self.shell.show_all)
         self.root.after(300, lambda: self._drawer_check_shown(focus, fg))
         self.drawer_asks_soon(1500)                 # (held questions: once the app has the keyboard)
+
+    def _drawer_crumbs_on(self):
+        """3.3.1: one app_log.txt line per Windows step of this price check's showing - a step name and a code,
+        numbered per press (so repeats aren't merged). Always on: a player won't have Debug mode."""
+        self._drawer_crumb_n = getattr(self, "_drawer_crumb_n", 0) + 1
+        n = self._drawer_crumb_n
+        D.CRUMB[0] = lambda step, code="": buglog.record("debug", "price check showing", f"#{n} {step}"
+                                                         + (f": {code}" if code else ""))
 
     def drawer_price_side(self, side):
         """A price check: the side the Drawer opens on (the other one, once, if the mouse - on the item just copied -

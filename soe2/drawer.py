@@ -115,6 +115,21 @@ def inside(pt, rect):
     return x <= pt[0] < x + w and y <= pt[1] < y + h
 
 
+# 3.3.1 (a player's app closed with no trace on a price check shown In the app): before each Windows step of the
+# quiet show, one short line in app_log.txt - the step's name and a result code only. If the app dies, the last line
+# says where. Set by drawer_page for a price check's showing; None otherwise. Writes only - nothing is read or sent.
+CRUMB = [None]
+
+
+def crumb(step, code=""):
+    fn = CRUMB[0]
+    if fn is not None:
+        try:
+            fn(step, code)
+        except Exception:
+            pass
+
+
 def flip_for_cursor(side, cursor, rect_for, game=None):
     """A price check: the item you just copied is under the mouse. If the mouse is inside the Drawer's rect on
     `side`, this one opening uses the other side (not saved). rect_for(side) -> rect. game: the game's rect - a mouse
@@ -800,23 +815,32 @@ class Win32(TkOnly):
         if not h:
             return super().show_quiet(rect, topmost)
         u = _user32()
+        crumb("foreground read")
         fg = u.GetForegroundWindow()
         try:
+            crumb("dpi switch", "fg" if fg else "no fg")
             with root_dpi(h):
                 if self.root.state() == "withdrawn":
+                    crumb("show from tray")
                     u.ShowWindow(h, 7)                     # SW_SHOWMINNOACTIVE (from the tray)
                 if rect:
+                    crumb("window placement")
                     self._placement(h, rect, 4)            # SW_SHOWNOACTIVATE
+                    crumb("window position")
                     self._pos(h, rect)
                 elif u.IsIconic(h) or not u.IsWindowVisible(h):
+                    crumb("show window")
                     u.ShowWindow(h, 4)                     # (as unminimize; D5: a Full window that's already
                                                            # shown is left as it is - SW_SHOWNOACTIVATE would
                                                            # un-maximize it)
+                crumb("SetWindowPos", "topmost" if topmost else "top")
                 u.SetWindowPos(h, -1 if topmost else 0, 0, 0, 0, 0, 0x0010 | 0x0002 | 0x0001)  # TOPMOST / TOP,
-        except Exception:                                                                    # NOACTIVATE|NOMOVE|NOSIZE
-            pass
+        except Exception as e:                                                               # NOACTIVATE|NOMOVE|NOSIZE
+            crumb("Windows step failed", e.__class__.__name__)
         if fg and u.GetForegroundWindow() != fg:
+            crumb("keyboard back to the game")
             u.SetForegroundWindow(fg)                      # (safety net: the overlaywin._win_style pattern)
+        crumb("quiet show done")
         return fg
 
     def quiet_check(self, fg):

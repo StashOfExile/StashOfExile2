@@ -178,6 +178,9 @@ class LookPage:
             except Exception:
                 ptr = (g[0] + g[2] // 2, g[1] + g[3] // 2)
         SR.set_map(g, app_g)                             # (a helper's tag: SR.to_ui; the mouse later: SR.to_screen)
+        from . import readmark as _RMK               # 3.3.1: the mark's words only - what is read doesn't change
+        ss = getattr(self, "ss", None)
+        _RMK.SCAN_WAITING[0] = bool(ss and not ss.get("armed"))
         ctx = {"g": g, "rect": (g[0], g[1], g[0] + g[2], g[1] + g[3]), "ptr": ptr,
                "area": self.look_area(), "key": SR.pressed_key(), "only": only}
         jobs = self.look_jobs(ctx)
