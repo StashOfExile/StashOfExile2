@@ -650,7 +650,7 @@ class Driver:
                 out.append(("  " * it.get("depth", 1) + "↳ " if it.get("child") else "") + f"{m.title} <{m.key}>{beta}")
             else:
                 out.append(it.get("title", it.get("key")))
-        out += ["---", "Toolkit", "Settings <settings>"]
+        out += ["---", "Settings <settings>"]
         return out
 
     # ---- opening, the way a person does

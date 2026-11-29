@@ -427,17 +427,11 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
         self.geo = None                        # [x, y, w, h] on the desktop (kept while closed / minimized / maximized)
         self._g = None                         # where it is now
         self._move_job = None
-        colours = UTIL_TITLE if utility else TITLE_ON
-        if PAGES:                                                           # UI overhaul: a page header
-            self.bar = PageBar(self.inner, self)
-        else:
-            self.bar = GradientBar(self.inner, 30, colours, kind="title")   # 2.60.0: drawn by the theme pack
+        self.bar = PageBar(self.inner, self)                                 # UI overhaul: a page header
         if not (PAGES and key == "dashboard"):                             # (Dashboard draws its own greeting)
             self.bar.pack(fill="x")
         self._by = self.bar.H // 2 if PAGES else 15                        # where its buttons sit
         self.accent = tk.Frame(self.inner, height=2, bg=C["accent"])
-        if not PAGES:
-            self.accent.pack(fill="x")
         from . import themes as _th
         with _th.raw():
             self.lbl = self.bar.create_text(10, 15, text="" if PAGES else f"{icon}  {title}", anchor="w",
@@ -455,17 +449,10 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
                 Tooltip(b, f"Close {title} (Esc)")
             self.btns.append(self.bar.create_window(0, self._by, window=b, anchor="e"))
         self.bar.bind("<Configure>", self._bar_resized, add="+")
-        if not PAGES:                                  # (a page doesn't move - the sidebar picks it)
-            self.bar.bind("<ButtonPress-1>", self._press)
-            self.bar.bind("<B1-Motion>", self._drag)
-            self.bar.bind("<ButtonRelease-1>", lambda e: self._drop())
-            self.bar.bind("<Double-1>", lambda e: self.toggle_max())
         self.body = tk.Frame(self.inner, bg=C["panel"])
         self.body.pack(fill="both", expand=True)
         self.grip = tk.Label(self.inner, text="◢", bg=C["panel"], fg=C["steel"], font=("Segoe UI", 9),
                              cursor="bottom_right_corner")
-        if not PAGES:
-            self.grip.place(relx=1.0, rely=1.0, anchor="se")
         self._resize_bind(self.grip, "se")
         # resize from any edge or corner, like a normal window
         c = 14
@@ -480,16 +467,12 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
                 ("sw", "bottom_left_corner", dict(x=0, rely=1, y=-c, width=EDGE, height=c)),
                 ("se", "bottom_right_corner", dict(relx=1, x=-EDGE, rely=1, y=-c, width=EDGE, height=c))):
             h = tk.Frame(self, bg=BORDER_OFF, cursor=cur)
-            if not PAGES:
-                h.place(**kw)
             self._resize_bind(h, side)
             self.handles[side] = h
         for side, kw in (("nw", dict(x=0, y=0, width=EDGE, height=c)), ("ne", dict(relx=1, x=-EDGE, y=0, width=EDGE, height=c)),
                          ("sw", dict(x=0, rely=1, y=-EDGE, width=c, height=EDGE)),
                          ("se", dict(relx=1, x=-c, rely=1, y=-EDGE, width=c, height=EDGE))):
             h = tk.Frame(self, bg=BORDER_OFF, cursor=self.handles[side].cget("cursor"))      # the other arm of each corner
-            if not PAGES:
-                h.place(**kw)
             self._resize_bind(h, side)
             self.handles[side + "2"] = h
         if not EMBED:                       # (EMBED: Shell._any_click brings the page forward)
@@ -508,10 +491,7 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
     # ---- title bar
     def add_child(self, text, cmd):
         """2.33.0: a child tool's button in this (parent) window's title bar, left of the window buttons."""
-        if PAGES:                                    # UI overhaul: a quiet button in the page header
-            off, on, ink, edge = C["panel2"], C["key"], C["text"], C["line"]
-        else:
-            off, on, ink, edge = "#22345a", "#2f4a7c", "#e8eefc", "#5b77ad"
+        off, on, ink, edge = C["panel2"], C["key"], C["text"], C["line"]    # UI overhaul: a quiet button in the page header
         b = tk.Label(self.bar, text=text, bg=off, fg=ink, font=("Segoe UI", 9, "bold"), padx=12, pady=4,
                      highlightthickness=1, highlightbackground=edge, cursor="hand2")
         b.bind("<Button-1>", lambda e: cmd())
@@ -919,12 +899,7 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
         """The app's window moved or changed size: follow it."""
         if self.state_ != "open":
             return
-        if PAGES:
-            self.page_fill()
-        elif self.maxed:
-            self.place_at(0, 0, self.shell.desk.winfo_width(), self.shell.desk.winfo_height())
-        elif self._g:
-            self.place_at(*self.shell.fit(self._g))          # 2.10.0: shrinks / moves to stay inside the app
+        self.page_fill()
 
     def minimise(self):
         if PAGES:                                      # 2.62.0: there is nothing under a page - minimize the app
@@ -975,9 +950,7 @@ class Shell:
         self.tabs = {}                                   # 2.64.0: module key -> its tab bar (listed in the sidebar)
         self.taskbtns = {}
         # ---- layout: taskbar at the bottom, status strip above it, dock on the left, desktop fills the rest
-        self.task = GradientBar(root, TASK_H, ("#1c2a47", "#0b1222"))
-        if not PAGES:                               # 2.62.0: no taskbar - the sidebar and the status bar replace it
-            self.task.pack(side="bottom", fill="x")
+        self.task = GradientBar(root, TASK_H, ("#1c2a47", "#0b1222"))   # 2.62.0: never packed - the sidebar and the status bar replace it
         self.task_inner = tk.Frame(self.task, bg="#111b30")
         self.task.create_window(DOCK_W + 6, TASK_H // 2, window=self.task_inner, anchor="w", tags="inner")
         self.task_right = tk.Frame(self.task, bg="#111b30")
@@ -1013,14 +986,9 @@ class Shell:
         self.dock_sep = tk.Frame(root, bg="#3d5582", width=1)
         if hasattr(app, "drawer_strip_build"):      # drawer build: the Drawer strip, across the top, before the sidebar
             app.drawer_strip_build(root)
-        if PAGES:
-            from .sidebar import Sidebar
-            self.sidebar = Sidebar(self, root)
-            self.sidebar.pack(side="left", fill="y")
-        else:
-            self.sidebar = None
-            self.dock.pack(side="left", fill="y")
-            self.dock_sep.pack(side="left", fill="y")
+        from .sidebar import Sidebar
+        self.sidebar = Sidebar(self, root)
+        self.sidebar.pack(side="left", fill="y")
         self.desk = tk.Canvas(root, bg=C["bg"], highlightthickness=0, bd=0)
         self.desk.pack(side="left", fill="both", expand=True)
         self._wall_img, self._wall_job, self._wall_size = None, None, None
@@ -1126,10 +1094,6 @@ class Shell:
 
     # ---- the wallpaper
     def _desk_resized(self, e):
-        if not PAGES:
-            if self._wall_job:
-                self.root.after_cancel(self._wall_job)
-            self._wall_job = self.root.after(150, self.paint_wallpaper)
         self._follow_soon()
 
     # ---- the windows are real windows (2.0 beta 13): keep them on the desktop area when the app moves / resizes
@@ -1738,8 +1702,6 @@ class Shell:
             pw, cw = self.windows[par], self.windows[mod.key]
             ptitle = self.modules[par].title
             cw.title = f"{ptitle} › {mod.title}"
-            if not PAGES:                 # (UI overhaul: a page header shows the path itself)
-                cw.bar.itemconfigure(cw.lbl, text=f"{mod.icon}  {ptitle} › {mod.title}")
             if PAGES:                     # 2.120.0 (UX pass 2): the sidebar lists the children under their parent -
                 continue                  # the same buttons in the page's title bar were a second way to the same place
             b = pw.add_child(f"{mod.icon} {mod.title}", lambda k=mod.key: self.open(k))
