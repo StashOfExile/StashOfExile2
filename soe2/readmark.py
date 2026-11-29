@@ -19,7 +19,9 @@ SECS_MISSED = 3.0                  # a copy that didn't land says so a little lo
 EYE = "👁"
 SHOWN = []                         # (tests) every mark's text, in order
 READING = "Reading the screen"
-READ_NOTHING = "Read the screen · nothing here"   # (owner: a press on the closed trial map - read, nothing found)
+READ_NOTHING = "Nothing found here."   # (owner: a press on the closed trial map - read, nothing found; 3.3.1 words)
+READ_SCAN_FIRST = "Press Start reading on the card first."   # 3.3.1: Scan stash's card open, not started yet
+SCAN_WAITING = [False]             # (look_page sets it per press: the card is open and not started - words only)
 
 
 def mark_text(source, what):
@@ -42,7 +44,9 @@ def card_text(source, what):
     parts = [str(p) for p in (what or []) if p]
     if source != "clipboard":
         from .screenread import NOTHING
-        return READ_NOTHING if NOTHING in parts else READING
+        if NOTHING in parts:
+            return READ_SCAN_FIRST if SCAN_WAITING[0] else READ_NOTHING
+        return READING
     if any(p.lower().startswith("chat command") for p in parts):
         return None                                   # (owner: F1 /hideout showed the "Reading the item" card - a chat
                                                       # keeps your clipboard to put it back; the log line stays)
