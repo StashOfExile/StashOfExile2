@@ -182,6 +182,78 @@ class ShowMore(unittest.TestCase):
         self.assertEqual(st["ids"], ["a"])
         self.assertEqual(page.drawn, [True])
 
+    def _click(self, page, rec, fetch):
+        from unittest import mock
+        from soe2 import trade as T
+        st = page._pc_stage(rec)
+        with mock.patch.object(T, "more_ids", lambda q, at=0: ["x%d" % (at + i) for i in range(2)]), \
+                mock.patch.object(T, "fetch_rich", fetch), mock.patch.object(T, "collapse_sellers", lambda r: r), \
+                mock.patch("soe2.buglog.caught"):
+            page.pc_more(rec)
+        return st
+
+    def test_failure_messages_and_reset(self):
+        """Owner 2026-11-29: first failure Try again, a second in a row offers Report a bug; a success resets."""
+        from soe2.net import RateLimited
+
+        def fail(qid, ids):
+            raise OSError("no network")
+
+        def slow(qid, ids):
+            raise RateLimited("429")
+        page, rec, st = self._page(fail)
+        self._click(page, rec, fail)
+        self.assertEqual((st.get("more_err"), st.get("more_fails"), st["more_at"]), (1, 1, 0))
+        self._click(page, rec, fail)
+        self.assertEqual((st.get("more_err"), st.get("more_fails")), (2, 2))
+        self._click(page, rec, lambda q, ids: [{"id": "z"}])
+        self.assertNotIn("more_err", st)
+        self.assertEqual((st["more_fails"], st["more_at"]), (0, 2))
+        self._click(page, rec, slow)                      # a 429: the first message only, never counted
+        self._click(page, rec, slow)
+        self.assertEqual((st.get("more_err"), st.get("more_fails")), (1, 0))
+        self._click(page, rec, fail)
+        self.assertEqual(st.get("more_err"), 1)          # a 429 in between is not a failure in a row
+
+    def test_new_search_starts_clean(self):
+        page, rec, st = self._page(None)
+        st.update(more_err=2, more_fails=2)
+        fresh = {"qid": "q2", "more_at": 0}
+        page._pc_stage = lambda r: fresh
+        self.assertNotIn("more_err", fresh)
+
+    def test_message_text_and_link(self):
+        import tkinter as tk
+        from soe2.pricecheck_page import PriceCheckPage
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        try:
+            page = PriceCheckPage.__new__(PriceCheckPage)
+            opened = []
+            page.bug_report_open = lambda *a, **k: opened.append(1)
+            v = type("V", (), {})()
+            v.lst = tk.Frame(root)
+            v.lst.pack()
+
+            def texts():
+                return "".join(w.cget("text") for r in v.lst.winfo_children() for w in r.winfo_children())
+            page._pc_more_err(v, 1)
+            self.assertEqual(texts(), "Unable to load more. Try again.")
+            for w in v.lst.winfo_children():
+                w.destroy()
+            page._pc_more_err(v, 2)
+            self.assertEqual(texts(), "Unable to load more. Report a bug?")
+            self.assertEqual(opened, [])                  # never opens by itself
+            link = [w for r in v.lst.winfo_children() for w in r.winfo_children() if w.cget("text") == "Report a bug"][0]
+            root.update()
+            link.event_generate("<Button-1>", x=2, y=2)
+            root.update()
+            self.assertEqual(opened, [1])
+        finally:
+            root.destroy()
+
 
 class NoFlicker(unittest.TestCase):
     """r75 owner: opening a tool from the bar recolors its icon only - the bar isn't drawn again."""

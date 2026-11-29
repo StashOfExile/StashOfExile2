@@ -1303,7 +1303,24 @@ class PriceCheckPage:
             return
         b = ttk.Button(v.lst, text="Show 10 more", style="Quiet.TButton",
                        command=lambda: self.pc_more(rec, b))
-        b.pack(anchor="w", pady=(0, 12))
+        b.pack(anchor="w", pady=(0, 4 if st.get("more_err") else 12))
+        if st.get("more_err"):
+            self._pc_more_err(v, st["more_err"])
+
+    def _pc_more_err(self, v, level):
+        """Owner 2026-11-29: a failed Show 10 more says so under the button; a second failure in a row offers
+        Report a bug, which opens only on its click."""
+        row = tk.Frame(v.lst, bg=C["panel"])
+        row.pack(anchor="w", pady=(0, 12))
+        if level < 2:
+            tk.Label(row, text="Unable to load more. Try again.", bg=C["panel"], fg=C["red"]).pack(side="left")
+            return
+        tk.Label(row, text="Unable to load more. ", bg=C["panel"], fg=C["red"], padx=0).pack(side="left")
+        link = tk.Label(row, text="Report a bug", bg=C["panel"], fg=C["blue"], cursor="hand2", padx=0,
+                        font=("Segoe UI", 9, "underline"))
+        link.pack(side="left")
+        link.bind("<Button-1>", lambda e: self.bug_report_open())
+        tk.Label(row, text="?", bg=C["panel"], fg=C["red"], padx=0).pack(side="left")
 
     def pc_more(self, rec, btn=None):
         from .trade import more_ids, fetch_rich, collapse_sellers
@@ -1318,15 +1335,27 @@ class PriceCheckPage:
         st["more_at"] = st.get("more_at", 0) + len(ids)
 
         def work():                                  # background thread: the one trade request of this click
+            from .net import RateLimited
             try:
-                return collapse_sellers(fetch_rich(st["qid"], ids))
+                return collapse_sellers(fetch_rich(st["qid"], ids)), None
+            except RateLimited:                      # a 429: never retried; it shows the first message only
+                return [], "slow"
             except Exception:
                 buglog.caught()
-                return []
+                return [], "fail"
 
-        def done(rich):                              # window thread: Tk is only touched here
-            have = st.setdefault("ids", [])
-            have += [r["id"] for r in rich if r.get("id") and r["id"] not in have]
+        def done(out):                               # window thread: Tk is only touched here
+            rich, err = out
+            if err:
+                st["more_at"] = max(0, st.get("more_at", 0) - len(ids))     # the next click asks for the same 10
+                if err == "fail":
+                    st["more_fails"] = st.get("more_fails", 0) + 1
+                st["more_err"] = 2 if err == "fail" and st["more_fails"] >= 2 else 1
+            else:
+                st["more_fails"] = 0
+                st.pop("more_err", None)
+                have = st.setdefault("ids", [])
+                have += [r["id"] for r in rich if r.get("id") and r["id"] not in have]
             if self.records.get(self.pc_rid) is rec:
                 self.pc_draw_list(rec)
         self.run_bg(work, done)
