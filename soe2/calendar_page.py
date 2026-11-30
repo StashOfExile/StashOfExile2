@@ -1,9 +1,9 @@
-"""3.3.0 owner: Dashboard ↳ Calendar. A month of leagues, Twitch Drops, events and races from the community board,
-plus reminders of your own. Left: the month, or the same events as a list. Right: the day you clicked.
+"""3.3.0 owner: Dashboard ↳ Calendar. A month of leagues, Twitch Drops, events and races from the community board.
+Left: the month, or the same events as a list. Right: the day you clicked.
 
-Row 1: search first, then Month | List, the month's arrows, Today, a tick box for each kind, and the page's one
-orange button, Add Reminder. Every kind is told by its mark and its word, never by color alone.
-GGG policy: nothing is read from the game and no keys are sent. A reminder is an alert card, like the helpers."""
+Row 1: search first, then Month | List, the month's arrows, Today and a tick box for each kind. Every kind is told by
+its mark and its word, never by color alone. 3.4.0 owner: reminders and your own events are gone (they only worked
+while the app was open). GGG policy: nothing is read from the game and no keys are sent."""
 import datetime as _dt
 import time
 import tkinter as tk
@@ -19,19 +19,7 @@ KEY = "calendar"
 TICK_MS = 20000
 SMALLEST = 140                     # a grid narrower or shorter than this has not been laid out yet
 PULL_SECS = 1800                   # the board's events are asked for when the app starts and every 30 minutes
-DEFAULT_LEADS = (86400, 0)
 VIEWS = ("Month", "List")
-
-
-def remind_set_words(ev, leads=DEFAULT_LEADS):
-    """r93: "Reminder set: 10 Dec, 00:00 and 11 Dec, 00:00", in this PC's time."""
-    import datetime as _dtm
-    whens = []
-    for lead in sorted(leads, reverse=True):
-        t = ev["start"] - lead
-        d = _dtm.datetime.fromtimestamp(t)
-        whens.append(f"{d.day} {d.strftime('%b')}, {CD.clock(t)}")
-    return "Reminder set: " + " and ".join(whens)
 
 
 def kind_color(kind):
@@ -81,27 +69,18 @@ class CalendarPage:
             lab.bind("<Button-1>", lambda _e, k=kind: self.cal_kind_flip(k))
             Tooltip(lab, f"Click to show or hide {CD.FILTER_WORDS[kind]}")
         self.cal_kind_paint()
-        self.cal_mine_var = tk.BooleanVar(value=False)        # r93: see and take off the reminders you set
-        sw = ttk.Checkbutton(bar, text="Only with a reminder", variable=self.cal_mine_var, style="Bar.TCheckbutton",
-                             command=self.cal_refresh)
-        sw.pack(side="left", padx=(8, 0))
-        Tooltip(sw, "Shows only the events you set a reminder for. Change Reminder takes one off.")
         self.cal_ov_var = tk.BooleanVar(value=bool(SETTINGS.get("cal_overlay")))
         sw = ttk.Checkbutton(bar, text="Next event on the overlay", variable=self.cal_ov_var, style="Bar.TCheckbutton",
                              command=self.cal_overlay_switch)
         sw.pack(side="left", padx=(8, 0))
         Tooltip(sw, "One line on the overlay for the next event: from a week before it starts until it is over.")
-        add = ttk.Button(bar, text="Add Reminder", style="Primary.TButton", width=0, command=self.cal_add)
-        add.pack(side="right")
-        Tooltip(add, "A reminder of your own on the picked day. It stays on this PC.")
-        self.undo_button(bar, KEY, side="right", padx=(0, 8))
         self.cal_post_btn = ttk.Button(bar, text="Post Event", width=0, command=self.cal_post)
         Tooltip(self.cal_post_btn, "Admin: posts an event to the board. Every user's Calendar shows it.")
         self.cal_drafts_btn = ttk.Button(bar, text=self.cal_drafts_words(), width=0, command=self.cal_drafts)
         Tooltip(self.cal_drafts_btn, "Admin: events the board drafted from Steam news. None reaches a user until "
                                      "you post it.")
         if self.cal_is_admin():
-            self.cal_post_btn.pack(side="right", padx=(0, 8))
+            self.cal_post_btn.pack(side="right")
             self.cal_drafts_btn.pack(side="right", padx=(0, 8))
         try:
             from .style import flowify
@@ -122,12 +101,10 @@ class CalendarPage:
         self.cal_grid.bind("<Configure>", lambda e: self.cal_draw())
         self.cal_grid.bind("<Map>", lambda e: self.cal_draw_soon())
         self.cal_grid.bind("<Button-1>", self.cal_grid_click)
-        self.cal_grid.bind("<Double-Button-1>", lambda e: (self.cal_grid_click(e), self.cal_add()))
         self.cal_grid.bind("<Button-3>", self.cal_grid_menu)
         lst = self.cal_list_frame = tk.Frame(lf, bg=P1)
-        tv = ttk.Treeview(lst, columns=("kind", "starts", "away", "remind"), show="tree headings", selectmode="browse")
-        for cid, text, weight in (("#0", "Name", 5), ("kind", "Kind", 3), ("starts", "Starts", 4), ("away", "When", 3),
-                                  ("remind", "Reminder", 4)):
+        tv = ttk.Treeview(lst, columns=("kind", "starts", "away"), show="tree headings", selectmode="browse")
+        for cid, text, weight in (("#0", "Name", 5), ("kind", "Kind", 3), ("starts", "Starts", 4), ("away", "When", 3)):
             tv.heading(cid, text=text)
             tv.column(cid, width=weight * 40, minwidth=60, stretch=True, anchor="w")
         sb = ttk.Scrollbar(lst, orient="vertical", command=tv.yview)
@@ -135,7 +112,7 @@ class CalendarPage:
         sb.pack(side="right", fill="y")
         tv.pack(fill="both", expand=True)
         self.cal_tv = tv
-        self.list_register(KEY, tv, delete=lambda _rows=None: self.cal_delete(), multi=False)
+        self.list_register(KEY, tv, multi=False)
         tv.menu_actions = self.cal_menu_actions
         tv.bind("<<TreeviewSelect>>", lambda e: self.cal_list_picked())
         # ---- the picked day
@@ -145,8 +122,7 @@ class CalendarPage:
         self.cal_day_head.pack(fill="x")
         self.cal_day_box = tk.Frame(rf, bg=P1, padx=12, pady=8)
         self.cal_day_box.pack(fill="both", expand=True)
-        self.cal_empty = EmptyState(rf, "", "Nothing on this day\nAdd Reminder puts one of your own here.",
-                                    button=("Add Reminder", self.cal_add))
+        self.cal_empty = EmptyState(rf, "", "Nothing on this day")
         self.cal_view_changed(save=False)
         self.cal_pulled_at = 0.0
         self.root.after(TICK_MS, self.cal_tick)
@@ -215,9 +191,7 @@ class CalendarPage:
         return {k for k, v in self.cal_kind_vars.items() if v.get()}
 
     def cal_events(self):
-        evs = CD.shown(CD.events(), self.cal_q.get(), self.cal_kinds())
-        mine = getattr(self, "cal_mine_var", None)
-        return [e for e in evs if CD.reminders(e)] if mine is not None and mine.get() else evs
+        return CD.shown(CD.events(), self.cal_q.get(), self.cal_kinds())
 
     def cal_kind_flip(self, kind):
         v = self.cal_kind_vars[kind]
@@ -266,10 +240,9 @@ class CalendarPage:
             self.cal_month_lbl.config(text=CD.month_name(y, m))
             in_month = [e for e in evs if any(d.month == m and d.year == y for d in CD.span(e))
                         or CD.span(e)[0] < _dt.date(y, m, 1) <= CD.span(e)[1]]
-            board = sum(1 for e in in_month if not CD.is_mine(e))
             if self.cal_view.get() == "Month":
                 self.cal_head.set_title(CD.month_name(y, m))
-                self.cal_head.note(f"{board} from the board · {len(in_month) - board} mine")
+                self.cal_head.note(f"{len(in_month)} from the board")
             else:
                 self.cal_head.set_title("Every Event")
                 self.cal_head.note(f"{len(evs)} shown")
@@ -341,9 +314,7 @@ class CalendarPage:
                 show = todays if len(todays) <= room else todays[:max(1, room - 1)]
                 ty = y0 + 4 + lh
                 for ev in show:
-                    words = f"{CD.mark(ev['kind'])} {ev['name']}" if CD.is_mine(ev) else \
-                        f"{CD.label(ev)}: {ev['name']}"
-                    words = self._cal_fit(words, bold, cw - 12)
+                    words = self._cal_fit(f"{CD.label(ev)}: {ev['name']}", bold, cw - 12)
                     cv.create_text(x0 + 8, ty, text=words, anchor="nw", font=bold, fill=kind_color(ev["kind"]))
                     ty += lh
                 if len(show) < len(todays):
@@ -388,28 +359,15 @@ class CalendarPage:
                 return
 
     def cal_grid_menu(self, e):
-        """Right-click a day: it is picked, and a menu offers Add Reminder first, then what the day's event takes."""
+        """Right-click a day: it is picked, and a menu offers what the day's event takes."""
         from .listkit import _menu
         self.cal_grid_click(e, keep_range=True)
         ev = self.cal_picked()
         m = _menu(self.cal_grid)
-        m.add_command(label="Add Reminder…", command=self.cal_add)
-        try:
-            import tkinter.font as tkfont
-            bold = tkfont.nametofont("TkMenuFont").copy()
-            bold.configure(weight="bold")
-            m._soe2_bold = bold
-            m.entryconfigure(0, font=bold)
-        except tk.TclError:
-            pass
         st = lambda on: "normal" if on else "disabled"       # noqa: E731
-        m.add_separator()
-        m.add_command(label="Change Reminder…", state=st(ev), command=self.cal_change_reminder)
         m.add_command(label="Open Link", state=st(ev and ev.get("link")), command=self.cal_open_link)
-        m.add_separator()
-        m.add_command(label="Delete", state=st(CD.is_mine(ev)), accelerator="Del", command=self.cal_delete)
         if self.cal_is_admin():
-            board = bool(ev) and not CD.is_mine(ev)
+            board = bool(ev)
             m.add_separator()
             m.add_command(label="Admin: Post Event…", command=self.cal_post)
             m.add_command(label="Admin: Edit Event…", state=st(board), command=self.cal_edit_event)
@@ -429,7 +387,7 @@ class CalendarPage:
         for ev in evs:
             tv.insert("", "end", iid=str(ev["id"]), text=ev["name"],
                       values=(CD.label(ev), f"{CD.day_words(CD.local_day(ev['start']))}, {CD.clock(ev['start'])}",
-                              "Live" if CD.live(ev, now) else CD.away(ev["start"], now), CD.remind_line(ev)))
+                              "Live" if CD.live(ev, now) else CD.away(ev["start"], now)))
         if keep is not None and tv.exists(str(keep)):
             tv.selection_set(str(keep))
 
@@ -459,8 +417,7 @@ class CalendarPage:
         self.cal_day_head.set_title(self.cal_range_words())
         self.cal_day_head.note("1 event" if len(todays) == 1 else f"{len(todays)} events")
         if not todays:
-            self.cal_empty.set_text("Nothing on this day\nAdd Reminder puts one of your own here." if first == last
-                                    else "Nothing on these days\nAdd Reminder puts one of your own across them.")
+            self.cal_empty.set_text("Nothing on this day" if first == last else "Nothing on these days")
             self.cal_empty.place(relx=0.5, rely=0.4, anchor="center")
             return
         self.cal_empty.place_forget()
@@ -480,7 +437,7 @@ class CalendarPage:
         kv.columnconfigure(1, weight=1)
         rows = [("What", CD.label(ev), kind_color(ev["kind"])), ("Name", ev["name"], C["text"]),
                 ("Starts", CD.starts_line(ev), C["text"]), ("Ends", CD.ends_line(ev), C["text"]),
-                ("Posted by", ev.get("by") or "Official", C["text"]), ("Reminder", CD.remind_line(ev), C["text"])]
+                ("Posted by", ev.get("by") or "Official", C["text"])]
         if ev.get("note"):
             rows.append(("Note", ev["note"], C["text"]))
         vals = []
@@ -495,19 +452,10 @@ class CalendarPage:
                                           if v.winfo_exists()])
         btns = tk.Frame(box, bg=P1)
         btns.pack(fill="x", pady=(12, 0))
-        b = ttk.Button(btns, text="Change Reminder", width=0, command=self.cal_change_reminder)
-        b.pack(side="left", padx=(0, 8))
-        Tooltip(b, "When this PC tells you about it")
         b = ttk.Button(btns, text="Open Link", width=0, command=self.cal_open_link)
         b.pack(side="left", padx=(0, 8))
         Tooltip(b, "Opens its announcement in your browser" if ev.get("link") else "This event has no link")
         if not ev.get("link"):
-            b.state(["disabled"])
-        b = ttk.Button(btns, text="Delete", width=0, command=self.cal_delete)
-        b.pack(side="left")
-        Tooltip(b, "Deletes this reminder of yours. Undo brings it back." if CD.is_mine(ev)
-                else "Only your own reminders can be deleted here")
-        if not CD.is_mine(ev):
             b.state(["disabled"])
         try:
             from .style import flowify
@@ -534,9 +482,7 @@ class CalendarPage:
                                    "Deletes it from the board for every user. It cannot be brought back.")):
                 b = ttk.Button(arow, text=text, width=0, command=fn)
                 b.pack(side="left", padx=(0, 8))
-                Tooltip(b, tip if not CD.is_mine(ev) else "This one is yours, not a board event")
-                if CD.is_mine(ev):
-                    b.state(["disabled"])
+                Tooltip(b, tip)
 
     def cal_pick_event(self, eid):
         self.cal_pick = eid
@@ -545,12 +491,10 @@ class CalendarPage:
     # ---------------------------------------------------------------- acting
     def cal_menu_actions(self, _sel=None):
         ev = self.cal_picked()
-        acts = [("Change Reminder…", self.cal_change_reminder, bool(ev)),
-                ("Open Link", self.cal_open_link, bool(ev and ev.get("link"))), None,
-                ("Delete", self.cal_delete, CD.is_mine(ev), "Del")]
+        acts = [("Open Link", self.cal_open_link, bool(ev and ev.get("link")))]
         if self.cal_is_admin():
-            board = bool(ev) and not CD.is_mine(ev)
-            acts += [("Admin: Post Event…", self.cal_post, True), ("Admin: Edit Event…", self.cal_edit_event, board),
+            board = bool(ev)
+            acts += [None, ("Admin: Post Event…", self.cal_post, True), ("Admin: Edit Event…", self.cal_edit_event, board),
                      ("Admin: Delete Event", self.cal_delete_event, board)]
         return acts
 
@@ -559,16 +503,6 @@ class CalendarPage:
         link = (ev or {}).get("link") or ""
         if link.startswith("https://"):
             webbrowser.open(link)
-
-    def cal_delete(self):
-        ev = self.cal_picked()
-        if not CD.is_mine(ev):
-            return
-        gone = CD.remove_mine(ev["id"])
-        if gone:
-            self.push_undo(KEY, f"the reminder {gone['name']}", lambda g=gone: (CD.restore_mine(g), self.cal_changed()))
-        self.cal_pick = None
-        self.cal_changed()
 
     def cal_changed(self):
         self.cal_refresh()
@@ -606,119 +540,6 @@ class CalendarPage:
             ttk.Combobox(row, textvariable=av, values=halves, state="readonly", width=4).pack(side="left", padx=(8, 0))
         row.cal_vars = (hv, mv, av)
         return row, lambda: CD.clock_from_parts(hv.get(), mv.get(), av.get())
-
-    def _cal_lead_boxes(self, dlg, leads):
-        P2 = C["panel2"]
-        tk.Label(dlg, text="Tell me", bg=P2, fg=C["text"]).pack(anchor="w")
-        vars_ = {}
-        for words, secs in CD.LEADS:
-            v = vars_[secs] = tk.BooleanVar(value=secs in leads)
-            ttk.Checkbutton(dlg, text=words, variable=v, style="Card.TCheckbutton").pack(anchor="w")
-        return vars_
-
-    def cal_change_reminder(self):
-        ev = self.cal_picked()
-        if not ev:
-            return
-        dlg = self._cal_dialog("Change Reminder")
-        P2 = C["panel2"]
-        tk.Label(dlg, text=f"{CD.label(ev)}: {ev['name']}", bg=P2, fg=kind_color(ev["kind"]),
-                 font=("Segoe UI", 10, "bold")).pack(anchor="w")
-        tk.Label(dlg, text=CD.starts_line(ev), bg=P2, fg=C["muted"]).pack(anchor="w", pady=(0, 8))
-        vars_ = self._cal_lead_boxes(dlg, CD.reminders(ev))
-        tk.Label(dlg, text="No box ticked means no reminder.", bg=P2, fg=C["muted"]).pack(anchor="w", pady=(4, 8))
-
-        def save():
-            CD.set_reminders(ev["id"], [s for s, v in vars_.items() if v.get()])
-            dlg.destroy()
-            self.cal_changed()
-        row = tk.Frame(dlg, bg=P2)
-        row.pack(fill="x")
-        ttk.Button(row, text="Save", style="Primary.TButton", command=save).pack(side="right")
-        ttk.Button(row, text="Cancel", command=dlg.destroy).pack(side="right", padx=(0, 8))
-        dlg.bind("<Return>", lambda e: save())
-        self._cal_grab(dlg)
-
-    def cal_add(self):
-        from . import cleanguard
-        dlg = self._cal_dialog("Add Reminder")
-        P2 = C["panel2"]
-        first, last = self.cal_range()
-        day, day2 = [first], [last]
-        tk.Label(dlg, text="Name", bg=P2, fg=C["text"]).pack(anchor="w")
-        name = tk.StringVar()
-        ent = ttk.Entry(dlg, textvariable=name, width=44)
-        ent.pack(fill="x", pady=(2, 8))
-
-        def day_row(title, hold):
-            tk.Label(dlg, text=title, bg=P2, fg=C["text"]).pack(anchor="w")
-            drow = tk.Frame(dlg, bg=P2)
-            drow.pack(fill="x", pady=(2, 8))
-            dlab = tk.Label(drow, text="", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold"), width=18)
-
-            def step(by):
-                hold[0] = hold[0] + _dt.timedelta(days=by)
-                dlab.config(text=f"{CD.day_words(hold[0])} {hold[0].year}")
-            ttk.Button(drow, text="‹", width=3, command=lambda: step(-1)).pack(side="left")
-            dlab.pack(side="left")
-            ttk.Button(drow, text="›", width=3, command=lambda: step(1)).pack(side="left")
-            step(0)
-        day_row("Day", day)
-        many = tk.BooleanVar(value=first != last)            # a Shift-clicked range comes filled in
-        ttk.Checkbutton(dlg, text="It runs for more than one day", variable=many, style="Card.TCheckbutton").pack(anchor="w")
-        last_box = tk.Frame(dlg, bg=P2)                      # 3.3.0 owner: Last day only for more than one day
-        anchor = tk.Frame(dlg, bg=P2, height=1)
-        anchor.pack(fill="x")
-        outer = dlg
-        dlg = last_box
-        day_row("Last day", day2)
-        dlg = outer
-
-        def show_last(*_):
-            if many.get():
-                last_box.pack(fill="x", after=anchor)
-            else:
-                last_box.pack_forget()
-        many.trace_add("write", show_last)
-        show_last()
-        tk.Label(dlg, text="Time", bg=P2, fg=C["text"]).pack(anchor="w")
-        trow, clock = self._cal_time(dlg)
-        trow.pack(anchor="w", pady=(2, 8))
-        vars_ = self._cal_lead_boxes(dlg, (0,))
-        tk.Label(dlg, text="Note", bg=P2, fg=C["text"]).pack(anchor="w", pady=(8, 0))
-        note = tk.StringVar()
-        ne = ttk.Entry(dlg, textvariable=note, width=44)
-        ne.pack(fill="x", pady=(2, 8))
-        cleanguard.free(ne)                                 # a note: a person can write what they want
-        msg = tk.Label(dlg, text="", bg=P2, fg=C["red"], anchor="w")
-        msg.pack(fill="x")
-
-        def save():
-            hm = clock()
-            if hm is None:
-                return msg.config(text="Pick a time.")
-            end = CD.at(day2[0], 23, 59) if many.get() else 0
-            got = CD.add_mine(name.get(), CD.at(day[0], *hm), end=end, note=note.get(),
-                              leads=[s for s, v in vars_.items() if v.get()])
-            if isinstance(got, str):
-                return msg.config(text=got)
-            dlg.destroy()
-            self.cal_day, self.cal_day2, self.cal_pick = day[0], None, got["id"]
-            self.cal_ym = (day[0].year, day[0].month)
-            if not self.cal_kind_vars["mine"].get():        # it would be hidden the moment it is made
-                self.cal_kind_vars["mine"].set(True)
-                self.cal_kinds_changed()
-            self.cal_changed()
-        row = tk.Frame(dlg, bg=P2)
-        row.pack(fill="x")
-        ttk.Button(row, text="Save", style="Primary.TButton", command=save).pack(side="right")
-        ttk.Button(row, text="Cancel", command=dlg.destroy).pack(side="right", padx=(0, 8))
-        dlg.bind("<Return>", lambda e: save())
-        ent.focus_set()
-        self._cal_grab(dlg)
-        dlg.cal_save, dlg.cal_vars = save, {"name": name, "many": many, "day": day, "day2": day2, "msg": msg,
-                                            "clock": clock}
-        return dlg
 
     # ---------------------------------------------------------------- the overlay's line
     def cal_overlay_text(self):
@@ -785,12 +606,12 @@ class CalendarPage:
     # ---------------------------------------------------------------- admins: the board's events
     def cal_edit_event(self):
         ev = self.cal_picked()
-        if ev and not CD.is_mine(ev):
+        if ev:
             self.cal_post(ev)
 
     def cal_delete_event(self):
         ev = self.cal_picked()
-        if not ev or CD.is_mine(ev) or not self.cal_is_admin():
+        if not ev or not self.cal_is_admin():
             return None
         from tkinter import messagebox
         if not messagebox.askyesno("Delete from the board", f"Delete \"{ev['name']}\" from the Calendar?\n\n"
@@ -1000,20 +821,9 @@ class CalendarPage:
         except tk.TclError:
             pass
 
-    def cal_remind_me(self, eid):
-        """Dashboard, Upcoming: one click sets the usual reminder; a second click takes it off."""
-        ev = next((e for e in CD.events() if e["id"] == eid), None)
-        if not ev:
-            return
-        had = bool(CD.reminders(ev))
-        CD.set_reminders(eid, () if had else DEFAULT_LEADS)
-        self.cal_changed()
-        self.app_toast(f"Reminder off: {ev['name']}." if had else remind_set_words(ev), "Calendar")
-
-    # ---------------------------------------------------------------- reminders
+    # ---------------------------------------------------------------- every 20 seconds
     def cal_tick(self):
         try:
-            self.cal_fire()
             self.cal_overlay_sync()
             if time.time() - getattr(self, "cal_pulled_at", 0) >= PULL_SECS:
                 self.cal_pull()
@@ -1023,19 +833,3 @@ class CalendarPage:
             self.root.after(TICK_MS, self.cal_tick)
         except tk.TclError:
             pass
-
-    def cal_fire(self, now=None):
-        """-> the reminders said just now."""
-        got = CD.due(now)
-        for ev, lead in got:
-            title, line = CD.remind_words(ev, lead, now)
-            try:
-                from . import alertcard
-                from .alerts_page import game_rect
-                alertcard.show(self.root, title, line, color=kind_color(ev["kind"]), mark=CD.mark(ev["kind"]), secs=12,
-                               game=game_rect(), tag="Calendar")
-            except Exception:
-                buglog.caught()
-        if got:
-            self.cal_changed()
-        return got

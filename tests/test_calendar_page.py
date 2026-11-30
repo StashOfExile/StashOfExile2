@@ -57,19 +57,8 @@ class Page(unittest.TestCase):
                        "link": "https://example.com/x"}])
 
         class H(calendar_page.CalendarPage):
-            undone = []
-
-            def undo_button(self, parent, key, **pack):
-                return ttk.Button(parent, text="Undo")
-
             def list_register(self, key, tree, delete=None, multi=True):
                 self.reg = (key, delete)
-
-            def push_undo(self, key, label, restore):
-                self.undone.append((key, label, restore))
-
-            def app_toast(self, text, title=""):
-                self.toasts = getattr(self, "toasts", []) + [text]
 
             def dlg_parent(self):
                 return self.root
@@ -98,14 +87,14 @@ class Page(unittest.TestCase):
     def buttons(self, frame=None):
         return {str(b.cget("text")): b for b in all_widgets(frame or self.body) if isinstance(b, ttk.Button)}
 
-    def test_search_is_first_and_one_orange_button(self):
+    def test_search_is_first_and_at_most_one_orange_button(self):
         bar = self.body.winfo_children()[0]
         kids = [w for w in bar.winfo_children() if w.winfo_manager()]
         entries = [w for w in kids if isinstance(w, ttk.Entry)]
         self.assertTrue(entries and kids.index(entries[0]) <= 1, "search box first, after its magnifier")
         orange = [str(b.cget("text")) for b in all_widgets(self.body)
                   if isinstance(b, ttk.Button) and str(b.cget("style")) == "Primary.TButton"]
-        self.assertEqual(orange, ["Add Reminder"])
+        self.assertEqual(orange, [], "3.4.0: Add Reminder is gone; the page has no orange button")
 
     def test_every_kind_filter_says_a_mark_a_tick_and_a_word(self):
         for kind, lab in self.h.cal_kind_lbls.items():
@@ -117,32 +106,49 @@ class Page(unittest.TestCase):
 
     def test_buttons_that_cannot_work_are_grey(self):
         b = self.buttons(self.h.cal_day_box)
-        self.assertTrue(b["Delete"].instate(["disabled"]), "a board event is not yours to delete")
         self.assertFalse(b["Open Link"].instate(["disabled"]))
-        self.assertFalse(b["Change Reminder"].instate(["disabled"]))
-        mine = CD.add_mine("Sell", CD.at(self.day, 9))
-        self.h.cal_pick = mine["id"]
+        CD.set_board([{"id": "b2", "kind": "race", "name": "Race", "start": CD.at(self.day, 9), "end": 0}])
+        self.h.cal_pick = "b2"
         self.h.cal_refresh()
         b = self.buttons(self.h.cal_day_box)
-        self.assertFalse(b["Delete"].instate(["disabled"]))
         self.assertTrue(b["Open Link"].instate(["disabled"]), "no link, so nothing to open")
 
-    def test_a_day_with_nothing_says_so_with_one_button(self):
+    def test_no_reminder_parts_are_left(self):
+        """3.4.0 owner: reminders only worked while the app was open, so they are gone."""
+        said = []
+        for w in all_widgets(self.body):
+            try:
+                said.append(str(w.cget("text")))
+            except tk.TclError:
+                pass
+        for gone in ("Add Reminder", "Change Reminder", "Only with a reminder", "Delete", "Undo"):
+            self.assertNotIn(gone, said)
+        self.assertNotIn("Reminder", [self.h.cal_tv.heading(c, "text") for c in self.h.cal_tv["columns"]])
+        self.assertEqual(self.h.reg, ("calendar", None), "no Delete for the list")
+        for gone in ("cal_add", "cal_change_reminder", "cal_delete", "cal_fire", "cal_remind_me", "_cal_lead_boxes"):
+            self.assertFalse(hasattr(self.h, gone), gone)
+        for gone in ("remind_set_words", "DEFAULT_LEADS"):
+            self.assertFalse(hasattr(calendar_page, gone), gone)
+
+    def test_the_list_and_the_day_show_the_countdown(self):
+        """The countdown stays: 'in 11 days' in the list's When column and on the day's Starts line."""
+        day = dt.date.today() + dt.timedelta(days=11)
+        CD.set_board([{"id": "b5", "kind": "league", "name": "Launch", "start": CD.at(day, 20), "end": 0}])
+        self.h.cal_view.pick("List", notify=False)
+        self.h.cal_view_changed(save=False)
+        self.assertEqual(self.h.cal_tv.item("b5", "values")[2], "in 11 days")
+        self.h.cal_day, self.h.cal_ym, self.h.cal_pick = day, (day.year, day.month), None
+        self.h.cal_refresh()
+        said = [str(w.cget("text")) for w in all_widgets(self.h.cal_day_box) if isinstance(w, tk.Label)]
+        self.assertTrue(any(t.endswith("· in 11 days") for t in said), said)
+        self.assertNotIn("Reminder", said)
+
+    def test_a_day_with_nothing_says_so(self):
         self.h.cal_day = self.day + dt.timedelta(days=40)
         self.h.cal_refresh()
         self.assertTrue(self.h.cal_empty.winfo_manager())
         self.assertIn("Nothing on this day", self.h.cal_empty.cget("text"))
         self.assertEqual(self.buttons(self.h.cal_day_box), {})
-
-    def test_delete_is_only_for_mine_and_can_be_undone(self):
-        self.h.cal_delete()
-        self.assertEqual(len(CD.events()), 1, "a board event stays")
-        mine = CD.add_mine("Sell", CD.at(self.day, 9))
-        self.h.cal_pick = mine["id"]
-        self.h.cal_delete()
-        self.assertEqual([e["id"] for e in CD.events()], ["b1"])
-        self.h.undone[-1][2]()
-        self.assertEqual(len(CD.events()), 2)
 
     def test_the_month_grid_draws_each_event_with_its_mark(self):
         self.h.cal_grid.config(width=700, height=500)
@@ -154,7 +160,7 @@ class Page(unittest.TestCase):
         self.assertEqual(len(self.h.cal_cells) % 7, 0)
         self.assertTrue(any(str(self.day.day) == t.split(" ")[0] for t in texts))
 
-    def test_right_click_on_a_day_offers_add_reminder_first(self):
+    def test_right_click_on_a_day_offers_what_its_event_takes(self):
         self.h.cal_grid.config(width=700, height=500)
         self.root.update()
         self.h.cal_draw()
@@ -168,8 +174,8 @@ class Page(unittest.TestCase):
         self.assertEqual(self.h.cal_day, self.day, "the day under the mouse is picked")
         m = self.h.cal_day_menu
         labels = [m.entrycget(i, "label") for i in range(m.index("end") + 1) if m.type(i) == "command"]
-        self.assertEqual(labels, ["Add Reminder…", "Change Reminder…", "Open Link", "Delete"])
-        self.assertEqual(str(m.entrycget(labels.index("Delete") + 2, "state")), "disabled", "a board event")
+        self.assertEqual(labels[:1] if self.h.admin else labels, ["Open Link"])
+        self.assertEqual(str(m.entrycget(0, "state")), "normal", "the event has a link")
 
     def test_the_month_waits_for_its_real_size(self):
         """3.3.0 owner: the first open drew one tiny square. No size yet means nothing is drawn, and it tries again."""
@@ -219,7 +225,7 @@ class Page(unittest.TestCase):
         y, m = self.h.cal_ym
         return dt.date(y, m, 10 + a), dt.date(y, m, 10 + b)
 
-    def test_shift_click_picks_a_range_and_add_reminder_comes_filled_in(self):
+    def test_shift_click_picks_a_range(self):
         d1, d2 = self.month_days(0, 3)
         self.h.cal_grid_click(self.click(d1))
         self.assertEqual(self.h.cal_range(), (d1, d1))
@@ -229,18 +235,6 @@ class Page(unittest.TestCase):
         self.h.cal_draw()
         lit = [i for i in self.h.cal_grid.find_all() if self.h.cal_grid.type(i) == "rectangle"]
         self.assertGreaterEqual(len(lit), 4, "every day in the range is lit")
-        with mock.patch.object(CD, "h24", lambda: True):
-            dlg = self.h.cal_add()
-            v = dlg.cal_vars
-            self.assertTrue(v["many"].get(), "the range is already ticked")
-            self.assertEqual((v["day"][0], v["day2"][0]), (d1, d2))
-            v["name"].set("Sell week")
-            dlg.cal_save()
-        ev = next(e for e in CD.events() if e["name"] == "Sell week")
-        self.assertEqual(CD.span(ev), (d1, d2))
-        for d in (d1, d1 + dt.timedelta(days=1), d2):
-            self.assertIn(ev["id"], [e["id"] for e in CD.on_day(CD.events(), d)], "it shows on every day it runs")
-        self.assertEqual(self.h.cal_range(), (d1, d1), "after saving, one day is picked again")
 
     def test_shift_click_backwards_and_a_plain_click_ends_the_range(self):
         d1, d2 = self.month_days(5, 1)
@@ -260,40 +254,6 @@ class Page(unittest.TestCase):
             self.h.cal_grid_menu(self.click(d2 + dt.timedelta(days=2)))
         self.assertEqual(self.h.cal_range(), (d2 + dt.timedelta(days=2),) * 2, "outside it: that day alone")
 
-    def test_one_day_reminder_has_no_end_and_a_backwards_range_is_refused(self):
-        d1, _d = self.month_days(0, 0)
-        self.h.cal_grid_click(self.click(d1))
-        with mock.patch.object(CD, "h24", lambda: True):
-            dlg = self.h.cal_add()
-            v = dlg.cal_vars
-            self.assertFalse(v["many"].get())
-            v["name"].set("One day")
-            v["many"].set(True)
-            v["day2"][0] = d1 - dt.timedelta(days=2)
-            dlg.cal_save()
-            self.assertEqual(v["msg"].cget("text"), "It ends before it starts.")
-            v["many"].set(False)
-            dlg.cal_save()
-        self.assertEqual(next(e for e in CD.events() if e["name"] == "One day")["end"], 0)
-
-    def test_time_is_picked_never_typed(self):
-        """3.3.0 owner: the time box took any typing. Three pickers, in the app clock's own format."""
-        for h24, want_boxes, hm in ((True, 2, ("21", "15", "")), (False, 3, ("9", "15", "PM"))):
-            with mock.patch.object(CD, "h24", lambda v=h24: v):
-                dlg = self.h.cal_add()
-                boxes = [w for w in all_widgets(dlg) if isinstance(w, ttk.Combobox)]
-                self.assertEqual(len(boxes), want_boxes)
-                self.assertTrue(all(str(b.cget("state")) == "readonly" for b in boxes), "nothing can be typed")
-                typed = [w for w in all_widgets(dlg) if isinstance(w, ttk.Entry) and not isinstance(w, ttk.Combobox)]
-                self.assertEqual(len(typed), 2, "only Name and Note are typed")
-                for box, val in zip(boxes, hm):
-                    box.set(val)
-                dlg.cal_vars["name"].set(f"T{h24}")
-                dlg.cal_save()
-                ev = next(e for e in CD.events() if e["name"] == f"T{h24}")
-                t = dt.datetime.fromtimestamp(ev["start"])
-                self.assertEqual((t.hour, t.minute), (21, 15))
-
     def test_the_overlay_line_has_one_switch_and_is_off_until_turned_on(self):
         from soe2.config import SETTINGS
         self.addCleanup(SETTINGS.pop, "cal_overlay", None)
@@ -302,7 +262,7 @@ class Page(unittest.TestCase):
         self.assertEqual(self.h.cal_overlay_text(), "", "off as the app comes")
         switches = [w for w in all_widgets(self.body) if isinstance(w, ttk.Checkbutton)]
         self.assertTrue(switches)
-        self.assertEqual([str(w.cget("text")) for w in switches], ["Only with a reminder", "Next event on the overlay"])
+        self.assertEqual([str(w.cget("text")) for w in switches], ["Next event on the overlay"])
         built = []
         self.h.mg_win, self.h.goal_rows, self.h.tk_ov_lbls = object(), [], {}
         self.h.goalbar_rows = lambda: ["calendar"] if self.h.cal_overlay_text() else []
@@ -321,23 +281,6 @@ class Page(unittest.TestCase):
         self.assertEqual(self.h.cal_overlay_text(), "")
         self.h.mg_win = None
 
-    def test_remind_me_sets_then_clears(self):
-        self.h.cal_remind_me("b1")
-        self.assertEqual(CD.reminders({"id": "b1"}), [86400, 0])
-        self.h.cal_remind_me("b1")
-        self.assertEqual(CD.reminders({"id": "b1"}), [])
-
-    def test_a_due_reminder_shows_one_alert_card(self):
-        CD.set_reminders("b1", [0])
-        shown = []
-        with mock.patch("soe2.alertcard.show", lambda *a, **k: shown.append((a[1], a[2], k.get("mark")))), \
-                mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: None):
-            self.h.cal_fire(CD.at(self.day, 20) + 5)
-            self.h.cal_fire(CD.at(self.day, 20) + 30)
-        self.assertEqual(len(shown), 1)
-        self.assertEqual(shown[0][0], "◆ League: Start")
-        self.assertEqual(shown[0][2], "◆")
-
     def test_no_parenthesis_in_what_the_page_says(self):
         for w in all_widgets(self.body):
             try:
@@ -354,14 +297,21 @@ class AdminPage(Page):
         b = self.buttons(self.h.cal_day_box)
         self.assertFalse(b["Edit Event"].instate(["disabled"]))
         self.assertFalse(b["Delete Event"].instate(["disabled"]))
-        mine = CD.add_mine("Sell", CD.at(self.day, 9))
-        self.h.cal_pick = mine["id"]
-        self.h.cal_refresh()
-        b = self.buttons(self.h.cal_day_box)
-        self.assertTrue(b["Edit Event"].instate(["disabled"]), "yours is not a board event")
-        self.assertTrue(b["Delete Event"].instate(["disabled"]))
+        self.assertFalse(b["Open Link"].instate(["disabled"]))
 
-    def test_right_click_on_a_day_offers_add_reminder_first(self):
+    def test_time_is_picked_never_typed(self):
+        """3.3.0 owner: the time box took any typing. Pickers in the app clock's own format, for Starts and Ends."""
+        for h24, per_time in ((True, 2), (False, 3)):
+            with mock.patch.object(CD, "h24", lambda v=h24: v):
+                dlg = self.h.cal_post()
+                boxes = [w for w in all_widgets(dlg) if isinstance(w, ttk.Combobox)]
+                self.assertEqual(len(boxes), 1 + 2 * per_time, "Kind, then a time for Starts and Ends")
+                self.assertTrue(all(str(b.cget("state")) == "readonly" for b in boxes), "nothing can be typed")
+                typed = [w for w in all_widgets(dlg) if isinstance(w, ttk.Entry) and not isinstance(w, ttk.Combobox)]
+                self.assertEqual(len(typed), 3, "only Name, Link and Note are typed")
+                dlg.destroy()
+
+    def test_right_click_on_a_day_offers_open_link_then_admin(self):
         self.h.cal_grid.config(width=700, height=500)
         self.root.update()
         self.h.cal_draw()
@@ -373,7 +323,7 @@ class AdminPage(Page):
             self.h.cal_grid_menu(E)
         m = self.h.cal_day_menu
         labels = [m.entrycget(i, "label") for i in range(m.index("end") + 1) if m.type(i) == "command"]
-        self.assertEqual(labels[0], "Add Reminder…")
+        self.assertEqual(labels[0], "Open Link")
         self.assertEqual(labels[-3:], ["Admin: Post Event…", "Admin: Edit Event…", "Admin: Delete Event"])
 
     def test_post_event_is_there_and_still_one_orange_button(self):

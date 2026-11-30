@@ -640,7 +640,7 @@ Features on the Feature Tree:
 
 - At a Glance: Stash worth, Change, last map, checks today.  
   _new feature_
-- Calendar: Leagues, Twitch Drops, events, races, your reminders.  
+- Calendar: Leagues, Twitch Drops, events, races.  
   _new feature_
 - Stash Tab Sale: Board drafts it once it starts; admin confirms.  
   _upgrade · beta_

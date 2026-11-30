@@ -26,6 +26,15 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.0", "Calendar reminders (owner: they only worked while the app was open): the Dashboard's Remind me and "
+              "Reminder set on Upcoming, the Calendar's Add Reminder, Change Reminder, Only with a reminder, the "
+              "Reminder column and row, your own events and their Delete and Undo; the migration "
+              "calendar_reminders_gone_340 clears what they saved",
+     ("Add Reminder", "Change Reminder", "Only with a reminder", "✓ Reminder set", "Reminder set:", "Reminder off:",
+      "plus reminders of your own", "No box ticked means no reminder"),
+     ("cal_remind_me", "CP_REMIND_ON", "CP_REMIND_OFF", "remind_set_words", "DEFAULT_LEADS", "cal_fire", "cal_add",
+      "cal_change_reminder", "_cal_lead_boxes", "cal_delete", "cal_mine_var", "set_reminders", "remind_line",
+      "remind_words", "add_mine", "remove_mine", "restore_mine", "is_mine", "LEADS", "LEAD_WORDS", "away_words")),
     ("3.3.0", "the Labs setting and the modules' labs flag (the Labs switch went in 2.131.0; beta pages have their "
               "switches in Settings › Features)",
      ("Labs",), ('SETTINGS["labs"]',)),
