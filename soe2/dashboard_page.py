@@ -490,8 +490,8 @@ class Dashboard(tk.Canvas):
         self._card(x0, y, x1, y + h)
         self.create_text(x0 + 20, y + 16, text="Count me as a user?", anchor="nw",
                          font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-        self.create_text(x0 + 20, y + 44, text="A random id every 10 minutes, so we know how many people play. "
-                         "Nothing else.", anchor="nw", font=("Segoe UI", 10), fill=t.c("text_muted"),
+        self.create_text(x0 + 20, y + 44, text="A random id made on this PC, every 10 minutes while the app "
+                         "runs. Never your name, character or account.", anchor="nw", font=("Segoe UI", 10), fill=t.c("text_muted"),
                          width=(x1 - x0 - 40) if narrow else 0)
         by = y + h - 44 - 20 if narrow else y + 20
         bx = self._button(x1 - 20, by, "No thanks", "us_no", lambda: (usage_prompt_answer(False), self.later())) - 12
@@ -500,12 +500,13 @@ class Dashboard(tk.Canvas):
 
     # ---- 3.3.0 owner: the one-time sharing question
     def _share_prompt(self, x0, y, x1, narrow):
+        from . import communitymods as CM
         t = TH.ST.theme
         h = 132 if narrow else 84
         self._card(x0, y, x1, y + h)
-        self.create_text(x0 + 20, y + 16, text="Share anonymous data with the community?", anchor="nw",
+        self.create_text(x0 + 20, y + 16, text=CM.SHARE_TITLE, anchor="nw",
                          font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-        self.create_text(x0 + 20, y + 44, text="Mod prices and map ranks. No account or character names.", anchor="nw",
+        self.create_text(x0 + 20, y + 44, text="Mod prices and map ranks, about once an hour. Never your name, character or account.", anchor="nw",
                          font=("Segoe UI", 10), fill=t.c("text_muted"), width=(x1 - x0 - 40) if narrow else 0)
         by = y + h - 44 - 20 if narrow else y + 20
         bx = x1 - 20
@@ -515,9 +516,9 @@ class Dashboard(tk.Canvas):
         self.tips["sh_more"] = "What is shared, and why"
         bx = self.bbox(lid)[0] - 16
         bx = self._button(bx, by, "No thanks", "sh_no", lambda: (share_prompt_answer(self.app, False), self.later()),
-                          tip="Nothing is shared. This is not asked again") - 12
+                          tip="Community data sharing stays off. This is not asked again") - 12
         self._button(bx, by, "Yes, share", "sh_yes", lambda: (share_prompt_answer(self.app, True), self.later()),
-                     tip="Turns on Share anonymous data with the community. Its switch is in Settings")
+                     tip="Turns on Community data sharing. Its switch is in Settings › Privacy & community")
         return y + h
 
     # ---- 3.3.0 owner: Top Movers and Feature Spotlight

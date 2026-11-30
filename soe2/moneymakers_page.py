@@ -1008,9 +1008,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
     def mm_leave(self):
         from tkinter import messagebox
         # 2.89.3: leaving can take everything with you
-        a = messagebox.askyesnocancel("Community board", "Leave the board and DELETE everything of yours on it - your "
-                                      "name, strats, pictures, votes, suggestions and leaderboard times?\n\nYes: delete "
-                                      "it all.  No: forget this account on this PC. Your posts stay.",
+        a = messagebox.askyesnocancel("Community board", "Leave the board and DELETE your name, strats, pictures, votes, "
+                                      "suggestions and leaderboard times? The prices and map ranks you shared stay, "
+                                      "with this install's id removed.\n\nYes: delete them.  No: forget this account "
+                                      "on this PC. Your posts stay.",
                                       parent=self.root)
         if a is None:
             return
@@ -1019,7 +1020,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             ok, d = B.delete_me()
             if ok:                                        # owner 2026-11-30: and this install's shared data, cut loose
                 ok, d = CM.leave()
-            self._say("Done - nothing of yours is on the board any more." if ok else f"Couldn't delete it ({d}).", 8)
+            self._say("Done. Your name, strats, votes and times are deleted, and what you shared no longer carries this install's id." if ok else f"Couldn't delete it ({d}).", 8)
         else:
             B.sign_out()
         self.mm_account_paint()

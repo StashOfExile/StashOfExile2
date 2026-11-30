@@ -11,16 +11,14 @@ from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
+from .communitymods import SHARE_LINE as _CM_LINE, SHARE_TITLE as _CM_TITLE, SHARE_SUB as _CM_SUB
 from .errorreports import LINE as _ER_LINE, NAME as _ER_NAME   # d10: one name and line, Setup = Settings
+from .usage import LINE as _US_LINE
 
 # (key, label, line): Settings › Privacy & community's own words (community_page.py)
 SHARE_CHOICES = (
-    ("share", "Share anonymous data with the community",
-     "Mod prices and ratings, map ranks, campaign zones the guide doesn't know - to the StashOfExile2 community "
-     "server, for better prices and guides for everyone."),
-    ("usage", "Count me as a user",
-     "Off until you say yes: a random id, not you, your account or your PC, every 10 minutes, so we know how many "
-     "people use the app. Dashboard shows the count."),
+    ("share", "Community data sharing", _CM_LINE),
+    ("usage", "Count me as a user", _US_LINE),
     ("errors", _ER_NAME, _ER_LINE))
 SETUP_W, SETUP_H = 780, 720          # 3.4.0 owner: Setup's one size (a smaller screen: its height less 80); a longer
                                      # page scrolls inside it
@@ -253,7 +251,7 @@ class FeaturesPage:
             clear()
             head(1, total(), setup_title(1, 1),
                  "An unticked feature leaves the menu. The Overlay is next.",
-                 "Your data is kept while a feature is off. Change these any time: Settings › General › Features.")
+                 "What a feature saved on this PC is kept while it's off. Change these any time: Settings › General › Features.")
             # 3.4.0 owner: the league, on this page: every league the trade site lists, the current one picked
             lg = tk.Frame(body, bg=P2)
             lg.pack(fill="x", pady=(0, 12))
@@ -415,9 +413,7 @@ class FeaturesPage:
             """3.4.0 owner: the last page - the data sharing question, nothing ticked. The words are Settings ›
             Privacy & community's own."""
             clear()
-            head(total(), total(), "Share anonymous data with the community?",
-                 "Off until you say yes. Anonymous only - never sold, never used for ads. You get everyone else's "
-                 "data either way.",
+            head(total(), total(), _CM_TITLE, _CM_SUB,
                  "Change it any time: Settings › Privacy & community.")
             for key, label, what in SHARE_CHOICES:
                 r = tk.Frame(body, bg=P2)

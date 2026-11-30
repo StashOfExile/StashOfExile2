@@ -41,8 +41,10 @@ LINE = ("Sends an error report when something breaks: where in the app and the t
         "character or account. Turn it off in Settings › Privacy & community.")
 
 # What Settings and the question say - keep it TRUE: every field sent gets a line here.
-WHAT = ("Off until you say yes. Sends what went wrong in the app - where in the code and the error's type - so it can "
-        "be fixed. No names, items, chat or files.")
+WHAT = ("Off until you turn it on. When something breaks, it sends an error report: where in the app, the type of "
+        "error, how many times it happened, the app version, Windows or Linux, and this install's random id. For a "
+        "trade site error it also sends the site's short reply. Never your name, character or account, your items or "
+        "your files.")
 DETAILS = (
     ("Errors the app hit", "where in the code, file and line, and the error's type, like ValueError - never its "
      "message", "finding and fixing bugs, most often before anyone reports them"),
