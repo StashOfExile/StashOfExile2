@@ -69,9 +69,9 @@ def table(by_day):
 
 def main():
     acc, token = os.environ.get("CF_ACCOUNT_ID", ""), os.environ.get("CF_ANALYTICS_TOKEN", "")
-    if not acc or not token:
-        print("Set CF_ACCOUNT_ID and CF_ANALYTICS_TOKEN first (see the top of this file).")
-        return 2
+    if not acc or not token:                    # (not set up yet: no red run, no email every day)
+        print("::notice title=Board usage::Not set up yet: add the CF_ACCOUNT_ID and CF_ANALYTICS_TOKEN secrets.")
+        return 0
     since = (dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=7)).isoformat()
     try:
         text, worst = table(days(fetch(acc, token, since)))
