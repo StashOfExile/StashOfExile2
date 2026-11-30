@@ -383,15 +383,21 @@ class RemnantPage:
             buglog.caught()
 
     def _gem_turn(self):
-        """Waits until a gem search fits in GEM_BUDGET per 5 minutes."""
+        """True when a gem search fits in GEM_BUDGET per 5 minutes (and counts it). r93 (owner, 2026-11-30: one press,
+        one action): it never waits - no room means no search, and the gem shows no price until a later press."""
         sent = self.__dict__.setdefault("rm_gem_sent", [])
-        while True:
-            now = time.time()
-            sent[:] = [t for t in sent if now - t < 300]
-            if len(sent) < self.GEM_BUDGET:
-                sent.append(now)
-                return
-            time.sleep(min(10.0, 300 - (now - sent[0]) + 0.5))
+        now = time.time()
+        sent[:] = [t for t in sent if now - t < 300]
+        if len(sent) < self.GEM_BUDGET:
+            sent.append(now)
+            return True
+        return False
+
+    def _gem_skip(self, key):
+        """r93: a gem not searched this press shows no price, and isn't searched again for 5 minutes."""
+        cache = self._gem_cache()
+        if cache.get(key) is None or cache[key][0] is None:
+            cache[key] = (None, time.time() - self.GEM_FRESH + 300)
 
     def remnant_gem_value(self, kind, level, name, league):
         """-> (divines or None, still looking). The first time: (None, True) and a search starts in the background;
@@ -412,6 +418,9 @@ class RemnantPage:
         old = max([x for x in (hit if hit and hit[0] is not None else None, pooled) if x], key=lambda x: x[1],
                   default=None)
         pend = self.__dict__.setdefault("rm_gem_wait", [])
+        if key not in pend and len(pend) >= self.GEM_BUDGET:       # r93: a press searches GEM_BUDGET gems at most
+            self._gem_skip(key)
+            return (old[0], False) if old is not None else (None, False)
         if key not in pend:
             pend.append(key)
             pend[1:] = sorted(pend[1:], key=lambda k: -(k[2] or 0))  # (the highest level first: worth the most)
@@ -426,9 +435,15 @@ class RemnantPage:
         comes with, no quality, not corrupted - and the middle of the cheapest listings."""
         from . import gear as G, trade as T
         pend, cache = self.rm_gem_wait, self._gem_cache()
+        from .net import RateLimited
         while pend:
             league, kind, level, low = pend[0]
-            self._gem_turn()
+            if not self._gem_turn():                   # r93: no room left - the rest wait for your next press
+                RM.log(f"  gem searches: {len(pend)} left for a later press (at most {self.GEM_BUDGET} per 5 minutes)")
+                for k in pend:
+                    self._gem_skip(k)
+                pend.clear()
+                break
             try:
                 name = G.gem_type(low)
                 item = {"rarity": "Gem", "search": G.gem_search(name, level, 2 if level else None, 0, False)}
@@ -437,6 +452,12 @@ class RemnantPage:
                 cache[pend[0]] = (each, time.time())
                 RM.log(f"  gem {name}{f' level {level}' if level else ''}: "
                        + (fmt_short(each) if each is not None else f"no price ({total} listed)"))
+            except RateLimited:                         # r93: a 429 ends this press's searches - one try, no retry
+                RM.log(f"  gem {low}: the trade site said wait; {len(pend)} gem searches stopped")
+                for k in pend:
+                    self._gem_skip(k)
+                pend.clear()
+                break
             except Exception as ex:
                 cache[pend[0]] = (None, time.time() - self.GEM_FRESH + 120)     # (try again in 2 minutes)
                 RM.log(f"  gem {low}: search failed ({ex.__class__.__name__})")
@@ -444,6 +465,9 @@ class RemnantPage:
             self._gem_save()
             self.on_ui(self.remnant_reprice)          # (the last read is priced again: each gem's price shows as it
             #                                           comes - from the lines already read, not a new screen read)
+        else:
+            return
+        self.on_ui(self.remnant_reprice)              # r93: the gems left show no price now, not "Fetching price…"
 
     # ---------------- the tags over the game
     # 2.38.0: one small, solid, click-through window per tag. (2.37.0 drew them on ONE window as big as the game, made
