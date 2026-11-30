@@ -554,6 +554,32 @@ def listing_facts(e):
 
 
 
+def merge_more(have, rich):
+    """Show 10 more: the new listings (one row per seller, collapse_sellers) join the rows shown. A seller already
+    shown gets the new copies added to its row's count, so one seller's identical listings never repeat; a new seller
+    gets a row. Only the listings this click fetched."""
+    from .trade import RAW_LISTINGS
+
+    def who(lid):
+        lst = (RAW_LISTINGS.get(lid) or {}).get("listing") or {}
+        return str((lst.get("account") or {}).get("name") or "").strip().lower()
+    shown = {who(i): i for i in have if who(i)}
+    for r in rich:
+        lid = r.get("id")
+        if not lid or lid in have:
+            continue
+        s = r.get("seller") or ""
+        if s and s in shown:
+            e = RAW_LISTINGS.get(shown[s])
+            if e is not None:
+                e["_times"] = int(e.get("_times") or 1) + int(r.get("times") or 1)
+            continue
+        have.append(lid)
+        if s:
+            shown[s] = lid
+    return have
+
+
 def pc_key_is_copy():
     """2.83.1: is the price check key the game's own Ctrl+C (then the app only listens, as in 2.80.0)?"""
     from .overlay import parse_key
@@ -737,21 +763,22 @@ class PriceCheckPage:
             SETTINGS["pc_view"] = v
             save_json("settings.json", SETTINGS)
             btn.config(text=f"View: {v} ▾")
+            lab.redraw()
             try:
                 self.pc_draw_list(self.records.get(getattr(self, "pc_rid", None)))
             except Exception:
                 buglog.caught()
 
-        def open_menu(_e=None):
+        def open_menu(x=0, y=None):
             from .listkit import _menu
-            m = _menu(btn)
+            m = _menu(lab)
             cur = view()
             for v in VIEWS:
                 m.add_command(label=("✓  " if v == cur else "     ") + v, command=lambda v=v: pick(v))
-            menu_popup(m, btn.winfo_rootx(), btn.winfo_rooty() + btn.winfo_height())
-        btn.bind("<Button-1>", open_menu)
+            menu_popup(m, lab.winfo_rootx() + x, lab.winfo_rooty() + (lab.winfo_height() if y is None else y))
+        btn.bar_click = open_menu
         self.pc_view_btn = btn
-        lab.add_right(btn)
+        lab.add_link(btn)                                 # (3.4.0 test: drawn on the strip, as Without runes)
         return lab
 
     def pc_fold_label(self, d):
@@ -1305,10 +1332,15 @@ class PriceCheckPage:
         fl = flag_text(f.get("flags"))
         return " · ".join(out + ([fl] if fl else []))
 
+    @staticmethod
+    def _pc_loaded(entries):
+        """How many of the search's listings the rows stand for: a seller's row counts each copy it holds."""
+        return sum(max(1, int((e or {}).get("_times") or 1)) for e in entries)
+
     def _pc_table(self, v, entries, total, n, rec=None):
         """The cheapest listings as small item cards (soe2/listingcard.py; no seller names). A click on a card opens
         the whole item under its mods (▸)."""
-        v.count.config(text=f"SIMILAR LISTINGS · {len(entries)} of {total:,}" if total else
+        v.count.config(text=f"SIMILAR LISTINGS · {self._pc_loaded(entries):,} of {total:,}" if total else
                        "SIMILAR LISTINGS · none found")
         if n and not entries:
             tk.Label(v.lst, text="The listings aren't loaded any more - press Search again to load them.",
@@ -1318,7 +1350,7 @@ class PriceCheckPage:
             return
         from . import listingcard
         listingcard.draw(self, v, entries, rec)       # 3.0.7: each listing as a small item card
-        self._pc_more_btn(v, rec, len(entries), total)
+        self._pc_more_btn(v, rec, self._pc_loaded(entries), total)
         if v.rcanvas is not getattr(self, "pc_lcanvas", None) and not getattr(v, "keep_scroll", False):
             v.rcanvas.yview_moveto(0)                    # (a narrow window, or Bulk Pricing: the card's scroll stays)
 
@@ -1388,8 +1420,7 @@ class PriceCheckPage:
             else:
                 st["more_fails"] = 0
                 st.pop("more_err", None)
-                have = st.setdefault("ids", [])
-                have += [r["id"] for r in rich if r.get("id") and r["id"] not in have]
+                merge_more(st.setdefault("ids", []), rich)
             if self.records.get(self.pc_rid) is rec:
                 self.pc_redraw_keep_scroll(rec)
         self.run_bg(work, done)

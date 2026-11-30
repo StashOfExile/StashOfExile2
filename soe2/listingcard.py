@@ -1011,8 +1011,8 @@ def _card(app, parent, f, e_key, opened, wrap, look):
 
 def seller_blocks(facts):
     """Price check owner: listings from one seller account sit together under one header. -> [("head", seller, n) or
-    ("card", i, f)]: a seller with more than one listing here gets a header where its first one was, then all of its
-    listings in their order; everyone else stays where they were. n counts what each listing stands for (times).
+    ("card", i, f)]: a seller with more than one listing here (or one row that stands for several) gets a header where
+    its first one was, then all of its listings in their order; everyone else stays where they were. n counts what each listing stands for (times).
     Only the results already fetched: nothing is asked for."""
     cards, total = {}, {}
     for f in facts:
@@ -1022,7 +1022,7 @@ def seller_blocks(facts):
     out, done = [], set()
     for i, f in enumerate(facts):
         s = f.get("seller")
-        if s and cards[s] > 1:
+        if s and (cards[s] > 1 or total[s] > 1):         # (3.4.0 test: one row for 20 copies is a group too)
             if s in done:
                 continue
             done.add(s)

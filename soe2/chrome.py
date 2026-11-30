@@ -81,6 +81,13 @@ class SectionBar(tk.Canvas):
         self.redraw()
         return widget
 
+    def add_link(self, widget):
+        """A text button drawn on the strip (no box of its own): widget is a hidden Label that keeps the text
+        (config(text=...) then redraw()); a click calls widget.bar_click(x, y): where it is drawn, in the strip."""
+        self._links = getattr(self, "_links", []) + [widget]
+        self.redraw()
+        return widget
+
     def _toggle_click(self, w):
         try:
             w.invoke()
@@ -133,13 +140,38 @@ class SectionBar(tk.Canvas):
             except tk.TclError:
                 continue
             tag = f"tog{i}"
-            tt = self.create_text(x, h // 2, text=("☑ " if on else "☐ ") + text, anchor="e", fill=fg,
-                                  font=("Segoe UI", 9),
+            # 3.4.0 test: the app's own switch (ON | OFF, its words say it) before the word, as every other
+            # switch in the app - drawn on the strip, so no box of another color sits behind it
+            tt = self.create_text(x, h // 2, text=text, anchor="e", fill=fg, font=("Segoe UI", 9),
                                   tags=("fore", tag))
+            x = (self.bbox(tt) or (x, 0, x, 0))[0] - 6
+            from .style import switch_picture
+            img = switch_picture(self._root(), on)
+            if img is not None:
+                self._imgs = getattr(self, "_imgs", {})
+                self._imgs[tag] = img                     # (kept, or Tk drops the picture)
+                ii = self.create_image(x, h // 2, image=img, anchor="e", tags=("fore", tag, tag + "_sw"))
+                x = (self.bbox(ii) or (x, 0, x, 0))[0]
+            else:
+                self.itemconfigure(tt, text=("☑ " if on else "☐ ") + text)
             self.tag_bind(tag, "<Button-1>", lambda e, wd=wd: self._toggle_click(wd))
             self.tag_bind(tag, "<Enter>", lambda e: self.config(cursor="hand2"))
             self.tag_bind(tag, "<Leave>", lambda e: self.config(cursor=""))
-            x = (self.bbox(tt) or (x, 0, x, 0))[0] - 16
+            x -= 16
+        for i, wd in enumerate(reversed(getattr(self, "_links", []))):
+            tag = f"link{i}"                              # 3.4.0 test: a text button drawn on the strip itself, so
+            try:                                          # the strip shows through it (View: One per row ▾)
+                text = str(wd.cget("text"))
+            except tk.TclError:
+                continue
+            lt = self.create_text(x, h // 2, text=text, anchor="e", fill=fg, font=("Segoe UI", 9),
+                                  tags=("fore", tag, "link"))
+            bb = self.bbox(lt) or (x, 0, x, h)
+            self.tag_bind(tag, "<Button-1>", lambda e, wd=wd, bb=bb: getattr(wd, "bar_click", None) and
+                          wd.bar_click(bb[0], h))
+            self.tag_bind(tag, "<Enter>", lambda e: self.config(cursor="hand2"))
+            self.tag_bind(tag, "<Leave>", lambda e: self.config(cursor=""))
+            x = bb[0] - 16
         for wd in reversed(right):
             try:
                 if wd.winfo_class() in ("Label", "Checkbutton"):

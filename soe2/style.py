@@ -338,11 +338,29 @@ def switch_look(root, look):
         buglog.caught()
 
 
+def _switch_name():
+    return "Switch2.indicator.%s%s" % ((C["accent"] + C["line"] + C["text"] + C["panel2"]).replace("#", ""),
+                                       "" if SWITCH_LOOK[0] == "onoff" else SWITCH_LOOK[0])
+
+
+def switch_picture(root, on, hover=False):
+    """The app's switch as one picture (the look every ttk.Checkbutton has now), for a switch drawn on a canvas.
+    -> a PhotoImage, kept with the others; None when there is none."""
+    key = (id(root), _switch_name())
+    if key not in _SWITCH:
+        try:
+            from tkinter import ttk as _ttk
+            switches(root, _ttk.Style(root))
+        except Exception:
+            buglog.caught()
+    imgs = _SWITCH.get(key) or {}
+    return imgs.get((1 if on else 0, 1 if hover else 0, 0))
+
+
 def switches(root, s):
     """2.49.0 (feedback: a modern slider in place of every checkbox): every ttk.Checkbutton
     (TCheckbutton and its Bar. / Mod. styles) shows a switch instead of a tick box. Same widgets, same variables."""
-    name = "Switch2.indicator.%s%s" % ((C["accent"] + C["line"] + C["text"] + C["panel2"]).replace("#", ""),
-                                       "" if SWITCH_LOOK[0] == "onoff" else SWITCH_LOOK[0])
+    name = _switch_name()
     if (id(root), name) in _SWITCH:           # 2.62.0: this look's switch exists - keep ITS pictures (making new
         imgs = None                           # ones here freed the old ones: switches went blank after a swap back)
     else:
