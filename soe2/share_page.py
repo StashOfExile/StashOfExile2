@@ -229,6 +229,8 @@ class SharePage:
         """A window of tag checkboxes (the strats' tag groups) -> on_save([tags])."""
         from . import moneymakers as MM
         w = tk.Toplevel(self.root)
+        from .style import over_app
+        over_app(w, self.dlg_parent())
         w.title("Tags")
         w.configure(bg=C["panel"])
         w.transient(self.root)

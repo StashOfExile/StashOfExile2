@@ -1013,6 +1013,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         acct = bool(B.signed_in())
         P2 = C["panel2"]
         w = tk.Toplevel(self.root, bg=P2)
+        over_app(w, self.root)
         w.title("Leave and delete my data")
         w.transient(self.root)
         w.resizable(False, False)
@@ -1307,6 +1308,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             self._say("Pick one of your own one-liners from Mine to tag it.", 5)
             return None
         w = tk.Toplevel(self.root)
+        over_app(w, self.root)
         w.title("Type & tags")
         w.configure(bg=C["panel"])
         w.transient(self.root)

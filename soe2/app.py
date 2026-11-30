@@ -642,6 +642,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def x_notice(self):
         """The first X: one short notice, with Don't show again."""
         w = tk.Toplevel(self.root)
+        from .style import over_app
+        over_app(w, self.root)                           # (the app is in the tray: the middle of the screen)
         w.title(APP_TITLE)
         w.configure(bg=C["panel2"], padx=16, pady=12)
         w.attributes("-topmost", True)
@@ -1653,9 +1655,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                  font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(8, 0))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "cm_name_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, qs or self.dlg_parent())       # (the app hidden: the middle of the screen)
             if qs is None:
                 self.popup_over_app(w)                    # 2.131.1: never lost behind the app
             w.lift()
@@ -1774,9 +1775,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             ttk.Button(row, text="No thanks", command=lambda: answer(False)).pack(side="right", padx=(0, 8))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "cm_ask_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, self.dlg_parent())             # (the app hidden: the middle of the screen)
             self.popup_over_app(w)                        # 2.131.1: never lost behind the app
             w.lift()
         except tk.TclError:
@@ -1892,9 +1892,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             ttk.Button(row, text="No thanks", command=lambda: self.er_set(False)).pack(side="right", padx=(0, 8))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "er_ask_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, self.dlg_parent())             # (the app hidden: the middle of the screen)
             self.popup_over_app(w)
             w.lift()
         except tk.TclError:
