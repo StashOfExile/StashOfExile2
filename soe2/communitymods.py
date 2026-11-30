@@ -68,7 +68,7 @@ DETAILS = (
      "the Farming Strategies and Strat Tracker boards"),
     ("Your community name, votes and reports", "only when you join, vote or report yourself", "the board itself"),
 )
-WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare. It is never sold or used for ads. The server keeps a scrambled (hashed) copy of your IP "
+WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare. It is never sold or used for ads. The server keeps a scrambled, hashed copy of your IP "
          "address for one day to limit abuse, then deletes it. What you shared stays, but if you choose Leave, your "
          "install's random ID is removed from it, so it can no longer be linked to you.")
 NEVER = ("Never sent to the community server: your account name or your character's name, your wealth, your items "

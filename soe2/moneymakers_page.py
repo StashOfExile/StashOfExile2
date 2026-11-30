@@ -1021,14 +1021,14 @@ class MoneyMakersPage(StratViews, StratNewPage):
         tk.Label(box, text=LEAVE_TITLE, bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
         for line in leave_lines(acct):
             tk.Label(box, text=line, bg=P2, fg=C["text"], justify="left", wraplength=520, anchor="w").pack(
-                fill="x", pady=(6, 0))
+                fill="x", pady=(8, 0))
         everything = tk.BooleanVar(value=False)
         if acct:
-            ttk.Checkbutton(box, text=LEAVE_ALL_BOX, variable=everything).pack(anchor="w", pady=(10, 0))
+            ttk.Checkbutton(box, text=LEAVE_ALL_BOX, variable=everything).pack(anchor="w", pady=(8, 0))
             tk.Label(box, text=LEAVE_ALL_NOTE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left",
                      wraplength=520, anchor="w").pack(fill="x", padx=(24, 0))
         row = tk.Frame(box, bg=P2)
-        row.pack(fill="x", pady=(14, 0))
+        row.pack(fill="x", pady=(16, 0))
         self.mm_leave_win = w
 
         def go():
@@ -1863,7 +1863,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
 
 # d11 (owner, 2026-11-30): the Leave words, one place (the dialog, the Done message, Settings and PRIVACY.md agree).
 LEAVE_TITLE = "Leave and delete your data?"
-LEAVE_ALL_BOX = "Also delete everything I posted (strats, pictures, suggestions)"
+LEAVE_ALL_BOX = "Also delete everything I posted: strats, pictures and suggestions"
 LEAVE_ALL_NOTE = "Your votes and reviews on strats are deleted with them."
 
 
