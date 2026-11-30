@@ -312,7 +312,7 @@ class AlertsPage:
         tb = ttk.Button(top, text="Test", command=self.alert_card_test, width=6)
         tb.pack(side="left", padx=(8, 0))
         flowify(top)                                           # D3: wraps at Drawer width
-        Tooltip(wcb, "Where every helper's alert card shows over the game. Trade whisper cards stay at the top.")
+        Tooltip(wcb, "Where helper cards show over the game; trade whisper cards stay at the top.")
         Tooltip(scb, "How big the alert card is.")
         Tooltip(tb, "Shows a sample alert card over the game.")
         self.al_card_where, self.al_card_size = wcb, scb
@@ -440,8 +440,7 @@ class AlertsPage:
                 ecb.bind("<<ComboboxSelected>>", every_set)
                 ecb.bind("<Return>", every_set)
                 ecb.bind("<FocusOut>", every_set)
-                Tooltip(ecb, f"How often a reminder comes while you play. Pick one, or type your own minutes "
-                             f"({_BR.LOWEST}-{_BR.HIGHEST}) and press Enter.")
+                Tooltip(ecb, "How often a break reminder comes while you play; type minutes and press Enter.")
                 self.al_break_every = ecb
                 yb = ttk.Button(oc, text="Your reminders…", command=self.break_custom_open)   # 3.3.0 owner
                 yb.pack(side="left", padx=(8, 0))

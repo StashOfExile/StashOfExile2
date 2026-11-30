@@ -135,8 +135,7 @@ class FeedbackPage:
                 self.upd_badge.pack(in_=self.shell.task_right, side="left", padx=4,
                                     before=getattr(self, "idea_btn", None) or self.bug_btn)
             from .style import Tooltip
-            Tooltip(self.upd_badge, f"Version {pretty_version(tag)} is out - you have {pretty_version()}. Click to see "
-                                    "what's new and update. It asks first.")
+            Tooltip(self.upd_badge, f"Version {pretty_version(tag)} is out; opens what's new and asks before updating.")
         else:
             self.upd_latest = None
             self.upd_badge.pack_forget()

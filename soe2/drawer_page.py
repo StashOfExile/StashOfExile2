@@ -1139,14 +1139,11 @@ class DrawerHost:
         self._drawer_seg = SegBar(r1, list(SHAPE_WORD.values()), value=SHAPE_WORD.get(v["shape"].get(), "Full window"),
                                   command=self._drawer_seg_pick, size=10, pad=(16, 4))
         self._drawer_seg.pack(side="left")
-        tk.Label(r1, text="Suggested: Drawer for one monitor, Full window for two or more", bg=P2, fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
+        tk.Label(r1, text="Full window: a normal window, where you left it. Suggested: Drawer for one monitor.",
+                 bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
         tip = tk.Label(r1, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
         tip.pack(side="left", padx=(8, 0), anchor="n")
-        Tooltip(tip, "Drawer: the app over the game's side, from the top of the game to above the skill bar. "
-                     "The Drawer key shows it and puts it away, and so do Esc and a click on the game. "
-                     "Set the key in Settings › Keybinds. If Ctrl+Shift+Space switches your keyboard layout, set F3 instead. Full window: a normal "
-                     "window, where you left it.")
+        Tooltip(tip, "The Drawer key shows or hides the app beside the game.")
         self._drawer_rb_tip = Tooltip(self._drawer_seg.btns["Drawer"][0], "")
         self._drawer_note = tk.Label(row, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self._drawer_note.pack(fill="x", pady=(0, 8))

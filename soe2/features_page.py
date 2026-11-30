@@ -102,7 +102,7 @@ class FeaturesPage:
         tk.Label(head, text="BETA", bg=bg, fg=C["accent"], font=("Segoe UI", 9, "bold")).pack(side="left", padx=8)
         bi = tk.Label(head, text="ⓘ", bg=bg, fg=C["muted"], font=sm, cursor="question_arrow")
         bi.pack(side="left")
-        Tooltip(bi, "Features still being tried out: they work, but may change a lot or have rough edges.")
+        Tooltip(bi, "Features still being tried out; they may change.")
         for g in FEAT.BETA:
             if keys is None or g["key"] in keys:
                 row(g, parent)
@@ -376,8 +376,7 @@ class FeaturesPage:
             seg.pack(side="left")
             li = tk.Label(lr, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
             li.pack(side="left", padx=8)
-            Tooltip(li, "Bar: rests on the game's XP bar. Panel: a card you place anywhere. Split: two halves by the "
-                        "orbs. Overlay › Appearance changes it.")
+            Tooltip(li, "Bar sits on the XP bar, Panel goes anywhere, Split sits beside the orbs.")
             w.seg_layout = seg
             back.pack(side="right", padx=(0, 8), before=nxt)
             back.config(command=lambda: go(1))

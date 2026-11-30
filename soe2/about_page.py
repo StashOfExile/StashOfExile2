@@ -155,8 +155,7 @@ class AboutPage:
                      anchor="w").pack(side="left")
             ci = tk.Label(row, text="ⓘ", bg=C["panel2"], fg=C["muted"], cursor="question_arrow")
             ci.pack(side="left", padx=(4, 0))
-            Tooltip(ci, "Only installs with Community data sharing on are counted. Active = sent data in the last 7 "
-                        "days. A count only - nothing about who.")
+            Tooltip(ci, "Installs with Community data sharing on that sent data in the last 7 days.")
         btns = tk.Frame(head, bg=C["panel2"])
         btns.pack(fill="x", pady=(8, 0))
         self.about_discord = tk.Label(btns, text="  💬  Join the Discord  ", bg=DISCORD, fg="#ffffff", cursor="hand2",

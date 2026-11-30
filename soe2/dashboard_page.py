@@ -401,8 +401,7 @@ class Dashboard(tk.Canvas):
                              text="● Feed needs a look" if feed else "● Set the forum address",
                              font=("Segoe UI", 10, "underline" if self.hover == "pn_feed" else "bold"))
             self.acts["pn_feed"] = self._pn_set_feed
-            self.tips["pn_feed"] = ("Admin: the board read no patch notes from the forum for a week. Paste the "
-                                    "address of GGG's Path of Exile 2 patch-notes forum.")
+            self.tips["pn_feed"] = ("Admin: no patch notes for a week; paste the patch-notes forum address.")
         if not rows:
             self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
                              text="No patch notes yet.")
@@ -581,8 +580,7 @@ class Dashboard(tk.Canvas):
                              text=f"● {waiting} draft{'s' if waiting != 1 else ''} to review",
                              font=("Segoe UI", 10, "underline" if self.hover == "cal_drafts" else "bold"), fill=acc)
             self.acts["cal_drafts"] = lambda: (sh.open("calendar"), self.app.cal_drafts())
-            self.tips["cal_drafts"] = ("Admin: events the board drafted from Steam news, and the next Stash Tab Sale "
-                                       "from its 3-week pattern. None reaches a user until you post it.")
+            self.tips["cal_drafts"] = ("Admin: drafts from Steam news and the next Stash Tab Sale; post to show them.")
         if not rows:
             self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
                              text="Nothing coming up yet.")
@@ -627,9 +625,7 @@ class Dashboard(tk.Canvas):
         iid = self.create_text(hb[2] + 8, (hb[1] + hb[3]) // 2, text="ⓘ", anchor="w", font=("Segoe UI Symbol", 10),
                                fill=t.c("accent_2") if self.hover == "mv_info" else mut, tags=("mv_info",))
         del iid
-        self.tips["mv_info"] = ("What went up and down the most on the Currency Exchange, from poe.ninja. Daily is "
-                                "yesterday against today. Hourly is the app's read an hour ago against now. Thinly "
-                                "traded items are left out.")
+        self.tips["mv_info"] = ("Biggest price changes on the Currency Exchange from poe.ninja, daily or hourly.")
         mode = SETTINGS.get("dash_movers") if SETTINGS.get("dash_movers") in ("daily", "hourly") else "daily"
         px = x1 - 20
         for key, lab, tip in (("hourly", "Hourly", "The last hour"), ("daily", "Daily", "Yesterday against today")):
@@ -937,7 +933,7 @@ class Dashboard(tk.Canvas):
         x = W - PAD
         if vis["price"]:
             x = self._button(x, y + 6, "Price Checks", "b_pc", go("pricecheck"), primary=True,
-                             tip=f"In game: hover an item and press {pc_key}. Its price and listings show on Price Checks.") - 12
+                             tip=f"In game, hover an item and press {pc_key} to see its price here.") - 12
         if vis["overlay"]:
             self._button(x, y + 6, "Overlay", "b_ov", go("tracker"), tip="Over the game: the session timer and the helpers.")
 
