@@ -80,8 +80,7 @@ class LeaderboardPage:
         self.lb_cls_box.pack(side="left")
         self.lb_cls_box.bind("<<ComboboxSelected>>", lambda e: self.lb_refresh())
         from .style import Tooltip
-        Tooltip(self.lb_cls_box, "Your class comes from the game's log: it names it at every level-up "
-                                 "(\"ExampleWitch (Invoker) is now level 24\"). Everyone's: the classes players shared.")
+        Tooltip(self.lb_cls_box, "Your class, from the game's log at each level-up; Everyone's, from classes players shared.")
         tk.Label(top2, text="Show", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 4))
         top_n = SETTINGS.get("lb_top", 10)
         self.lb_top = tk.StringVar(value=f"Top {top_n if top_n in TOPS else 10}")
@@ -99,10 +98,8 @@ class LeaderboardPage:
         # it was cut off beside Refresh; it sits on this row, packed before the gray line so it keeps its room.
         exb = ttk.Button(top3, text="Export my times…", style="Quiet.TButton", command=self.lb_export)
         exb.pack(side="right")
-        Tooltip(exb, "Your fastest maps, bosses, trials and acts to a CSV - from this PC, no character names")
-        Tooltip(self.lb_rebuild_btn, "Reads the end of Client.txt, the game's log file, and works out your act and zone "
-                                     "times again. It only reads that file - the game isn't touched. The faster of old and "
-                                     "new is kept.")
+        Tooltip(exb, "Saves your fastest maps, bosses, trials and acts to a CSV file.")
+        Tooltip(self.lb_rebuild_btn, "Recalculates your act and zone times from the game's log, keeping the faster ones.")
         tk.Label(top3, text="Works out your act and zone times again from the game's log.", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
         self.lb_msg = tk.Label(body, text="", bg=P1, fg=C["muted"], anchor="w", justify="left", padx=12)

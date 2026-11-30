@@ -67,18 +67,17 @@ class CalendarPage:
             lab = self.cal_kind_lbls[kind] = tk.Label(bar, bg=P1, font=("Segoe UI", 9, "bold"), cursor="hand2", padx=4)
             lab.pack(side="left", padx=(0, 4))
             lab.bind("<Button-1>", lambda _e, k=kind: self.cal_kind_flip(k))
-            Tooltip(lab, f"Click to show or hide {CD.FILTER_WORDS[kind]}")
+            Tooltip(lab, f"Shows or hides {CD.FILTER_WORDS[kind]}.")
         self.cal_kind_paint()
         self.cal_ov_var = tk.BooleanVar(value=bool(SETTINGS.get("cal_overlay")))
         sw = ttk.Checkbutton(bar, text="Next event on the overlay", variable=self.cal_ov_var, style="Bar.TCheckbutton",
                              command=self.cal_overlay_switch)
         sw.pack(side="left", padx=(8, 0))
-        Tooltip(sw, "One line on the overlay for the next event: from a week before it starts until it is over.")
+        Tooltip(sw, "Shows the next event on the overlay, from a week before until it ends.")
         self.cal_post_btn = ttk.Button(bar, text="Post Event", width=0, command=self.cal_post)
         Tooltip(self.cal_post_btn, "Admin: posts an event to the board. Every user's Calendar shows it.")
         self.cal_drafts_btn = ttk.Button(bar, text=self.cal_drafts_words(), width=0, command=self.cal_drafts)
-        Tooltip(self.cal_drafts_btn, "Admin: events the board drafted from Steam news. None reaches a user until "
-                                     "you post it.")
+        Tooltip(self.cal_drafts_btn, "Admin: events the board drafted from Steam news; players see them once you post.")
         if self.cal_is_admin():
             self.cal_post_btn.pack(side="right")
             self.cal_drafts_btn.pack(side="right", padx=(0, 8))
@@ -469,7 +468,7 @@ class CalendarPage:
                            command=self.cal_to_plan)
             b.pack(anchor="w")
             Tooltip(b, "Already a goal in League Plan" if has else
-                    "Adds a goal to League Plan: Be ready for this, with its day. You tick it when you are.")
+                    "Adds this event to League Plan as a goal with its day.")
             if has:
                 b.state(["disabled"])
         if self.cal_is_admin():                              # admins: change or delete a board event
@@ -717,7 +716,7 @@ class CalendarPage:
         row.pack(fill="x")
         review = ttk.Button(row, text="Review", style="Primary.TButton", width=0, command=do_review)
         review.pack(side="left", padx=(0, 8))
-        Tooltip(review, "Opens it in the Post Event box. Check the day and time, then Post makes it live.")
+        Tooltip(review, "Opens it in the Post Event box to check the day and time.")
         dismiss = ttk.Button(row, text="Dismiss", width=0, command=do_dismiss)
         dismiss.pack(side="left", padx=(0, 8))
         Tooltip(dismiss, "Drops this draft. The board will not draft the same post again.")

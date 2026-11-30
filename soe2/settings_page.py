@@ -1084,6 +1084,10 @@ class SettingsPage:
                 xb.bind("<Enter>", lambda e, x=xb: x.configure(fg=C["red"]))
                 xb.bind("<Leave>", lambda e, x=xb: x.configure(fg=C["muted"]))
                 Tooltip(xb, "Remove this Regex key")
+            elif kid == "checks:drawer_key":                       # d16 (owner): the F3 hint beside the Drawer key
+                tk.Label(f, text="If this key switches your keyboard layout, set F3.", bg=P2, fg=C["muted"],
+                         wraplength=160, justify="left", font=("Segoe UI", 9)).grid(row=i, column=2, sticky="w",
+                                                                                    padx=(12, 0))
             elif kid == "checks:look_key":                         # GGG policy: no Read Key = no screen reads
                 cell = tk.Frame(f, bg=P2)
                 cell.grid(row=i, column=2, sticky="w", padx=(12, 0))
