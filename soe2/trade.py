@@ -397,6 +397,9 @@ def scrub_raw(e):
     return out
 
 
+LISTING_KEYS_LOGGED = []
+
+
 def fetch_rich(qid, ids, max_hours=None):
     """One fetch call for up to 10 listings -> [{id, price, ts, mods}] cheapest first.
     mods = [(normalized text, [numbers])] straight from the listing, or None if the listing didn't say.
@@ -411,6 +414,13 @@ def fetch_rich(qid, ids, max_hours=None):
             for e in fetched["result"]:
                 keep_raw(e)
                 lst = (e or {}).get("listing") or {}
+                if not LISTING_KEYS_LOGGED and lst:     # price check owner: which fields a listing has (names only,
+                    LISTING_KEYS_LOGGED.append(1)       # once a session), so Copy whisper uses the site's real field
+                    try:
+                        from . import buglog
+                        buglog.record("debug", "trade listing fields", ", ".join(sorted(str(k) for k in lst)))
+                    except Exception:
+                        pass
                 p = lst.get("price")
                 if not p:
                     continue
