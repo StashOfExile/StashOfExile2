@@ -14,6 +14,9 @@ def default_opts(item):
     base = bool(s.get("base_exact") or s.get("gem") or item.get("rarity") == "Gem" or item.get("waystone"))   # Any -
     out = {"status": st, "currency": None,               # but for a white / blue base, searched as the base
            "corrupted": "any" if not base else "yes" if item.get("corrupted") or "corrupted" in flags else "no"}
+    from .trade import RARITY_OF_ITEM
+    if item.get("rarity") in RARITY_OF_ITEM:            # price check owner: Item rarity starts at the item's own
+        out["rarity"] = RARITY_OF_ITEM[item["rarity"]]
     if item.get("waystone") and item.get("tier"):        # 2.103.2: same tier, as the search always did
         out["tier"] = {"min": item["tier"], "max": item["tier"]}
     if gear:

@@ -155,6 +155,12 @@ def trade_filters(api_age):
 
 
 # 2.79.2: "Exalted Orb Equivalent" = the trade site's default (no price option)
+# Price check owner: Item rarity, as the trade site's own Type filters list it (its filter "rarity", read from the
+# site's filter data: Any has no id). Default: the rarity of the item that was read (searchopts_page.default_opts).
+RARITY_CHOICES = [("Any", None), ("Normal", "normal"), ("Magic", "magic"), ("Rare", "rare"), ("Unique", "unique"),
+                  ("Unique (Foil)", "uniquefoil"), ("Any Non-Unique", "nonunique")]
+RARITY_OF_ITEM = {"Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
+
 CURRENCY_CHOICES = [("Exalted Orb Equivalent", None), ("Divine Orbs", "divine"), ("Exalted Orbs", "exalted"),
                     ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine")]
 
@@ -252,6 +258,8 @@ def apply_opts(query, item=None, opts=None):
         old = (flt.get("trade_filters") or {}).get("filters", {}).get("price") or {}
         put("trade_filters", "price", ({**{k: v for k, v in old.items() if k != "option"}, "option": o["currency"]}
                                        if o["currency"] else ({k: v for k, v in old.items() if k != "option"} or None)))
+    if "rarity" in o and (o["rarity"] is None or o["rarity"] in dict((v, k) for k, v in RARITY_CHOICES)):
+        put("type_filters", "rarity", {"option": o["rarity"]} if o["rarity"] else None)     # (Any: no filter)
     if o.get("corrupted") in ("any", "yes", "no"):
         put("misc_filters", "corrupted", None if o["corrupted"] == "any" else
             {"option": "true" if o["corrupted"] == "yes" else "false"})

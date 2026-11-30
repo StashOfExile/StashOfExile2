@@ -5039,8 +5039,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 if not section(CARD_SECTIONS["props"] if dl else "PROPERTIES", "props", boxes=True):
                     return
                 s = it.get("search") or {}
+                from .trade import RARITY_OF_ITEM
+                rar_ok = it.get("rarity") in RARITY_OF_ITEM   # price check owner: Item rarity, the trade site's choices
                 if it.get("gear") and not it.get("waystone") and s.get("rarity") != "unique":
+                    y0 = y
                     y = self._card_base_row(cv, rec, it, y, w)
+                    if rar_ok:                              # on the base type's row, at the right: the card keeps its
+                        self._card_rarity_row(cv, rec, it, y0, w, inline=True)          # height
+                elif rar_ok:
+                    y = self._card_rarity_row(cv, rec, it, y, w)
 
                 def ilvl_row():
                     nonlocal y
@@ -5408,6 +5415,27 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.tag_bind(tag, "<Button-1>", lambda e: fn())
         cv.tag_bind(tag, "<Enter>", lambda e: cv.configure(cursor="hand2"))
         cv.tag_bind(tag, "<Leave>", lambda e: cv.configure(cursor=""))
+
+    def _card_rarity_row(self, cv, rec, it, y, w, inline=False):
+        """Item rarity: the trade site's own choices (Any ... Any Non-Unique), at the item's own rarity until changed.
+        A pick only marks the card changed, like Seller: Search again sends it."""
+        from .searchopts_page import default_opts
+        from .trade import RARITY_CHOICES
+        cur = {**default_opts(it), **(rec.get("opts") or {})}.get("rarity")
+        names = [n for n, _v in RARITY_CHOICES]
+        bw = min(_s(cv, 150), w - _s(cv, 126))
+        bx = (w - _s(cv, 4) - bw) if inline else _s(cv, 110)
+        cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16), y + _s(cv, 9 if inline else 11),
+                       text="Item rarity", anchor="e" if inline else "w", font=_f(cv, 9), fill=C["muted"],
+                       tags=("cardrarity",))
+        var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur), names[0]))
+        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
+                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+        cb.bind("<<ComboboxSelected>>", lambda e: (
+            self.search_opt_set(rec, "rarity", dict(RARITY_CHOICES)[var.get()], redraw=False), self._card_mark(rec)))
+        cv.create_window(bx, y - _s(cv, 2), window=cb, anchor="nw", width=bw, height=_s(cv, 22))
+        self.card_opts["rarity"] = var
+        return y + _s(cv, 24)
 
     def _card_base_row(self, cv, rec, it, y, w):
         """Base type: ticked = this base only; unticked = any base of its kind."""
