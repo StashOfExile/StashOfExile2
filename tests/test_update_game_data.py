@@ -32,6 +32,21 @@ class KeepAndMark(unittest.TestCase):
         U.keep_missing("gamedb.json", old, new, "1.0.0")
         self.assertIn(["Not in the files of", "1.0.0"], new["rows"][0]["props"])
 
+    def test_anoint_rows_are_lists_and_keep_their_shape(self):
+        """The daily Game data job crashed here (rows are [name, [emotions], text], not dicts)."""
+        old = {"emotions": {}, "rows": [["Abasement", ["Fear"], "a"], ["Acceleration", ["Envy"], "b"]]}
+        new = {"emotions": {}, "rows": [["Abasement", ["Fear"], "a"], ["Zeal", ["Ire"], "c"]]}
+        self.assertEqual(len(U.items("anointdata.json", old)), 2)
+        self.assertEqual(U.keep_missing("anointdata.json", copy.deepcopy(old), new, "1.0.0"), 1)
+        self.assertEqual(U.mark_new("anointdata.json", old, new, "1.0.0"), 1)
+        self.assertTrue(all(isinstance(r, list) and len(r) == 3 for r in new["rows"]))   # the app unpacks 3
+        self.assertEqual(new["gone"], {"Acceleration": "1.0.0"})
+        self.assertEqual(new["added"], {"Zeal": "1.0.0"})
+
+    def test_rows_of_another_shape_are_skipped_not_a_crash(self):
+        self.assertEqual(U.items("gamedb.json", {"rows": [["x"], {"id": "a"}, None, "s"]}), {"a": {"id": "a"}})
+        self.assertEqual(U.items("anointdata.json", {"rows": [{"n": 1}, [], ["A", [], "t"]]}), {"A": ["A", [], "t"]})
+
     def test_dry_run_changes_nothing(self):
         self.assertEqual(U.main(["--dry"]), 0)
 

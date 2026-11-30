@@ -1452,13 +1452,13 @@ async function downloadList(env, me) {
 // Leagues, Twitch Drops campaigns, events and races. Anyone may read the live ones, with no account. Only those
 // canPostEvents allows may add, change or delete one: admins today. A contributor rank, if one is ever added, is
 // one more line in that function and nowhere else.
-const EVENT_KINDS = ["league", "drops", "event", "race"];
+const EVENT_KINDS = ["league", "drops", "event", "race", "sale"];
 const EVENT_NAME_MAX = 60, EVENT_NOTE_MAX = 400, EVENT_LINK_MAX = 300, EVENT_KEEP_DAYS = 30, EVENT_LIST_MAX = 200;
 const EVENT_FAR = 3 * 366 * 86400;                    // nothing is planned more than three years out
 const canPostEvents = (me) => !!me && !me.banned && !!me.admin;
 function eventProblem(d, nowSecs) {
   if (!d || typeof d !== "object" || Array.isArray(d)) return "bad event";
-  if (!EVENT_KINDS.includes(d.kind)) return "pick a kind: league, drops, event or race";
+  if (!EVENT_KINDS.includes(d.kind)) return "pick a kind: league, drops, event, race or sale";
   const name = String(d.name ?? "").replace(/\s+/g, " ").trim();
   if (!name) return "it needs a name";
   if (name.length > EVENT_NAME_MAX) return `the name is over ${EVENT_NAME_MAX} letters`;
@@ -1598,6 +1598,27 @@ async function steamCheck(env, force = false) {
   }
   await env.DB.prepare("DELETE FROM events WHERE status IN ('draft', 'dismissed') AND at < ?1").bind(now() - STEAM_KEEP).run();
   return { checked: true, added, read };
+}
+// r75 owner: the Stash Tab Sale. GGG runs one every 3 weeks, Friday 00:00 UTC to Tuesday 00:00 UTC (June 19, 2026
+// and every 21 days since). r77 owner: an admin can only confirm a sale he can see in the shop, so the board drafts it
+// once its start time has come, while it runs; it reaches players only once an admin confirms it (always a draft,
+// whatever AUTO_EVENTS says). A dismissed one is not drafted again. The game's log says nothing about sales.
+const SALE_ANCHOR = Date.UTC(2026, 5, 19) / 1000, SALE_EVERY = 21 * 86400, SALE_LASTS = 4 * 86400;
+const SALE_NEAR = 3 * 86400;
+function saleNext(nowSecs) {
+  const n = Math.ceil((nowSecs - SALE_LASTS - SALE_ANCHOR) / SALE_EVERY);
+  return SALE_ANCHOR + Math.max(0, n) * SALE_EVERY;
+}
+async function saleCheck(env) {
+  const start = saleNext(now());
+  if (now() < start || now() >= start + SALE_LASTS) return { drafted: false };   // only while it runs
+  const near = await env.DB.prepare("SELECT 1 AS x FROM events WHERE kind = 'sale' AND ABS(start - ?1) < ?2 LIMIT 1")
+    .bind(start, SALE_NEAR).all();
+  if (near.results.length) return { drafted: false };
+  await env.DB.prepare(`INSERT INTO events (kind, name, start, end, link, note, status, source, by_id, at)
+    VALUES ('sale', 'Stash Tab Sale', ?1, ?2, '', 'Estimated from the 3-week pattern.', 'draft', ?3, '', ?4)`)
+    .bind(start, start + SALE_LASTS, `sale:${start}`, now()).run();
+  return { drafted: true, start };
 }
 async function eventCheckNow(env, me) {
   if (!canPostEvents(me)) return fail(403, "admins only");
@@ -2071,6 +2092,7 @@ export default {
       await migrate(env);
       await patchCheck(env).catch(() => null);
       await steamCheck(env).catch(() => null);
+      await saleCheck(env).catch(() => null);
     })());
   },
 };

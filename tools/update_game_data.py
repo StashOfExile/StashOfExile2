@@ -72,11 +72,13 @@ def items(name, data):
         return dict(data.get("uniques") or {})
     if name == "searchdata.json":                    # its rows are [name, group, class, keywords, text]
         return {f"{r[0]}|{r[1]}": r for r in data.get("rows") or [] if isinstance(r, list) and len(r) >= 2}
-    if name in ("gamedb.json", "anointdata.json"):
+    if name == "anointdata.json":                    # its rows are [name, [emotions], text]
+        return {str(r[0]): r for r in data.get("rows") or [] if isinstance(r, list) and r and r[0]}
+    if name == "gamedb.json":
         out = {}
         for r in data.get("rows") or []:
-            k = r.get("id") or r.get("name") or r.get("n")
-            if k:
+            k = isinstance(r, dict) and (r.get("id") or r.get("name") or r.get("n"))
+            if k:                                    # (a row of another shape is skipped, never a crash)
                 out[str(k)] = r
         return out
     if name == "gamedata.json":
@@ -109,11 +111,11 @@ def keep_missing(name, old, new, version):
             u = dict(before[k])
             u.setdefault("gone", version)
             new.setdefault("uniques", {})[k] = u
-    elif name == "searchdata.json":                 # a row stays as it was; its mark sits beside the rows
+    elif name in ("searchdata.json", "anointdata.json"):   # a row stays as it was; its mark sits beside the rows
         for k in gone:
             new.setdefault("rows", []).append(before[k])
             new.setdefault("gone", {})[k] = (old.get("gone") or {}).get(k, version)
-    elif name in ("gamedb.json", "anointdata.json"):
+    elif name == "gamedb.json":
         for k in gone:
             r = dict(before[k])
             r.setdefault("gone", version)
@@ -136,7 +138,7 @@ def mark_new(name, old, new, version):
     """Mark what the new build added: Game Search can show it as new."""
     before, after = items(name, old), items(name, new)
     added = [k for k in after if k not in before]
-    if name == "searchdata.json":
+    if name in ("searchdata.json", "anointdata.json"):
         marks = new.setdefault("added", {})
         for k in added:
             marks[k] = version
