@@ -10,7 +10,11 @@ generated from SoE2 Roadmap, don't edit by hand
 
 Versions follow Semantic Versioning 2.0.0, always written in full: 2.10.0 adds features, 2.10.1 only fixes. Each step below is one release; we work through them top to bottom.
 
-131 more items are private and live in the SoE2 Roadmap only.
+144 more items are private and live in the SoE2 Roadmap only.
+
+## ★ High Priority
+
+2 private.
 
 ## 📋 Backlog (Later)
 
