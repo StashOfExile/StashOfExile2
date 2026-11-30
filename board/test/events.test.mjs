@@ -42,8 +42,9 @@ const fetchStub = async (url, opts) => {
   const appid = /appid=(\d+)/.exec(url)[1];
   return { ok: true, json: async () => ({ appnews: { newsitems: FEEDS[appid] ?? [] } }) };
 };
-const E = new Function("json", "fail", "now", "readBody", "textProblem", "metaGet", "metaSet", "fetch",
-  code + "; return { eventProblem, eventList, eventDrafts, eventSave, eventDelete, canPostEvents, steamKind, steamStart, steamDrafts, steamCheck, eventCheckNow, saleNext, saleCheck };")(json, fail, now, readBody, textProblem, metaGet, metaSet, fetchStub);
+const uncache = async () => {};                                 // the Cloudflare cache: not in tests
+const E = new Function("json", "fail", "now", "readBody", "textProblem", "metaGet", "metaSet", "fetch", "uncache",
+  code + "; return { eventProblem, eventList, eventDrafts, eventSave, eventDelete, canPostEvents, steamKind, steamStart, steamDrafts, steamCheck, eventCheckNow, saleNext, saleCheck };")(json, fail, now, readBody, textProblem, metaGet, metaSet, fetchStub, uncache);
 
 const admin = { id: "a1", admin: 1 }, user = { id: "u1", admin: 0 }, banned = { id: "a2", admin: 1, banned: 1 };
 const good = { kind: "league", name: "  League   start ", start: NOW + 86400, end: 0, link: "https://example.com/x", note: "" };
