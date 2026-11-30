@@ -11,6 +11,11 @@ from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
+def setup_title(on, total):
+    """Setup's title over a list: "Everything is on." only while every box is ticked."""
+    return ("Everything is on. " if on == total else "") + "Untick what you don't need."
+
+
 def setup_count_text(on, total, what):
     """Setup's count line: "✓ 5 of 9 features on"; with none ticked, "✖ 0 of 9 features on"."""
     return f"{'✓' if on else '✖'} {on} of {total} {what} on"
@@ -202,7 +207,9 @@ class FeaturesPage:
             """The line above a list: how many of its boxes are ticked, kept up to date as they're clicked."""
             def paint(*_a):
                 try:
-                    lab.config(text=setup_count_text(sum(bool(v.get()) for v in vars_.values()), len(vars_), what))
+                    on = sum(bool(v.get()) for v in vars_.values())
+                    lab.config(text=setup_count_text(on, len(vars_), what))
+                    title_l.config(text=setup_title(on, len(vars_)))     # (only says everything is on when it is)
                 except tk.TclError:
                     pass                                     # (the screen was cleared)
             ids = [(v, v.trace_add("write", paint)) for v in vars_.values()]
@@ -221,7 +228,7 @@ class FeaturesPage:
 
         def features_screen():
             clear()
-            head(1, total(), "Everything is on. Untick what you don't need.",
+            head(1, total(), setup_title(1, 1),
                  "An unticked feature leaves the menu. The Overlay is next.",
                  "Your data is kept while a feature is off. Change these any time: Settings › General › Features.")
             old_v = st["feats"]
@@ -259,7 +266,7 @@ class FeaturesPage:
 
         def helpers_screen():
             clear()
-            head(3, total(), "Every helper is on. Untick what you don't need.",
+            head(3, total(), setup_title(1, 1),
                  "Each one warns you or shows something over the game.",
                  "Each helper's switch and options: Overlay › Helpers. Beta helpers still have rough edges.")
             live_count(count_label(), st["helpers"], "helpers")

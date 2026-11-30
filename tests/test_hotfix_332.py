@@ -232,3 +232,108 @@ class SetupCounts(unittest.TestCase):
         walk(w)
         self.assertIn("Everything is on. Untick what you don't need.", texts)
         self.assertIn("An unticked feature leaves the menu. The Overlay is next.", texts)
+
+
+class SetupTitleOnlyWhenAllOn(SetupCounts):
+    """3.3.2 owner: "Everything is on" only while every box on the page is ticked; else "Untick what you don't need."."""
+
+    def _title(self, w):
+        import tkinter as tk
+        out = []
+
+        def walk(x):
+            for c in x.winfo_children():
+                if isinstance(c, tk.Label) and "Untick what you don't need." in str(c.cget("text")) \
+                        and str(c.cget("text")).endswith("need."):
+                    out.append(c.cget("text"))
+                walk(c)
+        walk(w)
+        return out
+
+    def test_words(self):
+        from soe2.features_page import setup_title
+        self.assertEqual(setup_title(9, 9), "Everything is on. Untick what you don't need.")
+        self.assertEqual(setup_title(8, 9), "Untick what you don't need.")
+        self.assertEqual(setup_title(0, 9), "Untick what you don't need.")
+
+    def test_features_page(self):
+        w, root = self._setup()
+        self.assertEqual(self._title(w), ["Everything is on. Untick what you don't need."])
+        next(iter(w.setup_state["feats"].values())).set(False)
+        self.assertEqual(self._title(w), ["Untick what you don't need."])
+
+    def test_helpers_page_all_on_and_some_off(self):
+        w, root = self._setup()
+        with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
+            w.setup_go(2)
+        self.assertEqual(self._title(w), ["Everything is on. Untick what you don't need."])
+        w.setup_state["helpers"]["music"].set(False)
+        self.assertEqual(self._title(w), ["Untick what you don't need."])
+        w.setup_go(0)                                   # a re-run with a helper already off: no "Everything is on"
+        with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
+            w.setup_go(2)
+        self.assertEqual(self._title(w), ["Untick what you don't need."])
+
+
+class PriceCheckTiming(unittest.TestCase):
+    """3.3.2: one log line per price check from our own key: ms to each step, focus yes or no, limit yes or no."""
+
+    def _tm(self):
+        tm = PCP.PcTiming(100.0, 0x44, "g1")
+        self.lines = []
+        self._p = mock.patch.object(PCP.buglog, "record", lambda kind, where, detail="", exc=None:
+                                    self.lines.append((kind, where, detail)))
+        self._p.start()
+        self.addCleanup(self._p.stop)
+        return tm
+
+    def test_line_when_shown_and_up(self):
+        tm = self._tm()
+        tm.mark("read", 100.062)
+        tm.mark("item", 100.41)
+        tm.focus = True
+        self.assertIsNone(tm.mark("shown", 101.03))            # not yet: the key is still down
+        line = tm.mark("up", 101.45)
+        self.assertEqual(line, "read +62 ms · item +410 ms · shown +1030 ms · key up +1450 ms · "
+                               "game kept focus: yes · limit: no")
+        self.assertEqual(self.lines, [("debug", "price check timing", line)])
+        self.assertIsNone(tm.mark("up", 102))                  # one line only
+
+    def test_forced_after_the_wait_says_not_seen(self):
+        tm = self._tm()
+        tm.mark("read", 100.05)
+        tm.limit, tm.focus = True, False
+        tm.mark("shown", 101.5)
+        line = tm.finish(force=True)
+        self.assertIn("key up not seen", line)
+        self.assertIn("item not seen", line)
+        self.assertTrue(line.endswith("game kept focus: no · limit: yes"))
+
+    def test_no_titles_or_key_names(self):
+        tm = self._tm()
+        for k, t in (("read", 100.1), ("item", 100.2), ("shown", 100.3), ("up", 100.4)):
+            tm.mark(k, t)
+        text = self.lines[0][2]
+        for bad in ("Path of Exile", "Ctrl", "D ", "0x44", "68"):
+            self.assertNotIn(bad, text)
+
+    def test_only_our_key_release_counts(self):
+        from soe2.utilities_page import UtilitiesPage
+        page = UtilitiesPage.__new__(UtilitiesPage)
+        page.pc_timing = tm = self._tm()
+        page.pc_key_held = 0x44
+        with mock.patch("soe2.screenread.release"), mock.patch("soe2.clipread.release"):
+            page.on_any_key_up(0x57)                       # W: not ours
+            self.assertNotIn("up", tm.at)
+            page.on_any_key_up(0x44)
+        self.assertIn("up", tm.at)
+
+    def test_show_marks_shown_with_focus(self):
+        page = PCP.PriceCheckPage.__new__(PCP.PriceCheckPage)
+        page.pc_timing = tm = self._tm()
+        page.pc_key_held = None
+        page.app_show = lambda *a, **k: None
+        with mock.patch("soe2.overlay.game_active", lambda title=None: True):
+            page.pc_show_when_released()
+        self.assertIn("shown", tm.at)
+        self.assertIs(tm.focus, True)
