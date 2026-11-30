@@ -51,11 +51,16 @@ def confidence(n_best, loosened, any_roll, ratio, unverifiable, dropped, age_h, 
     return ("High" if score >= 85 else "Medium" if score >= 55 else "Low"), why
 
 
-# 3.3.0 owner: the same choices as the trade filters' Priced in - Auto is Exalted Orb Equivalent; an old Vaal Orbs
-# setting falls back to it
+# 3.3.0 owner: the same choices as the trade filters' Priced in (trade.CURRENCY_CHOICES) - Auto is Exalted Orb
+# Equivalent. A currency with no exchange rate yet is shown in divines.
 PRICE_UNITS = [("auto", "Exalted Orb Equivalent"), ("divine", "Divine Orbs"), ("exalted", "Exalted Orbs"),
-               ("chaos", "Chaos Orbs"), ("exalted_divine", "Exalted or Divine Orbs")]
-UNIT_NAMES = {"divine": "div", "exalted": "ex", "chaos": "chaos", "exalted_divine": "div"}
+               ("chaos", "Chaos Orbs"), ("exalted_divine", "Exalted or Divine Orbs"),
+               ("aug", "Orbs of Augmentation"), ("transmute", "Orbs of Transmutation"), ("regal", "Regal Orbs"),
+               ("vaal", "Vaal Orbs"), ("alch", "Orbs of Alchemy"), ("annul", "Orbs of Annulment"),
+               ("mirror", "Mirrors of Kalandra")]
+UNIT_NAMES = {"divine": "div", "exalted": "ex", "chaos": "chaos", "exalted_divine": "div", "aug": "aug",
+              "transmute": "transmute", "regal": "regal", "vaal": "vaal", "alch": "alch", "annul": "annul",
+              "mirror": "mirror"}
 
 
 def price_unit():

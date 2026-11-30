@@ -80,10 +80,19 @@ class PricesIn(unittest.TestCase):
         from soe2.trade import CURRENCY_CHOICES
         self.assertEqual([t for _k, t in PF.PRICE_UNITS], [t for t, _v in CURRENCY_CHOICES])
 
-    def test_an_old_vaal_setting_falls_back(self):
+    def test_every_currency_the_trade_site_offers(self):
+        from soe2.trade import CURRENCY_CHOICES
+        site = {None, "exalted_divine", "aug", "transmute", "exalted", "regal", "chaos", "vaal", "alch", "divine",
+                "annul", "mirror"}                        # (its filter data, trade_filters › price, 2026-11-17)
+        self.assertEqual({v for _t, v in CURRENCY_CHOICES}, site)
+        self.assertEqual(len(CURRENCY_CHOICES), len(site))
+
+    def test_an_unknown_setting_falls_back(self):
         old = SETTINGS.get("price_unit")
         try:
             SETTINGS["price_unit"] = "vaal"
+            self.assertEqual(PF.price_unit(), "vaal", "Vaal Orbs is a Priced in choice again")
+            SETTINGS["price_unit"] = "gold"
             self.assertEqual(PF.price_unit(), "auto")
             SETTINGS["price_unit"] = "exalted_divine"
             with mock.patch.object(PF.RATES, "value", lambda cur: 0.01 if cur == "exalted" else None):

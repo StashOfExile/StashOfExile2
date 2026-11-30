@@ -161,8 +161,13 @@ RARITY_CHOICES = [("Any", None), ("Normal", "normal"), ("Magic", "magic"), ("Rar
                   ("Unique (Foil)", "uniquefoil"), ("Any Non-Unique", "nonunique")]
 RARITY_OF_ITEM = {"Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
 
+# Owner: Priced in offers every currency the trade site's Buyout Price does (its filter data, trade_filters ›
+# price, read 2026-11-17): the five most used first, then the rest in the site's order.
 CURRENCY_CHOICES = [("Exalted Orb Equivalent", None), ("Divine Orbs", "divine"), ("Exalted Orbs", "exalted"),
-                    ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine")]
+                    ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine"),
+                    ("Orbs of Augmentation", "aug"), ("Orbs of Transmutation", "transmute"), ("Regal Orbs", "regal"),
+                    ("Vaal Orbs", "vaal"), ("Orbs of Alchemy", "alch"), ("Orbs of Annulment", "annul"),
+                    ("Mirrors of Kalandra", "mirror")]
 
 
 # 2.79.0: every filter the item panel offers - opts key, the trade site's group and name

@@ -368,9 +368,8 @@ REMOVED = [
               "Mod Lab is where mods are rated)",
      ("Mods worth the most", "the top mods", "the mods worth the most"),
      ("ins_forget_mods", "ins_modmap", "_ins_rated_mods", "ins_hidden_mods")),
-    ("3.3.0", "Favorites as its own page and the Add to favorites button (owner: a Price Checks tab and ☆ Favorite); "
-              "Vaal Orbs in Prices in (owner: the same choices as the trade filters' Priced in)",
-     ("Add to favorites", "★ In favorites", "Trade › Favorites", "Vaal Orbs"),
+    ("3.3.0", "Favorites as its own page and the Add to favorites button (owner: a Price Checks tab and ☆ Favorite)",
+     ("Add to favorites", "★ In favorites", "Trade › Favorites"),
      ()),
     ("3.2.1", "League Plan's Remind me choice for a goal and the Reminds you line (owner: in town only, no choice)",
      ("Once, when this phase starts", "Never, keep it on the plan", "Reminds you:"),
