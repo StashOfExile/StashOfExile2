@@ -45,6 +45,20 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.3.2": {
+        "lead": [
+            ("✦", "New", [
+                ("•", "Added a Keybinds tip for players who move with WASD"),
+            ]),
+            ("▲", "Improved", [
+                ("•", "Setup now says every feature starts on"),
+                ("•", "Setup now counts the ticked features and helpers"),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Potential fix for the character walking after Ctrl+D"),
+            ]),
+        ],
+    },
     "3.3.1": {
         "lead": [
             ("✓", "Fixes", [

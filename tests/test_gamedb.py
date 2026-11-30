@@ -48,6 +48,19 @@ def edit_json(root, name, fn):
         json.dump(d, f, ensure_ascii=False)
 
 
+PRIVATE_WORDS = os.path.join(os.path.dirname(ROOT), "private", "private_words.txt")
+
+
+def private_words():
+    """Words that must never reach the repo, one per line, from a file kept outside every git folder.
+    Without the file, only the public checks run."""
+    try:
+        with open(PRIVATE_WORDS, encoding="utf-8") as f:
+            return tuple(w.strip() for w in f if w.strip())
+    except OSError:
+        return ()
+
+
 class AtlasMastersFile(unittest.TestCase):
     """atlasmasters.json (3.0.6): the 36 master choices match MASTERS; text comes from an allowed source only."""
 
@@ -213,8 +226,8 @@ class BuildChecks(unittest.TestCase):
     def test_samples_hold_only_item_text(self):
         with open(os.path.join(ROOT, BG.SAMPLES), encoding="utf-8") as f:
             text = f.read()
-        for bad in ("tiwomm", "@", "Account", "Character", "Price", "price", "div"):
-            self.assertNotIn(bad, text, bad)
+        for bad in ("@", "Account", "Character", "Price", "price", "div") + private_words():
+            self.assertNotIn(bad, text, "a private or account word is in the samples")
         for chunk in re.split(r"\n={5,}\n", text):
             self.assertRegex(chunk.strip(), r"^Item Class: (Tablets?|Waystones?)\b")
 

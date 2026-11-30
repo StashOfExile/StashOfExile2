@@ -11,6 +11,16 @@ from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
+def setup_title(on, total):
+    """Setup's title over a list: "Everything is on." only while every box is ticked."""
+    return ("Everything is on. " if on == total else "") + "Untick what you don't need."
+
+
+def setup_count_text(on, total, what):
+    """Setup's count line: "✓ 5 of 9 features on"; with none ticked, "✖ 0 of 9 features on"."""
+    return f"{'✓' if on else '✖'} {on} of {total} {what} on"
+
+
 class FeaturesPage:
     # ---------------------------------------------------------------- applying
     def features_set(self, key, value):
@@ -188,19 +198,46 @@ class FeaturesPage:
             intro_l.config(text=intro)
             tip.text = info
 
+        def count_label():
+            lab = tk.Label(body, text="", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"), anchor="w")
+            lab.pack(fill="x", pady=(0, 8))
+            return lab
+
+        def live_count(lab, vars_, what):
+            """The line above a list: how many of its boxes are ticked, kept up to date as they're clicked."""
+            def paint(*_a):
+                try:
+                    on = sum(bool(v.get()) for v in vars_.values())
+                    lab.config(text=setup_count_text(on, len(vars_), what))
+                    title_l.config(text=setup_title(on, len(vars_)))     # (only says everything is on when it is)
+                except tk.TclError:
+                    pass                                     # (the screen was cleared)
+            ids = [(v, v.trace_add("write", paint)) for v in vars_.values()]
+
+            def gone(_e):                                    # Back and Next keep the same ticks, not their old lines
+                for v, t in ids:
+                    try:
+                        v.trace_remove("write", t)
+                    except tk.TclError:
+                        pass
+            lab.bind("<Destroy>", gone)
+            paint()
+
         def total():
             return 4 if st["overlay"].get() == "yes" else 3             # (the last one: how the app sits with the game)
 
         def features_screen():
             clear()
-            head(1, total(), "Which features do you want?",
-                 "Untick what you don't need - it leaves the menu and its keys do nothing. The Overlay is next.",
+            head(1, total(), setup_title(1, 1),
+                 "An unticked feature leaves the menu. The Overlay is next.",
                  "Your data is kept while a feature is off. Change these any time: Settings › General › Features.")
             old_v = st["feats"]
+            count_l = count_label()
             st["feats"] = self.features_rows(body, P2, keys=feat_keys, wrap=600)
             if old_v:                                        # (back from screen 2: your ticks, not the saved ones)
                 for k, v in st["feats"].items():
                     v.set(old_v[k])
+            live_count(count_l, st["feats"], "features")
             back.pack_forget()
             nxt.config(text="Next", command=lambda: go(1))
 
@@ -229,9 +266,10 @@ class FeaturesPage:
 
         def helpers_screen():
             clear()
-            head(3, total(), "Which helpers do you want on the Overlay?",
-                 "Each one warns you or shows something over the game. Untick what you don't need.",
+            head(3, total(), setup_title(1, 1),
+                 "Each one warns you or shows something over the game.",
                  "Each helper's switch and options: Overlay › Helpers. Beta helpers still have rough edges.")
+            live_count(count_label(), st["helpers"], "helpers")
             cols = tk.Frame(body, bg=P2)
             cols.pack(fill="x")
             from .alerts_page import helper_blurb
@@ -350,7 +388,7 @@ class FeaturesPage:
             screens[i]()
             fit()
 
-        def apply(feats, overlay, helpers, layout, shape="drawer"):
+        def apply(feats, overlay, helpers, layout, shape="drawer", how="Done"):
             lv = st.get("look")
             if overlay and lv is not None and lv.get().strip() != self.look_key() and not st.get("look_bad"):
                 self.look_key_save(lv.get())                    # (the Read Key asked on the helpers step)
@@ -373,6 +411,7 @@ class FeaturesPage:
                         self.merged_set(layout=layout)
                     except Exception:
                         buglog.caught()
+            self.setup_log(how)
             self.features_close(w, answered=True)
             self._say("Saved. Change these any time: Settings › General › Features and Overlay › Helpers.", 8)
             try:
@@ -391,7 +430,8 @@ class FeaturesPage:
                   st["shape"].get())
 
         def defaults():
-            apply({k: True for k in feat_keys}, True, {k: True for k in st["helpers"]}, "xpbar", st["shape"].get())
+            apply({k: True for k in feat_keys}, True, {k: True for k in st["helpers"]}, "xpbar", st["shape"].get(),
+                  how="Skip")
         skip.bind("<Button-1>", lambda _e: defaults())
 
         def fit():
@@ -448,7 +488,21 @@ class FeaturesPage:
         except Exception:
             buglog.caught()
 
+    def setup_log(self, how):
+        """3.3.2 (a new player's app was barebones after Setup): one log line - the version, how Setup was closed and
+        each feature and helper's name with on / off. Names and on / off only."""
+        try:
+            from .config import APP_VERSION
+            feats = ", ".join(f"{g['key']} {'on' if FEAT.on(g['key']) else 'off'}" for g in FEAT.ALL)
+            helpers = ", ".join(f"{k} {'on' if self.helper_switch_on(k) else 'off'}"
+                                for _g, ks in self.HELPER_GROUPS for k in ks)
+            buglog.record("debug", "Setup closed", f"v{APP_VERSION}, by {how}. Features: {feats}. Helpers: {helpers}.")
+        except Exception:
+            buglog.caught()
+
     def features_close(self, w, answered=False):
+        if not answered:                                 # 3.3.2: the X or Esc - nothing applied
+            self.setup_log("X or Esc")
         try:
             if w.winfo_exists():
                 w.destroy()
