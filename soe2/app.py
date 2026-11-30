@@ -1599,11 +1599,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         from .privacy import NAME_RULE, NAME_TIP
         rr = tk.Frame(box, bg=P2)
         rr.pack(fill="x", pady=(0, 8))
-        tk.Label(rr, text="⚠ " + NAME_RULE, bg=P2, fg=C["accent"], justify="left", wraplength=440,
+        tk.Label(rr, text=NAME_RULE, bg=P2, fg=C["accent"], justify="left", wraplength=440,
                  anchor="w").pack(side="left", fill="x", expand=True)
         ti = tk.Label(rr, text="ⓘ", bg=P2, fg=C["muted"], cursor="question_arrow")
         ti.pack(side="left", anchor="n", padx=(4, 0))
-        Tooltip(ti, NAME_TIP + " 2-24 letters or numbers.")
+        Tooltip(ti, NAME_TIP)
         var = tk.StringVar()
         ent = ttk.Entry(box, textvariable=var, width=28)
         ent.pack(anchor="w")
@@ -6977,8 +6977,8 @@ def main():
     app = App(root)
     if CRASHED[0]:                     # 2.115.0: Report it - the form, filled in, with the crash in the app's log
         root.after(6000, lambda: app.app_toast(
-            "The app closed by itself last time. Where it was, code locations only and nothing about you, is in the "
-            "app's log; Report it sends it to be fixed.", "The app closed by itself",
+            "The app closed by itself last time. Where it broke is in the app's log. Report it sends that to be "
+            "fixed.", "The app closed by itself",
             actions=[("Report it", lambda: app.bug_report_open(
                 "The app closed by itself", "It closed by itself while I was ... (what were you doing?)")),
                      ("Not now", lambda: None)], kind="warning"))

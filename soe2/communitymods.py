@@ -35,14 +35,16 @@ _lock = threading.Lock()
 # Wording sweep (owner, 2026-11-30): who, what, when - the same words in Setup, Settings and the Dashboard.
 SHARE_LINE = ("Sends to the StashOfExile2 community server about once an hour: the prices your searches find on the "
               "trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, "
-              "and mod lines the app couldn't read. Each send carries a random install ID, never your name, character "
-              "or account. Turn it off any time in Settings › Privacy & community.")
-SHARE_TITLE = "Share prices, ratings, map ranks, new zones and unread mod lines with the community?"
+              "and mod lines the app didn't recognize. If you have a community name, also your best times, with class, "
+              "level and deaths, shown under your community name. Each send carries a random install ID. Never your "
+              "account name or your character's name. Turn it off any time in Settings › Privacy & community.")
+SHARE_TITLE = "Share prices, ratings and map ranks with the community?"
 SHARE_SUB = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and map ranks "
              "either way.")
 ON_SAY = "Community data sharing is on. You can turn it off any time in Settings › Privacy & community."
 OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get updated prices and map ranks."
-SHORT = "Prices, ratings and map ranks, about once an hour, with a random install ID. Never your name, character or account."
+SHORT = ("Prices, ratings, map ranks, mod lines the app didn't recognize and, with a community name, your best times "
+         "under it, about once an hour, with a random install ID. Never your account name or your character's name.")
 
 # 2.69.1: what "Community data sharing" sends - said the same way in Settings and in the first-run question
 WHAT = SHARE_LINE
@@ -60,17 +62,17 @@ DETAILS = (
      "community name, never your character's", "the Leaderboards, which you can turn off on their own"),
     ("Campaign zones the guide doesn't know", "the zone's name, its act and level", "the next update of the campaign "
      "guide"),
-    ("Mod lines the app couldn't read", "the wording only, numbers as #, and the item's base type like Solar Amulet",
+    ("Mod lines the app didn't recognize", "the wording only, numbers as #, and the item's base type like Solar Amulet",
      "fixing them in the next update"),
     ("Strats you upload yourself", "only when you press Upload / Post - with rates in div per hour, never your totals",
      "the Farming Strategies and Strat Tracker boards"),
     ("Your community name, votes and reports", "only when you join, vote or report yourself", "the board itself"),
 )
-WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare - not to GGG, "
-         "not to anyone else. It is never sold or used for ads. The server keeps a scrambled (hashed) copy of your IP "
+WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare. It is never sold or used for ads. The server keeps a scrambled (hashed) copy of your IP "
          "address for one day to limit abuse, then deletes it. What you shared stays, but if you choose Leave, your "
          "install's random ID is removed from it, so it can no longer be linked to you.")
-NEVER = ("Never sent: your name, character or account, your wealth, your items or stash, listing ids. A picture you "
+NEVER = ("Never sent to the community server: your account name or your character's name, your wealth, your items "
+         "or stash. A picture you "
          "add to a strat is public: check it before you post. Bug reports go only when you press Report a bug, and you "
          "see every word first. Error reports have their own switch: Help improve Stash of Exile.")
 
@@ -100,7 +102,7 @@ def install_key():
 
 def leave(call=None):
     """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it (prices, Mod
-    Book ratings, map ranks, campaign zones, unread mod lines); its Count me ID and the error reports only it sent go.
+    Book ratings, map ranks, campaign zones, mod lines the app didn't recognize); its Count me ID and error reports go.
     Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
     if not B.configured():
         return False, "The community board isn't set up."

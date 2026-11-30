@@ -1873,9 +1873,9 @@ def leave_lines(account):
     if account:
         out += ["Your name and leaderboard times will be deleted. Your strats, pictures and suggestions stay as "
                 "'Former member'."]
-    out += ["Your Count me ID and the error reports only your install sent are deleted.",
+    out += ["Your Count me ID and your error reports are deleted.",
             "Everything else you shared stays, with your install's random ID removed: prices, Mod Book ratings, map "
-            "ranks, campaign zones and unread mod lines.",
+            "ranks, campaign zones and mod lines the app didn't recognize.",
             "This can't be undone."]
     return out
 

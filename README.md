@@ -52,7 +52,7 @@ For Linux, Windows SmartScreen and checking your download, see [docs/INSTALL.md]
 
 ## Privacy
 
-Community data sharing is off until you turn it on. When it is on, each send carries a random install ID, never your name, character or account. Details: [PRIVACY.md](docs/PRIVACY.md).
+Community data sharing is off until you turn it on. When it is on, it sends prices, Mod Book ratings, map ranks, campaign zones, mod lines the app didn't recognize and, if you have a community name, your best times with class, level and deaths, shown under your community name. Each send carries a random install ID. Never your account name or your character's name. Details: [PRIVACY.md](docs/PRIVACY.md).
 
 ## Community
 

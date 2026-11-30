@@ -17,23 +17,24 @@ from . import board as B
 from . import communitymods as CM
 
 # d11 (owner, 2026-11-30): these match docs/PRIVACY.md in meaning.
-LEAVES_PC = ("Nothing about you is sent to the StashOfExile2 community server until you tick a box below. The app still "
+LEAVES_PC = ("Apart from your IP address, which any server sees, nothing about you is sent to the community server until "
+             "you tick a box below. The app still "
              "downloads shared prices, events and patch notes from it, and contacts the trade site, poe.ninja and GitHub "
              "for price checks, prices, update checks and game data. Your wealth, stash contents, account name and "
              "character names never leave this PC.")
 RIGHTS = ("Untick a box and the app stops sending it immediately, including anything waiting to be sent. Leave and "
-          "delete my data (Settings › Privacy & community) deletes your Count me ID and the error reports only your "
-          "install sent, and removes your install's random ID from your prices, Mod Book ratings, map ranks, campaign "
-          "zones and unread mod lines, so they can no longer be linked to you. If you have a community account, your "
+          "delete my data (Settings › Privacy & community) deletes your Count me ID and your error reports, and "
+          "removes your install's random ID from your prices, Mod Book ratings, map ranks, campaign "
+          "zones and mod lines the app didn't recognize, so they can no longer be linked to you. If you have a community account, your "
           "name and leaderboard times are deleted and your strats stay as 'Former member'. Tick 'Also delete "
           "everything I posted' to delete those too.")
 from .config import SETTINGS, save_json
 from .style import C, Tooltip, autowrap
 
 PAGE = "Privacy & community"
-NAME_STORED = ("Stored: the name, and a key on this PC - board_session.json in your data folder - - no email, no "
-               "password, never your account or character name. The board keeps a scrambled internet address for "
-               "daily limits only, deleted the next day.")
+NAME_STORED = ("Stored: your community name, and a key kept on this PC. Never your account name or your character's "
+               "name. The server keeps a scrambled (hashed) copy of your IP address for one day to limit abuse, then "
+               "deletes it.")
 KEY_WARN = ("This file works like a password: anyone who has it can post as you. Keep it to yourself - don't upload, "
             "share or screenshot it. On the other PC: Settings › Privacy & community › Use a key file.")
 
@@ -103,6 +104,9 @@ class CommunityPage:
         # ---- your community name
         row = section(PAGE, "Your community name", "Shown on what you post on Farming Strategies and beside your Leaderboard "
                                                    "times. Nothing else uses it.")
+        from .privacy import NAME_RULE
+        tk.Label(row, text=NAME_RULE, bg=P2, fg=C["accent"], font=("Segoe UI", 9), justify="left", wraplength=640,
+                 anchor="w").pack(fill="x", pady=(0, 6))
         box = tk.Frame(row, bg=P2)
         box.pack(fill="x")
         self.cy_name_lbl = tk.Label(box, text="", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w")

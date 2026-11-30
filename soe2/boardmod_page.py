@@ -98,7 +98,7 @@ class BoardModPage:
         from .privacy import NAME_RULE, NAME_TIP                  # 2.131.1: a made-up name, never yours in game
         rr = tk.Frame(win, bg=P2)
         rr.pack(fill="x", pady=(0, 8))
-        tk.Label(rr, text="⚠ " + NAME_RULE, bg=P2, fg=C["accent"], wraplength=360, justify="left",
+        tk.Label(rr, text=NAME_RULE, bg=P2, fg=C["accent"], wraplength=360, justify="left",
                  anchor="w").pack(side="left", fill="x", expand=True)
         ti = tk.Label(rr, text="ⓘ", bg=P2, fg=C["muted"], cursor="question_arrow")
         ti.pack(side="left", anchor="n", padx=(4, 0))

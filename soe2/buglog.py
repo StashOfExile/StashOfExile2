@@ -197,6 +197,36 @@ def counts(days=7, quiet=False):
     return n
 
 
+# r93 (owner, 2026-11-30): a bug report is public, so its log part never carries item text or chat lines. Only the
+# parts the app's own code writes pass: each entry's header (time, version, kind, where), the code places of a
+# traceback or a thread dump, and an error's type - never its message or any detail text.
+_FRAME_LINE = re.compile(r'^\s*File "[^"\n]*", line \d+,? in [\w<>.]+\s*$')
+_THREAD_LINE = re.compile(r"^\s*(Thread 0x[0-9a-fA-F]+|Current thread 0x[0-9a-fA-F]+)[^\n]*$")
+_TYPE_LINE = re.compile(r"^\s*([A-Za-z_][\w.]{0,60})(?::.*)?$")
+
+
+def public(text):
+    """A log entry or report -> only the lines that can't hold item text or chat: the entry header, code places, an
+    error's type (its message dropped). Anything else becomes "(detail left out)" once per run of lines."""
+    out, skipped = [], False
+    lines = str(text or "").splitlines()
+    for i, ln in enumerate(lines):
+        if ln.startswith("--- ") or _FRAME_LINE.match(ln) or _THREAD_LINE.match(ln):
+            out.append(ln)
+            skipped = False
+            continue
+        last_tb = i > 0 and _FRAME_LINE.match(lines[i - 1] or "")
+        m = _TYPE_LINE.match(ln)
+        if last_tb and m and m.group(1).split(".")[-1][:1].isupper():
+            out.append(m.group(1))                      # (an error's type, after its traceback)
+            skipped = False
+            continue
+        if ln.strip() and not skipped:
+            out.append("(detail left out)")
+            skipped = True
+    return "\n".join(out)
+
+
 def diagnostics(limit=SEND_MAX):
     """What Report a bug adds when you tick it: the newest crash / freeze / slow reports (if from the last week) and
     the last entries of app_log.txt, newest first, cleaned again, at most `limit` characters."""
@@ -209,7 +239,7 @@ def diagnostics(limit=SEND_MAX):
                 continue
         except OSError:
             continue
-        txt = clean(_read(name)).strip()
+        txt = public(clean(_read(name))).strip()
         if txt:
             parts.append(f"**{label}** ({name})\n```\n{txt[:3000]}\n```")
     log = entries(_read("app_log.txt", 200000))
@@ -220,7 +250,7 @@ def diagnostics(limit=SEND_MAX):
     quiet = [(h, b) for h, b in log if any(f"[{q}]" in h for q in QUIET)]
     for group in (loud, quiet):
         for h, b in reversed(group):
-            e = clean(h + ("\n" + b if b else ""))
+            e = public(clean(h + ("\n" + b if b else "")))
             if len(e) + 1 > room:
                 break
             keep.append(e)
