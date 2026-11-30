@@ -43,8 +43,8 @@ class TempleConsoleOnly(unittest.TestCase):
 
     def test_hover_job_reads_nothing_for_temple_in_maps(self):
         class App(HoverPage):
-            def temple_pad_on(self):
-                return True                       # (the Temple Helper on, Vaal Lens on - but not in the temple)
+            def temple_on(self):
+                return True                       # (the Temple Helper on - but not in the temple)
         app = App()
         ctx = {"area": "map", "g": (0, 0, 1920, 1080), "ptr": (900, 500)}
         self.assertIsNone(app.hover_look_job(ctx), "a Read Key press in a map reads nothing for the Temple Helper")

@@ -11,7 +11,7 @@ import time
 from .config import SETTINGS, load_json, save_json
 
 STATE_FILE = "temple.json"
-DEFAULTS = {"on": True, "notepad": True, "notes": "", "pad_x": None, "pad_y": None}
+DEFAULTS = {"on": True, "notes": "", "pad_x": None, "pad_y": None}    # 3.4.0: no "notepad" - Temple's "on" is Vaal Lens' switch
 
 
 # 2.136.0: Atziri's Temple, as Client.txt names the area. 2.137.0 (feedback: it should open in Vaal Ruins as well as

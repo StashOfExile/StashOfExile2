@@ -370,6 +370,14 @@ def _labs_gone_330(S):
     S.pop("labs", None)
 
 
+def _vaal_lens_follows_temple_340(S):
+    """3.4.0 (owner): Vaal Lens is the Temple helper - the Temple switch is its only switch. Its own switch
+    (temple.notepad) goes; Temple on keeps Vaal Lens on."""
+    t = S.get("temple")
+    if isinstance(t, dict):
+        t.pop("notepad", None)
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -406,6 +414,7 @@ STEPS = (
     ("no_stash_reading_307", "3.0.7", "settings", _no_stash_reading_307, None),
     ("insights_mods_gone_330", "3.3.0", "settings", _insights_mods_gone_330, None),
     ("labs_gone_330", "3.3.0", "settings", _labs_gone_330, None),
+    ("vaal_lens_follows_temple_340", "3.4.0", "settings", _vaal_lens_follows_temple_340, None),
 )
 
 
