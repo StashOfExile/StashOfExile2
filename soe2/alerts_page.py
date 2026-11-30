@@ -1331,6 +1331,8 @@ class AlertsPage:
             old.lift()
             return old
         win = tk.Toplevel(self.root)
+        from .style import over_app
+        over_app(win, self.dlg_parent())               # (no placement: Tk put it in the top left corner)
         self._brc_win = win
         win.title("Your reminders")
         win.configure(bg=C["panel2"])

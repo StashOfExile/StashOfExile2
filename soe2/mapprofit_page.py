@@ -372,9 +372,14 @@ class MapProfitPage:
         try:
             dlg.attributes("-topmost", True)                 # (over the game; the keyboard stays with the game)
             from .alerts_page import game_rect
-            gx, gy, gw, gh = game_rect()
-            dlg.update_idletasks()
-            dlg.geometry(f"+{int(gx + gw * 0.28)}+{int(gy + gh * 0.18)}")
+            from .style import center_over
+            g = game_rect()
+            if g:
+                gx, gy, gw, gh = g
+                dlg.update_idletasks()
+                dlg.geometry(f"+{int(gx + gw * 0.28)}+{int(gy + gh * 0.18)}")
+            else:                                            # (no game window: over the app, not the top left)
+                center_over(dlg, self.dlg_parent())
         except Exception:
             buglog.caught()
         self.mp_rev = dlg

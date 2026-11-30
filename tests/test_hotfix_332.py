@@ -172,6 +172,9 @@ class SetupCounts(unittest.TestCase):
             def popup_over_app(self, w):
                 pass
 
+            def drawer_key_label(self):                       # (Setup builds every page once to size itself)
+                return "F3"
+
             def league_combo(self, parent, width=24):         # (3.4.0: Setup's first page has the league box)
                 from tkinter import ttk
                 return ttk.Combobox(parent, values=["Standard"], width=width)
