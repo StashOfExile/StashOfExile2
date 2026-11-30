@@ -61,13 +61,6 @@ class BossColors(unittest.TestCase):
         self.assertIsNone(got[1][1])
 
 
-class SellerGroups(unittest.TestCase):
-    def test_groups(self):
-        from soe2.listingcard import seller_groups, SELLER_COLS
-        g = seller_groups([{"seller": "a"}, {"seller": "b"}, {"seller": "a"}, {"seller": "c"}, {"seller": "c"}, {}])
-        self.assertEqual(g, {"a": SELLER_COLS[0], "c": SELLER_COLS[1]})
-
-
 class BuildTag(unittest.TestCase):
     def test_tag(self):
         import os, tempfile

@@ -25,9 +25,9 @@ import tokenize
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "tools", "ui_text_baseline.txt")
 ASIDE = re.compile(r"[A-Za-z0-9.,'’%+?!]\s\(([A-Za-z][^()]{0,80})\)")
-# 3.3.0 owner: a keyboard shortcut after an action, "Undo (Ctrl+Z)", is how apps write it - allowed
+# 3.3.0 owner: a keyboard shortcut after an action, "Undo (Ctrl+Z)", is how apps write it - allowed. The trade site's own option names stay word for word: "Unique (Foil)".
 ALLOWED = re.compile(r"^(?:x86|MIT|SIL Open Font License|CC BY[^)]*|Apache[^)]*|BSD[^)]*|optional|"
-                     r"(?:Ctrl|Shift|Alt)\+[^()]{1,20}|F\d{1,2}|Del|Enter|Esc|[A-Z])$")
+                     r"(?:Ctrl|Shift|Alt)\+[^()]{1,20}|F\d{1,2}|Del|Enter|Esc|[A-Z]|Foil)$")
 SQL = re.compile(r"\b(?:SELECT|INSERT|UPDATE|DELETE|CREATE TABLE|WHERE)\b")
 CREDIT_FILES = ("soe2/about_page.py",)
 # Strict UI copy limits (owner): no narration of how a feature works or when its data comes

@@ -155,6 +155,12 @@ def trade_filters(api_age):
 
 
 # 2.79.2: "Exalted Orb Equivalent" = the trade site's default (no price option)
+# Price check owner: Item rarity, as the trade site's own Type filters list it (its filter "rarity", read from the
+# site's filter data: Any has no id). Default: the rarity of the item that was read (searchopts_page.default_opts).
+RARITY_CHOICES = [("Any", None), ("Normal", "normal"), ("Magic", "magic"), ("Rare", "rare"), ("Unique", "unique"),
+                  ("Unique (Foil)", "uniquefoil"), ("Any Non-Unique", "nonunique")]
+RARITY_OF_ITEM = {"Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
+
 CURRENCY_CHOICES = [("Exalted Orb Equivalent", None), ("Divine Orbs", "divine"), ("Exalted Orbs", "exalted"),
                     ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine")]
 
@@ -252,6 +258,8 @@ def apply_opts(query, item=None, opts=None):
         old = (flt.get("trade_filters") or {}).get("filters", {}).get("price") or {}
         put("trade_filters", "price", ({**{k: v for k, v in old.items() if k != "option"}, "option": o["currency"]}
                                        if o["currency"] else ({k: v for k, v in old.items() if k != "option"} or None)))
+    if "rarity" in o and (o["rarity"] is None or o["rarity"] in dict((v, k) for k, v in RARITY_CHOICES)):
+        put("type_filters", "rarity", {"option": o["rarity"]} if o["rarity"] else None)     # (Any: no filter)
     if o.get("corrupted") in ("any", "yes", "no"):
         put("misc_filters", "corrupted", None if o["corrupted"] == "any" else
             {"option": "true" if o["corrupted"] == "yes" else "false"})
@@ -389,6 +397,9 @@ def scrub_raw(e):
     return out
 
 
+LISTING_KEYS_LOGGED = []
+
+
 def fetch_rich(qid, ids, max_hours=None):
     """One fetch call for up to 10 listings -> [{id, price, ts, mods}] cheapest first.
     mods = [(normalized text, [numbers])] straight from the listing, or None if the listing didn't say.
@@ -403,6 +414,13 @@ def fetch_rich(qid, ids, max_hours=None):
             for e in fetched["result"]:
                 keep_raw(e)
                 lst = (e or {}).get("listing") or {}
+                if not LISTING_KEYS_LOGGED and lst:     # price check owner: which fields a listing has (names only,
+                    LISTING_KEYS_LOGGED.append(1)       # once a session), so Copy whisper uses the site's real field
+                    try:
+                        from . import buglog
+                        buglog.record("debug", "trade listing fields", ", ".join(sorted(str(k) for k in lst)))
+                    except Exception:
+                        pass
                 p = lst.get("price")
                 if not p:
                     continue

@@ -5016,43 +5016,61 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             fold_lbl = self.pc_fold_label(d) if hasattr(self, "pc_fold_label") else None
             if fold_lbl is not None:                           # 3.3.0: Price Checks has it in the Item strip
                 fold_lbl.config(text="Fold all ▴" if all_open else "Unfold all ▾")
-                fold_lbl.bind("<Button-1>", lambda e: self.card_fold_all(rec, all_open))
+                fold_lbl.bind("<Button-1>", lambda e: self.card_fold_all(rec))
                 self.pc_item_head.redraw()                     # (its width changed: placed again at the right)
             else:
                 cv.create_text(w - 4 if dl else w - 16, 2 if dl else y - 2, text="Fold all ▴" if all_open else
                                "Unfold all ▾", anchor="ne" if dl else "e", font=_f(cv, 9),
                                fill=C["muted"] if dl else C["accent"], tags=("cardfoldall",))
-                self._card_click(cv, "cardfoldall", lambda: self.card_fold_all(rec, all_open))
+                self._card_click(cv, "cardfoldall", lambda: self.card_fold_all(rec))
 
             def section(title, key, count=None, boxes=False, summary=""):
-                """▾ TITLE (n) ─── MIN MAX: a click folds / unfolds it. -> open?"""
+                """▾ TITLE (n) ─── MIN MAX: a click folds / unfolds it, in place (card_fold_here). Its body is always
+                drawn; a folded one is hidden once drawn (run_section). -> True: draw the body."""
                 nonlocal y
                 shut = bool(fold.get(key, key == "req"))
                 y += s_(12) if dl else 4
-                lab = ("▸ " if shut else "▾ ") + title + ((f" · {count} searched" if dl else f"  ({count})") if count
-                                                          else "")
-                if shut and summary:
-                    lab += "   " + summary
+                head = title + ((f" · {count} searched" if dl else f"  ({count})") if count else "")
+                lab_open, lab_shut = "▾ " + head, "▸ " + head + ("   " + summary if summary else "")
                 tag = f"cardsec_{key}"
-                tid = cv.create_text(12 if not dl else 0, y, text=lab, anchor="nw",
+                tid = cv.create_text(12 if not dl else 0, y, text=lab_shut if shut else lab_open, anchor="nw",
                                      font=_f(cv, 9, "bold"), fill=C["text"] if not shut else C["muted"],
-                                     tags=(tag, "cardsec"), **({"width": w - (2 * s_(CARD_BOX) + s_(48) if boxes and
-                                                                                not shut else 8)} if dl else {}))
+                                     tags=(tag, "cardsec"), **({"width": w - (2 * s_(CARD_BOX) + s_(48) if boxes
+                                                                             else 8)} if dl else {}))
                 bb = cv.bbox(tid)
                 x_end = w - 12
-                if boxes and not shut:
+                if boxes:                                         # (MIN MAX: shown with the body)
                     cb = s_(CARD_BOX)
                     x_end = _vbox_x(cv, w, 0) - s_(4)
-                    cv.create_text(_vbox_x(cv, w, 0) + cb // 2, y, text="MIN", anchor="n",
-                                   font=_f(cv, 9, "bold"), fill=C["muted"])
-                    cv.create_text(_vbox_x(cv, w, 1) + cb // 2, y, text="MAX", anchor="n",
-                                   font=_f(cv, 9, "bold"), fill=C["muted"])
+                    for i_, word_ in enumerate(("MIN", "MAX")):
+                        cv.create_text(_vbox_x(cv, w, i_) + cb // 2, y, text=word_, anchor="n", font=_f(cv, 9, "bold"),
+                                       fill=C["muted"], tags=(f"cardsechx_{key}",),
+                                       state="hidden" if shut else "normal")
                 if bb and bb[2] + 8 < x_end and not dl:          # (Price Checks: no rule - the heads are enough)
                     cv.create_line(bb[2] + 8, y + 8, x_end, y + 8, fill=sep)
-                self._card_click(cv, tag, lambda k=key, s=shut: self.card_fold(rec, k, not s))
+                self._card_click(cv, tag, lambda k=key: self.card_fold(rec, k, cv._secs[k]["open"]))
                 self.card_sections[key] = not shut
                 y = max(y + s_(20), (bb[3] + s_(4)) if bb else 0) if dl else y + 20
-                return not shut
+                cv._secs[key] = {"open": not shut, "tid": tid, "head": head, "summary": summary, "y": y,
+                                 "after": max(cv.find_all() or (0,))}
+                return True
+
+            cv._secs = {}
+
+            def run_section(key, fn):
+                """Draw one section; tag its body; a folded body is hidden and the next section starts at its head."""
+                nonlocal y
+                fn()
+                sec = cv._secs.get(key)
+                if sec is None:
+                    return
+                last = max(cv.find_all() or (0,))
+                for i_ in range(sec["after"] + 1, last + 1):
+                    cv.addtag_withtag(f"cardbody_{key}", i_)
+                sec.update(last=last, h=y - sec["y"])
+                if not sec["open"]:
+                    cv.itemconfigure(f"cardbody_{key}", state="hidden")
+                    y = sec["y"]
 
             # ---- properties (Price Checks: Base and Properties - base, item level, quality, sockets, defences)
             def props_section():
@@ -5060,8 +5078,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 if not section(CARD_SECTIONS["props"] if dl else "PROPERTIES", "props", boxes=True):
                     return
                 s = it.get("search") or {}
+                from .trade import RARITY_OF_ITEM
+                rar_ok = it.get("rarity") in RARITY_OF_ITEM   # price check owner: Item rarity, the trade site's choices
                 if it.get("gear") and not it.get("waystone") and s.get("rarity") != "unique":
+                    y0 = y
                     y = self._card_base_row(cv, rec, it, y, w)
+                    if rar_ok:                              # on the base type's row, at the right: the card keeps its
+                        self._card_rarity_row(cv, rec, it, y0, w, inline=True)          # height
+                elif rar_ok:
+                    y = self._card_rarity_row(cv, rec, it, y, w)
 
                 def ilvl_row():
                     nonlocal y
@@ -5254,13 +5279,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             # e.g. Broaden Search's "the last on the card on a tie", don't depend on where they're drawn)
             old_seq = totals + aug + (pseudo + stats_seq if top_pseudo else stats_seq + pseudo)
             self._card_order = {id(m): i for i, m in enumerate(old_seq)}
-            props_section()
-            req_section()
-            aug_section()
-            misc_section()
-            stats_section()
-            pseudo_section()
-            trade_section()
+            for key_, fn_ in (("props", props_section), ("req", req_section), ("aug", aug_section),
+                              ("misc", misc_section), ("stats", stats_section), ("pseudo", pseudo_section),
+                              ("trade", trade_section)):
+                run_section(key_, fn_)
+            cv._rec = rec
             h2 = y + s_(8)
             cv.configure(height=h2)
             cv.coords("cardframe", 0, 0, w - 1, h2 - 1)
@@ -5268,10 +5291,52 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return cv
 
     def card_fold(self, rec, key, shut):
-        """2.97.2: fold / unfold one section of the card (remembered for every item)."""
+        """2.97.2: fold / unfold one section of the card (remembered for every item). Price check owner: only that
+        section's body shows or hides, in place - nothing is drawn again and nothing is searched or read."""
         SETTINGS.setdefault("pc_fold", {})[key] = bool(shut)
         save_json("settings.json", SETTINGS)
-        self._card_refold(rec)
+        if not self.card_fold_here(rec, {key: shut}):
+            self._card_refold(rec)
+
+    def card_fold_here(self, rec, wants):
+        """Show or hide these sections' bodies on the card on screen ({key: shut}): every item below moves by the
+        body's height, the card's height follows, and Tk draws it all once. -> False when that card isn't on screen."""
+        cv = getattr(self, "detail_card", None)
+        try:
+            if cv is None or getattr(cv, "_rec", None) is not rec or not cv.winfo_exists():
+                return False
+        except tk.TclError:
+            return False
+        secs = getattr(cv, "_secs", {})
+        for key, shut in wants.items():
+            sec = secs.get(key)
+            if sec is None or sec["open"] == (not shut):
+                continue
+            d = -sec["h"] if shut else sec["h"]
+            for i in cv.find_all():
+                if i > sec["last"]:
+                    cv.move(i, 0, d)
+            cv.itemconfigure(f"cardbody_{key}", state="hidden" if shut else "normal")
+            cv.itemconfigure(f"cardsechx_{key}", state="hidden" if shut else "normal")
+            head = cv._stats_head() if key == "stats" and getattr(cv, "_stats_head", None) else sec["head"]
+            cv.itemconfigure(sec["tid"], text=("▸ " + head + ("   " + sec["summary"] if sec["summary"] else "")) if shut
+                             else "▾ " + head, fill=C["muted"] if shut else C["text"])
+            sec["open"] = not shut
+            self.card_sections[key] = not shut
+            h2 = int(float(cv.cget("height"))) + d
+            cv.configure(height=h2)
+            w_ = int(float(cv.cget("width")))
+            cv.coords("cardframe", 0, 0, w_ - 1, h2 - 1)
+        all_open = any(s["open"] for s in secs.values())
+        lbl = self.pc_fold_label(cv.master) if hasattr(self, "pc_fold_label") else None
+        if lbl is not None:
+            lbl.config(text="Fold all ▴" if all_open else "Unfold all ▾")
+            if hasattr(self, "pc_item_head"):
+                self.pc_item_head.redraw()
+        else:
+            cv.itemconfigure("cardfoldall", text="Fold all ▴" if all_open else "Unfold all ▾")
+        cv.update_idletasks()
+        return True
 
     def _card_refold(self, rec):
         """3.3.0 owner: a fold draws the card again only - the listings didn't change, so they don't flicker."""
@@ -5279,12 +5344,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return self.pc_show(rec, card_only=True)
         self.show_detail(rec)
 
-    def card_fold_all(self, rec, shut):
+    def card_fold_all(self, rec, shut=None):
+        """Fold all / Unfold all: shut=None asks the card on screen (any section open: fold them all)."""
+        keys = ("props", "req", "misc", "aug", "stats", "pseudo", "trade")
+        if shut is None:
+            secs = getattr(getattr(self, "detail_card", None), "_secs", {}) or {}
+            shut = any(s["open"] for s in secs.values()) if secs else True
         f = SETTINGS.setdefault("pc_fold", {})
-        for k in ("props", "req", "misc", "aug", "stats", "pseudo", "trade"):
+        for k in keys:
             f[k] = bool(shut)
         save_json("settings.json", SETTINGS)
-        self._card_refold(rec)
+        if not self.card_fold_here(rec, {k: bool(shut) for k in keys}):
+            self._card_refold(rec)
 
     def _card_box(self, cv, x, y, on, tag, enabled=True):
         box = _s(cv, 14)
@@ -5294,8 +5365,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             cv.create_line(*_tick(cv, x, y), fill=_tick_ink(cv), width=2, tags=(tag, tag + "_chk"))
 
     def _card_box_paint(self, cv, x, y, on, tag):
-        """2.104.1: tick / untick a box drawn by _card_box, in place."""
+        """2.104.1: tick / untick a box drawn by _card_box, in place (where the box is now: a fold may have moved it)."""
         try:
+            c = cv.coords(tag + "_box")
+            if c:
+                x, y = c[0], c[1]
             cv.itemconfigure(tag + "_box", fill=_tick_fill(cv, on))
             cv.delete(tag + "_chk")
             if on:
@@ -5380,6 +5454,27 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.tag_bind(tag, "<Button-1>", lambda e: fn())
         cv.tag_bind(tag, "<Enter>", lambda e: cv.configure(cursor="hand2"))
         cv.tag_bind(tag, "<Leave>", lambda e: cv.configure(cursor=""))
+
+    def _card_rarity_row(self, cv, rec, it, y, w, inline=False):
+        """Item rarity: the trade site's own choices (Any ... Any Non-Unique), at the item's own rarity until changed.
+        A pick only marks the card changed, like Seller: Search again sends it."""
+        from .searchopts_page import default_opts
+        from .trade import RARITY_CHOICES
+        cur = {**default_opts(it), **(rec.get("opts") or {})}.get("rarity")
+        names = [n for n, _v in RARITY_CHOICES]
+        bw = min(_s(cv, 150), w - _s(cv, 126))
+        bx = (w - _s(cv, 4) - bw) if inline else _s(cv, 110)
+        cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16), y + _s(cv, 9 if inline else 11),
+                       text="Item rarity", anchor="e" if inline else "w", font=_f(cv, 9), fill=C["muted"],
+                       tags=("cardrarity",))
+        var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur), names[0]))
+        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
+                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+        cb.bind("<<ComboboxSelected>>", lambda e: (
+            self.search_opt_set(rec, "rarity", dict(RARITY_CHOICES)[var.get()], redraw=False), self._card_mark(rec)))
+        cv.create_window(bx, y - _s(cv, 2), window=cb, anchor="nw", width=bw, height=_s(cv, 22))
+        self.card_opts["rarity"] = var
+        return y + _s(cv, 24)
 
     def _card_base_row(self, cv, rec, it, y, w):
         """Base type: ticked = this base only; unticked = any base of its kind."""
@@ -6117,7 +6212,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv, otag = p["cv"], f"cardonly{idx}"
         if "obx" in p:
             try:
-                bx0, y1 = p["obx"], p["oby"]
+                c = cv.coords(otag + "_r")                   # (where the box is now: a fold may have moved it)
+                bx0, y1 = (c[0], c[1]) if c else (p["obx"], p["oby"])
                 cv.itemconfigure(otag + "_r", fill=p["ofc"] if on else _card_bg(cv))
                 cv.delete(otag + "_c")
                 if on:
@@ -6308,7 +6404,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             cv.itemconfigure(rect, fill=_tick_fill(cv, on and can))
             cv.delete(f"cardchk{idx}")
             if on and can:
-                bx, by = p["bx"], p["by"]
+                c = cv.coords(rect)                          # (where the box is now: a fold may have moved it)
+                bx, by = (c[0], c[1]) if c else (p["bx"], p["by"])
                 cv.create_line(*_tick(cv, bx, by), fill=_tick_ink(cv), width=2, tags=(p["tag"], f"cardchk{idx}"))
             cv.itemconfigure(f"cardstar{idx}", text="★" if imp == "high" else "☆",
                              fill=C["good"] if imp == "high" else C["muted"])
@@ -6320,7 +6417,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         head = getattr(cv, "_stats_head", None)          # (Price Checks: MODS · n of m searched follows, in place)
         if head is not None:
             try:
-                cv.itemconfigure("cardsec_stats", text="▾ " + head())
+                shut_ = not (getattr(cv, "_secs", {}).get("stats") or {}).get("open", True)
+                cv.itemconfigure("cardsec_stats", text=("▸ " if shut_ else "▾ ") + head())
             except tk.TclError:
                 pass
         self._card_search_paint(rec, v)

@@ -64,8 +64,19 @@ def kind_text(text, kind):
     return f"{w} · {text}" if w and not text.startswith(w) else text
 
 
+UNID = ("", "Unidentified", "unid")     # price check owner: where an unidentified listing's mods would be, in red
+
+
+def with_unid(f, mods):
+    """An unidentified listing (the trade data says so) shows the word Unidentified in red where its mods would be,
+    so it isn't taken for an item with no mods. Only the listing already fetched."""
+    if "unidentified" in (f.get("flags") or ()) and not [m for m in mods if m[2] != "missing"]:
+        return [UNID] + list(mods)
+    return mods
+
+
 def mod_color(kind):
-    if kind == "missing":                                # (Compare: your mod the listing doesn't have)
+    if kind in ("missing", "unid"):                      # (Compare: your mod the listing doesn't have; Unidentified)
         return C["red"]
     return MOD_COL.get(kind, MOD_COL["explicit"])
 
@@ -432,13 +443,13 @@ def _price(app, head, f, bg, look):
         tk.Label(row, text=cur_label(f["price"][1]), bg=bg, fg=C["text"], font=look.f(10), bd=0, padx=0).pack(
             side="left")
     Tooltip(amt, price_text(f))
-    if f.get("seller"):                                  # 3.3.0 owner r73: who sells it, by the price (shown from the
-        who = f["seller"] + (f"  ·  {f['times']} listings" if f.get("times", 1) > 1 else "")   # search; never saved)
-        grp = f.get("_grp")                              # r74 owner: the same seller's cards share a mark and color
-        if grp:
-            who = f"◆ {who}"
-        tk.Label(row, text=who, bg=bg, fg=grp[0] if grp else C["muted"], font=look.f(9), bd=0, padx=0).pack(
-            side="left", padx=(8, 0))
+    if f.get("seller") and not f.get("_in_group"):       # 3.3.0 owner r73: who sells it, by the price (shown from the
+        n = f.get("times", 1)                            # search; never saved). In a seller's group the header says it.
+        who = tk.Label(row, text=f["seller"] + (f"  ·  {n} listings" if n > 1 else ""), bg=bg, fg=C["muted"],
+                       font=look.f(9), bd=0, padx=0)
+        who.pack(side="left", padx=(8, 0))
+        if n > 1:
+            Tooltip(who, f"Same seller has {n} of these")
     box._amt = amt
     return box
 
@@ -626,7 +637,7 @@ def _mods(f, look):
     if mine is not None:
         from .youritem import mark_mods
         mods, missing, shared = mark_mods(mods, mine)
-    return mods, missing, shared, mine
+    return with_unid(f, mods), missing, shared, mine
 
 
 def tier_tag(tier, kind):
@@ -976,6 +987,7 @@ def _card(app, parent, f, e_key, opened, wrap, look):
         mods, missing, shared = mark_mods(mods, mine)
         if missing:
             mods = mods + [(t, "✗ " + x, "missing") for t, x, _k in missing]
+    mods = with_unid(f, mods)
     if mods:
         _mod_grid(quick, bg, mods, wrap, look).pack(fill="x", pady=(8, 0))
     if mine:
@@ -1008,17 +1020,28 @@ def _card(app, parent, f, e_key, opened, wrap, look):
     return card
 
 
-SELLER_COLS = ("#e0a458", "#6fb7e8", "#9ad17a", "#d88ad8", "#e8d36f", "#7fd6c4")
-
-
-def seller_groups(facts):
-    """r74 owner: sellers with more than one card here -> {seller: color}, in the order they first show."""
-    n = {}
+def seller_blocks(facts):
+    """Price check owner: listings from one seller account sit together under one header. -> [("head", seller, n) or
+    ("card", i, f)]: a seller with more than one listing here gets a header where its first one was, then all of its
+    listings in their order; everyone else stays where they were. n counts what each listing stands for (times).
+    Only the results already fetched: nothing is asked for."""
+    cards, total = {}, {}
     for f in facts:
         if f.get("seller"):
-            n[f["seller"]] = n.get(f["seller"], 0) + 1
-    many = [s for s in dict.fromkeys(f.get("seller") for f in facts) if s and n[s] > 1]
-    return {s: SELLER_COLS[i % len(SELLER_COLS)] for i, s in enumerate(many)}
+            cards[f["seller"]] = cards.get(f["seller"], 0) + 1
+            total[f["seller"]] = total.get(f["seller"], 0) + int(f.get("times", 1) or 1)
+    out, done = [], set()
+    for i, f in enumerate(facts):
+        s = f.get("seller")
+        if s and cards[s] > 1:
+            if s in done:
+                continue
+            done.add(s)
+            out.append(("head", s, total[s]))
+            out += [("card", j, g) for j, g in enumerate(facts) if g.get("seller") == s]
+        else:
+            out.append(("card", i, f))
+    return out
 
 
 def draw(app, v, entries, rec=None):
@@ -1052,22 +1075,42 @@ def draw(app, v, entries, rec=None):
     holder._lc_ids = st["ids"]
     holder._lc_k = look.k
     all_f = [listing_facts(e) for e in entries]
-    groups = seller_groups(all_f)
-    for i, f in enumerate(all_f):
-        if f.get("seller") in groups:
-            f["_grp"] = (groups[f["seller"]],)
+    blocks = seller_blocks(all_f)
+    cols = view_cols(avail) if wide else 1
+    r = c_ = 0
+    in_group = False
+    for n_, b in enumerate(blocks):
+        if b[0] == "head":                               # "<seller> · N listings", across the row
+            if c_:
+                r, c_ = r + 1, 0
+            head = tk.Label(holder, text=f"{b[1]}  ·  {b[2]} listings", bg=holder.cget("bg") if wide else C["panel2"],
+                            fg=C["text"], font=look.f(9, "bold"), anchor="w", padx=0 if wide else 8, pady=4)
+            Tooltip(head, f"Same seller has {b[2]} of these")
+            if wide:
+                head.grid(row=r, column=0, columnspan=cols, sticky="w", pady=(0, 4))
+            else:
+                head.pack(fill="x", pady=(0, 1))
+            r, in_group = r + 1, True
+            continue
+        _k, i, f = b
+        grouped = bool(f.get("seller")) and any(x[0] == "head" and x[1] == f.get("seller") for x in blocks)
+        if in_group and not grouped:                     # (the group's last card ends its row)
+            if c_:
+                r, c_ = r + 1, 0
+            in_group = False
+        f["_in_group"] = grouped
         key = f.get("id") or f"#{i}"
-        if avail >= NARROW_MIN:                        # 3.3.0 owner: the picked view at every width (the Drawer
-            cols = view_cols(avail)                    # too): only the columns follow the room
-            cw = (avail - 12 * (cols - 1)) // cols
+        if wide:                                         # 3.3.0 owner: the picked view at every width (the Drawer
+            cw = (avail - 12 * (cols - 1)) // cols       # too): only the columns follow the room
             c = _card_wide(app, holder, f, look, cw - 40)
-            c.grid(row=i // cols, column=i % cols, sticky="nsew", padx=(0, 12 if i % cols < cols - 1 else 0),
-                   pady=(0, 12))
+            c.grid(row=r, column=c_, sticky="nsew", padx=(0, 12 if c_ < cols - 1 else 0), pady=(0, 12))
             for k_ in range(cols):
                 holder.columnconfigure(k_, weight=1, uniform="lc")
+            c_ += 1
+            nxt = blocks[n_ + 1] if n_ + 1 < len(blocks) else None
+            if c_ >= cols or (grouped and (nxt is None or nxt[0] == "head" or nxt[2].get("seller") != f.get("seller"))):
+                r, c_ = r + 1, 0
         else:
             c = _card(app, holder, f, key, key in st["ids"], wrap, look)
-            c.pack(fill="x", pady=(0, 0 if i == len(entries) - 1 else 1))
-        if f.get("_grp"):                                # (a strip down the card's left edge in the seller's color)
-            tk.Frame(c, bg=f["_grp"][0], width=3).place(x=0, y=0, relheight=1)
+            c.pack(fill="x", pady=(0, 0 if n_ == len(blocks) - 1 else 1))
     return holder
