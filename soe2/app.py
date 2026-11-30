@@ -1662,6 +1662,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def cm_set_sharing(self, on, say=True):
         # 3.3.0: off only stops sending. Times already on the board stay; Leave and delete my data removes them.
+        from . import communitymods as CM
+        if bool(SETTINGS.get("share_prices")) != bool(on):
+            CM.drop_waiting()                            # d11: nothing collected before this click is ever sent
         SETTINGS["share_prices"] = bool(on)
         SETTINGS["share_asked"] = True
         save_json("settings.json", SETTINGS)

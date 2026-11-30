@@ -85,6 +85,30 @@ def _endpoint(note):
     return "web"
 
 
+# d11 (owner, 2026-11-30): the trade site's reply can never carry item text, a character name or a chat line. Only a
+# reply that starts with one of these fixed phrases is sent; after a colon only stat ids pass. Anything else is "other".
+SITE_REPLIES = ("Unknown stat provided", "Invalid query", "Query is too complex", "Rate limit exceeded",
+                "Unknown filter", "Unknown category", "Too many", "Invalid search", "Invalid stat")
+_STAT_ID = re.compile(r"^[a-z_]+\.[a-z0-9_.|]+$")
+
+
+def site_reply(text):
+    """The trade site's error reply -> what an error report may carry: a known fixed phrase, plus stat ids after a
+    colon; "other" for any other reply; "" when there is none."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t:
+        return ""
+    head, _sep, tail = t.partition(":")
+    head = head.strip().rstrip(".")
+    known = next((k for k in SITE_REPLIES if head.lower() == k.lower() or
+                  (k in ("Too many", "Invalid search", "Invalid stat") and head.lower().startswith(k.lower()))), None)
+    if known is None or not re.fullmatch(r"[A-Za-z ]{1,60}", head):
+        return "other"
+    ids = [x for x in re.split(r"[\s,]+", tail.strip()) if x]
+    ids = [x for x in ids if _STAT_ID.match(x)][:3]
+    return (head + (": " + ", ".join(ids) if ids else ""))[:120]
+
+
 def item(header, body):
     """One app_log.txt entry -> (time, {kind, place, etype, frames, msg}) safe to send, or None."""
     m = _HEAD.match(header or "")
@@ -100,9 +124,7 @@ def item(header, body):
         place = (status.group(1) if status else "web") + " " + _endpoint(body)
         sm = _SITE_MSG.search(body or "")
         if sm:
-            msg = re.sub(r"\s+", " ", sm.group(1)).strip()[:120]
-            if not _MSG.match(msg):
-                msg = ""
+            msg = site_reply(sm.group(1))
     elif kind == "debug":
         pass                                            # the place only: a debug entry's detail can hold anything
     else:

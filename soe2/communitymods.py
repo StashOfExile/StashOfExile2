@@ -207,6 +207,24 @@ def vote_changes(rules, before):
     return out[:400]
 
 
+def drop_waiting():
+    """d11 (owner, 2026-11-30): sharing turned off or back on - what was seen before now is never sent. Prices, gem
+    prices, unread mod lines and campaign zones collected so far are marked as handled, so turning sharing back on
+    sends only what is seen after that. Ratings and ranks are your current choices and are sent as they stand."""
+    st = sent_state()
+    now = time.time()
+    st["last_ts"] = now
+    st["gems_ts"] = now
+    st["unmatched"] = (list(st.get("unmatched") or []) + [u["text"] for u in unmatched_unsent(st, limit=10000)])[-2000:]
+    save_json(SENT, st)
+    try:
+        from . import campaign as CP
+        CP.pooled(CP.to_pool())
+    except Exception:
+        from . import buglog
+        buglog.caught()
+
+
 def push(market, rules, call=None):
     """Send this hour's summary + rule changes. -> (True, how many prices) / (False, why)."""
     if not B.configured() or not sharing():
