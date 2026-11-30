@@ -23,6 +23,17 @@ DEFAULT_LEADS = (86400, 0)
 VIEWS = ("Month", "List")
 
 
+def remind_set_words(ev, leads=DEFAULT_LEADS):
+    """r93: "Reminder set: 10 Dec, 00:00 and 11 Dec, 00:00", in this PC's time."""
+    import datetime as _dtm
+    whens = []
+    for lead in sorted(leads, reverse=True):
+        t = ev["start"] - lead
+        d = _dtm.datetime.fromtimestamp(t)
+        whens.append(f"{d.day} {d.strftime('%b')}, {CD.clock(t)}")
+    return "Reminder set: " + " and ".join(whens)
+
+
 def kind_color(kind):
     return C.get(CD.KINDS.get(kind, CD.KINDS["event"])[2], C["text"])
 
@@ -70,6 +81,11 @@ class CalendarPage:
             lab.bind("<Button-1>", lambda _e, k=kind: self.cal_kind_flip(k))
             Tooltip(lab, f"Click to show or hide {CD.FILTER_WORDS[kind]}")
         self.cal_kind_paint()
+        self.cal_mine_var = tk.BooleanVar(value=False)        # r93: see and take off the reminders you set
+        sw = ttk.Checkbutton(bar, text="Only with a reminder", variable=self.cal_mine_var, style="Bar.TCheckbutton",
+                             command=self.cal_refresh)
+        sw.pack(side="left", padx=(8, 0))
+        Tooltip(sw, "Shows only the events you set a reminder for. Change Reminder takes one off.")
         self.cal_ov_var = tk.BooleanVar(value=bool(SETTINGS.get("cal_overlay")))
         sw = ttk.Checkbutton(bar, text="Next event on the overlay", variable=self.cal_ov_var, style="Bar.TCheckbutton",
                              command=self.cal_overlay_switch)
@@ -199,7 +215,9 @@ class CalendarPage:
         return {k for k, v in self.cal_kind_vars.items() if v.get()}
 
     def cal_events(self):
-        return CD.shown(CD.events(), self.cal_q.get(), self.cal_kinds())
+        evs = CD.shown(CD.events(), self.cal_q.get(), self.cal_kinds())
+        mine = getattr(self, "cal_mine_var", None)
+        return [e for e in evs if CD.reminders(e)] if mine is not None and mine.get() else evs
 
     def cal_kind_flip(self, kind):
         v = self.cal_kind_vars[kind]
@@ -987,8 +1005,10 @@ class CalendarPage:
         ev = next((e for e in CD.events() if e["id"] == eid), None)
         if not ev:
             return
-        CD.set_reminders(eid, () if CD.reminders(ev) else DEFAULT_LEADS)
+        had = bool(CD.reminders(ev))
+        CD.set_reminders(eid, () if had else DEFAULT_LEADS)
         self.cal_changed()
+        self.app_toast(f"Reminder off: {ev['name']}." if had else remind_set_words(ev), "Calendar")
 
     # ---------------------------------------------------------------- reminders
     def cal_tick(self):
