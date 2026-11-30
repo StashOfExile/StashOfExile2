@@ -1391,8 +1391,42 @@ class PriceCheckPage:
                 have = st.setdefault("ids", [])
                 have += [r["id"] for r in rich if r.get("id") and r["id"] not in have]
             if self.records.get(self.pc_rid) is rec:
-                self.pc_draw_list(rec)
+                self.pc_redraw_keep_scroll(rec)
         self.run_bg(work, done)
+
+    def pc_redraw_keep_scroll(self, rec):
+        """Show 10 more: the listings are drawn again with the new rows under the old ones, and the list stays where
+        it was scrolled to (it jumped to the top). The scroll is kept in pixels: the list is longer afterwards, so the
+        same fraction would land lower."""
+        v = getattr(self, "pcv", None)
+        cv = getattr(v, "rcanvas", None)
+        try:
+            top = cv.canvasy(0) if cv is not None else 0
+        except tk.TclError:
+            top = 0
+        old = getattr(v, "keep_scroll", False)
+        if v is not None:
+            v.keep_scroll = True                         # (_pc_table leaves the scroll alone)
+        try:
+            self.pc_draw_list(rec)
+        finally:
+            if v is not None:
+                v.keep_scroll = old
+        if top > 0:
+            self.root.after_idle(lambda: self._pc_scroll_to(cv, top))
+
+    @staticmethod
+    def _pc_scroll_to(cv, top):
+        """Scroll a canvas so the pixel row `top` is at its top again, once the redrawn list is laid out."""
+        try:
+            if not cv.winfo_exists():
+                return
+            sr = str(cv.cget("scrollregion") or "").split()
+            h = float(sr[3]) - float(sr[1]) if len(sr) == 4 else float((cv.bbox("all") or (0, 0, 0, 0))[3])
+            if h > 0:
+                cv.yview_moveto(top / h)
+        except (tk.TclError, ValueError):
+            pass
 
     def pcv_fit(self, v, page, side, lo=380, share=0.32, hi=620, layout=None):
         """2.97.0 (feedback: scale to fit, nothing cut off): the card's side takes about a third of the page (wider
