@@ -14,7 +14,7 @@ class _Text:
 
 
 class BarMapNameSize(unittest.TestCase):
-    def _bar(self):
+    def _bar(self, right=1200):
         from soe2.ova8 import OverlayA8
         o = OverlayA8.__new__(OverlayA8)
         sizes = {}
@@ -40,7 +40,7 @@ class BarMapNameSize(unittest.TestCase):
         class Cv:
             def addtag_withtag(self, *a):
                 pass
-        o.a8_bar(None, Cv(), {"big": "#fff", "muted": "#888", "font": "x"}, {"timer": True}, 0, 1200, 20, lambda x: None)
+        o.a8_bar(None, Cv(), {"big": "#fff", "muted": "#888", "font": "x"}, {"timer": True}, 0, right, 20, lambda x: None)
         return sizes
 
     def test_map_name_matches_the_values(self):
@@ -54,6 +54,27 @@ class BarMapNameSize(unittest.TestCase):
         from soe2.ova8 import BAR_VALUE
         self.assertEqual(BAR_VALUE, 10)
         self.assertEqual(self._bar()["a8_place"], 10)
+
+
+    def test_r92_session_stays_while_the_name_can_shorten(self):
+        sizes = self._bar(right=392)                       # 80 px left for the map part: it shortens, SESSION stays
+        self.assertIn("session", sizes)
+        self.assertIn("a8_place", sizes)
+
+    def test_session_leaves_only_when_even_a_short_name_doesnt_fit(self):
+        self.assertNotIn("session", self._bar(right=360))  # 48 px: below MAP_MIN
+
+
+class PanelMapNameSize(unittest.TestCase):
+    def test_r92_the_panels_map_name_is_the_size_of_session(self):
+        import inspect
+        from soe2 import ova8
+        src = inspect.getsource(ova8.OverlayA8.a8_panel)
+        self.assertEqual(ova8.PANEL_VALUE, 11)
+        lines = src.splitlines()
+        for key in ("a8_place", "a8_timer", "session", "profit"):
+            i = [n for n, ln in enumerate(lines) if f'key="{key}"' in ln][0]
+            self.assertIn("PANEL_VALUE", lines[i - 1] + lines[i], key)    # (a call can wrap onto a second line)
 
 
 if __name__ == "__main__":

@@ -26,6 +26,8 @@ CHIPS = {"map": ("●", "IN MAP"), "paused": ("❚❚", "PAUSED"), "hideout": ("
          "idle": ("▶", "START SESSION"), "zone": ("●", "CAMPAIGN"), "other": ("●", "TRACKING")}
 CHIP_TIPS = {"paused": "Resume the session", "idle": "Start a session"}
 BAR_VALUE = 10                         # The Bar's value text: the map's name, its timer, SESSION, LAST MAP'S PROFIT.
+PANEL_VALUE = 11                       # r92 owner: the Panel's too - the map's name is no bigger than SESSION beside it.
+MAP_MIN = 60                           # r92 owner: the map's name shortens to this before SESSION leaves the Bar
 LONGEST_CHIP = "● TRACKING"           # (a running session's longest; START SESSION has the bar to itself)
 
 
@@ -250,9 +252,9 @@ class OverlayA8:
             room = map_w or u(240)
         else:
             room = right - x - fixed - u(6)
-            # r76 owner (the session time had gone): the map's name shortens first; the session leaves only when
-            # the map part would be too narrow to read
-            if room < u(100) and ses_w:
+            # r76 / r92 owner (the session time had gone): the map's name shortens first, down to MAP_MIN; the session
+            # leaves only when even that doesn't fit
+            if room < u(MAP_MIN) and ses_w:
                 fixed -= ses_w + gap
                 ses_w = 0
                 room = right - x - fixed - u(6)
@@ -431,19 +433,19 @@ class OverlayA8:
                 ly, vy = y + u(12), y + u(30)
                 px = pad + self._a8_pin(cv, P, pad, (ly + vy) // 2) + u(8)
                 self._a8_label(cv, P, px, ly, "THIS MAP", key="a8_label")
-                self._lt_text(cv, P, R, vy, "", 13, P.get("accent") or P["big"], anchor="e", bold=True,
+                self._lt_text(cv, P, R, vy, "", PANEL_VALUE, P.get("accent") or P["big"], anchor="e", bold=True,
                               key="a8_timer")
-                tw = self._lt_fm(cv, P, 13, True).measure("00:00") + u(8)
-                t = self._lt_text(cv, P, px, vy, "", 13, P["big"], bold=True, key="a8_place", cls=_Fit)
-                t.width, t.font = R - px - tw, (P["font"], self._hf(13), "bold")
-                y += u(44)
+                tw = self._lt_fm(cv, P, PANEL_VALUE, True).measure("00:00") + u(8)
+                t = self._lt_text(cv, P, px, vy, "", PANEL_VALUE, P["big"], bold=True, key="a8_place", cls=_Fit)
+                t.width, t.font = R - px - tw, (P["font"], self._hf(PANEL_VALUE), "bold")
+                y += u(42)
                 cv.create_line(pad, y, R, y, fill=P["line"], tags=("mg",))
             ly, vy = y + u(12), y + u(28)
             colw = (PW - 2 * pad) // 2
             if ln.get("session", True):
                 from .merged_page import _Time
                 lab = self._a8_label(cv, P, pad, ly, "SESSION ⓘ")
-                t = self._lt_text(cv, P, pad, vy, "", 11, P["big"], bold=True, key="session", cls=_Time)
+                t = self._lt_text(cv, P, pad, vy, "", PANEL_VALUE, P["big"], bold=True, key="session", cls=_Time)
                 t.num, t.dim = True, (P["big"], P["muted"])
                 cv.addtag_withtag("mg_a8ses", t.item)
                 cv.addtag_withtag("mg_a8ses", lab.item)
@@ -454,7 +456,7 @@ class OverlayA8:
                 prof = False
             if prof:
                 lab = self._a8_label(cv, P, pad + colw, ly, "LAST MAP'S PROFIT ⓘ")
-                t = self._lt_text(cv, P, pad + colw, vy, "", 11, P.get("accent") or P["big"], bold=True, key="profit")
+                t = self._lt_text(cv, P, pad + colw, vy, "", PANEL_VALUE, P.get("accent") or P["big"], bold=True, key="profit")
                 try:
                     self.mp_bar_bind(cv, t.item)
                     self.mp_bar_bind(cv, lab.item)
