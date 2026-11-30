@@ -62,6 +62,11 @@ class Glance(unittest.TestCase):
         import test_dashboard_parts as P
         from soe2 import dashboard_page as D
         was = D.wealth_numbers, D.map_numbers
+        from unittest import mock
+        from soe2 import features as FEAT
+        on = mock.patch.object(FEAT, "on", lambda key: True)   # (the tiles show with their features on: alone, this
+        on.start()                                             # test doesn't lean on what another test left on)
+        self.addCleanup(on.stop)
         try:
             for tid in self.each_theme():
                 d = D.Dashboard(P.FakeApp(()), self.root)
