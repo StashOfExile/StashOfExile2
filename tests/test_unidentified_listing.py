@@ -24,7 +24,11 @@ class Rows(unittest.TestCase):
 
 class Drawn(unittest.TestCase):
     setUpClass = classmethod(L.Layout.setUpClass.__func__)
-    tearDownClass = classmethod(L.Layout.tearDownClass.__func__)
+    @classmethod
+    def tearDownClass(cls):
+        L.Layout.tearDownClass.__func__(cls)
+        import gc
+        gc.collect()          # (Tk's leftovers go here, on the main thread, not later on another one)
     setUp, size, pump, show, card = L.Layout.setUp, L.Layout.size, L.Layout.pump, L.Layout.show, L.Layout.card
 
     def test_one_unidentified_row_and_one_normal_row(self):

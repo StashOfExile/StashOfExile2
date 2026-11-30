@@ -76,6 +76,8 @@ class X(unittest.TestCase):
 class Notice(unittest.TestCase):
     def test_dont_show_again_is_saved(self):
         root = tk.Tk()
+        import gc
+        self.addCleanup(gc.collect)             # (runs after destroy: Tk's leftovers go on the main thread)
         self.addCleanup(root.destroy)
         from soe2 import style
         style.apply_look()
