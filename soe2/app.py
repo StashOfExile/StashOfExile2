@@ -5524,7 +5524,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 cb.destroy()
                 return self._card_rarity_row(cv, rec, it, y + _s(cv, 24), w)
         cb.bind("<<ComboboxSelected>>", lambda e: self.card_rarity_pick(rec, dict(RARITY_CHOICES)[var.get()]))
-        top = y + _s(cv, 9) - bh // 2 if inline else y - _s(cv, 2)   # (inline: centred on the base type's line)
+        top = y + _s(cv, 9) - bh // 2 if inline else y - _s(cv, 2)   # (inline: centered on the base type's line)
         cv.create_window(bx, top, window=cb, anchor="nw", width=bw, height=bh)
         self.card_opts["rarity"] = var
         return top + bh if inline else max(y + _s(cv, 24), top + bh + _s(cv, 2))
