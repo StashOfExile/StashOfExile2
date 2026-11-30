@@ -14,6 +14,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import board as B
+from . import communitymods as CM
 from .config import SETTINGS, save_json
 from .style import C, autowrap
 
@@ -42,15 +43,14 @@ class CommunityPage:
 
     def build_privacy_community(self, section):
         P2 = C["panel2"]
-        row = section(PAGE, "What leaves your PC", "Nothing, unless you turn something on below. "
-                                                   "Your wealth, items, stash, account and character names never leave "
-                                                   "it.")
+        row = section(PAGE, "What leaves your PC", "Nothing leaves this PC until you tick a box below. "
+                                                   "Your wealth, items, stash, account name and character names never "
+                                                   "do.")
         ttk.Button(row, text="What's shared, and why?", style="Quiet.TButton",
                    command=lambda: self.cm_ask(info=True)).pack(side="left")
         # ---- data sharing
         # 2.116.0 (P10): one line each - the whole story is behind "What's shared, and why?" (communitymods.WHAT)
-        row = section(PAGE, "Data sharing", "Off until you say yes. Anonymous only - never sold, "
-                                            "never used for ads. You get everyone else's data either way.")
+        row = section(PAGE, "Data sharing", CM.SHARE_SUB)
         g = tk.Frame(row, bg=P2)
         g.pack(fill="x")
         self.cm_share_var = tk.BooleanVar(value=self.cm_sharing())
@@ -59,15 +59,11 @@ class CommunityPage:
         self.er_var = tk.BooleanVar(value=ER.on())
         from . import usage as US
         self.usage_var = tk.BooleanVar(value=US.on())
-        items = ((self.usage_var, "Count me as a user", lambda: US.set_on(bool(self.usage_var.get())),
-                  "Off until you say yes: a random id, not you, your account or your PC, every 10 minutes, so "
-                  "we know how many people use the app. Dashboard shows the count."),
-                 (self.cm_share_var, "Share anonymous data with the community", self.cm_share_changed,
-                  "Mod prices and ratings, map ranks, campaign zones the guide doesn't know - to the StashOfExile2 "
-                  "community server, for better prices and guides for everyone."),
+        items = ((self.usage_var, "Count me as a user", lambda: US.set_on(bool(self.usage_var.get())), US.LINE),
+                 (self.cm_share_var, "Community data sharing", self.cm_share_changed, CM.SHARE_LINE),
                  (self.cy_lb_var, "Leaderboard times", self.cy_lb_switch,
-                  "Your best map, boss, trial and act times - the day, not the time - under your community name - needs "
-                  "data sharing on and a community name."),
+                  "Your best map, boss, trial and act times, with the day but not the time, under your community name. "
+                  "Needs Community data sharing and a community name."),
                  (self.er_var, ER.NAME, lambda: self.er_set(bool(self.er_var.get())), ER.LINE))
         self.cy_rows = {}
         for i, (var, label, cmd, what) in enumerate(items):
@@ -105,9 +101,9 @@ class CommunityPage:
                                wraplength=640)
         self.cy_msg.pack(fill="x", pady=(8, 0))
         # ---- your rights
-        row = section(PAGE, "Your rights", "Turn any switch off at any time to stop sending. Times already on the "
-                                           "board stay. Leave and delete my data under your name above removes "
-                                           "everything of yours from the board.")
+        row = section(PAGE, "Your rights", "Untick a box and that sending stops at once. Leave and delete my data, "
+                                           "under your name above, deletes your name, strats, votes and leaderboard "
+                                           "times and removes this install's id from what you shared.")
         self.cy_rights = tk.Label(row, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self.cy_rights.pack(fill="x")
         lr = tk.Frame(row, bg=P2)

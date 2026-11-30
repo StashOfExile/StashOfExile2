@@ -1675,8 +1675,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 pass
             self.cm_ask_win = None
         if say:
-            self._say("Thanks - you're sharing anonymous data with the community." if on else
-                      "Nothing will be shared. You still get everyone else's data.", 6)
+            self._say("Community data sharing is on. Turn it off in Settings › Privacy & community." if on else
+                      "Community data sharing is off. You still get everyone's prices and map ranks.", 6)
 
     def cm_opt_out(self):
         self.cm_set_sharing(False)
@@ -1698,7 +1698,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         w.resizable(False, False)
         box = tk.Frame(w, bg=P2, padx=16, pady=16)
         box.pack(fill="both", expand=True)
-        tk.Label(box, text="What's shared, and why" if info else "Share anonymous data with the community?", bg=P2,
+        tk.Label(box, text="What's shared, and why" if info else CM.SHARE_TITLE, bg=P2,
                  fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
         # 3.3.0 owner: the same words, made to scan - each block leads with its point in bold, color by meaning
         def rich(parent, text, lead_color, bg, lead_end=None):
@@ -1721,8 +1721,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return t
         promise = tk.Frame(box, bg=P2, highlightthickness=1, highlightbackground=C["green"], padx=8, pady=8)
         promise.pack(fill="x", pady=(8, 8))
-        rich(promise, "It's off until you say yes. Nothing is shared unless you turn it on, and you get everyone "
-             "else's data either way. We respect your privacy: no selling, no ads, no tracking.", C["green"],
+        rich(promise, "It's off until you turn it on, and you get everyone's prices and map ranks either way. "
+             "It is never sold or used for ads.", C["green"],
              P2).pack(fill="x")
         g = tk.Frame(box, bg=P2)
         g.pack(fill="x")
@@ -1856,9 +1856,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             for c, (t, wl, col) in enumerate(((what, 150, C["text"]), (exact, 190, C["muted"]), (why, 170, C["muted"]))):
                 tk.Label(g, text=t, bg=P2, fg=col, font=("Segoe UI", 9, "bold" if c == 0 else "normal"), justify="left",
                          wraplength=wl, anchor="nw").grid(row=r, column=c, sticky="nw", padx=(0, 12), pady=4)
-        tk.Label(box, text="Never sent: error messages, your names, items, prices, chat, files or web addresses. It goes "
-                 "only to the StashOfExile2 community server and is never published. Change it any time: Settings › "
-                 "Privacy & community.", bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
+        tk.Label(box, text="Never sent: your name, character or account, your items, prices, chat, files or the web "
+                 "addresses you search. It goes only to the StashOfExile2 community server and is never published. "
+                 "Turn it off in Settings › Privacy & community.", bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
             fill="x", pady=(8, 8))
         if info:
             tk.Label(box, text="The next send, word for word:", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"),

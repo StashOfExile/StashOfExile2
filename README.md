@@ -52,7 +52,7 @@ For Linux, Windows SmartScreen and checking your download, see [docs/INSTALL.md]
 
 ## Privacy
 
-Everything you share is opt-in and has no names attached. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
+Everything the app sends is off until you turn it on, and never carries your name, character or account. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Community
 

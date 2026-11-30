@@ -6,6 +6,10 @@ community board, every 10 minutes while the app runs. The board keeps only that 
 was last seen, and answers with two counts: online now (seen in the last 15 minutes) and this week. Off: nothing is
 sent, and the counts the app last got are kept. Network work runs on a background thread; the window reads the
 cached numbers."""
+
+# Wording sweep (owner, 2026-11-30): the switch's line, the same in Setup and Settings.
+LINE = ('Sends a random id made on this PC every 10 minutes while the app runs, so the Dashboard can show how'
+        ' many people use the app. Never your name, character, account or PC name.')
 import threading
 import time
 import uuid

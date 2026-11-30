@@ -32,11 +32,18 @@ POOL = "pool:"                         # 2.133.0: gear / uniques / fallback sear
 _lock = threading.Lock()
 
 
+# Wording sweep (owner, 2026-11-30): who, what, when - the same words in Setup, Settings and the Dashboard.
+SHARE_LINE = ('Sends the mod prices your price checks see, your Mod Book ratings, your map ranks and campaign zones'
+              " the guide doesn't know to the StashOfExile2 community server, about once an hour. Never your name, character or account.")
+SHARE_TITLE = 'Share prices and map ranks with the community?'
+SHARE_SUB = "Each box is off until you tick it. Nothing is sold or used for ads. You get everyone's prices and map ranks either way."
+
 # 2.69.1: what "Community data sharing" sends - said the same way in Settings and in the first-run question
-WHAT = ("Community data sharing is off until you say yes. If you turn it on, the app sends anonymous data to its own "
-        "community server so everyone's numbers get better: mod prices, Mod Book ratings, map ranks, your best times "
-        "for the Leaderboards, new campaign zones, mod lines it couldn't read, and the strats you upload. No account or character names, no "
-        "items, no listing ids. It is never sold and never used for ads.")
+WHAT = ("Community data sharing is off until you turn it on. Then, about once an hour, the app sends the StashOfExile2 "
+        "community server the mod prices your price checks see, your Mod Book ratings, your map ranks, your best times "
+        "for the Leaderboards, campaign zones the guide doesn't know and mod lines it couldn't read, with this "
+        "install's random id. Strats go only when you press Upload or Post. Never your name, character or account, "
+        "your items or listing ids. It is never sold or used for ads.")
 
 # 2.89.2 (feedback): each thing sent, and what it's for. Keep this list TRUE - every
 # new upload that rides on this switch gets a line here.
@@ -58,11 +65,11 @@ DETAILS = (
     ("Your community name, votes and reports", "only when you join, vote or report yourself", "the board itself"),
 )
 WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare - not to GGG, "
-         "not to anyone else. It is never sold and never used for ads or tracking. Your internet address is never "
-         "stored: only a keyed scramble of it, to stop spam, deleted the next day. Private leagues are never shared, and "
+         "not to anyone else. It is never sold or used for ads. The server keeps a scrambled copy of your internet "
+         "address for one day, to stop spam, and never the address itself. Private leagues are never shared, and "
          "leaderboard times show the day, not the time. Settings › Privacy & community › Leave and delete my data "
-         "deletes your name, strats and leaderboard times. What you shared anonymously (mod prices, ratings, map "
-         "ranks, unmatched mods) stays in the pool for everyone - it was never linked to you.")
+         "deletes your name, strats, votes and leaderboard times. The mod prices, ratings, map ranks and mod lines "
+         "you shared stay in the pool for everyone, with this install's random id removed.")
 NEVER = ("Never sent: your account or character names, your wealth like stash value and net worth, your items or stash, "
          "listing ids, files from your computer. Check a screenshot before you upload it - it's public. Bug reports are "
          "separate: they go only when you press Report a bug, and you see every word first. Error reports have their own "
