@@ -75,18 +75,47 @@ class Card(unittest.TestCase):
                     return cv, i, b
         self.fail("no Item rarity box")
 
-    def test_the_box_fits_its_longest_choice(self):
+    def fits(self, cv, i, cb):
+        """The closed box shows each choice in full: as wide and tall as a free box of the same font asks for its
+        frame, padding and arrow, plus the longest choice."""
         import tkinter.font as tkfont
+        f = tkfont.Font(font=cb.cget("font") or "TkTextFont")
+        free = ttk.Combobox(cv, values=["0"], state="readonly", font=cb.cget("font") or "TkTextFont")
+        frame = free.winfo_reqwidth() - int(free.cget("width")) * f.measure("0")
+        req_h = free.winfo_reqheight()
+        free.destroy()
+        need = max(f.measure(n) for n in cb.cget("values")) + frame
+        self.assertGreaterEqual(int(float(cv.itemcget(i, "width"))), need, "Any Non-Unique shows in full")
+        self.assertGreaterEqual(int(float(cv.itemcget(i, "height"))), max(req_h, f.metrics("linespace")),
+                                "Magic is never cut at the bottom")
+
+    def test_the_box_fits_its_longest_choice(self):
         from soe2.config import SETTINGS
         SETTINGS["pc_fold"] = {}
         self.show("rare_gloves_quality_sockets")
         cv, i, cb = self.combo()
-        f = tkfont.Font(font=cb.cget("font") or "TkTextFont")
-        need = max(f.measure(n) for n in cb.cget("values")) + 2 * f.measure("0")    # (text + the box's padding)
-        self.assertGreaterEqual(int(float(cv.itemcget(i, "width"))) - 24, need, "Any Non-Unique shows in full")
+        self.fits(cv, i, cb)
         lab = cv.bbox("cardrarity")
         base = cv.bbox("cardbase_text")
         self.assertTrue(base[2] < lab[0] or base[3] <= lab[1], "Item rarity never over the base type")
+        box = cv.bbox(i)
+        nxt = [cv.bbox(t) for t in ("cardopt_ilvl_chk", "cardopt_quality_chk", "cardopt_sockets_chk")
+               if cv.find_withtag(t)]
+        for bb in nxt:
+            self.assertGreaterEqual(bb[1], box[3] - 1, "the rows under the box start below it")
+
+    def test_the_box_fits_at_a_bigger_screen_scale(self):
+        from soe2.config import SETTINGS
+        SETTINGS["pc_fold"] = {}
+        old = float(self.root.tk.call("tk", "scaling"))
+        try:
+            for scale in (1.5, 2.0):                 # (150% and 200% Windows display scales)
+                self.root.tk.call("tk", "scaling", old * scale)
+                self.show("rare_gloves_quality_sockets")
+                cv, i, cb = self.combo()
+                self.fits(cv, i, cb)
+        finally:
+            self.root.tk.call("tk", "scaling", old)
 
     def test_normal_on_a_saved_rare_base_ticks_base_type_and_item_level(self):
         from soe2.config import SETTINGS

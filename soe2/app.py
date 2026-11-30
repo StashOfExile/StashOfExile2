@@ -273,15 +273,23 @@ def _dim_mod(colr, cv):
     return _th.mix(colr, _card_bg(cv), .5)
 
 
-def rarity_box_w(cv, cb, names):
-    """The Item rarity box's width: its longest choice, plus room for the arrow and the box's padding (both grow
-    with the font, so six digits' width covers them at any screen scale)."""
+def combo_fit(cb, names):
+    """-> (width, height) in px that show any of names in full in the closed box cb, at any Tk scaling and font.
+    The box's own requested size gives its frame, padding and arrow as the theme draws them (on Windows they grow
+    with the screen's scale, not with the font): its width asks for cb["width"] average digits plus that frame."""
     import tkinter.font as tkfont
     try:
-        f = tkfont.Font(root=cv, font=cb.cget("font") or "TkTextFont")
+        f = tkfont.Font(root=cb, font=cb.cget("font") or "TkTextFont")
     except tk.TclError:
-        f = tkfont.Font(root=cv, font="TkTextFont")
-    return max(f.measure(n) for n in names) + 6 * f.measure("0")
+        f = tkfont.Font(root=cb, font="TkTextFont")
+    zero = max(1, f.measure("0"))
+    try:
+        frame = max(0, cb.winfo_reqwidth() - int(cb.cget("width")) * zero)
+        req_h = cb.winfo_reqheight()
+    except (tk.TclError, ValueError):
+        frame, req_h = 4 * zero, 0
+    return (max(f.measure(n) for n in names) + frame + zero,         # (a digit spare: the text's own inset)
+            max(req_h, f.metrics("linespace") + 8))
 
 
 def _box_line(cv, enabled):
@@ -5108,7 +5116,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     y0 = y
                     y = self._card_base_row(cv, rec, it, y, w)
                     if rar_ok:                              # on the base type's row, at the right: the card keeps its
-                        self._card_rarity_row(cv, rec, it, y0, w, inline=True)          # height
+                        y = max(y, self._card_rarity_row(cv, rec, it, y0, w, inline=True))   # height (a tall box:
+                        # the rows under it move down)
                 elif rar_ok:
                     y = self._card_rarity_row(cv, rec, it, y, w)
 
@@ -5498,11 +5507,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur), names[0]))
         cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
                           **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
-        bw = min(rarity_box_w(cv, cb, names), w - _s(cv, 126))
+        bw, bh = combo_fit(cb, names)
+        bh = max(bh, _s(cv, 26))                     # (the Trade filters' boxes: the same height)
+        if not inline:
+            bw = min(bw, w - _s(cv, 114))
         bx = (w - _s(cv, 4) - bw) if inline else _s(cv, 110)
-        lab = cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16),
-                             y + _s(cv, 9 if inline else 11), text="Item rarity", anchor="e" if inline else "w",
-                             font=_f(cv, 9), fill=C["muted"], tags=("cardrarity",))
+        mid = y + _s(cv, 9) if inline else y - _s(cv, 2) + bh // 2
+        lab = cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16), mid,
+                             text="Item rarity", anchor="e" if inline else "w", font=_f(cv, 9), fill=C["muted"],
+                             tags=("cardrarity",))
         if inline:                                   # (a long base name: the rarity gets its own row under it)
             base_bb = cv.bbox("cardbase_text")
             lab_bb = cv.bbox(lab)
@@ -5511,9 +5524,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 cb.destroy()
                 return self._card_rarity_row(cv, rec, it, y + _s(cv, 24), w)
         cb.bind("<<ComboboxSelected>>", lambda e: self.card_rarity_pick(rec, dict(RARITY_CHOICES)[var.get()]))
-        cv.create_window(bx, y - _s(cv, 2), window=cb, anchor="nw", width=bw, height=_s(cv, 22))
+        top = y + _s(cv, 9) - bh // 2 if inline else y - _s(cv, 2)   # (inline: centred on the base type's line)
+        cv.create_window(bx, top, window=cb, anchor="nw", width=bw, height=bh)
         self.card_opts["rarity"] = var
-        return y + _s(cv, 24)
+        return top + bh if inline else max(y + _s(cv, 24), top + bh + _s(cv, 2))
 
     def card_rarity_pick(self, rec, rarity):
         """Item rarity picked: a Normal or Magic gear base is searched as a base - Base type and Item level ticked,
