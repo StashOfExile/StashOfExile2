@@ -337,6 +337,23 @@ async function housekeeping(env) {
 
 // Free plan (owner 2026-11-30): answers every app asks for, kept in Cloudflare's cache for a few minutes, so a busy hour
 // reads the database once per data centre instead of once per app. Only 200 answers are kept.
+// Free plan (owner 2026-11-30): a shared answer is worked out at most once per `secs` and kept in one row, so each
+// app's ask reads one row, not every share or vote. The first ask after it is old works it out again.
+async function snapshot(env, key, secs, make) {
+  const row = await env.DB.prepare("SELECT v, at FROM snapshots WHERE k = ?").bind(key).first();
+  if (row && now() - row.at < secs) {
+    return new Response(row.v, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+      "x-content-type-options": "nosniff" } });
+  }
+  const res = await make();
+  if (res.status !== 200) return res;
+  const v = await res.clone().text();
+  if (v.length < 900000) {
+    await env.DB.prepare("INSERT INTO snapshots (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at")
+      .bind(key, v, now()).run();
+  }
+  return res;
+}
 async function uncache(key) {
   try { await caches.default.delete(new Request("https://cache.soe2-board/" + key.replace(/^\//, ""))); } catch (_e) { /* expires on its own */ }
 }
@@ -406,6 +423,7 @@ const MIGRATIONS = [
   "CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, n INTEGER NOT NULL, day TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS limits_day ON limits (day)",                       // Free plan: the daily delete
   "CREATE INDEX IF NOT EXISTS usage_pings_last ON usage_pings (ok, last)",       // Free plan: the counts and the daily delete
+  "CREATE TABLE IF NOT EXISTS snapshots (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)",   // Free plan: see snapshot()
   // 2.86.0: global leaderboards (3.0.6: up to 10 rows per account / board / key / league / class - its fastest runs;
   // a table made before 3.0.6 has UNIQUE (user_id, cat, key, league, cls): lbMulti() rebuilds it, see below)
   `CREATE TABLE IF NOT EXISTS lb (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, cat TEXT NOT NULL,
@@ -1834,7 +1852,7 @@ async function usagePing(req, env) {
 }
 
 async function usageCount(env) {
-  return cached("/usage/count", 300, () => usageCountNow(env));
+  return cached("/usage/count", 300, () => snapshot(env, "/usage/count", 300, () => usageCountNow(env)));
 }
 async function usageCountNow(env) {
   const t = now();
@@ -2029,15 +2047,17 @@ export default {
       if (path === "/" || path === "/health") return json({ ok: true, schema: RULES.schema });
       await countDownload(req, env, path);                                                  // 3.3.0
       if (path === "/auth/join" && req.method === "POST") return join(req, env);
-      if (path === "/official") return cached("/official", 600, () => official(env));
+      if (path === "/official") return cached("/official", 600, () => snapshot(env, "/official", 3600, () => official(env)));
       if (path === "/usage/ping" && req.method === "POST") return usagePing(req, env);      // UI overhaul
       if (path === "/usage/count" && req.method === "GET") return usageCount(env);
       if (path === "/mods/batch" && req.method === "POST") return modBatch(req, env);
-      if (path === "/mods/stats") return cached(`/mods/stats?league=${url.searchParams.get("league") || ""}`, 600, () => modStats(url, env));
-      if (path === "/gems") return cached(`/gems?league=${url.searchParams.get("league") || ""}`, 600, () => gemPrices(url, env));
-      if (path === "/mods/ratings") return cached("/mods/ratings", 600, () => modRatings(env));
+      if (path === "/mods/stats") { const k = `/mods/stats?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
+        return cached(k, 600, () => snapshot(env, k, 3600, () => modStats(url, env))); }
+      if (path === "/gems") { const k = `/gems?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
+        return cached(k, 600, () => snapshot(env, k, 3600, () => gemPrices(url, env))); }
+      if (path === "/mods/ratings") return cached("/mods/ratings", 600, () => snapshot(env, "/mods/ratings", 3600, () => modRatings(env)));
       if (path === "/mods/unmatched") return unmatchedMods(env);
-      if (path === "/maps/ratings") return cached("/maps/ratings", 600, () => mapRatings(env));
+      if (path === "/maps/ratings") return cached("/maps/ratings", 600, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
       if (path === "/campaign/zones") return campaignZones(env);
       if (path === "/events" && req.method === "GET") return cached("/events", 300, () => eventList(env));   // 3.3.0: no account needed
       if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization")) return patchList(env, null);
