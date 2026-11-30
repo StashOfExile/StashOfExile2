@@ -13,8 +13,8 @@ class InstallLeave(unittest.TestCase):
                                        "board_url": "http://board.test"})
         p.start()
         self.addCleanup(p.stop)
-        for name in ("save_json",):
-            q = mock.patch.object(CM, name, lambda *a, **k: True)
+        for target, name, value in ((CM, "save_json", lambda *a, **k: True), (CM.B, "configured", lambda: True)):
+            q = mock.patch.object(target, name, value)
             q.start()
             self.addCleanup(q.stop)
 
