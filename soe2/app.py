@@ -2594,6 +2594,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return None
         if text is None:
             return None                                      # (no read: nothing may be read for this press)
+        tm = getattr(self, "pc_timing", None)
+        if tm is not None and tm.gid == gid and not tm.done:  # 3.3.2: the price check key's one read
+            tm.mark("read")
+            left = max(0, tm.WAIT - (time.time() - tm.t0))
+            self.root.after(int(left * 1000) + 1, lambda: tm.finish(force=True))
         where = None
         try:
             if text and self._clip_ignored(text):            # our own chat-command paste (and putting yours back)
