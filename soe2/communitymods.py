@@ -82,6 +82,34 @@ def cid():
     return c
 
 
+def install_key():
+    """owner 2026-11-30: this install's own secret. Sent (and kept hashed on the board) with the first batch; Leave needs
+    it, so knowing an install id alone can't make the board forget that install."""
+    k = SETTINGS.get("contrib_key")
+    if not (isinstance(k, str) and len(k) == 64):
+        k = SETTINGS["contrib_key"] = secrets.token_hex(32)
+        save_json("settings.json", SETTINGS)
+    return k
+
+
+def leave(call=None):
+    """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it; its votes,
+    usage ping and error-report rows go. Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
+    if not B.configured():
+        return False, "The community board isn't set up."
+    body = {"cid": cid(), "key": install_key()}
+    uid = SETTINGS.get("usage_id")
+    if isinstance(uid, str) and len(uid) == 32:
+        body["usage_id"] = uid
+    ok, d = (call or B.call)("POST", "/install/leave", body=body)
+    if ok:
+        for k in ("contrib_id", "contrib_key", "usage_id"):
+            SETTINGS.pop(k, None)
+        save_json("settings.json", SETTINGS)
+        save_json(SENT, {})
+    return ok, d
+
+
 def cached():
     d = load_json(FILE, {})
     return d if isinstance(d, dict) else {}
@@ -195,7 +223,7 @@ def push(market, rules, call=None):
     gems, gems_ts = gems_unsent(league, st)               # 2.132.0: gem prices your searches found
     if not prices and not votes and not maps and not zones and not unmatched and not gems:
         return True, 0
-    ok, d = (call or B.call)("POST", "/mods/batch", body={"cid": cid(), "league": league, "prices": prices,
+    ok, d = (call or B.call)("POST", "/mods/batch", body={"cid": cid(), "key": install_key(), "league": league, "prices": prices,
                                                          "bases": bases, "votes": votes, "maps": maps[:400],
                                                          "zones": zones, "unmatched": unmatched, "gems": gems})
     if not ok:
