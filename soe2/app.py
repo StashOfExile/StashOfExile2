@@ -403,6 +403,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.rt = {}                                # per rules page ("tablet" / "jewel"): its widgets and row -> mod key
         self.run_migrations()                        # 2.117.0: every one-time change, in order (soe2/migrations.py)
         self.keys = KeyWatch()                       # made before the windows (the utility windows ask about it); started below
+        self.keys.on_slow = self.hook_slow_note      # 3.3.2: slow keyboard hook answers go to the log
         from . import listkit                        # 2.12.0: keys, right-click menus and striped rows everywhere
         listkit.install(self)
         SETTINGS.setdefault("poe2db_key", "Ctrl+Shift+D")
@@ -2657,6 +2658,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return None
         if text is None:
             return None                                      # (no read: nothing may be read for this press)
+        tm = getattr(self, "pc_timing", None)
+        if tm is not None and tm.gid == gid and not tm.done:  # 3.3.2: the price check key's one read
+            tm.mark("read")
+            left = max(0, tm.WAIT - (time.time() - tm.t0))
+            self.root.after(int(left * 1000) + 1, lambda: tm.finish(force=True))
         where = None
         try:
             if text and self._clip_ignored(text):            # our own chat-command paste (and putting yours back)
@@ -2699,6 +2705,19 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def _clip_ignored(self, text):
         return getattr(self, "_clip_ignore", {}).get(text, 0) > time.time()
 
+    def pc_mode_name(self):
+        """3.3.2: the price check mode's name for log lines - never keys or window titles."""
+        try:
+            from .pcpop import pop_on
+            return "Price check overlay" if pop_on() else "In the app"
+        except Exception:
+            return "unknown"
+
+    def hook_slow_note(self, dt):
+        """(any thread) 3.3.2: the keyboard hook took dt seconds to answer one key."""
+        buglog.record("debug", "keyboard hook answered slowly", f"{int(dt * 1000)} ms, price check mode: "
+                                                                f"{self.pc_mode_name()}")
+
     def keys_refresh(self):
         """2.88.2: Windows drops a keyboard hook that was slow to answer (a busy moment), silently; putting a fresh
         one in every few minutes keeps Ctrl+Alt+C / Ctrl+D / the hotkeys heard."""
@@ -2714,6 +2733,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.keys.combo_recent():
             return True
         if self.keys.hook_stale() and self.ADVANCED.search(text):    # 2.88.2: the key watcher was dropped by Windows
+            buglog.record("debug", "keyboard hook dropped by Windows", f"price check mode: {self.pc_mode_name()}")
             self.keys.rehook()                                         # (no key seen at all): an advanced copy is
             self.keys.combo_time = time.time()                         # yours - and a fresh watcher goes in
             return True
@@ -6784,6 +6804,9 @@ def main():
         if _crash_start(os.path.dirname(_P("hang_report.txt")), APP_VERSION):
             CRASHED[0] = True
         buglog.record("debug", "app started")        # 3.3.1: with "app closed normally", a silent exit is a gap
+        from .config import SETTINGS_NEW
+        if SETTINGS_NEW:                             # 3.3.2: a first start on this PC, once
+            buglog.record("debug", "first start", "settings.json was new")
     except Exception:
         buglog.caught()
     try:                               # the start-up screen (2.119.0: always - its switch is gone)

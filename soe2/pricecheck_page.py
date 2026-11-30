@@ -27,6 +27,40 @@ from .trade import ago, RAW_LISTINGS, strip_markup
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 
+
+class PcTiming:
+    """3.3.2: one log line per price check made with our own price check key: the milliseconds from the press to
+    the clipboard read, the item reaching Price Checks, the app showing and the key's release, whether the game kept
+    focus, and whether the 1 s limit fired. Nothing else: no key names, no window titles, no item text."""
+    WAIT = 3.0                                     # the line is written once shown and up, or this long after the press
+
+    def __init__(self, t0, vk, gid):
+        self.t0, self.vk, self.gid = t0, vk, gid
+        self.at, self.focus, self.limit, self.done = {}, None, False, False
+        self.lock = threading.Lock()
+
+    def mark(self, what, t=None):
+        with self.lock:
+            if what not in self.at:
+                self.at[what] = (time.time() if t is None else t) - self.t0
+        return self.finish()
+
+    def finish(self, force=False):
+        """Write the line once: when the app has shown and the key is up, or when forced after WAIT."""
+        with self.lock:
+            if self.done or not (force or ("shown" in self.at and "up" in self.at)):
+                return None
+            self.done = True
+            line = self.line()
+        buglog.record("debug", "price check timing", line)
+        return line
+
+    def line(self):
+        ms = (lambda k: f"+{round(self.at[k] * 1000)} ms" if k in self.at else "not seen")
+        focus = "n/a" if self.focus is None else ("yes" if self.focus else "no")
+        return (f"read {ms('read')} · item {ms('item')} · shown {ms('shown')} · key up {ms('up')} · "
+                f"game kept focus: {focus} · limit: {'yes' if self.limit else 'no'}")
+
 PC_MAX = 20                  # items kept in Recent
 ART_PX = 78
 RARITY_COL = {"Unique": "unique", "Rare": "rare", "Magic": "magic"}
@@ -1584,12 +1618,17 @@ class PriceCheckPage:
             self.records.pop(r["id"], None)
         self.pc_refresh_hist()
         self.pc_show(self.records[rid])
+        tm = self.pc_timing_now()
+        if tm:
+            tm.mark("item")
         from .pcpop import pop_on
         if pop_on():                                     # 2.113.0: a card over the game; the app stays where it is
             try:
                 self.pcpop_show(self.records[rid])
             except Exception:
                 self.log_error("the price check card over the game")
+            if tm:
+                self.pc_timing_shown(tm)
             # 2.123.3: Overlay + Here - the app shows it too. 2.129.3 (feedback: the app was still brought to the
             # front - it should only use the overlay): while the game is
             # in front the app isn't touched at all - Price Checks opens on it the next time you come to the app
@@ -1605,11 +1644,49 @@ class PriceCheckPage:
             except Exception:
                 self.log_error("opening Price Checks")
             return rid
+        self.pc_show_when_released()                     # 3.3.2: In the app - once the key is up
+        return rid
+
+    PC_RELEASE_WAIT = 1.0                                # 3.3.2: the longest wait for the key's release, in seconds
+    PC_RELEASE_TICK = 30                                 # how often it looks, in ms - a flag, never a read
+
+    def pc_show_when_released(self, t0=None):
+        """3.3.2 (players who move with WASD: the character walked after Ctrl+D, In the app only): the app is shown
+        quietly once the price check key is up. Showing it while the key is held moves the game's focus mid-press,
+        and the game then takes the held D as movement. No release within PC_RELEASE_WAIT: shown anyway, one log
+        line. Nothing is read or sent to the game; the read already happened on the press."""
+        t0 = time.time() if t0 is None else t0
+        if getattr(self, "pc_key_held", None) is not None and time.time() - t0 < self.PC_RELEASE_WAIT:
+            self.root.after(self.PC_RELEASE_TICK, lambda: self.pc_show_when_released(t0))
+            return False
+        tm = self.pc_timing_now()
+        if getattr(self, "pc_key_held", None) is not None:
+            self.pc_key_held = None
+            if tm:
+                tm.limit = True
+            buglog.record("debug", "price check showing", "no key release within 1 s, shown anyway")
         try:                                             # drawer build: In the app - shown quietly on Price Checks,
             self.app_show("pricecheck", focus=False, why="price")    # the game keeps the keyboard (pc_front isn't
         except Exception:                                # read in this build; the main build still reads it)
             self.log_error("opening Price Checks")
-        return rid
+        if tm:
+            self.pc_timing_shown(tm)
+        return True
+
+    def pc_timing_now(self):
+        """This price check's timing, while its line isn't written yet; else None."""
+        tm = getattr(self, "pc_timing", None)
+        return tm if tm is not None and not tm.done else None
+
+    def pc_timing_shown(self, tm):
+        """The app or the card has shown: is the game still the window in front? A yes or no only."""
+        try:
+            from .overlay import game_active, POE_TITLE
+            tm.focus = bool(game_active((getattr(self, "overlay", None) and self.overlay.cfg.get("poe_title"))
+                                        or POE_TITLE))
+        except Exception:
+            tm.focus = None
+        tm.mark("shown")
 
     def _pc_open_pending(self, _e=None):
         """You came back to the app after a price check shown over the game: Price Checks, with it."""

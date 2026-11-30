@@ -301,6 +301,7 @@ def save_json(name, data):
 
 
 refresh_bundled_data()                       # needs load_json / save_json above
+SETTINGS_NEW = not os.path.exists(P("settings.json"))   # 3.3.2: a first start - logged once by the app
 SETTINGS = {**DEFAULTS, **load_json("settings.json", {})}
 
 
