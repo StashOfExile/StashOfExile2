@@ -504,6 +504,7 @@ class MergedOverlay:
         cfg = self.tracker_cfg()
         self.merged_destroy()
         self._ov_camp_built = self.ov_camp_mode()
+        self._a8_short_label = False                        # (set again by the Bar that has to shorten its label)
         want = self.merged_wants()
         self.mg_built = dict(want)
         if not any(want.values()):

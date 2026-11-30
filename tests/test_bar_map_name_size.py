@@ -57,12 +57,20 @@ class BarMapNameSize(unittest.TestCase):
 
 
     def test_r92_session_stays_while_the_name_can_shorten(self):
-        sizes = self._bar(right=392)                       # 80 px left for the map part: it shortens, SESSION stays
+        sizes = self._bar(right=410)                       # 105 px left for the map part: it shortens, SESSION stays
         self.assertIn("session", sizes)
         self.assertIn("a8_place", sizes)
 
     def test_session_leaves_only_when_even_a_short_name_doesnt_fit(self):
-        self.assertNotIn("session", self._bar(right=360))  # 48 px: below MAP_MIN
+        sizes = self._bar(right=400)                       # 95 px: the name at MAP_MIN and the timer don't fit
+        self.assertNotIn("session", sizes)
+        self.assertIn("a8_place", sizes)
+        self.assertIn("profit", sizes)
+
+    def test_340_profit_leaves_before_the_map_part(self):
+        sizes = self._bar(right=320)
+        self.assertNotIn("profit", sizes)
+        self.assertIn("a8_timer", sizes)
 
 
 class PanelMapNameSize(unittest.TestCase):
