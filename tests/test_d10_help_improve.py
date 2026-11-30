@@ -14,8 +14,8 @@ from soe2 import names
 from soe2.config import SETTINGS
 
 LINE = ("Sends an error report when something breaks: where in the app, the type of error, how often, your app "
-        "version, Windows or Linux, and a random install ID. Never your name, character or account. Turn it off in "
-        "Settings › Privacy & community.")
+        "version, Windows or Linux, and a random install ID. Never your name, your account name or your "
+        "character's name. Turn it off in Settings › Privacy & community.")
 
 
 class HelpImprove(unittest.TestCase):

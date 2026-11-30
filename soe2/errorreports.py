@@ -38,9 +38,10 @@ _lock = threading.Lock()
 # d10 (owner, 2026-11-30): the switch's one name and the line under it, the same in Setup and Settings.
 NAME = "Help improve Stash of Exile"
 LINE = ("Sends an error report when something breaks: where in the app, the type of error, how often, your app "
-        "version, Windows or Linux, and a random install ID. Never your name, character or account. Turn it off in "
-        "Settings › Privacy & community.")
-NEVER = "Error reports never include your name, character or account, your items, or your chat messages."
+        "version, Windows or Linux, and a random install ID. Never your name, your account name or your "
+        "character's name. Turn it off in Settings › Privacy & community.")
+NEVER = ("Error reports never include your name, your account name or your character's name, your items, or your chat "
+         "messages.")
 ON_SAY = (f"{NAME} is on. An error report is sent when something breaks. You can turn it off any time in "
           "Settings › Privacy & community.")
 OFF_SAY = f"{NAME} is off. No error reports are sent."
@@ -48,14 +49,14 @@ OFF_SAY = f"{NAME} is off. No error reports are sent."
 # What Settings and the question say - keep it TRUE: every field sent gets a line here.
 WHAT = LINE
 DETAILS = (
-    ("Where and what", "where in the app it broke, as a file and line in the app's code, and the type of error, "
-     "like ValueError", "finding and fixing bugs, often before anyone reports them"),
+    ("Where and what", "where in the app it broke, as a file and line in the app's code, and the type of error", "finding and fixing bugs, often before anyone reports them"),
     ("How often", "how many times each kind of error happened since the last send, your app version and Windows or "
      "Linux", "fixing what hits the most players first"),
     ("Trade site errors", "the trade site's short error message, only when it is one of its fixed messages, like "
      "\"Unknown stat provided\", with the code of the stat it didn't know", "fixing searches and adding new mods"),
     ("Random install ID", "an ID made on this PC the first time; the same ID goes with your shared prices, ratings "
-     "and ranks. Leave and delete my data removes it from everything you sent", "counting each error once per PC"),
+     "and ranks. Leave and delete my data removes it from everything you sent and deletes your error reports. A "
+     "report other installs also sent keeps their count, without your install", "counting each error once per PC"),
 )
 
 

@@ -32,7 +32,14 @@ UPDATE_EVERY = 3600                 # 2.79.1 (feedback): every hour (was 6 h)
 
 CLEAN_MSG = "Please keep it clean"          # the board's answer to a refused word - board/src/index.js textProblem
 SETUP_LABEL = "Add your screen setup"
-SETUP_LINE = "Screen size, scaling, HDR, the game window's mode and the last missed inventory read."
+SETUP_LINE = ("Your screens' size, refresh rate, scaling and HDR; the game window's size, which screen it is on and "
+              "whether it has a title bar or fills the screen; the language of Windows' text reader; and, if your last "
+              "Read Key press missed your inventory, when it was and the words the app read there.")
+# r93 (owner, 2026-11-30): the report's header says it is public and what is always added. Matches PRIVACY.md.
+REPORT_HEAD = ("It becomes a public issue on GitHub at StashOfExile/StashOfExile2 that anyone can read, and the "
+               "developer is told on Discord. It always adds the app version, the Windows version, your screen class "
+               "(like 1440p) and your league. Your account name, character names and Windows user name are taken out. "
+               "Below is exactly what goes, word for word. Don't paste whispers or chat.")
 SETUP_TIP = ("Helps with bugs where the app doesn't read your screen. It comes from Windows' display settings and "
              "the game window's size. Nothing is read from the game or its files, and no picture is taken or sent.")
 
@@ -180,9 +187,7 @@ class FeedbackPage:
         f = tk.Frame(win, bg=P1, padx=16, pady=12)
         f.pack(fill="both", expand=True)
         tk.Label(f, text="Report a bug", bg=P1, fg=C["accent"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
-        tk.Label(f, text="It becomes an issue on GitHub at StashOfExile/StashOfExile2, and the developer is told on Discord. "
-                         "Your account and character names and your Windows user name are taken out - below is exactly "
-                         "what goes, word for word. It's public: don't paste whispers or chat.", bg=P1,
+        tk.Label(f, text=REPORT_HEAD, bg=P1,
                  fg=C["muted"], font=("Segoe UI", 9), wraplength=600, justify="left", anchor="w").pack(fill="x",
                                                                                                        pady=(2, 8))
         self.bug_vars = {}
@@ -212,7 +217,7 @@ class FeedbackPage:
         n = buglog.counts()
         seen = ", ".join(f"{v} {k}{'es' if k == 'crash' and v != 1 else 's' if v != 1 else ''}"
                          for k, v in sorted(n.items()) if v) or "nothing"
-        ttk.Checkbutton(f, text="Add the app's log: errors, crashes, freezes - code locations only. Helps a lot",
+        ttk.Checkbutton(f, text="Add the app's log: the last crash, freeze or slow report and the newest log entries",
                         variable=self.bug_log, command=self._bug_preview).pack(anchor="w", pady=(8, 0))
         tk.Label(f, text=f"In the last week: {seen}.", bg=P1, fg=C["muted"], font=("Segoe UI", 9),
                  anchor="w").pack(fill="x", padx=(24, 0), pady=(0, 4))
