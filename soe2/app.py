@@ -5531,21 +5531,38 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def card_rarity_pick(self, rec, rarity):
         """Item rarity picked: a Normal or Magic gear base is searched as a base - Base type and Item level ticked,
-        as a white / blue base's own search does; another pick puts back what that set. The card is drawn again so
-        its rows show it; nothing is searched until Search."""
+        as a white / blue base's own search does, and below the item's own rarity no mod (trade.as_base). Another
+        pick puts back what that set. The card is drawn again so its rows show it; nothing is searched until Search.
+        Base type and Item level are kept in the item's opts as they are, never left to the defaults: the defaults
+        follow the item's search plan, which a later read can change (a favorite, Search again)."""
+        from .trade import as_base
         it = rec["item"]
+        was = as_base(rec)
         self.search_opt_set(rec, "rarity", rarity, redraw=False)
         if it.get("gear") and not it.get("waystone") and it.get("base"):
-            from .searchopts_page import default_opts
-            dflt = default_opts(it)
-            cur = {**dflt, **(rec.get("opts") or {})}
-            as_base = {"base": "same", "ilvl": {"min": it["ilvl"]} if it.get("ilvl") else None}
-            for key, val in as_base.items():
+            from .gear import ILVL_TOP
+            lv = it.get("ilvl")
+            want = {"base": "same", "ilvl": {"min": min(lv, ILVL_TOP)} if lv else None}
+            o = dict(rec.get("opts") or {})
+            for key, val in want.items():
+                if val is None:
+                    continue
                 if rarity in ("normal", "magic"):
-                    if val is not None and (cur.get(key) != "same" if key == "base" else not cur.get(key)):
-                        self.search_opt_set(rec, key, val, redraw=False)
-                elif cur.get(key) == val and dflt.get(key) != val:
-                    self.search_opt_set(rec, key, dflt.get(key), redraw=False)
+                    if key == "base" or not o.get(key):
+                        o[key] = val
+                elif o.get(key) == val:
+                    o.pop(key)
+            if o:
+                rec["opts"] = o
+            else:
+                rec.pop("opts", None)
+            now = as_base(rec)
+            if now and not was:                       # (ticks made on the rare: put aside, back on another pick)
+                ov = rec.get("ov") or {}
+                rec["ov_rare"] = {k: v for k, v in ov.items() if v != "ignore"}
+                rec["ov"] = {k: v for k, v in ov.items() if v == "ignore"}
+            elif was and not now:
+                rec["ov"] = {**rec.pop("ov_rare", {}), **(rec.get("ov") or {})}
         self.card_changed(rec)
 
     def _card_base_row(self, cv, rec, it, y, w):
