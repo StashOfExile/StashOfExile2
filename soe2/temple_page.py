@@ -200,6 +200,7 @@ class TemplePage:
                 self._tm_con_said = time.time()
                 txt = seen if isinstance(seen, str) else " | ".join(str(t) for t, _b in seen)[:60]
                 buglog.debug("Temple", f"console count not read: {txt}")
+        work.found = console_found                       # (the read mark: the count, board or Medallions read)
         return "Temple", work, done
 
     def temple_pad_on(self):
@@ -896,3 +897,20 @@ class TemplePage:
     def temple_pad_test(self):
         """Overlay › Helpers › Temple › Test: the Vaal Lens card now, wherever you are (its × closes it)."""
         return self.temple_pad_show()
+
+
+def console_found(res):
+    """The read mark's test for the Temple job: the console count, the Vaal Lens board or the Medallions panel read.
+    r87: before this the Temple job always counted as found."""
+    got, _seen, board, medal = res or (None, None, None, None)
+    if got:
+        return True
+    if medal and medal.get("open"):
+        return True
+    if board:
+        from . import vaallens as V
+        try:
+            return bool(V.seen(board))
+        except Exception:
+            buglog.caught()
+    return False

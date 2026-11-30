@@ -972,6 +972,8 @@ class DrawerHost:
         st.restored()
         D.SHOWN_DRAWER[0] = st.as_drawer()
         if st.eff == "drawer":
+            # r87: a price check may have opened it on the other side once; a taskbar restore uses your side.
+            self._drawer_side_now = st.side
             self._drawer_dock_miss = 0
             self.drawer_redock(force=True)
         try:

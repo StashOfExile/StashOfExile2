@@ -82,7 +82,7 @@ class TopUpPage:
             else:
                 cells = TU.scan(img)
             return {"open": True, "cells": cells, "img": img, "rect": rect, "game": game, "thumb": _thumb(img)}
-        work.found = lambda res: bool(res and res.get("open"))      # (the read mark: the inventory open)
+        work.found = inventory_found                     # (the read mark: the inventory open, with items read)
 
         def done(res):
             if res is not None:
@@ -611,6 +611,16 @@ class TopUpPage:
         save_json("settings.json", SETTINGS)
         TU.forget(name)
         self.topup_paint_list()
+
+
+def inventory_found(res):
+    """The read mark's test for Top Up: the inventory was seen open and at least one item was read in it.
+    r87: an open inventory with nothing read is "Nothing found here", so a false match never says "Reading"."""
+    cells = (res or {}).get("cells") if isinstance(res, dict) else None
+    hit = bool(res and res.get("open") and cells)
+    if hit:
+        buglog.record("read", "Read Key: Top Up found the inventory", f"{len(cells)} items")
+    return hit
 
 
 def _thumb(img):
