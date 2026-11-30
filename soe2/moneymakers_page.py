@@ -1006,26 +1006,46 @@ class MoneyMakersPage(StratViews, StratNewPage):
             return ok
 
     def mm_leave(self):
-        from tkinter import messagebox
-        # 2.89.3: leaving can take everything with you
-        a = messagebox.askyesnocancel("Community board", "Leave the board and DELETE everything of yours on it - your "
-                                      "name, strats, pictures, votes, suggestions and leaderboard times?\n\nYes: delete "
-                                      "it all.  No: forget this account on this PC. Your posts stay.",
-                                      parent=self.root)
-        if a is None:
-            return
-        if a:
-            from . import communitymods as CM
-            ok, d = B.delete_me()
-            if ok:                                        # owner 2026-11-30: and this install's shared data, cut loose
-                ok, d = CM.leave()
-            self._say("Done - nothing of yours is on the board any more." if ok else f"Couldn't delete it ({d}).", 8)
-        else:
-            B.sign_out()
-        self.mm_account_paint()
-        self.mm_board_fetch()
+        """d11 (owner, 2026-11-30): Leave and delete my data - one "Are you sure?" that says what happens, with the
+        "Also delete everything I posted" box (not ticked). No grace period, no undo. Shown with or without a
+        community account: the install's shared data, Count me ID and error reports are tied to the install."""
+        from . import communitymods as CM
+        acct = bool(B.signed_in())
+        P2 = C["panel2"]
+        w = tk.Toplevel(self.root, bg=P2)
+        w.title("Leave and delete my data")
+        w.transient(self.root)
+        w.resizable(False, False)
+        box = tk.Frame(w, bg=P2, padx=16, pady=16)
+        box.pack(fill="both", expand=True)
+        tk.Label(box, text=LEAVE_TITLE, bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
+        for line in leave_lines(acct):
+            tk.Label(box, text=line, bg=P2, fg=C["text"], justify="left", wraplength=520, anchor="w").pack(
+                fill="x", pady=(6, 0))
+        everything = tk.BooleanVar(value=False)
+        if acct:
+            ttk.Checkbutton(box, text=LEAVE_ALL_BOX, variable=everything).pack(anchor="w", pady=(10, 0))
+            tk.Label(box, text=LEAVE_ALL_NOTE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left",
+                     wraplength=520, anchor="w").pack(fill="x", padx=(24, 0))
+        row = tk.Frame(box, bg=P2)
+        row.pack(fill="x", pady=(14, 0))
+        self.mm_leave_win = w
 
-    # ---------------- 2.46.0: what a strat costs today (stratcost.py: one search per item, once a day)
+        def go():
+            all_ = bool(everything.get())
+            w.destroy()
+            ok, d = True, None
+            if acct:
+                ok, d = B.delete_me(all_)
+            if ok:
+                ok, d = CM.leave()
+            self._say(leave_done(acct, all_) if ok else f"Couldn't leave: {d}", 10)
+            self.mm_account_paint()
+        ttk.Button(row, text="Cancel", command=w.destroy).pack(side="right")
+        ttk.Button(row, text="Leave and delete", style="Primary.TButton", command=go).pack(side="right", padx=(0, 8))
+        self.leave_dialog = (w, everything, go)
+        return w
+
     def mm_costs(self):
         if getattr(self, "_mm_costs", None) is None:
             from .stratcost import costs
@@ -1839,3 +1859,32 @@ class MoneyMakersPage(StratViews, StratNewPage):
         rid = self.pc_take(self.mm_ch_text)
         self.shell.open("pricecheck")
         return rid
+
+
+# d11 (owner, 2026-11-30): the Leave words, one place (the dialog, the Done message, Settings and PRIVACY.md agree).
+LEAVE_TITLE = "Leave and delete your data?"
+LEAVE_ALL_BOX = "Also delete everything I posted (strats, pictures, suggestions)"
+LEAVE_ALL_NOTE = "Your votes and reviews on strats are deleted with them."
+
+
+def leave_lines(account):
+    """The dialog's lines, with or without a community account."""
+    out = []
+    if account:
+        out += ["Your name and leaderboard times will be deleted. Your strats, pictures and suggestions stay as "
+                "'Former member'."]
+    out += ["Your Count me ID and the error reports only your install sent are deleted.",
+            "Everything else you shared stays, with your install's random ID removed: prices, Mod Book ratings, map "
+            "ranks, campaign zones and unread mod lines.",
+            "This can't be undone."]
+    return out
+
+
+def leave_done(account, everything):
+    """The message after Leave."""
+    if not account:
+        return ("Done. Your Count me ID and error reports are deleted, and what you shared no longer carries your "
+                "install's random ID.")
+    return ("Done. Your name and times are deleted, your Count me ID and error reports are deleted, and what you "
+            "shared no longer carries your install's random ID. "
+            + ("Everything you posted is deleted too." if everything else "Your strats stay as 'Former member'."))
