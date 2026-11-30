@@ -5080,9 +5080,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     cv.create_line(bb[2] + 8, y + 8, x_end, y + 8, fill=sep)
                 self._card_click(cv, tag, lambda k=key: self.card_fold(rec, k, cv._secs[k]["open"]))
                 self.card_sections[key] = not shut
+                y_head = y
                 y = max(y + s_(20), (bb[3] + s_(4)) if bb else 0) if dl else y + 20
                 cv._secs[key] = {"open": not shut, "tid": tid, "head": head, "summary": summary, "y": y,
-                                 "after": max(cv.find_all() or (0,))}
+                                 "head_h": y - y_head, "after": max(cv.find_all() or (0,))}
                 return True
 
             cv._secs = {}
@@ -5343,8 +5344,17 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if sec is None or sec["open"] == (not shut):
                 continue
             d = -sec["h"] if shut else sec["h"]
+            # 3.4.0 test (a stray pill after a flag change): what moves is found by where it is - everything under
+            # this section's head that isn't its body. An item drawn after the card (a pill, a tick) moves only
+            # when it sits below; by id it moved with every fold, wherever it was.
+            cut = (cv.coords(sec["tid"]) or [0, 0])[1] + sec.get("head_h", 0) - 1
+            mine = set(cv.find_withtag(f"cardbody_{key}")) | set(cv.find_withtag(f"cardsechx_{key}")) | {sec["tid"]}
+            for k_, s_ in secs.items():                  # (a folded section above keeps its hidden body where it was
+                if s_["after"] < sec["after"]:           # drawn - it may reach below this head: it stays put)
+                    mine |= set(cv.find_withtag(f"cardbody_{k_}")) | set(cv.find_withtag(f"cardsechx_{k_}"))
             for i in cv.find_all():
-                if i > sec["last"]:
+                c = cv.coords(i)
+                if i not in mine and len(c) >= 2 and min(c[1::2]) >= cut:
                     cv.move(i, 0, d)
             cv.itemconfigure(f"cardbody_{key}", state="hidden" if shut else "normal")
             cv.itemconfigure(f"cardsechx_{key}", state="hidden" if shut else "normal")
@@ -5692,17 +5702,23 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                              tags=(tag,))
         pill_tag = f"{tag}_pill"
 
+        hit = cv.find_withtag(tag)[0]
+        k_row = _k(cv)                                   # (the flags may be drawn at a smaller scale of their own)
+
         def paint(v):
-            """In place: the words, their colors and the pill (only this row's items)."""
+            """In place: the words, their colors and the pill (only this row's items), where the row is now (a fold
+            may have moved it), in its section's body (a fold hides it with the row)."""
             on = v != "any"
             cv.itemconfigure(lab, fill=C["text"] if on else C["muted"])
             cv.itemconfigure(val, text=f"{v.title()} ▾", fill=C["accent"] if on else C["muted"])
             cv.delete(pill_tag)
             bb = cv.bbox(val)
+            y_ = (cv.coords(hit) or [0, y])[1]
             if on and bb:
-                pill = _th.round_rect(cv, bb[0] - _s(cv, 8), y + _s(cv, 4), bb[2] + _s(cv, 8), y + h - _s(cv, 4),
-                                      _s(cv, 9),
-                                      fill=_th.mix(bg, C["accent"], .18), outline="", tags=(tag, pill_tag))
+                p = lambda n: int(round(n * k_row))       # noqa: E731
+                body = tuple(t_ for t_ in cv.gettags(hit) if t_.startswith("cardbody_"))
+                pill = _th.round_rect(cv, bb[0] - p(8), y_ + p(4), bb[2] + p(8), y_ + h - p(4), p(9),
+                                      fill=_th.mix(bg, C["accent"], .18), outline="", tags=(tag, pill_tag) + body)
                 cv.tag_lower(pill, val)
         paint(cur)
         st = {"cur": cur}
@@ -5727,9 +5743,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cur = {**default_opts(rec["item"]), **(rec.get("opts") or {})}
         grid = self._card_misc_keys(rec["item"])
         n = sum(1 for key, _l in grid if cur.get(key) not in (None, "any", "", "Any"))
-        if _cl(cv):                                   # (Price Checks: ITEM FLAGS · 2 set)
-            return cv.itemconfigure("cardsec_misc", text="▾ " + CARD_SECTIONS["misc"] + (f" · {n} set" if n else ""))
-        cv.itemconfigure("cardsec_misc", text="▾ MISCELLANEOUS" + (f"  ({n})" if n else ""))
+        head = CARD_SECTIONS["misc"] + (f" · {n} set" if n else "") if _cl(cv) else \
+            "MISCELLANEOUS" + (f"  ({n})" if n else "")       # (Price Checks: ITEM FLAGS · 2 set)
+        sec = (getattr(cv, "_secs", None) or {}).get("misc")
+        if sec is not None:                           # (a fold later writes the head again: the count it has now)
+            sec["head"] = head
+        cv.itemconfigure("cardsec_misc", text="▾ " + head)
 
     # ---------------- ▸ Advanced (2.79.0): everything that isn't a filter
     def _detail_advanced(self, d, rec, it, wrap):
