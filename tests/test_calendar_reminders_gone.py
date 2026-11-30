@@ -72,9 +72,9 @@ class Migration(unittest.TestCase):
         self.assertFalse(os.path.exists(self.path()), "no file is made")
         self.assertNotIn("cal_hide", S)
 
-    def test_it_is_the_last_step_and_runs_with_the_app(self):
-        sid, ver, stage, _fn, legacy = migrations.STEPS[-1]
-        self.assertEqual((sid, ver, stage, legacy), ("calendar_reminders_gone_340", "3.4.0", "app", None))
+    def test_it_is_a_3_4_0_step_and_runs_with_the_app(self):
+        step = next(s for s in migrations.STEPS if s[0] == "calendar_reminders_gone_340")
+        self.assertEqual((step[1], step[2], step[4]), ("3.4.0", "app", None))
 
 
 def texts(canvas):
