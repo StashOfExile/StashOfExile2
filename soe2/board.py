@@ -318,7 +318,7 @@ def delete_me(everything=False):
     """d11: leave. Your name and leaderboard times are deleted; your strats, pictures and suggestions stay as "Former
     member". everything=True ("Also delete everything I posted"): those go too, with your votes and reviews on strats.
     -> (ok, d)"""
-    ok, d = call("DELETE", "/me", {"all": "1"} if everything else None)
+    ok, d = call("DELETE", "/me", None if everything else {"keep": "1"})
     if ok:
         save_json(SESSION, {})
     return ok, d

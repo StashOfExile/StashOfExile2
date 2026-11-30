@@ -1050,8 +1050,9 @@ async function postImages(env, id) {
 
 // d11 (owner 2026-11-30): DELETE /me - leave. Your name and leaderboard times are deleted and you are signed out
 // everywhere. Your strats, their pictures and your suggestions stay, shown as "Former member"; votes and reviews you
-// gave stay without your name. DELETE /me?all=1 (the "Also delete everything I posted" box): the 2.89.3 full delete -
-// posts, pictures, versions, suggestions, votes, reports and reviews go too.
+// gave stay without your name. DELETE /me?keep=1 is that; plain DELETE /me (the "Also delete everything I posted" box,
+// and every app before 3.4.0, whose dialog promises it) is the 2.89.3 full delete - posts, pictures, versions,
+// suggestions, votes, reports and reviews go too.
 const FORMER = "Former member";
 async function leaveMe(env, me, all) {
   if (all) return deleteMe(env, me);
@@ -2226,7 +2227,7 @@ export default {
       }
       if (!me) return fail(401, "Join the board first.");
       if (path === "/auth/rename" && req.method === "POST") return rename(req, env, me);
-      if (path === "/me" && req.method === "DELETE") return leaveMe(env, me, url.searchParams.get("all") === "1");
+      if (path === "/me" && req.method === "DELETE") return leaveMe(env, me, url.searchParams.get("keep") !== "1");   // (3.3.x apps: no keep - the full delete they promise)
       if (path === "/auth/admin" && req.method === "POST") return becomeAdmin(req, env, me);
       if (path === "/me/inbox" && req.method === "GET") return inbox(env, me);
       if (path === "/errors" && req.method === "GET") return errorList(env, me, url);          // 2.137.0: admins
