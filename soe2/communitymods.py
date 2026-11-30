@@ -66,7 +66,7 @@ WHERE = ("It all goes to the StashOfExile2 community server run by the app's dev
 NEVER = ("Never sent: your account or character names, your wealth like stash value and net worth, your items or stash, "
          "listing ids, files from your computer. Check a screenshot before you upload it - it's public. Bug reports are "
          "separate: they go only when you press Report a bug, and you see every word first. Error reports have their own "
-         "switch.")
+         "switch: Help improve Stash of Exile.")
 
 
 def sharing():

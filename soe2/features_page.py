@@ -11,6 +11,8 @@ from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
+from .errorreports import LINE as _ER_LINE, NAME as _ER_NAME   # d10: one name and line, Setup = Settings
+
 # (key, label, line): Settings › Privacy & community's own words (community_page.py)
 SHARE_CHOICES = (
     ("share", "Share anonymous data with the community",
@@ -19,9 +21,7 @@ SHARE_CHOICES = (
     ("usage", "Count me as a user",
      "Off until you say yes: a random id, not you, your account or your PC, every 10 minutes, so we know how many "
      "people use the app. Dashboard shows the count."),
-    ("errors", "Error reports",
-     "What went wrong in the app - where in the code and the error's type - so it gets fixed. Its own switch; no "
-     "names, items, chat or files."))
+    ("errors", _ER_NAME, _ER_LINE))
 SETUP_W, SETUP_H = 780, 720          # 3.4.0 owner: Setup's one size (a smaller screen: its height less 80); a longer
                                      # page scrolls inside it
 

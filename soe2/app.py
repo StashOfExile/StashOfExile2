@@ -1783,8 +1783,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 pass
             self.er_ask_win = None
         if say:
-            self._say("Thanks - error reports are on. Settings › Privacy & community turns them off." if on else
-                      "Error reports are off. Nothing about errors leaves your PC.", 6)
+            self._say(f"{ER.NAME} is on. Turn it off in Settings › Privacy & community." if on else
+                      f"{ER.NAME} is off. No error reports leave your PC.", 6)
         if on:
             self.root.after(5000, self.er_tick_once)
 
@@ -1838,7 +1838,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             pass
         P2 = C["panel2"]
         w = self.er_ask_win = tk.Toplevel(self.root, bg=P2)
-        w.title("Error reports")
+        w.title(ER.NAME)
         w.transient(self.root)
         w.resizable(False, False)
         box = tk.Frame(w, bg=P2, padx=16, pady=16)

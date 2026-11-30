@@ -68,9 +68,7 @@ class CommunityPage:
                  (self.cy_lb_var, "Leaderboard times", self.cy_lb_switch,
                   "Your best map, boss, trial and act times - the day, not the time - under your community name - needs "
                   "data sharing on and a community name."),
-                 (self.er_var, "Error reports", lambda: self.er_set(bool(self.er_var.get())),
-                  "What went wrong in the app - where in the code and the error's type - so it gets fixed. Its own "
-                  "switch; no names, items, chat or files."))
+                 (self.er_var, ER.NAME, lambda: self.er_set(bool(self.er_var.get())), ER.LINE))
         self.cy_rows = {}
         for i, (var, label, cmd, what) in enumerate(items):
             cb = ttk.Checkbutton(g, text=label, variable=var, command=cmd)
