@@ -109,7 +109,9 @@ FEATURES = (
     # drawer build (drawer/PLAN.md 1.1): never "compact", "side panel", "game mode" or "portable" for these
     "Drawer",                   # the app shown as a side panel over the game (Settings › General › Window)
     "Full window",              # the app as a normal window, where you left it
-    "Put away",                 # the app off screen: minimized (its taskbar button stays) or in the tray
+    "Put away",                 # the app off screen: minimized (its taskbar button stays)
+    "When you click X",         # 3.4.0 owner: Settings › General › Window - Close the app | Keep running in the tray
+                                # (one tray setting: was "X closes the app" and "Put away to the system tray")
     "Drawer key",               # shows the app and puts it away (Settings › Keybinds; Ctrl+Shift+Space)
     "Widened",                  # owner (base widening): a white / blue base's card - the line saying how its search
                                 # widened (quality, item level, listed within) after Broaden Search
@@ -181,6 +183,8 @@ GAME_SEARCH_GROUPS = ("Tablets", "Waystones", "Atlas Masters", "Vaal Temple", "P
                       "Trial of the Sekhemas", "Trial of Chaos", "Ritual Altars", "Leagues")
 
 OLD = {
+    "X closes the app": "When you click X",     # 3.4.0 owner: one tray setting
+    "Put away to the system tray": "When you click X",
     "Pokes": "Reminders",                       # owner, after 3.1.0: League Plan's pokes
     "Rate Mods": "Mod Lab",                     # owner, after 3.1.0
     # 2.132.4 - 2.143.0: the overlay's settings were a child page, Overlay ↳ Overlay Settings. Nav phase 2: they are

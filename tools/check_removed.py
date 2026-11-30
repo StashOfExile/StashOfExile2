@@ -26,6 +26,13 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.0", "the two tray switches on Settings › General › Window, Put away to the system tray (a minimize went to "
+              "the tray, from the next start) and X closes the app (owner: one setting, When you click X - Close "
+              "the app | Keep running in the tray, at once); the migration x_action_340 keeps what X did; a "
+              "minimize stays on the taskbar",
+     ("Put away to the system tray", "X closes the app", "Off: X puts the app in the tray.",
+      "Takes effect the next time the app starts.", "restart to minimize to the tray"),
+     ("x_closes", "go_tray")),
     ("3.4.0", "Calendar reminders (owner: they only worked while the app was open): the Dashboard's Remind me and "
               "Reminder set on Upcoming, the Calendar's Add Reminder, Change Reminder, Only with a reminder, the "
               "Reminder column and row, your own events and their Delete and Undo; the migration "

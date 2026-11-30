@@ -408,6 +408,15 @@ def _panel_place_340(S):
         t.pop("my", None)
 
 
+def _x_action_340(S):
+    """3.4.0 owner: one tray setting, When you click X. "X closes the app" on keeps Close the app; off keeps the
+    tray. Minimize to the tray (the old "tray" key) goes: a minimize stays on the taskbar."""
+    if "x_closes" in S:                          # (x_action is new: SETTINGS has its default by now)
+        S["x_action"] = "close" if S.get("x_closes") else "tray"
+    S.pop("x_closes", None)
+    S.pop("tray", None)
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -447,6 +456,7 @@ STEPS = (
     ("calendar_reminders_gone_340", "3.4.0", "app", _calendar_reminders_gone_340, None),
     ("vaal_lens_follows_temple_340", "3.4.0", "settings", _vaal_lens_follows_temple_340, None),
     ("panel_place_340", "3.4.0", "settings", _panel_place_340, None),
+    ("x_action_340", "3.4.0", "settings", _x_action_340, None),
 )
 
 

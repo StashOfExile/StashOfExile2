@@ -318,6 +318,10 @@ def _star_room(cv):
 from .names import CARD_SECTIONS                 # noqa: E402  (the item card's section names)
 
 
+# 3.4.0 owner: Settings › General › Window - one tray setting, applied at once (on_x reads it on each X)
+X_ACTIONS = (("close", "Close the app"), ("tray", "Keep running in the tray"))
+
+
 KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}
 
 
@@ -452,10 +456,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.drawer_init()                                   # drawer build: the Drawer key, watcher, strip state
         root.after(packcheck.FIRST_DELAY_MS, self.packs_autocheck)      # the data packs, by themselves (no button)
         root.after(6000, self.startup_update_check)          # 2.0 beta 7: only if turned on in Settings            # again once the window is on screen (some systems drop it before)
-        if SETTINGS.get("tray", True):
+        if SETTINGS.get("x_action", "tray") == "tray":
             if not self.tray.available:
-                self.status_text = ("System tray is off: run  py -m pip install pystray pillow  and restart to minimize "
-                                    "to the tray.  ") + self.status_text
+                self.status_text = ("System tray is off: run  py -m pip install pystray pillow  and restart to use "
+                                    "the tray.  ") + self.status_text
 
     # ---------------- system tray
     def on_map(self, e):
@@ -477,8 +481,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not drawer and SETTINGS.get("on_top", True) and not self.user_minimized():
             self.root.after(80, self.unminimize)    # minimized without you asking: bring it straight back
             return
-        if SETTINGS.get("tray", True) and self.tray.available:
-            self.root.after(50, self.go_tray)
+        # (3.4.0 owner: one tray setting, When you click X - a minimize stays on the taskbar)
 
     def user_minimized(self):
         """Did YOU minimize the window? Esc, its minimize button or taskbar button (the mouse is there), or a Win-key
@@ -603,20 +606,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._say("Keep the full window on top is " + ("on: the full window stays in front and comes back if "
                                                        "something minimizes it." if SETTINGS["on_top"] else "off."), 8)
 
-    def go_tray(self):
-        if self.in_tray or self.root.state() != "iconic":
-            return
-        if self.tray.show_icon():
-            self.in_tray = True
-            if hasattr(self, "shell"):
-                self.shell.hide_all()
-            self.root.withdraw()
-
     def on_x(self):
-        """3.4.0 owner: the window's X puts the app in the tray, for everyone, unless "X closes the app" is on or there
-        is no tray to come back from. It only hides the window: no reading or timer starts, and the keys work as when
+        """3.4.0 owner: the window's X keeps the app running in the tray, unless When you click X says Close the app
+        or there is no tray to come back from. It only hides the window: no reading or timer starts, and the keys work as when
         the app is minimized. Quit (tray menu), the updater and on_close still close the app fully."""
-        if SETTINGS.get("x_closes") or not self.tray.available or not self.tray.show_icon():
+        if SETTINGS.get("x_action", "tray") == "close" or not self.tray.available or not self.tray.show_icon():
             return self.on_close()
         self.in_tray = True
         if hasattr(self, "shell"):
@@ -1110,11 +1104,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                                             "price."),
             ("spread_warn", "Warn when prices vary", "int", 0, 200, 5, "times the lowest listing (0 turns the warning "
                                                                       "off)"),
-            ("tray", "Put away to the system tray", "bool", 0, 0, 0, "Takes effect the next time the app starts."),
-            ("x_closes", "X closes the app", "bool", 0, 0, 0, "Off: X puts the app in the tray."))
+            ("x_action", "When you click X", "choice", X_ACTIONS, 0, 0, "Applies at once."))
     # (3.0.6: the "messages stay for x seconds" setting is removed - toasts keep their default time)
 
-    FINE_WINDOW = ("tray", "x_closes")        # 2.116.0 (P10): on General › Window, not Price checking
+    FINE_WINDOW = ("x_action",)               # 2.116.0 (P10): on General › Window, not Price checking
 
 
 
