@@ -2275,6 +2275,8 @@ export default {
   async scheduled(_event, env, ctx) {
     ctx.waitUntil((async () => {
       await migrate(env);
+      // d11 (owner 2026-11-30): the day's scrambled IP copies go within the hour after the day ends, even with no requests
+      await housekeeping(env).catch(() => null);
       await patchCheck(env).catch(() => null);
       await steamCheck(env).catch(() => null);
       await saleCheck(env).catch(() => null);
