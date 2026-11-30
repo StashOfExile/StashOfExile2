@@ -165,15 +165,19 @@ def summary(market, since, league):
 # 2.121.1 (feedback: send unmatched_mods.txt to the cloud in a way that needs no input from anyone): the mod lines
 # your price checks couldn't match ride on the same switch and the same hourly batch - no new option. Only the wording
 # with every number as #, and the base type; never the item's name, never a note. The board publishes a line once
-# two installs sent it (GET /mods/unmatched); a weekly workflow keeps a copy for fixing the matcher.
+# two installs sent it (GET /mods/unmatched). 3.4.0 check: no workflow, job or admin page reads them yet.
 _UM_OK = re.compile(r"^[\w #%+\-.,'():/]{3,100}$")
 _UM_BASE = re.compile(r"^[\w ',.\-]{1,60}$")
 
 
 def unmatched_line(line):
     """One unmatched_mods.txt line -> {"text", "base"} safe to share, or None."""
+    from .mods import unmatched_text
     text, _, where = (line or "").rstrip("\n").partition("\t|")
-    t = re.sub(r"\d+(?:\.\d+)?", "#", text.strip())
+    text = unmatched_text(text)                           # 3.4.0: never a header, separator or empty line
+    if not text:
+        return None
+    t = re.sub(r"\d+(?:\.\d+)?", "#", text)
     t = re.sub(r"\(#-#\)", "", t)
     t = re.sub(r"\s+", " ", t).strip()
     if not _UM_OK.match(t) or t.lower().startswith("note") or "~" in t or "#" not in t and len(t) > 80:

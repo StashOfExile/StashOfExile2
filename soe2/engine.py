@@ -13,7 +13,7 @@ from .config import BASE, load_json, P, save_json, SETTINGS
 from .util import mmss
 from .net import call, STATUS, RateLimited
 from .rates import RATES
-from .mods import DUPS, OPTS, find_stat, norm, pretty, vfilter
+from .mods import DUPS, OPTS, find_stat, norm, pretty, unmatched_text, vfilter
 from . import gear, waystone
 from .gear import only_source
 from .trade import (FEW,
@@ -442,13 +442,8 @@ class Engine(StratCostJobs, threading.Thread):
             from .gear import relink
             relink(item)                          # 2.79.0: what the library didn't know - the trade site's own list
             for m in item["mods"]:
-                if not m.get("sid") and not m.get("covered") and m["text"] not in self.logged_unmatched:
-                    self.logged_unmatched.add(m["text"])
-                    try:
-                        with open(P("unmatched_mods.txt"), "a", encoding="utf-8") as f:
-                            f.write(f"{m['text']}\t| {item.get('name')} ({item.get('base')})\n")
-                    except Exception:
-                        buglog.caught()
+                if not m.get("sid") and not m.get("covered"):
+                    self.log_unmatched(m["text"], f"{item.get('name')} ({item.get('base')})")
                 m["key"] = f"{item['base']}|{m['sid']}" if m.get("sid") else None
             rec["resolved"] = True
             return
@@ -465,14 +460,22 @@ class Engine(StratCostJobs, threading.Thread):
                 m["value"] = -m["value"]
                 if m["lo"] is not None and m["hi"] is not None:
                     m["lo"], m["hi"] = -m["hi"], -m["lo"]
-            if not m["sid"] and m["text"] not in self.logged_unmatched:
-                self.logged_unmatched.add(m["text"])
-                try:
-                    with open(P("unmatched_mods.txt"), "a", encoding="utf-8") as f:
-                        f.write(f"{m['text']}\t| closest on trade site: {m['guess']}\n")
-                except Exception:
-                    buglog.caught()
+            if not m["sid"]:
+                self.log_unmatched(m["text"], f"closest on trade site: {m['guess']}")
         rec["resolved"] = True
+
+    def log_unmatched(self, text, where):
+        """A mod the trade site's list didn't match -> one line in unmatched_mods.txt, once per session.
+        Headers, separators and empty lines are never written; a roll range is dropped first (mods.unmatched_text)."""
+        t = unmatched_text(text)
+        if not t or t in self.logged_unmatched:
+            return
+        self.logged_unmatched.add(t)
+        try:
+            with open(P("unmatched_mods.txt"), "a", encoding="utf-8") as f:
+                f.write(f"{t}\t| {where}\n")
+        except Exception:
+            buglog.caught()
 
     # ---- 2.87.0 (feedback: single price checks take priority over bulk pricing; changing one and hitting search
     # again refreshes it, removes its own single searches and starts a new one): between

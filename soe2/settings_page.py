@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox
 from tkinter import ttk
 from . import buglog
 from .config import (
-    AGE_OPTIONS, APP_VERSION, pretty_version, DATA_DIR, P,
+    AGE_OPTIONS, APP_VERSION, pretty_version, DATA_DIR, load_json, P,
     save_json, SETTINGS, STATUS_OPTIONS, DEFAULTS,
 )
 from .inplace import set_cfg
@@ -20,6 +20,7 @@ from .chrome import section as chrome_section
 
 # 2.125.5: two choices, as on Price Checks. Drawer build: each names one place - "In the app" (the Drawer or your full
 # window opens quietly on Price Checks) or "Price check overlay" (the card over the game). Stored as before.
+UNMATCHED_NOT_LISTED = "Not on the trade site's filter list"      # 3.4.0: Unmatched mods, no exact match
 PC_SHOW = {"both": "Price check overlay", "front": "In the app"}
 
 
@@ -607,8 +608,12 @@ class SettingsPage:
                                 "none so far")
 
     @staticmethod
-    def unmatched_rows():
-        """unmatched_mods.txt -> [(mod, closest trade wording or where it was seen)], newest first, no repeats."""
+    def unmatched_rows(table=None):
+        """unmatched_mods.txt -> [(mod, what the trade site has for it)], newest first, no repeats.
+        Headers, separators and empty lines are left out, and a roll range is dropped (mods.unmatched_text).
+        table: the trade site's stat list (stats_cache.json). With it, each line is checked again: an exact match
+        after numbers become # is the answer; otherwise the nearest wording is only a hint. 3.4.0."""
+        from .mods import nearest_stat, norm, unmatched_text
         try:
             with open(P("unmatched_mods.txt"), encoding="utf-8", errors="replace") as f:
                 lines = f.read().splitlines()
@@ -616,21 +621,30 @@ class SettingsPage:
             return []
         out, seen = [], set()
         for ln in reversed(lines):
-            mod, _sep, rest = ln.partition("\t| ")
-            mod = mod.strip()
+            raw, _sep, rest = ln.partition("\t| ")
+            mod = unmatched_text(raw)
             if not mod or mod in seen:
                 continue
             seen.add(mod)
             rest = rest.strip()
-            out.append((mod, rest[len("closest on trade site: "):] if rest.startswith("closest on trade site: ")
-                        else (f"seen on {rest}" if rest else "")))
+            if table:
+                key = norm(mod)
+                if key in table:
+                    out.append((mod, key[:1].upper() + key[1:]))
+                    continue
+                near = nearest_stat(key, table)[0]
+            else:
+                near = rest[len("closest on trade site: "):] if rest.startswith("closest on trade site: ") else ""
+                near = "" if near in ("", "None") else near
+            cell = UNMATCHED_NOT_LISTED + (f" · Nearest: {near[:1].upper() + near[1:]}" if near else "")
+            out.append((mod, cell))
         return out
 
     def unmatched_open(self):
-        """2.116.0 (roadmap): Problems › Unmatched mods (was in Developer options) - every mod the app couldn't find on
-        the trade site beside the closest trade wording, so each mismatch points at its fix."""
+        """2.116.0 (roadmap): Problems › Unmatched mods - every mod the app couldn't find on the trade site.
+        3.4.0: a mod with no exact match says so; the nearest wording is only a hint."""
         from .style import over_app
-        rows = self.unmatched_rows()
+        rows = self.unmatched_rows(load_json("stats_cache.json", {}))
         P1 = C["panel"]
         w = tk.Toplevel(self.root, bg=P1, padx=16, pady=12)
         over_app(w, self.dlg_parent())
@@ -638,14 +652,13 @@ class SettingsPage:
         w.transient(self.root)
         tk.Label(w, text="Mods the trade site didn't know", bg=P1, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
-        tk.Label(w, text="Each one can't be searched for. Beside it: the closest trade-site wording, or the item it "
-                         "was on. From unmatched_mods.txt in your Data folder. With Community data sharing on, "
-                         "the wording is shared so they can be fixed. Numbers are shared as #.", bg=P1, fg=C["muted"],
+        tk.Label(w, text="Price Checks can't search for these mods. With Community data sharing on, their wording is "
+                         "shared with every number as #.", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9), anchor="w", justify="left", wraplength=640).pack(fill="x", pady=(2, 8))
         f = tk.Frame(w, bg=P1)
         f.pack(fill="both", expand=True)
         tv = ttk.Treeview(f, columns=("mod", "near"), show="headings", height=min(18, max(6, len(rows))))
-        for cid, title, wd in (("mod", "Mod", 360), ("near", "Closest trade wording", 320)):
+        for cid, title, wd in (("mod", "Mod", 340), ("near", "Trade site", 420)):
             tv.heading(cid, text=title)
             tv.column(cid, width=wd, anchor="w", stretch=True)
         sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
@@ -653,9 +666,9 @@ class SettingsPage:
         tv.pack(side="left", fill="both", expand=True)
         sb.pack(side="left", fill="y")
         for mod, near in rows:
-            tv.insert("", "end", values=(mod, near or "-"))
+            tv.insert("", "end", values=(mod, near))
         if not rows:
-            tv.insert("", "end", values=("None so far - every mod you price checked was found.", ""))
+            tv.insert("", "end", values=("No unmatched mods.", ""))
         b = tk.Frame(w, bg=P1)
         b.pack(fill="x", pady=(8, 0))
 
@@ -670,10 +683,19 @@ class SettingsPage:
             except OSError:
                 pass
             tv.delete(*tv.get_children())
+            tv.insert("", "end", values=("No unmatched mods.", ""))
+            rows.clear()
+            cp.state(["disabled"])
+            cl.state(["disabled"])
             self.dev_paint(save=False)
         ttk.Button(b, text="Close", style="Quiet.TButton", command=w.destroy).pack(side="right")
-        ttk.Button(b, text="Copy all", command=copy).pack(side="right", padx=(0, 8))
-        ttk.Button(b, text="Clear the list", style="Quiet.TButton", command=clear).pack(side="left")
+        cp = ttk.Button(b, text="Copy all", command=copy)
+        cp.pack(side="right", padx=(0, 8))
+        cl = ttk.Button(b, text="Clear the list", style="Quiet.TButton", command=clear)
+        cl.pack(side="left")
+        if not rows:                                      # nothing to copy or clear
+            cp.state(["disabled"])
+            cl.state(["disabled"])
         self.unm_win, self.unm_tv = w, tv
         return w
 
