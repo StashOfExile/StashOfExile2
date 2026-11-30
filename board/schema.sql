@@ -182,3 +182,5 @@ CREATE TABLE IF NOT EXISTS data_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, p
   at INTEGER NOT NULL, done_at INTEGER NOT NULL DEFAULT 0, UNIQUE (page, ref, kind));
 -- Free plan (2026-11-30): shared answers kept for up to an hour, one row each (index.js snapshot())
 CREATE TABLE IF NOT EXISTS snapshots (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL);
+-- owner 2026-11-30: an install's own secret (sha256), so only that install can make the board forget it
+CREATE TABLE IF NOT EXISTS install_keys (cid TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL);
