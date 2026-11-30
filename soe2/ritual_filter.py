@@ -1,6 +1,5 @@
 """Filter in the Ritual window: the game has a setting with no switch in its menus - apply_item_filter_to_ritual in
-poe2_production_Config.ini - that makes your item filter apply to the Ritual altar's Favours window. Found by Ryonnen
-(reddit), shown by NeverSink.
+poe2_production_Config.ini - that makes your item filter apply to the Ritual altar's Favours window. Credit: About.
 
 3.0.7 (GGG policy audit: changing the game's files is not allowed): the app never opens, reads or writes that file.
 It only shows the words to follow, copies the line to look for and opens the folder in Explorer. The old status
@@ -10,7 +9,6 @@ import sys
 
 KEY = "apply_item_filter_to_ritual"
 FILE = "poe2_production_Config.ini"
-CREDIT = "Found by Ryonnen (reddit), shown by NeverSink"
 LINE_OFF = KEY + "=false"
 LINE_ON = KEY + "=true"
 HOW = (f"To use your item filter in the Ritual window: close the game, open Documents\\My Games\\Path of Exile 2\\"

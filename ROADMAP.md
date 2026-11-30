@@ -220,7 +220,7 @@ Versions follow Semantic Versioning 2.0.0, always written in full: 2.10.0 adds f
   _task · ToS check_
 - Ideas Board picks (decided 2026-11-09)
   
-  From a research pass on PoE1 / PoE2 tools, forum and Reddit wishes. Order to be set.
+  From a research pass on PoE1 / PoE2 tools and player wishes. Order to be set.
   
   | Area | Plan |
   |------|------|

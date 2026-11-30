@@ -41,7 +41,6 @@ soe2/plan_page.py	"Buy under (div)"
 soe2/rates_view.py	"Traded (div)"
 soe2/remnant.py	"PoE Ancients Price Helper (Pedro Quitério)"
 soe2/resizetest.py	steps each, ms per step (median / worst) - window scaling:
-soe2/ritual_filter.py	"Found by Ryonnen (reddit), shown by NeverSink"
 soe2/screenread.py	"Wayland (wlroots)"
 soe2/screenread.py	"install grim (Hyprland, sway), spectacle (KDE) or gnome-screenshot (GNOME) - or log in "
 soe2/screenread.py	"spectacle (KDE)"

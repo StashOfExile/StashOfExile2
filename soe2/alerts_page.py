@@ -849,8 +849,7 @@ class AlertsPage:
                  fg=C["text"], font=("Segoe UI", 10), anchor="w").pack(side="left")
         tip = tk.Label(top, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
         tip.pack(side="left", padx=(8, 0))
-        Tooltip(tip, f"A game setting with no switch in its menus. You change it yourself: the app never opens or "
-                     f"changes the game's files. {RF.CREDIT}.")
+        Tooltip(tip, "A game setting you change yourself. The app never opens or changes the game's files.")
         how = tk.Label(dlg, text=RF.HOW, bg=P2, fg=C["text"], font=("Segoe UI", 10), anchor="w", justify="left",
                        wraplength=460)
         how.pack(fill="x", pady=(8, 2))
