@@ -273,6 +273,17 @@ def _dim_mod(colr, cv):
     return _th.mix(colr, _card_bg(cv), .5)
 
 
+def rarity_box_w(cv, cb, names):
+    """The Item rarity box's width: its longest choice, plus room for the arrow and the box's padding (both grow
+    with the font, so six digits' width covers them at any screen scale)."""
+    import tkinter.font as tkfont
+    try:
+        f = tkfont.Font(root=cv, font=cb.cget("font") or "TkTextFont")
+    except tk.TclError:
+        f = tkfont.Font(root=cv, font="TkTextFont")
+    return max(f.measure(n) for n in names) + 6 * f.measure("0")
+
+
 def _box_line(cv, enabled):
     return C["muted"] if enabled else C["line"]
 
@@ -5481,19 +5492,44 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         from .trade import RARITY_CHOICES
         cur = {**default_opts(it), **(rec.get("opts") or {})}.get("rarity")
         names = [n for n, _v in RARITY_CHOICES]
-        bw = min(_s(cv, 150), w - _s(cv, 126))
-        bx = (w - _s(cv, 4) - bw) if inline else _s(cv, 110)
-        cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16), y + _s(cv, 9 if inline else 11),
-                       text="Item rarity", anchor="e" if inline else "w", font=_f(cv, 9), fill=C["muted"],
-                       tags=("cardrarity",))
         var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur), names[0]))
         cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
                           **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
-        cb.bind("<<ComboboxSelected>>", lambda e: (
-            self.search_opt_set(rec, "rarity", dict(RARITY_CHOICES)[var.get()], redraw=False), self._card_mark(rec)))
+        bw = min(rarity_box_w(cv, cb, names), w - _s(cv, 126))
+        bx = (w - _s(cv, 4) - bw) if inline else _s(cv, 110)
+        lab = cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16),
+                             y + _s(cv, 9 if inline else 11), text="Item rarity", anchor="e" if inline else "w",
+                             font=_f(cv, 9), fill=C["muted"], tags=("cardrarity",))
+        if inline:                                   # (a long base name: the rarity gets its own row under it)
+            base_bb = cv.bbox("cardbase_text")
+            lab_bb = cv.bbox(lab)
+            if base_bb and lab_bb and base_bb[2] + _s(cv, 8) > lab_bb[0]:
+                cv.delete(lab)
+                cb.destroy()
+                return self._card_rarity_row(cv, rec, it, y + _s(cv, 24), w)
+        cb.bind("<<ComboboxSelected>>", lambda e: self.card_rarity_pick(rec, dict(RARITY_CHOICES)[var.get()]))
         cv.create_window(bx, y - _s(cv, 2), window=cb, anchor="nw", width=bw, height=_s(cv, 22))
         self.card_opts["rarity"] = var
         return y + _s(cv, 24)
+
+    def card_rarity_pick(self, rec, rarity):
+        """Item rarity picked: a Normal or Magic gear base is searched as a base - Base type and Item level ticked,
+        as a white / blue base's own search does; another pick puts back what that set. The card is drawn again so
+        its rows show it; nothing is searched until Search."""
+        it = rec["item"]
+        self.search_opt_set(rec, "rarity", rarity, redraw=False)
+        if it.get("gear") and not it.get("waystone") and it.get("base"):
+            from .searchopts_page import default_opts
+            dflt = default_opts(it)
+            cur = {**dflt, **(rec.get("opts") or {})}
+            as_base = {"base": "same", "ilvl": {"min": it["ilvl"]} if it.get("ilvl") else None}
+            for key, val in as_base.items():
+                if rarity in ("normal", "magic"):
+                    if val is not None and (cur.get(key) != "same" if key == "base" else not cur.get(key)):
+                        self.search_opt_set(rec, key, val, redraw=False)
+                elif cur.get(key) == val and dflt.get(key) != val:
+                    self.search_opt_set(rec, key, dflt.get(key), redraw=False)
+        self.card_changed(rec)
 
     def _card_base_row(self, cv, rec, it, y, w):
         """Base type: ticked = this base only; unticked = any base of its kind."""
@@ -5505,7 +5541,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.create_rectangle(4, y - s_(2), w - 4, y + s_(18), outline="", fill=_card_bg(cv), tags=(tag,))
         self._card_box(cv, s_(10), y + s_(2), on, tag)
         txt = cv.create_text(s_(32), y, text=f"Base type: {it['base']}" if on else f"Any {it.get('class') or 'base'}",
-                             anchor="nw", font=_f(cv, 10), fill=C["text"] if on else C["muted"], tags=(tag,))
+                             anchor="nw", font=_f(cv, 10), fill=C["text"] if on else C["muted"],
+                             tags=(tag, "cardbase_text"))
         st = {"on": on}
 
         def click():
