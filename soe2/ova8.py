@@ -30,6 +30,7 @@ PANEL_VALUE = 11                       # r92 owner: the Panel's too - the map's 
 MAP_MIN = 40                           # r92 owner: the map's name shortens to this before SESSION leaves the Bar
 MAP_LABELS_FULL = ("THIS MAP · ★ Avoid", "THIS MAP · ★ (D)", "LAST MAP")   # the widest labels (ovparts.rank_text)
 MAP_LABELS_SHORT = ("★ Avoid", "★ (D)", "THIS MAP", "LAST MAP")       # the label, short of room: the rating alone
+SLOT_TIGHT = 10                        # a divider's slot on a Bar short of room (16 otherwise)
 LONGEST_CHIP = "● TRACKING"           # (a running session's longest; START SESSION has the bar to itself)
 
 
@@ -190,6 +191,119 @@ class OverlayA8:
                 buglog.caught()
         return out
 
+    # ---------------------------------------------------------------- the Session timer in its own window
+    # 3.4.0 owner (SESSION had gone from the Bar): the session time is never hidden. A Bar too narrow for it, or the
+    # Session timer on its own switch (Overlay › On the Overlay), puts it in a small window of its own over the game,
+    # dragged where you want it, held by the overlay's one lock - as Music Controls is.
+    def ses_own_on(self):
+        """The Session timer on its own switch, on the Bar (the Panel always has room for it)."""
+        return bool(self.tracker_cfg().get("ses_own")) and self.merged_layout() == "xpbar"
+
+    def ses_own_switch(self, on=None):
+        """Overlay › On the Overlay: the Session timer on its own, or back on the Bar."""
+        v = getattr(self, "tk_ses_own_var", None)
+        on = bool(v.get()) if on is None and v is not None else bool(on)
+        self.tracker_cfg()["ses_own"] = on
+        self._ses_piece_shut = False
+        self.tracker_save()
+        self.merged_build()
+
+    def ses_piece_wanted(self):
+        """The Bar left SESSION out (no room, or the switch), it runs, and its window wasn't closed with ✕."""
+        return (bool(getattr(self, "_a8_ses_away", False)) and getattr(self, "tk_overlay", None) is not None
+                and not getattr(self, "_ses_piece_shut", False) and not self.ov_camp_mode())
+
+    def ses_piece_shown(self):
+        w = getattr(self, "ses_win", None)
+        try:
+            return w is not None and w.winfo_exists()
+        except tk.TclError:
+            return False
+
+    def ses_piece_sync(self):
+        """After every build of the overlay: the window there when wanted, gone when not."""
+        try:
+            self.ses_piece_close()
+            if not self.ses_piece_wanted():
+                return None
+            w = self.ses_piece_build()
+            self.tracker_overlay_draw(self.tracker_numbers())
+            if getattr(self, "mg_hidden", False):           # hidden with F6, as the Bar is
+                w.hide()
+            else:
+                w.show()
+            return w
+        except Exception:
+            self.log_error("the Session timer window")
+            return None
+
+    def ses_piece_close(self):
+        w, self.ses_win = getattr(self, "ses_win", None), None
+        if w is not None:
+            try:
+                w.destroy()
+            except tk.TclError:
+                pass
+
+    def ses_piece_x(self):
+        """✕ on its window: closed until the app starts again; its switch goes off."""
+        self._ses_piece_shut = True
+        cfg = self.tracker_cfg()
+        if cfg.get("ses_own"):
+            cfg["ses_own"] = False
+            v = getattr(self, "tk_ses_own_var", None)
+            if v is not None:
+                v.set(False)
+            self.tracker_save()
+            self.merged_build()
+        else:
+            self.ses_piece_close()
+
+    def ses_piece_spot(self):
+        """Where you dragged it, else above the Bar's left end."""
+        xy = self.tracker_cfg().get("ses_xy")
+        if isinstance(xy, (list, tuple)) and len(xy) == 2:
+            return int(xy[0]), int(xy[1])
+        from .merged_page import HUD_SPOTS
+        gx, gy, gw, gh = self.ov_game_rect()
+        left, _r, bottom, height = HUD_SPOTS["xpbar"][0]
+        return gx + int(gh * left), gy + gh - int(gh * (bottom + height)) - self._u(70)
+
+    def ses_piece_build(self):
+        from .merged_page import _Time
+        from .overlaywin import OverlayWindow, pal
+        P = dict(pal())                                     # (the overlay's style, as Music Controls has)
+        P.setdefault("big", P.get("text", "#ffffff"))
+        P.setdefault("muted", P.get("text", "#ffffff"))
+        cfg = self.tracker_cfg()
+
+        def moved(x, y, _w, _h):
+            cfg["ses_xy"] = [int(x), int(y)]
+            self.tracker_save()
+        x, y = self.ses_piece_spot()
+        w = OverlayWindow(self.root, "Session timer", "⏱", (x, y, None, None), palette=P,
+                          locked=bool(cfg.get("mlocked")), on_lock=self.overlay_lock, on_close=self.ses_piece_x,
+                          on_moved=moved, follow_game=True, no_activate=True, resizable=False)
+        w.withdraw()
+        cv = tk.Canvas(w.body, bg=P["bg"], highlightthickness=0, bd=0)
+        cv.pack(fill="both", expand=True)
+        fv = self._lt_fm(cv, P, BAR_VALUE, True)
+        pad = self._u(10)
+        width = max(self._lt_fm(cv, P, 8, True).measure("SESSION ⓘ"), fv.measure("00:00:00")) + 2 * pad
+        top = self._u(6)
+        lab = self._a8_label(cv, P, pad, top + self._u(6), "SESSION ⓘ")
+        t = self._lt_text(cv, P, pad, top + self._u(22), "", BAR_VALUE, P["big"], bold=True, cls=_Time)
+        t.num, t.dim = True, (P["big"], P["muted"])
+        cv.configure(width=width, height=top + self._u(32))
+        for it in (lab.item, t.item):
+            cv.addtag_withtag("mg_a8ses_own", it)
+        self.ov_tip(cv, "mg_a8ses_own", self.a8_session_tip, hand=False)
+        if not cfg.get("mlocked"):
+            w.draggable(cv)
+        self.tk_ov_lbls["session"] = t                      # (the overlay's tick fills it, as on the Bar)
+        self.ses_win = w
+        return w
+
     def a8_session_tip(self):
         """SESSION's hover: maps run and the average - each as its switch (Overlay options' Maps / Average) says."""
         n = self.tracker_numbers() or {}
@@ -260,6 +374,9 @@ class OverlayA8:
         x = x0 + self._a8_chip(cv, P, x0, mid, u(18)) + u(10)
         fl, fv = self._lt_fm(cv, P, 8, True), self._lt_fm(cv, P, BAR_VALUE, True)
         ses_w = max(fl.measure("SESSION ⓘ"), fv.measure("00:00:00")) if ln.get("session", True) else 0
+        self._a8_ses_away = False                           # (True: SESSION shows in its own window, ses_piece_sync)
+        if ses_w and self.ses_own_on():
+            ses_w, self._a8_ses_away = 0, True
         prof = False
         try:
             prof = bool(self.mp_on())
@@ -268,9 +385,11 @@ class OverlayA8:
         prof_w = max(fl.measure("LAST MAP'S PROFIT ⓘ"), fv.measure("+00.0 chaos")) if prof else 0
         gap = u(16)                                          # a divider's slot
         show_map = ln.get("map", True) or ln.get("where", True)
-        # 3.4.0 owner (the text ran past the dividers): the map part always has room for its label with the map's
-        # rating, the name at MAP_MIN and the map's timer after it. Short of room, in turn: the label keeps only the
-        # rating (the chip says where you are), SESSION leaves, then LAST MAP'S PROFIT.
+        # 3.4.0 owner (the text ran past the dividers; SESSION went): the map part always has room for its label with
+        # the map's rating, the name at MAP_MIN and the map's timer after it, and SESSION always stays. Short of room,
+        # in turn: the label keeps only the rating (the chip says where you are), the dividers' slots get narrower,
+        # LAST MAP'S PROFIT leaves. Only a Bar too narrow for the map part and SESSION puts SESSION in its own window
+        # (ses_piece_sync) - never off the screen.
         pin_w = 2 * max(4, u(5)) + u(8)                     # (_a8_pin's width and the space after it)
         tw = fv.measure("00:00")
         name_need = pin_w + u(MAP_MIN) + u(10) + tw
@@ -283,13 +402,18 @@ class OverlayA8:
             room, map_need = max(map_w or u(240), full_need), full_need
         else:
             avail = right - x - u(6)
-            plans = [(ses_w, prof_w, False), (ses_w, prof_w, True), (0, prof_w, False), (0, prof_w, True),
-                     (0, 0, False), (0, 0, True)]
-            for s_w, p_w, short in plans:
+            wide, tight = u(16), u(SLOT_TIGHT)
+            plans = [(ses_w, prof_w, False, wide), (ses_w, prof_w, True, wide), (ses_w, prof_w, True, tight),
+                     (ses_w, 0, False, wide), (ses_w, 0, True, wide), (ses_w, 0, True, tight)]
+            if ses_w:                                       # (too narrow for SESSION: its own window)
+                plans += [(0, prof_w, False, wide), (0, prof_w, True, tight), (0, 0, False, wide), (0, 0, True, tight)]
+            for s_w, p_w, short, gap in plans:
                 map_need = short_need if short else full_need
                 room = avail - (s_w + gap if s_w else 0) - (p_w + gap if p_w else 0)
                 if not show_map or room >= map_need:
                     break
+            if ses_w and not s_w:
+                self._a8_ses_away = True
             ses_w, prof_w, self._a8_short_label = s_w, p_w, short
             room = min(room, max(u(210), map_need))         # (wide: the rest is space before the tools)
         if show_map and room >= map_need:

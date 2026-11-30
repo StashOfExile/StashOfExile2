@@ -73,8 +73,7 @@ class X(unittest.TestCase):
         spec = [f for f in A.App.FINE if f[0] == "x_action"]
         self.assertEqual([f[1] for f in spec], ["When you click X"])
         self.assertEqual(dict(spec[0][3]), {"close": "Close the app", "tray": "Keep running in the tray"})
-        self.assertNotIn("restart", spec[0][6].lower())
-        self.assertLessEqual(len(spec[0][6].split()), 15)
+        self.assertEqual(spec[0][6], "")                    # owner: no "Applies at once" after it
 
     def test_applied_at_once(self):
         SETTINGS["x_action"] = "close"                      # (on_x reads it on each X: no restart)

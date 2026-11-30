@@ -1123,7 +1123,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                                             "price."),
             ("spread_warn", "Warn when prices vary", "int", 0, 200, 5, "times the lowest listing (0 turns the warning "
                                                                       "off)"),
-            ("x_action", "When you click X", "choice", X_ACTIONS, 0, 0, "Applies at once."))
+            ("x_action", "When you click X", "choice", X_ACTIONS, 0, 0, ""))
     # (3.0.6: the "messages stay for x seconds" setting is removed - toasts keep their default time)
 
     FINE_WINDOW = ("x_action",)               # 2.116.0 (P10): on General › Window, not Price checking
