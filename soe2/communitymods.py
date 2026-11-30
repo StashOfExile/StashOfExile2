@@ -33,18 +33,24 @@ _lock = threading.Lock()
 
 
 # Wording sweep (owner, 2026-11-30): who, what, when - the same words in Setup, Settings and the Dashboard.
-SHARE_LINE = ("Sends to the StashOfExile2 community server about once an hour: the prices your searches find on the "
-              "trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, "
-              "and mod lines the app didn't recognize. If you have a community name, also your best times, with class, "
-              "level and deaths, shown under your community name. Each send carries a random install ID. Never your "
-              "account name or your character's name. Turn it off any time in Settings › Privacy & community.")
-SHARE_TITLE = "Share prices, ratings and map ranks with the community?"
+# FINAL_LINES_V2 (owner, 2026-11-30). Best times need Community data sharing, a community name and Leaderboard times
+# (leaderboard.sharing_on: "lb_share", on unless you untick it), so the lines name that box.
+SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your prices from trade site searches, Mod "
+              "Book ratings, map ranks, campaign zones missing from the built-in guide, and unrecognized mod lines. "
+              "With a community name and Leaderboard times on, it also sends your best times, with class, level and "
+              "deaths. Each send carries a random install ID, never your name, character or account. Turn it off any "
+              "time in Settings › Privacy & community.")
+SHARE_TITLE = "Share prices, ratings, map ranks, new zones and unrecognized mod lines with the community?"
 SHARE_SUB = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and map ranks "
              "either way.")
+# Settings › Data sharing also lists Leaderboard times, which is ticked until you untick it, so its line says so.
+SHARE_SUB_SETTINGS = ("Each box but Leaderboard times is off until you tick it, and Leaderboard times sends nothing "
+                      "without Community data sharing. Nothing is sold or used for ads. You get updated prices and map "
+                      "ranks either way.")
 ON_SAY = "Community data sharing is on. You can turn it off any time in Settings › Privacy & community."
 OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get updated prices and map ranks."
-SHORT = ("Prices, ratings, map ranks, mod lines the app didn't recognize and, with a community name, your best times "
-         "under it, about once an hour, with a random install ID. Never your account name or your character's name.")
+SHORT = ("Prices, ratings, map ranks, new zones, unrecognized mod lines and, with a community name and Leaderboard "
+         "times on, best times, about once an hour, with a random install ID. Never your name, character or account.")
 
 # 2.69.1: what "Community data sharing" sends - said the same way in Settings and in the first-run question
 WHAT = SHARE_LINE
@@ -62,19 +68,19 @@ DETAILS = (
      "community name, never your character's", "the Leaderboards, which you can turn off on their own"),
     ("Campaign zones the guide doesn't know", "the zone's name, its act and level", "the next update of the campaign "
      "guide"),
-    ("Mod lines the app didn't recognize", "the wording only, numbers as #, and the item's base type like Solar Amulet",
+    ("Unrecognized mod lines", "the wording only, numbers as #, and the item's base type like Solar Amulet",
      "fixing them in the next update"),
     ("Strats you upload yourself", "only when you press Upload / Post - with rates in div per hour, never your totals",
      "the Farming Strategies and Strat Tracker boards"),
     ("Your community name, votes and reports", "only when you join, vote or report yourself", "the board itself"),
 )
-WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare. It is never sold or used for ads. The server keeps a scrambled, hashed copy of your IP "
-         "address for one day to limit abuse, then deletes it. What you shared stays, but if you choose Leave, your "
-         "install's random ID is removed from it, so it can no longer be linked to you.")
-NEVER = ("Never sent to the community server: your account name or your character's name, your wealth, your items "
-         "or stash. A picture you "
-         "add to a strat is public: check it before you post. Bug reports go only when you press Report a bug, and you "
-         "see every word first. Error reports have their own switch: Help improve Stash of Exile.")
+WHERE = ("All of it goes to the StashOfExile2 community server, run by the app's developer on Cloudflare, not to GGG. "
+         "It is never sold or used for ads. The server keeps a scrambled, hashed copy of your IP address for one day to "
+         "limit abuse, then deletes it. What you shared stays, but Leave removes your install ID from it, so it can't "
+         "be linked to you.")
+NEVER = ("Never sent to the community server: your name, character or account, your wealth, your items or stash. A "
+         "picture you add to a strat is public: check it before you post. Bug reports go only when you press Report a "
+         "bug, and you see every word first. Error reports have their own switch: Help improve Stash of Exile.")
 
 
 def sharing():
@@ -102,7 +108,7 @@ def install_key():
 
 def leave(call=None):
     """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it (prices, Mod
-    Book ratings, map ranks, campaign zones, mod lines the app didn't recognize); its Count me ID and error reports go.
+    Book ratings, map ranks, campaign zones, unrecognized mod lines); its Count me ID and error reports go.
     Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
     if not B.configured():
         return False, "The community board isn't set up."
@@ -215,7 +221,7 @@ def vote_changes(rules, before):
 
 def drop_waiting():
     """d11 (owner, 2026-11-30): sharing turned off or back on - what was seen before now is never sent. Prices, gem
-    prices, unread mod lines and campaign zones collected so far are marked as handled, so turning sharing back on
+    prices, unrecognized mod lines and campaign zones collected so far are marked as handled, so turning sharing back on
     sends only what is seen after that. Ratings and ranks are your current choices and are sent as they stand."""
     st = sent_state()
     now = time.time()

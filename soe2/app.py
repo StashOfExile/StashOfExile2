@@ -1862,15 +1862,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             fill="x", pady=(8, 8))
         g = tk.Frame(box, bg=P2)
         g.pack(fill="x")
-        for c, h in enumerate(("WHAT", "WHAT EXACTLY", "WHAT IT'S FOR")):
-            tk.Label(g, text=h, bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
-                row=0, column=c, sticky="w", padx=(0, 12), pady=(0, 2))
-        for r, (what, exact, why) in enumerate(ER.DETAILS, start=1):
-            for c, (t, wl, col) in enumerate(((what, 150, C["text"]), (exact, 190, C["muted"]), (why, 170, C["muted"]))):
-                tk.Label(g, text=t, bg=P2, fg=col, font=("Segoe UI", 9, "bold" if c == 0 else "normal"), justify="left",
-                         wraplength=wl, anchor="nw").grid(row=r, column=c, sticky="nw", padx=(0, 12), pady=4)
-        tk.Label(box, text=ER.NEVER + " Reports go only to the StashOfExile2 community server and are never "
-                 "published.", bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
+        for r, (what, exact) in enumerate(ER.DETAILS):            # FINAL_LINES_V2 item 2: one fact per line
+            tk.Label(g, text=what + ":", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"), justify="left",
+                     anchor="nw").grid(row=r, column=0, sticky="nw", padx=(0, 8), pady=2)
+            tk.Label(g, text=exact, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left", wraplength=400,
+                     anchor="nw").grid(row=r, column=1, sticky="nw", pady=2)
+        tk.Label(box, text=ER.NEVER, bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
             fill="x", pady=(8, 8))
         if info:
             tk.Label(box, text="The next send, word for word:", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"),
@@ -7057,8 +7054,7 @@ def main():
     app = App(root)
     if CRASHED[0]:                     # 2.115.0: Report it - the form, filled in, with the crash in the app's log
         root.after(6000, lambda: app.app_toast(
-            "The app closed by itself last time. Where it broke is in the app's log. Report it sends that to be "
-            "fixed.", "The app closed by itself",
+            "Where it broke is in the app's log. Report it sends that to be fixed.", "The app closed by itself",
             actions=[("Report it", lambda: app.bug_report_open(
                 "The app closed by itself", "It closed by itself while I was ... (what were you doing?)")),
                      ("Not now", lambda: None)], kind="warning"))

@@ -1340,7 +1340,7 @@ async function installLeave(req, env) {
   // an install that never sent its secret (older versions) proves it with this first one
   if (row && !sameText(row.key, kh)) return fail(403, "this install can't be confirmed");
   const gone = "gone-" + randomHex(8);
-  // d11 (owner 2026-11-30): what this install shared stays, with its id removed - prices, campaign zones, unread mod
+  // d11 (owner 2026-11-30): what this install shared stays, with its id removed - prices, campaign zones, unrecognized mod
   // lines, Mod Book ratings and map ranks. Its Count me ID and its error reports are deleted: an error report only
   // this install sent goes; one other installs sent too keeps their count, without this install.
   const stmts = ["mod_shares", "base_shares", "gem_shares", "campaign_zones", "unmatched_mods", "mod_votes", "map_votes"]

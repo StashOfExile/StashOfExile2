@@ -318,8 +318,8 @@ class SettingsPage:
         self.settings_scroll = pages["General"][0]                # 2.0 beta 14: scrolls when the window is small
         self.settings_pages = pages
 
-        def section(page, title, note=""):
-            outer, f = chrome_section(pages[page][1], title, note)    # 2.69.0: header strip + sunken frame
+        def section(page, title, note="", more=""):
+            outer, f = chrome_section(pages[page][1], title, note, more=more)    # 2.69.0: header strip + sunken frame
             outer.pack(fill="x", pady=(0, 8))
             row = tk.Frame(f, bg=P2)
             row.pack(fill="x")
