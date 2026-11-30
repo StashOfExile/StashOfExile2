@@ -64,8 +64,19 @@ def kind_text(text, kind):
     return f"{w} · {text}" if w and not text.startswith(w) else text
 
 
+UNID = ("", "Unidentified", "unid")     # price check owner: where an unidentified listing's mods would be, in red
+
+
+def with_unid(f, mods):
+    """An unidentified listing (the trade data says so) shows the word Unidentified in red where its mods would be,
+    so it isn't taken for an item with no mods. Only the listing already fetched."""
+    if "unidentified" in (f.get("flags") or ()) and not [m for m in mods if m[2] != "missing"]:
+        return [UNID] + list(mods)
+    return mods
+
+
 def mod_color(kind):
-    if kind == "missing":                                # (Compare: your mod the listing doesn't have)
+    if kind in ("missing", "unid"):                      # (Compare: your mod the listing doesn't have; Unidentified)
         return C["red"]
     return MOD_COL.get(kind, MOD_COL["explicit"])
 
@@ -626,7 +637,7 @@ def _mods(f, look):
     if mine is not None:
         from .youritem import mark_mods
         mods, missing, shared = mark_mods(mods, mine)
-    return mods, missing, shared, mine
+    return with_unid(f, mods), missing, shared, mine
 
 
 def tier_tag(tier, kind):
@@ -976,6 +987,7 @@ def _card(app, parent, f, e_key, opened, wrap, look):
         mods, missing, shared = mark_mods(mods, mine)
         if missing:
             mods = mods + [(t, "✗ " + x, "missing") for t, x, _k in missing]
+    mods = with_unid(f, mods)
     if mods:
         _mod_grid(quick, bg, mods, wrap, look).pack(fill="x", pady=(8, 0))
     if mine:
