@@ -308,16 +308,21 @@ async function ipKey(req, env, purpose) {
 }
 
 // 2.89.3: once a day - yesterday's limits, expired sessions, and pictures no post uses any more go
+// Free plan (owner 2026-11-30): the day it last ran is kept in the isolate too, so a request reads meta once a day.
+let sweptDay = "";
 async function housekeeping(env) {
   const day = today();
-  if ((await metaGet(env, "swept")) === day) return;
+  if (sweptDay === day) return;
+  if ((await metaGet(env, "swept")) === day) { sweptDay = day; return; }
   await metaSet(env, "swept", day);
+  sweptDay = day;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM limits WHERE day <> ?").bind(day),
     env.DB.prepare("DELETE FROM joins WHERE day <> ?").bind(day),
     env.DB.prepare("DELETE FROM bug_limits WHERE day <> ?").bind(day),
     env.DB.prepare("DELETE FROM sessions WHERE expires < ?").bind(now()),
     env.DB.prepare("DELETE FROM app_error_installs WHERE last < ?").bind(now() - 30 * 86400),     // 2.137.0
+    env.DB.prepare("DELETE FROM usage_pings WHERE last < ?").bind(now() - 30 * 86400),            // was on every ping
     env.DB.prepare("DELETE FROM downloads WHERE day < date('now', ?)").bind(`-${DOWNLOAD_DAYS} days`),     // 3.3.0
     env.DB.prepare("DELETE FROM mod_shares WHERE updated < ?").bind(now() - SHARE_FADE),                  // 3.3.0
     env.DB.prepare("DELETE FROM base_shares WHERE updated < ?").bind(now() - SHARE_FADE),
@@ -328,6 +333,42 @@ async function housekeeping(env) {
     env.DB.prepare(`DELETE FROM images WHERE created < ? AND NOT EXISTS (SELECT 1 FROM posts p WHERE instr(p.data, '"b:' || images.key || '"') > 0)
       AND NOT EXISTS (SELECT 1 FROM revisions r WHERE instr(r.data, '"b:' || images.key || '"') > 0)`).bind(now() - 3600),
   ]);
+}
+
+// Free plan (owner 2026-11-30): answers every app asks for, kept in Cloudflare's cache for a few minutes, so a busy hour
+// reads the database once per data centre instead of once per app. Only 200 answers are kept.
+// Free plan (owner 2026-11-30): a shared answer is worked out at most once per `secs` and kept in one row, so each
+// app's ask reads one row, not every share or vote. The first ask after it is old works it out again.
+async function snapshot(env, key, secs, make) {
+  const row = await env.DB.prepare("SELECT v, at FROM snapshots WHERE k = ?").bind(key).first();
+  if (row && now() - row.at < secs) {
+    return new Response(row.v, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+      "x-content-type-options": "nosniff" } });
+  }
+  const res = await make();
+  if (res.status !== 200) return res;
+  const v = await res.clone().text();
+  if (v.length < 900000) {
+    await env.DB.prepare("INSERT INTO snapshots (k, v, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, at = excluded.at")
+      .bind(key, v, now()).run();
+  }
+  return res;
+}
+async function uncache(key) {
+  try { await caches.default.delete(new Request("https://cache.soe2-board/" + key.replace(/^\//, ""))); } catch (_e) { /* expires on its own */ }
+}
+async function cached(key, secs, make) {
+  let cache = null;
+  try { cache = caches.default; } catch (_e) { /* no cache here (tests): answer straight */ }
+  const k = new Request("https://cache.soe2-board/" + key.replace(/^\//, ""));
+  if (cache) { const hit = await cache.match(k); if (hit) return hit; }
+  const res = await make();
+  if (cache && res.status === 200) {
+    const keep = new Response(res.clone().body, res);
+    keep.headers.set("Cache-Control", `public, max-age=${secs}`);
+    try { await cache.put(k, keep); } catch (_e) { /* answer anyway */ }
+  }
+  return res;
 }
 
 const randomHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -380,6 +421,9 @@ const MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS reviews (target TEXT NOT NULL, user_id TEXT NOT NULL, vote TEXT NOT NULL,
     created INTEGER NOT NULL, PRIMARY KEY (target, user_id))`,
   "CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, n INTEGER NOT NULL, day TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS limits_day ON limits (day)",                       // Free plan: the daily delete
+  "CREATE INDEX IF NOT EXISTS usage_pings_last ON usage_pings (ok, last)",       // Free plan: the counts and the daily delete
+  "CREATE TABLE IF NOT EXISTS snapshots (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)",   // Free plan: see snapshot()
   // 2.86.0: global leaderboards (3.0.6: up to 10 rows per account / board / key / league / class - its fastest runs;
   // a table made before 3.0.6 has UNIQUE (user_id, cat, key, league, cls): lbMulti() rebuilds it, see below)
   `CREATE TABLE IF NOT EXISTS lb (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, cat TEXT NOT NULL,
@@ -417,6 +461,8 @@ const MIGRATIONS = [
     last_v TEXT NOT NULL, os TEXT NOT NULL DEFAULT '', first INTEGER NOT NULL, last INTEGER NOT NULL, n INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS app_error_installs (sig TEXT NOT NULL, cid TEXT NOT NULL, last INTEGER NOT NULL,
     PRIMARY KEY (sig, cid))`,
+  // owner 2026-11-30: an install's own secret (hashed), so only that install can make the board forget it
+  "CREATE TABLE IF NOT EXISTS install_keys (cid TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL)",
 ];
 async function migrate(env) {
   if (migrated) return;
@@ -484,8 +530,7 @@ async function imageKeys(env) {
 const today = () => new Date().toISOString().slice(0, 10);
 // a daily allowance: false when `who` already did `what` `max` times today
 async function allowance(env, what, whoId, max, count = true) {
-  const day = today(), key = await sha256(`${what}|${whoId}|${day}`);
-  await env.DB.prepare("DELETE FROM limits WHERE day <> ?").bind(day).run();
+  const day = today(), key = await sha256(`${what}|${whoId}|${day}`);    // yesterday's rows: housekeeping
   const row = await env.DB.prepare("SELECT n FROM limits WHERE key = ?").bind(key).first();
   if (row && row.n >= max) return false;
   if (count) await env.DB.prepare("INSERT INTO limits (key, n, day) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET n = n + 1").bind(key, day).run();
@@ -1260,6 +1305,31 @@ const okText = (t, n = 80) => typeof t === "string" && t.length > 0 && t.length 
 // 2.137.0: a base name is plain words (letters, digits, ' , . - and spaces; "pool:" in front for pooled rows)
 const okBase = (t) => okText(t) && /^[\p{L}\p{N} ',.\-]{1,75}$/u.test(String(t).replace(/^pool:/, ""));
 
+// owner 2026-11-30, Leave and delete my data, for what an install shared without an account. What it shared stays,
+// cut loose from it: the install id on its shares, campaign zones and unmatched mods becomes a new random one. Its
+// votes, its usage ping, its error-report rows and its key are deleted. It needs the install's secret, not only its id,
+// and an internet address may leave LEAVES_PER_DAY times a day, so nobody can make the board forget installs in bulk.
+const LEAVES_PER_DAY = 3;
+async function installLeave(req, env) {
+  const body = await readBody(req);
+  const cidRaw = String(body.cid || ""), key = String(body.key || ""), uid = String(body.usage_id || "");
+  if (!/^[a-f0-9]{32}$/.test(cidRaw) || !/^[a-f0-9]{64}$/.test(key) || (uid && !/^[0-9a-f]{32}$/.test(uid))) return fail(400, "bad request");
+  if (!(await allowance(env, "leave_ip", await ipKey(req, env, "leave"), Number(env.LEAVES_PER_DAY || LEAVES_PER_DAY))))
+    return fail(429, "too many today");
+  const cid = await sha256(cidRaw), kh = await sha256(key);
+  const row = await env.DB.prepare("SELECT key FROM install_keys WHERE cid = ?").bind(cid).first();
+  // an install that never sent its secret (older versions) proves it with this first one
+  if (row && !sameText(row.key, kh)) return fail(403, "this install can't be confirmed");
+  const gone = "gone-" + randomHex(8);
+  const stmts = ["mod_shares", "base_shares", "gem_shares", "campaign_zones", "unmatched_mods"]
+    .map((t) => env.DB.prepare(`UPDATE OR IGNORE ${t} SET cid = ? WHERE cid = ?`).bind(gone, cid));
+  stmts.push(...["mod_votes", "map_votes", "contributors", "app_error_installs", "install_keys"]
+    .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE cid = ?`).bind(cid)));
+  if (uid) stmts.push(env.DB.prepare("DELETE FROM usage_pings WHERE pid = ?").bind(await sha256(uid)));
+  await env.DB.batch(stmts);
+  return json({ ok: true });
+}
+
 async function modBatch(req, env) {
   const body = await readBody(req);
   const cidRaw = String(body.cid || "");
@@ -1275,6 +1345,9 @@ async function modBatch(req, env) {
   if (seen && t - seen.last < BATCH_EVERY) return fail(429, "too soon");
   const stmts = [env.DB.prepare(`INSERT INTO contributors (cid, last, batches) VALUES (?1, ?2, 1)
     ON CONFLICT(cid) DO UPDATE SET last = ?2, batches = batches + 1`).bind(cid, t)];
+  // the install's secret, kept hashed from its first batch on: Leave needs it (a second one never replaces it)
+  if (/^[a-f0-9]{64}$/.test(String(body.key || "")))
+    stmts.push(env.DB.prepare("INSERT OR IGNORE INTO install_keys (cid, key, at) VALUES (?, ?, ?)").bind(cid, await sha256(String(body.key)), t));
   let used = 0;
   if (league) {
     for (const p of (Array.isArray(body.prices) ? body.prices : []).slice(0, MAX_PAIRS)) {
@@ -1499,10 +1572,12 @@ async function eventSave(req, env, me, id = 0) {
       status = 'live', by_id = ?7, at = ?8 WHERE id = ?9`)
       .bind(e.kind, e.name, e.start, e.end, e.link, e.note, me.id, now(), id).run();
     if (!done?.meta?.changes) return fail(404, "no such event");
+    await uncache("/events");                         // this data centre shows it at once; others within 5 minutes
     return json({ event: eventOut({ id, ...e }) });
   }
   const made = await env.DB.prepare(`INSERT INTO events (kind, name, start, end, link, note, status, by_id, at)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'live', ?7, ?8)`).bind(e.kind, e.name, e.start, e.end, e.link, e.note, me.id, now()).run();
+  await uncache("/events");
   return json({ event: eventOut({ id: made?.meta?.last_row_id, ...e }) }, 201);
 }
 async function eventDelete(env, me, id) {
@@ -1510,10 +1585,10 @@ async function eventDelete(env, me, id) {
   // a draft the board made from Steam news is kept as dismissed, so the next check does not draft it again
   const kept = await env.DB.prepare("UPDATE events SET status = 'dismissed', at = ?2 WHERE id = ?1 AND status = 'draft' AND source <> ''")
     .bind(id, now()).run();
-  if (kept?.meta?.changes) return json({ ok: true });
+  if (kept?.meta?.changes) return json({ ok: true });            // a draft: players never saw it
   const done = await env.DB.prepare("DELETE FROM events WHERE id = ?1 AND status <> 'dismissed'").bind(id).run();
   if (!done?.meta?.changes) return fail(404, "no such event");
-  return json({ ok: true });
+  await uncache("/events"); return json({ ok: true });
 }
 
 // 3.3.0 owner: Steam's public news feed, GGG's own posts only, read by the board for Path of Exile 1 and 2.
@@ -1832,19 +1907,20 @@ async function usagePing(req, env) {
   const raw = String(body?.id ?? "");
   if (!/^[0-9a-f]{32}$/.test(raw)) return json({ error: "bad id" }, 400);
   if (!countedVersion(req.headers.get("User-Agent"))) return usageCount(env);       // an older app: not counted
-  // a flood of made-up ids can't pad the count: 300 pings a day per internet address (about two PCs; kept hashed)
-  if (!(await allowance(env, "usage", req.headers.get("CF-Connecting-IP") || "?", 300))) return usageCount(env);
-  const t = now();
-  await env.DB.batch([
-    env.DB.prepare(`INSERT INTO usage_pings (pid, last, ok) VALUES (?1, ?2, 1)
-                    ON CONFLICT(pid) DO UPDATE SET last = ?2, ok = 1`)
-      .bind(await sha256(raw), t),
-    env.DB.prepare("DELETE FROM usage_pings WHERE last < ?").bind(t - 30 * 86400),
-  ]);
+  const t = now(), pid = await sha256(raw);
+  // a flood of made-up ids can't pad the count: 300 new ids a day per internet address (kept hashed). An id the board
+  // already has only moves its own time, so it costs no rate-limit write (Free plan, owner 2026-11-30).
+  const seen = await env.DB.prepare("SELECT 1 AS x FROM usage_pings WHERE pid = ?").bind(pid).first();
+  if (!seen && !(await allowance(env, "usage", await ipKey(req, env, "usage"), 300))) return usageCount(env);   // keyed, like every limit
+  await env.DB.prepare(`INSERT INTO usage_pings (pid, last, ok) VALUES (?1, ?2, 1)
+                        ON CONFLICT(pid) DO UPDATE SET last = excluded.last, ok = 1`).bind(pid, t).run();
   return usageCount(env);
 }
 
 async function usageCount(env) {
+  return cached("/usage/count", 300, () => snapshot(env, "/usage/count", 300, () => usageCountNow(env)));
+}
+async function usageCountNow(env) {
   const t = now();
   const online = (await env.DB.prepare("SELECT COUNT(*) AS n FROM usage_pings WHERE ok = 1 AND last >= ?").bind(t - 15 * 60).first()).n;
   const week = (await env.DB.prepare("SELECT COUNT(*) AS n FROM usage_pings WHERE ok = 1 AND last >= ?").bind(t - 7 * 86400).first()).n;
@@ -2081,22 +2157,24 @@ export default {
       if (path.startsWith("/ninja/") && req.method === "GET") return await ninjaProxy(req, url, ctx);
       await migrate(env);
       try { await housekeeping(env); } catch (_e) { /* next request */ }
-      // 3.3.0: Steam news is looked at every 6 hours, after the answer is sent, so no request waits for Steam
-      try { ctx?.waitUntil?.(steamCheck(env).catch(() => null)); } catch (_e) { /* next request */ }
+      // Steam news: the hourly job looks every 6 hours (Free plan: no meta read on every request)
       if (path === "/" || path === "/health") return json({ ok: true, schema: RULES.schema });
       await countDownload(req, env, path);                                                  // 3.3.0
       if (path === "/auth/join" && req.method === "POST") return join(req, env);
-      if (path === "/official") return official(env);
+      if (path === "/official") return cached("/official", 600, () => snapshot(env, "/official", 3600, () => official(env)));
       if (path === "/usage/ping" && req.method === "POST") return usagePing(req, env);      // UI overhaul
       if (path === "/usage/count" && req.method === "GET") return usageCount(env);
       if (path === "/mods/batch" && req.method === "POST") return modBatch(req, env);
-      if (path === "/mods/stats") return modStats(url, env);
-      if (path === "/gems") return gemPrices(url, env);
-      if (path === "/mods/ratings") return modRatings(env);
+      if (path === "/install/leave" && req.method === "POST") return installLeave(req, env);   // owner 2026-11-30
+      if (path === "/mods/stats") { const k = `/mods/stats?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
+        return cached(k, 600, () => snapshot(env, k, 3600, () => modStats(url, env))); }
+      if (path === "/gems") { const k = `/gems?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
+        return cached(k, 600, () => snapshot(env, k, 3600, () => gemPrices(url, env))); }
+      if (path === "/mods/ratings") return cached("/mods/ratings", 600, () => snapshot(env, "/mods/ratings", 3600, () => modRatings(env)));
       if (path === "/mods/unmatched") return unmatchedMods(env);
-      if (path === "/maps/ratings") return mapRatings(env);
+      if (path === "/maps/ratings") return cached("/maps/ratings", 600, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
       if (path === "/campaign/zones") return campaignZones(env);
-      if (path === "/events" && req.method === "GET") return eventList(env);                // 3.3.0: no account needed
+      if (path === "/events" && req.method === "GET") return cached("/events", 300, () => eventList(env));   // 3.3.0: no account needed
       if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization")) return patchList(env, null);
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);
