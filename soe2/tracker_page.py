@@ -4,6 +4,7 @@ Mixed into App. The logic is in tracker.py, the game log reading in gamelog.py. 
 the tracker notes what your Wealth holds; at the end it compares, both at the same (latest) prices."""
 import copy
 import os
+import sys
 import time
 import tkinter as tk
 from datetime import datetime
@@ -781,14 +782,35 @@ class TrackerPage:
         self.tracker_cfg().setdefault("spot", {})[self.merged_layout()] = key
         self.overlay_reset_position(say=False)
 
-    def ov_panel_xy(self, w=0):
-        """The Panel's own place (not dragged): at the game's left, or its right (w: the panel's width)."""
+    # 3.4.0 owner (2560 x 1440 screenshot: the box at x 312..700, y 1025..1230): the Panel's own place on the left is
+    # just right of the life globe and its stat lines, above the flask bar. The game's UI scales with its height,
+    # so both are shares of the game window's height, from its left / top.
+    PANEL_LEFT_X = 312 / 1440
+    PANEL_LEFT_TOP = 1025 / 1440                 # (before its height is known)
+    PANEL_LEFT_BOTTOM = 1230 / 1440
+
+    def ov_game_rect(self):
+        """The game window (left, top, width, height) in this app's own pixels, else the main screen. Read in the app
+        window's DPI awareness, as the Drawer does: a read in other pixels put the Panel off its place on Windows."""
         from .alerts_page import game_rect
-        gx, gy, gw, gh = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
-        y = gy + int(gh * 0.18)
+        hw = None
+        if sys.platform == "win32":
+            try:
+                hw = self._hwnd()
+            except Exception:
+                hw = None
+        r = game_rect(dpi_hwnd=hw) if hw else game_rect()
+        return r or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
+
+    def ov_panel_xy(self, w=0, h=0):
+        """The Panel's own place (not dragged), on the game window -> (x, y). w, h: the Panel's size, once known.
+        Left: by the life globe, its bottom above the flask bar. Right: at the game's right edge."""
+        gx, gy, gw, gh = self.ov_game_rect()
         if self.ov_spot() == "right":
-            return gx + gw - int(gw * 0.02) - w, y
-        return gx + int(gw * 0.02), y
+            return gx + gw - int(gw * 0.02) - w, gy + int(gh * 0.18)
+        x = gx + int(round(gh * self.PANEL_LEFT_X))
+        y = gy + int(round(gh * self.PANEL_LEFT_BOTTOM)) - h if h else gy + int(round(gh * self.PANEL_LEFT_TOP))
+        return x, max(gy, y)
 
     def overlay_reset_position(self, say=True):
         """2.130.0 (feedback: a button to move the bar overlay back to its default bottom centered location):

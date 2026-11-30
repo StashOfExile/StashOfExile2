@@ -417,6 +417,15 @@ def _x_action_340(S):
     S.pop("tray", None)
 
 
+def _panel_own_place_340(S):
+    """3.4.0 owner (the Panel still opened on the right): every rebuild saved the Panel's place as if dragged, so a
+    place it was once put in stayed, past Reset position. Those saved places go once; a drag from now on is kept."""
+    t = S.get("tracker")
+    if isinstance(t, dict):
+        t.pop("mx", None)
+        t.pop("my", None)
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -456,6 +465,7 @@ STEPS = (
     ("calendar_reminders_gone_340", "3.4.0", "app", _calendar_reminders_gone_340, None),
     ("vaal_lens_follows_temple_340", "3.4.0", "settings", _vaal_lens_follows_temple_340, None),
     ("panel_place_340", "3.4.0", "settings", _panel_place_340, None),
+    ("panel_own_place_340", "3.4.0", "settings", _panel_own_place_340, None),
     ("x_action_340", "3.4.0", "settings", _x_action_340, None),
 )
 

@@ -432,11 +432,13 @@ class MergedOverlay:
             self.overlay.notes_tabbar = None
         self.mg_notes_in = False
         try:
-            # 3.4.0 owner (the Panel opened where the Bar was): only a Panel keeps its place in mx / my - a Bar keeps
-            # its own (hud_pos, lt_pos), Split its sp_pos
+            # 3.4.0 owner (the Panel opened on the right): only a drag (on_moved) saves the Panel's place in mx / my.
+            # Saving it here on every rebuild kept any place it was ever put, so its own place and Reset position
+            # never came back. A dragged Panel is saved again here, where it is now.
             if w.winfo_ismapped() and w.winfo_width() > 1 and getattr(self, "mg_built_layout", None) == "panel":
                 cfg = self.tracker_cfg()
-                cfg.update(mx=w.winfo_x(), my=w.winfo_y() + lines_h)
+                if "mx" in cfg:
+                    cfg.update(mx=w.winfo_x(), my=w.winfo_y() + lines_h)
                 if w.winfo_height() > 1 and getattr(self, "mg_built", {}).get("notes"):
                     cfg.update(mw=w.winfo_width(), mh=w.winfo_height())
             w.destroy()
@@ -550,15 +552,16 @@ class MergedOverlay:
             w.hide()
             return w
         w.show()
-        if "mx" not in cfg and self.ov_spot() == "right":   # (on the right: its width is known once laid out -
-            def right():                                    # 2.133.1: after the waiting layout jobs, not a forced
+        if "mx" not in cfg:                                 # (its own place needs its size, known once laid out -
+            def own_place():                                # 2.133.1: after the waiting layout jobs, not a forced
                 try:                                        # flush that can spin forever on a theme change)
                     if w.winfo_exists():
-                        rx, ry = self.ov_panel_xy(max(w.winfo_width(), w.winfo_reqwidth()))
+                        rx, ry = self.ov_panel_xy(max(w.winfo_width(), w.winfo_reqwidth()),
+                                                  max(w.winfo_height(), w.winfo_reqheight()))
                         w.geometry(f"+{rx}+{ry}")
                 except tk.TclError:
                     pass
-            when_laid_out(w, right)
+            when_laid_out(w, own_place)
         self._mg_on_screen(w)
         return w
 
@@ -597,7 +600,8 @@ class MergedOverlay:
         nx, ny = max(l_, min(x, r - ww)), max(t, min(y, b - hh))
         if (nx, ny) != (x, y):
             w.geometry(f"+{nx}+{ny}")
-            cfg.update(mx=nx, my=ny)
+            if "mx" in cfg:                                 # (a dragged place only: its own place is never saved)
+                cfg.update(mx=nx, my=ny)
             self.tracker_save()
 
     def merged_close(self):
