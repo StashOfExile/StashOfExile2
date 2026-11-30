@@ -137,7 +137,7 @@ class OneWindow(unittest.TestCase):
                 walk(c)
         walk(self.w)
         self.assertEqual([str(b.cget("text")) for b in boxes],
-                         ["Share anonymous data with the community", "Count me as a user", "Error reports"])
+                         ["Share anonymous data with the community", "Count me as a user", "Help improve Stash of Exile"])
         self.assertFalse(any(v.get() for v in self.w.setup_state["share"].values()), "nothing ticked")
         self.assertEqual(str(self.w.setup_next.cget("text")), "Done")
 

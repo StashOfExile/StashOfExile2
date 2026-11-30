@@ -35,6 +35,11 @@ _LAST = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]{0,60})(?::|$)")
 _SITE_MSG = re.compile(r'"message"\s*:\s*"([^"]{1,200})"')
 _lock = threading.Lock()
 
+# d10 (owner, 2026-11-30): the switch's one name and the line under it, the same in Setup and Settings.
+NAME = "Help improve Stash of Exile"
+LINE = ("Sends an error report when something breaks: where in the app and the type of error. Never your name, "
+        "character or account. Turn it off in Settings › Privacy & community.")
+
 # What Settings and the question say - keep it TRUE: every field sent gets a line here.
 WHAT = ("Off until you say yes. Sends what went wrong in the app - where in the code and the error's type - so it can "
         "be fixed. No names, items, chat or files.")

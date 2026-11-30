@@ -75,7 +75,7 @@ FEATURES = (
                                 # Zone · You · Rewards · Act time (the Panel: one card)
     "Clear All",                # Bulk Pricing › Items strip: empties the list shown
     "Community data sharing",
-    "Error reports",            # 2.137.0 Settings › Privacy & community: what went wrong in the app, opt-in
+    "Help improve Stash of Exile",   # d10 (was Error reports, 2.137.0) Settings › Privacy & community: what went wrong in the app, opt-in
     "Data pack",                # the Craft Helper's mod data from GitHub
     "Keybinds",                 # Settings: every key the app listens for (2.127.0: was Keys)
     "Read Key",                 # GGG policy (Nov 2026): a key only for this - each press, the helpers read the

@@ -27,7 +27,7 @@ FEATURE_AT = {
     "Scan stash": ("wealth", None), "Clear All": ("checks", None), "Manually Add": ("checks", None),
     "Keybinds": ("settings", "Keybinds"), "Read Key": ("settings", "Keybinds"), "Features": ("settings", "General"), "Setup": ("settings", "General"),
     "Data folder": ("settings", "Advanced"), "Search Options": ("settings", "Price checking"),
-    "Error reports": ("settings", None), "Community data sharing": ("settings", None),
+    "Help improve Stash of Exile": ("settings", None), "Community data sharing": ("settings", None),
     "Drawer": ("settings", "General"), "Full window": ("settings", "General"), "Put away": ("settings", "General"),
     "Drawer key": ("settings", "Keybinds"), "Price check overlay": ("settings", "Price checking"),
 }
