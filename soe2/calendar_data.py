@@ -21,10 +21,12 @@ KINDS = {                      # kind: its mark, its word, the theme color it is
     "drops": ("▶", "Twitch Drops", "purple"),
     "event": ("★", "Event", "blue"),
     "race": ("⚑", "Race", "green"),
+    "sale": ("%", "Stash Tab Sale", "good"),   # r75 owner: the board drafts it from the 3-week pattern, an admin confirms
     "mine": ("●", "Mine", "text"),
 }
-ORDER = ("league", "drops", "event", "race", "mine")
-FILTER_WORDS = {"league": "Leagues", "drops": "Twitch Drops", "event": "Events", "race": "Races", "mine": "Mine"}
+ORDER = ("league", "drops", "event", "race", "sale", "mine")
+FILTER_WORDS = {"league": "Leagues", "drops": "Twitch Drops", "event": "Events", "race": "Races",
+                "sale": "Stash Tab Sales", "mine": "Mine"}
 LEADS = (("At the start", 0), ("1 hour before", 3600), ("1 day before", 86400), ("1 week before", 7 * 86400))
 LEAD_WORDS = {secs: words for words, secs in LEADS}
 DAY = 86400
