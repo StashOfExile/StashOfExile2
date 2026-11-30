@@ -153,7 +153,20 @@ class OneWindow(unittest.TestCase):
         self.w.setup_state["share"]["usage"].set(True)
         with mock.patch("soe2.features_page.save_json", lambda *a: True):
             self.w.setup_done()
-        self.assertEqual(got, {"usage": True, "share": False, "errors": False})
+        self.assertEqual(got, {"usage": True, "share": False, "errors": False, "name": ""})
+
+    def test_the_name_box_shows_only_while_sharing_is_ticked(self):
+        from soe2 import board as BRD
+        with mock.patch.object(BRD, "configured", lambda: True), mock.patch.object(BRD, "signed_in", lambda: None):
+            self.w.setup_go(4)
+            self.root.update()
+            box = self.w.setup_name_box
+            self.assertFalse(box.winfo_manager(), "hidden while sharing is off")
+            self.w.setup_state["share"]["share"].set(True)
+            self.root.update()
+            self.assertTrue(box.winfo_manager(), "shown once sharing is ticked")
+            texts = [str(c.cget("text")) for c in box.winfo_children() if c.winfo_class() == "Label"]
+            self.assertTrue(any(t.startswith("Tip: choose a name") for t in texts), "the tip shows without hovering")
 
 
 class OverlayDefault(unittest.TestCase):

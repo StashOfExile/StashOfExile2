@@ -39,7 +39,7 @@ def scrub(text):
 # ---------------------------------------------------------------- 2.89.3: names that point at a person
 def known_names():
     """Every character name the app has seen (from the game's log) -> {name: placeholder}. Read only from this PC's
-    settings; used to keep them OUT of logs, reports and the community name. (3.0.7: the app keeps no account name -
+    settings; used to keep them out of logs, reports and exported strats. (3.0.7: the app keeps no account name -
     anything shaped like one, Name#1234, is taken out by scrub_names.)"""
     out = {}
     try:
@@ -87,7 +87,7 @@ def public_league(league):
 
 # 2.131.1 (feedback: encourage users not to use personally identifiable names, and never their Path of Exile
 # account or character names): the one line every community-name ask shows, and its ⓘ
-NAME_RULE = ("Pick a made-up name - not your real name, and never your Path of Exile account or character names. "
-             "Other players see it.")
-NAME_TIP = ("A made-up name keeps the board from pointing at you, or at your characters in game. The app doesn't "
-            "check it against your characters - the choice is yours.")
+# r93 (owner, 2026-11-30): shown as a line, not only on hover
+NAME_RULE = ("Tip: choose a name that is not your game account or character name. That makes it harder for others "
+             "with bad intentions to find your account.")
+NAME_TIP = "Other players see it beside your strats and leaderboard times. 2-24 letters, numbers, spaces, _ . or -."

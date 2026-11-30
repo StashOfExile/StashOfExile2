@@ -36,16 +36,15 @@ _lock = threading.Lock()
 SHARE_LINE = ("Sends to the StashOfExile2 community server about once an hour: the prices your searches find on the "
               "trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, "
               "and mod lines the app didn't recognize. If you have a community name, also your best times, with class, "
-              "level and deaths. Each send carries a random install ID. Never your name, your account name or your "
-              "character's name. Turn it off any time in Settings › Privacy & community.")
-SHARE_TITLE = ("Share prices, ratings, map ranks, best times, new zones and mod lines the app didn't recognize with the "
-               "community?")
+              "level and deaths, shown under your community name. Each send carries a random install ID. Never your "
+              "account name or your character's name. Turn it off any time in Settings › Privacy & community.")
+SHARE_TITLE = "Share prices, ratings and map ranks with the community?"
 SHARE_SUB = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and map ranks "
              "either way.")
 ON_SAY = "Community data sharing is on. You can turn it off any time in Settings › Privacy & community."
 OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get updated prices and map ranks."
-SHORT = ("Prices, ratings, map ranks and, with a community name, your best times, about once an hour, with a random "
-         "install ID. Never your name, your account name or your character's name.")
+SHORT = ("Prices, ratings, map ranks, mod lines the app didn't recognize and, with a community name, your best times "
+         "under it, about once an hour, with a random install ID. Never your account name or your character's name.")
 
 # 2.69.1: what "Community data sharing" sends - said the same way in Settings and in the first-run question
 WHAT = SHARE_LINE
@@ -72,8 +71,8 @@ DETAILS = (
 WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare. It is never sold or used for ads. The server keeps a scrambled (hashed) copy of your IP "
          "address for one day to limit abuse, then deletes it. What you shared stays, but if you choose Leave, your "
          "install's random ID is removed from it, so it can no longer be linked to you.")
-NEVER = ("Never sent to the community server: your name, your account name or your character's name, your wealth, "
-         "your items or stash. A picture you "
+NEVER = ("Never sent to the community server: your account name or your character's name, your wealth, your items "
+         "or stash. A picture you "
          "add to a strat is public: check it before you post. Bug reports go only when you press Report a bug, and you "
          "see every word first. Error reports have their own switch: Help improve Stash of Exile.")
 

@@ -203,7 +203,7 @@ class FeaturesPage:
         helpers_on = any(self.helper_switch_on(k) for _g, ks in self.HELPER_GROUPS for k in ks)
         st = {"step": 0, "feats": None,               # 3.4.0 owner: the Overlay is on when any helper is
               "overlay": tk.StringVar(value="yes" if FEAT.on("overlay") or helpers_on else "no"),
-              "share": {k: tk.BooleanVar(value=False) for k in ("usage", "share", "errors")},   # (nothing ticked)
+              "share": {k: tk.BooleanVar(value=False) for k in ("usage", "share", "errors")}, "name": tk.StringVar(),   # (nothing ticked)
               "helpers": {k: tk.BooleanVar(value=self.helper_switch_on(k))
                           for _g, ks in self.HELPER_GROUPS for k in ks},
               "layout": self.merged_layout(),
@@ -409,6 +409,28 @@ class FeaturesPage:
             back.config(command=lambda: go(2 if st["overlay"].get() == "yes" else 1))
             nxt.config(text="Next", command=lambda: go(4))
 
+        def name_box(parent):
+            """The community name on Setup's last page: shown only while Community data sharing is ticked."""
+            from .privacy import NAME_RULE
+            from . import board as BRD
+            box = tk.Frame(parent, bg=P2)
+            tk.Label(box, text="Community name (optional): shown beside your strats and leaderboard times.", bg=P2,
+                     fg=C["text"], font=("Segoe UI", 9), anchor="w").pack(fill="x")
+            ttk.Entry(box, textvariable=st["name"], width=30).pack(anchor="w", pady=(2, 2))
+            tk.Label(box, text=NAME_RULE, bg=P2, fg=C["accent"], font=("Segoe UI", 9), anchor="w", justify="left",
+                     wraplength=600).pack(fill="x")
+
+            def paint(*_a):
+                want = bool(st["share"]["share"].get()) and BRD.configured() and not BRD.signed_in()
+                if want and not box.winfo_manager():
+                    box.pack(fill="x", padx=(24, 0), pady=(6, 0))
+                elif not want and box.winfo_manager():
+                    box.pack_forget()
+            tr = st["share"]["share"].trace_add("write", paint)
+            box.bind("<Destroy>", lambda _e: _untrace(st["share"]["share"], tr))
+            paint()
+            return box
+
         def share_screen():
             """3.4.0 owner: the last page - the data sharing question, nothing ticked. The words are Settings ›
             Privacy & community's own."""
@@ -421,6 +443,8 @@ class FeaturesPage:
                 ttk.Checkbutton(r, text=label, variable=st["share"][key], style="Card.TCheckbutton").pack(anchor="w")
                 tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
                          wraplength=640).pack(fill="x", padx=(24, 0))
+                if key == "share":                      # r93 (owner): the community name, only while sharing is ticked
+                    w.setup_name_box = name_box(r)
             back.pack(side="right", padx=(0, 8), before=nxt)
             back.config(command=lambda: go(3))
             nxt.config(text="Done", command=done)
@@ -472,7 +496,7 @@ class FeaturesPage:
                     except Exception:
                         buglog.caught()
             if how == "Done":                                    # the last page's answers (Skip leaves them unasked)
-                self.setup_share_apply({k: v.get() for k, v in st["share"].items()})
+                self.setup_share_apply(dict({k: v.get() for k, v in st["share"].items()}, name=st["name"].get().strip()))
             self.setup_log(how)
             self.features_close(w, answered=True)
             self._say("Saved. Change these any time: Settings › General › Features and Overlay › Helpers.", 8)
@@ -514,8 +538,11 @@ class FeaturesPage:
             ER.set_on(bool(picks.get("errors")))
             SETTINGS.update(dash_share_asked=True, dash_usage_asked=True)     # (the Dashboard doesn't ask again)
             save_json("settings.json", SETTINGS)
-            if picks.get("share"):
-                self.root.after(600, self.cm_name_ask)          # (sharing on: then a name, as before)
+            if picks.get("share") and picks.get("name"):          # r93: the name typed on Setup's last page
+                name = picks["name"]
+                from . import board as BRD
+                self.run_bg(lambda: BRD.join(name), lambda res: self.app_toast(
+                    f"You're on the board as {res[1].get('name', name)}." if res[0] else str(res[1]), "Community"))
         except Exception:
             buglog.caught()
 
@@ -595,3 +622,10 @@ class FeaturesPage:
         if ok and messagebox.askyesno("Restart now?", note + "\n\nRestart now?", parent=self.dlg_parent()):
             self.restart_app()
         return ok
+
+
+def _untrace(var, tr):
+    try:
+        var.trace_remove("write", tr)
+    except Exception:
+        pass

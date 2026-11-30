@@ -33,11 +33,12 @@ UPDATE_EVERY = 3600                 # 2.79.1 (feedback): every hour (was 6 h)
 CLEAN_MSG = "Please keep it clean"          # the board's answer to a refused word - board/src/index.js textProblem
 SETUP_LABEL = "Add your screen setup"
 SETUP_LINE = ("Your screens' size, refresh rate, scaling and HDR; the game window's size, which screen it is on and "
-              "whether it has a title bar or fills the screen; the language of Windows' text reader; and, if your last "
+              "whether it has a title bar or fills the screen; the language Windows uses to read text "
+              "on your screen; and, if your last "
               "Read Key press missed your inventory, when it was and the words the app read there.")
 # r93 (owner, 2026-11-30): the report's header says it is public and what is always added. Matches PRIVACY.md.
 REPORT_HEAD = ("It becomes a public issue on GitHub at StashOfExile/StashOfExile2 that anyone can read, and the "
-               "developer is told on Discord. It always adds the app version, the Windows version, your screen class "
+               "developer is told. It always adds the app version, the Windows version, your screen class "
                "(like 1440p) and your league. Your account name, character names and Windows user name are taken out. "
                "Below is exactly what goes, word for word. Don't paste whispers or chat.")
 SETUP_TIP = ("Helps with bugs where the app doesn't read your screen. It comes from Windows' display settings and "
@@ -357,9 +358,9 @@ class FeedbackPage:
         return url
 
     # ================================================================ Suggest a Feature
-    IDEA_INTRO = ("It becomes an idea on GitHub, StashOfExile/StashOfExile2, and the developer is told on Discord. Your "
+    IDEA_INTRO = ("It becomes a public idea on GitHub, StashOfExile/StashOfExile2, and the developer is told. Your "
                   "account and character names and your Windows user name are taken out. Below is exactly what goes, "
-                  "word for word. It's public.")
+                  "word for word.")
     IDEA_CREDIT = "If your idea ships, What's new and the README thank you by this name. Leave it empty for no credit."
 
     def idea_text(self, what, why, credit):

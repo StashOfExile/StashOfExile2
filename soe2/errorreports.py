@@ -38,9 +38,9 @@ _lock = threading.Lock()
 # d10 (owner, 2026-11-30): the switch's one name and the line under it, the same in Setup and Settings.
 NAME = "Help improve Stash of Exile"
 LINE = ("Sends an error report when something breaks: where in the app, the type of error, how often, your app "
-        "version, Windows or Linux, and a random install ID. Never your name, your account name or your "
-        "character's name. Turn it off in Settings › Privacy & community.")
-NEVER = ("Error reports never include your name, your account name or your character's name, your items, or your chat "
+        "version, Windows or Linux, and a random install ID. Never your account name or your character's name. Turn "
+        "it off in Settings › Privacy & community.")
+NEVER = ("Error reports never include your account name or your character's name, your items, or your chat "
          "messages.")
 ON_SAY = (f"{NAME} is on. An error report is sent when something breaks. You can turn it off any time in "
           "Settings › Privacy & community.")

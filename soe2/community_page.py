@@ -104,6 +104,9 @@ class CommunityPage:
         # ---- your community name
         row = section(PAGE, "Your community name", "Shown on what you post on Farming Strategies and beside your Leaderboard "
                                                    "times. Nothing else uses it.")
+        from .privacy import NAME_RULE
+        tk.Label(row, text=NAME_RULE, bg=P2, fg=C["accent"], font=("Segoe UI", 9), justify="left", wraplength=640,
+                 anchor="w").pack(fill="x", pady=(0, 6))
         box = tk.Frame(row, bg=P2)
         box.pack(fill="x")
         self.cy_name_lbl = tk.Label(box, text="", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w")
