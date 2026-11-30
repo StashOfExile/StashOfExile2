@@ -100,8 +100,9 @@ def install_key():
 
 
 def leave(call=None):
-    """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it; its votes,
-    usage ping and error-report rows go. Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
+    """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it (prices, Mod
+    Book ratings, map ranks, campaign zones, unread mod lines); its Count me ID and the error reports only it sent go.
+    Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
     if not B.configured():
         return False, "The community board isn't set up."
     body = {"cid": cid(), "key": install_key()}

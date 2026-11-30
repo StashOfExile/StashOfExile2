@@ -135,7 +135,7 @@ class CommunityPage:
             return
         me = B.signed_in()
         try:                                                     # 2.116.0: no name - nothing of yours on the board
-            self.cy_rights.config(text="" if me else "No community name on this PC, so nothing of yours is on the board.")
+            self.cy_rights.config(text="")
         except (AttributeError, tk.TclError):
             pass
         if not B.configured():
@@ -156,6 +156,7 @@ class CommunityPage:
         if not me:
             btn("Pick a name…", lambda: self.mm_join("join the community board"), primary=True)
             btn("Use a key file…", self.cy_import_key)
+            btn("Leave and delete my data…", self.mm_leave)          # d11: your install's data, with no account too
             return
         nxt = self.bm_next_rename()
         btn("Change name…" + (f" (from {nxt})" if nxt else ""), self.mm_rename,

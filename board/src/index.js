@@ -608,6 +608,7 @@ async function join(req, env) {
   const clean = String(name || "").trim();
   if (!NAME.test(clean)) return fail(400, "Pick a name of 2-24 letters, numbers, spaces, _ . or -.");
   if (nameProblem(clean)) return fail(400, nameProblem(clean));
+  if (clean.toLowerCase() === "former member") return fail(400, "That name isn't allowed - pick another.");
   const day = today();
   const ip = await ipKey(req, env, "join");
   await env.DB.prepare("DELETE FROM joins WHERE day <> ?").bind(day).run();
@@ -649,6 +650,7 @@ async function rename(req, env, me) {
   const clean = String(name || "").trim();
   if (!NAME.test(clean)) return fail(400, "Pick a name of 2-24 letters, numbers, spaces, _ . or -.");
   if (nameProblem(clean)) return fail(400, nameProblem(clean));
+  if (clean.toLowerCase() === "former member") return fail(400, "That name isn't allowed - pick another.");
   if (await nameTaken(env, clean, me.id)) return fail(409, "Someone on the board already has that name - pick another.");
   // 2.85.0 (feedback): your name is permanent - it can change once every RENAME_DAYS days
   const row = await env.DB.prepare("SELECT renamed FROM users WHERE id = ?").bind(me.id).first();
@@ -1046,8 +1048,24 @@ async function postImages(env, id) {
   return [...new Set(rows.results.map((r) => String(r.ref || "")).filter((r) => /^b:[0-9a-f]{32}$/.test(r)).map((r) => r.slice(2)))];
 }
 
-// 2.89.3: DELETE /me - leave the board and take everything with you: your name, posts (and their pictures, votes,
-// versions), your suggestions, votes, reports, reviews, leaderboard times and sessions. Nothing of yours stays.
+// d11 (owner 2026-11-30): DELETE /me - leave. Your name and leaderboard times are deleted and you are signed out
+// everywhere. Your strats, their pictures and your suggestions stay, shown as "Former member"; votes and reviews you
+// gave stay without your name. DELETE /me?all=1 (the "Also delete everything I posted" box): the 2.89.3 full delete -
+// posts, pictures, versions, suggestions, votes, reports and reviews go too.
+const FORMER = "Former member";
+async function leaveMe(env, me, all) {
+  if (all) return deleteMe(env, me);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM lb_reports WHERE user_id = ? OR lb_id IN (SELECT id FROM lb WHERE user_id = ?)").bind(me.id, me.id),
+    env.DB.prepare("DELETE FROM lb WHERE user_id = ?").bind(me.id),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(me.id),
+    env.DB.prepare("UPDATE users SET name = ?, admin = 0, banned = 1 WHERE id = ?").bind(FORMER, me.id),
+  ]);
+  return json({ ok: true, deleted: true, kept: "posts" });
+}
+
+// 2.89.3: the full delete - your name, posts (and their pictures, votes, versions), your suggestions, votes, reports,
+// reviews, leaderboard times and sessions. Nothing of yours stays.
 async function deleteMe(env, me) {
   const posts = (await env.DB.prepare("SELECT id FROM posts WHERE author_id = ?").bind(me.id).all()).results.map((r) => r.id);
   for (const id of posts) {
@@ -1321,9 +1339,14 @@ async function installLeave(req, env) {
   // an install that never sent its secret (older versions) proves it with this first one
   if (row && !sameText(row.key, kh)) return fail(403, "this install can't be confirmed");
   const gone = "gone-" + randomHex(8);
-  const stmts = ["mod_shares", "base_shares", "gem_shares", "campaign_zones", "unmatched_mods"]
+  // d11 (owner 2026-11-30): what this install shared stays, with its id removed - prices, campaign zones, unread mod
+  // lines, Mod Book ratings and map ranks. Its Count me ID and its error reports are deleted: an error report only
+  // this install sent goes; one other installs sent too keeps their count, without this install.
+  const stmts = ["mod_shares", "base_shares", "gem_shares", "campaign_zones", "unmatched_mods", "mod_votes", "map_votes"]
     .map((t) => env.DB.prepare(`UPDATE OR IGNORE ${t} SET cid = ? WHERE cid = ?`).bind(gone, cid));
-  stmts.push(...["mod_votes", "map_votes", "contributors", "app_error_installs", "install_keys"]
+  stmts.push(env.DB.prepare(`DELETE FROM app_errors WHERE sig IN (SELECT sig FROM app_error_installs WHERE cid = ?1)
+    AND sig NOT IN (SELECT sig FROM app_error_installs WHERE cid <> ?1)`).bind(cid));
+  stmts.push(...["contributors", "app_error_installs", "install_keys"]
     .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE cid = ?`).bind(cid)));
   if (uid) stmts.push(env.DB.prepare("DELETE FROM usage_pings WHERE pid = ?").bind(await sha256(uid)));
   await env.DB.batch(stmts);
@@ -2203,7 +2226,7 @@ export default {
       }
       if (!me) return fail(401, "Join the board first.");
       if (path === "/auth/rename" && req.method === "POST") return rename(req, env, me);
-      if (path === "/me" && req.method === "DELETE") return deleteMe(env, me);
+      if (path === "/me" && req.method === "DELETE") return leaveMe(env, me, url.searchParams.get("all") === "1");
       if (path === "/auth/admin" && req.method === "POST") return becomeAdmin(req, env, me);
       if (path === "/me/inbox" && req.method === "GET") return inbox(env, me);
       if (path === "/errors" && req.method === "GET") return errorList(env, me, url);          // 2.137.0: admins
