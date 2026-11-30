@@ -171,6 +171,10 @@ class SetupCounts(unittest.TestCase):
 
             def popup_over_app(self, w):
                 pass
+
+            def league_combo(self, parent, width=24):         # (3.4.0: Setup's first page has the league box)
+                from tkinter import ttk
+                return ttk.Combobox(parent, values=["Standard"], width=width)
         app = App()
         app.root = root
         with mock.patch("soe2.features.on", lambda k: True), \

@@ -193,6 +193,9 @@ def _game_data_id(text):
         return None
 
 
+BUILTIN_LEAGUES = ("Standard", "Hardcore")      # 3.4.0 owner: when the trade site's list can't be had
+
+
 class Engine(StratCostJobs, threading.Thread):
     """One background thread does all network work. Lower priority number = sooner."""
 
@@ -302,7 +305,11 @@ class Engine(StratCostJobs, threading.Thread):
     # ---- jobs
     def _load_leagues(self):
         """The trade site's league list: once per start, kept on disk for 6 hours (3.0.7: the one automatic request
-        at the start, like the other lists). Failing: the saved list, else none."""
+        at the start, like the other lists). One try: failing or a 429, the saved list, else BUILTIN_LEAGUES - never
+        empty, so Setup and Settings always have a league to pick."""
+        return self._load_leagues_once() or list(BUILTIN_LEAGUES)
+
+    def _load_leagues_once(self):
         cache = P("trade_leagues.json")
         try:
             if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < 6 * 3600:

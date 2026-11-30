@@ -325,9 +325,8 @@ class SettingsPage:
                                            "the Session timer.")
         self.set_anchors["league"] = row.master
         tk.Label(row, text="League", bg=P2, fg=C["text"]).pack(side="left", padx=(0, 8))
-        self.league_box = ttk.Combobox(row, textvariable=self.league_var, state="readonly", width=24)
+        self.league_box = self.league_combo(row)          # 3.4.0 owner: the same box as Setup's
         self.league_box.pack(side="left")
-        self.league_box.bind("<<ComboboxSelected>>", self.on_league)
         self.league_box.bind("<<ComboboxSelected>>", lambda e: self.root.after(20, self.root.focus_set), add="+")
 
         # (2.120.0, UX pass 2: Game window title is in Settings › Advanced › Over the game)

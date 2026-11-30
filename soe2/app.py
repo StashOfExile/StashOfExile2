@@ -846,18 +846,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         tk.Label(head, text=f"version {pretty_version()}" if welcome or not seen or force or lead_only else
                  f"you had {pretty_version(seen)}{ups}", bg=P2, fg=C["muted"], anchor="w").pack(fill="x")
         tk.Frame(inner, bg=C["accent"], height=2).pack(fill="x")
-        if welcome:                                             # first start: pick your league right away
-            lrow = tk.Frame(inner, bg=P2, padx=16, pady=8, highlightthickness=1, highlightbackground=C["accent"])
-            lrow.pack(fill="x", padx=12, pady=(8, 0))
-            tk.Label(lrow, text="Which league do you play?", bg=P2, fg=C["accent"],
-                     font=("Segoe UI", 12, "bold")).pack(side="left")
-            # 3.3.0 owner: picked right here - the card stays open (Settings › General is still its home)
-            self.wn_league = ttk.Combobox(lrow, textvariable=self.league_var, state="readonly", width=28,
-                                          values=list(self.league_box["values"]) or [self.league_var.get()])
-            self.wn_league.bind("<<ComboboxSelected>>", self.on_league)
-            self.wn_league.pack(side="left", padx=8)
-            tk.Label(inner, text="Prices come from this league.", bg=P1, fg=C["muted"], font=("Segoe UI", 9),
-                     anchor="w", padx=16).pack(fill="x", pady=(4, 0))
+        # (3.4.0 owner: the league is picked on Setup's first page now - league_combo - not on this card)
         tk.Label(inner, text="Stash of Exile 2 is a fan-made tool. It is not affiliated with or endorsed by "
                              "Grinding Gear Games.", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
                  padx=16).pack(fill="x", pady=(4, 0))           # the non-affiliation line: first start and What's new
@@ -3245,16 +3234,46 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.status_text = "Couldn't load the league list - type your league name into the box."
             self.league_box.configure(state="normal")
             return
+        self.league_list = list(leagues)
         self.league_box["values"] = leagues
-        wl = getattr(self, "wn_league", None)                # (the welcome card's own box, if it's open)
-        if isinstance(wl, ttk.Combobox):
+        for cb in list(getattr(self, "league_combos", [])):  # (Setup's box too, when it's open)
             try:
-                wl["values"] = leagues
+                cb["values"] = leagues
             except tk.TclError:
-                pass
+                self.league_combos.remove(cb)
         if SETTINGS["league"] not in leagues:              # first start, or your old league is gone from the list:
             self.league_changed(self.newest_league(leagues))   # the newest league (same handling as picking one)
         self.league_var.set(SETTINGS["league"])
+
+    def league_combo(self, parent, width=24):
+        """3.4.0 owner: the one league box - Setup's first page and Settings › General: every league the trade site
+        lists (or the saved list, or BUILTIN_LEAGUES), the current one picked. Picking only switches the league:
+        nothing closes, nothing opens, nothing is searched."""
+        from .engine import BUILTIN_LEAGUES
+        vals = list(getattr(self, "league_list", None) or [])
+        if not vals:
+            box = getattr(self, "league_box", None)
+            try:
+                vals = list(box["values"]) if box is not None else []
+            except tk.TclError:
+                vals = []
+        if not vals:
+            from .config import load_json as _lj
+            vals = [l.get("id") for l in (_lj("trade_leagues.json", {}) or {}).get("result") or [] if l.get("id")]
+        vals = vals or list(BUILTIN_LEAGUES)
+        if not self.league_var.get():
+            self.league_var.set(SETTINGS.get("league") or self.newest_league(vals))
+        cb = ttk.Combobox(parent, textvariable=self.league_var, state="readonly", width=width, values=vals)
+        cb.bind("<<ComboboxSelected>>", self.on_league)
+        self.league_combos = [c for c in getattr(self, "league_combos", []) if self._alive(c)] + [cb]
+        return cb
+
+    @staticmethod
+    def _alive(w):
+        try:
+            return bool(w.winfo_exists())
+        except tk.TclError:
+            return False
 
     @staticmethod
     def newest_league(leagues):
