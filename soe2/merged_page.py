@@ -20,6 +20,7 @@ from .overlaywin import CanvasText, OverlayWindow, pal
 # owner decision: Split - two halves beside the orbs (ovsplit.py) - is a Layout, in every style (it was the "flanks"
 # style). Layout and Style are separate choices.
 LAYOUTS = {"xpbar": "Bar", "panel": "Panel", "split": "Split"}     # 2.74.0: "Bar"
+TOOL_GAP = 8                     # 3.4.0 owner (room for SESSION on the Bar): the space after each tool (was 12)
 HUD = ("xpbar",)                 # 2.65.0: fitted to the game's own bottom bar, in its look
 
 # Where the game's bottom bar leaves room, as parts of the game window's height (PoE2 at 16:9, UI scale 100 %;
@@ -416,6 +417,7 @@ class MergedOverlay:
     # ---------------------------------------------------------------- the window
     def merged_destroy(self):
         lines_h = getattr(self, "_gb_h", 0)                           # (2.124.0: the lines on top - the bar is under them)
+        self.ses_piece_close()
         self.goalbar_destroy(keep_place=False)
         w2, self.mg_win2 = getattr(self, "mg_win2", None), None      # 2.65.0: the second Bar half
         if w2 is not None:
@@ -452,6 +454,7 @@ class MergedOverlay:
         """(Re)build the one window from what's on. -> the window, or None when nothing is on. 2.74.0: then
         click-through, as the lock says."""
         w = self._merged_build()
+        self.ses_piece_sync()                                # 3.4.0: SESSION in its own window, when the Bar left it out
         if w is not None:                                    # 2.124.0: the NOW / Campaign lines, on top -
             def gb():                                        # 2.133.1: once the window is laid out (after_idle), so
                 if getattr(self, "mg_win", None) is not w:   # nothing forces a layout flush (a theme change froze
@@ -509,6 +512,7 @@ class MergedOverlay:
         self.merged_destroy()
         self._ov_camp_built = self.ov_camp_mode()
         self._a8_short_label = False                        # (set again by the Bar that has to shorten its label)
+        self._a8_ses_away = False                           # (set again by the Bar that leaves SESSION out)
         self.mg_built_layout = self.merged_layout()          # (merged_destroy: the layout this window was built for)
         want = self.merged_wants()
         self.mg_built = dict(want)
@@ -571,7 +575,7 @@ class MergedOverlay:
         self.mg_hidden = not getattr(self, "mg_hidden", False)
         w = getattr(self, "mg_win", None)
         note = self.overlay.notes if getattr(self.overlay, "notes", None) is not None else None
-        for win in (w, getattr(self, "mg_win2", None), note):
+        for win in (w, getattr(self, "mg_win2", None), note, getattr(self, "ses_win", None)):
             if win is None:
                 continue
             try:
@@ -794,7 +798,7 @@ class MergedOverlay:
         out = 0
         for k in keys:
             text, font = self._mg_tool_face(k, P)
-            out += tkfont.Font(root=cv, font=font).measure(text) + 12
+            out += tkfont.Font(root=cv, font=font).measure(text) + TOOL_GAP
         return out
 
     def _mg_tool(self, cv, P, x, y, what, shown, click, anchor="e"):
@@ -819,7 +823,7 @@ class MergedOverlay:
         cv.tag_bind(tag, "<Button-1>", lambda e=None: e is not None and (self.ov_tip_hide(), click()))
         self.ov_tip(cv, tag, lambda: self.mg_tool_tip(what))
         bb = cv.bbox(tag)
-        return (bb[0] if bb else x) - 12
+        return (bb[0] if bb else x) - TOOL_GAP
 
     def merged_tool_mark(self, what):
         """r75 owner (a click made the whole overlay flicker): a tool opened or closed - only its icon's color
@@ -938,7 +942,7 @@ class MergedOverlay:
                 self._mg_menu_rows += 1
                 bb = cv.bbox(tag)
             first = False
-            x = nx if anchor == "e" else ((bb[2] if bb else x) + 12)
+            x = nx if anchor == "e" else ((bb[2] if bb else x) + TOOL_GAP)
         return x
 
     START_TEXT = "Start session"

@@ -28,6 +28,7 @@ class BarMapNameSize(unittest.TestCase):
         o._hf = lambda n: n
         o.ov_lines = lambda: {"map": True, "where": True, "session": True}
         o.ov_camp_mode = lambda: False
+        o.ses_own_on = lambda: False
         o._a8_chip = lambda cv, P, x, mid, h, longest=None: 60
         o._a8_pin = lambda cv, P, x, y: 10
         o._a8_label = lambda cv, P, x, y, text, key=None, anchor="w": _Text()
@@ -61,11 +62,12 @@ class BarMapNameSize(unittest.TestCase):
         self.assertIn("session", sizes)
         self.assertIn("a8_place", sizes)
 
-    def test_session_leaves_only_when_even_a_short_name_doesnt_fit(self):
-        sizes = self._bar(right=400)                       # 95 px: the name at MAP_MIN and the timer don't fit
-        self.assertNotIn("session", sizes)
+    def test_340_profit_leaves_before_session(self):
+        # (3.4.0 owner: SESSION had gone and LAST MAP'S PROFIT stayed - SESSION always stays)
+        sizes = self._bar(right=380)                       # (SESSION and the map part fit; the profit doesn't)
+        self.assertIn("session", sizes)
         self.assertIn("a8_place", sizes)
-        self.assertIn("profit", sizes)
+        self.assertNotIn("profit", sizes)
 
     def test_340_profit_leaves_before_the_map_part(self):
         sizes = self._bar(right=320)

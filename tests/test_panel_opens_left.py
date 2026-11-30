@@ -41,7 +41,7 @@ class _Win:
 def closing(built, win, cfg):
     """merged_destroy of a window built for the `built` layout; -> cfg after."""
     me = SimpleNamespace(mg_win=win, mg_win2=None, mg_built_layout=built, mg_built={}, mg_notes_in=False,
-                         _gb_h=0, tk_overlay=None, goalbar_destroy=lambda keep_place=True: None,
+                         _gb_h=0, tk_overlay=None, goalbar_destroy=lambda keep_place=True: None, ses_piece_close=lambda: None,
                          tracker_cfg=lambda: cfg, merged_layout=lambda: cfg.get("layout", "xpbar"))
     MergedOverlay.merged_destroy(me)
     return cfg

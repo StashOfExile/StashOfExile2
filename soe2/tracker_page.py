@@ -569,6 +569,9 @@ class TrackerPage:
                 tk.BooleanVar(value=bool(cfg["lines"].get(k, True)))
             self.tk_line_vars[k] = v
             nums.append((label, v, self.tracker_options_changed, lines.get(k, "")))
+        self.tk_ses_own_var = tk.BooleanVar(value=bool(cfg.get("ses_own")))          # 3.4.0 owner
+        nums.append(("Session timer on its own", self.tk_ses_own_var, self.ses_own_switch,
+                     "Shows the Session timer in its own window over the game, not on the Bar."))
         self.ingame_clock_var = tk.BooleanVar(value=bool(cfg.get("clock", True)))     # 2.39.0 (2.52.0: was in Settings)
         nums.append(("Clock", self.ingame_clock_var, self.on_ingame_clock,
                      "The time of day. Settings › Appearance › Clock sets how it reads."))
@@ -816,7 +819,7 @@ class TrackerPage:
         """2.130.0 (feedback: a button to move the bar overlay back to its default bottom centered location):
         every place the overlay was dragged to is forgotten - each layout and style goes back to its own spot."""
         cfg = self.tracker_cfg()
-        for k in ("mx", "my", "x", "y", "hud_pos", "hud_res", "lt_pos", "lt_res", "sp_pos", "sp_res"):
+        for k in ("mx", "my", "x", "y", "hud_pos", "hud_res", "lt_pos", "lt_res", "sp_pos", "sp_res", "ses_xy"):
             cfg.pop(k, None)
         self.tracker_save()
         try:
