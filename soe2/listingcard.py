@@ -64,19 +64,8 @@ def kind_text(text, kind):
     return f"{w} · {text}" if w and not text.startswith(w) else text
 
 
-UNID = ("", "Unidentified", "unid")     # price check owner: where an unidentified listing's mods would be, in red
-
-
-def with_unid(f, mods):
-    """An unidentified listing (the trade data says so) shows the word Unidentified in red where its mods would be,
-    so it isn't taken for an item with no mods. Only the listing already fetched."""
-    if "unidentified" in (f.get("flags") or ()) and not [m for m in mods if m[2] != "missing"]:
-        return [UNID] + list(mods)
-    return mods
-
-
 def mod_color(kind):
-    if kind in ("missing", "unid"):                      # (Compare: your mod the listing doesn't have; Unidentified)
+    if kind == "missing":                                # (Compare: your mod the listing doesn't have)
         return C["red"]
     return MOD_COL.get(kind, MOD_COL["explicit"])
 
@@ -282,7 +271,8 @@ def _flag_row(parent, bg, flags, look, chips=True):
     fr = tk.Frame(parent, bg=bg)
     for i, k in enumerate(keys):
         col_key = FLAG_COL.get(k)
-        fg = MOD_COL[col_key] if col_key else (C["red"] if "corrupted" in k else C["text"])
+        # (Unidentified in red, as Corrupted: the word says it, the color only backs it up)
+        fg = MOD_COL[col_key] if col_key else (C["red"] if "corrupted" in k or k == "unidentified" else C["text"])
         if chips:
             tk.Label(fr, text=flag_text({k}), bg=bg, fg=fg, font=look.f(9), padx=8, pady=0, highlightthickness=1,
                      highlightbackground=fg).pack(side="left", padx=(0, 4))     # 3.3.0 owner: a colored box, a word
@@ -637,7 +627,7 @@ def _mods(f, look):
     if mine is not None:
         from .youritem import mark_mods
         mods, missing, shared = mark_mods(mods, mine)
-    return with_unid(f, mods), missing, shared, mine
+    return mods, missing, shared, mine
 
 
 def tier_tag(tier, kind):
@@ -987,7 +977,6 @@ def _card(app, parent, f, e_key, opened, wrap, look):
         mods, missing, shared = mark_mods(mods, mine)
         if missing:
             mods = mods + [(t, "✗ " + x, "missing") for t, x, _k in missing]
-    mods = with_unid(f, mods)
     if mods:
         _mod_grid(quick, bg, mods, wrap, look).pack(fill="x", pady=(8, 0))
     if mine:

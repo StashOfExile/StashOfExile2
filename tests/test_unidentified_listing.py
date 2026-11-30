@@ -1,5 +1,5 @@
-"""Price check owner: a listing the trade data marks unidentified says "Unidentified" in red where its mods would be.
-Only the rows already fetched.
+"""Price check owner: a listing the trade data marks unidentified says "Unidentified" once, in red, in its flags row
+(3.4.0 test: it said it twice). Only the rows already fetched.
 
     python3.12 -m unittest tests.test_unidentified_listing"""
 import tkinter as tk
@@ -12,14 +12,9 @@ from soe2.style import C
 
 
 class Rows(unittest.TestCase):
-    def test_an_unidentified_listing_gets_the_word(self):
-        self.assertEqual(LC.with_unid({"flags": ["unidentified"]}, []), [LC.UNID])
-        self.assertEqual(LC.mod_color("unid"), C["red"])
-
-    def test_a_normal_listing_is_unchanged(self):
-        mods = [("P1", "+60 to maximum Life", "explicit")]
-        self.assertEqual(LC.with_unid({"flags": []}, mods), mods)
-        self.assertEqual(LC.with_unid({"flags": ["unidentified"]}, mods), mods, "it has mods: they show")
+    def test_no_extra_mod_line(self):
+        self.assertFalse(hasattr(LC, "with_unid"), "the word lives in the flags row only")
+        self.assertEqual(LC.mod_color("missing"), C["red"])
 
 
 class Drawn(unittest.TestCase):
@@ -44,16 +39,21 @@ class Drawn(unittest.TestCase):
                 mock.patch.object(T, "fetch_rich", side_effect=AssertionError("fetched")), \
                 mock.patch.object(T, "fetch_prices", side_effect=AssertionError("fetched")):
             self.show("rare_gloves_quality_sockets")
-        found = []
+        from soe2.config import SETTINGS
+        self.addCleanup(SETTINGS.__setitem__, "pc_view", SETTINGS.get("pc_view"))
+        for v in LC.VIEWS:
+            SETTINGS["pc_view"] = v
+            self.app.pc_draw_list(self.app.records[1])
+            self.pump()
+            found = []
 
-        def walk(w):
-            for c in w.winfo_children():
-                if isinstance(c, tk.Label) and str(c.cget("text")) == "Unidentified":
-                    found.append(str(c.cget("fg")).lower())
-                walk(c)
-        walk(self.app.pcv.lst)
-        # (the flags row keeps its own "? Unidentified" mark in text color)
-        self.assertEqual(found.count(C["red"].lower()), 1, "one red Unidentified, on the unidentified row only")
+            def walk(w):
+                for c in w.winfo_children():
+                    if isinstance(c, tk.Label) and "Unidentified" in str(c.cget("text")):
+                        found.append(str(c.cget("fg")).lower())
+                    walk(c)
+            walk(self.app.pcv.lst)
+            self.assertEqual(found, [C["red"].lower()], f"{v}: one Unidentified, in red, on the unidentified row only")
 
 
 if __name__ == "__main__":
