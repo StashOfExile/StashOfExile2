@@ -1,0 +1,186 @@
+"""3.4.0 owner: Setup in one window (fixed size, centered, the same place on every page), the league on its first
+page (never empty, the trade site's list or a saved or built-in one), the sharing question as its last page with
+nothing ticked, and the Overlay on whenever any helper is on.
+
+    python3.12 -m unittest tests.test_setup_340"""
+import os
+import sys
+import tkinter as tk
+import unittest
+from tkinter import ttk
+from unittest import mock
+
+from soe2 import engine as EN
+from soe2.config import SETTINGS
+
+
+class Leagues(unittest.TestCase):
+    def test_unreachable_and_nothing_saved_gives_the_built_in_list(self):
+        e = EN.Engine.__new__(EN.Engine)
+        with mock.patch.object(EN, "call", side_effect=EN.RateLimited("slow down")), \
+                mock.patch.object(EN, "load_json", lambda *a, **k: {}), \
+                mock.patch.object(EN.os.path, "exists", lambda p: False):
+            self.assertEqual(e._load_leagues(), list(EN.BUILTIN_LEAGUES))
+
+    def test_one_try_only(self):
+        e = EN.Engine.__new__(EN.Engine)
+        calls = []
+
+        def call(*a, **k):
+            calls.append(a)
+            raise EN.RateLimited("slow down")
+        with mock.patch.object(EN, "call", call), mock.patch.object(EN, "load_json", lambda *a, **k: {}), \
+                mock.patch.object(EN.os.path, "exists", lambda p: False):
+            e._load_leagues()
+        self.assertEqual(len(calls), 1, "a 429 stops after one try")
+
+    def test_the_saved_list_comes_first(self):
+        e = EN.Engine.__new__(EN.Engine)
+        saved = {"result": [{"id": "Fate of the Vaal"}, {"id": "Standard"}]}
+        with mock.patch.object(EN, "call", side_effect=RuntimeError("offline")), \
+                mock.patch.object(EN, "load_json", lambda *a, **k: saved), \
+                mock.patch.object(EN.os.path, "exists", lambda p: False):
+            self.assertEqual(e._load_leagues(), ["Fate of the Vaal", "Standard"])
+
+
+def make_app(root):
+    from soe2.app import App
+    from soe2.features_page import FeaturesPage
+
+    class A(FeaturesPage):
+        HELPER_GROUPS = [("In maps", ["breach", "ritual"]), ("Misc", ["music"])]
+        HELPER_NAMES = {"breach": "Breach", "ritual": "Ritual", "music": "Music"}
+        league_combo = App.league_combo
+        _alive, newest_league = staticmethod(App._alive), staticmethod(App.newest_league)
+        on_league = lambda self, e=None: self.picked.append(self.league_var.get())     # noqa: E731
+        helper_switch_on = lambda self, k: True                                         # noqa: E731
+        merged_layout = lambda self: "xpbar"                                            # noqa: E731
+        drawer_cfg = lambda self: {}                                                    # noqa: E731
+        look_key = look_key_text = lambda self: "Ctrl+Shift+R"                          # noqa: E731
+        look_key_others = lambda self, *a, **k: []                                      # noqa: E731
+        popup_over_app = lambda self, w: None                                           # noqa: E731
+        drawer_key_label = lambda self: "F3"                                            # noqa: E731
+    a = A()
+    a.root, a.picked = root, []
+    a.league_var = tk.StringVar(root, value="")
+    return a
+
+
+@unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
+class OneWindow(unittest.TestCase):
+    def setUp(self):
+        self.root = tk.Tk()
+        self.root.geometry("200x100+0+0")
+        import gc
+        self.addCleanup(gc.collect)
+        self.addCleanup(self.root.destroy)
+        from soe2 import style
+        style.apply_look()
+        p = mock.patch.dict(SETTINGS, {"league": ""})
+        p.start()
+        self.addCleanup(p.stop)
+        self.app = make_app(self.root)
+        self.app.league_list = []                     # (the trade site didn't answer, nothing saved)
+        q = mock.patch("soe2.config.load_json", lambda *a, **k: {})
+        q.start()
+        self.addCleanup(q.stop)
+        with mock.patch("soe2.features.on", lambda k: True), \
+                mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
+            self.w = self.app.features_picker(first=True)
+        self.root.update()
+
+    def place(self):
+        self.root.update()
+        return self.w.winfo_width(), self.w.winfo_height(), self.w.winfo_x(), self.w.winfo_y()
+
+    def test_the_same_size_and_place_on_every_page_centered(self):
+        from soe2.features_page import SETUP_W, SETUP_H
+        first = self.place()
+        self.assertEqual(first[:2], (SETUP_W, min(SETUP_H, max(480, self.w.winfo_screenheight() - 80))))
+        sw, sh = self.w.winfo_screenwidth(), self.w.winfo_screenheight()
+        self.assertLessEqual(abs(first[2] - (sw - SETUP_W) // 2), 12)
+        self.assertLessEqual(abs(first[3] - (sh - SETUP_H) // 2), 40)
+        for i in range(5):
+            self.w.setup_go(i)
+            self.assertEqual(self.place(), first, f"page {i + 1}")
+
+    def test_a_long_page_scrolls_inside_the_window(self):
+        from soe2.features_page import SETUP_H
+        for i in range(5):
+            self.w.setup_go(i)
+            self.root.update()
+            self.assertLessEqual(self.w.winfo_height(), SETUP_H, f"page {i + 1}")
+            foot = self.w.setup_next
+            self.assertTrue(foot.winfo_ismapped(), f"page {i + 1}: Next / Done stays in view")
+            self.assertLessEqual(foot.winfo_rooty() + foot.winfo_height(), self.w.winfo_rooty() + self.w.winfo_height() + 1)
+
+    def test_the_league_is_on_the_first_page_never_empty(self):
+        cb = self.w.setup_league
+        self.assertIsInstance(cb, ttk.Combobox)
+        self.assertEqual(list(cb.cget("values")), ["Standard", "Hardcore"], "built-in list: never empty")
+        self.assertTrue(cb.get(), "a league is picked")
+        cb.set("Hardcore")
+        cb.event_generate("<<ComboboxSelected>>")
+        self.root.update()
+        self.assertEqual(self.app.picked, ["Hardcore"])
+        self.assertTrue(self.w.winfo_exists(), "picking doesn't close Setup")
+
+    def test_the_last_page_is_sharing_with_nothing_ticked(self):
+        self.w.setup_go(4)
+        self.root.update()
+        boxes = []
+
+        def walk(x):
+            for c in x.winfo_children():
+                if isinstance(c, ttk.Checkbutton):
+                    boxes.append(c)
+                walk(c)
+        walk(self.w)
+        self.assertEqual([str(b.cget("text")) for b in boxes],
+                         ["Share anonymous data with the community", "Count me as a user", "Error reports"])
+        self.assertFalse(any(v.get() for v in self.w.setup_state["share"].values()), "nothing ticked")
+        self.assertEqual(str(self.w.setup_next.cget("text")), "Done")
+
+    def test_done_applies_only_what_was_ticked(self):
+        got = {}
+        self.app.setup_share_apply = lambda picks: got.update(picks)
+        self.app.features_apply = lambda: None
+        self.app.alerts_toggle = lambda k, v: None
+        self.app.ov_enabled, self.app.ov_enable = (lambda: True), (lambda on: None)
+        self.app.drawer_setup_pick = lambda shape: None
+        self.app.setup_then_ask = lambda: None
+        self.app._say = lambda *a, **k: None
+        self.w.setup_state["share"]["usage"].set(True)
+        with mock.patch("soe2.features_page.save_json", lambda *a: True):
+            self.w.setup_done()
+        self.assertEqual(got, {"usage": True, "share": False, "errors": False})
+
+
+class OverlayDefault(unittest.TestCase):
+    def test_a_new_install_with_helpers_on_starts_with_the_overlay_on(self):
+        from soe2.merged_page import MergedOverlay
+
+        class A(MergedOverlay):
+            HELPER_GROUPS = [("In maps", ["breach"])]
+            _fresh_install = True
+            cfg = {}
+            tracker_cfg = lambda self: self.cfg                                          # noqa: E731
+            helper_switch_on = lambda self, k: True                                       # noqa: E731
+        with mock.patch("soe2.features.on", lambda k: True):
+            self.assertTrue(A().ov_enabled())
+
+    def test_a_new_install_with_every_helper_off_starts_off(self):
+        from soe2.merged_page import MergedOverlay
+
+        class A(MergedOverlay):
+            HELPER_GROUPS = [("In maps", ["breach"])]
+            _fresh_install = True
+            cfg = {}
+            tracker_cfg = lambda self: self.cfg                                          # noqa: E731
+            helper_switch_on = lambda self, k: False                                      # noqa: E731
+        with mock.patch("soe2.features.on", lambda k: True):
+            self.assertFalse(A().ov_enabled())
+
+
+if __name__ == "__main__":
+    unittest.main()

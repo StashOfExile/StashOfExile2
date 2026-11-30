@@ -11,6 +11,21 @@ from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
+# (key, label, line): Settings › Privacy & community's own words (community_page.py)
+SHARE_CHOICES = (
+    ("share", "Share anonymous data with the community",
+     "Mod prices and ratings, map ranks, campaign zones the guide doesn't know - to the StashOfExile2 community "
+     "server, for better prices and guides for everyone."),
+    ("usage", "Count me as a user",
+     "Off until you say yes: a random id, not you, your account or your PC, every 10 minutes, so we know how many "
+     "people use the app. Dashboard shows the count."),
+    ("errors", "Error reports",
+     "What went wrong in the app - where in the code and the error's type - so it gets fixed. Its own switch; no "
+     "names, items, chat or files."))
+SETUP_W, SETUP_H = 780, 720          # 3.4.0 owner: Setup's one size (a smaller screen: its height less 80); a longer
+                                     # page scrolls inside it
+
+
 def setup_title(on, total):
     """Setup's title over a list: "Everything is on." only while every box is ticked."""
     return ("Everything is on. " if on == total else "") + "Untick what you don't need."
@@ -152,7 +167,11 @@ class FeaturesPage:
         w.protocol("WM_DELETE_WINDOW", lambda: self.features_close(w))      # (×: asked again next start)
         w.bind("<Escape>", lambda _e: self.features_close(w))
         self.feat_win = w
-        w.minsize(720, 0)                               # (one width for every screen: it doesn't jump about)
+        # 3.4.0 owner: one window - a fixed size in the middle of the screen, the same place on every page
+        sh = min(SETUP_H, max(480, w.winfo_screenheight() - 80))
+        w.geometry(f"{SETUP_W}x{sh}+{max(0, (w.winfo_screenwidth() - SETUP_W) // 2)}"
+                   f"+{max(0, (w.winfo_screenheight() - sh) // 2)}")
+        w.resizable(False, False)
         inner = tk.Frame(w, bg=P2, padx=16, pady=16)
         inner.pack(fill="both", expand=True)
         step_l = tk.Label(inner, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w")
@@ -166,8 +185,10 @@ class FeaturesPage:
         tip = Tooltip(tip_l, "")
         intro_l = tk.Label(inner, text="", bg=P2, fg=C["muted"], anchor="w", justify="left", wraplength=640)
         intro_l.pack(fill="x", pady=(2, 12))
-        body = tk.Frame(inner, bg=P2)
-        body.pack(fill="both", expand=True)
+        from .style import ScrollArea                  # (3.4.0: the window keeps its size; a long page scrolls)
+        area = ScrollArea(inner, P2)
+        area.pack(fill="both", expand=True)
+        body = area.inner
         foot = tk.Frame(inner, bg=P2)
         foot.pack(fill="x", pady=(16, 0))
         skip = tk.Label(foot, text="Skip - use the defaults", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "underline"),
@@ -181,8 +202,10 @@ class FeaturesPage:
 
         # the answers (what's set now - a new install: everything on)
         feat_keys = [g["key"] for g in FEAT.ALL if g["key"] != "overlay"]
-        st = {"step": 0, "feats": None,
-              "overlay": tk.StringVar(value="yes" if FEAT.on("overlay") else "no"),
+        helpers_on = any(self.helper_switch_on(k) for _g, ks in self.HELPER_GROUPS for k in ks)
+        st = {"step": 0, "feats": None,               # 3.4.0 owner: the Overlay is on when any helper is
+              "overlay": tk.StringVar(value="yes" if FEAT.on("overlay") or helpers_on else "no"),
+              "share": {k: tk.BooleanVar(value=False) for k in ("usage", "share", "errors")},   # (nothing ticked)
               "helpers": {k: tk.BooleanVar(value=self.helper_switch_on(k))
                           for _g, ks in self.HELPER_GROUPS for k in ks},
               "layout": self.merged_layout(),
@@ -224,13 +247,22 @@ class FeaturesPage:
             paint()
 
         def total():
-            return 4 if st["overlay"].get() == "yes" else 3             # (the last one: how the app sits with the game)
+            return 5 if st["overlay"].get() == "yes" else 4    # (then how the app sits with the game, then sharing)
 
         def features_screen():
             clear()
             head(1, total(), setup_title(1, 1),
                  "An unticked feature leaves the menu. The Overlay is next.",
                  "Your data is kept while a feature is off. Change these any time: Settings › General › Features.")
+            # 3.4.0 owner: the league, on this page: every league the trade site lists, the current one picked
+            lg = tk.Frame(body, bg=P2)
+            lg.pack(fill="x", pady=(0, 12))
+            tk.Label(lg, text="League", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold")).pack(side="left",
+                                                                                                padx=(0, 8))
+            w.setup_league = self.league_combo(lg, width=30)
+            w.setup_league.pack(side="left")
+            tk.Label(lg, text="Prices come from this league.", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(
+                side="left", padx=(8, 0))
             old_v = st["feats"]
             count_l = count_label()
             st["feats"] = self.features_rows(body, P2, keys=feat_keys, wrap=600)
@@ -377,12 +409,31 @@ class FeaturesPage:
                 fill="x", pady=(8, 0))
             back.pack(side="right", padx=(0, 8), before=nxt)
             back.config(command=lambda: go(2 if st["overlay"].get() == "yes" else 1))
+            nxt.config(text="Next", command=lambda: go(4))
+
+        def share_screen():
+            """3.4.0 owner: the last page - the data sharing question, nothing ticked. The words are Settings ›
+            Privacy & community's own."""
+            clear()
+            head(total(), total(), "Share anonymous data with the community?",
+                 "Off until you say yes. Anonymous only - never sold, never used for ads. You get everyone else's "
+                 "data either way.",
+                 "Change it any time: Settings › Privacy & community.")
+            for key, label, what in SHARE_CHOICES:
+                r = tk.Frame(body, bg=P2)
+                r.pack(fill="x", pady=(0, 8))
+                ttk.Checkbutton(r, text=label, variable=st["share"][key], style="Card.TCheckbutton").pack(anchor="w")
+                tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
+                         wraplength=640).pack(fill="x", padx=(24, 0))
+            back.pack(side="right", padx=(0, 8), before=nxt)
+            back.config(command=lambda: go(3))
             nxt.config(text="Done", command=done)
 
-        screens = (features_screen, overlay_screen, helpers_screen, window_screen)
+        screens = (features_screen, overlay_screen, helpers_screen, window_screen, share_screen)
 
         def go(i):
             st["step"] = i
+            area.canvas.yview_moveto(0)
             if st["feats"]:                              # (screen 1's ticks kept while it isn't built)
                 st["feats"] = {k: values(v) for k, v in st["feats"].items()}
             screens[i]()
@@ -398,7 +449,20 @@ class FeaturesPage:
             SETTINGS["features_asked"] = "done"
             save_json("settings.json", SETTINGS)
             self.features_apply()
+            if not overlay:                                      # 3.4.0 owner: the Overlay is off only with every
+                helpers = {k: False for k in helpers}            # helper off
+            for k, v in (helpers.items() if not overlay else ()):
+                if self.helper_switch_on(k):
+                    try:
+                        self.alerts_toggle(k, False)
+                    except Exception:
+                        buglog.caught()
             if overlay:
+                try:
+                    if any(helpers.values()) and not self.ov_enabled():
+                        self.ov_enable(True)                     # (3.4.0 owner: on when any helper is on)
+                except Exception:
+                    buglog.caught()
                 for k, v in helpers.items():                     # (only a change: turning one on starts it)
                     if bool(v) != self.helper_switch_on(k):
                         try:
@@ -411,6 +475,8 @@ class FeaturesPage:
                         self.merged_set(layout=layout)
                     except Exception:
                         buglog.caught()
+            if how == "Done":                                    # the last page's answers (Skip leaves them unasked)
+                self.setup_share_apply({k: v.get() for k, v in st["share"].items()})
             self.setup_log(how)
             self.features_close(w, answered=True)
             self._say("Saved. Change these any time: Settings › General › Features and Overlay › Helpers.", 8)
@@ -435,16 +501,27 @@ class FeaturesPage:
         skip.bind("<Button-1>", lambda _e: defaults())
 
         def fit():
-            try:
-                from .style import center_over
-                center_over(w, self.root)
-            except Exception:
-                buglog.caught()
+            """(3.4.0 owner: the window never moves or changes size between pages - see the geometry above.)"""
+            return None
         w.setup_go, w.setup_done, w.setup_skip, w.setup_state = go, done, defaults, st
         w.setup_next, w.setup_back, w.setup_skip_link = nxt, back, skip
         go(0)
         self.popup_over_app(w)
         return w
+
+    def setup_share_apply(self, picks):
+        """Setup's last page: each one on only when ticked; all three count as answered, so nothing asks again."""
+        from . import errorreports as ER, usage as US
+        try:
+            self.cm_set_sharing(bool(picks.get("share")))
+            US.set_on(bool(picks.get("usage")))
+            ER.set_on(bool(picks.get("errors")))
+            SETTINGS.update(dash_share_asked=True, dash_usage_asked=True)     # (the Dashboard doesn't ask again)
+            save_json("settings.json", SETTINGS)
+            if picks.get("share"):
+                self.root.after(600, self.cm_name_ask)          # (sharing on: then a name, as before)
+        except Exception:
+            buglog.caught()
 
     def setup_then_ask(self):
         """After the start-up Setup: Community data sharing, its own question (one at a time; Error reports are
@@ -453,7 +530,7 @@ class FeaturesPage:
             from . import board as BRD
             if not BRD.configured():
                 return None
-            if not self.cm_asked():
+            if not self.cm_asked():                      # (3.4.0: Setup's last page asks it; this is for a Skip)
                 return self.cm_ask()
             if self.cm_sharing():
                 return self.cm_name_ask()

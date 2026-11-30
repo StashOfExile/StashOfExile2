@@ -694,10 +694,8 @@ class AlertsPage:
             r["note"] = err or ""
         elif key == "focus":                                  # 2.90.0
             self.focus_set_on(bool(want))
-            self._helper_needs_overlay(want, "League Plan")
         elif key == "campaign":
             self.camp_set_on(bool(want))
-            self._helper_needs_overlay(want, "The Campaign Helper")
         elif key == "topup":                                  # 2.131.1: Quick settings switch it too
             self.topup_set(bool(want))
             v = getattr(self, "al_topup", None)
@@ -734,7 +732,9 @@ class AlertsPage:
             elif not self.log_wanted():                       # 3.0.6 audit: off stops the reader only - a Breach
                 self.br_reader = None                         # card on screen stays (breach_stop closed it)
                 self.alerts_refresh()
-            self._helper_needs_overlay(want, "The Trade Whisper Watcher")
+        # 3.4.0 owner: the Overlay is on whenever any helper is - switching one on turns it on too
+        self._helper_needs_overlay(want, self.HELPER_NAMES.get(key, "This helper") if key != "whispers"
+                                   else "The Trade Whisper Watcher")
         if rows:
             self.alerts_refresh()
         self.alerts_overlay_redraw()

@@ -681,11 +681,15 @@ class MergedOverlay:
 
     # ---------------------------------------------------------------- 2.92.2: the master switch
     def ov_enabled(self):
-        """Overlay Enabled | Overlay Disabled (Overlay page, top). A new install starts disabled; an install that
-        already had the overlay keeps it on."""
+        """Overlay Enabled | Overlay Disabled (Overlay page, top). An install that already had the overlay keeps it on;
+        3.4.0 owner: a new install starts enabled when any Overlay helper is on (they all are, on a new install)."""
         cfg = self.tracker_cfg()
         if "ov_on" not in cfg:
-            cfg["ov_on"] = not getattr(self, "_fresh_install", False)
+            try:
+                helpers = any(self.helper_switch_on(k) for _g, ks in self.HELPER_GROUPS for k in ks)
+            except Exception:
+                helpers = False
+            cfg["ov_on"] = not getattr(self, "_fresh_install", False) or helpers
         from . import features as FEAT
         return bool(cfg["ov_on"]) and FEAT.on("overlay")      # 2.131.0: Features › Game Overlay
 
