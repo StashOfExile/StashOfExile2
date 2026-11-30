@@ -417,6 +417,8 @@ const MIGRATIONS = [
     last_v TEXT NOT NULL, os TEXT NOT NULL DEFAULT '', first INTEGER NOT NULL, last INTEGER NOT NULL, n INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS app_error_installs (sig TEXT NOT NULL, cid TEXT NOT NULL, last INTEGER NOT NULL,
     PRIMARY KEY (sig, cid))`,
+  // owner 2026-11-30: an install's own secret (hashed), so only that install can make the board forget it
+  "CREATE TABLE IF NOT EXISTS install_keys (cid TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL)",
 ];
 async function migrate(env) {
   if (migrated) return;
@@ -1260,6 +1262,31 @@ const okText = (t, n = 80) => typeof t === "string" && t.length > 0 && t.length 
 // 2.137.0: a base name is plain words (letters, digits, ' , . - and spaces; "pool:" in front for pooled rows)
 const okBase = (t) => okText(t) && /^[\p{L}\p{N} ',.\-]{1,75}$/u.test(String(t).replace(/^pool:/, ""));
 
+// owner 2026-11-30, Leave and delete my data, for what an install shared without an account. What it shared stays,
+// cut loose from it: the install id on its shares, campaign zones and unmatched mods becomes a new random one. Its
+// votes, its usage ping, its error-report rows and its key are deleted. It needs the install's secret, not only its id,
+// and an internet address may leave LEAVES_PER_DAY times a day, so nobody can make the board forget installs in bulk.
+const LEAVES_PER_DAY = 3;
+async function installLeave(req, env) {
+  const body = await readBody(req);
+  const cidRaw = String(body.cid || ""), key = String(body.key || ""), uid = String(body.usage_id || "");
+  if (!/^[a-f0-9]{32}$/.test(cidRaw) || !/^[a-f0-9]{64}$/.test(key) || (uid && !/^[0-9a-f]{32}$/.test(uid))) return fail(400, "bad request");
+  if (!(await allowance(env, "leave_ip", await ipKey(req, env, "leave"), Number(env.LEAVES_PER_DAY || LEAVES_PER_DAY))))
+    return fail(429, "too many today");
+  const cid = await sha256(cidRaw), kh = await sha256(key);
+  const row = await env.DB.prepare("SELECT key FROM install_keys WHERE cid = ?").bind(cid).first();
+  // an install that never sent its secret (older versions) proves it with this first one
+  if (row && !sameText(row.key, kh)) return fail(403, "this install can't be confirmed");
+  const gone = "gone-" + randomHex(8);
+  const stmts = ["mod_shares", "base_shares", "gem_shares", "campaign_zones", "unmatched_mods"]
+    .map((t) => env.DB.prepare(`UPDATE OR IGNORE ${t} SET cid = ? WHERE cid = ?`).bind(gone, cid));
+  stmts.push(...["mod_votes", "map_votes", "contributors", "app_error_installs", "install_keys"]
+    .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE cid = ?`).bind(cid)));
+  if (uid) stmts.push(env.DB.prepare("DELETE FROM usage_pings WHERE pid = ?").bind(await sha256(uid)));
+  await env.DB.batch(stmts);
+  return json({ ok: true });
+}
+
 async function modBatch(req, env) {
   const body = await readBody(req);
   const cidRaw = String(body.cid || "");
@@ -1275,6 +1302,9 @@ async function modBatch(req, env) {
   if (seen && t - seen.last < BATCH_EVERY) return fail(429, "too soon");
   const stmts = [env.DB.prepare(`INSERT INTO contributors (cid, last, batches) VALUES (?1, ?2, 1)
     ON CONFLICT(cid) DO UPDATE SET last = ?2, batches = batches + 1`).bind(cid, t)];
+  // the install's secret, kept hashed from its first batch on: Leave needs it (a second one never replaces it)
+  if (/^[a-f0-9]{64}$/.test(String(body.key || "")))
+    stmts.push(env.DB.prepare("INSERT OR IGNORE INTO install_keys (cid, key, at) VALUES (?, ?, ?)").bind(cid, await sha256(String(body.key)), t));
   let used = 0;
   if (league) {
     for (const p of (Array.isArray(body.prices) ? body.prices : []).slice(0, MAX_PAIRS)) {
@@ -2090,6 +2120,7 @@ export default {
       if (path === "/usage/ping" && req.method === "POST") return usagePing(req, env);      // UI overhaul
       if (path === "/usage/count" && req.method === "GET") return usageCount(env);
       if (path === "/mods/batch" && req.method === "POST") return modBatch(req, env);
+      if (path === "/install/leave" && req.method === "POST") return installLeave(req, env);   // owner 2026-11-30
       if (path === "/mods/stats") return modStats(url, env);
       if (path === "/gems") return gemPrices(url, env);
       if (path === "/mods/ratings") return modRatings(env);

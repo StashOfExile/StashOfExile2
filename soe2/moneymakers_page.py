@@ -1015,7 +1015,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if a is None:
             return
         if a:
+            from . import communitymods as CM
             ok, d = B.delete_me()
+            if ok:                                        # owner 2026-11-30: and this install's shared data, cut loose
+                ok, d = CM.leave()
             self._say("Done - nothing of yours is on the board any more." if ok else f"Couldn't delete it ({d}).", 8)
         else:
             B.sign_out()
