@@ -8,8 +8,13 @@ sent, and the counts the app last got are kept. Network work runs on a backgroun
 cached numbers."""
 
 # Wording sweep (owner, 2026-11-30): the switch's line, the same in Setup and Settings.
-LINE = ('Sends a random id made on this PC every 10 minutes while the app runs, so the Dashboard can show how'
-        ' many people use the app. Never your name, character, account or PC name.')
+LINE = ("While the app runs, sends this PC's random ID to the StashOfExile2 community server every 10 minutes, so "
+        "the Dashboard can show how many people use the app. It is the same ID each time. Never your name, character "
+        "or account.")
+DETAIL = ("This ID is only for Count me as a user. It is not the install ID your shared prices, ratings, ranks and "
+          "error reports carry. The server keeps it hashed with the time it was last seen, and deletes it after 30 days "
+          "without a ping. Leave and delete my data deletes it at once.")
+SHORT = "This PC's random ID, every 10 minutes while the app runs, so the Dashboard can count users. Never your name, character or account."
 import threading
 import time
 import uuid

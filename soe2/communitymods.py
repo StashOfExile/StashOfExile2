@@ -33,22 +33,24 @@ _lock = threading.Lock()
 
 
 # Wording sweep (owner, 2026-11-30): who, what, when - the same words in Setup, Settings and the Dashboard.
-SHARE_LINE = ('Sends the mod prices your price checks see, your Mod Book ratings, your map ranks and campaign zones'
-              " the guide doesn't know to the StashOfExile2 community server, about once an hour. Never your name, character or account.")
-SHARE_TITLE = 'Share prices and map ranks with the community?'
-SHARE_SUB = "Each box is off until you tick it. Nothing is sold or used for ads. You get everyone's prices and map ranks either way."
+SHARE_LINE = ("Sends to the StashOfExile2 community server about once an hour: the prices your searches find on the "
+              "trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, "
+              "and mod lines the app couldn't read. Each send carries a random install ID, never your name, character "
+              "or account. Turn it off any time in Settings › Privacy & community.")
+SHARE_TITLE = "Share prices, ratings, map ranks, new zones and unread mod lines with the community?"
+SHARE_SUB = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and map ranks "
+             "either way.")
+ON_SAY = "Community data sharing is on. You can turn it off any time in Settings › Privacy & community."
+OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get updated prices and map ranks."
+SHORT = "Prices, ratings and map ranks, about once an hour, with a random install ID. Never your name, character or account."
 
 # 2.69.1: what "Community data sharing" sends - said the same way in Settings and in the first-run question
-WHAT = ("Community data sharing is off until you turn it on. Then, about once an hour, the app sends the StashOfExile2 "
-        "community server the mod prices your price checks see, your Mod Book ratings, your map ranks, your best times "
-        "for the Leaderboards, campaign zones the guide doesn't know and mod lines it couldn't read, with this "
-        "install's random id. Strats go only when you press Upload or Post. Never your name, character or account, "
-        "your items or listing ids. It is never sold or used for ads.")
+WHAT = SHARE_LINE
 
 # 2.89.2 (feedback): each thing sent, and what it's for. Keep this list TRUE - every
 # new upload that rides on this switch gets a line here.
 DETAILS = (
-    ("Mod prices your price checks see", "a summary only - how many listings and their middle price, per mod, for any item "
+    ("Prices your searches find", "a summary only - how many listings and their middle price, per mod, for any item "
      "you price-check, gear too", "better "
      "prices for everyone in the Mod Book, most of all early in a league"),
     ("Your Mod Book ratings", "the S-F tier you set for a mod. F means ignore.", "the pooled ratings that decide which mods "
@@ -65,15 +67,12 @@ DETAILS = (
     ("Your community name, votes and reports", "only when you join, vote or report yourself", "the board itself"),
 )
 WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare - not to GGG, "
-         "not to anyone else. It is never sold or used for ads. The server keeps a scrambled copy of your internet "
-         "address for one day, to stop spam, and never the address itself. Private leagues are never shared, and "
-         "leaderboard times show the day, not the time. Settings › Privacy & community › Leave and delete my data "
-         "deletes your name, strats, votes and leaderboard times. The mod prices, ratings, map ranks and mod lines "
-         "you shared stay in the pool for everyone, with this install's random id removed.")
-NEVER = ("Never sent: your account or character names, your wealth like stash value and net worth, your items or stash, "
-         "listing ids, files from your computer. Check a screenshot before you upload it - it's public. Bug reports are "
-         "separate: they go only when you press Report a bug, and you see every word first. Error reports have their own "
-         "switch: Help improve Stash of Exile.")
+         "not to anyone else. It is never sold or used for ads. The server keeps a scrambled (hashed) copy of your IP "
+         "address for one day to limit abuse, then deletes it. What you shared stays, but if you choose Leave, your "
+         "install's random ID is removed from it, so it can no longer be linked to you.")
+NEVER = ("Never sent: your name, character or account, your wealth, your items or stash, listing ids. A picture you "
+         "add to a strat is public: check it before you post. Bug reports go only when you press Report a bug, and you "
+         "see every word first. Error reports have their own switch: Help improve Stash of Exile.")
 
 
 def sharing():
@@ -100,8 +99,9 @@ def install_key():
 
 
 def leave(call=None):
-    """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it; its votes,
-    usage ping and error-report rows go. Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
+    """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it (prices, Mod
+    Book ratings, map ranks, campaign zones, unread mod lines); its Count me ID and the error reports only it sent go.
+    Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
     if not B.configured():
         return False, "The community board isn't set up."
     body = {"cid": cid(), "key": install_key()}
@@ -205,6 +205,24 @@ def vote_changes(rules, before):
     out = [{"key": k, "value": v} for k, v in rules.items() if before.get(k) != v and v in ("high", "normal", "ignore")]
     out += [{"key": k, "value": None} for k in before if k not in rules]
     return out[:400]
+
+
+def drop_waiting():
+    """d11 (owner, 2026-11-30): sharing turned off or back on - what was seen before now is never sent. Prices, gem
+    prices, unread mod lines and campaign zones collected so far are marked as handled, so turning sharing back on
+    sends only what is seen after that. Ratings and ranks are your current choices and are sent as they stand."""
+    st = sent_state()
+    now = time.time()
+    st["last_ts"] = now
+    st["gems_ts"] = now
+    st["unmatched"] = (list(st.get("unmatched") or []) + [u["text"] for u in unmatched_unsent(st, limit=10000)])[-2000:]
+    save_json(SENT, st)
+    try:
+        from . import campaign as CP
+        CP.pooled(CP.to_pool())
+    except Exception:
+        from . import buglog
+        buglog.caught()
 
 
 def push(market, rules, call=None):

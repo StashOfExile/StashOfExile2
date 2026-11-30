@@ -1662,6 +1662,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def cm_set_sharing(self, on, say=True):
         # 3.3.0: off only stops sending. Times already on the board stay; Leave and delete my data removes them.
+        from . import communitymods as CM
+        if bool(SETTINGS.get("share_prices")) != bool(on):
+            CM.drop_waiting()                            # d11: nothing collected before this click is ever sent
         SETTINGS["share_prices"] = bool(on)
         SETTINGS["share_asked"] = True
         save_json("settings.json", SETTINGS)
@@ -1675,8 +1678,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 pass
             self.cm_ask_win = None
         if say:
-            self._say("Community data sharing is on. Turn it off in Settings › Privacy & community." if on else
-                      "Community data sharing is off. You still get everyone's prices and map ranks.", 6)
+            self._say(CM.ON_SAY if on else CM.OFF_SAY, 6)
 
     def cm_opt_out(self):
         self.cm_set_sharing(False)
@@ -1783,8 +1785,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 pass
             self.er_ask_win = None
         if say:
-            self._say(f"{ER.NAME} is on. Turn it off in Settings › Privacy & community." if on else
-                      f"{ER.NAME} is off. No error reports leave your PC.", 6)
+            self._say(ER.ON_SAY if on else ER.OFF_SAY, 6)
         if on:
             self.root.after(5000, self.er_tick_once)
 
@@ -1856,9 +1857,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             for c, (t, wl, col) in enumerate(((what, 150, C["text"]), (exact, 190, C["muted"]), (why, 170, C["muted"]))):
                 tk.Label(g, text=t, bg=P2, fg=col, font=("Segoe UI", 9, "bold" if c == 0 else "normal"), justify="left",
                          wraplength=wl, anchor="nw").grid(row=r, column=c, sticky="nw", padx=(0, 12), pady=4)
-        tk.Label(box, text="Never sent: your name, character or account, your items, prices, chat, files or the web "
-                 "addresses you search. It goes only to the StashOfExile2 community server and is never published. "
-                 "Turn it off in Settings › Privacy & community.", bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
+        tk.Label(box, text=ER.NEVER + " Reports go only to the StashOfExile2 community server and are never "
+                 "published.", bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
             fill="x", pady=(8, 8))
         if info:
             tk.Label(box, text="The next send, word for word:", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"),

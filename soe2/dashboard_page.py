@@ -485,13 +485,13 @@ class Dashboard(tk.Canvas):
 
     # ---- 3.3.0 owner: the one-time Count me as a user question
     def _usage_prompt(self, x0, y, x1, narrow):
+        from .usage import SHORT as US_SHORT
         t = TH.ST.theme
         h = 132 if narrow else 84
         self._card(x0, y, x1, y + h)
         self.create_text(x0 + 20, y + 16, text="Count me as a user?", anchor="nw",
                          font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-        self.create_text(x0 + 20, y + 44, text="A random id made on this PC, every 10 minutes while the app "
-                         "runs. Never your name, character or account.", anchor="nw", font=("Segoe UI", 10), fill=t.c("text_muted"),
+        self.create_text(x0 + 20, y + 44, text=US_SHORT, anchor="nw", font=("Segoe UI", 10), fill=t.c("text_muted"),
                          width=(x1 - x0 - 40) if narrow else 0)
         by = y + h - 44 - 20 if narrow else y + 20
         bx = self._button(x1 - 20, by, "No thanks", "us_no", lambda: (usage_prompt_answer(False), self.later())) - 12
@@ -506,7 +506,7 @@ class Dashboard(tk.Canvas):
         self._card(x0, y, x1, y + h)
         self.create_text(x0 + 20, y + 16, text=CM.SHARE_TITLE, anchor="nw",
                          font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-        self.create_text(x0 + 20, y + 44, text="Mod prices and map ranks, about once an hour. Never your name, character or account.", anchor="nw",
+        self.create_text(x0 + 20, y + 44, text=CM.SHORT, anchor="nw",
                          font=("Segoe UI", 10), fill=t.c("text_muted"), width=(x1 - x0 - 40) if narrow else 0)
         by = y + h - 44 - 20 if narrow else y + 20
         bx = x1 - 20

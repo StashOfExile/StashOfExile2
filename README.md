@@ -52,7 +52,7 @@ For Linux, Windows SmartScreen and checking your download, see [docs/INSTALL.md]
 
 ## Privacy
 
-Everything the app sends is off until you turn it on, and never carries your name, character or account. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
+Community data sharing is off until you turn it on. When it is on, each send carries a random install ID, never your name, character or account. Details: [PRIVACY.md](docs/PRIVACY.md).
 
 ## Community
 
