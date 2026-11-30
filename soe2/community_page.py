@@ -23,7 +23,7 @@ LEAVES_PC = ("Apart from your IP address, which any server sees, nothing about y
              "for price checks, prices, update checks and game data. Your wealth, stash contents, account name and "
              "character names never leave this PC.")
 RIGHTS = ("Untick a box and the app stops sending it immediately, including anything waiting to be sent. Leave and "
-          "delete my data (Settings › Privacy & community) deletes your Count me ID and your error reports, and "
+          "delete my data, in Settings › Privacy & community, deletes your Count me ID and your error reports, and "
           "removes your install's random ID from your prices, Mod Book ratings, map ranks, campaign "
           "zones and mod lines the app didn't recognize, so they can no longer be linked to you. If you have a community account, your "
           "name and leaderboard times are deleted and your strats stay as 'Former member'. Tick 'Also delete "
@@ -33,7 +33,7 @@ from .style import C, Tooltip, autowrap
 
 PAGE = "Privacy & community"
 NAME_STORED = ("Stored: your community name, and a key kept on this PC. Never your account name or your character's "
-               "name. The server keeps a scrambled (hashed) copy of your IP address for one day to limit abuse, then "
+               "name. The server keeps a scrambled, hashed copy of your IP address for one day to limit abuse, then "
                "deletes it.")
 KEY_WARN = ("This file works like a password: anyone who has it can post as you. Keep it to yourself - don't upload, "
             "share or screenshot it. On the other PC: Settings › Privacy & community › Use a key file.")
@@ -106,7 +106,7 @@ class CommunityPage:
                                                    "times. Nothing else uses it.")
         from .privacy import NAME_RULE
         tk.Label(row, text=NAME_RULE, bg=P2, fg=C["accent"], font=("Segoe UI", 9), justify="left", wraplength=640,
-                 anchor="w").pack(fill="x", pady=(0, 6))
+                 anchor="w").pack(fill="x", pady=(0, 8))
         box = tk.Frame(row, bg=P2)
         box.pack(fill="x")
         self.cy_name_lbl = tk.Label(box, text="", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w")

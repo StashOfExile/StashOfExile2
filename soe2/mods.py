@@ -177,6 +177,67 @@ def hash_singular(key):
     return " ".join(toks)
 
 
+# 3.4.0 (unmatched_mods.txt: "9(5-10)% chance to Daze on Hit" beside "9% chance to Daze on Hit", and "{ Enhancement }"
+# listed as a mod): one wording per mod line, and a line that is not a mod is never kept, listed or shared.
+_ROLL_RANGE = re.compile(r"(\d)\(\s*-?\d+(?:\.\d+)?\s*[-\u2013]+\s*-?\d+(?:\.\d+)?\s*\)")
+_NOT_A_MOD = re.compile(r"^(?:[\{\uff5b].*[\}\uff5d]|[-\u2013\u2014=_~*.\s]*)$")
+
+
+def unmatched_text(line):
+    """A mod line as unmatched_mods.txt keeps it, or None for a header, a separator or an empty line.
+    The roll range after a number is dropped, so a copy with and without ranges gives the same line."""
+    t = re.sub(r"\s+", " ", _ROLL_RANGE.sub(r"\1", strip_markup(line or ""))).strip()
+    if _NOT_A_MOD.match(t) or t.startswith("--"):
+        return None
+    return t
+
+
+# 3.4.0 (the nearest wording for "9% chance to Daze on Hit" was "maim on hit"): words weigh by how rare they are on
+# the trade site's stat list, so "daze" counts for more than "chance", "to", "on", "hit", "#" and "%".
+_WORD = re.compile(r"[a-z]+|#|%")
+NEAREST_FLOOR = 0.4                                      # below this, no nearest wording is offered
+_IDF = {"sig": None, "idf": {}, "top": 1.0, "words": {}}
+
+
+def _words(text):
+    return {w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+            for w in _WORD.findall(norm(text))}
+
+
+def _idf(corpus):
+    sig = (id(corpus), len(corpus))
+    if _IDF["sig"] != sig:
+        df, words = {}, {}
+        for k in corpus:
+            words[k] = _words(k)
+            for w in words[k]:
+                df[w] = df.get(w, 0) + 1
+        n = max(1, len(corpus))
+        _IDF.update(sig=sig, idf={w: math.log(1 + n / c) for w, c in df.items()}, top=math.log(1 + n), words=words)
+    return _IDF
+
+
+def nearest_stat(text, candidates, corpus=None):
+    """-> (the candidate wording closest to text, score 0-1), or (None, 0.0) when none reaches NEAREST_FLOOR.
+    Score: the rarity-weighted share of words the two have in common. corpus: the list the rarity is counted on
+    (default: candidates)."""
+    f = _idf(corpus if corpus is not None else candidates)
+    idf, top, cached = f["idf"], f["top"], f["words"]
+    q = _words(text)
+    if not q:
+        return None, 0.0
+    best, best_sc = None, 0.0
+    for k in candidates:
+        w = cached.get(k) or _words(k)
+        both = q & w
+        if not both:
+            continue
+        sc = sum(idf.get(t, top) for t in both) / sum(idf.get(t, top) for t in q | w)
+        if sc > best_sc or sc == best_sc and best is not None and len(k) < len(best):
+            best, best_sc = k, sc
+    return (best, round(best_sc, 3)) if best_sc >= NEAREST_FLOOR else (None, 0.0)
+
+
 def find_stat(text, flags, table, ranged=None):
     """-> (stat id, group, flipped, info).
     flipped: the game said 'reduced' but the trade stat is the 'increased' one (so the value is negative).
@@ -217,8 +278,7 @@ def find_stat(text, flags, table, ranged=None):
         if close:
             entry, note = table[close[0]], f"matched to: {close[0]}"
     if not entry:
-        g = difflib.get_close_matches(key, table.keys(), n=1, cutoff=0.7)
-        return None, None, False, (g[0] if g else None)
+        return None, None, False, nearest_stat(key, table)[0]
     order = [g for g in ("crafted", "desecrated", "fractured") if g in flags] + ["explicit"]
     for g in order:
         if g in entry:

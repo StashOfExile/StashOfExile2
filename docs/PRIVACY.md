@@ -11,7 +11,7 @@ Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when
 - **Item pictures**, from GGG's image server and RePoE's game art on GitHub, the first time a picture is shown.
 - **The StashOfExile2 community server** on Cloudflare, run by the app's developer. With no box ticked the app only downloads shared prices, Mod Book ratings, map ranks, events and patch notes from it. The server counts downloads per day by list and app version, nothing about who.
 
-Every server sees your IP address, as any website does. The community server keeps a scrambled (hashed) copy of your IP address for one day to limit abuse, then deletes it.
+Every server sees your IP address, as any website does. The community server keeps a scrambled, hashed copy of your IP address for one day to limit abuse, then deletes it.
 
 ## What you can turn on
 Each switch is off until you tick it, in Setup or in Settings › Privacy & community. Untick a box and the app stops sending it immediately, including anything waiting to be sent.

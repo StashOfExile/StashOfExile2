@@ -181,12 +181,6 @@ class AlertsPage:
             return txt
         return str(txt).replace(named, "your Read Key") if "(" in named else txt
 
-    @staticmethod
-    def _plain_count(text):
-        """"Crystals 12/60 (2 runs)" -> "Crystals 12/60, 2 runs": no aside in brackets."""
-        import re
-        return re.sub(r"\s*\(([^)]*)\)", r", \1", str(text))
-
 
     """Mixed into App."""
 
@@ -406,17 +400,12 @@ class AlertsPage:
         blurb = {k: ("Beta · " if k in beta else "") + what[k] for k in names}
         self.al_rru = tk.BooleanVar(value=bool(self.remnant_cfg().get("rumours", True)))
         self.al_rtips = tk.BooleanVar(value=bool(self.remnant_cfg().get("tips", True)))
-        from .temple import cfg as _TMc
-        self.al_tpad = tk.BooleanVar(value=bool(_TMc().get("notepad", True)))
         from . import breaks as _BR, topup as _TU, mapprofit as _MP
         self.al_break = tk.BooleanVar(value=bool(_BR.cfg()["on"]))           # 2.131.0: off until turned on
         self.al_topup = tk.BooleanVar(value=bool(_TU.cfg()["on"]))
         self.al_mp = tk.BooleanVar(value=bool(_MP.cfg()["on"]))
         own = {"breaks": self.al_break, "topup": self.al_topup, "mapprofit": self.al_mp}
         opts = {
-            "temple": [("Vaal Lens", self.al_tpad, lambda: self.temple_pad_set(self.al_tpad.get()),
-                        f"A card in Vaal Ruins and the temple: your crystals, what's on the board, your notes. Press "
-                        f"{LOOK} with the Temple Console open: reads the board once.")],
             "remnant": [("Island rumors", self.al_rru, lambda: self.ru_changed(self.al_rru.get()),
                          f"Press {LOOK} in your hideout with the Uncharted Waters card open: each rumor "
                          f"gets the island it leads to and your Map Library rank for it."),
@@ -849,8 +838,7 @@ class AlertsPage:
                  fg=C["text"], font=("Segoe UI", 10), anchor="w").pack(side="left")
         tip = tk.Label(top, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
         tip.pack(side="left", padx=(8, 0))
-        Tooltip(tip, f"A game setting with no switch in its menus. You change it yourself: the app never opens or "
-                     f"changes the game's files. {RF.CREDIT}.")
+        Tooltip(tip, "A game setting you change yourself. The app never opens or changes the game's files.")
         how = tk.Label(dlg, text=RF.HOW, bg=P2, fg=C["text"], font=("Segoe UI", 10), anchor="w", justify="left",
                        wraplength=460)
         how.pack(fill="x", pady=(8, 2))
@@ -994,13 +982,9 @@ class AlertsPage:
         else:
             last = getattr(self, "ww_last", None)
             vtxt = "On - watching your whispers" + (f" (last trade whisper {last})" if last else "")
-        from . import temple as _TMs                                                    # 2.132.6: Temple's row
-        rows["temple"]["on"].set(bool(self.temple_on()))
-        _st = _TMs.state()
-        # 3.3.0 owner: Temple's green line said only the crystal count; it says where to press like the others,
-        # then the count.
-        ttxt = self.look_status(f"On - press {self.look_key_text()} with the Temple Console open."
-                                + ((" " + self._plain_count(_TMs.count_text(_st)) + ".") if _st else "")) \
+        rows["temple"]["on"].set(bool(self.temple_on()))                                # 2.132.6: Temple's row
+        # 3.4.0 owner: no crystal or run count here - Vaal Lens shows them over the game.
+        ttxt = self.look_status(f"On - press {self.look_key_text()} with the Temple Console open.") \
             if self.temple_on() \
             else rows["temple"]["what"]
         rows["sekhemas"]["on"].set(bool(self.sek_on()))                                 # Trial of the Sekhemas

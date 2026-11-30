@@ -220,7 +220,7 @@ Versions follow Semantic Versioning 2.0.0, always written in full: 2.10.0 adds f
   _task · ToS check_
 - Ideas Board picks (decided 2026-11-09)
   
-  From a research pass on PoE1 / PoE2 tools, forum and Reddit wishes. Order to be set.
+  From a research pass on PoE1 / PoE2 tools and player wishes. Order to be set.
   
   | Area | Plan |
   |------|------|
@@ -640,7 +640,7 @@ Features on the Feature Tree:
 
 - At a Glance: Stash worth, Change, last map, checks today.  
   _new feature_
-- Calendar: Leagues, Twitch Drops, events, races, your reminders.  
+- Calendar: Leagues, Twitch Drops, events, races.  
   _new feature_
 - Stash Tab Sale: Board drafts it once it starts; admin confirms.  
   _upgrade · beta_

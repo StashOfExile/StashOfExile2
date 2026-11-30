@@ -423,7 +423,7 @@ class FeaturesPage:
             def paint(*_a):
                 want = bool(st["share"]["share"].get()) and BRD.configured() and not BRD.signed_in()
                 if want and not box.winfo_manager():
-                    box.pack(fill="x", padx=(24, 0), pady=(6, 0))
+                    box.pack(fill="x", padx=(24, 0), pady=(8, 0))
                 elif not want and box.winfo_manager():
                     box.pack_forget()
             tr = st["share"]["share"].trace_add("write", paint)

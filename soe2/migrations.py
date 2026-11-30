@@ -370,6 +370,35 @@ def _labs_gone_330(S):
     S.pop("labs", None)
 
 
+CALENDAR_GONE_KEYS = ("remind", "told", "mine", "seq")
+
+
+def _calendar_reminders_gone_340(S):
+    """3.4.0 (owner): Calendar reminders are gone - they only worked while the app was open. calendar.json loses
+    what they saved (remind, told, your own events in mine, and seq, which numbered them); the Mine filter leaves
+    cal_hide."""
+    from . import calendar_data as CD
+    from .config import load_json, save_json
+    d = load_json(CD.FILE, None)
+    if isinstance(d, dict) and any(k in d for k in CALENDAR_GONE_KEYS):
+        for k in CALENDAR_GONE_KEYS:
+            d.pop(k, None)
+        if not save_json(CD.FILE, d):
+            raise OSError("calendar.json was not saved")
+        CD.reset()                               # (read again from the cleaned file)
+    hide = S.get("cal_hide")
+    if isinstance(hide, list) and "mine" in hide:
+        S["cal_hide"] = [k for k in hide if k != "mine"]
+
+
+def _vaal_lens_follows_temple_340(S):
+    """3.4.0 (owner): Vaal Lens is the Temple helper - the Temple switch is its only switch. Its own switch
+    (temple.notepad) goes; Temple on keeps Vaal Lens on."""
+    t = S.get("temple")
+    if isinstance(t, dict):
+        t.pop("notepad", None)
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -406,6 +435,8 @@ STEPS = (
     ("no_stash_reading_307", "3.0.7", "settings", _no_stash_reading_307, None),
     ("insights_mods_gone_330", "3.3.0", "settings", _insights_mods_gone_330, None),
     ("labs_gone_330", "3.3.0", "settings", _labs_gone_330, None),
+    ("calendar_reminders_gone_340", "3.4.0", "app", _calendar_reminders_gone_340, None),
+    ("vaal_lens_follows_temple_340", "3.4.0", "settings", _vaal_lens_follows_temple_340, None),
 )
 
 

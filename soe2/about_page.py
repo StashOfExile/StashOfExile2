@@ -76,7 +76,7 @@ CREDITS = (
      "https://github.com/rebelot/kanagawa.nvim"),
     ("Solarized by Ethan Schoonover", "the colors of the Solarized Dark and Solarized Light themes (MIT)",
      "https://github.com/altercation/solarized"),
-    ("NeverSink and Ryonnen (reddit)", "the game's hidden setting that applies your item filter to the Ritual window "
+    ("NeverSink and Ryonnen", "the game's hidden setting that applies your item filter to the Ritual window "
                                        "(Filter in the Ritual window).", "https://www.youtube.com/watch?v=6hiQtcQhB3k"),
     ("Path of Building PoE2 (PathOfBuildingCommunity)", "the anoint recipes.", "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2"),
     ("Cinzel (Natanael Gama)", "a font of the ornate overlay styles. SIL Open Font License.",
