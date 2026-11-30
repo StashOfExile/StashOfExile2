@@ -399,6 +399,15 @@ def _vaal_lens_follows_temple_340(S):
         t.pop("notepad", None)
 
 
+def _panel_place_340(S):
+    """3.4.0 owner: the Panel opened where the Bar was - closing the Bar wrote its place into the Panel's (mx / my).
+    On the Bar now, those are the Bar's: they go, and the Panel opens at its own place (the left of the game)."""
+    t = S.get("tracker")
+    if isinstance(t, dict) and t.get("layout", "xpbar") == "xpbar":
+        t.pop("mx", None)
+        t.pop("my", None)
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -437,6 +446,7 @@ STEPS = (
     ("labs_gone_330", "3.3.0", "settings", _labs_gone_330, None),
     ("calendar_reminders_gone_340", "3.4.0", "app", _calendar_reminders_gone_340, None),
     ("vaal_lens_follows_temple_340", "3.4.0", "settings", _vaal_lens_follows_temple_340, None),
+    ("panel_place_340", "3.4.0", "settings", _panel_place_340, None),
 )
 
 
