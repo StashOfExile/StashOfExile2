@@ -45,6 +45,31 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.0": {
+        "lead": [
+            ("✦", "New", [
+                ("•", "Settings › Privacy & community now says what each switch sends"),
+                ("•", "Leave now works without a community name"),
+                ("•", "Leave can also delete everything you posted"),
+                ("•", "Setup now asks for your league and community name, in one window"),
+                ("•", "Added an Item rarity filter to price checks"),
+                ("•", "Listings from the same seller now sit together under the seller's name"),
+                ("•", "Unidentified listings now say Unidentified in red"),
+                ("•", "One setting now decides what X does: close the app or keep it in the tray"),
+            ]),
+            ("▲", "Improved", [
+                ("•", "Price check sections now open and close without the panel flickering"),
+                ("•", "Go to Hideout now starts on F5 for new installs"),
+                ("•", "Temple now has one switch for the Temple helper and the Vaal Lens"),
+                ("•", "Unmatched mods now show the nearest trade site wording"),
+                ("•", "The Overlay Panel now opens on the game's left"),
+                ("•", "The Overlay Bar now has room for the map rating and session time"),
+            ]),
+            ("✕", "Removed", [
+                ("•", "Removed Remind me: it only worked while the app was open."),
+            ]),
+        ],
+    },
     "3.3.3": {
         "lead": [
             ("✦", "New", [
