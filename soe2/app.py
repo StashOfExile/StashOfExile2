@@ -344,6 +344,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         from . import overlaywin as _ow
         _ow.OV_PAL[0] = self.ov_palette                   # 2.109.0: everything over the game in the overlay's style
         self._fresh_install = not SETTINGS.get("seen_version")   # 2.90.0: a new install starts with a clean bar
+        from .overlay import keep_hideout_key
+        keep_hideout_key(SETTINGS, self._fresh_install)  # 3.4.0 owner: F5 for new installs; an existing one keeps F1
         if self._fresh_install:                          # 2.118.0: every helper starts on (each can go off in
             self.sounds_off_new()                        # Overlay › Helpers)                        # (owner: sounds start off on a new install)
         root.title(APP_TITLE)
@@ -423,7 +425,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         root.after(100, self.poll_events)
         self._rates_busy = False
         root.after(1500, self.rates_tick)
-        root.protocol("WM_DELETE_WINDOW", self.on_close)
+        root.protocol("WM_DELETE_WINDOW", self.on_x)       # 3.4.0 owner: X puts the app in the tray (on_x)
         self.keys.start()
         self.root.after(5 * 60 * 1000, self.keys_refresh)   # 2.88.2: a fresh key watcher every 5 minutes
         self.start_utilities()                       # 2.0: chat commands & notes listen to the same keyboard watcher
@@ -609,6 +611,42 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if hasattr(self, "shell"):
                 self.shell.hide_all()
             self.root.withdraw()
+
+    def on_x(self):
+        """3.4.0 owner: the window's X puts the app in the tray, for everyone, unless "X closes the app" is on or there
+        is no tray to come back from. It only hides the window: no reading or timer starts, and the keys work as when
+        the app is minimized. Quit (tray menu), the updater and on_close still close the app fully."""
+        if SETTINGS.get("x_closes") or not self.tray.available or not self.tray.show_icon():
+            return self.on_close()
+        self.in_tray = True
+        if hasattr(self, "shell"):
+            self.shell.hide_all()
+        self.root.withdraw()
+        if not SETTINGS.get("x_notice_off"):
+            self.root.after(200, self.x_notice)
+        return None
+
+    def x_notice(self):
+        """The first X: one short notice, with Don't show again."""
+        w = tk.Toplevel(self.root)
+        w.title(APP_TITLE)
+        w.configure(bg=C["panel2"], padx=16, pady=12)
+        w.attributes("-topmost", True)
+        w.resizable(False, False)
+        tk.Label(w, text="Still running in the tray. Right-click the tray icon to quit.", bg=C["panel2"],
+                 fg=C["text"]).pack(anchor="w")
+        var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(w, text="Don't show again", variable=var).pack(anchor="w", pady=(8, 8))
+
+        def done():
+            if var.get():
+                SETTINGS["x_notice_off"] = True
+                save_json("settings.json", SETTINGS)
+            w.destroy()
+        ttk.Button(w, text="OK", command=done, style="Accent.TButton").pack(anchor="e")
+        w.protocol("WM_DELETE_WINDOW", done)
+        self.x_notice_win = w
+        return w
 
     def ev_tray(self, what):
         if what == "show":                               # drawer build: in the remembered shape (app_show)
@@ -1083,10 +1121,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                                             "price."),
             ("spread_warn", "Warn when prices vary", "int", 0, 200, 5, "times the lowest listing (0 turns the warning "
                                                                       "off)"),
-            ("tray", "Put away to the system tray", "bool", 0, 0, 0, "Takes effect the next time the app starts."))
+            ("tray", "Put away to the system tray", "bool", 0, 0, 0, "Takes effect the next time the app starts."),
+            ("x_closes", "X closes the app", "bool", 0, 0, 0, "Off: X puts the app in the tray."))
     # (3.0.6: the "messages stay for x seconds" setting is removed - toasts keep their default time)
 
-    FINE_WINDOW = ("tray",)                   # 2.116.0 (P10): on General › Window, not Price checking
+    FINE_WINDOW = ("tray", "x_closes")        # 2.116.0 (P10): on General › Window, not Price checking
 
 
 

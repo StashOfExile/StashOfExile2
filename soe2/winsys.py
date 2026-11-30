@@ -395,7 +395,7 @@ class Tray:
             return self.available
         try:
             ps = self.pystray
-            menu = ps.Menu(ps.MenuItem("Show StashOfExile2", lambda i, it: self.post("show"), default=True),
+            menu = ps.Menu(ps.MenuItem("Open", lambda i, it: self.post("show"), default=True),      # 3.4.0 owner
                            ps.MenuItem("Check for updates", lambda i, it: self.post("updates")),    # 2.100.0
                            ps.MenuItem("Quit", lambda i, it: self.post("quit")))
             self.icon = ps.Icon("StashOfExile2", self.image, APP_TITLE, menu)

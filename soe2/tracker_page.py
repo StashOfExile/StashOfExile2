@@ -32,7 +32,7 @@ DEFAULT_HOTKEYS = {"checks:pc_key": "Ctrl+D", "checks:pc_close_key": "Esc", "che
                    "checks:mapboss_key": "Ctrl+Shift+F",  # 3.3.0 owner r72: Map Boss's own key
                    "tracker:key_pause": DEFAULT_KEYS["key_pause"],
                    "tracker:key_overlay": DEFAULT_KEYS["key_overlay"], "tracker:key_camp_prev": "",
-                   "tracker:key_camp_next": "", "checks:ledger_key": "Ctrl+Alt+N", "overlay:hideout_key": "F1",
+                   "tracker:key_camp_next": "", "checks:ledger_key": "Ctrl+Alt+N", "overlay:hideout_key": "F5",
                    "checks:look_key": "Ctrl+Shift+R",   # (= screenread.DEFAULT_KEY; GGG policy, owner)
                    "checks:drawer_key": "Ctrl+Shift+Space"}   # (drawer build: the Drawer key)
 # 2.54.0: the Session timer times your play; money lives in one place, Money Makers › Strat Tracker.

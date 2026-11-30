@@ -1,0 +1,112 @@
+"""3.4.0 owner: the window's X puts the app in the tray, for everyone; Quit, the updater and "X closes the app" still
+close it fully. Go to Hideout starts on F5 for new installs only."""
+import inspect
+import os
+import sys
+import tkinter as tk
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from soe2 import app as A
+from soe2 import overlay as OV
+from soe2.config import SETTINGS
+
+
+def fake(tray_ok=True):
+    calls = []
+    me = SimpleNamespace(calls=calls, in_tray=False,
+                         tray=SimpleNamespace(available=tray_ok, show_icon=lambda: tray_ok),
+                         root=SimpleNamespace(withdraw=lambda: calls.append("withdraw"),
+                                              after=lambda ms, f: calls.append("notice")),
+                         shell=SimpleNamespace(hide_all=lambda: calls.append("hide_all")),
+                         on_close=lambda: calls.append("on_close"), x_notice=lambda: None)
+    return me
+
+
+class X(unittest.TestCase):
+    def setUp(self):
+        p = mock.patch.dict(SETTINGS, {"x_closes": False, "x_notice_off": False})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_x_puts_the_app_in_the_tray_and_says_so_once(self):
+        me = fake()
+        A.App.on_x(me)
+        self.assertEqual(me.calls, ["hide_all", "withdraw", "notice"])
+        self.assertTrue(me.in_tray)
+
+    def test_dont_show_again_keeps_the_notice_away(self):
+        SETTINGS["x_notice_off"] = True
+        me = fake()
+        A.App.on_x(me)
+        self.assertNotIn("notice", me.calls)
+
+    def test_the_setting_makes_x_quit(self):
+        SETTINGS["x_closes"] = True
+        me = fake()
+        A.App.on_x(me)
+        self.assertEqual(me.calls, ["on_close"])
+
+    def test_no_tray_means_x_quits(self):
+        me = fake(tray_ok=False)
+        A.App.on_x(me)
+        self.assertEqual(me.calls, ["on_close"])
+
+    def test_quit_and_the_updater_still_close_fully(self):
+        self.assertIn("self.on_close()", inspect.getsource(A.App.ev_tray))
+        upd = inspect.getsource(A.App)
+        self.assertIn("self.on_close()\n        os._exit(0)", upd, "the updater closes, then exits the process")
+        self.assertIn("self.root.destroy()", inspect.getsource(A.App.on_close))
+
+    def test_the_window_x_goes_through_on_x(self):
+        self.assertIn('root.protocol("WM_DELETE_WINDOW", self.on_x)', inspect.getsource(A.App.__init__))
+
+    def test_on_x_starts_no_timer_or_reading(self):
+        src = inspect.getsource(A.App.on_x)
+        for word in ("clip", "screen", "read", "Thread", "every"):
+            self.assertNotIn(word, src.split('"""')[-1], word)
+
+    def test_the_setting_is_on_general_window(self):
+        self.assertIn("x_closes", A.App.FINE_WINDOW)
+        self.assertEqual([f[1] for f in A.App.FINE if f[0] == "x_closes"], ["X closes the app"])
+
+
+@unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
+class Notice(unittest.TestCase):
+    def test_dont_show_again_is_saved(self):
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        from soe2 import style
+        style.apply_look()
+        me = SimpleNamespace(root=root)
+        with mock.patch.dict(SETTINGS, {"x_notice_off": False}), mock.patch.object(A, "save_json", lambda *a: True):
+            w = A.App.x_notice(me)
+            texts = [c.cget("text") for c in w.winfo_children() if "text" in c.keys()]
+            self.assertIn("Still running in the tray. Right-click the tray icon to quit.", texts)
+            box = [c for c in w.winfo_children() if c.winfo_class() == "TCheckbutton"][0]
+            box.invoke()
+            [c for c in w.winfo_children() if c.winfo_class() == "TButton"][0].invoke()
+            self.assertTrue(SETTINGS["x_notice_off"])
+
+
+class HideoutKey(unittest.TestCase):
+    def test_new_installs_start_on_f5(self):
+        self.assertEqual(OV.DEFAULTS["hideout_key"], "F5")
+        s = {}
+        OV.keep_hideout_key(s, fresh=True)
+        self.assertNotIn("hideout_key", s.get("overlay", {}))
+
+    def test_an_existing_install_keeps_f1(self):
+        s = {"seen_version": "3.3.3"}
+        OV.keep_hideout_key(s, fresh=False)
+        self.assertEqual(s["overlay"]["hideout_key"], "F1")
+
+    def test_a_changed_key_stays(self):
+        s = {"overlay": {"hideout_key": "F7"}}
+        OV.keep_hideout_key(s, fresh=False)
+        self.assertEqual(s["overlay"]["hideout_key"], "F7")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -23,7 +23,7 @@ from . import cleanguard as _cleanguard
 POE_TITLE = "Path of Exile 2"
 
 DEFAULTS = {
-    "chat_enabled": True, "notes_enabled": True, "hideout_key": "F1", "poe_title": POE_TITLE,
+    "chat_enabled": True, "notes_enabled": True, "hideout_key": "F5", "poe_title": POE_TITLE,
     "commands": [],                                  # [{"name", "key", "cmd"}], up to 8
     "notes_visible": True, "notes_locked": False, "notes_text": "Your notes here...", "notes_x": 50, "notes_y": 50, "notes_w": 300,
     "notes_h": 220, "notes_bg": "1A1A2E", "notes_fg": "E2C97E", "notes_opacity": 215, "notes_font": 11,
@@ -312,6 +312,13 @@ def read_ahk_config(path=None):
     if cmds:
         out["commands"] = cmds[:MAX_COMMANDS]
     return out
+
+
+def keep_hideout_key(settings, fresh):
+    """3.4.0 owner: Go to Hideout starts on F5 for a new install. An install from before keeps the key it had, F1 when
+    it never changed it, so nobody's key moves under them."""
+    if not fresh:
+        settings.setdefault("overlay", {}).setdefault("hideout_key", "F1")
 
 
 # ---------------------------------------------------------------- the overlay itself
