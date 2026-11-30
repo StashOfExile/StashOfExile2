@@ -1071,7 +1071,7 @@ class SettingsPage:
                 if not key:
                     tk.Label(cell, text="○ Not set - nothing reads the screen", bg=P2, fg=C["muted"], wraplength=100,
                              justify="left", font=("Segoe UI", 9)).pack(side="left")
-            elif kid == "checks:pc_key":                           # 3.3.2: players who move with WASD
+            elif kid in ("checks:pc_key", "overlay:hideout_key"):  # 3.3.2: players who move with WASD (3.4.0: F5)
                 tk.Label(f, text="If your character moves when you press it, pick another key.", bg=P2,
                          fg=C["muted"], wraplength=200, justify="left", font=("Segoe UI", 9)).grid(
                     row=i, column=2, sticky="w", padx=(12, 0))
