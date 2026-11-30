@@ -1845,7 +1845,7 @@ async function usagePing(req, env) {
   // a flood of made-up ids can't pad the count: 300 new ids a day per internet address (kept hashed). An id the board
   // already has only moves its own time, so it costs no rate-limit write (Free plan, owner 2026-11-30).
   const seen = await env.DB.prepare("SELECT 1 AS x FROM usage_pings WHERE pid = ?").bind(pid).first();
-  if (!seen && !(await allowance(env, "usage", req.headers.get("CF-Connecting-IP") || "?", 300))) return usageCount(env);
+  if (!seen && !(await allowance(env, "usage", await ipKey(req, env, "usage"), 300))) return usageCount(env);   // keyed, like every limit
   await env.DB.prepare(`INSERT INTO usage_pings (pid, last, ok) VALUES (?1, ?2, 1)
                         ON CONFLICT(pid) DO UPDATE SET last = excluded.last, ok = 1`).bind(pid, t).run();
   return usageCount(env);

@@ -32,10 +32,11 @@ const sha256 = async (x) => "h" + x;
 let limited = 0;
 const allowance = async () => { limited += 1; return true; };
 const cached = async (_k, _s, make) => make();                 // the Cloudflare cache: not in tests
-const snapshot = async (_e, _k, _s, make) => make();             // the hourly row: tests/snapshot below
+const snapshot = async (_e, _k, _s, make) => make();
+const ipKey = async () => "keyed";             // the hourly row: tests/snapshot below
 const { countedVersion, usagePing, usageCount } =
-  new Function("json", "now", "sha256", "allowance", "cached", "snapshot", code + "; return { countedVersion, usagePing, usageCount };")(
-    json, now, sha256, allowance, cached, snapshot);
+  new Function("json", "now", "sha256", "allowance", "cached", "snapshot", "ipKey", code + "; return { countedVersion, usagePing, usageCount };")(
+    json, now, sha256, allowance, cached, snapshot, ipKey);
 
 for (const [ua, ok] of [["StashOfExile2/3.1.0 (contact: x)", true], ["StashOfExile2/3.3.0", true],
   ["StashOfExile2/4.0.0", true], ["StashOfExile2/3.0.9", false], ["StashOfExile2/2.143.0", false],
