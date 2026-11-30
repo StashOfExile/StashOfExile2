@@ -216,7 +216,14 @@ class SettingsPage:
             else:
                 tk.Label(g, text=name, bg=P2, fg=C["text"], anchor="w").grid(row=r, column=0, sticky="w", padx=(0, 12),
                                                                            pady=2)
-            if kind == "below":                       # 2.123.1: "10% below" (like other price checkers)
+            if kind == "choice":                      # 3.4.0 owner: one of a few, lo = ((value, words), ...)
+                words = dict(lo)
+                v = tk.StringVar(value=words.get(SETTINGS.get(key, DEFAULTS[key]), words.get(DEFAULTS[key])))
+                cb = ttk.Combobox(g, textvariable=v, state="readonly", width=max(len(t) for _k, t in lo) + 2,
+                                  values=[t for _k, t in lo])
+                cb.grid(row=r, column=1, sticky="w")
+                cb.bind("<<ComboboxSelected>>", lambda e, k=key: (self.on_fine(k), self.root.after(20, self.root.focus_set)))
+            elif kind == "below":                     # 2.123.1: "10% below" (like other price checkers)
                 v = tk.StringVar(value=self._below_text(SETTINGS.get(key, DEFAULTS[key])))
                 cb = ttk.Combobox(g, textvariable=v, state="readonly", width=12,
                                   values=[self._below_text(1 - p / 100) for p in range(lo, hi + 1, step)])
@@ -252,6 +259,8 @@ class SettingsPage:
         v = self.fine_vars[key]
         if kind == "bool":
             SETTINGS[key] = bool(v.get())
+        elif kind == "choice":
+            SETTINGS[key] = next((k for k, t in lo if t == v.get()), DEFAULTS[key])
         elif kind == "below":
             import re as _re
             m = _re.match(r"\s*(\d+)", str(v.get()))
@@ -267,12 +276,13 @@ class SettingsPage:
         save_json("settings.json", SETTINGS)
 
     def fine_defaults(self, keys=None):
-        for key, _n, kind, *_r in self.FINE:
+        for key, _n, kind, lo, *_r in self.FINE:
             if keys is not None and key not in keys:
                 continue
             d = DEFAULTS[key]
             self.fine_vars[key].set(bool(d) if kind == "bool" else str(round(d * 100)) if kind == "pct" else
-                                    self._below_text(d) if kind == "below" else str(d))
+                                    self._below_text(d) if kind == "below" else dict(lo)[d] if kind == "choice" else
+                                    str(d))
             SETTINGS[key] = d
         save_json("settings.json", SETTINGS)
 

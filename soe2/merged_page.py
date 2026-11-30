@@ -432,7 +432,9 @@ class MergedOverlay:
             self.overlay.notes_tabbar = None
         self.mg_notes_in = False
         try:
-            if w.winfo_ismapped() and w.winfo_width() > 1 and self.merged_layout() != "split":   # (Split: sp_pos)
+            # 3.4.0 owner (the Panel opened where the Bar was): only a Panel keeps its place in mx / my - a Bar keeps
+            # its own (hud_pos, lt_pos), Split its sp_pos
+            if w.winfo_ismapped() and w.winfo_width() > 1 and getattr(self, "mg_built_layout", None) == "panel":
                 cfg = self.tracker_cfg()
                 cfg.update(mx=w.winfo_x(), my=w.winfo_y() + lines_h)
                 if w.winfo_height() > 1 and getattr(self, "mg_built", {}).get("notes"):
@@ -504,6 +506,8 @@ class MergedOverlay:
         cfg = self.tracker_cfg()
         self.merged_destroy()
         self._ov_camp_built = self.ov_camp_mode()
+        self._a8_short_label = False                        # (set again by the Bar that has to shorten its label)
+        self.mg_built_layout = self.merged_layout()          # (merged_destroy: the layout this window was built for)
         want = self.merged_wants()
         self.mg_built = dict(want)
         if not any(want.values()):

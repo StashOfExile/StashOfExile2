@@ -3,7 +3,7 @@ drawer_put_away() the one way to put it away. The states are drawer.DrawerState;
 
   Drawer      - the app shown as a side panel over the game (topmost while shown; the native frame is kept)
   Full window - the app as a normal window, where you left it (SETTINGS["main_window"], written in this shape only)
-  Put away    - off screen: minimized (its taskbar button stays) or in the tray ("Put away to the system tray")
+  Put away    - off screen: minimized (its taskbar button stays)
   Drawer key  - shows the app and puts it away (Settings › Keybinds; Ctrl+Shift+Space)
 
 Threads: drawer_hotkey / drawer_esc_hotkey run on KeyWatch's hook thread - cached flags and ui_q only, no Tk, no
@@ -649,13 +649,13 @@ class DrawerHost:
                 if hasattr(self, "shell"):
                     self.shell.hide_all()
                 self.drawer_ad.put_away("withdraw")
-                if not SETTINGS.get("drawer_withdraw_told") and not (SETTINGS.get("tray") and self.tray.available):
+                if not SETTINGS.get("drawer_withdraw_told"):
                     SETTINGS["drawer_withdraw_told"] = True
                     k = self.drawer_key_label()
                     self.root.after(300, lambda: self.app_toast(
                         f"The app is put away - it has no taskbar button now. {k} shows it again.", "Drawer"))
             else:
-                self.drawer_ad.put_away("minimize")      # (the tray takes it from here when that's on: on_unmap)
+                self.drawer_ad.put_away("minimize")
         except tk.TclError:
             pass
         if game:

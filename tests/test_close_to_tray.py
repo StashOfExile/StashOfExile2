@@ -1,5 +1,6 @@
-"""3.4.0 owner: the window's X puts the app in the tray, for everyone; Quit, the updater and "X closes the app" still
-close it fully. Go to Hideout starts on F5 for new installs only."""
+"""3.4.0 owner: the window's X keeps the app running in the tray; Quit, the updater and When you click X › Close the
+app still close it fully. One tray setting, applied at once; the old two migrate. Go to Hideout starts on F5 for new
+installs only."""
 import inspect
 import os
 import sys
@@ -26,7 +27,7 @@ def fake(tray_ok=True):
 
 class X(unittest.TestCase):
     def setUp(self):
-        p = mock.patch.dict(SETTINGS, {"x_closes": False, "x_notice_off": False})
+        p = mock.patch.dict(SETTINGS, {"x_action": "tray", "x_notice_off": False})
         p.start()
         self.addCleanup(p.stop)
 
@@ -43,7 +44,7 @@ class X(unittest.TestCase):
         self.assertNotIn("notice", me.calls)
 
     def test_the_setting_makes_x_quit(self):
-        SETTINGS["x_closes"] = True
+        SETTINGS["x_action"] = "close"
         me = fake()
         A.App.on_x(me)
         self.assertEqual(me.calls, ["on_close"])
@@ -67,9 +68,28 @@ class X(unittest.TestCase):
         for word in ("clip", "screen", "read", "Thread", "every"):
             self.assertNotIn(word, src.split('"""')[-1], word)
 
-    def test_the_setting_is_on_general_window(self):
-        self.assertIn("x_closes", A.App.FINE_WINDOW)
-        self.assertEqual([f[1] for f in A.App.FINE if f[0] == "x_closes"], ["X closes the app"])
+    def test_one_setting_on_general_window(self):
+        self.assertEqual(A.App.FINE_WINDOW, ("x_action",))
+        spec = [f for f in A.App.FINE if f[0] == "x_action"]
+        self.assertEqual([f[1] for f in spec], ["When you click X"])
+        self.assertEqual(dict(spec[0][3]), {"close": "Close the app", "tray": "Keep running in the tray"})
+        self.assertNotIn("restart", spec[0][6].lower())
+        self.assertLessEqual(len(spec[0][6].split()), 15)
+
+    def test_applied_at_once(self):
+        SETTINGS["x_action"] = "close"                      # (on_x reads it on each X: no restart)
+        me = fake()
+        A.App.on_x(me)
+        self.assertEqual(me.calls, ["on_close"])
+        SETTINGS["x_action"] = "tray"
+        me = fake()
+        A.App.on_x(me)
+        self.assertIn("withdraw", me.calls)
+
+    def test_a_minimize_stays_on_the_taskbar(self):
+        src = inspect.getsource(A.App.on_unmap)
+        self.assertNotIn("show_icon", src)
+        self.assertFalse(hasattr(A.App, "go_tray"))
 
 
 @unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
@@ -90,6 +110,48 @@ class Notice(unittest.TestCase):
             box.invoke()
             [c for c in w.winfo_children() if c.winfo_class() == "TButton"][0].invoke()
             self.assertTrue(SETTINGS["x_notice_off"])
+
+
+class Migration(unittest.TestCase):
+    def run_step(self, S):
+        from soe2 import migrations
+        S["migrations_done"] = [s[0] for s in migrations.STEPS if s[0] != "x_action_340"]
+        self.assertEqual(migrations.run(S, "settings"), ["x_action_340"])
+        self.assertNotIn("tray", S)
+        return S["x_action"]
+
+    def test_x_quit_keeps_close(self):
+        old = {"x_action": "tray", "x_closes": True, "tray": True}      # removed keys: old settings, test data
+        self.assertEqual(self.run_step(old), "close")
+
+    def test_x_to_the_tray_keeps_the_tray(self):
+        old = {"x_action": "tray", "x_closes": False, "tray": False}    # removed keys: old settings, test data
+        self.assertEqual(self.run_step(old), "tray")
+
+    def test_a_new_install_keeps_the_default(self):
+        self.assertEqual(self.run_step({"x_action": "tray"}), "tray")
+
+
+@unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
+class SettingsRow(unittest.TestCase):
+    def test_the_choice_saves_at_once(self):
+        root = tk.Tk()
+        import gc
+        self.addCleanup(gc.collect)
+        self.addCleanup(root.destroy)
+        from soe2 import style
+        from soe2.settings_page import SettingsPage
+        style.apply_look()
+        me = SimpleNamespace(root=root, FINE=A.App.FINE, _below_text=SettingsPage._below_text)
+        me.on_fine = lambda k: SettingsPage.on_fine(me, k)
+        f = tk.Frame(root)
+        with mock.patch.dict(SETTINGS, {"x_action": "tray"}), mock.patch("soe2.settings_page.save_json",
+                                                                           lambda *a: True):
+            SettingsPage.build_fine_tuning(me, f, keys=A.App.FINE_WINDOW, defaults=False)
+            self.assertEqual(me.fine_vars["x_action"].get(), "Keep running in the tray")
+            me.fine_vars["x_action"].set("Close the app")
+            me.on_fine("x_action")
+            self.assertEqual(SETTINGS["x_action"], "close")
 
 
 class HideoutKey(unittest.TestCase):

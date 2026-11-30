@@ -27,7 +27,9 @@ CHIPS = {"map": ("●", "IN MAP"), "paused": ("❚❚", "PAUSED"), "hideout": ("
 CHIP_TIPS = {"paused": "Resume the session", "idle": "Start a session"}
 BAR_VALUE = 10                         # The Bar's value text: the map's name, its timer, SESSION, LAST MAP'S PROFIT.
 PANEL_VALUE = 11                       # r92 owner: the Panel's too - the map's name is no bigger than SESSION beside it.
-MAP_MIN = 60                           # r92 owner: the map's name shortens to this before SESSION leaves the Bar
+MAP_MIN = 40                           # r92 owner: the map's name shortens to this before SESSION leaves the Bar
+MAP_LABELS_FULL = ("THIS MAP · ★ Avoid", "THIS MAP · ★ (D)", "LAST MAP")   # the widest labels (ovparts.rank_text)
+MAP_LABELS_SHORT = ("★ Avoid", "★ (D)", "THIS MAP", "LAST MAP")       # the label, short of room: the rating alone
 LONGEST_CHIP = "● TRACKING"           # (a running session's longest; START SESSION has the bar to itself)
 
 
@@ -81,16 +83,23 @@ class _Chip(CanvasText):
 
 
 class _Fit(CanvasText):
-    """Text cut to a width in pixels (a map's long name); the map's time (follow) sits right after it."""
-    width, font, follow, gap = 200, None, None, 8
+    """Text cut to a width in pixels (a map's long name); the map's time (follow) sits right after it. With limit
+    (an x), the name and the time after it end there whatever the time's length."""
+    width, font, follow, gap, limit, full = 200, None, None, 8, None, ""
 
     def config(self, **kw):
+        if "text" in kw:
+            self.full = kw["text"]
         if "text" in kw and self.font is not None:
             from tkinter import font as tkfont
             t = " ".join(str(kw["text"] or "").split())
             try:
                 f = tkfont.Font(root=self.canvas, font=self.font)
-                while len(t) > 2 and f.measure(t) > self.width:
+                width = self.width
+                if self.limit is not None and self.follow is not None:
+                    width = self.limit - self.canvas.coords(self.item)[0] - self.gap - \
+                        f.measure(self.canvas.itemcget(self.follow.item, "text"))
+                while len(t) > 2 and f.measure(t) > width:
                     t = t[:-2].rstrip() + "…"
             except tk.TclError:
                 pass
@@ -106,6 +115,18 @@ class _Fit(CanvasText):
                     self.follow.canvas.move(h, nx - x, 0)
             except (tk.TclError, ValueError, TypeError):
                 pass
+    configure = config
+
+
+class _After(CanvasText):
+    """The map's time after its name (_Fit.follow): a new length fits the name again."""
+    lead = None
+
+    def config(self, **kw):
+        was = self.canvas.itemcget(self.item, "text") if self.lead is not None else None
+        super().config(**kw)
+        if self.lead is not None and "text" in kw and len(str(kw["text"] or "")) != len(was or ""):
+            self.lead.config(text=self.lead.full)
     configure = config
 
 
@@ -159,7 +180,7 @@ class OverlayA8:
         except Exception:
             buglog.caught()
         if rank and label == "THIS MAP":
-            label = f"THIS MAP · {rank}"
+            label = rank if getattr(self, "_a8_short_label", False) else f"THIS MAP · {rank}"
         out = {"a8_chip": chip_text(chip_key(s, camp)), "a8_label": label, "a8_place": place, "a8_timer": timer}
         if camp:                                            # the Campaign Bar's parts
             try:
@@ -245,30 +266,41 @@ class OverlayA8:
         except Exception:
             buglog.caught()
         prof_w = max(fl.measure("LAST MAP'S PROFIT ⓘ"), fv.measure("+00.0 chaos")) if prof else 0
-        gap = u(20)                                          # a divider's slot
-        fixed = (ses_w + gap if ses_w else 0) + (prof_w + gap if prof_w else 0)
+        gap = u(16)                                          # a divider's slot
         show_map = ln.get("map", True) or ln.get("where", True)
+        # 3.4.0 owner (the text ran past the dividers): the map part always has room for its label with the map's
+        # rating, the name at MAP_MIN and the map's timer after it. Short of room, in turn: the label keeps only the
+        # rating (the chip says where you are), SESSION leaves, then LAST MAP'S PROFIT.
+        pin_w = 2 * max(4, u(5)) + u(8)                     # (_a8_pin's width and the space after it)
+        tw = fv.measure("00:00")
+        name_need = pin_w + u(MAP_MIN) + u(10) + tw
+
+        def need(labels):
+            return max(pin_w + max(fl.measure(t) for t in labels), name_need) + u(2)
+        full_need, short_need = need(MAP_LABELS_FULL), need(MAP_LABELS_SHORT)
+        self._a8_short_label = False
         if right is None:
-            room = map_w or u(240)
+            room, map_need = max(map_w or u(240), full_need), full_need
         else:
-            room = right - x - fixed - u(6)
-            # r76 / r92 owner (the session time had gone): the map's name shortens first, down to MAP_MIN; the session
-            # leaves only when even that doesn't fit
-            if room < u(MAP_MIN) and ses_w:
-                fixed -= ses_w + gap
-                ses_w = 0
-                room = right - x - fixed - u(6)
-            room = min(room, u(210))                        # (wide: the rest is space before the tools)
-        if show_map and room > u(60):
+            avail = right - x - u(6)
+            plans = [(ses_w, prof_w, False), (ses_w, prof_w, True), (0, prof_w, False), (0, prof_w, True),
+                     (0, 0, False), (0, 0, True)]
+            for s_w, p_w, short in plans:
+                map_need = short_need if short else full_need
+                room = avail - (s_w + gap if s_w else 0) - (p_w + gap if p_w else 0)
+                if not show_map or room >= map_need:
+                    break
+            ses_w, prof_w, self._a8_short_label = s_w, p_w, short
+            room = min(room, max(u(210), map_need))         # (wide: the rest is space before the tools)
+        if show_map and room >= map_need:
             px = x + self._a8_pin(cv, P, x, mid) + u(8)
             self._a8_label(cv, P, px, ly, "THIS MAP", key="a8_label")
             # The map's name and its timer use BAR_VALUE, the size of the SESSION and profit values beside them.
-            tf = self._lt_fm(cv, P, BAR_VALUE, True)
-            tw = tf.measure("00:00") + u(4)
-            tm = self._lt_text(cv, P, px, vy, "", BAR_VALUE, P.get("accent") or P["big"], bold=True, key="a8_timer")
+            tm = self._lt_text(cv, P, px, vy, "", BAR_VALUE, P.get("accent") or P["big"], bold=True, key="a8_timer",
+                               cls=_After)
             t = self._lt_text(cv, P, px, vy, "", BAR_VALUE, P["big"], bold=True, key="a8_place", cls=_Fit)
-            t.width, t.font = max(u(40), x + room - px - tw - u(8)), (P["font"], self._hf(BAR_VALUE), "bold")
-            t.follow, t.gap = tm, u(10)
+            t.width, t.font = x + room - px - tw - u(10), (P["font"], self._hf(BAR_VALUE), "bold")
+            t.follow, t.gap, t.limit, tm.lead = tm, u(10), x + room, t
             x += room
         if ses_w:
             sep(x + gap // 2)
@@ -414,6 +446,7 @@ class OverlayA8:
         """The Panel: the chip and the clock, the map part, SESSION | LAST MAP'S PROFIT, the tools. -> its height."""
         u = self._u
         cfg, ln = self.tracker_cfg(), self.ov_lines()
+        self._a8_short_label = False                        # (the Panel has room for the whole label)
         pad = u(10)
         R = PW - pad
         hh = max(u(30), self.ov_stack_h(cv, P)[0] + u(16))  # (room for the clock and the Name badge under it)

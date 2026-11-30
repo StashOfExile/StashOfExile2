@@ -203,8 +203,7 @@ DEFAULTS = {
     "toast_secs": 6,
     "range_factor": 0.9,   # search for rolls >= 90% of yours
     "min_results": 3,
-    "tray": False,         # minimize to the system tray (needs pystray + pillow) - 2.116.0: off for new installs
-    "x_closes": False,     # 3.4.0 owner: off: the window's X puts the app in the tray (everyone); on: X quits
+    "x_action": "tray",    # 3.4.0 owner: When you click X - "tray" keeps the app running in the tray, "close" quits
     "x_notice_off": False, # 3.4.0 owner: "Don't show again" on the first X's notice
     "spread_warn": 20,     # warn when the highest listing costs this many times the lowest (0 = off)
     "pc_ctrl_c": True,     # 2.80.0: your price check key on an item in game opens it on Price Checks
