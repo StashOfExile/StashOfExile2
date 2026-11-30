@@ -237,8 +237,9 @@ class SettingsPage:
                 sp.grid(row=r, column=1, sticky="w")
                 sp.bind("<FocusOut>", lambda e, k=key: self.on_fine(k))
                 sp.bind("<Return>", lambda e, k=key: self.on_fine(k))
-            tk.Label(g, text=note, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").grid(
-                row=r, column=2, sticky="w", padx=(8, 0))
+            if note:                                  # (owner: no words after a setting that needs none)
+                tk.Label(g, text=note, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").grid(
+                    row=r, column=2, sticky="w", padx=(8, 0))
             self.fine_vars[key] = v
         if defaults:
             ttk.Button(row.master, text="Defaults", style="Quiet.TButton",
