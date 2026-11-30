@@ -15,8 +15,20 @@ from tkinter import ttk
 
 from . import board as B
 from . import communitymods as CM
+
+# d11 (owner, 2026-11-30): these match docs/PRIVACY.md in meaning.
+LEAVES_PC = ("Nothing about you is sent to the StashOfExile2 community server until you tick a box below. The app still "
+             "downloads shared prices, events and patch notes from it, and contacts the trade site, poe.ninja and GitHub "
+             "for price checks, prices, update checks and game data. Your wealth, stash contents, account name and "
+             "character names never leave this PC.")
+RIGHTS = ("Untick a box and the app stops sending it immediately, including anything waiting to be sent. Leave and "
+          "delete my data (Settings › Privacy & community) deletes your Count me ID and the error reports only your "
+          "install sent, and removes your install's random ID from your prices, Mod Book ratings, map ranks, campaign "
+          "zones and unread mod lines, so they can no longer be linked to you. If you have a community account, your "
+          "name and leaderboard times are deleted and your strats stay as 'Former member'. Tick 'Also delete "
+          "everything I posted' to delete those too.")
 from .config import SETTINGS, save_json
-from .style import C, autowrap
+from .style import C, Tooltip, autowrap
 
 PAGE = "Privacy & community"
 NAME_STORED = ("Stored: the name, and a key on this PC - board_session.json in your data folder - - no email, no "
@@ -43,9 +55,7 @@ class CommunityPage:
 
     def build_privacy_community(self, section):
         P2 = C["panel2"]
-        row = section(PAGE, "What leaves your PC", "Nothing leaves this PC until you tick a box below. "
-                                                   "Your wealth, items, stash, account name and character names never "
-                                                   "do.")
+        row = section(PAGE, "What leaves your PC", LEAVES_PC)
         ttk.Button(row, text="What's shared, and why?", style="Quiet.TButton",
                    command=lambda: self.cm_ask(info=True)).pack(side="left")
         # ---- data sharing
@@ -69,6 +79,10 @@ class CommunityPage:
         for i, (var, label, cmd, what) in enumerate(items):
             cb = ttk.Checkbutton(g, text=label, variable=var, command=cmd)
             cb.grid(row=i, column=0, sticky="nw", pady=2)
+            if var is self.usage_var:                       # d11: which ID it is, one hover away
+                tip = tk.Label(g, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9))
+                tip.grid(row=i, column=2, sticky="nw", padx=(4, 0), pady=2)
+                Tooltip(tip, US.DETAIL)
             wl_ = tk.Label(g, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left", wraplength=520,
                            anchor="w")
             wl_.grid(row=i, column=1, sticky="ew", padx=(12, 0), pady=2)
@@ -101,9 +115,7 @@ class CommunityPage:
                                wraplength=640)
         self.cy_msg.pack(fill="x", pady=(8, 0))
         # ---- your rights
-        row = section(PAGE, "Your rights", "Untick a box and that sending stops at once. Leave and delete my data, "
-                                           "under your name above, deletes your name, strats, votes and leaderboard "
-                                           "times and removes this install's id from what you shared.")
+        row = section(PAGE, "Your rights", RIGHTS)
         self.cy_rights = tk.Label(row, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self.cy_rights.pack(fill="x")
         lr = tk.Frame(row, bg=P2)
