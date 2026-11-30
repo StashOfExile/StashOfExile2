@@ -35,6 +35,9 @@ REMOVED = [
      ("cal_remind_me", "CP_REMIND_ON", "CP_REMIND_OFF", "remind_set_words", "DEFAULT_LEADS", "cal_fire", "cal_add",
       "cal_change_reminder", "_cal_lead_boxes", "cal_delete", "cal_mine_var", "set_reminders", "remind_line",
       "remind_words", "add_mine", "remove_mine", "restore_mine", "is_mine", "LEADS", "LEAD_WORDS", "away_words")),
+    ("3.4.0", "the Vaal Lens switch on Overlay › Helpers › Temple and the crystal and run count in Temple's status "
+              "line (owner: Vaal Lens is the Temple helper - the Temple switch is its only switch)",
+     (), ("notepad", "temple_pad_set", "temple_pad_on", "al_tpad", "_plain_count")),
     ("3.3.0", "the Labs setting and the modules' labs flag (the Labs switch went in 2.131.0; beta pages have their "
               "switches in Settings › Features)",
      ("Labs",), ('SETTINGS["labs"]',)),

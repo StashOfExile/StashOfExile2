@@ -22,7 +22,7 @@ class TemplePage:
         TM.cfg()["on"] = bool(on)
         if not on:
             self.temple_pad_close()                         # 2.136.0
-        elif getattr(self, "tm_in_temple", False) and TM.cfg().get("notepad", True):
+        elif getattr(self, "tm_in_temple", False):      # 3.4.0: Vaal Lens follows the Temple switch
             self.root.after_idle(self.temple_pad_show)
         save_json("settings.json", SETTINGS)
         if on:
@@ -50,9 +50,9 @@ class TemplePage:
     # ---------------------------------------------------------------- 2.136.0 (2.140.0: Vaal Lens)
     # A card over the game in Vaal Ruins and the temple: your crystals, what's on the Temple Console's board (read
     # off the screen while the console is open - vaallens.py), your notes in a fold. Dragged anywhere, in the overlay's
-    # style; its notes and spot are kept (SETTINGS["temple"]); Helpers › Temple › Vaal Lens switches it.
+    # style; its notes and spot are kept (SETTINGS["temple"]); 3.4.0: the Temple switch is its only switch.
     def temple_area(self, area_id):
-        """Every area change: in the temple -> the notepad shows (when it's on); anywhere else -> it goes."""
+        """Every area change: in the temple -> Vaal Lens shows (Temple on); anywhere else -> it goes."""
         here = str(area_id or "") in TM.TEMPLE_AREAS
         if str(area_id or "") != getattr(self, "tm_area", ""):   # 3.0.6 audit: a new area - last run's board,
             self.temple_board_forget()                            # plan and marks are gone (read again)
@@ -67,7 +67,7 @@ class TemplePage:
             buglog.caught()
         if here and self.temple_on() and not getattr(self, "_tm_con_job", None):
             self._tm_con_job = self.root.after(500, self.temple_marks_tick)
-        if here and self.temple_pad_on():
+        if here and self.temple_on():
             self.temple_pad_show()
         elif not here:
             self.temple_pad_close()
@@ -114,7 +114,7 @@ class TemplePage:
         # 2.140.0 Vaal Lens: the board is read while the card shows (GGG policy: each Read Key press).
         # 2.142.0: in the temple too (the console opens there), from one picture of the game; the Medallions panel
         # (V) is read each look while the card shows - its count, and a hovered slot's name with the slot under the mouse
-        if not self.temple_pad_shown() and self.temple_pad_on():
+        if not self.temple_pad_shown() and self.temple_on():
             self.temple_pad_show()          # 3.0.6 (the helper turned off after the run): a press here brings it back
         lens = self.temple_pad_shown()
         lens_any = lens
@@ -202,16 +202,6 @@ class TemplePage:
                 buglog.debug("Temple", f"console count not read: {txt}")
         return "Temple", work, done
 
-    def temple_pad_on(self):
-        return self.temple_on() and bool(TM.cfg().get("notepad", True))
-
-    def temple_pad_set(self, on):
-        TM.cfg()["notepad"] = bool(on)
-        save_json("settings.json", SETTINGS)
-        if on and getattr(self, "tm_in_temple", False) and self.temple_on():
-            self.temple_pad_show()
-        elif not on:
-            self.temple_pad_close()
 
     def temple_pad_shown(self):
         w = getattr(self, "tm_pad", None)

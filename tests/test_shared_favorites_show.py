@@ -109,12 +109,12 @@ class GreenLines(unittest.TestCase):
         self.assertEqual(self.host("")._helper_line_no_key("On - press your Read Key now."),
                          "On - press your Read Key now.")
 
-    def test_temple_says_where_then_the_count_without_brackets(self):
+    def test_temple_says_where_with_no_count(self):
         h = self.host()
-        self.assertEqual(h._plain_count("Crystals 12/60 (2 runs)"), "Crystals 12/60, 2 runs")
+        self.assertFalse(hasattr(h, "_plain_count"), "3.4.0: no crystal count on Helpers (removed)")
         src = inspect.getsource(type(h).__mro__[1])
-        self.assertIn("with the Temple Console open.\"", src)
-        self.assertIn("self._plain_count(_TMs.count_text(_st))", src)
+        self.assertIn("with the Temple Console open.\")", src)
+        self.assertNotIn("count_text", src)
 
 
 if __name__ == "__main__":
