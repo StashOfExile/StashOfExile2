@@ -68,6 +68,9 @@ class Page(unittest.TestCase):
             def push_undo(self, key, label, restore):
                 self.undone.append((key, label, restore))
 
+            def app_toast(self, text, title=""):
+                self.toasts = getattr(self, "toasts", []) + [text]
+
             def dlg_parent(self):
                 return self.root
 
@@ -299,7 +302,7 @@ class Page(unittest.TestCase):
         self.assertEqual(self.h.cal_overlay_text(), "", "off as the app comes")
         switches = [w for w in all_widgets(self.body) if isinstance(w, ttk.Checkbutton)]
         self.assertTrue(switches)
-        self.assertEqual([str(w.cget("text")) for w in switches], ["Next event on the overlay"])
+        self.assertEqual([str(w.cget("text")) for w in switches], ["Only with a reminder", "Next event on the overlay"])
         built = []
         self.h.mg_win, self.h.goal_rows, self.h.tk_ov_lbls = object(), [], {}
         self.h.goalbar_rows = lambda: ["calendar"] if self.h.cal_overlay_text() else []

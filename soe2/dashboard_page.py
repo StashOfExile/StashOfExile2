@@ -250,6 +250,12 @@ def worth_secs(item):
     return max(14.0, 6.0 + words / 2.6)
 
 
+# r93 (owner, 2026-11-30): what Remind me does, and when it works - nothing else
+CP_REMIND_ON = ("Reminds you 1 day before and at the start, with a card on your screen. Works while Stash of Exile is "
+                "running, also from the tray, not while it is closed.")
+CP_REMIND_OFF = "Takes the reminder off."
+
+
 class Dashboard(tk.Canvas):
     def __init__(self, app, parent):
         super().__init__(parent, highlightthickness=0, bd=0)
@@ -601,8 +607,7 @@ class Dashboard(tk.Canvas):
                                    font=("Segoe UI", 10, "underline") if lit else plain_f,
                                    fill=txt if has else (acc if lit else brass))
             self.acts[tag] = lambda i=ev["id"]: self.app.cal_remind_me(i)
-            self.tips[tag] = ("Click to take the reminder off." if has else
-                              "One click: this PC tells you 1 day before, and at the start.")
+            self.tips[tag] = (CP_REMIND_OFF if has else CP_REMIND_ON)
             room = self.bbox(rid)[0] - 16
             y1 = ry + (10 if narrow else rh / 2)
             anchor = "nw" if narrow else "w"
