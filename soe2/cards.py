@@ -22,7 +22,8 @@ class StatTiles(tk.Canvas):
         self.tiles, self.bg_role, self.pad, self.hover, self.h = [], bg_role, pad, None, h
         TH.self_painted(self)
         TH.subscribe(lambda t: self.redraw(), owner=self)
-        self.bind("<Configure>", lambda e: self.redraw())
+        from .style import fit                          # 3.4.1: drawn once the size settles
+        fit(self, self.redraw, min_delta=1, delay=40, both=True, draw_first=True)
         self.bind("<Motion>", self._motion)
         self.bind("<Leave>", lambda e: self._tip(None))
 

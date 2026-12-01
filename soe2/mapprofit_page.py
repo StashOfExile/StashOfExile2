@@ -743,7 +743,8 @@ class MapProfitPage:
         self.mp_chart_head.pack(fill="x", padx=8, pady=(8, 0))
         self.mp_chart = tk.Canvas(body, bg=P2, height=150, highlightthickness=0)
         self.mp_chart.pack(fill="x", padx=8, pady=(0, 8))
-        self.mp_chart.bind("<Configure>", lambda e: self.mp_chart_draw())
+        from .style import fit                          # 3.4.1: drawn once the size settles
+        fit(self.mp_chart, self.mp_chart_draw, min_delta=1, delay=40, both=True, draw_first=True)
         self.mp_chart.bind("<Leave>", lambda e: self.mp_hover_hide())
         self.mp_list_head = SectionBar(body, "Maps")
         self.mp_list_head.pack(fill="x", padx=8)
