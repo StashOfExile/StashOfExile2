@@ -3239,8 +3239,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         threading.Thread(target=go, daemon=True).start()
 
     def poll_events(self):
+        """Issue #313: Quit from the tray (ev_tray) and the updater close the app from inside this loop. Once the
+        window is gone (_closing) nothing more runs here: the status steps drew on destroyed widgets and each logged
+        a TclError, and the loop isn't scheduled again."""
         try:
             while True:
+                if getattr(self, "_closing", False):
+                    return
                 try:
                     ev = self.ui_q.get_nowait()
                 except queue.Empty:
@@ -3248,6 +3253,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 try:
                     getattr(self, "ev_" + ev[0])(*ev[1:])
                 except Exception:
+                    if getattr(self, "_closing", False):
+                        return
                     self.log_error("handling " + ev[0])
             for step in (self.copy_mark_check, self.update_status, self.update_limit_ui):   # (the copy mark: no read)
                 try:
@@ -3257,7 +3264,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if self.dirty and time.time() - self.last_save > 4:
                 self.save_session(background=True)           # 2.25.1: written off the window thread
         finally:
-            self.root.after(100, self.poll_events)
+            if not getattr(self, "_closing", False):
+                self.root.after(100, self.poll_events)
 
     def ev_status(self, s):
         self.status_text, self.status_until = s, time.time() + 8
@@ -6978,6 +6986,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         LIMITER._save(True)
         self.tray.hide_icon()
         buglog.record("debug", "app closed normally")
+        self._closing = True                         # (poll_events: the window is going - nothing more is drawn)
         self.root.destroy()
 
 
