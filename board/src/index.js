@@ -359,11 +359,20 @@ async function snapshot(env, key, secs, make) {
 async function uncache(key) {
   try { await caches.default.delete(new Request("https://cache.soe2-board/" + key.replace(/^\//, ""))); } catch (_e) { /* expires on its own */ }
 }
+// The key is the path (and league) alone, never the caller: use it only for answers that are the same for everyone.
+const CACHE_SECS = 600;
 async function cached(key, secs, make) {
   let cache = null;
   try { cache = caches.default; } catch (_e) { /* no cache here (tests): answer straight */ }
   const k = new Request("https://cache.soe2-board/" + key.replace(/^\//, ""));
-  if (cache) { const hit = await cache.match(k); if (hit) return hit; }
+  if (cache) {
+    const hit = await cache.match(k);
+    if (hit) {                                   // the app gets the headers a fresh answer has
+      const out = new Response(hit.body, hit);
+      out.headers.set("Cache-Control", "no-store");
+      return out;
+    }
+  }
   const res = await make();
   if (cache && res.status === 200) {
     const keep = new Response(res.clone().body, res);
@@ -1617,7 +1626,7 @@ async function eventSave(req, env, me, id = 0) {
       status = 'live', by_id = ?7, at = ?8 WHERE id = ?9`)
       .bind(e.kind, e.name, e.start, e.end, e.link, e.note, me.id, now(), id).run();
     if (!done?.meta?.changes) return fail(404, "no such event");
-    await uncache("/events");                         // this data centre shows it at once; others within 5 minutes
+    await uncache("/events");                         // this data centre shows it at once; others within 10 minutes
     return json({ event: eventOut({ id, ...e }) });
   }
   const made = await env.DB.prepare(`INSERT INTO events (kind, name, start, end, link, note, status, by_id, at)
@@ -1963,7 +1972,7 @@ async function usagePing(req, env) {
 }
 
 async function usageCount(env) {
-  return cached("/usage/count", 300, () => snapshot(env, "/usage/count", 300, () => usageCountNow(env)));
+  return cached("/usage/count", CACHE_SECS, () => snapshot(env, "/usage/count", CACHE_SECS, () => usageCountNow(env)));
 }
 async function usageCountNow(env) {
   const t = now();
@@ -2206,20 +2215,20 @@ export default {
       if (path === "/" || path === "/health") return json({ ok: true, schema: RULES.schema });
       await countDownload(req, env, path);                                                  // 3.3.0
       if (path === "/auth/join" && req.method === "POST") return join(req, env);
-      if (path === "/official") return cached("/official", 600, () => snapshot(env, "/official", 3600, () => official(env)));
+      if (path === "/official") return cached("/official", CACHE_SECS, () => snapshot(env, "/official", 3600, () => official(env)));
       if (path === "/usage/ping" && req.method === "POST") return usagePing(req, env);      // UI overhaul
       if (path === "/usage/count" && req.method === "GET") return usageCount(env);
       if (path === "/mods/batch" && req.method === "POST") return modBatch(req, env);
       if (path === "/install/leave" && req.method === "POST") return installLeave(req, env);   // owner 2026-11-30
       if (path === "/mods/stats") { const k = `/mods/stats?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
-        return cached(k, 600, () => snapshot(env, k, 3600, () => modStats(url, env))); }
+        return cached(k, CACHE_SECS, () => snapshot(env, k, 3600, () => modStats(url, env))); }
       if (path === "/gems") { const k = `/gems?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
-        return cached(k, 600, () => snapshot(env, k, 3600, () => gemPrices(url, env))); }
-      if (path === "/mods/ratings") return cached("/mods/ratings", 600, () => snapshot(env, "/mods/ratings", 3600, () => modRatings(env)));
+        return cached(k, CACHE_SECS, () => snapshot(env, k, 3600, () => gemPrices(url, env))); }
+      if (path === "/mods/ratings") return cached("/mods/ratings", CACHE_SECS, () => snapshot(env, "/mods/ratings", 3600, () => modRatings(env)));
       if (path === "/mods/unmatched") return unmatchedMods(env);
-      if (path === "/maps/ratings") return cached("/maps/ratings", 600, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
+      if (path === "/maps/ratings") return cached("/maps/ratings", CACHE_SECS, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
       if (path === "/campaign/zones") return campaignZones(env);
-      if (path === "/events" && req.method === "GET") return cached("/events", 300, () => eventList(env));   // 3.3.0: no account needed
+      if (path === "/events" && req.method === "GET") return cached("/events", CACHE_SECS, () => eventList(env));   // 3.3.0: no account needed
       if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization")) return patchList(env, null);
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);

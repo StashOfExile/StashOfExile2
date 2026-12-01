@@ -35,7 +35,7 @@ const cached = async (_k, _s, make) => make();                 // the Cloudflare
 const snapshot = async (_e, _k, _s, make) => make();
 const ipKey = async () => "keyed";             // the hourly row: tests/snapshot below
 const { countedVersion, usagePing, usageCount } =
-  new Function("json", "now", "sha256", "allowance", "cached", "snapshot", "ipKey", code + "; return { countedVersion, usagePing, usageCount };")(
+  new Function("json", "now", "sha256", "allowance", "cached", "snapshot", "ipKey", "const CACHE_SECS = 600; " + code + "; return { countedVersion, usagePing, usageCount };")(
     json, now, sha256, allowance, cached, snapshot, ipKey);
 
 for (const [ua, ok] of [["StashOfExile2/3.1.0 (contact: x)", true], ["StashOfExile2/3.3.0", true],

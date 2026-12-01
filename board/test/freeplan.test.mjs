@@ -165,4 +165,72 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
   assert.equal(count(raw, "SELECT COUNT(*) AS n FROM downloads WHERE day = ? AND what = 'gem prices' AND v <> 'other'", DAY), 40);
   assert.equal(count(raw, "SELECT SUM(n) AS n FROM downloads WHERE day = ? AND what = 'gem prices'", DAY), 121, "none lost");
 }
+
+// ---------------------------------------------------------------- 3: shared answers kept for 10 minutes
+{
+  // Cloudflare's cache, stood in for: an answer is kept for its max-age and found by its address alone
+  let T = 0, kept = new Map();
+  globalThis.caches = { default: {
+    match: async (k) => { const e = kept.get(k.url); return e && T < e.until ? e.res.clone() : undefined; },
+    put: async (k, res) => {
+      const age = /max-age=(\d+)/.exec(res.headers.get("Cache-Control") || "");
+      assert.ok(age && res.status === 200, "only a good answer with a lifetime is kept");
+      kept.set(k.url, { res, until: T + Number(age[1]) });
+    },
+    delete: async (k) => kept.delete(k.url),
+  } };
+  const { cached, uncache, CACHE_SECS } = new Function(cut("async function uncache", "const randomHex") + "; return { cached, uncache, CACHE_SECS };")();
+  assert.equal(CACHE_SECS, 600);
+  let made = 0, status = 200;
+  const make = async () => { made += 1; return json(status === 200 ? { n: made } : { error: "server error" }, status); };
+  const ask = async (key = "/mods/ratings") => { const r = await cached(key, CACHE_SECS, make); return [r.status, await r.text(), r.headers.get("cache-control")]; };
+
+  const first = await ask();
+  assert.deepEqual(first, [200, '{"n":1}', "no-store"]);
+  T = 599;
+  assert.deepEqual(await ask(), first, "within 10 minutes: the same body, status and headers");
+  assert.equal(made, 1, "worked out once");
+  T = 601;
+  assert.deepEqual(await ask(), [200, '{"n":2}', "no-store"], "after 10 minutes: worked out again");
+  assert.deepEqual(await ask("/mods/stats?league=A"), [200, '{"n":3}', "no-store"]);
+  assert.deepEqual(await ask("/mods/stats?league=B"), [200, '{"n":4}', "no-store"], "another league has its own answer");
+  assert.deepEqual(await ask("/mods/stats?league=A"), [200, '{"n":3}', "no-store"]);
+  status = 500;
+  assert.equal((await ask("/gems?league=A"))[0], 500);
+  status = 200;
+  assert.deepEqual((await ask("/gems?league=A")).slice(0, 2), [200, '{"n":6}'], "an error is not kept");
+  await uncache("/mods/ratings");
+  assert.equal((await ask())[1], '{"n":7}', "an admin's change drops the kept answer here");
+  delete globalThis.caches;
+  assert.equal((await cached("/x", CACHE_SECS, make)).status, 200, "no cache (tests, local): answered straight");
+
+  // the seven routes: 10 minutes, answered before the board looks at who is asking, from nothing about the caller
+  const route = cut("async fetch(req, env, ctx)", "async scheduled(");
+  const anon = route.slice(0, route.indexOf("const me = await who(req, env)"));
+  const line = (path) => {
+    const at = anon.indexOf(`if (path === "${path}"`);
+    assert.ok(at >= 0, `${path} is answered before who()`);
+    return anon.slice(at, anon.indexOf("\n      if (path", at + 1));
+  };
+  for (const path of ["/mods/stats", "/mods/ratings", "/maps/ratings", "/gems", "/events", "/official"]) {
+    const l = line(path);
+    assert.match(l, /return cached\([^,]+, CACHE_SECS, \(\) =>/, `${path}: kept 10 minutes`);
+    const maker = l.slice(l.indexOf("CACHE_SECS"));
+    assert.ok(!/\b(req|me|headers)\b/.test(maker), `${path}: the answer is made from nothing about the caller`);
+  }
+  assert.match(line("/usage/count"), /return usageCount\(env\)/);
+  assert.match(cut("async function usageCount(", "async function usageCountNow"), /cached\("\/usage\/count", CACHE_SECS,/);
+  for (const f of ["modStats(url, env)", "gemPrices(url, env)", "modRatings(env)", "mapRatings(env)", "eventList(env)", "official(env)", "usageCountNow(env)"])
+    assert.ok(src.includes(`async function ${f}`), `${f} takes no request`);
+  // the league is the only part of the address those two read, and it is in the key
+  for (const f of ["async function modStats", "async function gemPrices"]) {
+    const body = src.slice(src.indexOf(f), src.indexOf("\n}\n", src.indexOf(f)));
+    assert.deepEqual([...body.matchAll(/searchParams\.get\("(\w+)"\)/g)].map((m) => m[1]), ["league"], f);
+  }
+  // admin and signed-in views are never kept
+  const signedIn = route.slice(route.indexOf("const me = await who(req, env)"));
+  assert.ok(!/cached\(/.test(signedIn), "nothing after who() is kept");
+  for (const f of ["eventDrafts", "patchList", "downloadList", "reportList", "errorList"])
+    assert.ok(!/cached\(|snapshot\(/.test(src.slice(src.indexOf(`async function ${f}(`), src.indexOf("\n}\n", src.indexOf(`async function ${f}(`)))), f);
+}
 console.log("free plan: ok");
