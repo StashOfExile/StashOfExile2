@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import tkinter as tk  # noqa: E402
+import tkinter.font as tkfont  # noqa: E402
 
 import test_split_layout as T  # noqa: E402  (its FakeApp: the overlay's drawing parts with the rest stubbed)
 from soe2 import hudart, merged_page as MP, ova8 as OV8, ovlight as OL, themes as TH  # noqa: E402
@@ -112,7 +113,13 @@ class BarDividers(unittest.TestCase):
             with self.subTest(style=style):
                 a, f, cv, seps, right = bar(self.root, style, 2560, 1440, "★ (B)", "0:29", icons=True)
                 try:
-                    for key in ("a8_place", "a8_timer", "session", "profit"):
+                    # LAST MAP'S PROFIT leaves, by design, when the Bar is short of room (a8_bar). The theme's font
+                    # (Palatino) fits with 8 px to spare; a wide stand-in (DejaVu, the only font a bare Linux runner
+                    # has) does not. So the profit is required only when the font in use is not a DejaVu one.
+                    want = ["a8_place", "a8_timer", "session"]
+                    if not tkfont.Font(family=a.mg_P["font"], size=10).actual("family").startswith("DejaVu"):
+                        want.append("profit")
+                    for key in want:
                         self.assertIn(key, a.tk_ov_lbls, (style, key))
                 finally:
                     f.destroy()
