@@ -570,8 +570,8 @@ class TrackerPage:
             self.tk_line_vars[k] = v
             nums.append((label, v, self.tracker_options_changed, lines.get(k, "")))
         self.tk_ses_own_var = tk.BooleanVar(value=bool(cfg.get("ses_own")))          # 3.4.0 owner
-        nums.append(("Session timer on its own", self.tk_ses_own_var, self.ses_own_switch,
-                     "Shows the Session timer in its own window over the game, not on the Bar."))
+        from .ova8 import SES_OWN, SES_OWN_TIP                                       # (Quick settings has it too)
+        nums.append((SES_OWN, self.tk_ses_own_var, self.ses_own_switch, SES_OWN_TIP))
         self.ingame_clock_var = tk.BooleanVar(value=bool(cfg.get("clock", True)))     # 2.39.0 (2.52.0: was in Settings)
         nums.append(("Clock", self.ingame_clock_var, self.on_ingame_clock,
                      "The time of day. Settings › Appearance › Clock sets how it reads."))

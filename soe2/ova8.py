@@ -31,6 +31,8 @@ MAP_MIN = 40                           # r92 owner: the map's name shortens to t
 MAP_LABELS_FULL = ("THIS MAP · ★ Avoid", "THIS MAP · ★ (D)", "LAST MAP")   # the widest labels (ovparts.rank_text)
 MAP_LABELS_SHORT = ("★ Avoid", "★ (D)", "THIS MAP", "LAST MAP")       # the label, short of room: the rating alone
 SLOT_TIGHT = 10                        # a divider's slot on a Bar short of room (16 otherwise)
+SES_OWN = "Session timer on its own"   # (names.py: one name) Overlay › On the Overlay and Quick settings
+SES_OWN_TIP = "Shows the Session timer in its own window over the game, not on the Bar."
 LONGEST_CHIP = "● TRACKING"           # (a running session's longest; START SESSION has the bar to itself)
 
 
@@ -200,13 +202,26 @@ class OverlayA8:
         return bool(self.tracker_cfg().get("ses_own")) and self.merged_layout() == "xpbar"
 
     def ses_own_switch(self, on=None):
-        """Overlay › On the Overlay: the Session timer on its own, or back on the Bar."""
+        """Overlay › On the Overlay or Quick settings: the Session timer on its own, or back on the Bar. on None:
+        as Overlay › On the Overlay's box says."""
         v = getattr(self, "tk_ses_own_var", None)
         on = bool(v.get()) if on is None and v is not None else bool(on)
+        self.ses_own_boxes(on)
         self.tracker_cfg()["ses_own"] = on
         self._ses_piece_shut = False
         self.tracker_save()
         self.merged_build()
+
+    def ses_own_boxes(self, on):
+        """3.4.0 owner: the one setting's two boxes - Overlay › On the Overlay's and Quick settings' - always agree."""
+        for v in (getattr(self, "tk_ses_own_var", None), (getattr(self, "ovq_vars", None) or {}).get(SES_OWN)):
+            if v is None:
+                continue
+            try:
+                if bool(v.get()) != bool(on):
+                    v.set(bool(on))
+            except tk.TclError:
+                pass
 
     def ses_piece_wanted(self):
         """The Bar left SESSION out (no room, or the switch), it runs, and its window wasn't closed with ✕."""
@@ -251,9 +266,7 @@ class OverlayA8:
         cfg = self.tracker_cfg()
         if cfg.get("ses_own"):
             cfg["ses_own"] = False
-            v = getattr(self, "tk_ses_own_var", None)
-            if v is not None:
-                v.set(False)
+            self.ses_own_boxes(False)
             self.tracker_save()
             self.merged_build()
         else:
@@ -281,20 +294,32 @@ class OverlayA8:
             cfg["ses_xy"] = [int(x), int(y)]
             self.tracker_save()
         x, y = self.ses_piece_spot()
-        w = OverlayWindow(self.root, "Session timer", "⏱", (x, y, None, None), palette=P,
+        # 3.4.0 owner: the title is SESSION, centered, the lock and ✕ kept clear of it (center_title); the label and
+        # the time are centered too, in every style and at the smallest scale.
+        w = OverlayWindow(self.root, "SESSION", "⏱", (x, y, None, None), palette=P,
                           locked=bool(cfg.get("mlocked")), on_lock=self.overlay_lock, on_close=self.ses_piece_x,
-                          on_moved=moved, follow_game=True, no_activate=True, resizable=False)
+                          on_moved=moved, follow_game=True, no_activate=True, resizable=False, center_title=True)
         w.withdraw()
         cv = tk.Canvas(w.body, bg=P["bg"], highlightthickness=0, bd=0)
         cv.pack(fill="both", expand=True)
         fv = self._lt_fm(cv, P, BAR_VALUE, True)
         pad = self._u(10)
         width = max(self._lt_fm(cv, P, 8, True).measure("SESSION ⓘ"), fv.measure("00:00:00")) + 2 * pad
+        bar = getattr(w, "bar", None)
+        if bar is not None:                                 # (as wide as the title bar: one middle for both)
+            width = max(width, int(bar.cget("width")))
         top = self._u(6)
-        lab = self._a8_label(cv, P, pad, top + self._u(6), "SESSION ⓘ")
-        t = self._lt_text(cv, P, pad, top + self._u(22), "", BAR_VALUE, P["big"], bold=True, cls=_Time)
+        mid = width // 2
+        lab = self._a8_label(cv, P, mid, top + self._u(6), "SESSION ⓘ", anchor="center")
+        t = self._lt_text(cv, P, mid, top + self._u(22), "", BAR_VALUE, P["big"], anchor="center", bold=True,
+                          cls=_Time)
         t.num, t.dim = True, (P["big"], P["muted"])
         cv.configure(width=width, height=top + self._u(32))
+
+        def centre(e):
+            for part in (lab, t):
+                part.place(e.width // 2, cv.coords(part.item)[1])
+        cv.bind("<Configure>", centre, add="+")
         for it in (lab.item, t.item):
             cv.addtag_withtag("mg_a8ses_own", it)
         self.ov_tip(cv, "mg_a8ses_own", self.a8_session_tip, hand=False)

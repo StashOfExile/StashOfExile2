@@ -125,6 +125,7 @@ def breach_level(text):
 # 2.119.0 (UX pass): what each helper does, in one line - under its name on Helpers, and (2.124.0) the tip on its
 # Quick settings chip
 LOOK = "{look}"                     # GGG policy (Nov 2026): the Read Key's name goes here (look_page.LookPage)
+LENS_LOCKED_LINE = "Not available: being fixed."     # 3.4.0 owner: beside the grayed Vaal Lens switch
 # 3.3.0 owner: each line was long and said "Press your Read Key" again and again. A helper's line now says only
 # what it does, in his words. Where to press is said once, in its status line on Helpers, and in HELPER_HOW for
 # the tooltips that have no status line.
@@ -138,7 +139,7 @@ HELPER_BLURBS = {"breach": "Better alerts for full Hiveblood.",
                  "topup": "Says what is running low after a map.",
                  "breaks": "A nudge to rest after a long stretch of play.",
                  "mapprofit": "What each map earned.",
-                 "temple": "Helps place Temple Console rooms for Atziri rushing.",
+                 "temple": "Reads your crystal count from the Temple Console.",
                  "music": "Previous, play, pause and next for any music player.",   # 2.134.0
                  "sekhemas": "Room, affliction and boon legend.",
                  "mapboss": "Names the boss of the map you're in."}
@@ -342,15 +343,18 @@ class AlertsPage:
             r_[0] += 1
             return f
 
-        def chip(parent, text, var, cmd, tip=None):
-            """An option of a helper: a small button, filled when on (as Money Makers' filters)."""
-            b = tk.Label(parent, text=text, font=sm, padx=8, pady=2, cursor="hand2", highlightthickness=1)
+        def chip(parent, text, var, cmd, tip=None, locked=False):
+            """An option of a helper: a small button, filled when on (as Money Makers' filters). locked (3.4.0, Vaal
+            Lens): off, grayed, and a click does nothing."""
+            b = tk.Label(parent, text=text, font=sm, padx=8, pady=2, cursor="arrow" if locked else "hand2",
+                         highlightthickness=1)
+            b.locked = bool(locked)
 
             def paint(dim=None):
                 """Filled when on; while its helper is off, an outline only (it still switches)."""
                 if dim is not None:
                     b.dim = dim
-                on, dim = bool(var.get()), getattr(b, "dim", False)
+                on, dim = bool(var.get()), getattr(b, "dim", False) or b.locked
                 b.config(text=("\u2713 " if on else "\u25cb ") + text)       # D3: a mark with the word, never color alone
                 if on and not dim:                      # (Round 18: the theme's accent in the Drawer too)
                     b.config(bg=C["accent"], fg=C["bg"], highlightbackground=C["accent"])
@@ -359,6 +363,8 @@ class AlertsPage:
                              highlightbackground=C["accent"] if on else C["line"])
 
             def flip(_e=None):
+                if b.locked:
+                    return
                 var.set(not var.get())
                 paint()
                 cmd()
@@ -387,8 +393,10 @@ class AlertsPage:
                  "temple": self.temple_pad_test, "music": self.music_open,
                  "breaks": lambda: self.break_check(force=True), "topup": lambda: self.topup_remind(force=True),
                  "mapprofit": self.mp_list_open, "sekhemas": self.sek_test, "mapboss": self.mb_test}
+        from . import temple as _TMl
         test_tips = {"breaks": "Shows the next reminder now.", "topup": "Shows the reminder now, with what it last saw.",
-                     "temple": "Shows the Vaal Lens card now, with your last crystal count.",
+                     "temple": ("Shows your last crystal count over the game." if _TMl.LENS_LOCKED else
+                                "Shows the Vaal Lens card now, with your last crystal count."),
                      "mapprofit": "The Map Profit page: every map counted, with how each number was worked out.",
                      "sekhemas": "Shows the legend over the game now: Afflictions left, Rooms and Boons right.",
                      "mapboss": "Shows the card for Sump now."}
@@ -405,7 +413,11 @@ class AlertsPage:
         self.al_topup = tk.BooleanVar(value=bool(_TU.cfg()["on"]))
         self.al_mp = tk.BooleanVar(value=bool(_MP.cfg()["on"]))
         own = {"breaks": self.al_break, "topup": self.al_topup, "mapprofit": self.al_mp}
+        # 3.4.0 owner: Vaal Lens, Off and locked - its switch shows, grayed, with why (TM.LENS_LOCKED)
+        self.al_lens = tk.BooleanVar(value=bool(self.vaal_lens_on()))
         opts = {
+            "temple": [("Vaal Lens", self.al_lens, lambda: self.al_lens.set(self.vaal_lens_set(self.al_lens.get())),
+                        "Room plans on the Temple Console are off while Vaal Lens is being fixed.")],
             "remnant": [("Island rumors", self.al_rru, lambda: self.ru_changed(self.al_rru.get()),
                          f"Press {LOOK} in your hideout with the Uncharted Waters card open: each rumor "
                          f"gets the island it leads to and your Map Library rank for it."),
@@ -502,11 +514,15 @@ class AlertsPage:
                 oc.grid(row=r, column=2, sticky="w", padx=(0, 12))
                 mine, words = [], [names[key], blurb[key]]
                 for text, var, cmd, tip in opts.get(key, ()):
-                    c = chip(oc, text, var, cmd, tip)
+                    locked = text == "Vaal Lens" and _TMl.LENS_LOCKED
+                    c = chip(oc, text, var, cmd, tip, locked=locked)
                     c.pack(side="left", padx=(0, 8), pady=2)
                     self.al_chips[text] = c
                     mine.append(c)
                     words.append(text)
+                    if locked:
+                        self.al_lens_note = tk.Label(oc, text=LENS_LOCKED_LINE, bg=P2, fg=C["muted"], font=sm)
+                        self.al_lens_note.pack(side="left", padx=(0, 8), pady=2)
                 words += more_opts(key, oc)
                 if oc.pack_slaves():                    # nav phase 2: the options wrap in a narrow window (Ritual's
                     oc.grid_configure(sticky="ew")      # four chips were cut off)

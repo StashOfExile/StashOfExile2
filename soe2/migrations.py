@@ -399,6 +399,17 @@ def _vaal_lens_follows_temple_340(S):
         t.pop("notepad", None)
 
 
+def _vaal_lens_off_340(S):
+    """3.4.0 owner: Vaal Lens is "Off and locked" - its plan touched the outer reward rooms, it didn't read medallions
+    and it never pointed to the Architect or Atziri's chamber. It had followed the Temple switch, so everyone with
+    Temple on had it on: its own switch (temple.lens) comes back, off for everyone, once. Temple stays as it was;
+    when Vaal Lens is fixed (temple.LENS_LOCKED False) it starts off."""
+    t = S.get("temple")
+    if not isinstance(t, dict):
+        t = S["temple"] = {}
+    t["lens"] = False
+
+
 def _panel_place_340(S):
     """3.4.0 owner: the Panel opened where the Bar was - closing the Bar wrote its place into the Panel's (mx / my).
     On the Bar now, those are the Bar's: they go, and the Panel opens at its own place (the left of the game)."""
@@ -471,6 +482,7 @@ STEPS = (
     ("labs_gone_330", "3.3.0", "settings", _labs_gone_330, None),
     ("calendar_reminders_gone_340", "3.4.0", "app", _calendar_reminders_gone_340, None),
     ("vaal_lens_follows_temple_340", "3.4.0", "settings", _vaal_lens_follows_temple_340, None),
+    ("vaal_lens_off_340", "3.4.0", "settings", _vaal_lens_off_340, None),
     ("panel_place_340", "3.4.0", "settings", _panel_place_340, None),
     ("panel_own_place_340", "3.4.0", "settings", _panel_own_place_340, None),
     ("x_action_340", "3.4.0", "settings", _x_action_340, None),

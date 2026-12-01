@@ -102,6 +102,8 @@ FEATURES = (
     "Scan stash",
     "Search Options",           # Settings › Price checking
     "Session timer",
+    "Session timer on its own",   # 3.4.0 owner: the Session timer in a small window of its own over the game, not on
+                                # the Bar (Overlay › On the Overlay and Quick settings: one setting, two boxes)
     "Manually Add",             # Bulk Pricing: Ctrl+Alt+C on each item in game, into the tab shown (was "Copy items";
                                 # 3.0.7: the only way - Add from stash tab is removed, so there is no switch)
     "Trade Whisper Watcher",

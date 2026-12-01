@@ -43,13 +43,20 @@ class TempleConsoleOnly(unittest.TestCase):
 
     def test_hover_job_reads_nothing_for_temple_in_maps(self):
         class App(HoverPage):
+            lens = True
+
             def temple_on(self):
                 return True                       # (the Temple Helper on - but not in the temple)
+
+            def vaal_lens_on(self):
+                return self.lens
         app = App()
         ctx = {"area": "map", "g": (0, 0, 1920, 1080), "ptr": (900, 500)}
         self.assertIsNone(app.hover_look_job(ctx), "a Read Key press in a map reads nothing for the Temple Helper")
         app.tm_in_temple = True
         self.assertEqual(app.hover_look_job(ctx)[0], "Vaal Lens", "in the temple: Vaal Lens' medallion names")
+        app.lens = False                          # (3.4.0 owner: Vaal Lens off and locked - no medallion read)
+        self.assertIsNone(app.hover_look_job(ctx))
 
     def test_helpers_line_has_no_crystals(self):
         self.assertFalse(hasattr(AP.AlertsPage, "_temple_part"))

@@ -419,7 +419,7 @@ class OverlayWindow(tk.Toplevel):
     def __init__(self, root, title, icon, geo, *, opacity=230, locked=False, body_bg=BODY_BG, min_size=(140, 60),
                  on_close=None, on_lock=None, on_moved=None, drag_body=False, app_colours=False, lockable=True,
                  follow_game=False, no_activate=False, resizable=True, titlebar=True, resize_axes="xy", palette=None,
-                 extra=None):
+                 extra=None, center_title=False):
         """geo = (x, y, w, h); w / h None = as big as the content. app_colours: the blue title bar of the app's own
         windows (for small pop-ups of the app) instead of the utility colors (things shown over the game).
         follow_game: only visible while the game (or the window itself) is in front; show() / hide() say whether you want it.
@@ -427,7 +427,9 @@ class OverlayWindow(tk.Toplevel):
         resizable=False: always the size of its content (2.38.0: the Helpers bar).
         titlebar=False (2.55.0): no title bar - the Minimal look and the Strip layout draw their own lock and ×.
         extra (2.121.1): more title bar buttons, [(icon, command, tooltip)], left of × (the price check card's gear:
-        gearicon.GEAR is drawn, not written)."""
+        gearicon.GEAR is drawn, not written).
+        center_title (3.4.0): the title centered in every style, with the buttons' width kept clear on both sides, so
+        the lock and × never cover it (the Session timer window)."""
         parch = (skinned() or palette is not None) and not app_colours   # 2.43.0 / 2.47.0: a PoE2-style skin
         P = palette or pal()                              # 2.65.0: a layout may bring its own (the Bar)
         if parch:
@@ -458,6 +460,7 @@ class OverlayWindow(tk.Toplevel):
                                               (P["head"], P["band"], P["band"], P["line"]) if parch else
                                               ("#ffe2b8", "#3a3020", "#6a5a3a", "#8a6a3a"))
         self._title = title
+        self.center_title = bool(center_title)
         self.resize_axes = resize_axes                    # 2.56.1: "x" = only wider / narrower (the Strip)
         self.has_bar = bool(titlebar)
         self._btns = []
@@ -477,8 +480,11 @@ class OverlayWindow(tk.Toplevel):
         if parch:                                         # (wide enough for its title and buttons)
             from tkinter import font as tkfont
             self._tfont = (P["font"], P["title_size"], "bold")
-            need = tkfont.Font(root=root, family=P["font"], size=P["title_size"], weight="bold").measure(title) \
-                + 24 + 22 * ((2 if lockable else 1) + len(extra or ()))
+            nbtn = (2 if lockable else 1) + len(extra or ())
+            tf = tkfont.Font(root=root, family=P["font"], size=P["title_size"], weight="bold")
+            need = tf.measure(title) + 24 + 22 * nbtn
+            if self.center_title:                         # (the buttons' width clear on both sides of the title)
+                need = tf.measure(self._title_shown()) + 2 * self._title_clear(nbtn)
             self.bar = tk.Canvas(inner, height=BAR_H + (6 if P.get("plate") else 0), width=need, bg=P["band"],
                                  highlightthickness=0)
         else:
@@ -689,6 +695,21 @@ class OverlayWindow(tk.Toplevel):
     def _bar_mid(self):
         return (BAR_H + (6 if self.P.get("plate") else 0)) // 2
 
+    def _title_shown(self):
+        """The title as _paint_title writes it - upper case in the styles that write it so."""
+        P = self.P
+        if P.get("skin") or P.get("plate"):
+            return self._title
+        if P.get("align") == "center" or P.get("rules") or P.get("caps"):
+            return self._title.upper()
+        return self._title
+
+    @staticmethod
+    def _title_clear(nbtn):
+        """center_title: the room kept clear at each end of the title bar - the buttons (22 px each from 6 px in,
+        _place_btns) and a 10 px gap."""
+        return 6 + 22 * nbtn + 10
+
     def _paint_title(self, _e=None):
         """The title as the skin draws it: left (parchment, hud), centered on a gold band (relic) or on a raised
         plate (carved), with a small diamond."""
@@ -726,7 +747,10 @@ class OverlayWindow(tk.Toplevel):
             c.create_text(w // 2, mid, text=self._title.upper(), fill=P["head"], font=self._tfont, tags="title")
         else:
             txt = self._title.upper() if (P.get("rules") or P.get("caps")) else self._title
-            c.create_text(10, mid, text=txt, anchor="w", fill=P["head"], font=self._tfont, tags="title")
+            if self.center_title:
+                c.create_text(w // 2, mid, text=txt, fill=P["head"], font=self._tfont, tags="title")
+            else:
+                c.create_text(10, mid, text=txt, anchor="w", fill=P["head"], font=self._tfont, tags="title")
             if not P.get("rules"):
                 c.create_line(8 if not P.get("corners") else 0, mid * 2 - 1, w - (8 if not P.get("corners") else 0),
                               mid * 2 - 1, fill=P["line"], tags="title")
