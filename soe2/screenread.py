@@ -132,7 +132,9 @@ def _user32():
         for name, res, args in (("FindWindowW", vp, [wintypes.LPCWSTR, wintypes.LPCWSTR]),
                                 ("IsWindowVisible", wintypes.BOOL, [vp]),
                                 ("GetWindowRect", wintypes.BOOL, [vp, ctypes.POINTER(wintypes.RECT)]),
-                                ("GetCursorPos", wintypes.BOOL, [ctypes.POINTER(wintypes.POINT)])):
+                                ("GetCursorPos", wintypes.BOOL, [ctypes.POINTER(wintypes.POINT)]),
+                                ("GetClientRect", wintypes.BOOL, [vp, ctypes.POINTER(wintypes.RECT)]),
+                                ("ClientToScreen", wintypes.BOOL, [vp, ctypes.POINTER(wintypes.POINT)])):
             f = getattr(u, name)
             f.restype, f.argtypes = res, args
         f = getattr(u, "SetThreadDpiAwarenessContext", None)
@@ -168,9 +170,36 @@ def real_pixels():
                 pass
 
 
+FRAME = [None]                      # the last game_real(): (inside, outer) of the game window, real pixels (x, y, w, h)
+
+
+def _inside(u, hwnd, outer):
+    """Issue #313, a windowed game: the game's own picture inside its window - without the title bar and the borders
+    the outer frame has - (x, y, w, h) in real pixels. The outer frame itself when it can't be read, when it isn't
+    within the frame, or when there is no title bar or border (fullscreen, borderless: nothing changes there)."""
+    get, at = getattr(u, "GetClientRect", None), getattr(u, "ClientToScreen", None)
+    if get is None or at is None:
+        return outer
+    try:
+        import ctypes
+        from ctypes import wintypes
+        r, p = wintypes.RECT(), wintypes.POINT(0, 0)
+        if not (get(hwnd, ctypes.byref(r)) and at(hwnd, ctypes.byref(p))):
+            return outer
+        w, h = r.right - r.left, r.bottom - r.top
+        ox, oy, ow, oh = outer
+        if w <= 200 or h <= 200 or p.x < ox or p.y < oy or p.x + w > ox + ow or p.y + h > oy + oh:
+            return outer
+        return (p.x, p.y, w, h)
+    except Exception:
+        return outer
+
+
 def game_real(title="Path of Exile 2"):
     """-> ((x, y) of the mouse, (x, y, w, h) of the game window), both read in real pixels, or None (not Windows,
-    no such window, or a Windows too old to read them so)."""
+    no such window, or a Windows too old to read them so). The window is its inside (_inside): the helpers measure
+    from there first; FRAME keeps the outer frame too - the press's one picture is of that (_game_box), and a helper
+    that finds nothing measured from the inside looks at the same picture measured from the frame (outer_first)."""
     u = _user32()
     if u is None:
         return None
@@ -186,16 +215,68 @@ def game_real(title="Path of Exile 2"):
                 return None
             if not (u.GetCursorPos(ctypes.byref(pt)) and u.GetWindowRect(hwnd, ctypes.byref(r))):
                 return None
-        w, h = r.right - r.left, r.bottom - r.top
-        if w <= 200 or h <= 200:
-            return None
-        return (pt.x, pt.y), (r.left, r.top, w, h)
+            w, h = r.right - r.left, r.bottom - r.top
+            if w <= 200 or h <= 200:
+                return None
+            outer = (r.left, r.top, w, h)
+            inside = _inside(u, hwnd, outer)
+        FRAME[0] = (inside, outer)
+        return (pt.x, pt.y), inside
     except Exception:
         return None
 
 
+def outer_ctx(ctx):
+    """A press's ctx (look_page.ev_look: "g", "rect" from the game's inside) -> the same press measured from the outer
+    frame, or None when the two are the same (fullscreen, borderless, not Windows): then there is no second look."""
+    f = FRAME[0]
+    if not f or f[0] == f[1] or tuple(ctx.get("g") or ()) != tuple(f[0]):
+        return None
+    x, y, w, h = f[1]
+    return dict(ctx, g=f[1], rect=(x, y, x + w, y + h))
+
+
+def outer_first(jobs, others, found):
+    """Windowed game: each helper's job [(name, work, done)] measured from the game's inside, with its twin measured
+    from the outer frame (others, by name) as the fallback: the twin runs only when the first found nothing, on the
+    SAME picture (capture cuts both from the press's one), and counts only when it found something. found(work,
+    result) -> bool (look_page.found). A helper without a twin is passed on as it is."""
+    twins = {n: (w, d) for n, w, d in others}
+    out = []
+    for name, w, d in jobs:
+        if name not in twins or getattr(w, "found", None) is None:
+            out.append((name, w, d))
+            continue
+        out.append(_two(name, w, d, twins[name][0], twins[name][1], found))
+    return out
+
+
+def _two(name, w, d, w2, d2, found):
+    def work():
+        res = w()
+        if found(w, res):
+            return (False, res, True)
+        res2 = w2()
+        if found(w2, res2):
+            _log(f"{name}: read from the window's outer frame")
+            return (True, res2, True)
+        return (False, res, False)
+
+    def done(got):
+        if got is None:                             # (the work failed: as the helper's own done is told)
+            return d(None)
+        return (d2 if got[0] else d)(got[1])
+    work.found = lambda got: bool(got and got[2])
+    return name, work, done
+
+
 def set_map(real, app):
     """The press's game window in real pixels and in the app's (x, y, w, h each) - what to_ui / to_screen go by."""
+    f = FRAME[0]
+    if real and app and f and f[0] != f[1] and tuple(real) == tuple(f[0]) and app[2] > 0 and app[3] > 0:
+        ix, iy, iw, ih = f[0]                       # (windowed: app is the outer frame - its inside in the app's pixels)
+        l_, t, r, b = _conv((ix, iy, ix + iw, iy + ih), f[1], app)
+        app = (l_, t, r - l_, b - t)
     MAP[0] = (tuple(int(v) for v in real), tuple(int(v) for v in app)) if real and app and real[2] > 0 and \
         real[3] > 0 and app[2] > 0 and app[3] > 0 else None
 
@@ -233,7 +314,7 @@ def to_screen(v):
 def _game_box(region):
     """The press's one picture: the whole game window, in real pixels (game_real; AREA where that can't be read)."""
     real = game_real()
-    g = real[1] if real else None
+    g = FRAME[0][1] if real and FRAME[0] else None   # (the outer frame: the inside is within it - one picture for both)
     fn = AREA[0]
     try:
         g = g or (fn() if fn is not None else None)
@@ -495,3 +576,4 @@ def reset():
         _HELD.clear()
         _STATE["grant"] = None
         COUNT["grants"] = COUNT["shots"] = 0
+    FRAME[0] = None

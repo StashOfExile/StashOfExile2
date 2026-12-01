@@ -3206,6 +3206,23 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def ev_call(self, fn, args):
         fn(*args)
 
+    def look_jobs(self, ctx):
+        """Issue #313, a windowed game: the helpers measure from the game's inside first. One that finds nothing looks
+        at the same picture measured from the window's outer frame, as before. Fullscreen, borderless and an armed
+        Scan stash: the helpers as they are."""
+        jobs = LookPage.look_jobs(self, ctx)
+        ss = getattr(self, "ss", None)
+        if not jobs or (ss and ss.get("armed")):
+            return jobs
+        try:
+            from . import screenread as SR
+            from .look_page import found
+            outer = SR.outer_ctx(ctx)
+            return SR.outer_first(jobs, LookPage.look_jobs(self, outer), found) if outer else jobs
+        except Exception:
+            buglog.caught()
+            return jobs
+
     def run_bg(self, work, done):
         """work() on a background thread, then done(result) on the window's thread. mm_sync (tests): both now.
         An error in work() goes to the app's log and done isn't called (as before)."""
