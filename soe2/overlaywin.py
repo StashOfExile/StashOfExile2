@@ -866,9 +866,23 @@ class OverlayWindow(tk.Toplevel):
         if "n" in sd:
             nh = max(mh, hh - dy)
             y, hh = y + hh - nh, nh
-        self.geometry(f"{ww}x{hh}+{x}+{y}")
+        # 3.4.1 (owner: resizing the card lagged): a fast drag sends many motions per frame - only the newest size is
+        # applied, once Tk is idle, so the window lays out once per frame instead of once per motion
+        first = "next" not in self._size
+        self._size["next"] = f"{ww}x{hh}+{x}+{y}"
+        if first:
+            self.after_idle(self._resize_apply)
+
+    def _resize_apply(self):
+        geo = self._size.pop("next", None)
+        if geo:
+            try:
+                self.geometry(geo)
+            except tk.TclError:
+                pass
 
     def _resized(self, _e=None):
+        self._resize_apply()                          # (the last size of the drag, before it is reported)
         self._size.clear()
         self.report()
 

@@ -1,4 +1,4 @@
-"""3.4.1 card lab: each layout draws, and a refill changes texts without making or destroying widgets."""
+"""3.4.1 card lab: each layout draws, and a price change edits texts without making or destroying widgets."""
 import os
 import sys
 import tkinter as tk
@@ -49,7 +49,7 @@ class CardViewTest(unittest.TestCase):
                 self.draw(sample, key)
                 self.assertEqual(len(self.host.winfo_children()), 1, (sample, key))   # (the old frame is gone)
 
-    def test_refill_changes_text_in_place(self):
+    def test_price_change_edits_text_in_place(self):
         s, item = self.draw("Waystone", "stats")
         before = count(self.view.frame)
         frame = self.view.frame
@@ -67,13 +67,44 @@ class CardViewTest(unittest.TestCase):
         self.draw("Boots", "game")
         self.assertIsNot(self.view.frame, frame)
 
-    def test_small_resizes_are_ignored(self):
+    def test_resize_waits_until_it_stops(self):
         self.draw("Gloves", "compact")
-        self.view.resized(400)
-        self.view._rewrap()
-        self.view.resized(404)
-        self.assertIsNone(self.view._wrap_job)
-
+        got = []
+        for w in (360, 380, 420):
+            self.view.resized(w, got.append)
+        self.assertEqual(got, [])                       # (nothing reflows while the size keeps changing)
+        self.view.settle()
+        self.assertEqual(got, [420])
+        self.view.resized(422, got.append)
+        self.view.settle()
+        self.assertEqual(got, [420])                    # (a 2 px change: no rewrap)
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ResizeCoalesceTest(unittest.TestCase):
+    """3.4.1: a fast resize drag applies only the newest size, once Tk is idle."""
+
+    def test_only_the_last_size_is_applied(self):
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            raise unittest.SkipTest("no display")
+        root.withdraw()
+        try:
+            from soe2.overlaywin import OverlayWindow
+            w = OverlayWindow(root, "Test", "⚖", (100, 100, 400, 300), min_size=(100, 100))
+            w.show()
+            root.update()
+            w._size.update(x0=500, y0=400, g=(100, 100, 400, 300), sd="se")
+            calls = []
+            real = w.geometry
+            w.geometry = lambda g=None: calls.append(g) if g else real()
+            for dx in (10, 20, 30):
+                w._resize(type("E", (), {"x_root": 500 + dx, "y_root": 400 + dx})())
+            self.assertEqual(calls, [])
+            root.update()
+            self.assertEqual(calls, ["430x330+100+100"])
+        finally:
+            root.destroy()

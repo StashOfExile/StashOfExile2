@@ -1,7 +1,7 @@
 """Card lab: try the three price check card layouts (soe2/pccard.py) in an overlay window, with sample items.
 
 Run from the app folder: py tools/card_lab.py (or tools\\card_lab.bat). Nothing is searched; no settings are written.
-Use it to judge the look, and whether the card flickers, lags or breaks when you resize it or it refills.
+Use it to judge the look, and whether the card flickers, lags or breaks when you resize it or its price changes.
 """
 import os
 import random
@@ -73,22 +73,21 @@ def listings_of(s, item):
 
 
 def palette():
-    try:
-        from soe2.overlaywin import pal
-        P = dict(pal())
-    except Exception:
-        P = {}
-    base = {"bg": "#0c0b09", "text": "#d9d0bf", "muted": "#a99c88", "line": "#3b3427", "field": "#14120f"}
-    for k, v in base.items():
-        P.setdefault(k, v)
-    P["bg"] = "#0c0b09"                     # (the lab shows the game-card look whatever the theme)
-    return P
+    """The app's theme, read from your settings (nothing is written), as the overlay windows use it."""
+    from soe2.config import SETTINGS
+    from soe2.overlaywin import theme_palette
+    from soe2.style import apply_look
+    from soe2.themes import pick_id
+    apply_look(pick_id(SETTINGS.get("theme")))
+    return dict(theme_palette())
 
 
 class Lab:
     def __init__(self, root):
+        from soe2.style import setup_style
         self.root = root
         self.P = P = palette()
+        setup_style(root)
         try:
             from soe2.overlaywin import OverlayWindow
             self.win = OverlayWindow(root, "Card lab", "⚖", (120, 80, 430, 820), opacity=255, locked=False,
@@ -103,27 +102,27 @@ class Lab:
             self.win.protocol("WM_DELETE_WINDOW", root.destroy)
             body = self.win
         body.configure(bg=P["bg"])
-        bar = tk.Frame(body, bg="#1d1a15")
+        band = P.get("band", P["bg"])
+        bar = tk.Frame(body, bg=band)
         bar.pack(fill="x")
         self.layout = tk.StringVar(value=LAYOUTS[0][1])
         self.sample = tk.StringVar(value="Waystone")
-        tk.Label(bar, text="Layout", bg=bar["bg"], fg=P["muted"]).pack(side="left", padx=(8, 2), pady=4)
+        tk.Label(bar, text="Layout", bg=band, fg=P["muted"]).pack(side="left", padx=(8, 4), pady=8)
         lc = ttk.Combobox(bar, textvariable=self.layout, values=[n for _k, n in LAYOUTS], width=10, state="readonly")
         lc.pack(side="left")
-        tk.Label(bar, text="Item", bg=bar["bg"], fg=P["muted"]).pack(side="left", padx=(8, 2))
+        tk.Label(bar, text="Item", bg=band, fg=P["muted"]).pack(side="left", padx=(12, 4))
         ic = ttk.Combobox(bar, textvariable=self.sample, values=list(SAMPLES), width=9, state="readonly")
         ic.pack(side="left")
         lc.bind("<<ComboboxSelected>>", lambda _e: self.draw())
         ic.bind("<<ComboboxSelected>>", lambda _e: self.new_item())
-        bar2 = tk.Frame(body, bg="#1d1a15")
+        bar2 = tk.Frame(body, bg=band)
         bar2.pack(fill="x")
-        tk.Button(bar2, text="Refill", command=self.refill, bg="#14120f", fg=P["text"], relief="flat",
-                  activebackground="#2a2315").pack(side="left", padx=8, pady=4)
         self.auto = tk.BooleanVar(value=False)
-        tk.Checkbutton(bar2, text="Auto-refill", variable=self.auto, command=self.tick, bg=bar2["bg"],
-                       fg=P["text"], selectcolor="#14120f", activebackground=bar2["bg"]).pack(side="left")
-        self.stat = tk.Label(body, text="", bg="#1d1a15", fg=P["muted"], anchor="w")
-        self.stat.pack(fill="x", ipadx=8)
+        ttk.Checkbutton(bar2, text="New price every second", variable=self.auto, command=self.tick).pack(
+            side="left", padx=8, pady=(0, 8))
+        self.stat = tk.Label(body, text="", bg=band, fg=P["muted"], anchor="w")
+        self.stat.pack(fill="x", ipadx=8, ipady=2)
+        tk.Frame(body, bg=P["line"], height=1).pack(fill="x")
 
         box = tk.Frame(body, bg=P["bg"])
         box.pack(fill="both", expand=True)
@@ -133,15 +132,15 @@ class Lab:
         sb.pack(side="right", fill="y")
         cv.pack(side="left", fill="both", expand=True)
         inner = tk.Frame(cv, bg=P["bg"])
-        wid = cv.create_window((0, 0), window=inner, anchor="nw")
-        self.resize_ms = 0.0
+        wid = cv.create_window((0, 0), window=inner, anchor="nw", width=400)
+        self.draw_ms = 0.0
+        self.settle_ms = 0.0
 
-        def on_cv(e):
+        def apply(width):                     # (only once the resize stops: the card keeps its width meanwhile)
             t0 = time.perf_counter()
-            cv.itemconfigure(wid, width=e.width)
-            self.view.resized(e.width)
-            self.resize_ms = (time.perf_counter() - t0) * 1000
-        cv.bind("<Configure>", on_cv)
+            cv.itemconfigure(wid, width=width)
+            self._settle_t0 = t0
+        cv.bind("<Configure>", lambda e: self.view.resized(e.width, apply))
         inner.bind("<Configure>", lambda e: cv.configure(scrollregion=(0, 0, e.width, e.height)))
 
         def wheel(e):
@@ -149,8 +148,7 @@ class Lab:
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             self.win.bind_all(ev, wheel)
         self.cv = cv
-        self.view = CardView(inner, P, body="Segoe UI" if sys.platform == "win32" else "DejaVu Sans",
-                             on_toggle=self.toggled)
+        self.view = CardView(inner, P, on_toggle=self.toggled, on_settled=self.settled)
         self.new_item()
 
     def key(self):
@@ -162,28 +160,36 @@ class Lab:
         self.view.open = set()
         self.draw()
 
-    def draw(self, what="Drew"):
+    def show_stat(self):
+        self.stat.configure(text=f"Draw {self.draw_ms:.0f} ms · Resize {self.settle_ms:.0f} ms")
+
+    def draw(self):
         t0 = time.perf_counter()
         self.view.show(self.item, listings_of(SAMPLES[self.sample.get()], self.item), self.key())
         self.root.update_idletasks()
-        ms = (time.perf_counter() - t0) * 1000
-        self.stat.configure(text=f"{what} in {ms:.0f} ms · resize {self.resize_ms:.1f} ms")
+        self.draw_ms = (time.perf_counter() - t0) * 1000
+        self.show_stat()
+
+    def settled(self):
+        self.root.update_idletasks()
+        self.settle_ms = (time.perf_counter() - getattr(self, "_settle_t0", time.perf_counter())) * 1000
+        self.show_stat()
 
     def toggled(self, i):
         if i is not None:
             m = self.item["mods"][i]
             m["on"] = not m["on"]
-        self.draw("Updated" if i is not None else "Drew")
+        self.draw()
 
-    def refill(self):
-        """A price refresh: new numbers in the same item."""
+    def new_price(self):
+        """What a price refresh does: a new number in the same card."""
         n = random.randint(1, 9)
         self.item["price"] = f"≈ {n} {self.item['price'].split(' ', 2)[-1]}"
-        self.draw("Refilled")
+        self.draw()
 
     def tick(self):
         if self.auto.get():
-            self.refill()
+            self.new_price()
             self.root.after(1000, self.tick)
 
 
