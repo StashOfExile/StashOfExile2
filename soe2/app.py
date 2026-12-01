@@ -2049,7 +2049,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         Ctrl+Alt+C is the one global one: it's the game's copy that the clipboard watcher listens for."""
         r = self.root
         for seq, fn, needs_text_ok in (("c", self.hk_copy, False), ("C", self.hk_copy, False), ("o", self.hk_trade, False),
-                                       ("O", self.hk_trade, False), ("F2", self.toggle_pause, True),
+                                       ("O", self.hk_trade, False), ("F2", self.hk_pause, True),
                                        ("Escape", self.hk_esc, False)):
             r.bind_all(f"<KeyPress-{seq}>", lambda e, f=fn, ok=needs_text_ok: self.on_hotkey(e, f, ok))   # every window
         for seq, act in (("<Control-a>", "all"), ("<Control-A>", "all"), ("<Control-z>", "undo"),
@@ -2098,10 +2098,17 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 classes.append(get().winfo_class())
             except Exception:
                 classes.append(None)
+        if classes[1] is None:
+            return                                                       # 3.4.0: the app hasn't the keyboard
         if not even_when_typing and (None in classes or any(c in typing for c in classes)):
             return                                                       # you're typing in a box
         fn()
         return "break"
+
+    def hk_pause(self):
+        """F2: pause / resume pricing - on Bulk Pricing only (3.4.0: F2 renames on Favorites and Regex)."""
+        if self._on_checks():
+            self.toggle_pause()
 
     def hk_esc(self):
         """Esc: 2.55.1 - first closes an item box (Price checks / Insights), else minimizes as before (drawer build:
@@ -4703,8 +4710,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.item_trade_btn.config(state="normal" if rec and rec.get("qid") else "disabled")
             self.item_mark_btn.config(state="normal" if sel else "disabled")
         self.update_mark_buttons()
-        if rec and SETTINGS.get("auto_copy"):
-            self.copy_name(rec)
+        # (auto copy is bk_click_copy: your click. A selection the app makes itself never writes your clipboard.)
 
     def checks_menu_actions(self, sel):
         """2.36.0: the Price checks rows' own right-click actions (Delete / Copy come from the standard list menu)."""
