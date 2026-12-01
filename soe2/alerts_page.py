@@ -139,7 +139,7 @@ HELPER_BLURBS = {"breach": "Better alerts for full Hiveblood.",
                  "topup": "Says what is running low after a map.",
                  "breaks": "A nudge to rest after a long stretch of play.",
                  "mapprofit": "What each map earned.",
-                 "temple": "Helps place Temple Console rooms for Atziri rushing.",
+                 "temple": "Reads your crystal count from the Temple Console.",
                  "music": "Previous, play, pause and next for any music player.",   # 2.134.0
                  "sekhemas": "Room, affliction and boon legend.",
                  "mapboss": "Names the boss of the map you're in."}
