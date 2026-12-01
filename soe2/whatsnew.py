@@ -424,7 +424,7 @@ NOTES = {
         "small": [
             ("Temple", "Fast Beacon Read: looks 30 times a second, reads only the Beacon's tooltip - should catch more."),
             ("Ritual", "Altar type: one slow screen read shouldn't stop the rest of the map's looks any more."),
-            ("Price check", "Not now on a mod's rating ask: closes it at once."),
+            ("Price check", "Not now on a mod's rating ask: closes it immediately."),
         ],
     },
     "2.138.2": {
@@ -500,7 +500,7 @@ NOTES = {
         "big": [],
         "small": [
             ("Regex", "Gear: Genesis Tree (Otherworldly), warping rune (Thrud's Might ...) and Alloy mods. Search their name."),
-            ("Settings", "No fades: windows and tooltips appear at once. Reduce motion switch removed."),
+            ("Settings", "No fades: windows and tooltips appear immediately. Reduce motion switch removed."),
         ],
     },
     "2.135.0": {
@@ -689,7 +689,7 @@ NOTES = {
     },
     "2.131.4": {
         "big": [
-            ("!", "Alerts share one card", "When a few come at once - tribute, Top Up, a break - they're rows on one "
+            ("!", "Alerts share one card", "When a few come together - tribute, Top Up, a break - they're rows on one "
              "card, most urgent on top. × on a row closes that one; × at the top closes them all.", None, "Overlay"),
         ],
         "small": [
@@ -921,7 +921,7 @@ NOTES = {
         "small": [
             ("Overlay", "Trade whispers is simply on or off - its switch should turn it on again (After the "
              "campaign is gone)."),
-            ("Expedition", "Remnant prices should show at once: they're fetched before you open a book."),
+            ("Expedition", "Remnant prices should show immediately: they're fetched before you open a book."),
         ],
     },
     "2.129.1": {
@@ -1152,7 +1152,7 @@ NOTES = {
     "2.123.2": {
         "big": [
             ("⚖", "Here | Overlay | Both", "Your price check key can show the price in the app, in a card over the "
-             "game, or both at once (the app shows it without taking the keyboard from the game).",
+             "game, or both together. The app shows it without taking the keyboard from the game.",
              ("Open Price Checks", "pricecheck"), "Price Checks"),
         ],
         "small": [
@@ -2182,7 +2182,7 @@ NOTES = {
         "Fixed: the on / off switches in Settings could disappear after changing themes.",
     ],
     "2.60.0": [
-        "Themes: ten looks for the whole app in Settings › Appearance - click one and it changes at once, nothing "
+        "Themes: ten looks for the whole app in Settings › Appearance - click one and it changes immediately, nothing "
         "restarts. Emberforge (iron, embers and blue rune-glow) is the new default; Midnight Steel is the old look.",
         "Bevelled buttons, list headings and title bars drawn by each theme. Icons and layout stay the same.",
         "The trade limits at the bottom right are meters now (and in the limits window); mod rolls too.",
@@ -2650,7 +2650,7 @@ NOTES = {
         "Jewels and tablets get a price more often: when the listings vary a lot you get a rough price to look at "
         "instead of \"check by hand\".",
         "One very cheap or very dear listing no longer throws the price off.",
-        "Deleting many price checks at once no longer freezes the app.",
+        "Deleting many price checks together no longer freezes the app.",
         "Session tracker > Options: the opacity slider no longer sits on top of its label.",
         "Session tracker no longer has \"gold from selling\" - the game doesn't give a reliable way to count it.",
         "Price checks still missing? Settings > Advanced > Problem report saves them in a zip you can share.",

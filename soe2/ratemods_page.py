@@ -32,7 +32,7 @@ INTRO_RICH = (("Bored, have ", False), ("a few minutes", True), (" to kill? ", F
               (" get more accurate.", False))
 INTRO = "".join(t for t, _ in INTRO_RICH)
 INTRO_TIP = ("S and A count as High, B, C and D as Normal, F is left out of searches. Your ratings change your price "
-             "checks at once. With Community data sharing on, they're your vote too.")
+             "checks immediately. With Community data sharing on, they're your vote too.")
 VIEWS = ("One at a Time", "Table")
 GROUPS = (("High", ("S", "A")), ("Normal", ("B", "C", "D")), ("Ignore", ("ignore",)))
 SHOWN = (("S", "S"), ("A", "A"), ("B", "B"), ("C", "C"), ("D", "D"), ("ignore", "F"))
@@ -203,7 +203,7 @@ class RateModsPage:
         self.rm_seg = SegBar(top, list(VIEWS), value=self.rm_view, command=self.rm_view_pick, size=9, pad=(16, 4),
                              plain=True)
         self.rm_seg.pack(side="left")
-        Tooltip(self.rm_seg, "Two ways to rate the same mods: one card at a time, or many rows at once")
+        Tooltip(self.rm_seg, "Two ways to rate the same mods: one card at a time, or many rows together")
         self.rm_note = tk.Label(top, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="e")
         self.rm_note.pack(side="right")
         self.rm_body = tk.Frame(page, bg=P1)

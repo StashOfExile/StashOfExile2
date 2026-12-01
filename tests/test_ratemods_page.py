@@ -83,7 +83,7 @@ class Intro(unittest.TestCase):
                          ["a few minutes", "Rate some mods", "everyone's price checks"], "bold and in the accent")
         self.assertEqual(RP.QUESTION, "How valuable is each roll?")
         self.assertEqual(RateMods.blurb_tip(None), "S and A count as High, B, C and D as Normal, F is left out of "
-                         "searches. Your ratings change your price checks at once. With Community data sharing on, "
+                         "searches. Your ratings change your price checks immediately. With Community data sharing on, "
                          "they're your vote too.")
         with open(RP.__file__, encoding="utf-8") as f:
             src = f.read()

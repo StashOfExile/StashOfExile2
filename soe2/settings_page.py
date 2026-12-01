@@ -54,7 +54,7 @@ class SettingsPage:
                                                          used=(PC, BP, CARD))
         row = section("Price checking", "Listings to price from", "Which trade listings count. Older listings are often "
                                                                    "stale or from players who are gone. New items use a "
-                                                                   "change at once; Re-price all refreshes the rest.")
+                                                                   "change immediately; Re-price all refreshes the rest.")
         tk.Label(row, text="Listings", **lab).pack(side="left", padx=(0, 8))
         combo(row, self.status_var, [l for l, _ in STATUS_OPTIONS], self.on_listing_rules, 22).pack(side="left")
         tk.Label(row, text="Listed within", **lab).pack(side="left", padx=(16, 8))
@@ -426,7 +426,7 @@ class SettingsPage:
         from .style import THEMES
         from . import themes as _th
         row = section("Appearance", "Theme", "The look of every window. Point at one to see it; click it and the "
-                                             "app changes at once, nothing restarts. Your own: put a .json file in the "
+                                             "app changes immediately, nothing restarts. Your own: put a .json file in the "
                                              "themes folder of your Data folder. Open it from Settings › Advanced › Data folder.")
         self.set_anchors["theme"] = row.master
         self.look_vars = {"theme": tk.StringVar(value=THEMES.get(SETTINGS.get("theme"), (_th.DEFAULT,))[0])}
@@ -450,7 +450,7 @@ class SettingsPage:
 
         # ======== Keys (2.116.0, P10: Hotkeys and Chat commands on one tab)
         row = section("Keybinds", "Hotkeys", "Every key the app listens for. Click a box and press the key, with Ctrl, "
-                                         "Alt, Shift or a mouse button. It saves at once. Esc keeps the old key, "
+                                         "Alt, Shift or a mouse button. It saves immediately. Esc keeps the old key, "
                                          "Backspace or right-click clears it. Two things on one key are shown in red.")
         self.hk_frame = row
         self.hk_vars = {}

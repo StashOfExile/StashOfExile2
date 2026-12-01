@@ -96,7 +96,7 @@ UNITS = ("div", "ex", "chaos")
 # ---- effort: two words, picked from a list (no numbers to type)
 THINKING = {1: ("Autopilot", "the same every map, no decisions"),
             2: ("Easy", "a few simple choices"),
-            3: ("Moderate", "some planning, a few mechanics at once"),
+            3: ("Moderate", "some planning, a few mechanics together"),
             4: ("Hard", "constant decisions, crafting or trading know-how"),
             5: ("Big brain", "deep mechanics, market timing, risky calls")}
 CLICKS = {"Chill": "slow pace, few pickups - easy on the hands",

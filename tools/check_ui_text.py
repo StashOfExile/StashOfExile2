@@ -13,6 +13,7 @@ which drops the lines that no longer exist and never adds new ones.
 3.3.0 owner, Google developer style: no hype or filler words in UI text either - "seamless", "robust",
 "powerful", "simply", "just", "easily", "really", "please note". Greetings and What's New history are left as
 written; "just now" and Mod Lab's "Just rated" name a time, not filler; item names like Robust Crossbow are the game's.
+3.4.1 owner: no "at once" - write "immediately", or "together" for many things in one go.
 
 Run: python tools/check_ui_text.py - it exits with 1 and lists each new string."""
 import ast
@@ -32,7 +33,7 @@ SQL = re.compile(r"\b(?:SELECT|INSERT|UPDATE|DELETE|CREATE TABLE|WHERE)\b")
 CREDIT_FILES = ("soe2/about_page.py",)
 # Strict UI copy limits (owner): no narration of how a feature works or when its data comes
 FILLER = re.compile(r"\b(seamless(ly)?|robust|powerful|simply|just|easily|really|please note|it is important to note|"
-                    r"will appear|appears? here|shows? (up )?here|to get started)\b",
+                    r"will appear|appears? here|shows? (up )?here|to get started|at once)\b",
                     re.I)
 FILLER_OK = re.compile(r"\bjust (now|rated)\b|Robust (Crossbow|\b)", re.I)
 FILLER_SKIP = ("soe2/greetings.py", "soe2/whatsnew.py", "soe2/class_icons.py", "soe2/stashlayouts.py")       # credits put a person's or a project's name in brackets after the work
