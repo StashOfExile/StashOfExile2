@@ -75,11 +75,11 @@ class CommunityPage:
         from . import usage as US
         self.usage_var = tk.BooleanVar(value=US.on())
         items = ((self.usage_var, "Count me as a user", lambda: US.set_on(bool(self.usage_var.get())), US.LINE),
-                 (self.cm_share_var, "Community data sharing", self.cm_share_changed, CM.SHARE_LINE),
+                 (self.cm_share_var, "Community data sharing", self.cm_share_changed, CM.SHARE_LINE_HERE),
                  (self.cy_lb_var, "Leaderboard times", self.cy_lb_switch,
                   "Your best map, boss, trial and act times, with the day but not the time, under your community name. "
                   "Needs Community data sharing and a community name."),
-                 (self.er_var, ER.NAME, lambda: self.er_set(bool(self.er_var.get())), ER.LINE))
+                 (self.er_var, ER.NAME, lambda: self.er_set(bool(self.er_var.get())), ER.LINE_HERE))
         self.cy_rows = {}
         for i, (var, label, cmd, what) in enumerate(items):
             cb = ttk.Checkbutton(g, text=label, variable=var, command=cmd)

@@ -40,6 +40,8 @@ SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your
               "With a community name and Leaderboard times on, it also sends your best times, with class, level and "
               "deaths. Each send carries a random install ID, never your name, character or account. Turn it off any "
               "time in Settings › Privacy & community.")
+# r97 (owner): Settings › Privacy & community is where you already are, so its line drops the "Turn it off" sentence
+SHARE_LINE_HERE = SHARE_LINE.replace(" Turn it off any time in Settings › Privacy & community.", "")
 SHARE_TITLE = "Share prices, ratings, map ranks, new zones and unrecognized mod lines with the community?"
 SHARE_SUB = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and map ranks "
              "either way.")

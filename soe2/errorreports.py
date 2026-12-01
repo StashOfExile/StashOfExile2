@@ -40,6 +40,7 @@ NAME = "Help improve Stash of Exile"
 LINE = ("Sends an error report when something breaks: where in the app, the type of error, how often, your app "
         "version, Windows or Linux, and a random install ID. Never your name, character or account. Turn it off in "
         "Settings › Privacy & community.")
+LINE_HERE = LINE.replace(" Turn it off in Settings › Privacy & community.", "")   # r97 (owner): Settings' own line
 NEVER = ("Error reports never include your name, character or account, your items, or your chat messages. Reports go "
          "only to the StashOfExile2 community server and are never published.")
 ON_SAY = (f"{NAME} is on. An error report is sent when something breaks. You can turn it off any time in "

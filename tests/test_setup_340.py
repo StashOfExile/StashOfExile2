@@ -179,7 +179,7 @@ class OneWindow(unittest.TestCase):
             self.root.update()
             self.assertTrue(box.winfo_manager(), "shown once sharing is ticked")
             texts = [str(c.cget("text")) for c in box.winfo_children() if c.winfo_class() == "Label"]
-            self.assertTrue(any(t.startswith("Tip: choose a name") for t in texts), "the tip shows without hovering")
+            self.assertTrue(any(t.startswith("Choose a name that is not") for t in texts), "the tip shows without hovering")
 
 
 @unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
