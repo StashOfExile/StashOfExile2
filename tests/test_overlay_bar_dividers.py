@@ -210,7 +210,7 @@ class SessionWindow(unittest.TestCase):
         a = self.app()
         w = a.ses_piece_build()
         try:
-            self.assertEqual(w._title, "Session timer")
+            self.assertEqual(w._title, "SESSION")
             t = a.tk_ov_lbls["session"]
             t.config(text="1:02:03")
             self.assertEqual(t.canvas.itemcget(t.item, "text"), "1:02:03")
@@ -218,6 +218,52 @@ class SessionWindow(unittest.TestCase):
             self.assertTrue(0 <= x < 1920 and 0 < y < 1080)
         finally:
             a.ses_piece_close()
+
+    def test_340_title_and_time_centered_and_clear_of_the_buttons(self):
+        # (3.4.0 owner: the lock sat behind SESSION TIME) - every style, at the smallest scale and larger
+        from soe2 import overlaywin as OW
+        keep = OW.OV_PAL[0]
+        try:
+            for style in OL.STYLES:
+                for k in (MP.hud_k(1), 1.0, MP.hud_k(1440)):            # (hud_k(1): the smallest scale, 0.6)
+                    with self.subTest(style=style, k=k):
+                        a = self.app()
+                        a.cfg["look"], a._hud_k = style, k
+                        OW.OV_PAL[0] = a.ov_palette
+                        w = a.ses_piece_build()
+                        try:
+                            w.deiconify()
+                            w.update_idletasks()
+                            self.check_window(w, a)
+                        finally:
+                            a.ses_piece_close()
+        finally:
+            OW.OV_PAL[0] = keep
+
+    def check_window(self, w, a):
+        bar = w.bar
+        bw = bar.winfo_width()
+        title = [i for i in bar.find_withtag("title") if bar.type(i) == "text"]
+        self.assertEqual(len(title), 1)
+        self.assertEqual(bar.itemcget(title[0], "text").upper(), "SESSION")
+        tx0, _ty0, tx1, _ty1 = bar.bbox(title[0])
+        self.assertLessEqual(abs((tx0 + tx1) / 2 - bw / 2), 2)
+        self.assertGreaterEqual(tx0, 0)
+        for b in w._btns:                                     # (the lock and ✕: never on the title)
+            bx0, _by0, bx1, _by1 = bar.bbox(b)
+            self.assertTrue(bx1 <= tx0 or bx0 >= tx1, (bar.itemcget(b, "text"), (bx0, bx1), (tx0, tx1)))
+        t = a.tk_ov_lbls["session"]
+        t.config(text="12:34:56")
+        cv = t.canvas
+        cv.update_idletasks()
+        cw = cv.winfo_width()
+        self.assertLessEqual(abs(cw - bw), 1)                 # (one middle for the title bar and the body)
+        for it in cv.find_all():
+            if cv.type(it) != "text":
+                continue
+            x0, _y0, x1, _y1 = cv.bbox(it)
+            self.assertLessEqual(abs((x0 + x1) / 2 - cw / 2), 2, cv.itemcget(it, "text"))
+            self.assertTrue(0 <= x0 and x1 <= cw, cv.itemcget(it, "text"))
 
     def test_a_dragged_place_is_kept(self):
         a = self.app()

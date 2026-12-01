@@ -281,20 +281,32 @@ class OverlayA8:
             cfg["ses_xy"] = [int(x), int(y)]
             self.tracker_save()
         x, y = self.ses_piece_spot()
-        w = OverlayWindow(self.root, "Session timer", "⏱", (x, y, None, None), palette=P,
+        # 3.4.0 owner: the title is SESSION, centered, the lock and ✕ kept clear of it (center_title); the label and
+        # the time are centered too, in every style and at the smallest scale.
+        w = OverlayWindow(self.root, "SESSION", "⏱", (x, y, None, None), palette=P,
                           locked=bool(cfg.get("mlocked")), on_lock=self.overlay_lock, on_close=self.ses_piece_x,
-                          on_moved=moved, follow_game=True, no_activate=True, resizable=False)
+                          on_moved=moved, follow_game=True, no_activate=True, resizable=False, center_title=True)
         w.withdraw()
         cv = tk.Canvas(w.body, bg=P["bg"], highlightthickness=0, bd=0)
         cv.pack(fill="both", expand=True)
         fv = self._lt_fm(cv, P, BAR_VALUE, True)
         pad = self._u(10)
         width = max(self._lt_fm(cv, P, 8, True).measure("SESSION ⓘ"), fv.measure("00:00:00")) + 2 * pad
+        bar = getattr(w, "bar", None)
+        if bar is not None:                                 # (as wide as the title bar: one middle for both)
+            width = max(width, int(bar.cget("width")))
         top = self._u(6)
-        lab = self._a8_label(cv, P, pad, top + self._u(6), "SESSION ⓘ")
-        t = self._lt_text(cv, P, pad, top + self._u(22), "", BAR_VALUE, P["big"], bold=True, cls=_Time)
+        mid = width // 2
+        lab = self._a8_label(cv, P, mid, top + self._u(6), "SESSION ⓘ", anchor="center")
+        t = self._lt_text(cv, P, mid, top + self._u(22), "", BAR_VALUE, P["big"], anchor="center", bold=True,
+                          cls=_Time)
         t.num, t.dim = True, (P["big"], P["muted"])
         cv.configure(width=width, height=top + self._u(32))
+
+        def centre(e):
+            for part in (lab, t):
+                part.place(e.width // 2, cv.coords(part.item)[1])
+        cv.bind("<Configure>", centre, add="+")
         for it in (lab.item, t.item):
             cv.addtag_withtag("mg_a8ses_own", it)
         self.ov_tip(cv, "mg_a8ses_own", self.a8_session_tip, hand=False)
