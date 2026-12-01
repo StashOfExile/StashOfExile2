@@ -138,12 +138,18 @@ def place_grid(gray, x, y, s, reach=GRID_REACH):
     return x + best[1], y + best[2]
 
 
-def find_window(gray, tpl, game_h=None, game_w=None):
+WHY = [""]                         # why the last find_window found no window (for favours_log)
+SEEN = [False, 0.0]                # the learned title matched in this run; when the word was last looked for
+
+
+def find_window(gray, tpl, game_h=None, game_w=None, relearn=True):
     """The game's picture (grayscale; its top-left part will do - give the whole game's size then) -> (x, y, scale,
     score): where the title's anchor is (grid_box() places the grid from it), or None. tpl: title_template() - the
     title learned on this PC, or "ocr": read the word and learn it now."""
     cv2, np = _cv()
     from . import gameart as GA
+    if relearn:
+        WHY[0] = ""
     h, w = game_h or gray.shape[0], game_w or gray.shape[1]
     s = h / BASE_H
     x0, y0 = int(w * TITLE_SEARCH[0]), int(h * TITLE_SEARCH[1])
@@ -155,6 +161,7 @@ def find_window(gray, tpl, game_h=None, game_w=None):
         from PIL import Image
         box = GA.find_word(Image.fromarray(np.ascontiguousarray(area)), TITLE_WORDS)
         if box is None:
+            WHY[0] = (WHY[0] + "; " if WHY[0] else "") + "the text reader found no Favours title"
             return None
         gx, gy = place_grid(gray, x0 + box[0] + OCR_GRID[0] * s, y0 + box[1] + OCR_GRID[1] * s, s)
         p = max(2, int(round(4 * s)))
@@ -171,7 +178,18 @@ def find_window(gray, tpl, game_h=None, game_w=None):
     r = cv2.matchTemplate(area, t, cv2.TM_CCOEFF_NORMED)
     _mn, mx, _l, loc = cv2.minMaxLoc(r)
     if mx < TITLE_MIN:
+        # 3.4.1 owner (r106: no tags, and nothing in favours_log since 13 Nov): a title learned from an older look of
+        # the game never matched again, and nothing ever replaced it - the helper read nothing, silently, for good.
+        # Now the same picture is read for the word, and what it finds replaces the learned title.
+        WHY[0] = f"the learned title matched {mx:.2f}, under {TITLE_MIN:.2f}"
+        # (no window open scores low too: the word is only looked for until the learned title has matched once in
+        # this run, and at most once a minute - a healthy title costs a press nothing)
+        import time
+        if learned and relearn and not SEEN[0] and time.time() - SEEN[1] > 60:
+            SEEN[1] = time.time()
+            return find_window(gray, "ocr", game_h, game_w, relearn=False)
         return None
+    SEEN[0] = True
     ex = GA.look_extra(TITLE_KEY) if learned else {}
     if "gdx" in ex:                                # (the grid, where it was from the learned title)
         gx, gy = loc[0] + x0 + ex["gdx"] * s, loc[1] + y0 + ex["gdy"] * s

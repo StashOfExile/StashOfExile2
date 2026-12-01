@@ -87,10 +87,12 @@ class FavoursPage:
                     fv_log(f"pictures: {e.__class__.__name__}: {e}")
             pic = SR.capture((gx, gy, gx + w, gy + h), "Favours prices")
             if pic is None:
+                fv_log("no picture of the game for this press")
                 return None
             img = np.ascontiguousarray(np.asarray(pic.convert("RGB"))[:, :, ::-1])     # (BGR, as the reader wants)
             win = FV.find_window(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), tpl, gh, gw)
             if win is None:
+                fv_log("no Favours window found: " + (FV.WHY[0] or "no title in the picture"))
                 return {"rows": []}
             grid = FV.grid_box(win)
             occ = FV.occupied(img, grid)
