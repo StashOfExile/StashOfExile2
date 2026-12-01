@@ -338,7 +338,7 @@ from .names import CARD_SECTIONS                 # noqa: E402  (the item card's 
 
 
 # 3.4.0 owner: Settings › General › Window - one tray setting, applied at once (on_x reads it on each X)
-X_ACTIONS = (("close", "Close the app"), ("tray", "Keep running in the tray"))
+X_SWITCH = ("close", "tray")   # 3.4.0 owner: Close to system tray - x_action for OFF, then for ON
 
 
 KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}
@@ -500,7 +500,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not drawer and SETTINGS.get("on_top", True) and not self.user_minimized():
             self.root.after(80, self.unminimize)    # minimized without you asking: bring it straight back
             return
-        # (3.4.0 owner: one tray setting, When you click X - a minimize stays on the taskbar)
+        # (3.4.0 owner: one tray setting, Close to system tray - a minimize stays on the taskbar)
 
     def user_minimized(self):
         """Did YOU minimize the window? Esc, its minimize button or taskbar button (the mouse is there), or a Win-key
@@ -626,7 +626,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                        "something minimizes it." if SETTINGS["on_top"] else "off."), 8)
 
     def on_x(self):
-        """3.4.0 owner: the window's X keeps the app running in the tray, unless When you click X says Close the app
+        """3.4.0 owner: the window's X keeps the app running in the tray, unless Close to system tray is off
         or there is no tray to come back from. It only hides the window: no reading or timer starts, and the keys work as when
         the app is minimized. Quit (tray menu), the updater and on_close still close the app fully."""
         if SETTINGS.get("x_action", "tray") == "close" or not self.tray.available or not self.tray.show_icon():
@@ -1125,7 +1125,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                                             "price."),
             ("spread_warn", "Warn when prices vary", "int", 0, 200, 5, "times the lowest listing (0 turns the warning "
                                                                       "off)"),
-            ("x_action", "When you click X", "choice", X_ACTIONS, 0, 0, ""))
+            ("x_action", "Close to system tray", "switch", X_SWITCH, 0, 0, ""))
     # (3.0.6: the "messages stay for x seconds" setting is removed - toasts keep their default time)
 
     FINE_WINDOW = ("x_action",)               # 2.116.0 (P10): on General › Window, not Price checking

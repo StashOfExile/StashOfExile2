@@ -1,5 +1,5 @@
-"""3.4.0 owner: the window's X keeps the app running in the tray; Quit, the updater and When you click X › Close the
-app still close it fully. One tray setting, applied at once; the old two migrate. Go to Hideout starts on F5 for new
+"""3.4.0 owner: the window's X keeps the app running in the tray; Quit, the updater and Close to system tray OFF still
+close it fully. One tray setting, an ON | OFF switch applied at once; the old two migrate. Go to Hideout starts on F5 for new
 installs only."""
 import inspect
 import os
@@ -71,9 +71,17 @@ class X(unittest.TestCase):
     def test_one_setting_on_general_window(self):
         self.assertEqual(A.App.FINE_WINDOW, ("x_action",))
         spec = [f for f in A.App.FINE if f[0] == "x_action"]
-        self.assertEqual([f[1] for f in spec], ["When you click X"])
-        self.assertEqual(dict(spec[0][3]), {"close": "Close the app", "tray": "Keep running in the tray"})
+        self.assertEqual([f[1] for f in spec], ["Close to system tray"])
+        self.assertEqual(spec[0][2], "switch")              # owner: an ON | OFF switch, not a dropdown
+        self.assertEqual(spec[0][3], ("close", "tray"))     # (OFF value, ON value): the x_action values stay
         self.assertEqual(spec[0][6], "")                    # owner: no "Applies at once" after it
+
+    def test_the_name(self):
+        from soe2 import names
+        self.assertIn("Close to system tray", names.FEATURES)
+        self.assertNotIn("When you click X", names.FEATURES)
+        for old in ("When you click X", "X closes the app", "Put away to the system tray"):
+            self.assertEqual(names.OLD[old], "Close to system tray", old)
 
     def test_applied_at_once(self):
         SETTINGS["x_action"] = "close"                      # (on_x reads it on each X: no restart)
@@ -133,7 +141,7 @@ class Migration(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
 class SettingsRow(unittest.TestCase):
-    def test_the_choice_saves_at_once(self):
+    def test_the_switch_saves_at_once(self):
         root = tk.Tk()
         import gc
         self.addCleanup(gc.collect)
@@ -141,16 +149,25 @@ class SettingsRow(unittest.TestCase):
         from soe2 import style
         from soe2.settings_page import SettingsPage
         style.apply_look()
-        me = SimpleNamespace(root=root, FINE=A.App.FINE, _below_text=SettingsPage._below_text)
+        me = SimpleNamespace(root=root, FINE=A.App.FINE, _below_text=SettingsPage._below_text,
+                             _fine_on=SettingsPage._fine_on)
         me.on_fine = lambda k: SettingsPage.on_fine(me, k)
         f = tk.Frame(root)
         with mock.patch.dict(SETTINGS, {"x_action": "tray"}), mock.patch("soe2.settings_page.save_json",
                                                                            lambda *a: True):
             SettingsPage.build_fine_tuning(me, f, keys=A.App.FINE_WINDOW, defaults=False)
-            self.assertEqual(me.fine_vars["x_action"].get(), "Keep running in the tray")
-            me.fine_vars["x_action"].set("Close the app")
-            me.on_fine("x_action")
-            self.assertEqual(SETTINGS["x_action"], "close")
+            box = [c for c in f.winfo_children()[0].winfo_children() if c.winfo_class() == "TCheckbutton"]
+            self.assertEqual([b.cget("text") for b in box], ["Close to system tray"])
+            self.assertEqual([c.winfo_class() for c in f.winfo_children()[0].winfo_children()], ["TCheckbutton"])
+            self.assertTrue(me.fine_vars["x_action"].get())             # default ON: X keeps the app in the tray
+            box[0].invoke()
+            self.assertEqual(SETTINGS["x_action"], "close")             # OFF: X quits
+            box[0].invoke()
+            self.assertEqual(SETTINGS["x_action"], "tray")
+            SETTINGS["x_action"] = "close"
+            SettingsPage.fine_defaults(me, ["x_action"])
+            self.assertEqual(SETTINGS["x_action"], "tray")
+            self.assertTrue(me.fine_vars["x_action"].get())
 
 
 class HideoutKey(unittest.TestCase):

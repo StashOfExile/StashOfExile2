@@ -26,6 +26,9 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.0", "the When you click X dropdown on Settings › General › Window (owner: an ON | OFF switch, Close to "
+              "system tray; x_action keeps its values - ON is tray, OFF is close)",
+     ("When you click X", "Keep running in the tray"), ("X_ACTIONS",)),
     ("3.4.0", "the two tray switches on Settings › General › Window, Put away to the system tray (a minimize went to "
               "the tray, from the next start) and X closes the app (owner: one setting, When you click X - Close "
               "the app | Keep running in the tray, at once); the migration x_action_340 keeps what X did; a "

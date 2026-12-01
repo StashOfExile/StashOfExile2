@@ -209,27 +209,20 @@ class SettingsPage:
         self.fine_vars = getattr(self, "fine_vars", None) or {}
         spec = [f for f in self.FINE if keys is None or f[0] in keys]
         for r, (key, name, kind, lo, hi, step, note) in enumerate(spec):
-            if kind == "bool":                          # 3.0.6 (owner): every ON | OFF first, then its words
-                v = tk.BooleanVar(value=bool(SETTINGS.get(key, DEFAULTS[key])))
+            if kind in ("bool", "switch"):              # 3.0.6 (owner): every ON | OFF first, then its words
+                v = tk.BooleanVar(value=self._fine_on(kind, lo, SETTINGS.get(key, DEFAULTS[key])))
                 ttk.Checkbutton(g, text=name, variable=v, command=lambda k=key: self.on_fine(k)).grid(
                     row=r, column=0, columnspan=2, sticky="w", pady=2)
             else:
                 tk.Label(g, text=name, bg=P2, fg=C["text"], anchor="w").grid(row=r, column=0, sticky="w", padx=(0, 12),
                                                                            pady=2)
-            if kind == "choice":                      # 3.4.0 owner: one of a few, lo = ((value, words), ...)
-                words = dict(lo)
-                v = tk.StringVar(value=words.get(SETTINGS.get(key, DEFAULTS[key]), words.get(DEFAULTS[key])))
-                cb = ttk.Combobox(g, textvariable=v, state="readonly", width=max(len(t) for _k, t in lo) + 2,
-                                  values=[t for _k, t in lo])
-                cb.grid(row=r, column=1, sticky="w")
-                cb.bind("<<ComboboxSelected>>", lambda e, k=key: (self.on_fine(k), self.root.after(20, self.root.focus_set)))
-            elif kind == "below":                     # 2.123.1: "10% below" (like other price checkers)
+            if kind == "below":                       # 2.123.1: "10% below" (like other price checkers)
                 v = tk.StringVar(value=self._below_text(SETTINGS.get(key, DEFAULTS[key])))
                 cb = ttk.Combobox(g, textvariable=v, state="readonly", width=12,
                                   values=[self._below_text(1 - p / 100) for p in range(lo, hi + 1, step)])
                 cb.grid(row=r, column=1, sticky="w")
                 cb.bind("<<ComboboxSelected>>", lambda e, k=key: (self.on_fine(k), self.root.after(20, self.root.focus_set)))
-            elif kind != "bool":
+            elif kind not in ("bool", "switch"):
                 cur = SETTINGS.get(key, DEFAULTS[key])
                 v = tk.StringVar(value=str(round(float(cur) * 100)) if kind == "pct" else str(cur))
                 sp = ttk.Spinbox(g, from_=lo, to=hi, increment=step, width=6, textvariable=v,
@@ -246,6 +239,11 @@ class SettingsPage:
                        command=lambda: self.fine_defaults([f[0] for f in spec])).pack(anchor="w", pady=(8, 0))
 
     @staticmethod
+    def _fine_on(kind, lo, value):
+        """Is this ON | OFF row on? A "switch" saves one of two values, lo = (OFF value, ON value)."""
+        return value == lo[1] if kind == "switch" else bool(value)
+
+    @staticmethod
     def _below_text(factor):
         """range_factor 0.9 -> "10% below"; 1.0 -> "0% (exact)"."""
         try:
@@ -260,8 +258,8 @@ class SettingsPage:
         v = self.fine_vars[key]
         if kind == "bool":
             SETTINGS[key] = bool(v.get())
-        elif kind == "choice":
-            SETTINGS[key] = next((k for k, t in lo if t == v.get()), DEFAULTS[key])
+        elif kind == "switch":
+            SETTINGS[key] = lo[1] if v.get() else lo[0]
         elif kind == "below":
             import re as _re
             m = _re.match(r"\s*(\d+)", str(v.get()))
@@ -281,9 +279,9 @@ class SettingsPage:
             if keys is not None and key not in keys:
                 continue
             d = DEFAULTS[key]
-            self.fine_vars[key].set(bool(d) if kind == "bool" else str(round(d * 100)) if kind == "pct" else
-                                    self._below_text(d) if kind == "below" else dict(lo)[d] if kind == "choice" else
-                                    str(d))
+            self.fine_vars[key].set(self._fine_on(kind, lo, d) if kind in ("bool", "switch") else
+                                    str(round(d * 100)) if kind == "pct" else
+                                    self._below_text(d) if kind == "below" else str(d))
             SETTINGS[key] = d
         save_json("settings.json", SETTINGS)
 

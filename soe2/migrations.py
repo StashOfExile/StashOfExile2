@@ -409,8 +409,8 @@ def _panel_place_340(S):
 
 
 def _x_action_340(S):
-    """3.4.0 owner: one tray setting, When you click X. "X closes the app" on keeps Close the app; off keeps the
-    tray. Minimize to the tray (the old "tray" key) goes: a minimize stays on the taskbar."""
+    """3.4.0 owner: one tray setting, Close to system tray. "X closes the app" on turns it off (X quits); off leaves it
+    on. Minimize to the tray (the old "tray" key) goes: a minimize stays on the taskbar."""
     if "x_closes" in S:                          # (x_action is new: SETTINGS has its default by now)
         S["x_action"] = "close" if S.get("x_closes") else "tray"
     S.pop("x_closes", None)
