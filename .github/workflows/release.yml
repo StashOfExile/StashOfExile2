@@ -71,8 +71,8 @@ jobs:
           python -m PyInstaller --noconfirm --clean --onefile --windowed --name StashOfExile2 --icon stashofexile2.ico
           --collect-submodules soe2
           --add-data "modlists.json;." --add-data "gamedata.json;." --add-data "uniquedata.json;." --add-data "snapshots;snapshots" --add-data "regexdata.json;."
-          --add-data "default_rules.json;." --add-data "searchdata.json;." --add-data "anointdata.json;." --add-data "cxnames.json;." --add-data "gamedb.json;." --add-data "gamedb_hide.json;." --add-data "atlasmasters.json;." --add-data "moneymakers.json;." --add-data "mapdata.json;." --add-data "campaign.json;." --add-data "crafthelper.json;." --add-data "tierdata.json;." --add-data "themes;themes" --add-data "stashofexile2.ico;."
-          --add-data "soe2\sekhemas.json;soe2" --add-data "soe2\cleanwords.json;soe2" --add-data "soe2\fonts;soe2\fonts" --hidden-import pystray._win32 --hidden-import PIL._tkinter_finder
+          --add-data "default_rules.json;." --add-data "searchdata.json;." --add-data "anointdata.json;." --add-data "cxnames.json;." --add-data "gamedb.json;." --add-data "gamedb_hide.json;." --add-data "atlasmasters.json;." --add-data "moneymakers.json;." --add-data "mapdata.json;." --add-data "bossdata.json;." --add-data "weightdata.json;." --add-data "campaign.json;." --add-data "crafthelper.json;." --add-data "tierdata.json;." --add-data "themes;themes" --add-data "stashofexile2.ico;."
+          --add-data "soe2\sekhemas.json;soe2" --add-data "soe2\cleanwords.json;soe2" --add-data "soe2\fonts;soe2\fonts" --add-data "soe2\sounds;soe2\sounds" --hidden-import pystray._win32 --hidden-import PIL._tkinter_finder
           --hidden-import cv2 --hidden-import mss --hidden-import numpy --collect-submodules winrt stashofexile2.py
 
       # 3.0.6 (an installer too, with the portable option kept): Setup-StashOfExile2-<version>.exe -
@@ -175,10 +175,17 @@ jobs:
       - name: Install the build tools
         run: python -m pip install -r linux/requirements-linux.txt     # exact versions (see the file)
 
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444  # v5
+        with: {node-version: "22"}       # the board's version, as in board.yml
+
+      - name: The board's packages for the board tests, from the lockfile
+        working-directory: board
+        run: npm ci --omit=dev
+
       - name: Tests (headless)
         env:
           PYTHONUTF8: "1"
-        run: xvfb-run -a -s "-screen 0 1920x1200x24" bash tests/runall.sh
+        run: xvfb-run -a -s "-screen 0 2560x1440x24" bash tests/runall.sh
 
       - name: Build and smoke-run the binary
         run: PYTHON=python SMOKE=1 ./build_linux.sh          # no display here: build_linux.sh uses xvfb-run

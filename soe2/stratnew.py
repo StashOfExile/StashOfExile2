@@ -29,12 +29,14 @@ from . import themes as TH
 from .config import SETTINGS
 from .style import C
 from .stratview import R, _rr_points
+
+TAB_STRATS = MM.TAB_STRATS
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 
 PLAY = MM.TAG_GROUPS["Play style"]
 ALSO = MM.TAG_GROUPS["Also uses"]                 # the mechanics: the first picked is the main one, the rest Also uses
-MECH_ORDER = ("Breach", "Delirium", "Ritual", "Expedition", "Abyss", "Essence", "Temple", "Overseer", "Strongbox",
-              "Rogue Exiles", "Shrines")              # (the mockup's order: the tablets first)
+MECH_ORDER = ("Abyss", "Breach", "Delirium", "Expedition", "Overseer", "Ritual", "Temple",       # 3.3.0 owner: the
+              "Essence", "Rogue Exiles", "Shrines", "Strongbox")      # main ones A-Z, then the rest A-Z (1.0's joins the first)              # (the mockup's order: the tablets first)
 MAP_TYPES = MM.TAG_GROUPS["Map type"]
 BOSS_TAGS = tuple(tag for _w, tag in MM.BOSS_CHIPS)
 F9, F10, FB = ("Segoe UI", 9), ("Segoe UI", 10), ("Segoe UI", 8, "bold")  # token-ok (canvas)
@@ -48,7 +50,7 @@ HAND_W = 650                                             # the by-hand pickers' 
 
 def _map_content():
     g = MM.content_groups()
-    return tuple(g.get("Map content") or MM.CONTENT["Map content"])
+    return tuple(sorted(g.get("Map content") or MM.CONTENT["Map content"], key=str.lower))   # (r72: A to Z)
 
 
 class StratNewPage:
@@ -124,6 +126,10 @@ class StratNewPage:
             want.pack(fill="both", expand=True)
         for cv in (self.mm_find_cv, self.mm_detail_cv, self.mm_new_cv):
             cv.later(10)
+        sh = getattr(self, "shell", None)                   # 3.3.0 owner: the open strat is a row in the sidebar
+        if sh is not None and hasattr(sh, "set_open_item"):
+            s = self.mm_current() if det and not new else None
+            sh.set_open_item("money", str(s.get("name") or "")[:24] or None if s else None, under=TAB_STRATS)
 
     # ------------------------------------------------------------------ the typed fields (real entries on the canvas)
     def _mm_new_entry(self, value="", hint="", lines=0, right=False):
@@ -246,7 +252,9 @@ class StratNewPage:
             d["cat"] = value
         elif what == "mech":
             d["mechs"] = [m for m in d["mechs"] if m != value] + ([] if value in d["mechs"] else [value])
-        elif what in ("maptype", "content", "bosses"):
+        elif what == "bosses":                           # r74 owner: one boss at a time - you can't run them all at once
+            d["bosses"] = [] if d["bosses"] == [value] else [value]
+        elif what in ("maptype", "content"):
             d[what] = [t for t in d[what] if t != value] + ([] if value in d[what] else [value])
             if what == "maptype" and value == "City":
                 d["city_auto"] = False                   # (your pick: no longer the app's)
@@ -526,7 +534,7 @@ class StratNewPage:
         win = (getattr(getattr(self, "shell", None), "windows", None) or {}).get("money")
         if win is not None and getattr(win, "state_", "open") != "open":
             return False                                 # (another page shows)
-        return getattr(getattr(self, "mm_page", None), "value", "Find") == "Find"
+        return getattr(getattr(self, "mm_page", None), "value", TAB_STRATS) == TAB_STRATS
 
     def mm_new_wants(self, text):
         """(the window thread) Is this copy one for New strat - open, and a tablet or waystone?"""
@@ -781,7 +789,7 @@ class StratNewPage:
         side = not narrow and W >= 1100
         SW = 320
         y = 14
-        i = cv.text(pad, y, "‹ All strats", F10, fill=cv.c("link"), tags=("back",))
+        i = cv.text(pad, y, "‹ All Strats", F10, fill=cv.c("link"), tags=("back",))
         cv.acts["back"] = self.mm_new_close
         cv.lifts["back"] = [(i, {"fill": cv.c("link")}, {"fill": cv.c("accent")})]
         y += 32
@@ -977,7 +985,7 @@ class StratNewPage:
             if on:
                 cv.text(x + w / 2, y + 15, "MAIN" if d["mechs"][0] == t else "ALSO", FB, fill=col, anchor="center",
                         tags=(tag,))
-            base = MM.MECH_TABLET.get(t)
+            base = MM.MECH_ICON.get(t)                  # 3.3.0 owner: the mechanic's own picture, not its tablet
             got = cv.icon(base, x + w / 2, y + 46, 32, anchor="center", tags=(tag,)) if base else None
             if got is None:
                 TH.round_rect(cv, x + w / 2 - 17, y + 30, x + w / 2 + 17, y + 64, 5, fill="",
@@ -987,7 +995,7 @@ class StratNewPage:
             cv.acts[tag] = lambda t=t: self.mm_new_pick("mech", t)
             cv.lifts[tag] = [(b, {"outline": line}, {"outline": col if on else cv.c("text_muted")})]
             cv.tips[tag] = (f"{t}: the main one" if on and d["mechs"][0] == t else f"{t}: also used" if on
-                            else t) + ("" if base else " (no tablet picture)")
+                            else t)
             x += w + gap
         return y + h
 

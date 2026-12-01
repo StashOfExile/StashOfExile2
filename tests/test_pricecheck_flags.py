@@ -57,7 +57,7 @@ class Flags(unittest.TestCase):
 
     def test_corrupted_and_crafted_toggles(self):
         _it, q = self.query("rare_ring")
-        self.assertEqual(misc(q)["corrupted"], {"option": "false"})          # today's default: uncorrupted only
+        self.assertNotIn("corrupted", misc(q))                              # 3.3.0 owner: corrupted is Any
         self.assertNotIn("crafted", misc(q))
         _it, q = self.query("rare_ring", {"corrupted": "any", "crafted": "no"})
         self.assertNotIn("corrupted", misc(q))
@@ -72,8 +72,8 @@ class Flags(unittest.TestCase):
                 mock.patch.object(T, "current_opts", lambda: None):
             T.search_ids("Standard", "Ruby", [], None, {"corrupted", "fractured"})
             T.search_ids("Standard", "Ruby", [], None, None)
-        self.assertEqual(misc(sent[0]), {"corrupted": {"option": "true"}, "fractured_item": {"option": "true"}})
-        self.assertEqual(misc(sent[1]), {})                                  # unflagged: either, as before
+        self.assertEqual(misc(sent[0]), {}, "3.3.0 owner: corrupted and fractured are searched as Any")
+        self.assertTrue(all(misc(q) == {} for q in sent))                   # unflagged: either, as before
 
     def test_flags_in_miscellaneous_only(self):
         from soe2.app import App
@@ -87,8 +87,14 @@ class Flags(unittest.TestCase):
             own = set(it.get("flags") or ()) | ({"corrupted"} if it.get("corrupted") else set())
             self.assertEqual(set(keys[:len(own)]), own, name)              # its own flags first ...
             d = default_opts(it)
-            for k in own:
-                self.assertEqual(d[k], "yes", f"{name}: {k}")              # ... at Yes
+            from soe2.trade import ANY_FLAGS
+            keep = bool((it.get("search") or {}).get("base_exact") or (it.get("search") or {}).get("gem")
+                        or it.get("rarity") == "Gem" or it.get("waystone"))
+            for k in own:                                                  # ... at Yes - 3.3.0 owner: corrupted,
+                if k in ANY_FLAGS and not keep:                            # fractured, desecrated at Any
+                    self.assertIn(d.get(k), (None, "any"), f"{name}: {k}")
+                else:
+                    self.assertEqual(d[k], "yes", f"{name}: {k}")
         it = G.parse_gear(ITEMS["rare_ring"])
         self.assertIsNone(default_opts(it).get("crafted"))                 # Crafted: Any
         labels = dict(App._card_misc_keys(G.parse_gear(ITEMS["rare_amulet_fractured"])))

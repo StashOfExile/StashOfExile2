@@ -125,6 +125,7 @@ def breach_level(text):
 # 2.119.0 (UX pass): what each helper does, in one line - under its name on Helpers, and (2.124.0) the tip on its
 # Quick settings chip
 LOOK = "{look}"                     # GGG policy (Nov 2026): the Read Key's name goes here (look_page.LookPage)
+LENS_LOCKED_LINE = "Not available: being fixed."     # 3.4.0 owner: beside the grayed Vaal Lens switch
 # 3.3.0 owner: each line was long and said "Press your Read Key" again and again. A helper's line now says only
 # what it does, in his words. Where to press is said once, in its status line on Helpers, and in HELPER_HOW for
 # the tooltips that have no status line.
@@ -138,16 +139,18 @@ HELPER_BLURBS = {"breach": "Better alerts for full Hiveblood.",
                  "topup": "Says what is running low after a map.",
                  "breaks": "A nudge to rest after a long stretch of play.",
                  "mapprofit": "What each map earned.",
-                 "temple": "Helps place Temple Console rooms for Atziri rushing.",
+                 "temple": "Reads your crystal count from the Temple Console.",
                  "music": "Previous, play, pause and next for any music player.",   # 2.134.0
-                 "sekhemas": "Room, affliction and boon legend."}
+                 "sekhemas": "Room, affliction and boon legend.",
+                 "mapboss": "Names the boss of the map you're in."}
 HELPER_HOW = {"ritual": f"Press {LOOK} with a Ritual altar's Favours window open.",
               "remnant": f"Press {LOOK} with an Expedition remnant's book open.",
               "desecrate": f"Press {LOOK} at The Well of Souls.",
               "topup": f"Back from a map, open your inventory and press {LOOK}.",
               "mapprofit": f"Back from a map, open your inventory and press {LOOK}.",
               "temple": f"Press {LOOK} with the Temple Console open in Vaal Ruins.",
-              "sekhemas": f"Press {LOOK} on the trial map."}
+              "sekhemas": f"Press {LOOK} on the trial map.",
+              "mapboss": "Press its key, Ctrl+Shift+F by default, in a map or on a map on the Atlas."}
 
 
 from .look_page import UNSET_STATUS  # noqa: E402  (the helpers' status line while no Read Key is set)
@@ -179,12 +182,6 @@ class AlertsPage:
             return txt
         return str(txt).replace(named, "your Read Key") if "(" in named else txt
 
-    @staticmethod
-    def _plain_count(text):
-        """"Crystals 12/60 (2 runs)" -> "Crystals 12/60, 2 runs": no aside in brackets."""
-        import re
-        return re.sub(r"\s*\(([^)]*)\)", r", \1", str(text))
-
 
     """Mixed into App."""
 
@@ -211,7 +208,8 @@ class AlertsPage:
                     or bool(SETTINGS.get("topup", {}).get("on"))                  # 2.131.0: Top Up (hideout / town)
                     or bool(SETTINGS.get("map_profit", {}).get("on"))             # 2.132.0: Map profit (maps)
                     or bool(SETTINGS.get("temple", {}).get("on"))                 # 2.132.1: the Temple Helper (areas)
-                    or bool(SETTINGS.get("sekhemas", {}).get("on")))              # Trial of the Sekhemas (the trial)
+                    or bool(SETTINGS.get("sekhemas", {}).get("on"))               # Trial of the Sekhemas (the trial)
+                    or bool(SETTINGS.get("map_boss", {}).get("on")))              # 3.3.0 Map Boss (which map)
 
     def alerts_init(self):
         """At start-up (start_utilities): the Breach watcher runs whether or not the tracker window was opened."""
@@ -230,7 +228,7 @@ class AlertsPage:
     # nav phase 2: every helper in ONE table - Break reminders, Top Up Reminders and Map profit were rows below it.
     # (key, row label) per group; a BETA helper (features.BETA_HELPERS) is said in its gray line, not a chip
     # (owner: Map profit is Play; Music is in a last group, Misc. Quick settings and Setup use these groups too.)
-    HELPER_GROUPS = (("In maps", ("breach", "ritual", "remnant", "temple", "sekhemas")),
+    HELPER_GROUPS = (("In maps", ("breach", "ritual", "remnant", "temple", "sekhemas", "mapboss")),
                      ("Play", ("desecrate", "campaign", "focus", "topup", "breaks", "mapprofit")),
                      ("Trading", ("whispers",)),
                      ("Misc", ("music",)))
@@ -239,7 +237,7 @@ class AlertsPage:
                     "focus": "League Plan", "campaign": "Campaign Helper", "whispers": "Trade Whisper Watcher",
                     "desecrate": "Desecration Helper", "temple": "Temple Helper", "music": "Music Controls",
                     "topup": "Top Up Reminders", "breaks": "Break reminders", "mapprofit": "Map profit",
-                    "sekhemas": "Trial of the Sekhemas"}
+                    "sekhemas": "Trial of the Sekhemas", "mapboss": "Map Boss"}
 
     def build_alerts_panel(self, parent):
         """2.112.0 (rework): one row per helper, the same columns for all - on / off, the name with what it does and
@@ -315,7 +313,7 @@ class AlertsPage:
         tb = ttk.Button(top, text="Test", command=self.alert_card_test, width=6)
         tb.pack(side="left", padx=(8, 0))
         flowify(top)                                           # D3: wraps at Drawer width
-        Tooltip(wcb, "Where every helper's alert card shows over the game. Trade whisper cards stay at the top.")
+        Tooltip(wcb, "Where helper cards show over the game; trade whisper cards stay at the top.")
         Tooltip(scb, "How big the alert card is.")
         Tooltip(tb, "Shows a sample alert card over the game.")
         self.al_card_where, self.al_card_size = wcb, scb
@@ -345,15 +343,18 @@ class AlertsPage:
             r_[0] += 1
             return f
 
-        def chip(parent, text, var, cmd, tip=None):
-            """An option of a helper: a small button, filled when on (as Money Makers' filters)."""
-            b = tk.Label(parent, text=text, font=sm, padx=8, pady=2, cursor="hand2", highlightthickness=1)
+        def chip(parent, text, var, cmd, tip=None, locked=False):
+            """An option of a helper: a small button, filled when on (as Money Makers' filters). locked (3.4.0, Vaal
+            Lens): off, grayed, and a click does nothing."""
+            b = tk.Label(parent, text=text, font=sm, padx=8, pady=2, cursor="arrow" if locked else "hand2",
+                         highlightthickness=1)
+            b.locked = bool(locked)
 
             def paint(dim=None):
                 """Filled when on; while its helper is off, an outline only (it still switches)."""
                 if dim is not None:
                     b.dim = dim
-                on, dim = bool(var.get()), getattr(b, "dim", False)
+                on, dim = bool(var.get()), getattr(b, "dim", False) or b.locked
                 b.config(text=("\u2713 " if on else "\u25cb ") + text)       # D3: a mark with the word, never color alone
                 if on and not dim:                      # (Round 18: the theme's accent in the Drawer too)
                     b.config(bg=C["accent"], fg=C["bg"], highlightbackground=C["accent"])
@@ -362,6 +363,8 @@ class AlertsPage:
                              highlightbackground=C["accent"] if on else C["line"])
 
             def flip(_e=None):
+                if b.locked:
+                    return
                 var.set(not var.get())
                 paint()
                 cmd()
@@ -389,11 +392,14 @@ class AlertsPage:
                  "whispers": lambda: self.ww_show_test(), "desecrate": self.alerts_test_desecrate,
                  "temple": self.temple_pad_test, "music": self.music_open,
                  "breaks": lambda: self.break_check(force=True), "topup": lambda: self.topup_remind(force=True),
-                 "mapprofit": self.mp_list_open, "sekhemas": self.sek_test}
+                 "mapprofit": self.mp_list_open, "sekhemas": self.sek_test, "mapboss": self.mb_test}
+        from . import temple as _TMl
         test_tips = {"breaks": "Shows the next reminder now.", "topup": "Shows the reminder now, with what it last saw.",
-                     "temple": "Shows the Vaal Lens card now, with your last crystal count.",
+                     "temple": ("Shows your last crystal count over the game." if _TMl.LENS_LOCKED else
+                                "Shows the Vaal Lens card now, with your last crystal count."),
                      "mapprofit": "The Map Profit page: every map counted, with how each number was worked out.",
-                     "sekhemas": "Shows the legend over the game now: Afflictions left, Rooms and Boons right."}
+                     "sekhemas": "Shows the legend over the game now: Afflictions left, Rooms and Boons right.",
+                     "mapboss": "Shows the card for Sump now."}
         names = self.HELPER_NAMES
         from . import features as _FEAT
         from . import newchip as _NEW
@@ -402,17 +408,16 @@ class AlertsPage:
         blurb = {k: ("Beta · " if k in beta else "") + what[k] for k in names}
         self.al_rru = tk.BooleanVar(value=bool(self.remnant_cfg().get("rumours", True)))
         self.al_rtips = tk.BooleanVar(value=bool(self.remnant_cfg().get("tips", True)))
-        from .temple import cfg as _TMc
-        self.al_tpad = tk.BooleanVar(value=bool(_TMc().get("notepad", True)))
         from . import breaks as _BR, topup as _TU, mapprofit as _MP
         self.al_break = tk.BooleanVar(value=bool(_BR.cfg()["on"]))           # 2.131.0: off until turned on
         self.al_topup = tk.BooleanVar(value=bool(_TU.cfg()["on"]))
         self.al_mp = tk.BooleanVar(value=bool(_MP.cfg()["on"]))
         own = {"breaks": self.al_break, "topup": self.al_topup, "mapprofit": self.al_mp}
+        # 3.4.0 owner: Vaal Lens, Off and locked - its switch shows, grayed, with why (TM.LENS_LOCKED)
+        self.al_lens = tk.BooleanVar(value=bool(self.vaal_lens_on()))
         opts = {
-            "temple": [("Vaal Lens", self.al_tpad, lambda: self.temple_pad_set(self.al_tpad.get()),
-                        f"A card in Vaal Ruins and the temple: your crystals, what's on the board, your notes. Press "
-                        f"{LOOK} with the Temple Console open: reads the board once.")],
+            "temple": [("Vaal Lens", self.al_lens, lambda: self.al_lens.set(self.vaal_lens_set(self.al_lens.get())),
+                        "Room plans on the Temple Console are off while Vaal Lens is being fixed.")],
             "remnant": [("Island rumors", self.al_rru, lambda: self.ru_changed(self.al_rru.get()),
                          f"Press {LOOK} in your hideout with the Uncharted Waters card open: each rumor "
                          f"gets the island it leads to and your Map Library rank for it."),
@@ -447,9 +452,10 @@ class AlertsPage:
                 ecb.bind("<<ComboboxSelected>>", every_set)
                 ecb.bind("<Return>", every_set)
                 ecb.bind("<FocusOut>", every_set)
-                Tooltip(ecb, f"How often a reminder comes while you play. Pick one, or type your own minutes "
-                             f"({_BR.LOWEST}-{_BR.HIGHEST}) and press Enter.")
+                Tooltip(ecb, "How often a break reminder comes while you play; type minutes and press Enter.")
                 self.al_break_every = ecb
+                yb = ttk.Button(oc, text="Your reminders…", command=self.break_custom_open)   # 3.3.0 owner
+                yb.pack(side="left", padx=(8, 0))
                 info(oc, "Reminders to keep up with your basic needs during long sessions: water, stretch, food, "
                          "sleep. Never in a map.").pack(side="left", padx=(8, 0))
             elif key == "topup":                                  # 2.131.0: Top Up Reminders
@@ -508,11 +514,15 @@ class AlertsPage:
                 oc.grid(row=r, column=2, sticky="w", padx=(0, 12))
                 mine, words = [], [names[key], blurb[key]]
                 for text, var, cmd, tip in opts.get(key, ()):
-                    c = chip(oc, text, var, cmd, tip)
+                    locked = text == "Vaal Lens" and _TMl.LENS_LOCKED
+                    c = chip(oc, text, var, cmd, tip, locked=locked)
                     c.pack(side="left", padx=(0, 8), pady=2)
                     self.al_chips[text] = c
                     mine.append(c)
                     words.append(text)
+                    if locked:
+                        self.al_lens_note = tk.Label(oc, text=LENS_LOCKED_LINE, bg=P2, fg=C["muted"], font=sm)
+                        self.al_lens_note.pack(side="left", padx=(0, 8), pady=2)
                 words += more_opts(key, oc)
                 if oc.pack_slaves():                    # nav phase 2: the options wrap in a narrow window (Ritual's
                     oc.grid_configure(sticky="ew")      # four chips were cut off)
@@ -573,6 +583,8 @@ class AlertsPage:
         self.al_temple = self.al_rows["temple"]["on"]
         self.al_rows["sekhemas"]["on"].set(bool(self.sek_on()))                       # Trial of the Sekhemas
         self.al_sek = self.al_rows["sekhemas"]["on"]
+        self.al_rows["mapboss"]["on"].set(bool(self.mb_on()))                         # 3.3.0 Map Boss
+        self.al_mb = self.al_rows["mapboss"]["on"]
         self.al_rows["music"]["on"].set(bool(self.music_wanted()))                     # 2.134.0
         self.al_music = self.al_rows["music"]["on"]
         self.al_rows["desecrate"]["on"].set(bool(self.ws_cfg().get("on")))            # 2.81.0
@@ -686,10 +698,8 @@ class AlertsPage:
             r["note"] = err or ""
         elif key == "focus":                                  # 2.90.0
             self.focus_set_on(bool(want))
-            self._helper_needs_overlay(want, "League Plan")
         elif key == "campaign":
             self.camp_set_on(bool(want))
-            self._helper_needs_overlay(want, "The Campaign Helper")
         elif key == "topup":                                  # 2.131.1: Quick settings switch it too
             self.topup_set(bool(want))
             v = getattr(self, "al_topup", None)
@@ -707,6 +717,11 @@ class AlertsPage:
             v = getattr(self, "al_sek", None)
             if v is not None and bool(v.get()) != bool(want):
                 v.set(bool(want))
+        elif key == "mapboss":                                # 3.3.0 Map Boss
+            self.mb_set(bool(want))
+            v = getattr(self, "al_mb", None)
+            if v is not None and bool(v.get()) != bool(want):
+                v.set(bool(want))
         elif key == "breaks":
             self.break_set("on", bool(want))
             v = getattr(self, "al_break", None)
@@ -721,7 +736,9 @@ class AlertsPage:
             elif not self.log_wanted():                       # 3.0.6 audit: off stops the reader only - a Breach
                 self.br_reader = None                         # card on screen stays (breach_stop closed it)
                 self.alerts_refresh()
-            self._helper_needs_overlay(want, "The Trade Whisper Watcher")
+        # 3.4.0 owner: the Overlay is on whenever any helper is - switching one on turns it on too
+        self._helper_needs_overlay(want, self.HELPER_NAMES.get(key, "This helper") if key != "whispers"
+                                   else "The Trade Whisper Watcher")
         if rows:
             self.alerts_refresh()
         self.alerts_overlay_redraw()
@@ -792,11 +809,8 @@ class AlertsPage:
         secs = int(W.cfg().get("secs") or 20)
         self.root.after(secs * 1000, lambda: w.winfo_exists() and w.destroy())
         if W.cfg().get("sound") and not test:
-            try:
-                import winsound
-                winsound.MessageBeep(winsound.MB_ICONASTERISK)
-            except Exception:
-                buglog.caught()
+            from . import sound
+            sound.play(self.root)
         self.alerts_refresh()
         return w
 
@@ -839,8 +853,7 @@ class AlertsPage:
                  fg=C["text"], font=("Segoe UI", 10), anchor="w").pack(side="left")
         tip = tk.Label(top, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
         tip.pack(side="left", padx=(8, 0))
-        Tooltip(tip, f"A game setting with no switch in its menus. You change it yourself: the app never opens or "
-                     f"changes the game's files. {RF.CREDIT}.")
+        Tooltip(tip, "A game setting you change yourself. The app never opens or changes the game's files.")
         how = tk.Label(dlg, text=RF.HOW, bg=P2, fg=C["text"], font=("Segoe UI", 10), anchor="w", justify="left",
                        wraplength=460)
         how.pack(fill="x", pady=(8, 2))
@@ -936,7 +949,7 @@ class AlertsPage:
                 "breaks": "on" if _BR.cfg().get("on") else "off",
                 "mapprofit": "on" if _MP.cfg().get("on") else "off", "temple": "on" if _TM.cfg().get("on") else "off",
                 "music": "on" if self.music_wanted() else "off",
-                "sekhemas": "on" if self.sek_on() else "off"}
+                "sekhemas": "on" if self.sek_on() else "off", "mapboss": "on" if self.mb_on() else "off"}
 
     def alerts_refresh(self):
         """Every 2 s (util_refresh) and after a change: dots, checkboxes and status lines."""
@@ -984,17 +997,15 @@ class AlertsPage:
         else:
             last = getattr(self, "ww_last", None)
             vtxt = "On - watching your whispers" + (f" (last trade whisper {last})" if last else "")
-        from . import temple as _TMs                                                    # 2.132.6: Temple's row
-        rows["temple"]["on"].set(bool(self.temple_on()))
-        _st = _TMs.state()
-        # 3.3.0 owner: Temple's green line said only the crystal count; it says where to press like the others,
-        # then the count.
-        ttxt = self.look_status(f"On - press {self.look_key_text()} with the Temple Console open."
-                                + ((" " + self._plain_count(_TMs.count_text(_st)) + ".") if _st else "")) \
+        rows["temple"]["on"].set(bool(self.temple_on()))                                # 2.132.6: Temple's row
+        # 3.4.0 owner: no crystal or run count here - Vaal Lens shows them over the game.
+        ttxt = self.look_status(f"On - press {self.look_key_text()} with the Temple Console open.") \
             if self.temple_on() \
             else rows["temple"]["what"]
         rows["sekhemas"]["on"].set(bool(self.sek_on()))                                 # Trial of the Sekhemas
         stxt = self.sek_status() if self.sek_on() else rows["sekhemas"]["what"]
+        rows["mapboss"]["on"].set(bool(self.mb_on()))                                   # 3.3.0 Map Boss
+        mbtxt = self.mb_status() if self.mb_on() else rows["mapboss"]["what"]
         self.music_sync()                                                               # 2.134.0
         rows["music"]["on"].set(bool(self.music_wanted()))
         utxt = (("On - drag it where you want it." if self.music_on() else "On - shows while the overlay is on.")
@@ -1013,7 +1024,7 @@ class AlertsPage:
                 more.append((k, txt if on else rows[k]["what"]))
         for k, txt in [("breach", btxt), ("ritual", rtxt), ("remnant", mtxt), ("desecrate", wtxt),
                        ("focus", ftxt), ("campaign", ctxt), ("whispers", vtxt), ("temple", ttxt),
-                       ("music", utxt), ("sekhemas", stxt)] + more:
+                       ("music", utxt), ("sekhemas", stxt), ("mapboss", mbtxt)] + more:
             st = states[k]
             if st == "on" and txt == UNSET_STATUS:  # GGG policy: on, but nothing reads without a Read Key
                 st = "warn"
@@ -1195,6 +1206,10 @@ class AlertsPage:
         """2.11.0: leaving a map (to your hideout or a town) with Hiveblood still waiting -> one reminder per exit,
         every exit, until the Genesis Tree has been opened."""
         before, self.br_area = self.br_area, kind
+        try:
+            self.mb_area(kind, where)                        # 3.3.0 Map Boss: which map you're in
+        except Exception:
+            buglog.caught()
         if before != kind:
             buglog.debug("area", f"{before} -> {kind}")     # 2.129.3: kinds only (map, hideout, town), no names
         try:
@@ -1269,11 +1284,8 @@ class AlertsPage:
                              rank=1, vital=True, on_close=lambda: self.br_win is win and self.breach_dismiss())
         self.br_win, self.br_level = win, level
         if self.breach_cfg().get("sound", True):
-            try:
-                import winsound
-                winsound.MessageBeep(winsound.MB_ICONHAND if level == "full" else winsound.MB_ICONEXCLAMATION)
-            except Exception:
-                self.root.bell()
+            from . import sound
+            sound.play(self.root)
         self.alerts_refresh()
         self.alerts_overlay_redraw()
 
@@ -1296,8 +1308,23 @@ class AlertsPage:
             return None
         played = self.break_played()
         st = self.__dict__.setdefault("_break", {"last": 0.0, "n": 0})
+        st.setdefault("custom", {})
         if not force and not BR.due(played, st["last"], c["every"]):
-            return None
+            i = BR.custom_due(played, st["custom"])          # 3.3.0 owner: your own reminders, each on its own time
+            if i is None:
+                return None
+            try:
+                from .overlaywin import foreground_ok
+                if not foreground_ok():
+                    return None
+            except Exception:
+                buglog.caught()
+            st["custom"][i] = played
+            from . import alertcard
+            text = BR.custom()[i]["text"]
+            self.break_win = alertcard.show(self.root, text, BR.played_text(played), color="#7fd9a0", mark="♥",
+                                            secs=10, game=game_rect(), tag="Breaks", rank=4)
+            return text
         line, st["n"] = BR.next_line(played / 3600.0, st["n"])
         st["last"] = played
         from . import alertcard
@@ -1311,6 +1338,65 @@ class AlertsPage:
         self.break_win = alertcard.show(self.root, line, BR.played_text(played), color="#7fd9a0", mark="♥", secs=10,
                                         game=game_rect(), tag="Breaks", rank=4)
         return line
+
+    def break_custom_open(self):
+        """3.3.0 owner: your own break reminders - your words, your minutes."""
+        from . import breaks as BR
+        old = getattr(self, "_brc_win", None)
+        if old is not None and old.winfo_exists():
+            old.lift()
+            return old
+        win = tk.Toplevel(self.root)
+        from .style import over_app
+        over_app(win, self.dlg_parent())               # (no placement: Tk put it in the top left corner)
+        self._brc_win = win
+        win.title("Your reminders")
+        win.configure(bg=C["panel2"])
+        tk.Label(win, text="Your own reminders, each on its own time.", bg=C["panel2"], fg=C["text"],
+                 anchor="w").pack(fill="x", padx=12, pady=(12, 8))
+        tv = ttk.Treeview(win, columns=("every",), show="tree headings", height=8, selectmode="browse")
+        tv.heading("#0", text="Reminder", anchor="w")
+        tv.heading("every", text="Every")
+        tv.column("#0", width=320)
+        tv.column("every", width=80, anchor="e")
+        tv.pack(fill="both", expand=True, padx=12)
+        form = tk.Frame(win, bg=C["panel2"])
+        form.pack(fill="x", padx=12, pady=8)
+        form.columnconfigure(0, weight=1)
+        tk.Label(form, text="Reminder", bg=C["panel2"], fg=C["muted"], anchor="w").grid(row=0, column=0, sticky="w")
+        tk.Label(form, text="Every", bg=C["panel2"], fg=C["muted"], anchor="w").grid(row=0, column=1,
+                                                                                   sticky="w", padx=(8, 0))
+        txt, every = tk.StringVar(), tk.StringVar(value=BR.preset_text(30))
+        ttk.Entry(form, textvariable=txt).grid(row=1, column=0, sticky="ew")
+        ttk.Combobox(form, textvariable=every, values=[BR.preset_text(m) for m in BR.PRESETS], state="readonly",
+                     width=10).grid(row=1, column=1, padx=(8, 0))
+
+        def fill():
+            tv.delete(*tv.get_children())
+            for i, r in enumerate(BR.cfg().get("custom") or []):
+                tv.insert("", "end", iid=str(i), text=r.get("text", ""), values=(BR.preset_text(r.get("every") or 0),))
+            rm.configure(state="disabled")
+
+        def add(_e=None):
+            if BR.add_custom(txt.get(), BR.preset_minutes(every.get())):
+                save_json("settings.json", SETTINGS)
+                txt.set("")
+                fill()
+
+        def remove():
+            sel = tv.selection()
+            if sel:
+                BR.remove_custom(int(sel[0]))
+                st = self.__dict__.get("_break") or {}
+                st["custom"] = {}
+                save_json("settings.json", SETTINGS)
+                fill()
+        ttk.Button(form, text="Add", style="Primary.TButton", command=add).grid(row=1, column=2, padx=(8, 0))
+        rm = ttk.Button(win, text="Remove", style="Quiet.TButton", command=remove, state="disabled")
+        rm.pack(anchor="w", padx=12, pady=(0, 12))
+        tv.bind("<<TreeviewSelect>>", lambda e: rm.configure(state="normal" if tv.selection() else "disabled"))
+        fill()
+        return win
 
     def break_set(self, key, value):
         from . import breaks as BR

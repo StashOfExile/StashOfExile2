@@ -2,7 +2,7 @@ r"""
 StashOfExile2 - a Path of Exile 2 price checker for tablets and jewels, with a window instead of a text dump.
 Free software under the GNU AGPL v3.0 (see LICENSE; up to 2.129.4: GNU GPL v3.0). Written by an AI (Claude, by Anthropic) under a human's direction.
 
-VERSION 3.3.3
+VERSION 3.4.0
   How versions are numbered (from 2.0.0 on):
     MAJOR.MINOR.PATCH.  The 22 betas ended here: this build is 2.0.0. From now on every build gets a plain number:
       2.0.1, 2.0.2 ...  fixes (nothing new to learn)
@@ -19,6 +19,16 @@ VERSION 3.3.3
   version (settings.json, session.json, modbook.json, mod_rules.json, wealth.json, tabs.txt ...).
 
 VERSION HISTORY
+  3.4.0
+       - Settings › Privacy & community says what each switch sends; Leave works without a community name
+       - Setup: league and sharing in one window, fits one page, starts from your current settings
+       - Price checks: Item rarity filter, seller rows, Unidentified in red, every Priced in currency
+       - Close to system tray is one switch; Go to Hideout on F5 and Leaderboard times off for new installs
+       - Overlay: Panel at the bottom left, the Bar fits the rating and session time; pop-ups centered
+       - Bulk Pricing copies an item's name only when you click it; the app's keys leave other programs alone
+       - Temple has one switch; unmatched mods show the nearest trade site wording
+       - Removed Remind me: it only worked while the app was open.
+       - Vaal Lens is off while it is being fixed; Temple still counts your crystals.
   3.3.3
        - Added Stash Tab Sales to the Calendar
        - Fixed the daily game data update
@@ -3988,7 +3998,7 @@ THE "LEARNING" PART
 import os
 import sys
 
-APP_VERSION = "3.3.3"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
+APP_VERSION = "3.4.0"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 

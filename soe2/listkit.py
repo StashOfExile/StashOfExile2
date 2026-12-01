@@ -418,7 +418,7 @@ def install(app):
         root.bind_class("Treeview", ev, lambda e: schedule_restripe(e.widget), add="+")
 
 
-NINJA_URL = "https://poe.ninja/poe2/economy"
+NINJA_URL = "https://poe.ninja/"
 
 
 def open_ninja():

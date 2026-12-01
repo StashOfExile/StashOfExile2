@@ -1,14 +1,14 @@
-"""3.3.0 owner: Calendar, a child of Dashboard. Leagues, Twitch Drops, events and races from the community board,
-plus reminders of your own. This file is the data and the sums; calendar_page.py draws it.
+"""3.3.0 owner: Calendar, a child of Dashboard. Leagues, Twitch Drops, events and races from the community board.
+This file is the data and the sums; calendar_page.py draws it. 3.4.0 owner: reminders and your own events are gone
+(they only worked while the app was open); migrations._calendar_reminders_gone_340 clears what they saved.
 
-An event: {"id", "kind", "name", "start", "end", "link", "by", "note", "remind"}
+An event: {"id", "kind", "name", "start", "end", "link", "by", "note"}
   kind    one of KINDS. Every kind has a mark and a word: never told apart by color alone.
   start   when it begins, seconds since 1970. end is 0 when nobody set one.
-  by      who posted it: "Official" for a board event, "Me" for one of yours.
-  remind  how long before the start to say so, in seconds; 0 is at the start. Kept on this PC for every event.
+  by      who posted it: "Official" for a board event.
 
-Yours stay on this PC in calendar.json and are never sent anywhere. Board events are posted by admins only.
-GGG policy: nothing is read from the game and no keys are sent; a reminder is an alert card, like the helpers."""
+calendar.json keeps the board's last list on this PC. Board events are posted by admins only.
+GGG policy: nothing is read from the game and no keys are sent."""
 import calendar as _cal
 import datetime as _dt
 import time
@@ -22,30 +22,23 @@ KINDS = {                      # kind: its mark, its word, the theme color it is
     "event": ("★", "Event", "blue"),
     "race": ("⚑", "Race", "green"),
     "sale": ("%", "Stash Tab Sale", "good"),   # r75 owner: the board drafts it from the 3-week pattern, an admin confirms
-    "mine": ("●", "Mine", "text"),
 }
-ORDER = ("league", "drops", "event", "race", "sale", "mine")
+ORDER = ("league", "drops", "event", "race", "sale")
 FILTER_WORDS = {"league": "Leagues", "drops": "Twitch Drops", "event": "Events", "race": "Races",
-                "sale": "Stash Tab Sales", "mine": "Mine"}
-LEADS = (("At the start", 0), ("1 hour before", 3600), ("1 day before", 86400), ("1 week before", 7 * 86400))
-LEAD_WORDS = {secs: words for words, secs in LEADS}
+                "sale": "Stash Tab Sales"}
 DAY = 86400
 NAME_MAX = 60
 _STATE = None
 
 
 def state():
-    """What this PC keeps: your own events, the board's last list, and the reminders you set."""
+    """What this PC keeps: the board's last list."""
     global _STATE
     if _STATE is None:
         d = load_json(FILE, {})
         if not isinstance(d, dict):
             d = {}
-        d.setdefault("mine", [])
         d.setdefault("board", [])
-        d.setdefault("remind", {})       # event id -> [seconds before the start]
-        d.setdefault("told", {})         # "id:lead" -> when it was said, so one reminder is said once
-        d.setdefault("seq", 0)
         _STATE = d
     return _STATE
 
@@ -59,8 +52,7 @@ def reset(data=None):
     global _STATE
     _STATE = None if data is None else data
     if data is not None:
-        for k, v in (("mine", []), ("board", []), ("remind", {}), ("told", {}), ("seq", 0)):
-            data.setdefault(k, v)
+        data.setdefault("board", [])
 
 
 def mark(kind):
@@ -76,24 +68,9 @@ def label(ev):
     return f"{mark(ev.get('kind'))} {word(ev.get('kind'))}"
 
 
-def reminders(ev):
-    return sorted({int(s) for s in state()["remind"].get(str(ev.get("id")), [])}, reverse=True)
-
-
-def set_reminders(eid, leads):
-    leads = sorted({int(s) for s in leads if int(s) >= 0}, reverse=True)
-    if leads:
-        state()["remind"][str(eid)] = leads
-    else:
-        state()["remind"].pop(str(eid), None)
-    save()
-
-
 def events():
-    """Every event this PC knows, the board's and yours, earliest first."""
-    st = state()
-    out = [dict(e, by=e.get("by") or "Official") for e in st["board"] if _ok(e)]
-    out += [dict(e, kind="mine", by="Me") for e in st["mine"] if _ok(e)]
+    """Every event this PC knows from the board, earliest first."""
+    out = [dict(e, by=e.get("by") or "Official") for e in state()["board"] if _ok(e)]
     return sorted(out, key=lambda e: (e["start"], e.get("name", "")))
 
 
@@ -101,59 +78,14 @@ def _ok(e):
     return isinstance(e, dict) and e.get("id") and isinstance(e.get("start"), (int, float)) and e.get("name")
 
 
-def add_mine(name, start, end=0, note="", leads=(0,)):
-    """-> the new event, or a line saying what is wrong with it."""
-    from . import cleantext
-    name = " ".join(str(name or "").split())[:NAME_MAX]
-    if not name:
-        return "It needs a name."
-    if cleantext.problem(name):
-        return "That name is not allowed."
-    if end and end < start:
-        return "It ends before it starts."
-    st = state()
-    st["seq"] = int(st.get("seq", 0)) + 1
-    ev = {"id": f"m{st['seq']}", "kind": "mine", "name": name, "start": float(start), "end": float(end or 0),
-          "note": str(note or "")[:400], "link": ""}
-    st["mine"].append(ev)
-    set_reminders(ev["id"], leads)
-    return ev
-
-
-def remove_mine(eid):
-    """-> the event taken out, for Undo, or None."""
-    st = state()
-    for i, e in enumerate(st["mine"]):
-        if e.get("id") == eid:
-            st["mine"].pop(i)
-            leads = st["remind"].pop(str(eid), [])
-            save()
-            return dict(e, _leads=leads)
-    return None
-
-
-def restore_mine(ev):
-    ev = dict(ev)
-    leads = ev.pop("_leads", [])
-    state()["mine"].append(ev)
-    set_reminders(ev["id"], leads)
-
-
-def is_mine(ev):
-    return bool(ev) and ev.get("kind") == "mine"
-
-
 def set_board(rows):
-    """The board's list replaces the last one. Reminders for an event that is gone are dropped."""
-    st = state()
-    st["board"] = [dict(e) for e in rows if _ok(e) and e.get("kind") in KINDS and e.get("kind") != "mine"]
-    keep = {str(e["id"]) for e in st["board"]} | {str(e["id"]) for e in st["mine"]}
-    st["remind"] = {k: v for k, v in st["remind"].items() if k in keep}
+    """The board's list replaces the last one."""
+    state()["board"] = [dict(e) for e in rows if _ok(e) and e.get("kind") in KINDS]
     save()
 
 
 LINK_MAX, NOTE_MAX, BOARD_MAX = 300, 400, 200
-BOARD_KINDS = tuple(k for k in ORDER if k != "mine")
+BOARD_KINDS = ORDER
 
 
 def clean_board_rows(rows):
@@ -354,17 +286,6 @@ def ends_line(ev):
     return f"{day_words(local_day(ev['end']))}, {clock(ev['end'])}"
 
 
-def remind_line(ev):
-    leads = reminders(ev)
-    if not leads:
-        return "– None"
-    return "✓ " + ", and ".join(LEAD_WORDS.get(s, away_words(s)) for s in leads).lower().capitalize()
-
-
-def away_words(secs):
-    return f"{secs // DAY} days before" if secs >= DAY else f"{max(1, secs // 3600)} hours before"
-
-
 def upcoming(evs=None, now=None, n=3, kinds=None):
     """The next n that are not over, earliest first; a live one counts."""
     now = time.time() if now is None else now
@@ -425,36 +346,3 @@ def overlay_text(now=None, evs=None):
 def plan_goal_text(ev):
     """The words of the League Plan goal an event becomes: one you tick yourself."""
     return f"Be ready for {ev['name']} · {day_words(local_day(ev['start']))}"
-
-
-# ---------------------------------------------------------------- reminders
-def due(now=None, evs=None):
-    """Reminders whose moment has come and that were not said yet. -> [(event, seconds before)], and marks them said.
-    One that came due more than a day ago while the app was closed is dropped quietly: old news."""
-    now = time.time() if now is None else now
-    evs = events() if evs is None else evs
-    st = state()
-    out, changed = [], False
-    for ev in evs:
-        for lead in reminders(ev):
-            key = f"{ev['id']}:{lead}"
-            fire = ev["start"] - lead
-            if fire > now or key in st["told"]:
-                continue
-            st["told"][key] = now
-            changed = True
-            if now - fire <= DAY and not over(ev, now):
-                out.append((ev, lead))
-    if changed:
-        live_keys = {f"{e['id']}:{s}" for e in evs for s in reminders(e)}
-        st["told"] = {k: v for k, v in st["told"].items() if k in live_keys}
-        save()
-    return out
-
-
-def remind_words(ev, lead, now=None):
-    """-> (title, line) for the alert card."""
-    title = f"{label(ev)}: {ev['name']}"
-    if lead <= 0 or ev["start"] <= (time.time() if now is None else now):
-        return title, f"Starts now · {clock(ev['start'])}"
-    return title, f"Starts {away(ev['start'], now)} · {day_words(local_day(ev['start']))}, {clock(ev['start'])}"

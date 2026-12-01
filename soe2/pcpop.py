@@ -431,6 +431,11 @@ class PricePopup:
                 lbl.configure(wraplength=max(160, width - 40))
             except tk.TclError:
                 pass
+        for lbl in getattr(self, "pp_wraps_mod", []):          # (a listing's mod rows: tier, ✓ and tag beside them)
+            try:
+                lbl.configure(wraplength=max(140, width - 150))
+            except tk.TclError:
+                pass
 
     # ---------------------------------------------------------------- what it shows
     def pcpop_refresh(self, rec):
@@ -480,6 +485,7 @@ class PricePopup:
         for c in inner.winfo_children():
             c.destroy()
         self.pp_wraps = []
+        self.pp_wraps_mod = []
         self.pp_ticks = []                                   # every box on the card - for drag-to-tick
         self.pp_boxes = {}
         it = rec.get("item") or {}
@@ -607,7 +613,7 @@ class PricePopup:
         if st == "done":
             entries, total, n = self.pc_entries(rec)
             if entries:
-                lab(inner, "CHEAPEST LISTINGS", fg=P["head"], size=9, bold=True, font=head, pady=(12, 2), **pad)
+                lab(inner, "SIMILAR LISTINGS", fg=P["head"], size=9, bold=True, font=head, pady=(12, 2), **pad)
             lvl = ilvl_matters(it)
             for e in entries:
                 f = listing_facts(e)
@@ -705,18 +711,28 @@ class PricePopup:
         arrow = tk.Label(top, text="▾" if opened else "▸", bg=P["bg"], fg=P["muted"], font=("Segoe UI Symbol", 10))
         arrow.pack(side="left")
         tk.Label(top, text=price, bg=P["bg"], fg=P["big"], font=(head, 10, "bold")).pack(side="left", padx=(4, 8))
-        when = ago(f["ts"]) if f.get("ts") else ""
-        seller = f.get("seller") or ""
-        if seller:
-            when = f"{seller} · {when}" if when else seller
-        if f.get("times", 1) > 1:                             # 2.113.0: one row per seller
-            when = f"listed {f['times']}× · {when}" if when else f"listed {f['times']}×"
+        mine = self._pcpop_your_mods()
+        if mine:                                             # 3.3.0 owner: how many of your mods it has
+            from .youritem import mark_mods
+            _m, _miss, shared = mark_mods([m for m in f.get("mods") or [] if m[2] != "rune"], mine)
+            tk.Label(top, text=f"✓ {shared} of {len(mine)}", bg=P["bg"], fg=ink(C["green"], P["bg"]),
+                     font=(body, 9)).pack(side="right")
+        # 3.3.0 owner (the head row overlapped - "red Desecrated C"): the rest on its own line, which wraps
+        bits = [flag_text({k}) for k in ("fractured", "desecrated", "crafted", "corrupted", "mirrored")
+                if k in (f.get("flags") or ())]
         if lvl and f.get("ilvl"):                             # Round 18: its item level, where that matters
-            when = f"ilvl {f['ilvl']} · {when}" if when else f"ilvl {f['ilvl']}"
-        if when:
-            tk.Label(top, text=when, bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="right")
-        if f.get("flags"):                                   # spotted at a glance, folded or not
-            tk.Label(top, text=flag_text(f["flags"]), bg=P["bg"], fg=P["text"], font=(body, 9)).pack(side="left")
+            bits.append(f"ilvl {f['ilvl']}")
+        if f.get("times", 1) > 1:                             # 2.113.0: one row per seller
+            bits.append(f"listed {f['times']}×")
+        if f.get("seller"):
+            bits.append(f["seller"])
+        if f.get("ts"):
+            bits.append(ago(f["ts"]))
+        if bits:
+            sub = tk.Label(card, text=" · ".join(bits), bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
+                           justify="left", cursor="hand2")
+            sub.pack(fill="x", padx=(24, 8))
+            self.pp_wraps.append(sub)
         mods = [t for _tier, t, k in f.get("mods") or [] if k not in ("implicit", "enchant", "rune")]
         summ = " · ".join(mods[:3]) + (" …" if len(mods) > 3 else "")
         sl = tk.Label(card, text=summ or "(no mods)", bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
@@ -730,21 +746,17 @@ class PricePopup:
             rcol = ink(C.get(RARITY_COL.get(f.get("rarity"), ""), P["text"]), P["bg"])
             nm = " ".join(x for x in (f.get("name"), f.get("base")) if x)
             tk.Label(full, text=nm, bg=P["bg"], fg=rcol, font=(head, 10, "bold"), anchor="w").pack(fill="x")
-            parts = " · ".join(str(p) for p in (f.get("parts") or []) if p)
+            parts = " · ".join(f"{n_} {v_}" for n_, v_, *_r in (f.get("parts") or []) if v_)   # (3.3.0: was raw tuples)
             if f.get("ilvl"):
                 parts = (parts + " · " if parts else "") + f"item level {f['ilvl']}"
             if parts:
                 l_ = tk.Label(full, text=parts, bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
                 l_.pack(fill="x")
                 self.pp_wraps.append(l_)
-            for tier, text, kind in f.get("mods") or []:
-                l_ = tk.Label(full, text=(f"{tier}  " if tier else "") + text, bg=P["bg"],
-                              fg=ink(MOD_COL.get(kind, P["text"]), P["bg"]), font=(body, 10), anchor="w", justify="left")
-                l_.pack(fill="x")
-                self.pp_wraps.append(l_)
-            if f.get("flags"):
-                tk.Label(full, text=flag_text(f["flags"]), bg=P["bg"], anchor="w", font=(body, 9, "bold"),
-                         fg=ink(C["red"] if "corrupted" in f["flags"] else P["text"], P["bg"])).pack(fill="x")
+            self._pcpop_mod_rows(full, P, f, body)        # 3.3.0 owner: as Similar Listings' Compact view
+            if "corrupted" in (f.get("flags") or ()):     # (the other flags: on the head's second line, and as pins)
+                tk.Label(full, text=flag_text({"corrupted"}), bg=P["bg"], anchor="w", font=(body, 9, "bold"),
+                         fg=ink(C["red"], P["bg"])).pack(fill="x")
             if f.get("note"):
                 l_ = tk.Label(full, text=f["note"], bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
                 l_.pack(fill="x")
@@ -757,6 +769,101 @@ class PricePopup:
                 self.pcpop_fill(rec)
         for wdg in (top, arrow, sl, *top.winfo_children()):
             wdg.bind("<Button-1>", flip)
+
+    def _pcpop_your_mods(self):
+        """Your item's mods for Compare (Price Checks' Compare switch), or None."""
+        try:
+            from . import youritem as YI
+            rec = self.records.get(self.pp_rid)
+            return YI.shapes(self, rec) if rec is not None and YI.compare_on() else None
+        except Exception:
+            return None
+
+    def _pcpop_mod_rows(self, full, P, f, body):
+        """3.3.0 owner (the overlay matches Similar Listings): the mods in the game's order, one row a line - the tier
+        (prefix red, suffix blue; a hybrid once), ✓ when you have it, the text in its mod color, a Fractured /
+        Desecrated / Crafted word; the runes after them, Bonded lines folded."""
+        from .listingcard import TAG_KINDS, game_order, mod_groups, FLAG_COL, SHOWN_KINDS
+        mods = game_order([m for m in f.get("mods") or [] if m[2] in SHOWN_KINDS + ("implicit", "enchant")])
+        mine = self._pcpop_your_mods()
+        if mine is not None:
+            from .youritem import mark_mods
+            mods, _missing, _shared = mark_mods(mods, mine)
+        g = tk.Frame(full, bg=P["bg"])
+        g.pack(fill="x", pady=(2, 0))
+        g.columnconfigure(2, weight=1)
+        tier_col = {"P": ink(C["red"], P["bg"]), "S": ink(C["blue"], P["bg"])}
+        r = 0
+        for grp in mod_groups(mods):
+            from .listingcard import tier_tag
+            tier = tier_tag(grp[0][0], grp[0][2])                       # (C, S1F, S1D - as on Price Checks)
+            for j, (_t, text, k) in enumerate(grp):
+                hit = text.startswith("✓ ")
+                from .listingcard import tier_parts
+                main_, mark_, mcol_ = tier_parts(tier) if j == 0 else ("", "", None)
+                tf_ = tk.Frame(g, bg=P["bg"])
+                tf_.grid(row=r, column=0, sticky="w")
+                tk.Label(tf_, text=main_, bg=P["bg"],
+                         fg=ink(MOD_COL["crafted"], P["bg"]) if tier == "C" else tier_col.get(tier[:1], P["muted"]),
+                         font=(body, 8), anchor="w", **({} if main_ else {"width": 3})).pack(side="left")
+                if mark_:
+                    tk.Label(tf_, text=mark_, bg=P["bg"], fg=ink(mcol_, P["bg"]), font=(body, 8, "bold")).pack(
+                        side="left")
+                tk.Label(g, text="✓" if hit else "", bg=P["bg"], fg=ink(C["green"], P["bg"]), font=(body, 9, "bold"),
+                         width=2).grid(row=r, column=1)
+                cell = tk.Frame(g, bg=P["bg"])
+                cell.grid(row=r, column=2, sticky="w")
+                l_ = tk.Label(cell, text=text[2:] if hit else text, bg=P["bg"],
+                              fg=ink(MOD_COL.get(k, P["text"]), P["bg"]), font=(body, 10), anchor="w", justify="left")
+                l_.pack(side="left")
+                self.pp_wraps_mod = getattr(self, "pp_wraps_mod", []) + [l_]
+                if str(text).lstrip("✓ ").startswith("Allocates "):    # (what the passive does, as on Price Checks)
+                    from .gamesearch import notable_effect
+                    eff = notable_effect(str(text).lstrip("✓ ")[len("Allocates "):])
+                    if eff:
+                        l2 = tk.Label(g, text="\n".join(eff), bg=P["bg"], fg=ink(MOD_COL["enchant"], P["bg"]), font=(body, 9),
+                                      anchor="w",
+                                      justify="left")
+                        l2.grid(row=r + 1, column=2, sticky="w")
+                        self.pp_wraps_mod.append(l2)
+                        r += 1
+                if j == 0 and k in TAG_KINDS:           # r75 owner: the box beside the mod, as on Price Checks
+                    tc = ink(MOD_COL[FLAG_COL[k]], P["bg"])
+                    tk.Label(cell, text=k.capitalize(), bg=P["bg"], fg=tc, font=(body, 7), padx=4, pady=0,
+                             highlightthickness=1, highlightbackground=tc).pack(side="left", padx=(8, 0))
+                r += 1
+        runes = [t for _t, t, k in f.get("mods") or [] if k == "rune"]
+        if runes:
+            plain = [x for x in runes if not x.startswith("Bonded")]
+            bonded = [x for x in runes if x.startswith("Bonded")]
+            for x in plain + (bonded if len(bonded) <= 1 else []):
+                l_ = tk.Label(full, text=x, bg=P["bg"], fg=ink(C["blue"], P["bg"]), font=(body, 9), anchor="w",
+                              justify="left")
+                l_.pack(fill="x")
+                self.pp_wraps.append(l_)
+            if len(bonded) > 1:
+                more = tk.Label(full, text=f"+ {len(bonded)} Bonded lines ▾", bg=P["bg"], fg=ink(C["blue"], P["bg"]),
+                                font=(body, 8), anchor="w", cursor="hand2")
+                more.pack(fill="x")
+
+                labs = []
+                for x in bonded:
+                    l_ = tk.Label(full, text=x, bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
+                    self.pp_wraps.append(l_)
+                    labs.append(l_)
+                word = more.cget("text")
+
+                def flip(_e=None, more=more, labs=labs, word=word):     # (3.3.0 owner: it folds back too)
+                    if more.cget("text") == word:
+                        for l_ in labs:
+                            l_.pack(fill="x", before=more)
+                        more.config(text="Hide Bonded lines ▴")
+                    else:
+                        for l_ in labs:
+                            l_.pack_forget()
+                        more.config(text=word)
+                    self._pcpop_wrap(self.pp_inner.winfo_width())
+                more.bind("<Button-1>", flip)
 
     def _pcpop_props(self, inner, P, rec, it, body, head):
         """PROPERTIES: [✓] Base type (unticked = any base of its kind), [✓] Item level / Quality / Sockets with

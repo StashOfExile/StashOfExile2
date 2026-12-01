@@ -60,10 +60,11 @@ HELPER_SWITCHES = {       # Helpers-table key -> (its settings dict, its on key,
     "temple": ("temple", "on", "Temple Helper"),
     "music": ("music", "on", "Music Controls"),                    # 2.134.0
     "sekhemas": ("sekhemas", "on", "Trial of the Sekhemas"),       # the trial map's legend (BETA)
+    "mapboss": ("map_boss", "on", "Map Boss"),                     # 3.3.0 the map's boss on a Read Key press (BETA)
 }
 # the BETA helpers (Overlay › Helpers and Setup say "Beta · " in their gray line). (Owner: Break reminders, Top Up
 # Reminders and Music Controls are out of beta.)
-BETA_HELPERS = ("temple", "mapprofit", "sekhemas")
+BETA_HELPERS = ("temple", "mapprofit", "sekhemas", "mapboss")
 ALL = GROUPS + BETA
 # the Overlay page (its tabs: Helpers, On the Overlay, Look, Options, Sessions): shown while the overlay feature is on
 SHARED = {"tracker": ("overlay",)}          # (UI overhaul: the planning pages are their own now)
@@ -115,7 +116,6 @@ def any_beta():
 
 def set_on(key, value):
     cfg()[key] = bool(value)
-    SETTINGS["labs"] = any_beta()          # (older code: "a beta feature is on")
 
 
 def asked():

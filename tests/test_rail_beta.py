@@ -46,3 +46,38 @@ class Rail(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RailChildren(unittest.TestCase):
+    """3.3.0 owner: the open page's child pages show on the Drawer's rail, smaller, under their parent."""
+
+    def test_children_on_the_rail(self):
+        from soe2 import gearicon, lineicons
+        lineicons._CACHE.clear()                  # (pictures made for the other test's window are gone with it)
+        gearicon._CACHE.clear()
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            raise unittest.SkipTest("no display")
+        self.addCleanup(root.destroy)
+        S.apply_look(TH.DEFAULT, root)
+        S.setup_style(root)
+        mk = lambda k, t, p=None: types.SimpleNamespace(key=k, title=t, icon="•", kind="module", parent=p,
+                                                         labs=False, beta=False)
+        mods = {"crafthelper": mk("crafthelper", "Craft Helper"), "craftcost": mk("craftcost", "Cost Tracker",
+                                                                                     "crafthelper"),
+                "ratemods": mk("ratemods", "Mod Lab")}
+        kids = {"crafthelper": [mods["craftcost"]]}
+        shell = types.SimpleNamespace(active="crafthelper", modules=mods,
+                                      app=types.SimpleNamespace(drawer_look_on=lambda: True),
+                                      listed=lambda m: m.parent is None, children=lambda k: kids.get(k, []),
+                                      tab_titles=lambda k: [], tab_current=lambda k: None)
+        sb = SB.Sidebar(shell, root)
+        sb.pack(fill="y", expand=True)
+        root.geometry("200x900")
+        sb.compact = True
+        root.update()
+        sb.delete("all")
+        sb._redraw_rail(TH.ST.theme)
+        keys = [k for k, _y0, _y1 in sb._rows]
+        self.assertNotIn("craftcost", keys, "owner: child pages are tabs under the page title, not on the rail")

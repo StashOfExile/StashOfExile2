@@ -156,7 +156,7 @@ class HoverPage:
 
     def hover_medals(self):
         """Vaal Lens in the temple (and Vaal Ruins): a medallion's name under the mouse -> take it or leave it."""
-        return bool(getattr(self, "tm_in_temple", False) and self.temple_pad_on())
+        return bool(getattr(self, "tm_in_temple", False) and self.vaal_lens_on())     # 3.4.0: off and locked
 
     def hover_look_job(self, ctx):
         """A Read Key press in the temple (or Vaal Ruins): the tooltip round the mouse -> a medallion's name (Vaal

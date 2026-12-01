@@ -29,7 +29,7 @@ from . import buglog, gamedata
 from .config import BASE
 from .mods import merge_dups, norm, option_for, read_numbers, search_sid, roll_pct, strip_markup
 from .net import call
-from .trade import apply_opts, _cached, flag_filters, _search_cache, listing_rules
+from .trade import ANY_FLAGS, apply_opts, _cached, flag_filters, _search_cache, listing_rules
 
 ARMOUR_CLASSES = {"body_armour", "helmet", "gloves", "boots", "shield", "buckler", "focus"}
 PER_BASE_CLASSES = {"ring", "amulet", "belt", "quiver", "charm", "flask", "relic"}
@@ -552,6 +552,23 @@ def _parse_gear(text):
                 totals.append(_total("Elemental DPS", f"Elemental DPS: {e:.0f}", e, "equip:edps",
                                      "elemental damage per second: the local added elemental damage mods are counted in it"))
             if phys or ele:
+                # 3.3.0 owner: every weapon line is searchable - total DPS, crit, attacks per second (unticked:
+                # Physical / Elemental DPS stay what's searched first)
+                d = _q20(phys, q) * aps + ele * aps
+                extra = [_total("DPS", f"DPS: {d:.1f}  (at {max(20, q)}% quality)", d, "equip:dps",
+                                "damage per second, physical and elemental together")]
+                cm = re.search(r"^Critical Hit Chance:\s*(\d+(?:\.\d+)?)%", text or "", re.M)
+                if cm:
+                    extra.append(_total("Critical Hit Chance", f"Critical Hit Chance: {cm.group(1)}%", 0, "equip:crit",
+                                        "the weapon's critical hit chance"))
+                    extra[-1]["value"] = float(cm.group(1))
+                extra.append(_total("Attacks per Second", f"Attacks per Second: {aps:g}", 0, "equip:aps",
+                                    "the weapon's attacks per second"))
+                extra[-1]["value"] = float(aps)
+                extra[0]["value"] = round(d, 1)
+                for t in extra:
+                    t["auto"] = "ignore"
+                totals += extra
                 for m in mods:
                     if m.get("ref") in WEAPON_FEEDERS and m["kind"] in AFFIX_KINDS:
                         m["covered"] = "counted in the weapon's DPS"
@@ -563,12 +580,16 @@ def _parse_gear(text):
             feeding = [m for m in mods if m.get("ref") in weights and m["value"] is not None and not m["covered"]
                        and m["kind"] in AFFIX_KINDS + ("Implicit",)]
             pid = _pseudo_id(rule["pseudo"])
-            if len(feeding) < 2 or not pid:
-                continue
+            # 3.3.0 owner: resistances sell by their total, not their element - one elemental resistance mod is
+            # searched as the total too (other totals still need two mods)
+            least = 1 if "total Elemental Resistance" in rule["pseudo"] else 2
+            if len(feeding) < least or not pid or not any(m["kind"] in AFFIX_KINDS for m in feeding):
+                continue                                   # (an implicit alone comes with the base: no total)
             tot = sum(m["value"] * weights[m["ref"]] for m in feeding)
             name = re.sub(r"\s+", " ", re.sub(r"\+?#%?", "", rule["pseudo"])).strip()      # "total Elemental Resistance"
             t = _total(rule["pseudo"].replace("+#", "#"), rule["pseudo"].replace("#", f"{tot:g}", 1), tot, pid,
-                       f"{len(feeding)} mods add up to this {name}")
+                       f"{len(feeding)} mods add up to this {name}" if len(feeding) > 1 else
+                       f"searched as the {name}: the element doesn't set the price")
             t["group"] = "pseudo"
             totals.append(t)
             for m in feeding:
@@ -637,8 +658,7 @@ def _parse_gear(text):
         notes.append(f"corrupted with {g['sockets']} socket{'s' if g['sockets'] != 1 else ''}: searched at least that")
     if g.get("corrupted"):
         ench = [m for m in mods if m["kind"] == "Enchant" and m.get("auto") == "high"]
-        notes.append("corrupted" + (": " + ", ".join(m["shown"] for m in ench) if ench else "") + " - only corrupted "
-                     "listings are compared")
+        notes.append("corrupted" + (": " + ", ".join(m["shown"] for m in ench) if ench else ""))
     if q > 20:
         notes.append(f"exceptional: {q}% quality")
     return {"class": cinfo.get("name") or g.get("class_text") or "Gear", "gear": True, "gclass": cls,
@@ -839,15 +859,16 @@ def build_query(item, must, optional, count_min, values, plain=False):
         filters["equipment_filters"] = {"filters": eq}
     if mp:
         filters["map_filters"] = {"filters": mp}
-    if item.get("rarity") != "Currency":                      # (2.114.0: a Wombgift: its type only)
+    keep_flags = bool(s.get("base_exact") or s.get("gem") or item.get("waystone"))
+    if item.get("rarity") != "Currency" and keep_flags:       # (2.114.0: a Wombgift: its type only;
         filters["misc_filters"] = {"filters": {"corrupted": {"option": "true" if s.get("corrupted") else "false"}}}
-    else:
+    else:                                                     # 3.3.0 owner: Any, but for a base, gem, waystone)
         filters["misc_filters"] = {"filters": {}}
     for k, name in (("fractured", "fractured_item"), ("sanctified", "sanctified")):     # 2.79.0: white / blue bases
         if s.get(k) is False:
             filters["misc_filters"]["filters"][name] = {"option": "false"}
     # owner decision A: the item's own flags (corrupted, mirrored, fractured ...) - only listings with the same flags
-    filters["misc_filters"]["filters"].update(flag_filters(item.get("flags")))
+    filters["misc_filters"]["filters"].update(flag_filters(item.get("flags"), keep_all=keep_flags))
     if s.get("ilvl_min"):                                     # 2.72.0: crafting bases (item level: a type filter)
         filters.setdefault("type_filters", {"filters": {}})["filters"]["ilvl"] = {
             k: v for k, v in (("min", s["ilvl_min"]), ("max", s.get("ilvl_max"))) if v}
@@ -863,8 +884,10 @@ def build_query(item, must, optional, count_min, values, plain=False):
             mf["gem_sockets"] = {"min": n, "max": n} if n <= 2 else {"min": n}
         q = gem.get("quality") or 0
         filters.setdefault("type_filters", {"filters": {}})["filters"]["quality"] = {"min": q} if q else {"max": 0}
-    if api_age:
-        filters["trade_filters"] = {"filters": {"indexed": {"option": api_age}}}
+    from .trade import trade_filters
+    tf = trade_filters(api_age)
+    if tf:
+        filters["trade_filters"] = tf
     query["filters"] = filters
     return apply_opts(query, item)                            # 2.4.1: this item's own search filters
 
@@ -877,7 +900,7 @@ def run_search(league, query):
         res = call("POST", f"{BASE}/search/poe2/{league}", json={"query": query, "sort": {"price": "asc"}})
         hit = (res.get("total", 0), res.get("result", [])[:10], res.get("id"))
         from .trade import MORE_IDS                   # 2.113.0: listings 11-20, for more sellers (collapse)
-        MORE_IDS[res.get("id")] = list(res.get("result", [])[10:20])
+        MORE_IDS[res.get("id")] = list(res.get("result", [])[10:100])
         _search_cache[key] = (time.time(), hit)
     return hit
 
@@ -904,8 +927,10 @@ def summary(item):
         how = f"by base type ({s['type']})"
     else:
         how = f"by category ({item['class']}) and its totals"
-    bits = [how, "corrupted only" if s.get("corrupted") or "corrupted" in (item.get("flags") or ()) else
-            "uncorrupted only"] + gamedata.flag_words(item)
+    keep = bool(s.get("base_exact") or s.get("gem") or item.get("waystone"))   # 3.3.0 owner: Any, but for these
+    bits = [how] + ([("corrupted only" if s.get("corrupted") or "corrupted" in (item.get("flags") or ()) else
+                      "uncorrupted only")] if keep else []) + \
+        gamedata.flag_words({"flags": [f for f in item.get("flags") or () if keep or f not in ANY_FLAGS]})
     if s.get("sockets_min"):
         bits.append(f"{s['sockets_min']}+ sockets")
     return "Searched " + ", ".join(bits)

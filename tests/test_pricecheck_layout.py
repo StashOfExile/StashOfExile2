@@ -215,8 +215,8 @@ class Layout(unittest.TestCase):
         filled = [w for w in ws if isinstance(w, (tk.Label, tk.Frame, tk.Button)) and
                   str(w.cget("bg")).lower() in {C["accent"].lower(), C["orange"].lower()}]
         self.assertEqual(filled, [], "nothing else is orange-filled")
-        for lab in (self.app.pc_recent_all, self.app.pc_clear_lbl):
-            self.assertNotIn(str(lab.cget("fg")).lower(), {C["accent"].lower(), C["orange"].lower()})
+        self.assertNotIn(str(self.app.pc_recent_all.cget("fg")).lower(), {C["accent"].lower(), C["orange"].lower()})
+        self.assertNotEqual(str(self.app.pc_clear_lbl.cget("style")), "Primary.TButton")
         foot = self.app.pc_foot
         self.assertEqual(foot.winfo_manager(), "pack")
         self.assertGreaterEqual(foot.winfo_rooty() + foot.winfo_height(),
@@ -280,7 +280,8 @@ class Layout(unittest.TestCase):
         self.show("rare_gloves_quality_sockets")
         texts = [str(w.cget("text")) for w in self.walk(self.table()) if isinstance(w, tk.Label)]
         self.assertIn("item level 80", " ".join(texts))
-        self.assertFalse([t for t in texts if "seller" in t.lower()], texts)
+        # 3.3.0 owner r73: the seller's name sits by the price - once per listing, nowhere else
+        self.assertLessEqual(len([t for t in texts if "seller" in t.lower()]), 6, texts)
 
     # ---- UI rule 22
     def test_tick_paints_in_place(self):
@@ -375,17 +376,19 @@ class Layout(unittest.TestCase):
         self.show("rare_gloves_quality_sockets")
         self.assertTrue(self.app.pc_layout_wide())
         col, page = self.app.pc_pane.left, self.app.pc_pane
-        for w in (self.app.pc_verdict, self.app.pc_foot):
-            self.assertIs(w.master, col)
-            self.assertLess(w.winfo_width(), page.winfo_width() - 300, "not the whole page")
-        v, card, foot = self.app.pc_verdict, self.app.pc_item_box, self.app.pc_foot       # (the two panels' edges)
+        foot, card = self.app.pc_foot, self.app.pc_item_box
+        self.assertIs(foot.master, col)
+        self.assertLess(foot.winfo_width(), page.winfo_width() - 300, "not the whole page")
         self.assertEqual(foot.winfo_width(), col.winfo_width())
-        # owner (round 2): the price box has exactly the card's left and right edges (not over the scroll bar's strip)
-        self.assertEqual(v.winfo_rootx(), card.winfo_rootx())
-        self.assertEqual(v.winfo_rootx() + v.winfo_width(), card.winfo_rootx() + card.winfo_width())
-        self.assertLessEqual(v.winfo_rooty() + v.winfo_height(), card.winfo_rooty(), "the price on top")
         self.assertEqual(foot.winfo_rooty() + foot.winfo_height(), col.winfo_rooty() + col.winfo_height(),
                          "the buttons at the column's bottom")
+        # 3.3.0 owner: a wide window shows the price in Your Item, above Cheapest Listings - pinned (not scrolled)
+        self.assertFalse(self.app.pc_verdict.winfo_ismapped())
+        yours = self.app.pc_yours.box
+        self.assertTrue(yours.winfo_ismapped())
+        self.assertIs(yours.master, self.app.pc_pane.right)
+        self.assertLessEqual(yours.winfo_rooty() + yours.winfo_height(), self.app.pc_count_lbl.winfo_rooty())
+        self.assertGreaterEqual(yours.winfo_rootx(), card.winfo_rootx() + card.winfo_width())
         tb = self.table()
         self.assertGreaterEqual(tb.winfo_rootx(), col.winfo_rootx() + col.winfo_width(), "the listings beside")
 
@@ -484,23 +487,19 @@ class Layout(unittest.TestCase):
         self.assertEqual(v.winfo_rootx() + v.winfo_width(), card.winfo_rootx() + card.winfo_width(),
                          "the price box: the card's edges in the Drawer too")
 
-    def test_footer_one_row_when_it_fits_wrapped_lines_line_up(self):
-        """Owner (round 2): Search again | Trade Site | Add to favorites | Clear on one row where the width allows;
-        narrower, a wrapped line starts at the same edge as the first."""
-        self.show("rare_gloves_quality_sockets")
+    def test_footer_one_row_clear_beneath(self):
+        """3.3.0 owner: Search again | Trade Site | ☆ Favorite on one row, sharing it evenly, at any width; Clear its
+        own button under them."""
         a = self.app
-        btns = (a.pc_search_btn, a.pc_open_btn, a.pc_fav_btn)
-        self.assertEqual(len({b.winfo_y() for b in btns}), 1, "one row")
-        cy = a.pc_clear_lbl.winfo_y() + a.pc_clear_lbl.winfo_height() / 2
-        sb = a.pc_search_btn
-        self.assertTrue(sb.winfo_y() <= cy <= sb.winfo_y() + sb.winfo_height(), "Clear on that row too")
-        self.size(460, 1000)
-        rows = sorted({b.winfo_y() for b in btns})
-        self.assertGreater(len(rows), 1, "narrow: it wraps")
-        first = {b for b in btns if b.winfo_y() == rows[0]}
-        starts = [min((b for b in btns if b.winfo_y() == y), key=lambda b: b.winfo_x()) for y in rows]
-        self.assertTrue(first)
-        self.assertEqual({b.winfo_x() for b in starts}, {a.pc_search_btn.winfo_x()}, "each line starts at the edge")
+        for wid in (None, 460):
+            if wid:
+                self.size(wid, 1000)
+            self.show("rare_gloves_quality_sockets")
+            btns = (a.pc_search_btn, a.pc_open_btn, a.pc_fav_btn)
+            self.assertEqual(len({b.winfo_y() for b in btns}), 1, "one row")
+            self.assertLessEqual(max(b.winfo_width() for b in btns) - min(b.winfo_width() for b in btns), 8,
+                                 "evenly shared")
+            self.assertGreater(a.pc_clear_lbl.winfo_rooty(), a.pc_search_btn.winfo_rooty(), "Clear beneath")
 
     def test_scaled_card_ticks_in_place(self):
         SETTINGS["pc_fold"] = {}
@@ -527,9 +526,10 @@ class Layout(unittest.TestCase):
         self.assertEqual(how.cget("text"), "~ Medium confidence", "a mark and a word")
         # 3.3.0 look pass: how sure is said in the Price strip, at its right - not beside the price
         self.assertFalse(how.winfo_viewable())
-        self.assertEqual(self.app.pc_price_head.cget("text"), "Price · ~ Medium confidence")
-        self.assertEqual(self.app.pc_price_head.note(), "~ Medium confidence")
-        self.assertLess(f.winfo_height(), 100)
+        head = self.app.pc_yours.head                    # 3.3.0 owner: wide - said in the Your Item strip
+        self.assertEqual(head.cget("text"), "Your Item · ~ Medium confidence")
+        self.assertEqual(head.note(), "~ Medium confidence")
+        self.assertLess(self.app.pc_yours.ns.frame.winfo_height(), 100)
         from soe2.pricecheck_page import CONF_CHIP
         self.assertEqual(CONF_CHIP["medium"][:2], ("~", "Medium confidence"), "the words themselves are the owner's")
 

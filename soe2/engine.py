@@ -13,12 +13,13 @@ from .config import BASE, load_json, P, save_json, SETTINGS
 from .util import mmss
 from .net import call, STATUS, RateLimited
 from .rates import RATES
-from .mods import DUPS, OPTS, find_stat, norm, pretty, vfilter
+from .mods import DUPS, OPTS, find_stat, norm, pretty, unmatched_text, vfilter
 from . import gear, waystone
 from .gear import only_source
-from .trade import (cheapest_real,
-    _flt, build_sidtext, current_opts, estimate, fetch_rich, listing_rules, mod_impact, search_ids, unconvertible,
-    use_opts, uses_filter, verify_listings, collapse_sellers, more_ids, MIN_SELLERS,
+from .trade import (FEW,
+    _flt, as_base, build_sidtext, current_opts, estimate, fetch_rich, listing_rules, mod_impact, search_ids,
+    unconvertible,
+    uses_filter, verify_listings, collapse_sellers, more_ids, MIN_SELLERS,
 )
 from .searchopts_page import default_opts
 from .market import MARKET, Market
@@ -64,7 +65,10 @@ def fewer_offer(rec, ticked):
     from .ratemods import current, key_for
     from .mods import TIER_ORDER, tier_rank
     from .trade import ov_key
-    mods = [m for m in ticked if m.get("sid") and not str(m["sid"]).startswith(("equip:", "map:"))]
+    # 3.3.0 owner (a Megalomaniac broadened down to "any Megalomaniac", 1 chaos): a mod that decides what the item
+    # is - which passive a Megalomaniac allocates, a unique's choice - is never the one dropped
+    mods = [m for m in ticked if m.get("sid") and not str(m["sid"]).startswith(("equip:", "map:"))
+            and not (m.get("option") is not None and m.get("auto") == "high")]
     if len(ticked) < 2 or not mods:
         return None
 
@@ -190,6 +194,9 @@ def _game_data_id(text):
         return None
 
 
+BUILTIN_LEAGUES = ("Standard", "Hardcore")      # 3.4.0 owner: when the trade site's list can't be had
+
+
 class Engine(StratCostJobs, threading.Thread):
     """One background thread does all network work. Lower priority number = sooner."""
 
@@ -299,7 +306,11 @@ class Engine(StratCostJobs, threading.Thread):
     # ---- jobs
     def _load_leagues(self):
         """The trade site's league list: once per start, kept on disk for 6 hours (3.0.7: the one automatic request
-        at the start, like the other lists). Failing: the saved list, else none."""
+        at the start, like the other lists). One try: failing or a 429, the saved list, else BUILTIN_LEAGUES - never
+        empty, so Setup and Settings always have a league to pick."""
+        return self._load_leagues_once() or list(BUILTIN_LEAGUES)
+
+    def _load_leagues_once(self):
         cache = P("trade_leagues.json")
         try:
             if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < 6 * 3600:
@@ -432,13 +443,8 @@ class Engine(StratCostJobs, threading.Thread):
             from .gear import relink
             relink(item)                          # 2.79.0: what the library didn't know - the trade site's own list
             for m in item["mods"]:
-                if not m.get("sid") and not m.get("covered") and m["text"] not in self.logged_unmatched:
-                    self.logged_unmatched.add(m["text"])
-                    try:
-                        with open(P("unmatched_mods.txt"), "a", encoding="utf-8") as f:
-                            f.write(f"{m['text']}\t| {item.get('name')} ({item.get('base')})\n")
-                    except Exception:
-                        buglog.caught()
+                if not m.get("sid") and not m.get("covered"):
+                    self.log_unmatched(m["text"], f"{item.get('name')} ({item.get('base')})")
                 m["key"] = f"{item['base']}|{m['sid']}" if m.get("sid") else None
             rec["resolved"] = True
             return
@@ -455,14 +461,22 @@ class Engine(StratCostJobs, threading.Thread):
                 m["value"] = -m["value"]
                 if m["lo"] is not None and m["hi"] is not None:
                     m["lo"], m["hi"] = -m["hi"], -m["lo"]
-            if not m["sid"] and m["text"] not in self.logged_unmatched:
-                self.logged_unmatched.add(m["text"])
-                try:
-                    with open(P("unmatched_mods.txt"), "a", encoding="utf-8") as f:
-                        f.write(f"{m['text']}\t| closest on trade site: {m['guess']}\n")
-                except Exception:
-                    buglog.caught()
+            if not m["sid"]:
+                self.log_unmatched(m["text"], f"closest on trade site: {m['guess']}")
         rec["resolved"] = True
+
+    def log_unmatched(self, text, where):
+        """A mod the trade site's list didn't match -> one line in unmatched_mods.txt, once per session.
+        Headers, separators and empty lines are never written; a roll range is dropped first (mods.unmatched_text)."""
+        t = unmatched_text(text)
+        if not t or t in self.logged_unmatched:
+            return
+        self.logged_unmatched.add(t)
+        try:
+            with open(P("unmatched_mods.txt"), "a", encoding="utf-8") as f:
+                f.write(f"{t}\t| {where}\n")
+        except Exception:
+            buglog.caught()
 
     # ---- 2.87.0 (feedback: single price checks take priority over bulk pricing; changing one and hitting search
     # again refreshes it, removes its own single searches and starts a new one): between
@@ -844,7 +858,8 @@ class Engine(StratCostJobs, threading.Thread):
         blank = dict(total=0, prices=[], est=None, qid=None, partial=False, thin=False, nomatch=False, stages=[],
                      wide=False, manual=False, conf="-", conf_why=[], memory="", skip=False, broaden=None)
         if not must and not opt and item["rarity"] not in ("Unique", "Normal", "Currency", "Gem") and not (
-                item["rarity"] == "Magic" and (item.get("search") or {}).get("ilvl_min")):   # 2.114.0: a magic base
+                item["rarity"] == "Magic" and (item.get("search") or {}).get("ilvl_min")) and not as_base(rec):
+            # (2.114.0: a magic base; Item rarity Normal / Magic on a rare: searched as its base, no mods)
 
             return dict(blank, label="nothing ticked to search on" + (f" · {unknown} mods not on the trade site" if unknown else ""))
         values = {id(m): vfilter(m) for m in must + opt}
@@ -886,6 +901,8 @@ class Engine(StratCostJobs, threading.Thread):
         enough = [s_ for s_ in stages if s_["n"] >= need and s_["est"] is not None]
         some = [s_ for s_ in stages if s_["n"] and s_["est"] is not None]
         how = waystone.summary(item) if item.get("waystone") else gear.summary(item)
+        if as_base(rec):                                     # (Item rarity Normal / Magic: no mods, the base only)
+            how = f"Searched as a {(rec.get('opts') or {})['rarity']} base, no mods"
         widened, broaden = gear.widen_state(item, base_o, default_opts(item), hours, not enough)   # owner: the card's
         # Widened line, and its Broaden Search (the ladder's next step - one search a click) while too few are found
         if broaden is None and not enough and not base_steps and not item.get("waystone"):
@@ -920,11 +937,8 @@ class Engine(StratCostJobs, threading.Thread):
             label += " · ⚠ listings priced in " + ", ".join(skipped) + " left out (no exchange rate)"
         ratio, lo, hi = spread_of([chosen], league)
         est, wide = chosen["est"], False
-        if item.get("waystone") and thin and chosen["prices"]:     # 2.41.0: few listings - the cheapest real offer
-            low = cheapest_real(chosen["prices"], league)
-            if low is not None and est is not None and low < est:
-                est = low
-                label += " · few listings: priced at the cheapest"
+        if chosen["prices"] and len(chosen["prices"]) < FEW and est is not None:   # 3.3.0: trade.estimate
+            label += " · priced from the cheapest"
         status_any = SETTINGS.get("status") == "Any"               # 2.41.0: say when offline sellers count
         if status_any:
             label += " · Listings: Any counts offline and whisper-only sellers. Instant Buyout is closer to real sales."
@@ -1000,8 +1014,10 @@ class Engine(StratCostJobs, threading.Thread):
         mods = [m for g in gs for m in g["mods"]]
         rich = fetch_rich(qid, ids, hours) if total > 0 else []
         rich = collapse_sellers(rich)                 # 2.113.0 (core): one row per seller, their cheapest
+        more_at = 0
         if len(rich) < MIN_SELLERS and total > len(ids) and more_ids(qid):
             rich = collapse_sellers(rich + fetch_rich(qid, more_ids(qid), hours))   # too few sellers: the next 10
+            more_at = len(more_ids(qid))
         lab = getattr(MARKET, "lab", None)            # 3.0.6: the owner's Mod Lab copy (off unless modlab_record)
         if lab is not None:
             lab(rich)
@@ -1015,6 +1031,7 @@ class Engine(StratCostJobs, threading.Thread):
               "verify": info, "unk": unconvertible(prices, league)}
         st["weight"] = 1 if st["n"] and st["est"] is not None else 0
         st["ids"] = [r["id"] for r in rich if r.get("id")]            # so the model's guess can't peek at these listings
+        st["more_at"] = more_at                                         # (r75: Show 10 more goes on from here)
         ages = sorted((time.time() - r["ts"]) / 3600 for r in kept)
         st["age_h"] = ages[len(ages) // 2] if ages else None
         from .trade import current_opts

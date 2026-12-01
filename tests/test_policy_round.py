@@ -9,7 +9,6 @@
 
     python3.12 -m unittest discover -s tests        (or tests/runall.sh)"""
 import os
-import re
 import sys
 import tempfile
 import unittest
@@ -44,16 +43,20 @@ class TempleConsoleOnly(unittest.TestCase):
 
     def test_hover_job_reads_nothing_for_temple_in_maps(self):
         class App(HoverPage):
-            def ritid_on(self):
-                return False
+            lens = True
 
-            def temple_pad_on(self):
-                return True                       # (the Temple Helper on, Vaal Lens on - but not in the temple)
+            def temple_on(self):
+                return True                       # (the Temple Helper on - but not in the temple)
+
+            def vaal_lens_on(self):
+                return self.lens
         app = App()
         ctx = {"area": "map", "g": (0, 0, 1920, 1080), "ptr": (900, 500)}
         self.assertIsNone(app.hover_look_job(ctx), "a Read Key press in a map reads nothing for the Temple Helper")
         app.tm_in_temple = True
         self.assertEqual(app.hover_look_job(ctx)[0], "Vaal Lens", "in the temple: Vaal Lens' medallion names")
+        app.lens = False                          # (3.4.0 owner: Vaal Lens off and locked - no medallion read)
+        self.assertIsNone(app.hover_look_job(ctx))
 
     def test_helpers_line_has_no_crystals(self):
         self.assertFalse(hasattr(AP.AlertsPage, "_temple_part"))
@@ -163,7 +166,8 @@ class LookKeyOnly(unittest.TestCase):
 class LookKeyNamed(unittest.TestCase):
     def test_every_reading_helper_names_the_key(self):
         for k in AP.LOOK_HELPERS:
-            self.assertIn("Ctrl+Shift+R", AP.helper_tip(k, "your Read Key (Ctrl+Shift+R)"), k)
+            key = "Ctrl+Shift+F" if k == "mapboss" else "Ctrl+Shift+R"     # (r74: Map Boss has its own key)
+            self.assertIn(key, AP.helper_tip(k, "your Read Key (Ctrl+Shift+R)"), k)
             self.assertNotIn("Read Key", AP.helper_blurb(k), "3.3.0 owner: a helper's line says what, not how")
         for k in ("ritual", "remnant", "desecrate", "topup", "mapprofit", "temple"):
             self.assertIn(k, AP.LOOK_HELPERS)

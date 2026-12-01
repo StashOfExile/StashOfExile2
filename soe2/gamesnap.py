@@ -152,6 +152,31 @@ def short(version):
     return ".".join(parts[:2]) if len(parts) >= 2 else str(version)
 
 
+def label(version):
+    """r75 owner (Old vs New by league and patch): "0.5.5.10" -> "Forbidden Rites · 0.5.5.10" - the league whose
+    game version is the longest match (moneymakers.LEAGUE_HISTORY); the bare version when none matches."""
+    v = str(version or "")
+    try:
+        from .moneymakers import LEAGUE_HISTORY
+    except Exception:
+        return v
+    best = ""
+    name = ""
+    for lg, gv, *_rest in LEAGUE_HISTORY:
+        if lg == "Standard":
+            continue
+        base = gv[:-2] if gv.endswith(".0") else gv          # ("0.5.0" covers every 0.5.x but 0.5.5)
+        if (v == gv or v.startswith(base + ".") or v == base) and len(base) > len(best):
+            best, name = base, lg
+    return f"{name} · {v}" if name else v
+
+
+def newest_label(path=None):
+    """The game data the app has now, by league and patch ("Forbidden Rites · 0.5.5.10"), or ""."""
+    vs = versions(path)
+    return label(vs[-1]) if vs else ""
+
+
 def change_rows(path=None):
     """Game Search rows for what changed between the two newest snapshots: each changed, new or removed unique
     and gem. [] while there is only one snapshot."""
@@ -162,13 +187,14 @@ def change_rows(path=None):
     old, new = load(ov, path), load(nv, path)
     cmp = compare(old, new)
     group = f"Changed in {short(nv)}"
+    lo, ln = label(ov), label(nv)
     rows = []
 
     def add(name, cls, status, changes):
         text = " ".join(f"{a} {b}" for _k, a, b in changes)
         rows.append({"n": name, "g": group, "c": cls, "k": status.lower(), "t": "", "ln": name.lower(),
                      "lk": status.lower(), "lt": (name + " " + text).lower(), "chg": changes, "chg_status": status,
-                     "vs": (ov, nv)})
+                     "vs": (ov, nv), "labels": (lo, ln)})
     nu, ng = new.get("uniques") or {}, new.get("gems") or {}
     ou, og = old.get("uniques") or {}, old.get("gems") or {}
     for n, d in cmp["uniques"].items():

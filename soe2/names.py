@@ -21,6 +21,9 @@ PAGES = {
     "wealth": "Wealth",
     "money": "Farming Strategies",          # UI overhaul: was Money Makers (Craft Helper moved to its own page)
     "crafthelper": "Craft Helper",      # UI overhaul: was a Money Makers tab
+    "makeitem": "Make an Item",         # 3.3.0 owner: under Price Checks
+    "craftcost": "Craft Cost Tracker",  # 3.3.0 owner: BETA, under Craft Helper
+    "playtime": "Play Time",            # 3.3.0 owner: active vs AFK time per day, from the session tracker (r75)
     "regex": "Regex",
     "search": "Game Search",
     "rates": "Exchange Rates",
@@ -36,7 +39,6 @@ PAGES = {
 FEATURES = (
     "Upcoming",                 # 3.3.0 Dashboard: the next 3 events from the Calendar
     "Patch Notes",              # 3.3.0 Dashboard: the newest patch posts from Steam news
-    "Add Reminder",             # 3.3.0 Calendar: a reminder of your own, kept on this PC
     "Next event on the overlay",   # 3.3.0 Calendar: one line on the overlay for the next event, its switch on Calendar
     "Top Movers",               # 3.3.0 Dashboard: what went up and down the most, Daily and Hourly, from poe.ninja
     "Feature Spotlight",             # 3.3.0 Dashboard: one feature at a time that you have off or may not know
@@ -52,6 +54,7 @@ FEATURES = (
     "Trial of the Sekhemas",    # BETA helper: press the Read Key on the trial map - its legend beside it: Rooms,
                                 # Boons, Afflictions (✓ Take / ✕ Avoid / ! Mild); a hovered affliction or boon gets
                                 # a one-line card
+    "Map Boss",                 # 3.3.0 BETA helper: the Read Key in a map - a card names its boss (bosses.py)
     "Map profit",               # 2.132.0 what each map earned, from your inventory (Overlay › Helpers)
     "Alerts show",              # 2.131.0 Overlay › Helpers: where and how big the alert card is
     "Hide all overlay information from screen captures",   # 3.0.6 one switch, in Overlay › Options (Helpers and
@@ -71,7 +74,7 @@ FEATURES = (
                                 # Zone · You · Rewards · Act time (the Panel: one card)
     "Clear All",                # Bulk Pricing › Items strip: empties the list shown
     "Community data sharing",
-    "Error reports",            # 2.137.0 Settings › Privacy & community: what went wrong in the app, opt-in
+    "Help improve Stash of Exile",   # d10 (was Error reports, 2.137.0) Settings › Privacy & community: what went wrong in the app, opt-in
     "Data pack",                # the Craft Helper's mod data from GitHub
     "Keybinds",                 # Settings: every key the app listens for (2.127.0: was Keys)
     "Read Key",                 # GGG policy (Nov 2026): a key only for this - each press, the helpers read the
@@ -99,6 +102,8 @@ FEATURES = (
     "Scan stash",
     "Search Options",           # Settings › Price checking
     "Session timer",
+    "Session timer on its own",   # 3.4.0 owner: the Session timer in a small window of its own over the game, not on
+                                # the Bar (Overlay › On the Overlay and Quick settings: one setting, two boxes)
     "Manually Add",             # Bulk Pricing: Ctrl+Alt+C on each item in game, into the tab shown (was "Copy items";
                                 # 3.0.7: the only way - Add from stash tab is removed, so there is no switch)
     "Trade Whisper Watcher",
@@ -106,7 +111,10 @@ FEATURES = (
     # drawer build (drawer/PLAN.md 1.1): never "compact", "side panel", "game mode" or "portable" for these
     "Drawer",                   # the app shown as a side panel over the game (Settings › General › Window)
     "Full window",              # the app as a normal window, where you left it
-    "Put away",                 # the app off screen: minimized (its taskbar button stays) or in the tray
+    "Put away",                 # the app off screen: minimized (its taskbar button stays)
+    "Close to system tray",     # 3.4.0 owner: Settings › General › Window - ON | OFF; ON: X keeps the app in the tray
+                                # (one tray setting: was "When you click X", "X closes the app" and "Put away to
+                                # the system tray")
     "Drawer key",               # shows the app and puts it away (Settings › Keybinds; Ctrl+Shift+Space)
     "Widened",                  # owner (base widening): a white / blue base's card - the line saying how its search
                                 # widened (quality, item level, listed within) after Broaden Search
@@ -114,6 +122,8 @@ FEATURES = (
                                 # runs the next widening step (one search); shown as "↔ Broaden Search". A white /
                                 # blue base widens its boxes; 3.0.6, any other item: values 10%, then 20% looser,
                                 # then one mod fewer (engine.broaden_step)
+    "Similar Listings",         # 3.3.0 owner: the listings beside your item (was Cheapest Listings)
+    "Your Item",                # 3.3.0 owner: your priced item, pinned above Similar Listings
     "Price check overlay",      # the price card over the game (pcpop.py) - "Where the price shows"
     "NEW chip",                 # 3.0.0 (newchip.py): the word NEW on a new feature's row and its page's rail icon,
                                 # until you open or use it
@@ -121,7 +131,7 @@ FEATURES = (
     # strat (best per hour first; no "Best for you right now" card - owner, 2026-11-17) and Quick tips folded at the bottom (was the Lucrative Strats
     # tab). An opened strat (3.0.6, mockup v2): In your map device (its slots), How it goes (its steps), Atlas master,
     # Content, Loot to sell, From the author (older text, folded); Where your money came from (your logs)
-    "Find",
+    "All Strats",               # 3.3.0 owner: the Find tab, renamed - an opened strat nests under it in the sidebar
     "Run this strat",
     "Quick tips",
     "How it goes",
@@ -176,6 +186,9 @@ GAME_SEARCH_GROUPS = ("Tablets", "Waystones", "Atlas Masters", "Vaal Temple", "P
                       "Trial of the Sekhemas", "Trial of Chaos", "Ritual Altars", "Leagues")
 
 OLD = {
+    "When you click X": "Close to system tray",     # 3.4.0 owner: one tray setting, an ON | OFF switch
+    "X closes the app": "Close to system tray",
+    "Put away to the system tray": "Close to system tray",
     "Pokes": "Reminders",                       # owner, after 3.1.0: League Plan's pokes
     "Rate Mods": "Mod Lab",                     # owner, after 3.1.0
     # 2.132.4 - 2.143.0: the overlay's settings were a child page, Overlay ↳ Overlay Settings. Nav phase 2: they are

@@ -538,8 +538,8 @@ class LightOverlay:
                 if slot < len(saved) and isinstance(saved[slot], (list, tuple)) and len(saved[slot]) == 2:
                     x, y = int(saved[slot][0]), int(saved[slot][1])
                 w.geometry(f"+{int(x)}+{int(y)}")
-            elif "mx" not in cfg and self.ov_spot() == "right":    # (the Panel on the right: its width is known)
-                rx, ry = self.ov_panel_xy(W)
+            elif "mx" not in cfg:                            # (the Panel's own place: its size is known)
+                rx, ry = self.ov_panel_xy(W, H)
                 w.geometry(f"+{int(rx)}+{int(ry)}")
             wins.append(w)
         self.mg_win = wins[0]
@@ -562,7 +562,6 @@ class LightOverlay:
     def _lt_row(self, w, cv, P, want, W, style):
         """Hairline / Slate bar, as wide as the XP bar, one row: ⏸ time | ★ rank  Map 3:12  Arcane Isle | Maps | Avg
         ... menus | clock, lock, ⚙. (2.118.0: no helper switches - the row never needs a second line.)"""
-        from .merged_page import _MapPart, _PartOf
         u = self._u
         slate = style == "slate" or style in ORNATE
         cfg, ln = self.tracker_cfg(), self.ov_lines()

@@ -82,13 +82,13 @@ class Parts(unittest.TestCase):
     def test_wealth_off_no_wealth_tiles(self):
         d = self.page()
         self.assertIn("Stash worth", self.texts(d))
-        self.assertIn("Today", self.texts(d))
+        self.assertIn("Change", self.texts(d))
         self.assertIn("At a glance", [t.capitalize() for t in self.texts(d)])    # the numbers share one titled box
         FEAT.set_on("wealth", False)
         d.redraw()
         t = self.texts(d)
         self.assertNotIn("Stash worth", t)
-        self.assertNotIn("Today", t)
+        self.assertNotIn("Change", t)
         self.assertNotIn("See what you have earned", t)
         self.assertIn("Items price checked today", t)
 

@@ -4,6 +4,7 @@ small card over the game in the overlay's Style - a colored edge, a mark (! or
 once. Where it shows (Top center - the default since 2.137.1 -, Center, Above the bar, Top right) and its size (Small, Medium, Large) are settings
 (Overlay › Helpers › Alerts). Every helper's alert and the break reminders use it.
 2.131.4: alerts that come together share one card - a row each, most urgent on top, one countdown."""
+import re
 import tkinter as tk
 
 from . import buglog
@@ -79,6 +80,26 @@ def click_to_close(win, act):
     return win
 
 
+# r74 owner: the Map Boss card colors each damage type and resist - the game's own colors for them - and keeps the
+# word, so the color is never the only sign
+ELEMENT_COL = {"Fire": "#ff6a3d", "Cold": "#5fb4ff", "Lightning": "#ffd84a", "Chaos": "#c77dff",
+               "Physical": "#d8c3a0"}
+_ELEMENT_RX = re.compile(r"\b(" + "|".join(ELEMENT_COL) + r")\b", re.I)
+
+
+def spans(line):
+    """'Fire 40% · Cold 20%' -> [('Fire', color), (' 40% · ', None), ('Cold', color), (' 20%', None)]."""
+    out, at = [], 0
+    for m in _ELEMENT_RX.finditer(line):
+        if m.start() > at:
+            out.append((line[at:m.start()], None))
+        out.append((m.group(0), ELEMENT_COL[m.group(0).capitalize()]))
+        at = m.end()
+    if at < len(line):
+        out.append((line[at:], None))
+    return out
+
+
 def place(where, game, w, h):
     """Where the card goes over the game (x, y of its top-left)."""
     gx, gy, gw, gh = game
@@ -111,9 +132,9 @@ class Row:
     """2.131.4 one alert in the card -> what show() gives back. Reads like the card's window (winfo_x, attributes...)
     so a caller can keep it as "the alert"; destroy() takes this one away quietly, card_close() as its × does."""
 
-    def __init__(self, card, title, sub, color, mark, secs, tag, rank, on_close, vital=False):
+    def __init__(self, card, title, sub, color, mark, secs, tag, rank, on_close, vital=False, elements=False):
         self.card, self.color, self.mark, self.secs, self.tag, self.rank = card, color, mark, secs, tag, rank
-        self.vital = vital
+        self.vital, self.elements = vital, elements
         self.on_close = on_close
         self.card_title = _Text(self, title)
         self.card_sub = _Text(self, sub) if sub else None
@@ -230,7 +251,6 @@ class Card:
         if not self.alive() or not self.rows:
             return
         from .overlaywin import pal
-        from .style import Tooltip
         P = pal()
         c = cfg()
         k = SIZES[c["size"]][1]
@@ -302,9 +322,17 @@ class Card:
             txt.pack(side="left", fill="x", expand=True)
             tk.Label(txt, text=r.card_title.text, bg=BG, fg=RED if r.vital else TXT, anchor="w", justify="left",
                      font=(hfont, -int((16 if many else 19) * ui), "bold")).pack(fill="x")
-            if r.card_sub is not None:
+            sub_font = (font, -int((12 if many else 14) * ui))
+            if r.card_sub is not None and getattr(r, "elements", False):
+                for line in r.card_sub.text.split("\n"):
+                    lf = tk.Frame(txt, bg=BG)
+                    lf.pack(fill="x")
+                    for part, col in spans(line) or [("", None)]:
+                        tk.Label(lf, text=part, bg=BG, fg=col or MUT, padx=0, bd=0,
+                                 font=sub_font + (("bold",) if col else ())).pack(side="left")
+            elif r.card_sub is not None:
                 tk.Label(txt, text=r.card_sub.text, bg=BG, fg=MUT, anchor="w", justify="left",
-                         font=(font, -int((12 if many else 14) * ui))).pack(fill="x")
+                         font=sub_font).pack(fill="x")
             clickable(row, r.card_close)
         more = len(self.rows) - len(shown)
         if more:
@@ -335,6 +363,28 @@ MAX_ROWS = 4
 _CARDS = {}
 
 
+def taken(root):
+    """r74 owner: where the alert card is over the game now -> (x, y, w, h), or None. Other cards (the map rank
+    card) keep out of it."""
+    c = _CARDS.get(str(root))
+    try:
+        if c is not None and c.alive() and c.rows and c.win.winfo_ismapped():
+            return c.win.winfo_rootx(), c.win.winfo_rooty(), c.win.winfo_width(), c.win.winfo_height()
+    except (tk.TclError, AttributeError):
+        pass
+    return None
+
+
+def below(spot, x, y, w, gap=8):
+    """y for a card at (x, y, width w) that doesn't cover `spot` (the alert card): under it when they'd meet."""
+    if not spot:
+        return y
+    sx, sy, sw, sh = spot
+    if x < sx + sw and sx < x + w and y < sy + sh + gap:
+        return sy + sh + gap
+    return y
+
+
 def card(root):
     """The one alert card of this app."""
     c = _CARDS.get(str(root))
@@ -343,7 +393,8 @@ def card(root):
     return c
 
 
-def show(root, title, sub="", color="#ffb347", mark="!", secs=8, game=None, on_close=None, tag="", rank=5, vital=False):
+def show(root, title, sub="", color="#ffb347", mark="!", secs=8, game=None, on_close=None, tag="", rank=5, vital=False,
+         elements=False):
     """An alert -> its Row (reads like the card's window). Joins the card when one is up. game: (x, y, w, h) of the
     game (None: the screen). tag: the helper's name, shown on its row when there are more than one. rank: lower is
     more urgent (it goes higher). vital: something to do before it's too late (Hiveblood, End Delirium)
@@ -351,6 +402,6 @@ def show(root, title, sub="", color="#ffb347", mark="!", secs=8, game=None, on_c
     if game is None:
         game = (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
     cd = card(root)
-    row = Row(cd, title, sub, color, mark, secs, tag, rank, on_close, vital)
+    row = Row(cd, title, sub, color, mark, secs, tag, rank, on_close, vital, elements)
     cd.add(row, game)
     return row

@@ -45,6 +45,9 @@ def rec(rid, name):
     return {"id": rid, "item": G.parse_gear(ITEMS[name]), "raw": ITEMS[name], "src": "pc"}
 
 
+from soe2.trade import ANY_FLAGS   # noqa: E402  (3.3.0 owner: shown, searched as Any)
+
+
 class MiscStartsOver(unittest.TestCase):
     def check_fresh(self, r, name):
         own = GD.copy_flags(ITEMS[name])
@@ -52,7 +55,7 @@ class MiscStartsOver(unittest.TestCase):
         for k, v in shown(r).items():
             if k == "corrupted":
                 self.assertEqual(v, want_c, f"{name}: Corrupted as its route searches it")
-            elif k in own:
+            elif k in own and k not in ANY_FLAGS:
                 self.assertEqual(v, "yes", f"{name}: its own {k} at Yes")
             else:
                 self.assertEqual(v, "any", f"{name}: {k} at Any (not the item before's)")

@@ -44,6 +44,8 @@ class PCList(tk.Frame):
         top = tk.Frame(self, bg=C["panel"], padx=12, pady=12)
         top.pack(fill="x")
         self.q = tk.StringVar()
+        from tkinter import ttk                         # 3.3.0 owner: Clear history, up top beside the search
+        ttk.Button(top, text="Clear history", command=self._clear_all).pack(side="right", padx=(8, 0))
         box = tk.Frame(top, bg=C["odd"], highlightthickness=1, highlightbackground=C["line"])
         box.pack(fill="x")
         tk.Label(box, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(8, 0))
@@ -77,6 +79,15 @@ class PCList(tk.Frame):
         self.count = tk.Label(self, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9), anchor="w", padx=12,
                               pady=8)
         self.count.pack(fill="x", side="bottom")
+
+    def _clear_all(self):
+        from tkinter import messagebox
+        if not self.app.pc_recs():
+            return
+        if messagebox.askyesno("Clear history", "Clear every check in History? Bulk Pricing and Favorites stay.",
+                               parent=self):
+            self.app.pc_clear()
+            self.paint()
 
     def _ph(self):
         try:

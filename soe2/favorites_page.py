@@ -9,6 +9,7 @@ GGG ToS: trade-site searches within its limits; nothing is bought, listed or whi
 import copy
 import threading
 import time
+import re
 import tkinter as tk
 import webbrowser
 from tkinter import simpledialog, ttk
@@ -59,7 +60,6 @@ class FavoritesPage:
         P1, P2 = C["panel"], C["panel2"]
         self.fav_sel, self.fav_res, self.fav_busy = None, {}, set()
         from .share_page import VIEWS as SHARE_VIEWS  # noqa: F401
-        from .style import Tooltip
         # 3.3.0 owner: the same three rows as Regex's Favorites: find, act, add (share_page.share_toolbar)
         self.fav_q = tk.StringVar()
         self.fav_q.trace_add("write", lambda *_a: self.root.after_idle(self.fav_refill))
@@ -1112,6 +1112,88 @@ class FavoritesPage:
         elif f:
             self.fav_say("Search it first (Enter) - then it opens on the trade site.")    # (an item not searched yet)
 
+    def fav_regex(self, f):
+        """3.3.0 owner: a stash search for this favorite's searched mods, as Farming Strategies makes for its tablets.
+        -> text or ''."""
+        from . import moneymakers as MM
+        from .trade import mod_impact
+        if f and f.get("kind") == "link":            # r74: a trade link - its search's stat filters, in words
+            return self._fav_link_regex(f)
+        if not f or f.get("kind") != "item" or not f.get("item"):
+            return ""
+        rec = self.fav_rec(f, make=False) or {"item": FV.unpack_item(f["item"]), "opts": f.get("opts") or {}}
+        it = rec.get("item") or {}
+        lines = [m.get("text") for m in it.get("mods") or [] if m.get("text") and m.get("group") != "pseudo"
+                 and m.get("kind") not in ("Total", "Rune") and mod_impact(rec, m) != "ignore"]
+        cls = str(it.get("gclass") or it.get("class") or "").lower()
+        kind = "waystone" if "waystone" in cls else "tablet" if "tablet" in cls else "relic" if "relic" in cls \
+            else "jewel" if "jewel" in cls else "gear"
+        try:
+            return MM.item_regex([{"kind": kind, "key_mods": lines}]) if lines else ""
+        except Exception:
+            buglog.caught()
+            return ""
+
+    def _fav_link_regex(self, f):
+        """A trade-link favorite -> a stash regex. r75 owner (Breach Tablets ANY gave only "fou"): the item kind is the
+        one whose mods match the searched lines best (tablet, waystone, relic, jewel, gear - fuzzier last), and each
+        stat group keeps its meaning - All of these: every term; At least N: any one of them (a regex can't count);
+        None of these: not."""
+        from . import regex as R
+        from .mods import TEXT2SID
+        back = {}
+        for text, sid in TEXT2SID.items():
+            back.setdefault(sid, text)
+        groups = []                                     # [(type, [line])]
+        for grp in (f.get("query") or {}).get("stats") or []:
+            lines = [back.get(flt.get("id")) for flt in grp.get("filters") or [] if not flt.get("disabled")]
+            lines = [t for t in lines if t]
+            if lines:
+                groups.append((grp.get("type") or "and", lines))
+        if not groups:
+            return ""
+        every = [ln for _t, ls in groups for ln in ls]
+        kind = max(R.KINDS, key=lambda k: (sum(1 for ln in every if R.matching_mods(k, ln)), -R.KINDS.index(k)))
+        if not any(R.matching_mods(kind, ln) for ln in every):
+            return ""
+
+        def ids(lines):
+            out = []
+            for ln in lines:
+                for x in R.matching_mods(kind, ln)[:1]:        # (the closest one: a line is one mod)
+                    if x not in out:
+                        out.append(x)
+            return out
+        must = ids([ln for t, ls in groups if t in ("and", "weight") for ln in ls])
+        anyof = ids([ln for t, ls in groups if t in ("count", "if") for ln in ls])
+        never = ids([ln for t, ls in groups if t == "not" for ln in ls])
+        parts = []
+        try:
+            if must or never:
+                parts.append(R.build(kind, [(x, None) for x in must], [(x, None) for x in never], True, {})[0])
+            if anyof:
+                parts.append(R.build(kind, [(x, None) for x in anyof], [], False, {})[0])
+        except Exception:
+            buglog.caught()
+            return ""
+        terms = re.findall(r'"[^"]*"|\S+', " ".join(p for p in parts if p))
+        return " ".join(dict.fromkeys(terms))
+
+    def fav_copy_regex(self):
+        f = self._fav_one()
+        if not f:
+            self._say("Pick a favorite first.", 5)
+            return self.fav_say("Pick a favorite first.")
+        rx = self.fav_regex(f)
+        if not rx:
+            self._say("No searched mods to make a regex from.", 6)
+            return self.fav_say("No searched mods to make a regex from.")
+        self.root.clipboard_clear()
+        self.root.clipboard_append(rx)
+        self.root.update()                            # (Windows keeps the clipboard after the call returns)
+        self._say(f"Regex copied: {rx}", 8)
+        self.fav_say(f"Regex copied: {rx}")
+
     def fav_copy_link(self):
         f = self._fav_one()
         url = self._fav_url(f) if f else None
@@ -1310,5 +1392,7 @@ class FavoritesPage:
             side="left", fill="x", expand=True)
         ob = trade_icon(ttk.Button(btns, text="Trade Site", command=self.fav_open_trade))   # P2: under the card
         ob.pack(side="left", padx=(8, 0))
+        ttk.Button(btns, text="Copy regex", style="Quiet.TButton", command=self.fav_copy_regex).pack(   # 3.3.0 owner
+            side="left", padx=(8, 0))
         v.open_btn = ob
         v.lcanvas.yview_moveto(0)

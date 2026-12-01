@@ -11,7 +11,7 @@ from . import board as B
 from . import leaderboard as LB
 from .config import SETTINGS, save_json
 from . import buglog
-from .style import C, SegBar, Tooltip
+from .style import C, SegBar
 
 ALL_LEAGUES = "All leagues"
 LEVEL_HEADER = "Area level"
@@ -61,7 +61,7 @@ class LeaderboardPage:
         from .community_page import chip_text                  # 2.94.0: your community name, as on Money Makers
         self.lb_acct = ttk.Button(top, text=chip_text() + " ▾", command=self.community_open)
         self.lb_acct.pack(side="right")
-        self.lb_share_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", True)))
+        self.lb_share_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", False)))
         ttk.Checkbutton(top, text="Share my times", variable=self.lb_share_var, command=self.lb_share_switch,
                         style="Bar.TCheckbutton").pack(side="right", padx=(0, 12))
         self.lb_who = SegBar(top2, ["Mine", "Everyone"], value="Everyone", command=lambda v: self.lb_refresh(), size=9,
@@ -80,8 +80,7 @@ class LeaderboardPage:
         self.lb_cls_box.pack(side="left")
         self.lb_cls_box.bind("<<ComboboxSelected>>", lambda e: self.lb_refresh())
         from .style import Tooltip
-        Tooltip(self.lb_cls_box, "Your class comes from the game's log: it names it at every level-up "
-                                 "(\"ExampleWitch (Invoker) is now level 24\"). Everyone's: the classes players shared.")
+        Tooltip(self.lb_cls_box, "Your class, from the game's log at each level-up; Everyone's, from classes players shared.")
         tk.Label(top2, text="Show", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 4))
         top_n = SETTINGS.get("lb_top", 10)
         self.lb_top = tk.StringVar(value=f"Top {top_n if top_n in TOPS else 10}")
@@ -99,10 +98,8 @@ class LeaderboardPage:
         # it was cut off beside Refresh; it sits on this row, packed before the gray line so it keeps its room.
         exb = ttk.Button(top3, text="Export my times…", style="Quiet.TButton", command=self.lb_export)
         exb.pack(side="right")
-        Tooltip(exb, "Your fastest maps, bosses, trials and acts to a CSV - from this PC, no character names")
-        Tooltip(self.lb_rebuild_btn, "Reads the end of Client.txt, the game's log file, and works out your act and zone "
-                                     "times again. It only reads that file - the game isn't touched. The faster of old and "
-                                     "new is kept.")
+        Tooltip(exb, "Saves your fastest maps, bosses, trials and acts to a CSV file.")
+        Tooltip(self.lb_rebuild_btn, "Recalculates your act and zone times from the game's log, keeping the faster ones.")
         tk.Label(top3, text="Works out your act and zone times again from the game's log.", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
         self.lb_msg = tk.Label(body, text="", bg=P1, fg=C["muted"], anchor="w", justify="left", padx=12)
@@ -228,14 +225,14 @@ class LeaderboardPage:
         """(The answer comes back to the window thread through the app's event queue.)"""
         done(res)
 
-    def lb_share_switch(self):
+    def lb_share_switch(self, ask=True):
         SETTINGS["lb_share"] = bool(self.lb_share_var.get())
         save_json("settings.json", SETTINGS)
         cv = getattr(self, "cy_lb_var", None)                    # 2.94.0: Settings › Privacy & community follows
         if cv is not None and bool(cv.get()) != SETTINGS["lb_share"]:
             cv.set(SETTINGS["lb_share"])
         from . import board as B
-        if SETTINGS["lb_share"] and B.configured() and not B.signed_in() and not getattr(self, "mm_sync", False):
+        if ask and SETTINGS["lb_share"] and B.configured() and not B.signed_in() and not getattr(self, "mm_sync", False):
             self.mm_join("show your times on the Leaderboards")       # 2.94.0: a name only when you need one
             self.cy_paint()
         if SETTINGS["lb_share"]:                             # 3.3.0: off only stops sending, the board keeps your times
@@ -356,7 +353,12 @@ class LeaderboardPage:
         for k in keys:
             mb = self.lb_my_keys.get(k, (None, 0))[0]
             w = world.get(k) or {}
-            kv.insert("", "end", iid=k, text=k, values=(LB.fmt(mb), LB.fmt(w.get("best")) if w else "-",
+            shown = k
+            if self.lb_cat_key() == "boss":              # 3.3.0 owner: the arena and its boss, from the boss list
+                from . import bosses as BS
+                who = ", ".join(BS.bosses_for(k))
+                shown = f"{k} · {who}" if who else k
+            kv.insert("", "end", iid=k, text=shown, values=(LB.fmt(mb), LB.fmt(w.get("best")) if w else "-",
                                                          w.get("players", "") if w else ""))
         if not keys:
             self.lb_msg.config(text="No times yet." if self.lb_who.get() == "Mine"

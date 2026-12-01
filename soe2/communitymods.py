@@ -32,16 +32,33 @@ POOL = "pool:"                         # 2.133.0: gear / uniques / fallback sear
 _lock = threading.Lock()
 
 
+# Wording sweep (owner, 2026-11-30): who, what, when - the same words in Setup, Settings and the Dashboard.
+# FINAL_LINES_V2 (owner, 2026-11-30). Best times need Community data sharing, a community name and Leaderboard times
+# (leaderboard.sharing_on: "lb_share", off until you tick it), so the lines name that box.
+SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your prices from trade site searches, Mod "
+              "Book ratings, map ranks, campaign zones missing from the built-in guide, and unrecognized mod lines. "
+              "With a community name and Leaderboard times on, it also sends your best times, with class, level and "
+              "deaths. Each send carries a random install ID, never your name, character or account. Turn it off any "
+              "time in Settings › Privacy & community.")
+# r97 (owner): Settings › Privacy & community is where you already are, so its line drops the "Turn it off" sentence
+SHARE_LINE_HERE = SHARE_LINE.replace(" Turn it off any time in Settings › Privacy & community.", "")
+SHARE_TITLE = "Share prices, ratings, map ranks, new zones and unrecognized mod lines with the community?"
+# Settings › Data sharing and Setup's last page: every box, Leaderboard times included, is off until you tick it
+# (owner's line; an install from before keeps Leaderboard times on: migrations.lb_share_kept_340).
+SHARE_SUB_SETTINGS = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and "
+                      "map ranks either way.")
+ON_SAY = "Community data sharing is on. You can turn it off any time in Settings › Privacy & community."
+OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get updated prices and map ranks."
+SHORT = ("Prices, ratings, map ranks, new zones, unrecognized mod lines and, with a community name and Leaderboard "
+         "times on, best times, about once an hour, with a random install ID. Never your name, character or account.")
+
 # 2.69.1: what "Community data sharing" sends - said the same way in Settings and in the first-run question
-WHAT = ("Community data sharing is off until you say yes. If you turn it on, the app sends anonymous data to its own "
-        "community server so everyone's numbers get better: mod prices, Mod Book ratings, map ranks, your best times "
-        "for the Leaderboards, new campaign zones, mod lines it couldn't read, and the strats you upload. No account or character names, no "
-        "items, no listing ids. It is never sold and never used for ads.")
+WHAT = SHARE_LINE
 
 # 2.89.2 (feedback): each thing sent, and what it's for. Keep this list TRUE - every
 # new upload that rides on this switch gets a line here.
 DETAILS = (
-    ("Mod prices your price checks see", "a summary only - how many listings and their middle price, per mod, for any item "
+    ("Prices your searches find", "a summary only - how many listings and their middle price, per mod, for any item "
      "you price-check, gear too", "better "
      "prices for everyone in the Mod Book, most of all early in a league"),
     ("Your Mod Book ratings", "the S-F tier you set for a mod. F means ignore.", "the pooled ratings that decide which mods "
@@ -51,22 +68,19 @@ DETAILS = (
      "community name, never your character's", "the Leaderboards, which you can turn off on their own"),
     ("Campaign zones the guide doesn't know", "the zone's name, its act and level", "the next update of the campaign "
      "guide"),
-    ("Mod lines the app couldn't read", "the wording only, numbers as #, and the item's base type like Solar Amulet",
+    ("Unrecognized mod lines", "the wording only, numbers as #, and the item's base type like Solar Amulet",
      "fixing them in the next update"),
     ("Strats you upload yourself", "only when you press Upload / Post - with rates in div per hour, never your totals",
      "the Farming Strategies and Strat Tracker boards"),
     ("Your community name, votes and reports", "only when you join, vote or report yourself", "the board itself"),
 )
-WHERE = ("It all goes to the StashOfExile2 community server run by the app's developer on Cloudflare - not to GGG, "
-         "not to anyone else. It is never sold and never used for ads or tracking. Your internet address is never "
-         "stored: only a keyed scramble of it, to stop spam, deleted the next day. Private leagues are never shared, and "
-         "leaderboard times show the day, not the time. Settings › Privacy & community › Leave and delete my data "
-         "deletes your name, strats and leaderboard times. What you shared anonymously (mod prices, ratings, map "
-         "ranks, unmatched mods) stays in the pool for everyone - it was never linked to you.")
-NEVER = ("Never sent: your account or character names, your wealth like stash value and net worth, your items or stash, "
-         "listing ids, files from your computer. Check a screenshot before you upload it - it's public. Bug reports are "
-         "separate: they go only when you press Report a bug, and you see every word first. Error reports have their own "
-         "switch.")
+WHERE = ("All of it goes to the StashOfExile2 community server, run by the app's developer on Cloudflare, not to GGG. "
+         "It is never sold or used for ads. The server keeps a scrambled, hashed copy of your IP address for one day to "
+         "limit abuse, then deletes it. What you shared stays, but Leave removes your install ID from it, so it can't "
+         "be linked to you.")
+NEVER = ("Never sent to the community server: your name, character or account, your wealth, your items or stash. A "
+         "picture you add to a strat is public: check it before you post. Bug reports go only when you press Report a "
+         "bug, and you see every word first. Error reports have their own switch: Help improve Stash of Exile.")
 
 
 def sharing():
@@ -80,6 +94,35 @@ def cid():
         c = SETTINGS["contrib_id"] = secrets.token_hex(16)
         save_json("settings.json", SETTINGS)
     return c
+
+
+def install_key():
+    """owner 2026-11-30: this install's own secret. Sent (and kept hashed on the board) with the first batch; Leave needs
+    it, so knowing an install id alone can't make the board forget that install."""
+    k = SETTINGS.get("contrib_key")
+    if not (isinstance(k, str) and len(k) == 64):
+        k = SETTINGS["contrib_key"] = secrets.token_hex(32)
+        save_json("settings.json", SETTINGS)
+    return k
+
+
+def leave(call=None):
+    """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it (prices, Mod
+    Book ratings, map ranks, campaign zones, unrecognized mod lines); its Count me ID and error reports go.
+    Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
+    if not B.configured():
+        return False, "The community board isn't set up."
+    body = {"cid": cid(), "key": install_key()}
+    uid = SETTINGS.get("usage_id")
+    if isinstance(uid, str) and len(uid) == 32:
+        body["usage_id"] = uid
+    ok, d = (call or B.call)("POST", "/install/leave", body=body)
+    if ok:
+        for k in ("contrib_id", "contrib_key", "usage_id"):
+            SETTINGS.pop(k, None)
+        save_json("settings.json", SETTINGS)
+        save_json(SENT, {})
+    return ok, d
 
 
 def cached():
@@ -128,15 +171,19 @@ def summary(market, since, league):
 # 2.121.1 (feedback: send unmatched_mods.txt to the cloud in a way that needs no input from anyone): the mod lines
 # your price checks couldn't match ride on the same switch and the same hourly batch - no new option. Only the wording
 # with every number as #, and the base type; never the item's name, never a note. The board publishes a line once
-# two installs sent it (GET /mods/unmatched); a weekly workflow keeps a copy for fixing the matcher.
+# two installs sent it (GET /mods/unmatched). 3.4.0 check: no workflow, job or admin page reads them yet.
 _UM_OK = re.compile(r"^[\w #%+\-.,'():/]{3,100}$")
 _UM_BASE = re.compile(r"^[\w ',.\-]{1,60}$")
 
 
 def unmatched_line(line):
     """One unmatched_mods.txt line -> {"text", "base"} safe to share, or None."""
+    from .mods import unmatched_text
     text, _, where = (line or "").rstrip("\n").partition("\t|")
-    t = re.sub(r"\d+(?:\.\d+)?", "#", text.strip())
+    text = unmatched_text(text)                           # 3.4.0: never a header, separator or empty line
+    if not text:
+        return None
+    t = re.sub(r"\d+(?:\.\d+)?", "#", text)
     t = re.sub(r"\(#-#\)", "", t)
     t = re.sub(r"\s+", " ", t).strip()
     if not _UM_OK.match(t) or t.lower().startswith("note") or "~" in t or "#" not in t and len(t) > 80:
@@ -172,6 +219,24 @@ def vote_changes(rules, before):
     return out[:400]
 
 
+def drop_waiting():
+    """d11 (owner, 2026-11-30): sharing turned off or back on - what was seen before now is never sent. Prices, gem
+    prices, unrecognized mod lines and campaign zones collected so far are marked as handled, so turning sharing back on
+    sends only what is seen after that. Ratings and ranks are your current choices and are sent as they stand."""
+    st = sent_state()
+    now = time.time()
+    st["last_ts"] = now
+    st["gems_ts"] = now
+    st["unmatched"] = (list(st.get("unmatched") or []) + [u["text"] for u in unmatched_unsent(st, limit=10000)])[-2000:]
+    save_json(SENT, st)
+    try:
+        from . import campaign as CP
+        CP.pooled(CP.to_pool())
+    except Exception:
+        from . import buglog
+        buglog.caught()
+
+
 def push(market, rules, call=None):
     """Send this hour's summary + rule changes. -> (True, how many prices) / (False, why)."""
     if not B.configured() or not sharing():
@@ -195,7 +260,7 @@ def push(market, rules, call=None):
     gems, gems_ts = gems_unsent(league, st)               # 2.132.0: gem prices your searches found
     if not prices and not votes and not maps and not zones and not unmatched and not gems:
         return True, 0
-    ok, d = (call or B.call)("POST", "/mods/batch", body={"cid": cid(), "league": league, "prices": prices,
+    ok, d = (call or B.call)("POST", "/mods/batch", body={"cid": cid(), "key": install_key(), "league": league, "prices": prices,
                                                          "bases": bases, "votes": votes, "maps": maps[:400],
                                                          "zones": zones, "unmatched": unmatched, "gems": gems})
     if not ok:

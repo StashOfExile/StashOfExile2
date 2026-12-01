@@ -33,39 +33,24 @@ class Kinds(Base):
         self.assertEqual(CD.label({"kind": "league"}), "◆ League")
 
 
-class Mine(Base):
-    def test_add_keep_and_remove(self):
-        ev = CD.add_mine("  Sell   tablets ", ts(2026, 12, 8, 20), leads=(0, 86400))
-        self.assertEqual(ev["name"], "Sell tablets")
-        self.assertEqual(CD.reminders(ev), [86400, 0])
-        self.assertEqual([e["by"] for e in CD.events()], ["Me"])
-        gone = CD.remove_mine(ev["id"])
-        self.assertEqual(CD.events(), [])
-        CD.restore_mine(gone)
-        self.assertEqual(CD.reminders(CD.events()[0]), [86400, 0], "Undo brings its reminders back")
-
-    def test_what_is_refused(self):
-        self.assertEqual(CD.add_mine("   ", NOW), "It needs a name.")
-        self.assertEqual(CD.add_mine("x", NOW, end=NOW - 5), "It ends before it starts.")
-        with mock.patch("soe2.cleantext.problem", lambda t: "bad"):
-            self.assertEqual(CD.add_mine("anything", NOW), "That name is not allowed.")
-        self.assertEqual(CD.events(), [])
-
-    def test_a_long_name_is_cut(self):
-        self.assertEqual(len(CD.add_mine("a" * 200, NOW)["name"]), CD.NAME_MAX)
-
-
 class Board(Base):
-    def test_board_events_replace_and_never_claim_mine(self):
+    def test_board_events_replace_and_drop_unknown_kinds(self):
         CD.set_board([{"id": "b1", "kind": "league", "name": "Start", "start": ts(2026, 12, 11, 20)},
                       {"id": "b2", "kind": "mine", "name": "sneaky", "start": NOW},
                       {"id": "b3", "kind": "nonsense", "name": "x", "start": NOW},
                       {"kind": "race", "name": "no id", "start": NOW}, "junk"])
         self.assertEqual([e["id"] for e in CD.events()], ["b1"])
         self.assertEqual(CD.events()[0]["by"], "Official")
-        CD.set_reminders("b1", [0])
         CD.set_board([])
-        self.assertEqual(CD.state()["remind"], {}, "a reminder for an event that is gone goes too")
+        self.assertEqual(CD.events(), [])
+
+    def test_no_reminder_data_is_kept(self):
+        """3.4.0: reminders and your own events are removed; the state holds the board's list only."""
+        self.assertEqual(set(CD.state()), {"board"})
+        self.assertNotIn("mine", CD.KINDS)
+        for gone in ("reminders", "set_reminders", "remind_line", "due", "remind_words", "add_mine", "remove_mine",
+                     "restore_mine", "is_mine", "LEADS", "LEAD_WORDS"):
+            self.assertFalse(hasattr(CD, gone), gone)
 
 
 class FromTheBoard(Base):
@@ -251,30 +236,6 @@ class OverlayLine(Base):
     def test_the_nearest_one_wins(self):
         evs = sorted([self.ev(NOW + 2 * CD.DAY, name="Later"), self.ev(NOW + 3600, name="Sooner")], key=lambda e: e["start"])
         self.assertIn("Sooner", CD.overlay_text(NOW, evs))
-
-
-class Reminders(Base):
-    def test_said_once_at_its_moment(self):
-        ev = CD.add_mine("Sell", NOW + 3600, leads=(0, 3600))
-        self.assertEqual(CD.due(NOW - 10), [])
-        got = CD.due(NOW + 5)
-        self.assertEqual([(e["id"], lead) for e, lead in got], [(ev["id"], 3600)])
-        self.assertEqual(CD.due(NOW + 60), [], "not twice")
-        self.assertEqual([lead for _e, lead in CD.due(NOW + 3601)], [0])
-        title, line = CD.remind_words(CD.events()[0], 3600, NOW)
-        self.assertEqual(title, "● Mine: Sell")
-        self.assertIn("in 1 hour", line)
-
-    def test_old_news_is_dropped(self):
-        CD.add_mine("Old", NOW - 3 * CD.DAY, leads=(0,))
-        self.assertEqual(CD.due(NOW), [])
-        self.assertEqual(CD.due(NOW + 1), [])
-
-    def test_the_line_on_the_page(self):
-        ev = CD.add_mine("Sell", NOW + 9 * CD.DAY, leads=(0, 86400))
-        self.assertEqual(CD.remind_line(ev), "✓ 1 day before, and at the start")
-        CD.set_reminders(ev["id"], [])
-        self.assertEqual(CD.remind_line(ev), "– None")
 
 
 if __name__ == "__main__":

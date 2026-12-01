@@ -62,7 +62,7 @@ class FeedPage:
         self.fd_price = tk.StringVar()
         pe = ttk.Entry(g, textvariable=self.fd_price, width=12)
         pe.grid(row=0, column=1, sticky="w", padx=(8, 8))
-        Tooltip(pe, "8, 8 div, 35c, 2 ex, 1 div 50 chaos - a bare number is divines")
+        Tooltip(pe, "Type an amount like 8 div, 35c or 2 ex; a bare number is divines.")
         self.fd_price_lbl = tk.Label(g, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9))
         self.fd_price_lbl.grid(row=0, column=2, sticky="w")
         self.fd_price.trace_add("write", lambda *a: self._fd_price_show())

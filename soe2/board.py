@@ -314,9 +314,11 @@ def import_key(path):
     return True, session().get("user") or {}
 
 
-def delete_me():
-    """2.89.3: leave the board and delete everything of yours on it (name, posts, pictures, votes, times). -> (ok, d)"""
-    ok, d = call("DELETE", "/me")
+def delete_me(everything=False):
+    """d11: leave. Your name and leaderboard times are deleted; your strats, pictures and suggestions stay as "Former
+    member". everything=True ("Also delete everything I posted"): those go too, with your votes and reviews on strats.
+    -> (ok, d)"""
+    ok, d = call("DELETE", "/me", None if everything else {"keep": "1"})
     if ok:
         save_json(SESSION, {})
     return ok, d

@@ -51,15 +51,18 @@ def class_name(cls):
     return dict(classes()).get(cls, cls)
 
 
-def class_mods(cls):
-    """[{"key", "text", "kind", "tiers"}] - every line that can roll on this class (any of its bases), sorted."""
-    ck = ("mods", cls)
+def class_mods(cls, base=None):
+    """[{"key", "text", "kind", "tiers"}] - every line that can roll on this class, sorted. With a known base name,
+    only that base's lines: an Ancestral Tiara (int) never rolls evasion, though other helmets do."""
+    ck = ("mods", cls, base)
     if ck in _CACHE:
         return _CACHE[ck]
     from . import gamedata
     W = _ws()
     ee2 = ((gamedata.load().get("classes") or {}).get(cls) or {}).get("ee2")
-    tagsets = [set(b["t"]) for b in W.data().get("bases") or [] if b["c"] == ee2]
+    bases = [b for b in W.data().get("bases") or [] if b["c"] == ee2]
+    own = [b for b in bases if base and b["n"].lower() == str(base).lower()]
+    tagsets = [set(b["t"]) for b in (own or bases)]
     rows, seen = [], set()
     for tpl, entries in (W.data().get("mods") or {}).items():
         fit = [e for e in entries if any(W.weight(e["s"], t) > 0 for t in tagsets)]
@@ -73,7 +76,8 @@ def class_mods(cls):
             if k in seen:
                 continue
             seen.add(k)
-            rows.append({"key": k, "text": line[:1].upper() + line[1:], "kind": kind, "tiers": tiers})
+            rows.append({"key": k, "text": line[:1].upper() + line[1:], "kind": kind, "tiers": tiers,
+                         "desecrated": all(e.get("a") for e in fit)})   # abyss mods: only by desecrating
     rows.sort(key=lambda r: r["text"].lower())
     _CACHE[ck] = rows
     return rows

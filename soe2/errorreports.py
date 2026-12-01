@@ -35,17 +35,31 @@ _LAST = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]{0,60})(?::|$)")
 _SITE_MSG = re.compile(r'"message"\s*:\s*"([^"]{1,200})"')
 _lock = threading.Lock()
 
+# d10 (owner, 2026-11-30): the switch's one name and the line under it, the same in Setup and Settings.
+NAME = "Help improve Stash of Exile"
+LINE = ("Sends an error report when something breaks: where in the app, the type of error, how often, your app "
+        "version, your Windows version or Linux, and a random install ID. Never your name, character or account. Turn it off in "
+        "Settings › Privacy & community.")
+LINE_HERE = LINE.replace(" Turn it off in Settings › Privacy & community.", "")   # r97 (owner): Settings' own line
+NEVER = ("Error reports never include your name, character or account, your items, or your chat messages. Reports go "
+         "only to the StashOfExile2 community server and are never published.")
+ON_SAY = (f"{NAME} is on. An error report is sent when something breaks. You can turn it off any time in "
+          "Settings › Privacy & community.")
+OFF_SAY = f"{NAME} is off. No error reports are sent."
+
 # What Settings and the question say - keep it TRUE: every field sent gets a line here.
-WHAT = ("Off until you say yes. Sends what went wrong in the app - where in the code and the error's type - so it can "
-        "be fixed. No names, items, chat or files.")
+# FINAL_LINES_V2 item 2: one fact per line, as (label, text). "Where" is the log entry's place (a fixed task name or
+# file:function:line) and up to 6 file:function:line frames, so it names the function too.
+WHAT = LINE
 DETAILS = (
-    ("Errors the app hit", "where in the code, file and line, and the error's type, like ValueError - never its "
-     "message", "finding and fixing bugs, most often before anyone reports them"),
-    ("Freezes and crashes", "the same: where it happened", "the same"),
-    ("Trade site errors", "the error number and the site's short answer, like \"Unknown stat provided\" - never "
-     "your search or the address", "fixing searches and teaching the app new mods"),
-    ("How many times", "a count per kind of error since the last send, the app version and Windows or Linux",
-     "fixing what hits the most people first"),
+    ("Where", "what the app was doing, and the file, function and line in the app's code where it broke."),
+    ("Error type", "the kind of error."),
+    ("How often", "how many times each kind happened since the last report."),
+    ("Also sent", "your app version, and your Windows version or Linux."),
+    ("Trade site errors", "only its fixed messages, like \"Unknown stat provided\", with the code of the stat it "
+     "didn't know."),
+    ("Install ID", "a random ID made on this PC. It also goes with what you share. Leave and "
+     "delete my data removes it."),
 )
 
 
@@ -78,6 +92,30 @@ def _endpoint(note):
     return "web"
 
 
+# d11 (owner, 2026-11-30): the trade site's reply can never carry item text, a character name or a chat line. Only a
+# reply that starts with one of these fixed phrases is sent; after a colon only stat ids pass. Anything else is "other".
+SITE_REPLIES = ("Unknown stat provided", "Invalid query", "Query is too complex", "Rate limit exceeded",
+                "Unknown filter", "Unknown category", "Too many", "Invalid search", "Invalid stat")
+_STAT_ID = re.compile(r"^[a-z_]+\.[a-z0-9_.|]+$")
+
+
+def site_reply(text):
+    """The trade site's error reply -> what an error report may carry: a known fixed phrase, plus stat ids after a
+    colon; "other" for any other reply; "" when there is none."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t:
+        return ""
+    head, _sep, tail = t.partition(":")
+    head = head.strip().rstrip(".")
+    known = next((k for k in SITE_REPLIES if head.lower() == k.lower() or
+                  (k in ("Too many", "Invalid search", "Invalid stat") and head.lower().startswith(k.lower()))), None)
+    if known is None or not re.fullmatch(r"[A-Za-z ]{1,60}", head):
+        return "other"
+    ids = [x for x in re.split(r"[\s,]+", tail.strip()) if x]
+    ids = [x for x in ids if _STAT_ID.match(x)][:3]
+    return (head + (": " + ", ".join(ids) if ids else ""))[:120]
+
+
 def item(header, body):
     """One app_log.txt entry -> (time, {kind, place, etype, frames, msg}) safe to send, or None."""
     m = _HEAD.match(header or "")
@@ -93,9 +131,7 @@ def item(header, body):
         place = (status.group(1) if status else "web") + " " + _endpoint(body)
         sm = _SITE_MSG.search(body or "")
         if sm:
-            msg = re.sub(r"\s+", " ", sm.group(1)).strip()[:120]
-            if not _MSG.match(msg):
-                msg = ""
+            msg = site_reply(sm.group(1))
     elif kind == "debug":
         pass                                            # the place only: a debug entry's detail can hold anything
     else:

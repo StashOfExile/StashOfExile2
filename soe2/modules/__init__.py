@@ -83,6 +83,8 @@ def load(app):
     from .mapprofit import MapProfit
     from .ratemods import RateMods
     from .calendar import Calendar
+    from .makeitem import MakeItem
+    from .craftcost import CraftCost
     return [cls(app) for cls in (Dashboard, Calendar, PriceCheck, PriceChecks, Wealth, ModBook, Library, Regex, Search, Tracker, Notes,
-                                 Rates, Insights, RateMods, MoneyMakers, CraftHelper, MapLibrary, MapProfit, Leaderboards, GamePlan,
+                                 Rates, Insights, RateMods, MoneyMakers, CraftHelper, MakeItem, CraftCost, MapLibrary, MapProfit, Leaderboards, GamePlan,
                                  Settings)]

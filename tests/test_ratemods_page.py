@@ -47,10 +47,10 @@ class Saved(unittest.TestCase):
 class Sidebar(unittest.TestCase):
     def test_mods_group_between_trade_and_stash(self):
         names = [g for g, _k in SB.GROUPS]
-        self.assertEqual(names.index("Mods"), names.index("Trade") + 1)
-        self.assertEqual(names.index("Stash"), names.index("Mods") + 1)
+        self.assertEqual(names.index("Modifiers"), names.index("Trade") + 1)
+        self.assertEqual(names.index("Stash"), names.index("Modifiers") + 1)
         groups = dict(SB.GROUPS)
-        self.assertEqual(groups["Mods"], ("insights", "crafthelper"))
+        self.assertEqual(groups["Modifiers"], ("insights", "crafthelper"))
         self.assertEqual(groups["Trade"], ("pricecheck", "checks", "rates"))
         self.assertEqual(groups["Stash"], ("wealth", "regex"))
 
@@ -67,7 +67,7 @@ class Sidebar(unittest.TestCase):
 
     def test_caption_follows_the_group(self):
         for k in ("insights", "crafthelper"):
-            self.assertEqual(SB.group_of(k), "Mods")
+            self.assertEqual(SB.group_of(k), "Modifiers")
         for k in ("search", "ratemods", "maps", "library"):
             self.assertEqual(SB.group_of(k), "Codex")
 
@@ -108,7 +108,7 @@ class RichIntro(unittest.TestCase):
             mod = types.SimpleNamespace(blurb_rich=RateMods.blurb_rich, blurb=RateMods.blurb, blurb_tip=lambda: "tip",
                                         title="Mod Lab")
             win = types.SimpleNamespace(key="ratemods", title="Mod Lab",
-                                        shell=types.SimpleNamespace(modules={"ratemods": mod}, where=lambda k: "Mods",
+                                        shell=types.SimpleNamespace(modules={"ratemods": mod}, where=lambda k: "Modifiers",
                                                                     app=types.SimpleNamespace()))
             pb = PageBar.__new__(PageBar)
             tk.Canvas.__init__(pb, root, width=1400, height=96)

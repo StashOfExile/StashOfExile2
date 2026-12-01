@@ -45,6 +45,40 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.0": {
+        "lead": [
+            ("✦", "New", [
+                ("•", "Settings › Privacy & community now says what each switch sends"),
+                ("•", "Leave now works without a community name"),
+                ("•", "Leave can also delete everything you posted"),
+                ("•", "Setup now asks for your league and your sharing choices, in one window"),
+                ("•", "Added an Item rarity filter to price checks"),
+                ("•", "Listings from the same seller now sit together under the seller's name"),
+                ("•", "Unidentified listings now say Unidentified in red"),
+                ("•", "Priced in now lists every currency the trade site offers"),
+                ("•", "Close to system tray is now one switch in Settings › General"),
+                ("•", "The session timer can show on its own over the game, from Quick settings too"),
+            ]),
+            ("▲", "Improved", [
+                ("•", "Setup now fits on one page, with Back on the left and Next on the right"),
+                ("•", "Running Setup again now starts from your current settings"),
+                ("•", "Pop-up windows now open in the middle of the screen"),
+                ("•", "Bulk Pricing now copies an item's name only when you click it"),
+                ("•", "The app's keys now leave other programs alone"),
+                ("•", "Price check sections now open and close without the panel flickering"),
+                ("•", "Go to Hideout now starts on F5 for new installs"),
+                ("•", "Leaderboard times now starts off for new installs"),
+                ("•", "Temple now has one switch for the Temple helper and the Vaal Lens"),
+                ("•", "Unmatched mods now show the nearest trade site wording"),
+                ("•", "The Overlay Panel now opens at the bottom left of the game"),
+                ("•", "The Overlay Bar now has room for the map rating and session time"),
+            ]),
+            ("✕", "Removed", [
+                ("•", "Removed Remind me: it only worked while the app was open."),
+                ("•", "Vaal Lens is off while it is being fixed. Temple still counts your crystals."),
+            ]),
+        ],
+    },
     "3.3.3": {
         "lead": [
             ("✦", "New", [
@@ -92,6 +126,15 @@ NOTES = {
                 ("•", "Added character list to the overlay's level"),
                 ("•", "Added word filter to every text box except Notes"),
                 ("•", "Added Calendar with reminders, and Upcoming on the Dashboard"),
+                ("•", "Added Make an Item, in beta, under Price Checks: build an item and see each mod's chance"),
+                ("•", "Added Craft Cost Tracker, in beta, under Craft Helper"),
+                ("•", "Added Map Boss, in beta: the map's boss on its own key, Ctrl+Shift+F"),
+                ("•", "Added Play Time to Wealth: active and AFK time, and Wealth per active hour"),
+                ("•", "Added four listing views: One per row, Two per row, Tiles and Compact"),
+                ("•", "Added Listed to the trade filters"),
+                ("•", "Added your own break reminders"),
+                ("•", "Added Copy regex to Price Checks favorites"),
+                ("•", "Added a custom sound by Aeske, with a switch for each place it plays"),
             ]),
             ("▲", "Improved", [
                 ("•", "Reworked League Plan page to be a more streamlined user experience"),
@@ -104,10 +147,21 @@ NOTES = {
                 ("•", "Drawer now stays where it's put while the game is closed"),
                 ("•", "Turning sharing off now keeps times on the Leaderboards"),
                 ("•", "Game Search, Mod Lab and Map Library now sit together in Codex"),
+                ("•", "Mod tiers now show C for crafted, •F for fractured and •D for desecrated"),
+                ("•", "Listings now show the seller's name by the price"),
+                ("•", "+ Add mod now groups desecrated and crafted mods, and can be resized"),
+                ("•", "Keybinds can now add and remove Regex keys"),
+                ("•", "In the Drawer, a section's pages are now tabs under the page title"),
+                ("•", "Feature Spotlight now shows a different set of cards each day"),
+                ("•", "Exchange rates now come through the community board, with poe.ninja as a fallback"),
+                ("•", "Credits are now in groups you can open and close"),
             ]),
             ("✓", "Fixes", [
                 ("•", "Party members should no longer be shown as your character"),
                 ("•", "Large sets of times should no longer be refused by the Leaderboards"),
+                ("•", "Exchange Rates should no longer show a 401 error"),
+                ("•", "The price check overlay should scroll with the mouse wheel again"),
+                ("•", "The Map Boss card should show again"),
             ]),
             ("✕", "Removed", [
                 ("•", "Removed League Plan phases and Farm plan"),

@@ -3,7 +3,7 @@ from . import Module
 
 class MoneyMakers(Module):
     key, title, short, icon, kind = "money", "Farming Strategies", "Strats", "🪙", "module"
-    labs = True                     # 2.97.3 (feedback): a Labs feature - hidden while Labs is off (was beta: always shown)
+    beta = True                     # a beta page: its switch is in the Beta group of Settings › Features
     blurb = "Pick a way to farm, run it, see what it made."
 
     def build(self, body):

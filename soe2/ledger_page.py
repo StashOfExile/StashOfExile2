@@ -383,7 +383,7 @@ class LedgerPage:
         return self.mm_add()
 
     def _fl_to_strats(self):
-        self.mm_page.pick("Find", notify=False)
+        self.mm_page.pick(MM.TAB_STRATS, notify=False)
         self.mm_show_page()
 
     # ================================================================ filling it
@@ -1010,7 +1010,7 @@ class LedgerPage:
         except Exception:
             buglog.caught()
         try:
-            self.mm_page.pick("Find", notify=False)
+            self.mm_page.pick(MM.TAB_STRATS, notify=False)
             self.mm_show_page()
             self.mm_show_mine(sid)
         except Exception:
@@ -1018,7 +1018,7 @@ class LedgerPage:
 
     def fl_upload_fill(self, st, probs):
         """The strat still misses something the board needs -> Farming Strategies › Find, From: Mine, with it open."""
-        self.mm_page.pick("Find", notify=False)
+        self.mm_page.pick(MM.TAB_STRATS, notify=False)
         self.mm_show_page()
         self.mm_show_mine(st["id"])
         self.app_toast(f"\"{st['name']}\" is saved in Farming Strategies › Find, under From: Mine. Before it can go to the community "
@@ -1646,8 +1646,8 @@ class LedgerPage:
         win.transient(self.root)
         W, H = 960, 640
         try:                                                 # 2.67.0: centered on the app, not the screen's corner
-            rx, ry, rw, rh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            win.geometry(f"{W}x{H}+{rx + max(0, (rw - W) // 2)}+{ry + max(0, (rh - H) // 3)}")
+            from .style import center_over
+            center_over(win, self.dlg_parent(), size=(W, H))
         except tk.TclError:
             win.geometry(f"{W}x{H}")
         self.fl_ed, self.fl_ed_s, self.fl_ed_new = win, s, bool(new)
@@ -2318,11 +2318,8 @@ class LedgerPage:
     def _fl_center(self, win):
         """Put a small window in the middle of the app (or of the Strat Tracker's setup window, when it's open)."""
         try:
-            win.update_idletasks()
-            host = self.fl_ed if self.fl_ed_open() else self.root
-            hx, hy, hw, hh = host.winfo_rootx(), host.winfo_rooty(), host.winfo_width(), host.winfo_height()
-            ww, wh = win.winfo_reqwidth(), win.winfo_reqheight()
-            win.geometry(f"+{hx + max(0, (hw - ww) // 2)}+{hy + max(0, (hh - wh) // 3)}")
+            from .style import center_over
+            center_over(win, self.fl_ed if self.fl_ed_open() else self.dlg_parent())
             win.lift()
             win.focus_force()
         except tk.TclError:

@@ -55,6 +55,11 @@ def load():
             from . import gamesnap
             chg = gamesnap.change_rows()
             if chg:
+                by = {r["n"]: r["labels"][1] for r in chg}
+                for r in rows:                           # r75 owner: the entry itself says it changed
+                    if r.get("n") in by and r.get("g") in ("Unique Items", "Skill Gems", "Support Gems",
+                                                           "Spirit Gems"):
+                        r["changed_in"] = by[r["n"]]
                 rows = chg + rows
                 order.insert(0, chg[0]["g"])
         except Exception:
@@ -73,6 +78,17 @@ def load():
 
 
 ANOINTS = "Anoints"
+_NOTABLES = {}
+
+
+def notable_effect(name):
+    """3.3.0 owner (a Megalomaniac listing said "Allocates Paragon" and not what Paragon does): a notable's effect
+    lines, from anointdata.json -> [lines] or []."""
+    if not _NOTABLES:
+        _NOTABLES[""] = []
+        for r in anoint_rows():
+            _NOTABLES[r["ln"]] = [x.strip() for x in str(r["t"] or "").split("|") if x.strip()]
+    return list(_NOTABLES.get(str(name or "").strip().lower(), []))
 
 
 def _find(name):

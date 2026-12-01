@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox
 from tkinter import ttk
 from . import buglog
 from .config import (
-    AGE_OPTIONS, APP_VERSION, pretty_version, DATA_DIR, P,
+    AGE_OPTIONS, APP_VERSION, pretty_version, DATA_DIR, load_json, P,
     save_json, SETTINGS, STATUS_OPTIONS, DEFAULTS,
 )
 from .inplace import set_cfg
@@ -20,6 +20,7 @@ from .chrome import section as chrome_section
 
 # 2.125.5: two choices, as on Price Checks. Drawer build: each names one place - "In the app" (the Drawer or your full
 # window opens quietly on Price Checks) or "Price check overlay" (the card over the game). Stored as before.
+UNMATCHED_NOT_LISTED = "Not on the trade site's filter list"      # 3.4.0: Unmatched mods, no exact match
 PC_SHOW = {"both": "Price check overlay", "front": "In the app"}
 
 
@@ -104,6 +105,11 @@ class SettingsPage:
         ttk.Checkbutton(row, text="Show the items' pictures", variable=v, style="Card.TCheckbutton",
                         command=lambda: (SETTINGS.__setitem__("pc_art", bool(v.get())),
                                          save_json("settings.json", SETTINGS))).pack(side="left", padx=(16, 0))
+        v2 = tk.BooleanVar(value=bool(SETTINGS.get("pc_sound", True)))
+        self.pc_set_vars["pc_sound"] = v2
+        ttk.Checkbutton(row, text="Play a sound when a price check finishes", variable=v2, style="Card.TCheckbutton",
+                        command=lambda: (SETTINGS.__setitem__("pc_sound", bool(v2.get())),
+                                         save_json("settings.json", SETTINGS))).pack(side="left", padx=(16, 0))
         # 2.125.5 (feedback): the overlay's close key lives on Keys only (it was shown here too)
         # 2.131.2 (feedback: asking to rate mods needs an opt-in): off until you say
         row = section("Price checking", "Mods you haven't rated", "Your ratings tune every price check of items like "
@@ -119,7 +125,7 @@ class SettingsPage:
         self.set_anchors["pc_bulk"] = self.settings_group("Price checking", "BULK PRICING (CTRL+ALT+C)", used=(BP,))
         # 2.125.5 (feedback: they added nothing or did not work): no Skip cheap items - every item is searched
         row = section("Price checking", "The list", "What happens in Bulk Pricing's list as items are priced.")
-        ttk.Checkbutton(row, text="Play a sound when a valuable item is priced", variable=self.snd_var,
+        ttk.Checkbutton(row, text="Play a sound when Bulk Pricing finishes", variable=self.snd_var,
                         command=self.on_toggles).pack(side="left")
         ttk.Checkbutton(row, text="Copy an item's name when I click it", variable=self.copy_var,
                         command=self.on_toggles).pack(side="left", padx=(16, 0))
@@ -203,8 +209,8 @@ class SettingsPage:
         self.fine_vars = getattr(self, "fine_vars", None) or {}
         spec = [f for f in self.FINE if keys is None or f[0] in keys]
         for r, (key, name, kind, lo, hi, step, note) in enumerate(spec):
-            if kind == "bool":                          # 3.0.6 (owner): every ON | OFF first, then its words
-                v = tk.BooleanVar(value=bool(SETTINGS.get(key, DEFAULTS[key])))
+            if kind in ("bool", "switch"):              # 3.0.6 (owner): every ON | OFF first, then its words
+                v = tk.BooleanVar(value=self._fine_on(kind, lo, SETTINGS.get(key, DEFAULTS[key])))
                 ttk.Checkbutton(g, text=name, variable=v, command=lambda k=key: self.on_fine(k)).grid(
                     row=r, column=0, columnspan=2, sticky="w", pady=2)
             else:
@@ -216,7 +222,7 @@ class SettingsPage:
                                   values=[self._below_text(1 - p / 100) for p in range(lo, hi + 1, step)])
                 cb.grid(row=r, column=1, sticky="w")
                 cb.bind("<<ComboboxSelected>>", lambda e, k=key: (self.on_fine(k), self.root.after(20, self.root.focus_set)))
-            elif kind != "bool":
+            elif kind not in ("bool", "switch"):
                 cur = SETTINGS.get(key, DEFAULTS[key])
                 v = tk.StringVar(value=str(round(float(cur) * 100)) if kind == "pct" else str(cur))
                 sp = ttk.Spinbox(g, from_=lo, to=hi, increment=step, width=6, textvariable=v,
@@ -224,12 +230,18 @@ class SettingsPage:
                 sp.grid(row=r, column=1, sticky="w")
                 sp.bind("<FocusOut>", lambda e, k=key: self.on_fine(k))
                 sp.bind("<Return>", lambda e, k=key: self.on_fine(k))
-            tk.Label(g, text=note, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").grid(
-                row=r, column=2, sticky="w", padx=(8, 0))
+            if note:                                  # (owner: no words after a setting that needs none)
+                tk.Label(g, text=note, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").grid(
+                    row=r, column=2, sticky="w", padx=(8, 0))
             self.fine_vars[key] = v
         if defaults:
             ttk.Button(row.master, text="Defaults", style="Quiet.TButton",
                        command=lambda: self.fine_defaults([f[0] for f in spec])).pack(anchor="w", pady=(8, 0))
+
+    @staticmethod
+    def _fine_on(kind, lo, value):
+        """Is this ON | OFF row on? A "switch" saves one of two values, lo = (OFF value, ON value)."""
+        return value == lo[1] if kind == "switch" else bool(value)
 
     @staticmethod
     def _below_text(factor):
@@ -246,6 +258,8 @@ class SettingsPage:
         v = self.fine_vars[key]
         if kind == "bool":
             SETTINGS[key] = bool(v.get())
+        elif kind == "switch":
+            SETTINGS[key] = lo[1] if v.get() else lo[0]
         elif kind == "below":
             import re as _re
             m = _re.match(r"\s*(\d+)", str(v.get()))
@@ -261,11 +275,12 @@ class SettingsPage:
         save_json("settings.json", SETTINGS)
 
     def fine_defaults(self, keys=None):
-        for key, _n, kind, *_r in self.FINE:
+        for key, _n, kind, lo, *_r in self.FINE:
             if keys is not None and key not in keys:
                 continue
             d = DEFAULTS[key]
-            self.fine_vars[key].set(bool(d) if kind == "bool" else str(round(d * 100)) if kind == "pct" else
+            self.fine_vars[key].set(self._fine_on(kind, lo, d) if kind in ("bool", "switch") else
+                                    str(round(d * 100)) if kind == "pct" else
                                     self._below_text(d) if kind == "below" else str(d))
             SETTINGS[key] = d
         save_json("settings.json", SETTINGS)
@@ -301,8 +316,8 @@ class SettingsPage:
         self.settings_scroll = pages["General"][0]                # 2.0 beta 14: scrolls when the window is small
         self.settings_pages = pages
 
-        def section(page, title, note=""):
-            outer, f = chrome_section(pages[page][1], title, note)    # 2.69.0: header strip + sunken frame
+        def section(page, title, note="", more=""):
+            outer, f = chrome_section(pages[page][1], title, note, more=more)    # 2.69.0: header strip + sunken frame
             outer.pack(fill="x", pady=(0, 8))
             row = tk.Frame(f, bg=P2)
             row.pack(fill="x")
@@ -320,9 +335,8 @@ class SettingsPage:
                                            "the Session timer.")
         self.set_anchors["league"] = row.master
         tk.Label(row, text="League", bg=P2, fg=C["text"]).pack(side="left", padx=(0, 8))
-        self.league_box = ttk.Combobox(row, textvariable=self.league_var, state="readonly", width=24)
+        self.league_box = self.league_combo(row)          # 3.4.0 owner: the same box as Setup's
         self.league_box.pack(side="left")
-        self.league_box.bind("<<ComboboxSelected>>", self.on_league)
         self.league_box.bind("<<ComboboxSelected>>", lambda e: self.root.after(20, self.root.focus_set), add="+")
 
         # (2.120.0, UX pass 2: Game window title is in Settings › Advanced › Over the game)
@@ -392,22 +406,8 @@ class SettingsPage:
 
         # ======== Appearance
         self.settings_group("Appearance", "THE APP", top=True)
-        from .shell import PAGES as _PAGES
         self.launcher_var = tk.StringVar(value=dict(self.shell.LAUNCHERS).get(self.shell.cfg.get("launcher", "dock")))
         self.icons_var = tk.BooleanVar(value=bool(self.shell.cfg.get("desktop_icons")))     # (older code / tests)
-        if not _PAGES:                     # 2.62.0: the sidebar is the launcher and pages cover the desktop
-            row = section("Appearance", "Launcher", "How you open things: the dock on the left, icons on the desktop, or "
-                                                    "both. One of them is always there. With the dock hidden, Toolkit "
-                                                    "moves to the taskbar.")
-            lb = ttk.Combobox(row, textvariable=self.launcher_var, values=[t for _k, t in self.shell.LAUNCHERS],
-                              state="readonly", width=22)
-            lb.pack(side="left")
-            lb.bind("<<ComboboxSelected>>", lambda e: self.on_launcher())
-
-            row = section("Appearance", "Wallpaper", "Any picture for the desktop background, scaled to fill.")
-            ttk.Button(row, text="Choose wallpaper…", command=self.pick_wallpaper).pack(side="left")
-            ttk.Button(row, text="Default", command=lambda: self.shell.set_wallpaper(None), style="Quiet.TButton").pack(side="left", padx=8)
-
         from .shell import windows_24h
         row = section("Appearance", "Clock", "How every clock reads - the one at the bottom right and the one on the "
                                              "overlay's bar. It starts out the way your Windows clock is set.")
@@ -560,7 +560,7 @@ class SettingsPage:
         self.log_path_lbl.pack(side="left")
         self.log_path_tip = Tooltip(self.log_path_lbl, "")
         ttk.Button(row, text="Change…", command=self.tracker_pick_log, style="Quiet.TButton").pack(side="left", padx=8)
-        ttk.Button(row, text="Find it by itself", style="Quiet.TButton",
+        ttk.Button(row, text="Find", style="Quiet.TButton",
                    command=lambda: self.tracker_set_log("")).pack(side="left")
         self.game_log_text()
         if sys.platform.startswith("linux"):                     # Linux build: the Linux check (lincheck.py)
@@ -617,8 +617,12 @@ class SettingsPage:
                                 "none so far")
 
     @staticmethod
-    def unmatched_rows():
-        """unmatched_mods.txt -> [(mod, closest trade wording or where it was seen)], newest first, no repeats."""
+    def unmatched_rows(table=None):
+        """unmatched_mods.txt -> [(mod, what the trade site has for it)], newest first, no repeats.
+        Headers, separators and empty lines are left out, and a roll range is dropped (mods.unmatched_text).
+        table: the trade site's stat list (stats_cache.json). With it, each line is checked again: an exact match
+        after numbers become # is the answer; otherwise the nearest wording is only a hint. 3.4.0."""
+        from .mods import nearest_stat, norm, unmatched_text
         try:
             with open(P("unmatched_mods.txt"), encoding="utf-8", errors="replace") as f:
                 lines = f.read().splitlines()
@@ -626,36 +630,44 @@ class SettingsPage:
             return []
         out, seen = [], set()
         for ln in reversed(lines):
-            mod, _sep, rest = ln.partition("\t| ")
-            mod = mod.strip()
+            raw, _sep, rest = ln.partition("\t| ")
+            mod = unmatched_text(raw)
             if not mod or mod in seen:
                 continue
             seen.add(mod)
             rest = rest.strip()
-            out.append((mod, rest[len("closest on trade site: "):] if rest.startswith("closest on trade site: ")
-                        else (f"seen on {rest}" if rest else "")))
+            if table:
+                key = norm(mod)
+                if key in table:
+                    out.append((mod, key[:1].upper() + key[1:]))
+                    continue
+                near = nearest_stat(key, table)[0]
+            else:
+                near = rest[len("closest on trade site: "):] if rest.startswith("closest on trade site: ") else ""
+                near = "" if near in ("", "None") else near
+            cell = UNMATCHED_NOT_LISTED + (f" · Nearest: {near[:1].upper() + near[1:]}" if near else "")
+            out.append((mod, cell))
         return out
 
     def unmatched_open(self):
-        """2.116.0 (roadmap): Problems › Unmatched mods (was in Developer options) - every mod the app couldn't find on
-        the trade site beside the closest trade wording, so each mismatch points at its fix."""
+        """2.116.0 (roadmap): Problems › Unmatched mods - every mod the app couldn't find on the trade site.
+        3.4.0: a mod with no exact match says so; the nearest wording is only a hint."""
         from .style import over_app
-        rows = self.unmatched_rows()
-        P1, P2 = C["panel"], C["panel2"]
+        rows = self.unmatched_rows(load_json("stats_cache.json", {}))
+        P1 = C["panel"]
         w = tk.Toplevel(self.root, bg=P1, padx=16, pady=12)
         over_app(w, self.dlg_parent())
         w.title("Unmatched mods")
         w.transient(self.root)
         tk.Label(w, text="Mods the trade site didn't know", bg=P1, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
-        tk.Label(w, text="Each one can't be searched for. Beside it: the closest trade-site wording, or the item it "
-                         "was on. From unmatched_mods.txt in your Data folder. With Community data sharing on, "
-                         "the wording is shared so they can be fixed. Numbers are shared as #.", bg=P1, fg=C["muted"],
+        tk.Label(w, text="Price Checks can't search for these mods. With Community data sharing on, their wording is "
+                         "shared with every number as #.", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9), anchor="w", justify="left", wraplength=640).pack(fill="x", pady=(2, 8))
         f = tk.Frame(w, bg=P1)
         f.pack(fill="both", expand=True)
         tv = ttk.Treeview(f, columns=("mod", "near"), show="headings", height=min(18, max(6, len(rows))))
-        for cid, title, wd in (("mod", "Mod", 360), ("near", "Closest trade wording", 320)):
+        for cid, title, wd in (("mod", "Mod", 340), ("near", "Trade site", 420)):
             tv.heading(cid, text=title)
             tv.column(cid, width=wd, anchor="w", stretch=True)
         sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
@@ -663,9 +675,9 @@ class SettingsPage:
         tv.pack(side="left", fill="both", expand=True)
         sb.pack(side="left", fill="y")
         for mod, near in rows:
-            tv.insert("", "end", values=(mod, near or "-"))
+            tv.insert("", "end", values=(mod, near))
         if not rows:
-            tv.insert("", "end", values=("None so far - every mod you price checked was found.", ""))
+            tv.insert("", "end", values=("No unmatched mods.", ""))
         b = tk.Frame(w, bg=P1)
         b.pack(fill="x", pady=(8, 0))
 
@@ -680,10 +692,19 @@ class SettingsPage:
             except OSError:
                 pass
             tv.delete(*tv.get_children())
+            tv.insert("", "end", values=("No unmatched mods.", ""))
+            rows.clear()
+            cp.state(["disabled"])
+            cl.state(["disabled"])
             self.dev_paint(save=False)
         ttk.Button(b, text="Close", style="Quiet.TButton", command=w.destroy).pack(side="right")
-        ttk.Button(b, text="Copy all", command=copy).pack(side="right", padx=(0, 8))
-        ttk.Button(b, text="Clear the list", style="Quiet.TButton", command=clear).pack(side="left")
+        cp = ttk.Button(b, text="Copy all", command=copy)
+        cp.pack(side="right", padx=(0, 8))
+        cl = ttk.Button(b, text="Clear the list", style="Quiet.TButton", command=clear)
+        cl.pack(side="left")
+        if not rows:                                      # nothing to copy or clear
+            cp.state(["disabled"])
+            cl.state(["disabled"])
         self.unm_win, self.unm_tv = w, tv
         return w
 
@@ -1030,6 +1051,14 @@ class SettingsPage:
                     i += 2
                     chat_said = True
                 continue
+            if where == "Overlay" and group != "Overlay" and hasattr(self, "rx_keys"):   # 3.3.0 owner: + Add, as
+                if group != "Regex":                              # Chat commands has - pick a favorite, then its key
+                    tk.Label(f, text="REGEX", bg=P2, fg=C["accent"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
+                        row=i, column=0, columnspan=3, sticky="w", pady=(10 if i else 0, 2))
+                    i += 1
+                ttk.Button(f, text="+ Add a Regex key", style="Quiet.TButton", command=self.hk_rx_add).grid(
+                    row=i, column=0, sticky="w", padx=(12, 0), pady=(2, 0))
+                i += 1
             if where != group:                                    # 2.57.0: a heading per group
                 group = where
                 tk.Label(f, text=group.upper(), bg=P2, fg=C["accent"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
@@ -1056,6 +1085,18 @@ class SettingsPage:
             if not kid:
                 tk.Label(f, text="the game's own copy - always on", bg=P2, fg=C["muted"], wraplength=120,
                          justify="left", font=("Segoe UI", 9)).grid(row=i, column=2, sticky="w", padx=(12, 0))
+            elif kid.startswith("rxkey:"):                         # r74 owner: a Regex key can be removed too
+                xb = tk.Label(f, text="✕", bg=P2, fg=C["muted"], cursor="hand2", padx=4,   # r75: a small ×
+                              font=("Segoe UI", 10))
+                xb.grid(row=i, column=2, sticky="w", padx=(8, 0))
+                xb.bind("<Button-1>", lambda e, n=int(kid.split(":")[1]): self.hk_rx_remove(n))
+                xb.bind("<Enter>", lambda e, x=xb: x.configure(fg=C["red"]))
+                xb.bind("<Leave>", lambda e, x=xb: x.configure(fg=C["muted"]))
+                Tooltip(xb, "Remove this Regex key")
+            elif kid == "checks:drawer_key":                       # d16 (owner): the F3 hint beside the Drawer key
+                tk.Label(f, text="If this key switches your keyboard layout, set F3.", bg=P2, fg=C["muted"],
+                         wraplength=160, justify="left", font=("Segoe UI", 9)).grid(row=i, column=2, sticky="w",
+                                                                                    padx=(12, 0))
             elif kid == "checks:look_key":                         # GGG policy: no Read Key = no screen reads
                 cell = tk.Frame(f, bg=P2)
                 cell.grid(row=i, column=2, sticky="w", padx=(12, 0))
@@ -1064,11 +1105,36 @@ class SettingsPage:
                 if not key:
                     tk.Label(cell, text="○ Not set - nothing reads the screen", bg=P2, fg=C["muted"], wraplength=100,
                              justify="left", font=("Segoe UI", 9)).pack(side="left")
-            elif kid == "checks:pc_key":                           # 3.3.2: players who move with WASD
+            elif kid in ("checks:pc_key", "overlay:hideout_key"):  # 3.3.2: players who move with WASD (3.4.0: F5)
                 tk.Label(f, text="If your character moves when you press it, pick another key.", bg=P2,
                          fg=C["muted"], wraplength=200, justify="left", font=("Segoe UI", 9)).grid(
                     row=i, column=2, sticky="w", padx=(12, 0))
             i += 1
+
+    def hk_rx_add(self):
+        """+ Add a Regex key: a menu of your Regex favorites; the one you pick gets a key (Regex › Key… does the same)."""
+        favs = [f for f in getattr(self, "rx_favs", []) or [] if f.get("name")]
+        from .listkit import _menu
+        from .style import menu_popup
+        menu = _menu(self.root)
+        if not favs:
+            menu.add_command(label="No Regex favorites yet.", state="disabled")
+        for fv in favs:
+            menu.add_command(label=f"{fv['name']}  ·  {fv.get('kind', '').title()}",
+                             command=lambda fv=fv: self.rx_key_assign(f"preset:{fv['kind']}:{fv['name']}"))
+        x, y = self.root.winfo_pointerxy()
+        menu_popup(menu, x, y)
+
+    def hk_rx_remove(self, n):
+        ks = self.rx_keys() if hasattr(self, "rx_keys") else []
+        if 0 <= n < len(ks):
+            del ks[n]
+            save_json("settings.json", SETTINGS)
+            try:
+                self.overlay.rebind()
+            except Exception:
+                buglog.caught()
+            self.fill_hotkeys()
 
     def hotkeys_open(self, kid=None):
         """2.57.0: Settings › Keybinds (2.127.0: was Keys), where every key is set - the row asked for is lit up for a moment."""

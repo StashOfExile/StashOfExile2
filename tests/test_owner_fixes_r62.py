@@ -35,7 +35,7 @@ class JewelArt(unittest.TestCase):
 class PictureFits(unittest.TestCase):
     def test_tall_picture_fits_the_square(self):
         src = open(os.path.join(ROOT, "soe2", "pricecheck_page.py"), encoding="utf-8").read()
-        self.assertIn("k = px / max(1, im.width, im.height)", src)
+        self.assertIn("k = min(1.0, px / max(1, im.width, im.height))", src)   # (3.3.0: never grows past its size)
 
 
 if __name__ == "__main__":
@@ -84,3 +84,21 @@ class BaseGroups(unittest.TestCase):
     def test_unique_tablet_has_a_group(self):
         from soe2 import uniquedata as UD
         self.assertEqual(UD.group_of("Freedom of Faith"), "Tablets")
+
+
+class R65Fixes(unittest.TestCase):
+    def test_pair_stat_gets_words(self):
+        from soe2 import crafthelper as CH
+        self.assertNotIn("stat_", CH.trade_words("Explicit.stat_1276056105"))
+
+    def test_strat_export_named_after_strat(self):
+        from soe2.moneymakers_page import _file_name
+        self.assertEqual(_file_name({"name": "Hiveblood + Wombgift", "id": "board-1"}), "Hiveblood + Wombgift")
+
+    def test_steam_cdn_link_is_steam(self):
+        from soe2 import patchnotes as PN
+        self.assertEqual(PN.source_of({"url": "https://steamstore-a.akamaihd.net/news/externalpost/x/1"}), "Steam")
+
+    def test_ninja_home(self):
+        from soe2.listkit import NINJA_URL
+        self.assertEqual(NINJA_URL, "https://poe.ninja/")

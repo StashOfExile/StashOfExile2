@@ -35,8 +35,8 @@ def cat_of(name):
     e = library().get(name) or {}
     kind = e.get("kind")
     ids = " ".join(e.get("ids") or [])
-    if kind == "Pinnacle":                     # 2.87.0 (feedback): first - Simulacrum of Delusion is a pinnacle fight
-        return "boss"
+    if kind in ("Pinnacle", "Citadel"):        # 2.87.0 (feedback): first - Simulacrum of Delusion is a pinnacle fight;
+        return "boss"                          # 3.3.0 owner: the citadel bosses (the boss list) are boss fights too
     if TRIAL.search(name or "") or TRIAL.search(ids):
         return "trial"
     return "map"
@@ -301,4 +301,4 @@ def fmt(secs):
 
 def sharing_on():
     from . import communitymods as CM
-    return CM.sharing() and SETTINGS.get("lb_share", True)
+    return CM.sharing() and SETTINGS.get("lb_share", False)    # owner: off until you tick it (Setup asks)

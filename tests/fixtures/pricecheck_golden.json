@@ -2120,7 +2120,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (stellar amulet), uncorrupted only, fractured only)",
+  "label": "no listings match - not priced (searched by base type (stellar amulet))",
   "mods": [
    {
     "group": "pseudo",
@@ -2224,14 +2224,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "fractured_item": {
-        "option": "true"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -2412,7 +2405,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (heavy belt), uncorrupted only, desecrated only)",
+  "label": "no listings match - not priced (searched by base type (heavy belt))",
   "mods": [
    {
     "group": "pseudo",
@@ -2516,14 +2509,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "desecrated": {
-        "option": "true"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -2688,7 +2674,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (body armours) and its totals, uncorrupted only)",
+  "label": "no listings match - not priced (searched by category (body armours) and its totals)",
   "mods": [
    {
     "group": "total",
@@ -2888,11 +2874,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -3146,7 +3128,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (body armours) and its totals, uncorrupted only)",
+  "label": "no listings match - not priced (searched by category (body armours) and its totals)",
   "mods": [
    {
     "group": "total",
@@ -3321,11 +3303,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -3384,11 +3362,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -3569,7 +3543,7 @@
    "name": "Gloom Tread",
    "notes": [
     "corrupted with 2 sockets: searched at least that",
-    "corrupted - only corrupted listings are compared"
+    "corrupted"
    ],
    "quality": 0,
    "rarity": "Rare",
@@ -3588,7 +3562,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (boots) and its totals, corrupted only, twice corrupted only, 2+ sockets)",
+  "label": "no listings match - not priced (searched by category (boots) and its totals, twice corrupted only, 2+ sockets)",
   "mods": [
    {
     "group": "total",
@@ -3623,6 +3597,22 @@
     "value": 48
    },
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 18
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "20% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 20
+   },
+   {
     "group": "explicit",
     "ids": [
      "explicit.stat_2250533757"
@@ -3639,17 +3629,19 @@
     "value": 30
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 20,
     "ids": [
      "explicit.stat_4220027924"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 16,
     "min_max": {
      "min": 18
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+20% to Cold Resistance",
     "sid": "explicit.stat_4220027924",
     "text": "+20(16-20)% to Cold Resistance",
@@ -3675,9 +3667,6 @@
      },
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "true"
-       },
        "twice_corrupted": {
         "option": "true"
        }
@@ -3705,92 +3694,19 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_2250533757",
-        "value": {
-         "min": 27
-        }
-       },
-       {
-        "id": "explicit.stat_4220027924",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
          "min": 18
         }
-       }
-      ],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    }
-   },
-   {
-    "filters": {
-     "equipment_filters": {
-      "filters": {
-       "es": {
-        "min": 43
        },
-       "ev": {
-        "min": 140
-       },
-       "rune_sockets": {
-        "min": 2
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "true"
-       },
-       "twice_corrupted": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "category": {
-        "option": "armour.boots"
-       },
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
        {
         "id": "explicit.stat_2250533757",
         "value": {
          "min": 27
         }
-       },
-       {
-        "id": "explicit.stat_4220027924",
-        "value": {
-         "min": 18
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
@@ -3887,7 +3803,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (bows) and its totals, uncorrupted only)",
+  "label": "no listings match - not priced (searched by category (bows) and its totals)",
   "mods": [
    {
     "group": "total",
@@ -3904,6 +3820,57 @@
     "sid": "equip:pdps",
     "text": "Physical DPS",
     "value": 238
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:dps"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 213
+    },
+    "note": "damage per second, physical and elemental together",
+    "shown": "DPS: 237.6  (at 20% quality)",
+    "sid": "equip:dps",
+    "text": "DPS",
+    "value": 237.6
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:crit"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 4
+    },
+    "note": "the weapon's critical hit chance",
+    "shown": "Critical Hit Chance: 5.00%",
+    "sid": "equip:crit",
+    "text": "Critical Hit Chance",
+    "value": 5
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:aps"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 1.32
+    },
+    "note": "the weapon's attacks per second",
+    "shown": "Attacks per Second: 1.32",
+    "sid": "equip:aps",
+    "text": "Attacks per Second",
+    "value": 1.32
    },
    {
     "covered": "counted in the weapon's DPS",
@@ -3994,11 +3961,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -4143,7 +4106,7 @@
    "name": "Blight Clutches",
    "notes": [
     "corrupted with 2 sockets: searched at least that",
-    "corrupted: 4% increased Attack Speed - only corrupted listings are compared"
+    "corrupted: 4% increased Attack Speed"
    ],
    "quality": 20,
    "rarity": "Rare",
@@ -4162,7 +4125,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (gloves) and its totals, corrupted only, 2+ sockets)",
+  "label": "no listings match - not priced (searched by category (gloves) and its totals, 2+ sockets)",
   "mods": [
    {
     "group": "total",
@@ -4195,6 +4158,22 @@
     "sid": "equip:es",
     "text": "Total Energy Shield",
     "value": 42
+   },
+   {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 18
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "20% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 20
    },
    {
     "auto": "high",
@@ -4232,17 +4211,19 @@
     "value": 60
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 20,
     "ids": [
      "explicit.stat_4220027924"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 16,
     "min_max": {
      "min": 18
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+20% to Cold Resistance",
     "sid": "explicit.stat_4220027924",
     "text": "+20(16-20)% to Cold Resistance",
@@ -4267,11 +4248,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "true"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -4295,6 +4272,12 @@
      {
       "filters": [
        {
+        "id": "pseudo.pseudo_total_elemental_resistance",
+        "value": {
+         "min": 18
+        }
+       },
+       {
         "id": "enchant.stat_210067635",
         "value": {
          "min": 3
@@ -4305,92 +4288,9 @@
         "value": {
          "min": 55
         }
-       },
-       {
-        "id": "explicit.stat_4220027924",
-        "value": {
-         "min": 18
-        }
        }
       ],
       "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    }
-   },
-   {
-    "filters": {
-     "equipment_filters": {
-      "filters": {
-       "es": {
-        "min": 37
-       },
-       "ev": {
-        "min": 126
-       },
-       "rune_sockets": {
-        "min": 2
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "category": {
-        "option": "armour.gloves"
-       },
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [
-       {
-        "id": "enchant.stat_210067635",
-        "value": {
-         "min": 3
-        }
-       }
-      ],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 55
-        }
-       },
-       {
-        "id": "explicit.stat_4220027924",
-        "value": {
-         "min": 18
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
      }
     ],
     "status": {
@@ -4507,7 +4407,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by category (gloves) and its totals, uncorrupted only, 2+ sockets)",
+  "label": "no listings match - not priced (searched by category (gloves) and its totals, 2+ sockets)",
   "mods": [
    {
     "group": "total",
@@ -4542,6 +4442,22 @@
     "value": 45
    },
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 18
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "20% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 20
+   },
+   {
     "group": "explicit",
     "hi": 69,
     "ids": [
@@ -4560,17 +4476,19 @@
     "value": 60
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 20,
     "ids": [
      "explicit.stat_4220027924"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 16,
     "min_max": {
      "min": 18
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+20% to Cold Resistance",
     "sid": "explicit.stat_4220027924",
     "text": "+20(16-20)% to Cold Resistance",
@@ -4614,11 +4532,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -4642,15 +4556,15 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_3299347043",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
-         "min": 55
+         "min": 18
         }
        },
        {
-        "id": "explicit.stat_4220027924",
+        "id": "explicit.stat_3299347043",
         "value": {
-         "min": 18
+         "min": 55
         }
        },
        {
@@ -4683,11 +4597,7 @@
       }
      },
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -4709,7 +4619,14 @@
     },
     "stats": [
      {
-      "filters": [],
+      "filters": [
+       {
+        "id": "pseudo.pseudo_total_elemental_resistance",
+        "value": {
+         "min": 18
+        }
+       }
+      ],
       "type": "and"
      },
      {
@@ -4721,12 +4638,6 @@
         }
        },
        {
-        "id": "explicit.stat_4220027924",
-        "value": {
-         "min": 18
-        }
-       },
-       {
         "id": "explicit.stat_210067635",
         "value": {
          "min": 6
@@ -4735,7 +4646,7 @@
       ],
       "type": "count",
       "value": {
-       "min": 2
+       "min": 1
       }
      }
     ],
@@ -5412,7 +5323,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (urn relic), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (urn relic))",
   "mods": [
    {
     "group": "explicit",
@@ -5451,11 +5362,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -5499,11 +5406,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -5633,7 +5536,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -5771,11 +5674,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -5825,11 +5724,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -6044,7 +5939,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -6182,11 +6077,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -6393,7 +6284,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "covered": "implicit: comes with the base",
@@ -6455,11 +6346,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -6503,11 +6390,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -6662,8 +6545,24 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, unrevealed only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring), unrevealed only)",
   "mods": [
+   {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 27
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "31% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 31
+   },
    {
     "covered": "implicit: comes with the base",
     "group": "implicit",
@@ -6702,6 +6601,7 @@
     "value": 95
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "header": [
      "unrevealed"
@@ -6710,13 +6610,13 @@
     "ids": [
      "explicit.stat_3372524247"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 31,
     "min_max": {
      "min": 31
     },
-    "note": "Unrevealed in its header: read as a normal suffix mod",
+    "note": "counted in the total Elemental Resistance; Unrevealed in its header: read as a normal suffix mod",
     "shown": "+31% to Fire Resistance",
     "sid": "explicit.stat_3372524247",
     "text": "+31(31-35)% to Fire Resistance",
@@ -6728,9 +6628,6 @@
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
        "veiled": {
         "option": "true"
        }
@@ -6755,77 +6652,19 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_3299347043",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
-         "min": 85
+         "min": 27
         }
        },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 31
-        }
-       }
-      ],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "veiled": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
        {
         "id": "explicit.stat_3299347043",
         "value": {
          "min": 85
         }
-       },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 31
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
@@ -6942,8 +6781,24 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, mirrored only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring), mirrored only)",
   "mods": [
+   {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 28
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "32% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 32
+   },
    {
     "covered": "implicit: comes with the base",
     "group": "implicit",
@@ -6982,17 +6837,19 @@
     "value": 95
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 35,
     "ids": [
      "explicit.stat_3372524247"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 31,
     "min_max": {
      "min": 31
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+32% to Fire Resistance",
     "sid": "explicit.stat_3372524247",
     "text": "+32(31-35)% to Fire Resistance",
@@ -7005,9 +6862,6 @@
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
        "mirrored": {
         "option": "true"
        }
@@ -7032,77 +6886,19 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_3299347043",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
-         "min": 85
+         "min": 28
         }
        },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 31
-        }
-       }
-      ],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "mirrored": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
        {
         "id": "explicit.stat_3299347043",
         "value": {
          "min": 85
         }
-       },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 31
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
@@ -7218,7 +7014,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -7325,11 +7121,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -7500,7 +7292,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -7600,11 +7392,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -7769,7 +7557,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -7888,11 +7676,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -7948,11 +7732,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -8155,7 +7935,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (gold ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (gold ring))",
   "mods": [
    {
     "covered": "implicit: comes with the base",
@@ -8221,11 +8001,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -8386,8 +8162,24 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only, sanctified only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring), sanctified only)",
   "mods": [
+   {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_elemental_resistance"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 34
+    },
+    "note": "searched as the total Elemental Resistance: the element doesn't set the price",
+    "shown": "38% total Elemental Resistance",
+    "sid": "pseudo.pseudo_total_elemental_resistance",
+    "text": "#% total Elemental Resistance",
+    "value": 38
+   },
    {
     "covered": "implicit: comes with the base",
     "group": "implicit",
@@ -8426,17 +8218,19 @@
     "value": 104
    },
    {
+    "covered": "counted in the total Elemental Resistance",
     "group": "explicit",
     "hi": 35,
     "ids": [
      "explicit.stat_3372524247"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Suffix",
     "lo": 31,
     "min_max": {
      "min": 34
     },
+    "note": "counted in the total Elemental Resistance",
     "shown": "+38% to Fire Resistance",
     "sid": "explicit.stat_3372524247",
     "text": "+38(31-35)% to Fire Resistance",
@@ -8449,9 +8243,6 @@
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
        "sanctified": {
         "option": "true"
        }
@@ -8476,77 +8267,19 @@
      {
       "filters": [
        {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 93
-        }
-       },
-       {
-        "id": "explicit.stat_3372524247",
+        "id": "pseudo.pseudo_total_elemental_resistance",
         "value": {
          "min": 34
         }
-       }
-      ],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
        },
-       "sanctified": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
        {
         "id": "explicit.stat_3299347043",
         "value": {
          "min": 93
         }
-       },
-       {
-        "id": "explicit.stat_3372524247",
-        "value": {
-         "min": 34
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
@@ -8662,7 +8395,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (sapphire ring), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (sapphire ring))",
   "mods": [
    {
     "group": "pseudo",
@@ -8762,11 +8495,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -9025,7 +8754,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (gold ring), uncorrupted only, desecrated only, unrevealed only)",
+  "label": "no listings match - not priced (searched by base type (gold ring), unrevealed only)",
   "mods": [
    {
     "group": "pseudo",
@@ -9134,12 +8863,6 @@
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
-       "desecrated": {
-        "option": "true"
-       },
        "veiled": {
         "option": "true"
        }
@@ -9340,6 +9063,40 @@
     "sid": "equip:pdps",
     "text": "Physical DPS",
     "value": 91
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:dps"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 81
+    },
+    "note": "damage per second, physical and elemental together",
+    "shown": "DPS: 90.8  (at 25% quality)",
+    "sid": "equip:dps",
+    "text": "DPS",
+    "value": 90.8
+   },
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:aps"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 1.65
+    },
+    "note": "the weapon's attacks per second",
+    "shown": "Attacks per Second: 1.65",
+    "sid": "equip:aps",
+    "text": "Attacks per Second",
+    "value": 1.65
    },
    {
     "covered": "counted in the weapon's DPS",
@@ -11208,7 +10965,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (headhunter), uncorrupted only)",
+  "label": "no listings match - not priced (searched by name (headhunter))",
   "mods": [
    {
     "covered": "implicit: comes with the base",
@@ -11306,11 +11063,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -11355,11 +11108,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -11552,16 +11301,13 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (kaom's heart), uncorrupted only, unidentified only)",
+  "label": "no listings match - not priced (searched by name (kaom's heart), unidentified only)",
   "mods": [],
   "queries": [
    {
     "filters": {
      "misc_filters": {
       "filters": {
-       "corrupted": {
-        "option": "false"
-       },
        "identified": {
         "option": "false"
        }
@@ -11651,7 +11397,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (mageblood) with legacy of gold, legacy of gold, legacy of quicksilver, uncorrupted only)",
+  "label": "no listings match - not priced (searched by name (mageblood) with legacy of gold, legacy of gold, legacy of quicksilver)",
   "mods": [
    {
     "auto": "high",
@@ -11738,11 +11484,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -11915,7 +11657,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (megalomaniac) with allocates overwhelm, allocates heavy ammunition, uncorrupted only)",
+  "label": "no listings match - not priced (searched by name (megalomaniac) with allocates overwhelm, allocates heavy ammunition)",
   "mods": [
    {
     "auto": "high",
@@ -11954,11 +11696,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -12076,7 +11814,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by name (andvarius), uncorrupted only)",
+  "label": "no listings match - not priced (searched by name (andvarius))",
   "mods": [
    {
     "covered": "implicit: comes with the base",
@@ -12141,11 +11879,7 @@
    {
     "filters": {
      "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
+      "filters": {}
      },
      "trade_filters": {
       "filters": {
@@ -12311,7 +12045,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (ornate wombgift), uncorrupted only)",
+  "label": "no listings match - not priced (searched by base type (ornate wombgift))",
   "mods": [],
   "queries": [
    {

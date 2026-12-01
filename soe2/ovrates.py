@@ -138,7 +138,7 @@ class OverlayRates:
     def _ovr_bar(self):
         if getattr(self, "mg_win", None) is not None:
             try:
-                self.merged_build()                      # (Rates ▾ / ▴ on the bar)
+                self.merged_tool_mark("rates")           # (r75: its icon only - no flicker)
             except Exception:
                 buglog.caught()
 

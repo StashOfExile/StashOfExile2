@@ -155,7 +155,7 @@ import_old_data()
 # replaces the one in the data folder (the old one is kept as a .bak); your own files (settings, rules, lists) are
 # never touched. Bump a number here when you ship a changed file.
 BUNDLED_DATA = {"modlists.json": 2, "gamedata.json": 1, "regexdata.json": 5, "default_rules.json": 5, "searchdata.json": 2, "anointdata.json": 2, "cxnames.json": 1,
-                "gamedb.json": 7, "gamedb_hide.json": 2, "atlasmasters.json": 2, "uniquedata.json": 2}   # gamedata 1.38, regexdata 1.44
+                "gamedb.json": 7, "gamedb_hide.json": 2, "atlasmasters.json": 2, "uniquedata.json": 2, "bossdata.json": 2, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
 DATA_UPDATED = []
 
 
@@ -198,10 +198,13 @@ DEFAULTS = {
     "good_div": 0.5,       # a mod is "good" if the cheapest listings with it cost at least this many divines
     "popups": True,
     "sound": True,         # beep when a batch finishes
+    "pc_sound": True,
+    "pc_view": "One per row",   # 3.3.0 owner: Similar Listings' view (listingcard.VIEWS)      # 3.3.0 owner: the app's sound when a single price check finishes
     "toast_secs": 6,
     "range_factor": 0.9,   # search for rolls >= 90% of yours
     "min_results": 3,
-    "tray": False,         # minimize to the system tray (needs pystray + pillow) - 2.116.0: off for new installs
+    "x_action": "tray",    # 3.4.0 owner: Close to system tray - "tray" (ON) keeps the app running in the tray, "close" (OFF) quits
+    "x_notice_off": False, # 3.4.0 owner: "Don't show again" on the first X's notice
     "spread_warn": 20,     # warn when the highest listing costs this many times the lowest (0 = off)
     "pc_ctrl_c": True,     # 2.80.0: your price check key on an item in game opens it on Price Checks
     "pc_key": "Ctrl+D",    # 2.83.1 (feedback): the price check key (was the game's plain Ctrl+C)
@@ -211,6 +214,8 @@ DEFAULTS = {
     "pc_close_key": "Esc",  # 2.121.1: closes that card (only while it's open and the game is in front)
     "drawer_key": "Ctrl+Shift+Space",   # drawer build: shows the app and puts it away (SETTINGS["drawer"]: drawer.py)
     "pc_art": True,        # ...with the items' pictures from the trade site's image server
+    "pc_compare": True,    # 3.3.0: Price Checks › Your Item › Compare - mark each listing against your item
+    "pc_no_runes": False,  # 3.3.0: Price Checks › Similar Listings › Without runes - numbers as if sockets were empty
     "memory_hours": 24,
     "market_league": "",        # the league market.db's current data belongs to (1.23)
     "rates_auto": True,    # check the exchange rates once an hour (poe.ninja) so prices in other currencies can be converted

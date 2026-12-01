@@ -20,7 +20,9 @@ C = {   # Xfire-style steel blue and navy, with orange for actions and gold for 
 }
 
 # 2.97.2 (feedback: visual hierarchy, as the game and the trade site show them): a mod's color says where it comes from.
-MOD_COL = {"explicit": "#8f9bff", "rune": "#9fd8ff", "implicit": "#9fd8ff", "enchant": "#b8daf2",
+# r77 owner (color picked from his screenshot of the item card's Enchant line): enchant, crafted and a notable's
+# effect are #9fd8ff - one color, one meaning; the [ Crafted ] box and the C tier tell crafted from the rest
+MOD_COL = {"explicit": "#8f9bff", "rune": "#9fd8ff", "implicit": "#9fd8ff", "enchant": "#9fd8ff", "crafted": "#9fd8ff",
            "fractured": "#d9b871", "desecrated": "#a8d65c", "pseudo": "#e07ce0"}
 _BASE = dict(C)                       # (as shipped - tools/check_contrast.py starts each theme from it)
 
@@ -336,11 +338,29 @@ def switch_look(root, look):
         buglog.caught()
 
 
+def _switch_name():
+    return "Switch2.indicator.%s%s" % ((C["accent"] + C["line"] + C["text"] + C["panel2"]).replace("#", ""),
+                                       "" if SWITCH_LOOK[0] == "onoff" else SWITCH_LOOK[0])
+
+
+def switch_picture(root, on, hover=False):
+    """The app's switch as one picture (the look every ttk.Checkbutton has now), for a switch drawn on a canvas.
+    -> a PhotoImage, kept with the others; None when there is none."""
+    key = (id(root), _switch_name())
+    if key not in _SWITCH:
+        try:
+            from tkinter import ttk as _ttk
+            switches(root, _ttk.Style(root))
+        except Exception:
+            buglog.caught()
+    imgs = _SWITCH.get(key) or {}
+    return imgs.get((1 if on else 0, 1 if hover else 0, 0))
+
+
 def switches(root, s):
     """2.49.0 (feedback: a modern slider in place of every checkbox): every ttk.Checkbutton
     (TCheckbutton and its Bar. / Mod. styles) shows a switch instead of a tick box. Same widgets, same variables."""
-    name = "Switch2.indicator.%s%s" % ((C["accent"] + C["line"] + C["text"] + C["panel2"]).replace("#", ""),
-                                       "" if SWITCH_LOOK[0] == "onoff" else SWITCH_LOOK[0])
+    name = _switch_name()
     if (id(root), name) in _SWITCH:           # 2.62.0: this look's switch exists - keep ITS pictures (making new
         imgs = None                           # ones here freed the old ones: switches went blank after a swap back)
     else:
@@ -405,20 +425,73 @@ def _rewrap(e):
             buglog.caught()
 
 
-def center_over(win, parent):
+def _point_on_screen(win, x, y):
+    """Whether (x, y) is on a monitor. Windows asks the system (a minimized window sits at -32000); elsewhere the
+    main screen's box."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u = ctypes.windll.user32
+            u.MonitorFromPoint.restype = ctypes.c_void_p
+            u.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+            return bool(u.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 0))     # MONITOR_DEFAULTTONULL
+        except Exception:
+            buglog.caught()
+    return 0 <= x < win.winfo_screenwidth() and 0 <= y < win.winfo_screenheight()
+
+
+def dialog_anchor(win, parent=None):
+    """The point a dialog centers on: the middle of `parent` while it is shown on a monitor, else the middle of the
+    game window, else the middle of the main screen. A withdrawn or minimized parent reports 0, 0 and a 1 px size,
+    which put dialogs in the screen's top left corner. (The app's main window is tried after `parent`.)"""
+    for p in (parent, win._root()):                     # (the parent, then the app's main window)
+        try:
+            if p is not None and p is not win and p.winfo_exists() and p.winfo_ismapped():
+                pw, ph = p.winfo_width(), p.winfo_height()
+                if pw > 1 and ph > 1:
+                    cx, cy = p.winfo_rootx() + pw // 2, p.winfo_rooty() + ph // 2
+                    if _point_on_screen(win, cx, cy):
+                        return cx, cy
+        except tk.TclError:
+            pass
+    try:
+        from .alerts_page import game_rect
+        g = game_rect()
+        if g:
+            return g[0] + g[2] // 2, g[1] + g[3] // 2
+    except Exception:
+        buglog.caught()
+    return win.winfo_screenwidth() // 2, win.winfo_screenheight() // 2
+
+
+def center_over(win, parent, size=None):
     """2.98.3: put a dialog in the middle of `parent` (the app), kept on the monitor the app is on - never pushed to
-    the main monitor (feedback: Privacy & community's questions opened on the other screen)."""
+    the main monitor (feedback: Privacy & community's questions opened on the other screen). With the app hidden
+    (tray, a put-away Drawer, minimized): the middle of the game's screen, else the main screen (dialog_anchor).
+    A window not shown yet is withdrawn while it is measured, so it never flashes in the top left corner."""
+    hide = False
+    try:
+        hide = win.wm_state() == "normal" and not win.winfo_ismapped()
+    except tk.TclError:
+        pass
+    if hide:
+        win.wm_withdraw()
     win.update_idletasks()
     w, h = win.winfo_reqwidth(), win.winfo_reqheight()
-    try:
-        px, py, pw, ph = parent.winfo_rootx(), parent.winfo_rooty(), parent.winfo_width(), parent.winfo_height()
-    except tk.TclError:
-        px, py, pw, ph = 0, 0, win.winfo_screenwidth(), win.winfo_screenheight()
-    cx, cy = px + pw // 2, py + ph // 2
-    l, t, r, b = monitor_rect(parent, cx, cy)
+    if size:                                             # (a window given its own size: that size)
+        w, h = size
+    elif win.winfo_width() > 1 and win.winfo_ismapped():
+        w, h = win.winfo_width(), win.winfo_height()
+    cx, cy = dialog_anchor(win, parent)
+    l, t, r, b = monitor_rect(win, cx, cy)
+    if size:
+        w, h = min(w, r - l), min(h, b - t)
     x = max(l, min(cx - w // 2, r - w))
     y = max(t, min(cy - h // 2, b - h))
-    win.geometry(f"+{x}+{y}")
+    win.geometry(f"{w}x{h}+{x}+{y}" if size else f"+{x}+{y}")
+    if hide:
+        win.wm_deiconify()
     return x, y
 
 
@@ -432,11 +505,21 @@ def menu_colors():
 
 def over_app(win, parent):
     """2.114.3 (feedback: the Scan stash check window came up on the wrong screen - it should always appear over the
-    app): center a window over `parent` (the app window in front) on its monitor once its content is built."""
+    app): center a window over `parent` (the app window in front) on its monitor once its content is built. It stays
+    withdrawn until then, so it never flashes in the top left corner."""
+    try:
+        hide = win.wm_state() == "normal" and not win.winfo_ismapped()
+        if hide:
+            win.wm_withdraw()
+    except tk.TclError:
+        hide = False
+
     def go():
         try:
             if win.winfo_exists():
                 center_over(win, parent)
+                if hide and win.wm_state() == "withdrawn":
+                    win.wm_deiconify()
         except tk.TclError:
             pass
     win.after_idle(go)
@@ -448,8 +531,7 @@ def _place_dialog(w, parent=None):
     on Windows is the main monitor) - so on two screens they opened on the other one. Over the app instead."""
     w.wm_withdraw()
     w.update_idletasks()
-    par = parent if parent is not None and parent.winfo_ismapped() else w._root()
-    center_over(w, par)
+    center_over(w, parent if parent is not None else w._root())
     w.wm_deiconify()
 
 
@@ -1095,8 +1177,11 @@ class Tooltip:
         """P4: gone as soon as its widget isn't on screen (a page change doesn't send a Leave)."""
         if self.win is None:
             return
-        try:
-            gone = not self.w.winfo_viewable()
+        try:                                       # 3.3.0 owner (a tip stuck on screen): also gone once the
+            gone = not self.w.winfo_viewable()     # mouse is off its widget - a missed Leave no longer keeps it up
+            px, py = self.w.winfo_pointerxy()
+            wx, wy = self.w.winfo_rootx(), self.w.winfo_rooty()
+            gone = gone or not (wx <= px < wx + self.w.winfo_width() and wy <= py < wy + self.w.winfo_height())
         except tk.TclError:
             gone = True
         if gone:

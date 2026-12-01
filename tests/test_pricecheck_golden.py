@@ -13,7 +13,6 @@ would send (offline: each search answers "0 found", so every step of the ladder 
 import json
 import os
 import queue
-import re
 import sys
 import tempfile
 import unittest
@@ -294,7 +293,7 @@ class FlagMarks(unittest.TestCase):
                       "explicitMods": [{"description": "+5 to Dexterity", "flags": {"desecrated": True}}]}}
         f = listing_facts(e)
         self.assertEqual(set(f["flags"]), {"corrupted", "mirrored", "fractured", "desecrated", "sanctified"})
-        self.assertEqual(flag_text(f["flags"]), "⊘ Corrupted   ◈ Mirrored   ◆ Fractured   ✚ Desecrated   ✦ Sanctified")
+        self.assertEqual(flag_text(f["flags"]), "Corrupted   Mirrored   Fractured   Desecrated   Sanctified")
         plain = listing_facts({"id": "y", "item": {"typeLine": "Sapphire Ring"}, "listing": {}})
         self.assertEqual(plain["flags"], [])
         self.assertEqual(flag_text(plain["flags"]), "")

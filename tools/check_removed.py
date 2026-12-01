@@ -13,6 +13,7 @@ Left alone: migrations.py (it clears the old settings) and whatsnew.py (the rele
 Removing a feature: add a line to REMOVED (version, what it was, its words, its names), then run this.
 A line marked pending=True is a known leftover still to clear: it is listed as a warning and doesn't fail the run.
 Run: python tools/check_removed.py [--tests DIR]   (exit 1 lists each place)."""
+import glob
 import io
 import os
 import re
@@ -25,6 +26,37 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.0", "Setup's own Data sharing rows and line (r98 owner: Setup's last page shows Settings › Privacy & "
+              "community › Data sharing's rows, lines and section line, from community_page.share_rows). Its first "
+              "sentence is back in the one shared line, SHARE_SUB_SETTINGS: every box starts off",
+     (), ("SHARE_SUB", "SHARE_CHOICES")),
+    ("3.4.0", "the old community name tip (r97 owner: privacy.NAME_RULE is the one line every name box shows)",
+     ("Tip: choose a name", "harder for others with bad intentions"), ()),
+    ("3.4.0", "the When you click X dropdown on Settings › General › Window (owner: an ON | OFF switch, Close to "
+              "system tray; x_action keeps its values - ON is tray, OFF is close)",
+     ("When you click X", "Keep running in the tray"), ("X_ACTIONS",)),
+    ("3.4.0", "the two tray switches on Settings › General › Window, Put away to the system tray (a minimize went to "
+              "the tray, from the next start) and X closes the app (owner: one setting, When you click X - Close "
+              "the app | Keep running in the tray, at once); the migration x_action_340 keeps what X did; a "
+              "minimize stays on the taskbar",
+     ("Put away to the system tray", "X closes the app", "Off: X puts the app in the tray.",
+      "Takes effect the next time the app starts.", "restart to minimize to the tray"),
+     ("x_closes", "go_tray")),
+    ("3.4.0", "Calendar reminders (owner: they only worked while the app was open): the Dashboard's Remind me and "
+              "Reminder set on Upcoming, the Calendar's Add Reminder, Change Reminder, Only with a reminder, the "
+              "Reminder column and row, your own events and their Delete and Undo; the migration "
+              "calendar_reminders_gone_340 clears what they saved",
+     ("Add Reminder", "Change Reminder", "Only with a reminder", "✓ Reminder set", "Reminder set:", "Reminder off:",
+      "plus reminders of your own", "No box ticked means no reminder"),
+     ("cal_remind_me", "CP_REMIND_ON", "CP_REMIND_OFF", "remind_set_words", "DEFAULT_LEADS", "cal_fire", "cal_add",
+      "cal_change_reminder", "_cal_lead_boxes", "cal_delete", "cal_mine_var", "set_reminders", "remind_line",
+      "remind_words", "add_mine", "remove_mine", "restore_mine", "is_mine", "LEADS", "LEAD_WORDS", "away_words")),
+    ("3.4.0", "the Vaal Lens switch on Overlay › Helpers › Temple and the crystal and run count in Temple's status "
+              "line (owner: Vaal Lens is the Temple helper - the Temple switch is its only switch)",
+     (), ("notepad", "temple_pad_set", "temple_pad_on", "al_tpad", "_plain_count")),
+    ("3.3.0", "the Labs setting and the modules' labs flag (the Labs switch went in 2.131.0; beta pages have their "
+              "switches in Settings › Features)",
+     ("Labs",), ('SETTINGS["labs"]',)),
     ("3.3.0", "the Upvote button and the vote column on Price Checks' and Regex's Favorites (owner: dropped, as on "
               "strats; the two screens now share one toolbar)",
      (), ("fav_vote", "rx_fav_vote", "fav_share_bar", "fav_share_btns", "fav_admin_btn")),
@@ -345,9 +377,8 @@ REMOVED = [
               "Mod Lab is where mods are rated)",
      ("Mods worth the most", "the top mods", "the mods worth the most"),
      ("ins_forget_mods", "ins_modmap", "_ins_rated_mods", "ins_hidden_mods")),
-    ("3.3.0", "Favorites as its own page and the Add to favorites button (owner: a Price Checks tab and ☆ Favorite); "
-              "Vaal Orbs in Prices in (owner: the same choices as the trade filters' Priced in)",
-     ("Add to favorites", "★ In favorites", "Trade › Favorites", "Vaal Orbs"),
+    ("3.3.0", "Favorites as its own page and the Add to favorites button (owner: a Price Checks tab and ☆ Favorite)",
+     ("Add to favorites", "★ In favorites", "Trade › Favorites"),
      ()),
     ("3.2.1", "League Plan's Remind me choice for a goal and the Reminds you line (owner: in town only, no choice)",
      ("Once, when this phase starts", "Never, keep it on the plan", "Reminds you:"),
@@ -381,6 +412,33 @@ REMOVED = [
       "flip_cur", "flip_box", "flip_out", "CXN.flip")),
 ]
 ABSENT = re.compile(r"\bnot\b|\bgone\b|\bremoved\b|\bno longer\b|\.pop\(|\bdel\b|None\)", re.I)
+TEST_ABSENT = re.compile(r"assertFalse|assertNotIn|assertIsNone")     # a test line that checks a name is gone
+# tools that name an old page on purpose: smoke_pages' MERGED maps each removed page to the page and tabs that replaced it
+TOOL_MAPS = {"smoke_pages.py": ("MERGED = ",)}
+
+
+def absent_lists(src):
+    """Lines of a test's `for x in (old names): ... assertFalse / assertIsNone(... x ...)` loop header: a list of old
+    names the loop body checks are gone. assertNotIn is not counted here."""
+    import ast
+    lines = set()
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return lines
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.For):
+            continue
+        targets = {n.id for n in ast.walk(node.target) if isinstance(n, ast.Name)}
+        for inner in ast.walk(node):
+            if isinstance(inner, ast.For) and inner is not node:
+                targets |= {n.id for n in ast.walk(inner.target) if isinstance(n, ast.Name)}
+        checks = [c for c in ast.walk(node) if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)
+                  and c.func.attr in ("assertFalse", "assertIsNone")
+                  and any(isinstance(n, ast.Name) and n.id in targets for n in ast.walk(c))]
+        if checks:
+            lines.update(range(node.iter.lineno, node.iter.end_lineno + 1))
+    return lines
 
 
 def tokens(path):
@@ -411,14 +469,20 @@ def word_rx(w):
 def check_code(found):
     files = [os.path.join(ROOT, "stashofexile2.py")] + sorted(
         os.path.join(ROOT, "soe2", f) for f in os.listdir(os.path.join(ROOT, "soe2")) if f.endswith(".py"))
+    files += sorted(glob.glob(os.path.join(ROOT, "soe2", "modules", "*.py")))
+    # tools: the check_*.py files list old and banned names on purpose
+    files += sorted(f for f in glob.glob(os.path.join(ROOT, "tools", "*.py")) if not os.path.basename(f).startswith("check_"))
     for path in files:
         if os.path.basename(path) in SKIP:
             continue
         toks, lines = tokens(path)
+        skip_maps = TOOL_MAPS.get(os.path.basename(path), ()) if os.sep + "tools" + os.sep in path else ()
         for ent in REMOVED:
             words, names = [word_rx(w) for w in ent[2]], set(ent[3])
             for kind, text, ln in toks:
                 line = lines[ln - 1]
+                if skip_maps and line.lstrip().startswith(skip_maps):
+                    continue
                 if kind == "str":
                     inner = re.sub(r"^[rbfuRBFU]*['\"]{1,3}|['\"]{1,3}$", "", text)
                     if inner in names and not ABSENT.search(line):
@@ -431,7 +495,9 @@ def check_code(found):
 
 
 def check_docs(found):
-    for rel in DOCS:
+    docs = list(DOCS) + ["CREDITS.md"] + sorted(os.path.relpath(f, ROOT) for f in
+                                                 glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True))
+    for rel in docs:
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path):
             continue
@@ -443,19 +509,23 @@ def check_docs(found):
 
 
 def check_tests(found, folder):
-    run = os.path.join(folder, "runall.sh")
-    names = sorted(set(re.findall(r"\b(test_\w+)", open(run).read()))) if os.path.exists(run) else []
-    for n in names:
-        path = os.path.join(folder, n + ".py")
-        if not os.path.exists(path):
-            continue
-        for ln, line in enumerate(open(path, encoding="utf-8", errors="ignore").read().splitlines(), 1):
-            if ABSENT.search(line) or line.lstrip().startswith("#"):
+    """Every tests/test_*.py, read directly (runall.sh runs unittest discover, so it names no test). One pattern of
+    every old name keeps this to about a second."""
+    owner = {}
+    for ent in REMOVED:
+        for nm in ent[3]:
+            owner.setdefault(nm, ent)
+    if not owner:
+        return
+    rx = re.compile(r"(?<!\w)(?:" + "|".join(sorted(map(re.escape, owner), key=len, reverse=True)) + r")(?!\w)")
+    for path in sorted(glob.glob(os.path.join(folder, "test_*.py"))):
+        src = open(path, encoding="utf-8", errors="ignore").read()
+        gone_lists = absent_lists(src)
+        for ln, line in enumerate(src.splitlines(), 1):
+            if ABSENT.search(line) or TEST_ABSENT.search(line) or line.lstrip().startswith("#") or ln in gone_lists:
                 continue
-            for ent in REMOVED:
-                for nm in ent[3]:
-                    if re.search(r"(?<!\w)" + re.escape(nm) + r"(?!\w)", line):
-                        found.append((ent, path, ln, f"test uses {nm}"))
+            for m in rx.finditer(line):
+                found.append((owner[m.group(0)], path, ln, f"test uses {m.group(0)}"))
 
 
 def main(argv):

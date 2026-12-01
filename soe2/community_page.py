@@ -14,15 +14,54 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import board as B
+from . import communitymods as CM
+
+# FINAL_LINES_V2 (owner, 2026-11-30): these match docs/PRIVACY.md in meaning. Each section shows its line; the ⓘ
+# shows the rest. Checked against board/src/index.js: a download keeps no copy of the address (countDownload counts
+# per day, list and app version only); only what you send is rate-limited by a hashed address kept for that day.
+LEAVES_PC = ("Until you tick a box below, the community server gets only your IP address, app version and league, from "
+             "the app's downloads. It keeps no copy of your IP address from downloads.")
+LEAVES_PC_MORE = ("The app downloads shared prices, events and patch notes from the community server. It contacts the "
+                  "trade site for price checks and the league list, poe.ninja for prices when the community server's "
+                  "copy doesn't answer, GitHub for update checks and game data, and GGG's image server and GitHub for "
+                  "item pictures. Your wealth, stash contents, account name and character names never leave this PC.")
+RIGHTS = "Untick a box and the app stops sending it immediately, including anything waiting to be sent."
+RIGHTS_MORE = ("Leave and delete my data, in Settings › Privacy & community:\n"
+               "• Deletes your Count me ID and the error reports only your install sent.\n"
+               "• Removes your install ID from your prices, Mod Book ratings, map ranks, campaign zones and "
+               "unrecognized mod lines, so they can't be linked to you.\n"
+               "• With a community account, deletes your name and leaderboard times. Your strats stay as 'Former "
+               "member'.\n"
+               "• 'Also delete everything I posted' deletes those too.")
 from .config import SETTINGS, save_json
-from .style import C, autowrap
+from .style import C, Tooltip, autowrap
 
 PAGE = "Privacy & community"
-NAME_STORED = ("Stored: the name, and a key on this PC - board_session.json in your data folder - - no email, no "
-               "password, never your account or character name. The board keeps a scrambled internet address for "
-               "daily limits only, deleted the next day.")
+NAME_STORED = ("Stored: your community name, and a key kept on this PC. Never your account or character name. The "
+               "server keeps a scrambled, hashed copy of your IP address for one day to limit abuse, then deletes it.")
 KEY_WARN = ("This file works like a password: anyone who has it can post as you. Keep it to yourself - don't upload, "
             "share or screenshot it. On the other PC: Settings › Privacy & community › Use a key file.")
+LB_NAME = "Leaderboard times"
+LB_LINE = ("Your best map, boss, trial and act times, with the day but not the time, under your community name. "
+           "Needs Community data sharing and a community name.")
+
+
+def share_rows():
+    """r98 (owner: Setup matches Settings): Data sharing's rows, in order -> [(key, name, line, ⓘ or "")]. Settings ›
+    Privacy & community and Setup's last page both draw these, so their names, lines and order can't differ."""
+    from . import errorreports as ER
+    from . import usage as US
+    return [("usage", "Count me as a user", US.LINE, US.DETAIL),
+            ("share", "Community data sharing", CM.SHARE_LINE_HERE, ""),
+            ("lb", LB_NAME, LB_LINE, ""),
+            ("errors", ER.NAME, ER.LINE_HERE, "")]
+
+
+def share_now():
+    """Data sharing's switches as set now -> {key: bool}. Each is off until you tick it."""
+    from . import errorreports as ER
+    from . import usage as US
+    return {"usage": US.on(), "share": CM.sharing(), "lb": bool(SETTINGS.get("lb_share", False)), "errors": ER.on()}
 
 
 def chip_text(me=None):
@@ -42,39 +81,33 @@ class CommunityPage:
 
     def build_privacy_community(self, section):
         P2 = C["panel2"]
-        row = section(PAGE, "What leaves your PC", "Nothing, unless you turn something on below. "
-                                                   "Your wealth, items, stash, account and character names never leave "
-                                                   "it.")
+        row = section(PAGE, "What leaves your PC", LEAVES_PC, more=LEAVES_PC_MORE)
         ttk.Button(row, text="What's shared, and why?", style="Quiet.TButton",
                    command=lambda: self.cm_ask(info=True)).pack(side="left")
         # ---- data sharing
         # 2.116.0 (P10): one line each - the whole story is behind "What's shared, and why?" (communitymods.WHAT)
-        row = section(PAGE, "Data sharing", "Off until you say yes. Anonymous only - never sold, "
-                                            "never used for ads. You get everyone else's data either way.")
+        row = section(PAGE, "Data sharing", CM.SHARE_SUB_SETTINGS)
         g = tk.Frame(row, bg=P2)
         g.pack(fill="x")
         self.cm_share_var = tk.BooleanVar(value=self.cm_sharing())
-        self.cy_lb_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", True)))
+        self.cy_lb_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", False)))
         from . import errorreports as ER
         self.er_var = tk.BooleanVar(value=ER.on())
         from . import usage as US
         self.usage_var = tk.BooleanVar(value=US.on())
-        items = ((self.usage_var, "Count me as a user", lambda: US.set_on(bool(self.usage_var.get())),
-                  "Off until you say yes: a random id, not you, your account or your PC, every 10 minutes, so "
-                  "we know how many people use the app. Dashboard shows the count."),
-                 (self.cm_share_var, "Share anonymous data with the community", self.cm_share_changed,
-                  "Mod prices and ratings, map ranks, campaign zones the guide doesn't know - to the StashOfExile2 "
-                  "community server, for better prices and guides for everyone."),
-                 (self.cy_lb_var, "Leaderboard times", self.cy_lb_switch,
-                  "Your best map, boss, trial and act times - the day, not the time - under your community name - needs "
-                  "data sharing on and a community name."),
-                 (self.er_var, "Error reports", lambda: self.er_set(bool(self.er_var.get())),
-                  "What went wrong in the app - where in the code and the error's type - so it gets fixed. Its own "
-                  "switch; no names, items, chat or files."))
+        how = {"usage": (self.usage_var, lambda: US.set_on(bool(self.usage_var.get()))),
+               "share": (self.cm_share_var, self.cm_share_changed),
+               "lb": (self.cy_lb_var, self.cy_lb_switch),
+               "errors": (self.er_var, lambda: self.er_set(bool(self.er_var.get())))}
         self.cy_rows = {}
-        for i, (var, label, cmd, what) in enumerate(items):
+        for i, (key, label, what, more) in enumerate(share_rows()):
+            var, cmd = how[key]
             cb = ttk.Checkbutton(g, text=label, variable=var, command=cmd)
             cb.grid(row=i, column=0, sticky="nw", pady=2)
+            if more:                                        # d11: which ID it is, one hover away
+                tip = tk.Label(g, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9))
+                tip.grid(row=i, column=2, sticky="nw", padx=(4, 0), pady=2)
+                Tooltip(tip, more)
             wl_ = tk.Label(g, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left", wraplength=520,
                            anchor="w")
             wl_.grid(row=i, column=1, sticky="ew", padx=(12, 0), pady=2)
@@ -88,13 +121,16 @@ class CommunityPage:
         # 2.120.0: Rate Mods is a page under Price Checks now (it was a window opened from here); nav phase 1: in Trade
         tk.Label(hr, text="Your mod ratings are part of it:", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(
             side="left")
-        lk = tk.Label(hr, text="Mods › Mod Lab ›", bg=P2, fg=C["accent"], cursor="hand2",
+        lk = tk.Label(hr, text="Modifiers › Mod Lab ›", bg=P2, fg=C["accent"], cursor="hand2",
                       font=("Segoe UI", 9, "bold"))
         lk.pack(side="left", padx=(8, 0))
         lk.bind("<Button-1>", lambda e: self.rm_open())
         # ---- your community name
         row = section(PAGE, "Your community name", "Shown on what you post on Farming Strategies and beside your Leaderboard "
                                                    "times. Nothing else uses it.")
+        from .privacy import NAME_RULE
+        tk.Label(row, text=NAME_RULE, bg=P2, fg=C["accent"], font=("Segoe UI", 9), justify="left", wraplength=640,
+                 anchor="w").pack(fill="x", pady=(0, 8))
         box = tk.Frame(row, bg=P2)
         box.pack(fill="x")
         self.cy_name_lbl = tk.Label(box, text="", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w")
@@ -107,9 +143,7 @@ class CommunityPage:
                                wraplength=640)
         self.cy_msg.pack(fill="x", pady=(8, 0))
         # ---- your rights
-        row = section(PAGE, "Your rights", "Turn any switch off at any time to stop sending. Times already on the "
-                                           "board stay. Leave and delete my data under your name above removes "
-                                           "everything of yours from the board.")
+        row = section(PAGE, "Your rights", RIGHTS, more=RIGHTS_MORE)
         self.cy_rights = tk.Label(row, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self.cy_rights.pack(fill="x")
         lr = tk.Frame(row, bg=P2)
@@ -141,7 +175,7 @@ class CommunityPage:
             return
         me = B.signed_in()
         try:                                                     # 2.116.0: no name - nothing of yours on the board
-            self.cy_rights.config(text="" if me else "No community name on this PC, so nothing of yours is on the board.")
+            self.cy_rights.config(text="")
         except (AttributeError, tk.TclError):
             pass
         if not B.configured():
@@ -162,6 +196,7 @@ class CommunityPage:
         if not me:
             btn("Pick a name…", lambda: self.mm_join("join the community board"), primary=True)
             btn("Use a key file…", self.cy_import_key)
+            btn("Leave and delete my data…", self.mm_leave)          # d11: your install's data, with no account too
             return
         nxt = self.bm_next_rename()
         btn("Change name…" + (f" (from {nxt})" if nxt else ""), self.mm_rename,
@@ -180,12 +215,20 @@ class CommunityPage:
 
     def cy_lb_switch(self):
         """Leaderboard times on / off (the same switch as Leaderboards › Share my times)."""
-        on = bool(self.cy_lb_var.get())
+        return self.cy_lb_set(bool(self.cy_lb_var.get()))
+
+    def cy_lb_set(self, on, ask=True):
+        """Leaderboard times to on / off: Settings' switch and Setup's Done. ask=False: no name question (Setup
+        asks for the name on its own page)."""
+        on = bool(on)
+        cv = getattr(self, "cy_lb_var", None)
+        if cv is not None and bool(cv.get()) != on:
+            cv.set(on)
         v = getattr(self, "lb_share_var", None)
         if v is not None and bool(v.get()) != on:
             v.set(on)
         if hasattr(self, "lb_share_switch") and v is not None:
-            return self.lb_share_switch()
+            return self.lb_share_switch(ask=ask)
         SETTINGS["lb_share"] = on
         save_json("settings.json", SETTINGS)
 

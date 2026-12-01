@@ -20,6 +20,7 @@ from .overlaywin import CanvasText, OverlayWindow, pal
 # owner decision: Split - two halves beside the orbs (ovsplit.py) - is a Layout, in every style (it was the "flanks"
 # style). Layout and Style are separate choices.
 LAYOUTS = {"xpbar": "Bar", "panel": "Panel", "split": "Split"}     # 2.74.0: "Bar"
+TOOL_GAP = 8                     # 3.4.0 owner (room for SESSION on the Bar): the space after each tool (was 12)
 HUD = ("xpbar",)                 # 2.65.0: fitted to the game's own bottom bar, in its look
 
 # Where the game's bottom bar leaves room, as parts of the game window's height (PoE2 at 16:9, UI scale 100 %;
@@ -416,6 +417,7 @@ class MergedOverlay:
     # ---------------------------------------------------------------- the window
     def merged_destroy(self):
         lines_h = getattr(self, "_gb_h", 0)                           # (2.124.0: the lines on top - the bar is under them)
+        self.ses_piece_close()
         self.goalbar_destroy(keep_place=False)
         w2, self.mg_win2 = getattr(self, "mg_win2", None), None      # 2.65.0: the second Bar half
         if w2 is not None:
@@ -432,9 +434,13 @@ class MergedOverlay:
             self.overlay.notes_tabbar = None
         self.mg_notes_in = False
         try:
-            if w.winfo_ismapped() and w.winfo_width() > 1 and self.merged_layout() != "split":   # (Split: sp_pos)
+            # 3.4.0 owner (the Panel opened on the right): only a drag (on_moved) saves the Panel's place in mx / my.
+            # Saving it here on every rebuild kept any place it was ever put, so its own place and Reset position
+            # never came back. A dragged Panel is saved again here, where it is now.
+            if w.winfo_ismapped() and w.winfo_width() > 1 and getattr(self, "mg_built_layout", None) == "panel":
                 cfg = self.tracker_cfg()
-                cfg.update(mx=w.winfo_x(), my=w.winfo_y() + lines_h)
+                if "mx" in cfg:
+                    cfg.update(mx=w.winfo_x(), my=w.winfo_y() + lines_h)
                 if w.winfo_height() > 1 and getattr(self, "mg_built", {}).get("notes"):
                     cfg.update(mw=w.winfo_width(), mh=w.winfo_height())
             w.destroy()
@@ -448,6 +454,7 @@ class MergedOverlay:
         """(Re)build the one window from what's on. -> the window, or None when nothing is on. 2.74.0: then
         click-through, as the lock says."""
         w = self._merged_build()
+        self.ses_piece_sync()                                # 3.4.0: SESSION in its own window, when the Bar left it out
         if w is not None:                                    # 2.124.0: the NOW / Campaign lines, on top -
             def gb():                                        # 2.133.1: once the window is laid out (after_idle), so
                 if getattr(self, "mg_win", None) is not w:   # nothing forces a layout flush (a theme change froze
@@ -504,6 +511,9 @@ class MergedOverlay:
         cfg = self.tracker_cfg()
         self.merged_destroy()
         self._ov_camp_built = self.ov_camp_mode()
+        self._a8_short_label = False                        # (set again by the Bar that has to shorten its label)
+        self._a8_ses_away = False                           # (set again by the Bar that leaves SESSION out)
+        self.mg_built_layout = self.merged_layout()          # (merged_destroy: the layout this window was built for)
         want = self.merged_wants()
         self.mg_built = dict(want)
         if not any(want.values()):
@@ -546,15 +556,16 @@ class MergedOverlay:
             w.hide()
             return w
         w.show()
-        if "mx" not in cfg and self.ov_spot() == "right":   # (on the right: its width is known once laid out -
-            def right():                                    # 2.133.1: after the waiting layout jobs, not a forced
+        if "mx" not in cfg:                                 # (its own place needs its size, known once laid out -
+            def own_place():                                # 2.133.1: after the waiting layout jobs, not a forced
                 try:                                        # flush that can spin forever on a theme change)
                     if w.winfo_exists():
-                        rx, ry = self.ov_panel_xy(max(w.winfo_width(), w.winfo_reqwidth()))
+                        rx, ry = self.ov_panel_xy(max(w.winfo_width(), w.winfo_reqwidth()),
+                                                  max(w.winfo_height(), w.winfo_reqheight()))
                         w.geometry(f"+{rx}+{ry}")
                 except tk.TclError:
                     pass
-            when_laid_out(w, right)
+            when_laid_out(w, own_place)
         self._mg_on_screen(w)
         return w
 
@@ -564,7 +575,7 @@ class MergedOverlay:
         self.mg_hidden = not getattr(self, "mg_hidden", False)
         w = getattr(self, "mg_win", None)
         note = self.overlay.notes if getattr(self.overlay, "notes", None) is not None else None
-        for win in (w, getattr(self, "mg_win2", None), note):
+        for win in (w, getattr(self, "mg_win2", None), note, getattr(self, "ses_win", None)):
             if win is None:
                 continue
             try:
@@ -593,7 +604,8 @@ class MergedOverlay:
         nx, ny = max(l_, min(x, r - ww)), max(t, min(y, b - hh))
         if (nx, ny) != (x, y):
             w.geometry(f"+{nx}+{ny}")
-            cfg.update(mx=nx, my=ny)
+            if "mx" in cfg:                                 # (a dragged place only: its own place is never saved)
+                cfg.update(mx=nx, my=ny)
             self.tracker_save()
 
     def merged_close(self):
@@ -681,11 +693,15 @@ class MergedOverlay:
 
     # ---------------------------------------------------------------- 2.92.2: the master switch
     def ov_enabled(self):
-        """Overlay Enabled | Overlay Disabled (Overlay page, top). A new install starts disabled; an install that
-        already had the overlay keeps it on."""
+        """Overlay Enabled | Overlay Disabled (Overlay page, top). An install that already had the overlay keeps it on;
+        3.4.0 owner: a new install starts enabled when any Overlay helper is on (they all are, on a new install)."""
         cfg = self.tracker_cfg()
         if "ov_on" not in cfg:
-            cfg["ov_on"] = not getattr(self, "_fresh_install", False)
+            try:
+                helpers = any(self.helper_switch_on(k) for _g, ks in self.HELPER_GROUPS for k in ks)
+            except Exception:
+                helpers = False
+            cfg["ov_on"] = not getattr(self, "_fresh_install", False) or helpers
         from . import features as FEAT
         return bool(cfg["ov_on"]) and FEAT.on("overlay")      # 2.131.0: Features › Game Overlay
 
@@ -777,20 +793,20 @@ class MergedOverlay:
         return self.TOOL_NAMES[what], (P["font"], self._hf(9))
 
     def mg_tools_w(self, cv, P, keys=None):
-        """How wide the tools are, drawn as icons (each with room for its ▴)."""
+        """How wide the tools are, drawn as icons."""
         keys = self.bar_buttons() if keys is None else keys
         out = 0
         for k in keys:
             text, font = self._mg_tool_face(k, P)
-            out += tkfont.Font(root=cv, font=font).measure(text) + tkfont.Font(root=cv, font=(P["font"], self._hf(8))).measure(" ▴") + 12
+            out += tkfont.Font(root=cv, font=font).measure(text) + TOOL_GAP
         return out
 
     def _mg_tool(self, cv, P, x, y, what, shown, click, anchor="e"):
-        """One tool on the bar: its icon (▴ beside it while its window is open - a mark, not just a color), its name
-        on hover, a click opens / closes it. -> the next x."""
+        """One tool on the bar: its icon (r74 owner: in the accent color while its window is open - no ▴ mark), its
+        name on hover, a click opens / closes it. -> the next x."""
         tag = "mg_notes" if what == "notes" else "mg_" + what
         text, font = self._mg_tool_face(what, P)
-        mark = " ▴" if shown else ""
+        mark = ""
         fill = P.get("accent", P["text"]) if shown else P["muted"]
         if anchor == "e":
             if mark:
@@ -807,7 +823,38 @@ class MergedOverlay:
         cv.tag_bind(tag, "<Button-1>", lambda e=None: e is not None and (self.ov_tip_hide(), click()))
         self.ov_tip(cv, tag, lambda: self.mg_tool_tip(what))
         bb = cv.bbox(tag)
-        return (bb[0] if bb else x) - 12
+        return (bb[0] if bb else x) - TOOL_GAP
+
+    def merged_tool_mark(self, what):
+        """r75 owner (a click made the whole overlay flicker): a tool opened or closed - only its icon's color
+        changes, in place. Falls back to drawing the bar again when the icon isn't there or shows ▾ / ▴ in words."""
+        tag = "mg_notes" if what == "notes" else "mg_" + what
+        shown = {"notes": lambda: self.overlay.notes_shown(), "calc": lambda: self.calc_ov_shown(),
+                 "regex": lambda: self.rx_ov_shown(), "rates": lambda: self.ovr_shown(),
+                 "vendor": lambda: getattr(self, "camp_vendor_win", None) is not None}.get(what, lambda: False)()
+        P = pal()
+        fill = P.get("accent", P["text"]) if shown else P["muted"]
+        found, words = False, False
+
+        def walk(w):
+            nonlocal found, words
+            for ch in w.winfo_children():
+                if isinstance(ch, tk.Canvas):
+                    for it in ch.find_withtag(tag):
+                        if ch.type(it) != "text":
+                            continue
+                        if any(m in str(ch.itemcget(it, "text")) for m in ("▾", "▴")):
+                            words = True
+                        else:
+                            ch.itemconfigure(it, fill=fill)
+                            found = True
+                walk(ch)
+        try:
+            walk(self.root)
+        except tk.TclError:
+            words = True
+        if words or not found:
+            self.merged_build()
 
     def mg_tool_tip(self, what):
         """A tool's name on hover. App ▸ says where it opens the app (the Drawer or the full window)."""
@@ -895,7 +942,7 @@ class MergedOverlay:
                 self._mg_menu_rows += 1
                 bb = cv.bbox(tag)
             first = False
-            x = nx if anchor == "e" else ((bb[2] if bb else x) + 12)
+            x = nx if anchor == "e" else ((bb[2] if bb else x) + TOOL_GAP)
         return x
 
     START_TEXT = "Start session"
@@ -949,7 +996,7 @@ class MergedOverlay:
         else:
             self.rx_ov_close()
         if getattr(self, "mg_win", None) is not None:
-            self.merged_build()                          # (Regex ▾ / ▴ on the bar)
+            self.merged_tool_mark("regex")               # (r75: its icon only - no flicker)
         return show
 
     def rx_ov_favs(self):
@@ -1106,7 +1153,7 @@ class MergedOverlay:
                 pass
             ov.show_notes()
         if getattr(self, "mg_win", None) is not None:
-            self.merged_build()                              # (the ▾ / ▴)
+            self.merged_tool_mark("notes")                   # (r75: its icon only - no flicker)
 
     # ---------------------------------------------------------------- 2.66.1: the Panel (the game's Treasurer window)
     def _mg_classic_panel(self, w, cv, P, want):

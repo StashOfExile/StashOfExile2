@@ -35,8 +35,12 @@ def open_link(url):
         buglog.caught()
 
 
-# 2.98.3: who we thank, and their GitHub pages (README › Credits says the same)
+# 2.98.3: who we thank, and their GitHub pages (CREDITS.md says the same)
 CREDITS = (
+    ("Claude by Anthropic", "Turned my ADHD spaghetti thoughts into a tangible, working program.",
+     "https://www.anthropic.com/claude"),                                          # 3.3.0 owner's ask
+    ("Aeske", "Created the custom sound used in the app. ♥", "https://soundcloud.com/aeskemeanything",
+     "Check out their SoundCloud!"),                                                # 3.3.0 owner: first, the owner's words
     ("RePoE (repoe-fork)", "the game data behind the mod lists, Regex, Game Search and tiers - exported from Path of "
                            "Exile 2's own files.", "https://github.com/repoe-fork/repoe-fork"),
     ("poe.ninja (rasmuskl)", "the economy data: Exchange Rates, the rates window over the game, Remnant prices and "
@@ -45,6 +49,9 @@ CREDITS = (
                                   "pseudo-total rules in gamedata.json, from its data files under its MIT license; "
                                   "and (2.113.0) the ideas of counting each seller once and keeping a mod's Min "
                                   "within its tier - written our own way.", "https://github.com/Kvan7/Exiled-Exchange-2"),
+    ("Krakenbul and the Prohibited Library Discord", "Path of Exile 2 weighting data: each mod's chance in Make an "
+                                                     "Item, and the crafting sheets from the Discord's members.",
+     "https://discord.gg/FyH8MEvSPz"),
     ("Sidekick (Sidekick-Poe)", "general ideas. None of its code is used.", "https://github.com/Sidekick-Poe/Sidekick"),
     ("hypr-exiled (gfsd3v)", "the idea for the Trade Whisper Watcher - ours is built from scratch, none of its code "
                              "is used.", "https://github.com/gfsd3v/hypr-exiled"),
@@ -69,7 +76,7 @@ CREDITS = (
      "https://github.com/rebelot/kanagawa.nvim"),
     ("Solarized by Ethan Schoonover", "the colors of the Solarized Dark and Solarized Light themes (MIT)",
      "https://github.com/altercation/solarized"),
-    ("NeverSink and Ryonnen (reddit)", "the game's hidden setting that applies your item filter to the Ritual window "
+    ("NeverSink and Ryonnen", "the game's hidden setting that applies your item filter to the Ritual window "
                                        "(Filter in the Ritual window).", "https://www.youtube.com/watch?v=6hiQtcQhB3k"),
     ("Path of Building PoE2 (PathOfBuildingCommunity)", "the anoint recipes.", "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2"),
     ("Cinzel (Natanael Gama)", "a font of the ornate overlay styles. SIL Open Font License.",
@@ -87,6 +94,36 @@ CREDITS = (
     ("IM FELL English SC (Igino Marini)", "the font of the Guildhall overlay style. SIL Open Font License.",
      "https://github.com/google/fonts/tree/main/ofl/imfellenglishsc"),
 )
+
+
+# 3.3.0 owner: the credits in groups that open and close. A name not listed here goes under Ideas.
+CREDIT_GROUPS = (
+    ("Made with", ("Claude by Anthropic",)),
+    ("Sound", ("Aeske",)),
+    ("Data sources", ("RePoE (repoe-fork)", "poe.ninja (rasmuskl)", "Exiled Exchange 2 (Kvan7)",
+                      "Krakenbul and the Prohibited Library Discord", "Path of Building PoE2 (PathOfBuildingCommunity)")),
+    ("Ideas", ()),
+    ("Themes", ("gruvbox by Pavel Pertsev (morhetz)", "Catppuccin by the Catppuccin team",
+                "Nord by Sven Greb (Arctic Ice Studio)", "Dracula by Zeno Rocha and the Dracula Theme team",
+                "Tokyo Night by Enkia", "Rosé Pine by the Rosé Pine team", "Everforest by sainnhe",
+                "Kanagawa by Tommaso Laurenzi (rebelot)", "Solarized by Ethan Schoonover")),
+    ("Fonts", ("Cinzel (Natanael Gama)", "EB Garamond (Georg Duffner, Octavio Pardo)",
+               "Cormorant (Christian Thalmann)", "Marcellus SC (Brian J. Bonislawsky, Astigmatic)",
+               "Marcellus (Brian J. Bonislawsky, Astigmatic)", "Metamorphous (Sorkin Type)",
+               "IM FELL English SC (Igino Marini)")),
+)
+OPEN_GROUPS = ("Made with", "Sound")
+
+
+def credit_groups(credits):
+    """[(group, [credit rows])] in CREDIT_GROUPS order; any credit not named in a group goes under Ideas."""
+    named = {n for _g, names in CREDIT_GROUPS for n in names}
+    out = []
+    for g, names in CREDIT_GROUPS:
+        rows = [c for c in credits if c[0] in names] if names else [c for c in credits if c[0] not in named]
+        if rows:
+            out.append((g, rows))
+    return out
 
 
 class AboutPage:
@@ -118,8 +155,7 @@ class AboutPage:
                      anchor="w").pack(side="left")
             ci = tk.Label(row, text="ⓘ", bg=C["panel2"], fg=C["muted"], cursor="question_arrow")
             ci.pack(side="left", padx=(4, 0))
-            Tooltip(ci, "Only installs with Community data sharing on are counted. Active = sent data in the last 7 "
-                        "days. A count only - nothing about who.")
+            Tooltip(ci, "Installs with Community data sharing on that sent data in the last 7 days.")
         btns = tk.Frame(head, bg=C["panel2"])
         btns.pack(fill="x", pady=(8, 0))
         self.about_discord = tk.Label(btns, text="  💬  Join the Discord  ", bg=DISCORD, fg="#ffffff", cursor="hand2",
@@ -140,10 +176,33 @@ class AboutPage:
         box.pack(fill="x", pady=(0, 8))
         tk.Label(box, text=f"What's new in {pretty_version()}", bg=P2, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
-        notes = plain_lines(dict(notes_between(None, APP_VERSION)).get(APP_VERSION) or ["(nothing listed)"])
-        for line in notes:
-            tk.Label(box, text="•  " + line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
-                     font=("Segoe UI", 9)).pack(fill="x", pady=(4, 0))
+        entry = dict(notes_between(None, APP_VERSION)).get(APP_VERSION)
+        groups = entry.get("lead") if isinstance(entry, dict) and entry.get("lead") else \
+            [("•", "Notes", [("•", x) for x in plain_lines(entry or ["Nothing listed."])])]
+        # r74 owner: New, Improved, Fixes, Removed - each a colored heading that opens and closes
+        col_of = {"New": C["green"], "Improved": C["blue"], "Changed": C["orange"], "Fixes": C["accent"],
+                  "Removed": C["red"]}
+        for mark, head, lines in groups:
+            gbox = tk.Frame(box, bg=P2)
+            gbox.pack(fill="x", pady=(8, 0))
+            body = tk.Frame(gbox, bg=P2)
+            hd = tk.Label(gbox, text="", bg=P2, fg=col_of.get(head, C["text"]), anchor="w",
+                          font=("Segoe UI", 10, "bold"), cursor="hand2")
+            hd.pack(fill="x")
+
+            def flip(_e=None, b=body, h=hd, g=head, mk=mark, n=len(lines), st={"open": head == "New"}):
+                if _e is not None:
+                    st["open"] = not st["open"]
+                h.configure(text=f"{'▾' if st['open'] else '▸'} {mk} {g} · {n}")
+                if st["open"]:
+                    b.pack(fill="x", padx=(16, 0))
+                else:
+                    b.pack_forget()
+            hd.bind("<Button-1>", flip)
+            flip()
+            for _i, line in lines:
+                tk.Label(body, text="•  " + line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
+                         font=("Segoe UI", 9)).pack(fill="x", pady=(4, 0))
         # (3.0.6: the "Every version's notes" line showed only this version's - removed)
 
         box = tk.Frame(wrap, bg=P2, padx=16, pady=8, highlightthickness=1, highlightbackground=C["line"])
@@ -167,13 +226,34 @@ class AboutPage:
         tk.Label(box, text="Credits - thank you!", bg=P2, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
         from .remnant import CREDIT_NAME, CREDIT_URL
-        for name, what, url in CREDITS + ((CREDIT_NAME, "the idea for the Expedition Remnant Price Checker. None of "
-                                                        "its code is used (it isn't open source).", CREDIT_URL),):
-            row = tk.Frame(box, bg=P2)
-            row.pack(fill="x", pady=(8, 0))
-            ln = tk.Label(row, text=name + " ›", bg=P2, fg=C["blue"], anchor="w", font=("Segoe UI", 9, "bold"),
+        allc = CREDITS + ((CREDIT_NAME, "the idea for the Expedition Remnant Price Checker. None of its code is used "
+                                        "(it isn't open source).", CREDIT_URL),)
+        for group, rows in credit_groups(allc):          # 3.3.0 owner: groups that open and close
+            gbox = tk.Frame(box, bg=P2)
+            gbox.pack(fill="x", pady=(8, 0))
+            body = tk.Frame(gbox, bg=P2)
+            hd = tk.Label(gbox, text="", bg=P2, fg=C["text"], anchor="w", font=("Segoe UI", 10, "bold"),
                           cursor="hand2")
-            ln.pack(anchor="w")
-            ln.bind("<Button-1>", lambda e, u=url: open_link(u))
-            tk.Label(row, text=what, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
-                     font=("Segoe UI", 9)).pack(fill="x")
+            hd.pack(fill="x")
+
+            def flip(_e=None, b=body, h=hd, g=group, n=len(rows), st={"open": group in OPEN_GROUPS}):
+                if _e is not None:
+                    st["open"] = not st["open"]
+                h.configure(text=f"{'▾' if st['open'] else '▸'} {g} · {n}")
+                if st["open"]:
+                    b.pack(fill="x", padx=(16, 0))
+                else:
+                    b.pack_forget()
+            hd.bind("<Button-1>", flip)
+            flip()
+            for name, what, url, *extra in rows:
+                row = tk.Frame(body, bg=P2)
+                row.pack(fill="x", pady=(8, 0))
+                ln = tk.Label(row, text=name + (" ›" if url else "") + (f" {extra[0]}" if extra else ""), bg=P2,
+                              fg=C["blue"] if url else C["text"], anchor="w", font=("Segoe UI", 9, "bold"),
+                              cursor="hand2" if url else "")
+                ln.pack(anchor="w")
+                if url:                              # (3.3.0: a credit with no page of its own is plain words)
+                    ln.bind("<Button-1>", lambda e, u=url: open_link(u))
+                tk.Label(row, text=what, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
+                         font=("Segoe UI", 9)).pack(fill="x")

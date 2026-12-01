@@ -26,7 +26,7 @@ RAIL = 96                              # drawer-look: the Drawer's rail - a bigg
 LAST = "Codex"
 GROUPS = ((None, ("dashboard", "tracker")),
           ("Trade", ("pricecheck", "checks", "rates")),
-          ("Mods", ("insights", "crafthelper")),
+          ("Modifiers", ("insights", "crafthelper")),
           ("Stash", ("wealth", "regex")),
           ("League", ("plan", "mapprofit", "money", "leaderboards")),
           (LAST, ("search", "ratemods", "maps", "library")))
@@ -76,8 +76,10 @@ class Sidebar(tk.Canvas):
         def tabs(m, depth):
             if self.compact or m.key != act:
                 return
-            for t in sh.tab_titles(m.key):
-                out.append({"key": f"{m.key}::{t}", "tab": t, "of": m.key, "depth": depth})
+            item = sh.open_item(m.key) if hasattr(sh, "open_item") else None
+            for t in sh.tab_titles(m.key):                 # (an open item one step in, under its tab)
+                out.append({"key": f"{m.key}::{t}", "tab": t, "of": m.key,
+                            "depth": depth + (1 if item and t == item else 0)})
         named = {k for _, keys in GROUPS for k in keys}
         listed = [m for m in sh.modules.values() if sh.listed(m) and getattr(m, "kind", "") != "core"]
         for label, keys in GROUPS:
@@ -187,6 +189,7 @@ class Sidebar(tk.Canvas):
         """D3: in the rail, hovering a row shows its name beside it (the status line alone is no tip)."""
         tip = self._tip
         tip._leave()
+        tip.text = ""                                    # (3.3.0: else entering the sidebar showed the last row's tip)
         if not (k and self.compact):
             return
         row = next((r for r in self._rows if r[0] == k), None)
@@ -291,6 +294,35 @@ class Sidebar(tk.Canvas):
                 self.create_text(x1 - 3, y + 3, text="BETA", anchor="ne", font=("Segoe UI", 7, "bold"), fill=acc)
             self._rows.append((k, y, y1))
             return y1
+        def child_row(k, y, mod, depth):
+            """A child page under its parent: a smaller icon and name, set in from a guide line, so the page's own
+            pages are one look away in the Drawer (owner, 3.3.0: the eyes stay on the rail)."""
+            sel = k == active or k in chain
+            hov = k == self.hover
+            col = sel_txt if sel else txt if hov else mut
+            gx = x0 + 6 + 6 * (depth - 1)
+            cx = (gx + 6 + x1) // 2
+            lab = self.create_text(cx, y + 24, text=self.rail_label(k), anchor="n",
+                                   font=(font[0], 8, "bold" if sel else "normal"), fill=col,
+                                   width=x1 - gx - 8, justify="center", tags=("lab",))
+            bb = self.bbox(lab) or (0, y, 0, y + 36)
+            y1 = bb[3] + 4
+            if sel or hov:
+                rr = TH.round_rect(self, gx + 4, y, x1, y1, 5, fill=sel_bg if sel else hov_bg, outline="")
+                self.tag_lower(rr, lab)
+            self.create_line(gx, y - gap, gx, y1 + gap, fill=line)
+            if sel:                                          # a mark on the guide line, not color alone
+                self.create_rectangle(gx - 1, y + 5, gx + 2, y1 - 5, fill=acc, outline="")
+            img = lineicons.icon(self, lineicons.PAGE_ICON.get(k, "dot"), 16, acc if sel else col)
+            if img is not None:
+                self._imgs.append(img)
+                self.create_image(cx, y + 12, image=img)
+            if newchip.page_new(k):
+                newchip.draw(self, x1 - 3, y + 6, acc, ink_on(acc), size=6)
+            elif mod is not None and _beta(mod):
+                self.create_text(x1 - 3, y + 2, text="BETA", anchor="ne", font=("Segoe UI", 6, "bold"), fill=acc)
+            self._rows.append((k, y, y1))
+            return y1
         upd = self.update_tag()
         bottom = (["_update"] if upd else []) + ["settings"]
         y = y0
@@ -304,7 +336,9 @@ class Sidebar(tk.Canvas):
                     self.create_line((w - 32) // 2, y + 6, (w + 32) // 2, y + 6, fill=line)
                     y += 13
                 continue
-            if "tab" in it or it.get("child"):
+            if "tab" in it:
+                continue
+            if it.get("child"):                             # (3.3.0 owner: child pages are tabs under the page title)
                 continue
             y = row(it["key"], y, it.get("mod")) + gap
         need = y + getattr(self, "_rail_top", 0) + len(bottom) * 54 + 16

@@ -13,6 +13,9 @@ from .config import save_json, SETTINGS
 from .overlay import MAX_COMMANDS, Overlay, key_label_vk, parse_key
 from .style import C, CAPTURING
 
+# Windows' hook can keep a key from other programs; Linux's watchers only listen. Tests set it to check the gate.
+KEEP_GATE = [sys.platform == "win32"]
+
 
 class UtilitiesPage:
     """Mixed into App."""
@@ -29,6 +32,7 @@ class UtilitiesPage:
         self._ensure_overlay()
         self.keys.listener = self.on_any_key         # 2.0 beta 9: the session tracker's keys come first
         self.keys.up_listener = self.on_any_key_up   # GGG policy: a key's release - its next key-down is a new press
+        self.keys.keep_ok = self.keys_ours           # 3.4.0: a key is only kept from the game or the app
         self.keys.keys_source = self.keys_for_binds  # Linux / Hyprland: a pass-through bind for each key (linkeys)
         from . import screenread as _sr
         from .alerts_page import game_rect as _gr
@@ -60,6 +64,8 @@ class UtilitiesPage:
     def on_any_key(self, vk, ctrl, alt, shift):
         """Every key you press (keyboard watcher thread). -> True if one of the utilities used it."""
         if CAPTURING[0] is not None:                   # a hotkey box is waiting: the key (or button) goes to it
+            if not self.keys_ours():                   # 3.4.0: only a key pressed in the app or the game - a key
+                return False                           # in a browser is that program's (it set your key to Ctrl+C)
             self.ui_q.put(("keycap", vk, ctrl, alt, shift))
             return True
         try:                                           # GGG policy (Nov 2026): the Read Key - one screen read a press.
@@ -120,12 +126,35 @@ class UtilitiesPage:
                         return True
             except Exception:
                 buglog.caught()
+        try:                                           # 3.3.0 owner r72: Map Boss's own key - the card from the
+            k = parse_key(SETTINGS.get("mapboss_key") or "")     # log alone, nothing read from the screen
+            if k and k == (vk, ctrl, alt, shift) and getattr(self, "mb_on", lambda: False)():
+                from .overlay import game_active, POE_TITLE
+                if game_active((getattr(self, "overlay", None) and self.overlay.cfg.get("poe_title")) or POE_TITLE):
+                    self.ui_q.put(("mapboss_key",))
+                    return True
+        except Exception:
+            buglog.caught()
         try:
             if self.tracker_on_key(vk, ctrl, alt, shift):
                 return True
         except Exception:
             buglog.caught()
         return self.overlay.on_key(vk, ctrl, alt, shift)
+
+    def keys_ours(self):
+        """(keyboard thread) The game or one of the app's own windows has the keyboard (drawer.fg_state: by process,
+        no Tk). KeyWatch asks it before keeping a key from the window in front (3.4.0, owner: Ctrl+C in a web
+        browser stopped working): in any other program every key goes through untouched."""
+        if not KEEP_GATE[0]:
+            return True                                # (Linux's watchers only listen: nothing is ever kept)
+        from . import drawer as D
+        from .overlay import POE_TITLE
+        try:
+            ours, game = D.fg_state((getattr(self, "overlay", None) and self.overlay.cfg.get("poe_title")) or POE_TITLE)
+        except Exception:
+            return False
+        return bool(ours or game)
 
     def look_esc_on_key(self, vk, ctrl, alt, shift):
         """(keyboard thread) Esc while the game is in front -> ("look_clear",): what the Read Key drew over the game

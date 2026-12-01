@@ -141,9 +141,13 @@ class LookPage:
             from . import remnant as _RM             # apply (no picture for nothing - their rows say "needs OCR")
             if _RM.ocr_available():
                 skip = (self.hover_look_job, self.temple_console_job)
+        if ctx.get("only") == "Map Boss":                # r74 owner: Map Boss's key reads for Map Boss alone
+            job = self.mapboss_look_job(ctx)
+            return [job] if job else []
         for make in (self.hover_look_job, self.temple_console_job,
                      self.remnant_look_job, self.favours_look_job, self.ru_look_job, self.ws_look_job,
-                     self.topup_look_job, self.sekhemas_look_job):
+                     self.topup_look_job, self.sekhemas_look_job) + \
+                ((self.mapboss_look_job,) if ctx.get("only") == "Map Boss" else ()):     # (r74: its own key only)
             if make in skip:
                 continue
             try:
@@ -155,7 +159,7 @@ class LookPage:
                 out.append(job)
         return out
 
-    def ev_look(self):
+    def ev_look(self, only=None):
         """(window thread) A Read Key press: the helpers that apply read their part of one picture."""
         from . import newchip
         newchip.used(NAME)                               # 3.0.0: the Read Key's NEW chip goes (used)
@@ -178,7 +182,7 @@ class LookPage:
         ss = getattr(self, "ss", None)
         _RMK.SCAN_WAITING[0] = bool(ss and not ss.get("armed"))
         ctx = {"g": g, "rect": (g[0], g[1], g[0] + g[2], g[1] + g[3]), "ptr": ptr,
-               "area": self.look_area(), "key": SR.pressed_key()}
+               "area": self.look_area(), "key": SR.pressed_key(), "only": only}
         jobs = self.look_jobs(ctx)
         if not jobs:                                     # (owner: with nothing to read it gives
             SR.nothing(AREA_WORDS.get(ctx["area"], "here") + ": no helper applies")   # no alert): no picture,

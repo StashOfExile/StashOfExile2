@@ -59,6 +59,7 @@ class Session:
         self.other_time = 0.0
         self.gold = 0
         self.deaths = 0
+        self.afk_total, self.afk_since = 0.0, None      # r75: AFK mode time, from the log as you play (Play Time)
         self.start_value = start_value      # divines (Wealth total at the start)
         self.start_items = start_items or []
         self.end_value = None
@@ -175,6 +176,13 @@ class Session:
         if kind == "gold":
             self.gold += data["amount"]
             return True
+        if kind == "afk":
+            if data.get("on") and self.afk_since is None:
+                self.afk_since = ts
+            elif not data.get("on") and self.afk_since is not None:
+                self.afk_total += max(0.0, ts - self.afk_since)
+                self.afk_since = None
+            return False
         if kind == "death":
             self.deaths += 1
             if self.where and self.where.get("map") is not None:
@@ -201,8 +209,17 @@ class Session:
         return w.get("name") or (pretty_area(w["area"]) if w["kind"] == "map" else w["area"])
 
     # ---- the end
+    def afk_secs(self, now=None):
+        """Time in AFK mode, the open stretch included (never more than the session's own time)."""
+        now = self.ended or now or time.time()
+        open_ = max(0.0, now - self.afk_since) if self.afk_since is not None else 0.0
+        return min(self.elapsed(now), self.afk_total + open_)
+
     def stop(self, now=None, end_value=None, profit=None):
         now = now or time.time()
+        if self.afk_since is not None:
+            self.afk_total += max(0.0, now - self.afk_since)
+            self.afk_since = None
         if self.paused_at is not None:
             self.resume(now)
         self._close_stretch(now)

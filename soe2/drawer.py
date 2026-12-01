@@ -484,6 +484,36 @@ def set_foreground(hwnd):
             pass
 
 
+def force_foreground(hwnd):
+    """r75 owner (the Calculator took no keys until clicked): Windows refuses SetForegroundWindow to a program the
+    player didn't just click. Joining the front window's input queue for the call lets it through. Window management
+    only - nothing is sent to the game. -> True when hwnd is in front after."""
+    if not hwnd:
+        return False
+    try:
+        import ctypes
+        u = _user32()
+        fg = u.GetForegroundWindow()
+        if fg == hwnd:
+            return True
+        u.SetForegroundWindow(hwnd)
+        if u.GetForegroundWindow() == hwnd:
+            return True
+        k = ctypes.windll.kernel32
+        them = ctypes.windll.user32.GetWindowThreadProcessId(ctypes.c_void_p(fg), None) if fg else 0
+        me = k.GetCurrentThreadId()
+        if them and them != me:
+            ctypes.windll.user32.AttachThreadInput(them, me, True)
+            try:
+                ctypes.windll.user32.BringWindowToTop(ctypes.c_void_p(hwnd))
+                u.SetForegroundWindow(hwnd)
+            finally:
+                ctypes.windll.user32.AttachThreadInput(them, me, False)
+        return u.GetForegroundWindow() == hwnd
+    except Exception:
+        return False
+
+
 def _pid_of(hwnd):
     from ctypes import byref, wintypes
     pid = wintypes.DWORD()

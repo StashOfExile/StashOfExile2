@@ -365,6 +365,85 @@ def _insights_mods_gone_330(S):
     S.pop("ins_hidden_mods", None)
 
 
+def _labs_gone_330(S):
+    """3.3.0: the old Labs setting. Nothing reads it: beta pages have their switches in Settings › Features."""
+    S.pop("labs", None)
+
+
+CALENDAR_GONE_KEYS = ("remind", "told", "mine", "seq")
+
+
+def _calendar_reminders_gone_340(S):
+    """3.4.0 (owner): Calendar reminders are gone - they only worked while the app was open. calendar.json loses
+    what they saved (remind, told, your own events in mine, and seq, which numbered them); the Mine filter leaves
+    cal_hide."""
+    from . import calendar_data as CD
+    from .config import load_json, save_json
+    d = load_json(CD.FILE, None)
+    if isinstance(d, dict) and any(k in d for k in CALENDAR_GONE_KEYS):
+        for k in CALENDAR_GONE_KEYS:
+            d.pop(k, None)
+        if not save_json(CD.FILE, d):
+            raise OSError("calendar.json was not saved")
+        CD.reset()                               # (read again from the cleaned file)
+    hide = S.get("cal_hide")
+    if isinstance(hide, list) and "mine" in hide:
+        S["cal_hide"] = [k for k in hide if k != "mine"]
+
+
+def _vaal_lens_follows_temple_340(S):
+    """3.4.0 (owner): Vaal Lens is the Temple helper - the Temple switch is its only switch. Its own switch
+    (temple.notepad) goes; Temple on keeps Vaal Lens on."""
+    t = S.get("temple")
+    if isinstance(t, dict):
+        t.pop("notepad", None)
+
+
+def _vaal_lens_off_340(S):
+    """3.4.0 owner: Vaal Lens is "Off and locked" - its plan touched the outer reward rooms, it didn't read medallions
+    and it never pointed to the Architect or Atziri's chamber. It had followed the Temple switch, so everyone with
+    Temple on had it on: its own switch (temple.lens) comes back, off for everyone, once. Temple stays as it was;
+    when Vaal Lens is fixed (temple.LENS_LOCKED False) it starts off."""
+    t = S.get("temple")
+    if not isinstance(t, dict):
+        t = S["temple"] = {}
+    t["lens"] = False
+
+
+def _panel_place_340(S):
+    """3.4.0 owner: the Panel opened where the Bar was - closing the Bar wrote its place into the Panel's (mx / my).
+    On the Bar now, those are the Bar's: they go, and the Panel opens at its own place (the left of the game)."""
+    t = S.get("tracker")
+    if isinstance(t, dict) and t.get("layout", "xpbar") == "xpbar":
+        t.pop("mx", None)
+        t.pop("my", None)
+
+
+def _x_action_340(S):
+    """3.4.0 owner: one tray setting, Close to system tray. "X closes the app" on turns it off (X quits); off leaves it
+    on. Minimize to the tray (the old "tray" key) goes: a minimize stays on the taskbar."""
+    if "x_closes" in S:                          # (x_action is new: SETTINGS has its default by now)
+        S["x_action"] = "close" if S.get("x_closes") else "tray"
+    S.pop("x_closes", None)
+    S.pop("tray", None)
+
+
+def _panel_own_place_340(S):
+    """3.4.0 owner (the Panel still opened on the right): every rebuild saved the Panel's place as if dragged, so a
+    place it was once put in stayed, past Reset position. Those saved places go once; a drag from now on is kept."""
+    t = S.get("tracker")
+    if isinstance(t, dict):
+        t.pop("mx", None)
+        t.pop("my", None)
+
+
+def _lb_share_kept_340(S):
+    """3.4.0 owner: Leaderboard times (lb_share) is off until you tick it - Setup's last page asks. An install from
+    before (seen_version set) with no saved choice had it on: it stays on. A new install has nothing to keep."""
+    if S.get("seen_version") and "lb_share" not in S:
+        S["lb_share"] = True
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -400,6 +479,14 @@ STEPS = (
     ("topup_key_gone", "3.0.6", "settings", _topup_key_gone, None),
     ("no_stash_reading_307", "3.0.7", "settings", _no_stash_reading_307, None),
     ("insights_mods_gone_330", "3.3.0", "settings", _insights_mods_gone_330, None),
+    ("labs_gone_330", "3.3.0", "settings", _labs_gone_330, None),
+    ("calendar_reminders_gone_340", "3.4.0", "app", _calendar_reminders_gone_340, None),
+    ("vaal_lens_follows_temple_340", "3.4.0", "settings", _vaal_lens_follows_temple_340, None),
+    ("vaal_lens_off_340", "3.4.0", "settings", _vaal_lens_off_340, None),
+    ("panel_place_340", "3.4.0", "settings", _panel_place_340, None),
+    ("panel_own_place_340", "3.4.0", "settings", _panel_own_place_340, None),
+    ("x_action_340", "3.4.0", "settings", _x_action_340, None),
+    ("lb_share_kept_340", "3.4.0", "settings", _lb_share_kept_340, None),
 )
 
 

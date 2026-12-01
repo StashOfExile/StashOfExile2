@@ -6,6 +6,16 @@ community board, every 10 minutes while the app runs. The board keeps only that 
 was last seen, and answers with two counts: online now (seen in the last 15 minutes) and this week. Off: nothing is
 sent, and the counts the app last got are kept. Network work runs on a background thread; the window reads the
 cached numbers."""
+
+# Wording sweep (owner, 2026-11-30): the switch's line, the same in Setup and Settings.
+LINE = ("While the app runs, sends this PC's random ID to the StashOfExile2 community server every 10 minutes, so "
+        "the Dashboard can show how many people use the app. It is the same ID each time. Never your name, character "
+        "or account.")
+DETAIL = ("A separate ID, used only for Count me as a user. It is not the install ID. The server stores it hashed with "
+          "the time it was last seen, and deletes it after 30 days without hearing from this PC. Leave and delete my "
+          "data deletes it immediately.")
+SHORT = ("This PC's random ID, every 10 minutes while the app runs, so the Dashboard can count users. Never your name, "
+         "character or account.")
 import threading
 import time
 import uuid

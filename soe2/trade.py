@@ -75,11 +75,13 @@ def mod_impact(rec, mod):
     ov = (rec.get("ov") or {}).get(ov_key(mod))
     if ov in IMPACTS:
         return ov
+    if as_base(rec):                        # Item rarity Normal / Magic on a rare: its mods would find nothing
+        return "ignore"
+    if mod.get("covered"):                  # gear (1.41): already counted in a total, or an implicit / rune - 3.3.0
+        return "ignore"                     # owner: before a By roll letter too (the total is what's searched)
     rg = mod.get("roll_grade")              # owner: By roll in Rate Mods - this roll's group has its own letter
     if rg:                                  # (a tick on the item still wins)
         return "ignore" if rg == "ignore" else "high" if rg in ("S", "A") else "normal"
-    if mod.get("covered"):                  # gear (1.41): already counted in a total, or an implicit / rune
-        return "ignore"
     if (rec.get("item") or {}).get("gear"):  # 2.96.0: your ▲ / ▼ for this gear class (or waystones)
         from .ratemods import key_for
         k = key_for(rec, mod)
@@ -100,6 +102,9 @@ def listing_rules():
     status = dict(STATUS_OPTIONS).get(SETTINGS.get("status"), "securable")      # unknown -> Instant Buyout
     api_age, hours = next(((a, h) for lab, a, h in AGE_OPTIONS if lab == SETTINGS.get("age")), ("3days", 48))
     o = current_opts() or {}
+    if o.get("listed"):                              # 3.3.0 owner: this item's own Listed choice, as on the site
+        api = o["listed"]
+        return status, (None if api == "any" else api), LISTED_HOURS.get(api)
     if o.get("age_any"):                             # 2.99.0: nothing listed lately - this search looks at any age
         return status, None, None
     wide = next(((a, h) for lab, a, h in AGE_OPTIONS if lab == o.get("age")), None)
@@ -124,9 +129,59 @@ def listed_ts(s):
 _OPTS = threading.local()
 STATUS_CHOICES = [("Instant Buyout", "securable"), ("Instant Buyout and In Person", "available"),
                   ("In Person (Online)", "online"), ("Any", "any")]
+# 3.3.0 owner: the trade site's Listed choices, word for word (r74: nothing else)
+LISTED_CHOICES = [("Any Time", "any"), ("Up to an Hour Ago", "1hour"),
+                  ("Up to 3 Hours Ago", "3hours"), ("Up to 12 Hours Ago", "12hours"), ("Up to a Day Ago", "1day"),
+                  ("Up to 3 Days Ago", "3days"), ("Up to a Week Ago", "1week"), ("Up to 2 Weeks Ago", "2weeks"),
+                  ("Up to 1 Month Ago", "1month"), ("Up to 2 Months Ago", "2months")]
+LISTED_HOURS = {"any": None, "1hour": 1, "3hours": 3, "12hours": 12, "1day": 24, "3days": 72, "1week": 168,
+                "2weeks": 336, "1month": 720, "2months": 1440}
+# 3.3.0 owner r73: the trade site's Collapse Listings by Account - one listing per seller
+COLLAPSE_CHOICES = [("No", None), ("Yes", "true")]
+
+
+def listed_default():
+    """The Listed choice that matches Settings' Listed within (the trade site has no "2 days": its 3 days)."""
+    api = next((a for lab, a, _h in AGE_OPTIONS if lab == SETTINGS.get("age")), "3days")
+    return api or "any"
+
+
+def trade_filters(api_age):
+    """The search's trade_filters part: the listed-within window and, when this item asks, one listing per seller."""
+    f = {}
+    if api_age:
+        f["indexed"] = {"option": api_age}
+    if (current_opts() or {}).get("collapse"):
+        f["collapse"] = {"option": "true"}
+    return {"filters": f} if f else None
+
+
 # 2.79.2: "Exalted Orb Equivalent" = the trade site's default (no price option)
+# Price check owner: Item rarity, as the trade site's own Type filters list it (its filter "rarity", read from the
+# site's filter data: Any has no id). Default: the rarity of the item that was read (searchopts_page.default_opts).
+RARITY_CHOICES = [("Any", None), ("Normal", "normal"), ("Magic", "magic"), ("Rare", "rare"), ("Unique", "unique"),
+                  ("Unique (Foil)", "uniquefoil"), ("Any Non-Unique", "nonunique")]
+RARITY_OF_ITEM = {"Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
+
+
+def as_base(rec):
+    """Is this gear item searched as a plain base? True when Item rarity is set to Normal or Magic below the item's
+    own rarity. A rare's mods and totals can't be on a white or blue item, so none of them is searched unless
+    ticked again by hand (rec["ov"]); the search is Base type, Item level and the boxes left ticked."""
+    it = (rec or {}).get("item") or {}
+    want = ((rec or {}).get("opts") or {}).get("rarity")
+    own = it.get("rarity")
+    return bool(it.get("gear") and not it.get("waystone") and own in ("Rare", "Magic")
+                and want in ("normal", "magic") and want != RARITY_OF_ITEM[own])
+
+
+# Owner: Priced in offers every currency the trade site's Buyout Price does (its filter data, trade_filters ›
+# price, read 2026-11-17): the five most used first, then the rest in the site's order.
 CURRENCY_CHOICES = [("Exalted Orb Equivalent", None), ("Divine Orbs", "divine"), ("Exalted Orbs", "exalted"),
-                    ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine")]
+                    ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine"),
+                    ("Orbs of Augmentation", "aug"), ("Orbs of Transmutation", "transmute"), ("Regal Orbs", "regal"),
+                    ("Vaal Orbs", "vaal"), ("Orbs of Alchemy", "alch"), ("Orbs of Annulment", "annul"),
+                    ("Mirrors of Kalandra", "mirror")]
 
 
 # 2.79.0: every filter the item panel offers - opts key, the trade site's group and name
@@ -153,10 +208,16 @@ FLAG_FILTERS = {"corrupted": "corrupted", "twice_corrupted": "twice_corrupted", 
                 "unrevealed": "veiled", "crafted": "crafted", "cultivated": "mutated", "unidentified": "identified"}
 
 
-def flag_filters(flags):
-    """The item's flags -> {trade-site misc filter: {"option": ...}}: only listings with the same flags."""
+# 3.3.0 owner (a rule that got lost): fractured, desecrated and corrupted are shown on the card but searched as Any -
+# a listing without them is still a fair price for yours. A white / blue base (searched as the base) keeps them.
+ANY_FLAGS = frozenset({"corrupted", "fractured", "desecrated", "crafted"})   # 3.3.0 owner: crafted too
+
+
+def flag_filters(flags, keep_all=False):
+    """The item's flags -> {trade-site misc filter: {"option": ...}}: only listings with the same flags (not
+    ANY_FLAGS, unless keep_all)."""
     return {FLAG_FILTERS[f]: {"option": "false" if f == "unidentified" else "true"}
-            for f in sorted(flags or ()) if f in FLAG_FILTERS}
+            for f in sorted(flags or ()) if f in FLAG_FILTERS and (keep_all or f not in ANY_FLAGS)}
 
 
 # Owner decision C: the trade site's own filter list (/data/filters, downloaded once a day with the other lists,
@@ -216,6 +277,8 @@ def apply_opts(query, item=None, opts=None):
         old = (flt.get("trade_filters") or {}).get("filters", {}).get("price") or {}
         put("trade_filters", "price", ({**{k: v for k, v in old.items() if k != "option"}, "option": o["currency"]}
                                        if o["currency"] else ({k: v for k, v in old.items() if k != "option"} or None)))
+    if "rarity" in o and (o["rarity"] is None or o["rarity"] in dict((v, k) for k, v in RARITY_CHOICES)):
+        put("type_filters", "rarity", {"option": o["rarity"]} if o["rarity"] else None)     # (Any: no filter)
     if o.get("corrupted") in ("any", "yes", "no"):
         put("misc_filters", "corrupted", None if o["corrupted"] == "any" else
             {"option": "true" if o["corrupted"] == "yes" else "false"})
@@ -292,8 +355,9 @@ def search_ids(league, base, filters, count_min, corrupted=None, rarity=None):
             flt["misc_filters"] = {"filters": flag_filters(corrupted)}
     elif corrupted is not None:
         flt["misc_filters"] = {"filters": {"corrupted": {"option": "true" if corrupted else "false"}}}
-    if api_age:
-        flt["trade_filters"] = {"filters": {"indexed": {"option": api_age}}}
+    tf = trade_filters(api_age)
+    if tf:
+        flt["trade_filters"] = tf
     if rarity:                                        # 3.0.6: a tablet priced by its base - same rarity only
         flt["type_filters"] = {"filters": {"rarity": {"option": rarity}}}
     if flt:
@@ -304,7 +368,7 @@ def search_ids(league, base, filters, count_min, corrupted=None, rarity=None):
     if hit is None:
         res = call("POST", f"{BASE}/search/poe2/{league}", json={"query": query, "sort": {"price": "asc"}})
         hit = (res.get("total", 0), res.get("result", [])[:10], res.get("id"))
-        MORE_IDS[res.get("id")] = list(res.get("result", [])[10:20])   # 2.113.0: for more sellers (collapse)
+        MORE_IDS[res.get("id")] = list(res.get("result", [])[10:100])  # 2.113.0 / r75: Show more, 10 a click
         _search_cache[key] = (time.time(), hit)
     return hit
 
@@ -352,6 +416,9 @@ def scrub_raw(e):
     return out
 
 
+LISTING_KEYS_LOGGED = []
+
+
 def fetch_rich(qid, ids, max_hours=None):
     """One fetch call for up to 10 listings -> [{id, price, ts, mods}] cheapest first.
     mods = [(normalized text, [numbers])] straight from the listing, or None if the listing didn't say.
@@ -366,6 +433,13 @@ def fetch_rich(qid, ids, max_hours=None):
             for e in fetched["result"]:
                 keep_raw(e)
                 lst = (e or {}).get("listing") or {}
+                if not LISTING_KEYS_LOGGED and lst:     # price check owner: which fields a listing has (names only,
+                    LISTING_KEYS_LOGGED.append(1)       # once a session), so Copy whisper uses the site's real field
+                    try:
+                        from . import buglog
+                        buglog.record("debug", "trade listing fields", ", ".join(sorted(str(k) for k in lst)))
+                    except Exception:
+                        pass
                 p = lst.get("price")
                 if not p:
                     continue
@@ -400,8 +474,9 @@ MORE_IDS = {}                 # 2.113.0: search id -> its listings 11-20 (fetche
 MIN_SELLERS = 5
 
 
-def more_ids(qid):
-    return MORE_IDS.get(qid) or []
+def more_ids(qid, start=0):
+    """The search's next 10 listings after the first 10 (start: how many of those are already shown)."""
+    return (MORE_IDS.get(qid) or [])[start:start + 10]
 
 
 def collapse_sellers(rich):
@@ -504,34 +579,38 @@ def _flt(m, with_roll=True):
     return f
 
 
+FEW = 5          # under this many listings, the middle one says little: a buyer takes the cheapest real offer
+CLUSTER = 2.5    # with enough listings: the cheapest ones within this factor of the cheapest real one
+
+
+def _real(conv):
+    """Sorted prices in divines, price-fixers left out: a listing under a fifth of the next one up (1 chaos before
+    2 divine). Why not the middle: with 2, 5, 45 and 850 the middle throws out the real offers at 2 and 5."""
+    conv = sorted(conv)
+    while len(conv) >= 2 and conv[0] < conv[1] / 5:
+        conv = conv[1:]
+    return conv
+
+
 def estimate(prices, league):
-    """Median of the cheapest 5 listings, in divines (None if currencies can't be converted).
-    2.3.0: listings far from the rest (under a fifth or over five times their median) are left out first - one
-    1-chaos price-fixer or one 500-divine "offers" listing no longer moves the price. Two listings far apart: the
-    cheaper one (it's what yours competes with)."""
-    conv = []
-    for amt, cur in prices[:5]:
-        d = RATES.to_div(amt, cur, league)
-        if d is not None:
-            conv.append(d)
-    if not conv:
-        return None
-    if len(conv) == 2 and max(conv) > 5 * min(conv):
-        return min(conv)
-    med = statistics.median(conv)
-    kept = [d for d in conv if med / 5 <= d <= med * 5] or conv
-    return statistics.median(kept)
-
-
-def cheapest_real(prices, league):
-    """2.41.0: the cheapest listing that isn't a price-fixer (under a fifth of the cheapest 5's median), in divines.
-    With only a few listings (waystones often) the middle one says little - a buyer takes the cheapest real offer."""
+    """The price, in divines, from the cheapest 5 listings (None if currencies can't be converted).
+    3.3.0 owner (a 2-exalt Doom Cloak priced 25 div from listings at 2, 5, 45 and 850): the middle of a few listings
+    far apart is no price. Price-fixers out first (_real); under FEW listings: the cheapest real one, because the
+    listings that match beat your item on what was searched; otherwise the middle of the cheapest cluster."""
     conv = [d for d in (RATES.to_div(a, c, league) for a, c in prices[:5]) if d is not None]
     if not conv:
         return None
-    med = statistics.median(conv)
-    kept = sorted(d for d in conv if d >= med / 5) or sorted(conv)
-    return kept[0]
+    kept = _real(conv)
+    if len(conv) < FEW:
+        return kept[0]
+    near = [d for d in kept if d <= kept[0] * CLUSTER]
+    return statistics.median(near)
+
+
+def cheapest_real(prices, league):
+    """2.41.0: the cheapest listing that isn't a price-fixer, in divines (_real)."""
+    conv = [d for d in (RATES.to_div(a, c, league) for a, c in prices[:5]) if d is not None]
+    return _real(conv)[0] if conv else None
 
 
 def unconvertible(prices, league):

@@ -11,9 +11,12 @@ def default_opts(item):
     gear = bool(item.get("gear")) and not item.get("waystone")
     s = item.get("search") or {}
     flags = set(item.get("flags") or ())
-    out = {"status": st, "currency": None,
-           "corrupted": "yes" if item.get("corrupted") or "corrupted" in flags else
-           "no" if item.get("gear") and item.get("rarity") != "Currency" else "any"}   # (a Wombgift: its type only)
+    base = bool(s.get("base_exact") or s.get("gem") or item.get("rarity") == "Gem" or item.get("waystone"))   # Any -
+    out = {"status": st, "currency": None,               # but for a white / blue base, searched as the base
+           "corrupted": "any" if not base else "yes" if item.get("corrupted") or "corrupted" in flags else "no"}
+    from .trade import RARITY_OF_ITEM
+    if item.get("rarity") in RARITY_OF_ITEM:            # price check owner: Item rarity starts at the item's own
+        out["rarity"] = RARITY_OF_ITEM[item["rarity"]]
     if item.get("waystone") and item.get("tier"):        # 2.103.2: same tier, as the search always did
         out["tier"] = {"min": item["tier"], "max": item["tier"]}
     if gear:
@@ -26,8 +29,10 @@ def default_opts(item):
                        corrupted="no", fractured="no", sanctified="no")
     if s.get("gem") and s["gem"].get("level"):           # owner decision C: a gem's level, as its search uses it
         out["gem_level"] = {"min": s["gem"]["level"]}
+    from .trade import ANY_FLAGS
     for f in flags:                                      # owner decision A: its own flags - the same flags only
-        out[f] = "yes"
+        if base or f not in ANY_FLAGS:
+            out[f] = "yes"
     return out
 
 
@@ -103,6 +108,9 @@ class SearchOptsPage:
 
     def search_opt_set(self, rec, key, value, redraw=True):
         base = default_opts(rec["item"])
+        if key == "listed":                          # (r74: the setting's own window is the default, not saved)
+            from .trade import listed_default
+            base = {**base, "listed": listed_default()}
         o = dict(rec.get("opts") or {})
         if base.get(key) == value:
             o.pop(key, None)

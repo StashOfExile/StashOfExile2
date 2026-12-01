@@ -14,8 +14,6 @@ import threading
 import time
 import types
 import tkinter as tk
-import traceback
-import types
 import webbrowser
 from datetime import datetime
 from tkinter import filedialog
@@ -24,21 +22,21 @@ from tkinter import ttk
 from . import buglog
 from .settings_page import SettingsPage      # 2.117.0: split out of this file
 from .config import (
-    AGE_OPTIONS, DATA_UPDATED, APP_DIR, APP_TITLE, APP_VERSION, pretty_version, DATA_DIR, load_json, MIGRATED, MODBOOK, MODBOOK_NOTE, P,
-    save_json, save_modbook, SETTINGS, STATUS_OPTIONS, VIEWS, DEFAULTS,
+    DATA_UPDATED, APP_DIR, APP_TITLE, APP_VERSION, pretty_version, DATA_DIR, load_json, MIGRATED, MODBOOK, MODBOOK_NOTE, P,
+    save_json, save_modbook, SETTINGS, RESOURCE_DIR,
 )
 from . import clipread
 from . import packcheck
 from .util import _amt, _num, mmss
 from .inplace import set_cfg, tv_sync
 from .net import _STATUS_HOOK, fmt_stamp, LIMITER, per_text
-from .updates import clean_env, cleanup_update, download_asset, FROZEN, latest_release, pick_asset, REPO, is_newer, vtuple
+from .updates import clean_env, cleanup_update, download_asset, FROZEN, latest_release, pick_asset, REPO, is_newer
 from .rates import RATES
 from .mods import (
-    auto_impact, COMMUNITY, COMMUNITY_ACTIVE, COMMUNITY_DISAGREE, default_impact, impact_key, IMPACT_LABEL,
-    IMPACTS, JEWEL_KINDS, JEWELS, LEARNED, learned_info, mod_cat, norm, parse_item, pretty, rebuild_community,
-    RULES, SHARE_MAX_HIGH, SIDTEXT, TAB_KINDS, TABS, TEXT2SID, vfilter, rule_key, SCOPED_CATS, migrate_scoped_rules,
-    default_tier, scoped, tier_key, TIER_ORDER, TIERS, SHOWN_TIERS, TIER_F, F_TIP,
+    auto_impact, COMMUNITY, COMMUNITY_ACTIVE, COMMUNITY_DISAGREE, default_impact, impact_key,
+    IMPACTS, JEWEL_KINDS, JEWELS, learned_info, mod_cat, norm, parse_item, pretty, rebuild_community,
+    RULES, SHARE_MAX_HIGH, SIDTEXT, TAB_KINDS, TABS, TEXT2SID, vfilter, rule_key, SCOPED_CATS,
+    scoped, tier_key, TIER_ORDER, TIERS, SHOWN_TIERS, TIER_F, F_TIP,
 )
 from .mods import DUPS, find_stat, current_key
 from .trade import ago, mod_impact, CURRENCY_CHOICES, STATUS_CHOICES
@@ -48,7 +46,7 @@ from .wealth import WEALTH, parse_stack, WPRICES
 from .engine import Engine
 from . import gear, waystone
 from .toasts import Toasts
-from .style import C, MOD_COL, FLAG_COLORS, FONT_TITLE, hotkey_blocked, MONO, Plate, SegBook, SegBar, setup_style, Toast, KeyCapture, TagTip, Tooltip, flowify, trade_icon, bind_own_configure
+from .style import C, MOD_COL, FONT_TITLE, hotkey_blocked, MONO, Plate, SegBook, SegBar, setup_style, Toast, TagTip, Tooltip, flowify, trade_icon, bind_own_configure
 from .chrome import BarNote, SectionBar, Viewport, section as chrome_section
 from .winsys import ICON_B64, KeyWatch, Tray
 from .wealth_page import WealthPage
@@ -79,6 +77,7 @@ from .topup_page import TopUpPage           # 2.131.0: Top Up Reminders
 from .mapprofit_page import MapProfitPage   # 2.132.0: Map profit
 from .temple_page import TemplePage         # 2.132.1: Temple Helper
 from .sekhemas_page import SekhemasPage     # Trial of the Sekhemas (BETA)
+from .mapboss_page import MapBossPage       # 3.3.0 Map Boss (BETA)
 from .share_page import SharePage           # 2.132.6: shared Regex / trade favorites
 from .hover_page import HoverPage           # 2.132.3: one look round the mouse (Vaal Lens)
 from .ledger_page import LedgerPage           # 2.45.0: Money Makers > Strat Tracker
@@ -116,7 +115,8 @@ from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across t
 
 
 CARD_BOX = 46                 # 2.78.3: a Min / Max / item level box on the item card (px)
-REQ_NAMES = {"lvl": "Level", "str": "Str", "dex": "Dex", "int": "Int"}         # 2.79.0
+REQ_NAMES = {"lvl": "Level", "str": "Str", "dex": "Dex", "int": "Int"}
+REQ_COLORS = {"str": "#e0574a", "dex": "#7fd17f", "int": "#6fa8ff"}       # 3.3.0 owner: as the game draws them         # 2.79.0
 MISC_ROWS = (("corrupted", "Corrupted"), ("twice_corrupted", "Twice Corrupted"), ("fractured", "Fractured"),
              ("desecrated", "Desecrated"), ("sanctified", "Sanctified"), ("mirrored", "Mirrored"),
              ("unrevealed", "Unrevealed"), ("crafted", "Crafted"), ("cultivated", "Cultivated Vaal Unique"),
@@ -273,6 +273,25 @@ def _dim_mod(colr, cv):
     return _th.mix(colr, _card_bg(cv), .5)
 
 
+def combo_fit(cb, names):
+    """-> (width, height) in px that show any of names in full in the closed box cb, at any Tk scaling and font.
+    The box's own requested size gives its frame, padding and arrow as the theme draws them (on Windows they grow
+    with the screen's scale, not with the font): its width asks for cb["width"] average digits plus that frame."""
+    import tkinter.font as tkfont
+    try:
+        f = tkfont.Font(root=cb, font=cb.cget("font") or "TkTextFont")
+    except tk.TclError:
+        f = tkfont.Font(root=cb, font="TkTextFont")
+    zero = max(1, f.measure("0"))
+    try:
+        frame = max(0, cb.winfo_reqwidth() - int(cb.cget("width")) * zero)
+        req_h = cb.winfo_reqheight()
+    except (tk.TclError, ValueError):
+        frame, req_h = 4 * zero, 0
+    return (max(f.measure(n) for n in names) + frame + zero,         # (a digit spare: the text's own inset)
+            max(req_h, f.metrics("linespace") + 8))
+
+
 def _box_line(cv, enabled):
     return C["muted"] if enabled else C["line"]
 
@@ -318,10 +337,14 @@ def _star_room(cv):
 from .names import CARD_SECTIONS                 # noqa: E402  (the item card's section names)
 
 
+# 3.4.0 owner: Settings › General › Window - one tray setting, applied at once (on_x reads it on each X)
+X_SWITCH = ("close", "tray")   # 3.4.0 owner: Close to system tray - x_action for OFF, then for ON
+
+
 KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}
 
 
-class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
+class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
     COLS = [("added", "#", 36, "e"), ("name", "Item", 170, "w"), ("type", "Type", 110, "w"), ("mark", "Status", 104, "w"),
             ("est", "Price", 104, "e"), ("conf", "Confidence", 120, "w"), ("listings", "Listings", 70, "e"), ("priced", "Priced at", 130, "w"),
             ("match", "How it was priced", 300, "w"), ("vmods", "★", 36, "center"),
@@ -344,6 +367,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         from . import overlaywin as _ow
         _ow.OV_PAL[0] = self.ov_palette                   # 2.109.0: everything over the game in the overlay's style
         self._fresh_install = not SETTINGS.get("seen_version")   # 2.90.0: a new install starts with a clean bar
+        from .overlay import keep_hideout_key
+        keep_hideout_key(SETTINGS, self._fresh_install)  # 3.4.0 owner: F5 for new installs; an existing one keeps F1
         if self._fresh_install:                          # 2.118.0: every helper starts on (each can go off in
             self.sounds_off_new()                        # Overlay › Helpers)                        # (owner: sounds start off on a new install)
         root.title(APP_TITLE)
@@ -408,6 +433,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         listkit.install(self)
         SETTINGS.setdefault("poe2db_key", "Ctrl+Shift+D")
         SETTINGS.setdefault("ninja_key", "Ctrl+Shift+N")         # 3.3.0 owner: opens poe.ninja
+        SETTINGS.setdefault("mapboss_key", "Ctrl+Shift+F")       # 3.3.0 owner r72: Map Boss's own key
         SETTINGS.setdefault("copy_marker", True)            # 2.19.0: a mark where you pressed Ctrl+Alt+C
         SETTINGS.setdefault("copy_marker_secs", 10)         # 2.24.0: how long it stays
         SETTINGS.setdefault("copy_marker_hold", False)      # 2.24.0: or until Esc is tapped twice (2.25.0)
@@ -422,7 +448,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         root.after(100, self.poll_events)
         self._rates_busy = False
         root.after(1500, self.rates_tick)
-        root.protocol("WM_DELETE_WINDOW", self.on_close)
+        root.protocol("WM_DELETE_WINDOW", self.on_x)       # 3.4.0 owner: X puts the app in the tray (on_x)
         self.keys.start()
         self.root.after(5 * 60 * 1000, self.keys_refresh)   # 2.88.2: a fresh key watcher every 5 minutes
         self.start_utilities()                       # 2.0: chat commands & notes listen to the same keyboard watcher
@@ -449,10 +475,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.drawer_init()                                   # drawer build: the Drawer key, watcher, strip state
         root.after(packcheck.FIRST_DELAY_MS, self.packs_autocheck)      # the data packs, by themselves (no button)
         root.after(6000, self.startup_update_check)          # 2.0 beta 7: only if turned on in Settings            # again once the window is on screen (some systems drop it before)
-        if SETTINGS.get("tray", True):
+        if SETTINGS.get("x_action", "tray") == "tray":
             if not self.tray.available:
-                self.status_text = ("System tray is off: run  py -m pip install pystray pillow  and restart to minimize "
-                                    "to the tray.  ") + self.status_text
+                self.status_text = ("System tray is off: run  py -m pip install pystray pillow  and restart to use "
+                                    "the tray.  ") + self.status_text
 
     # ---------------- system tray
     def on_map(self, e):
@@ -474,8 +500,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not drawer and SETTINGS.get("on_top", True) and not self.user_minimized():
             self.root.after(80, self.unminimize)    # minimized without you asking: bring it straight back
             return
-        if SETTINGS.get("tray", True) and self.tray.available:
-            self.root.after(50, self.go_tray)
+        # (3.4.0 owner: one tray setting, Close to system tray - a minimize stays on the taskbar)
 
     def user_minimized(self):
         """Did YOU minimize the window? Esc, its minimize button or taskbar button (the mouse is there), or a Win-key
@@ -600,14 +625,43 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._say("Keep the full window on top is " + ("on: the full window stays in front and comes back if "
                                                        "something minimizes it." if SETTINGS["on_top"] else "off."), 8)
 
-    def go_tray(self):
-        if self.in_tray or self.root.state() != "iconic":
-            return
-        if self.tray.show_icon():
-            self.in_tray = True
-            if hasattr(self, "shell"):
-                self.shell.hide_all()
-            self.root.withdraw()
+    def on_x(self):
+        """3.4.0 owner: the window's X keeps the app running in the tray, unless Close to system tray is off
+        or there is no tray to come back from. It only hides the window: no reading or timer starts, and the keys work as when
+        the app is minimized. Quit (tray menu), the updater and on_close still close the app fully."""
+        if SETTINGS.get("x_action", "tray") == "close" or not self.tray.available or not self.tray.show_icon():
+            return self.on_close()
+        self.in_tray = True
+        if hasattr(self, "shell"):
+            self.shell.hide_all()
+        self.root.withdraw()
+        if not SETTINGS.get("x_notice_off"):
+            self.root.after(200, self.x_notice)
+        return None
+
+    def x_notice(self):
+        """The first X: one short notice, with Don't show again."""
+        w = tk.Toplevel(self.root)
+        from .style import over_app
+        over_app(w, self.root)                           # (the app is in the tray: the middle of the screen)
+        w.title(APP_TITLE)
+        w.configure(bg=C["panel2"], padx=16, pady=12)
+        w.attributes("-topmost", True)
+        w.resizable(False, False)
+        tk.Label(w, text="Still running in the tray. Right-click the tray icon to quit.", bg=C["panel2"],
+                 fg=C["text"]).pack(anchor="w")
+        var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(w, text="Don't show again", variable=var).pack(anchor="w", pady=(8, 8))
+
+        def done():
+            if var.get():
+                SETTINGS["x_notice_off"] = True
+                save_json("settings.json", SETTINGS)
+            w.destroy()
+        ttk.Button(w, text="OK", command=done, style="Accent.TButton").pack(anchor="e")
+        w.protocol("WM_DELETE_WINDOW", done)
+        self.x_notice_win = w
+        return w
 
     def ev_tray(self, what):
         if what == "show":                               # drawer build: in the remembered shape (app_show)
@@ -629,8 +683,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.top_var = tk.BooleanVar(value=SETTINGS.get("on_top", True))
         self.league_var = tk.StringVar(value=SETTINGS["league"])
         self.total_txt = ""
-        if "labs" not in SETTINGS:                   # 2.0 beta 10: Labs on for whoever already uses Wealth / the tracker
-            SETTINGS["labs"] = bool(WEALTH.tabs or WEALTH.holdings or WEALTH.snapshots or os.path.exists(P("sessions.json")))
         self.shell = Shell(self, r, SETTINGS, lambda: save_json("settings.json", SETTINGS))
         self.parent_dialogs()
         self.mods = modules.load(self)
@@ -690,12 +742,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         strip.bind("<Configure>", lambda e: e.widget is strip and strip_fit(), add="+")
 
         # ---- taskbar, right side: league (opens Settings), clock (2.97.3: no utility dots, no 📌)
-        tb = "#111b30"
         self.league_chip = tk.Label(self.shell.task_right, text="", bg="#162544", fg=C["good"], padx=8, pady=4,
                                     cursor="hand2", font=("Segoe UI", 9, "bold"), highlightthickness=1,
                                     highlightbackground="#3d5582")
         self.shell.add_status(self.league_chip)
-        self.league_chip.bind("<Button-1>", lambda e: self.shell.open("settings"))
+        self.league_chip.bind("<Button-1>", lambda e: self.league_chip_click())
         self.league_var.trace_add("write", lambda *a: self._league_chip())
         self._league_chip()
         self.build_feedback()                                  # 2.48.0: ⬆ Update badge, 🐞 Report a bug
@@ -810,16 +861,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         tk.Label(head, text=f"version {pretty_version()}" if welcome or not seen or force or lead_only else
                  f"you had {pretty_version(seen)}{ups}", bg=P2, fg=C["muted"], anchor="w").pack(fill="x")
         tk.Frame(inner, bg=C["accent"], height=2).pack(fill="x")
-        if welcome:                                             # first start: pick your league right away
-            lrow = tk.Frame(inner, bg=P2, padx=16, pady=8, highlightthickness=1, highlightbackground=C["accent"])
-            lrow.pack(fill="x", padx=12, pady=(8, 0))
-            tk.Label(lrow, text="Which league do you play?", bg=P2, fg=C["accent"],
-                     font=("Segoe UI", 12, "bold")).pack(side="left")
-            self.wn_league = self.league_link(lrow, P2)     # 2.59.0: set in one place - Settings › General
-            self.wn_league.pack(side="left", padx=8)
-            tk.Label(inner, text="The newest league is picked for you. Prices come from this league; click it to "
-                                 "change it in Settings › General.", bg=P1, fg=C["muted"], font=("Segoe UI", 9),
-                     anchor="w", padx=16).pack(fill="x", pady=(4, 0))
+        # (3.4.0 owner: the league is picked on Setup's first page now - league_combo - not on this card)
         tk.Label(inner, text="Stash of Exile 2 is a fan-made tool. It is not affiliated with or endorsed by "
                              "Grinding Gear Games.", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
                  padx=16).pack(fill="x", pady=(4, 0))           # the non-affiliation line: first start and What's new
@@ -1020,6 +1062,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         except Exception:
             pass
 
+    def league_chip_click(self):
+        """r98 (owner): the status bar's league badge opens Settings › General at League, whichever tab was open last."""
+        self.settings_open("General", "league")
+
     def _league_chip(self):
         self.league_chip.config(text="⚑ " + (self.league_var.get() or "pick a league"))
 
@@ -1083,10 +1129,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                                             "price."),
             ("spread_warn", "Warn when prices vary", "int", 0, 200, 5, "times the lowest listing (0 turns the warning "
                                                                       "off)"),
-            ("tray", "Put away to the system tray", "bool", 0, 0, 0, "Takes effect the next time the app starts."))
+            ("x_action", "Close to system tray", "switch", X_SWITCH, 0, 0, ""))
     # (3.0.6: the "messages stay for x seconds" setting is removed - toasts keep their default time)
 
-    FINE_WINDOW = ("tray",)                   # 2.116.0 (P10): on General › Window, not Price checking
+    FINE_WINDOW = ("x_action",)               # 2.116.0 (P10): on General › Window, not Price checking
 
 
 
@@ -1479,6 +1525,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._upd_busy = self._upd_downloading = True
         self.upd_btn.config(state="disabled")
         base = APP_DIR
+        self._upd_splash_open()
 
         def work():
             use, use_tag = asset, tag
@@ -1492,9 +1539,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 buglog.caught()
             dest = os.path.join(base, ("StashOfExile2_update.exe" if FROZEN and sys.platform == "win32" else use["name"]))
 
+            last = [-1]
+
             def prog(got, total):
-                self.status_text = f"Downloading the update... {got * 100 // total if total else 0}%"
+                pct = got * 100 // total if total else 0
+                self.status_text = f"Downloading the update... {pct}%"
                 self.status_until = time.time() + 5
+                if pct != last[0]:                         # (the splash's bar: once per percent)
+                    last[0] = pct
+                    self.ui_q.put(("update_progress", pct))
             ok, msg, verified = download_asset(use, dest, prog)
             self.ui_q.put(("update_downloaded", ok, msg, dest, verified, use_tag if use_tag != tag else ""))
         threading.Thread(target=work, daemon=True).start()
@@ -1564,11 +1617,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         from .privacy import NAME_RULE, NAME_TIP
         rr = tk.Frame(box, bg=P2)
         rr.pack(fill="x", pady=(0, 8))
-        tk.Label(rr, text="⚠ " + NAME_RULE, bg=P2, fg=C["accent"], justify="left", wraplength=440,
+        tk.Label(rr, text=NAME_RULE, bg=P2, fg=C["accent"], justify="left", wraplength=440,
                  anchor="w").pack(side="left", fill="x", expand=True)
         ti = tk.Label(rr, text="ⓘ", bg=P2, fg=C["muted"], cursor="question_arrow")
         ti.pack(side="left", anchor="n", padx=(4, 0))
-        Tooltip(ti, NAME_TIP + " 2-24 letters or numbers.")
+        Tooltip(ti, NAME_TIP)
         var = tk.StringVar()
         ent = ttk.Entry(box, textvariable=var, width=28)
         ent.pack(anchor="w")
@@ -1606,9 +1659,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                  font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(8, 0))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "cm_name_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, qs or self.dlg_parent())       # (the app hidden: the middle of the screen)
             if qs is None:
                 self.popup_over_app(w)                    # 2.131.1: never lost behind the app
             w.lift()
@@ -1627,6 +1679,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def cm_set_sharing(self, on, say=True):
         # 3.3.0: off only stops sending. Times already on the board stay; Leave and delete my data removes them.
+        from . import communitymods as CM
+        if bool(SETTINGS.get("share_prices")) != bool(on):
+            CM.drop_waiting()                            # d11: nothing collected before this click is ever sent
         SETTINGS["share_prices"] = bool(on)
         SETTINGS["share_asked"] = True
         save_json("settings.json", SETTINGS)
@@ -1640,8 +1695,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 pass
             self.cm_ask_win = None
         if say:
-            self._say("Thanks - you're sharing anonymous data with the community." if on else
-                      "Nothing will be shared. You still get everyone else's data.", 6)
+            self._say(CM.ON_SAY if on else CM.OFF_SAY, 6)
 
     def cm_opt_out(self):
         self.cm_set_sharing(False)
@@ -1663,25 +1717,49 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         w.resizable(False, False)
         box = tk.Frame(w, bg=P2, padx=16, pady=16)
         box.pack(fill="both", expand=True)
-        tk.Label(box, text="What's shared, and why" if info else "Share anonymous data with the community?", bg=P2,
+        tk.Label(box, text="What's shared, and why" if info else CM.SHARE_TITLE, bg=P2,
                  fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
-        tk.Label(box, text="It's off until you say yes. Nothing is shared unless you turn it on, and you get "
-                 "everyone else's data either way. We respect your privacy: no selling, no ads, no tracking.",
-                 bg=P2, fg=C["text"], justify="left", wraplength=520, anchor="w").pack(fill="x", pady=(8, 8))
+        # 3.3.0 owner: the same words, made to scan - each block leads with its point in bold, color by meaning
+        def rich(parent, text, lead_color, bg, lead_end=None):
+            """A wrapped paragraph whose first sentence (or text up to lead_end) is bold in lead_color."""
+            cut = (text.index(lead_end) + len(lead_end)) if lead_end and lead_end in text else text.find(". ") + 1
+            t = tk.Text(parent, bg=bg, fg=C["text"], relief="flat", wrap="word", width=74, height=1,
+                        highlightthickness=0, font=("Segoe UI", 9), cursor="arrow", padx=0, pady=0)
+            t.tag_configure("lead", foreground=lead_color, font=("Segoe UI", 9, "bold"))
+            t.insert("end", text[:cut], "lead")
+            t.insert("end", text[cut:])
+            t.config(state="disabled")
+
+            def fit(_e=None):
+                try:
+                    t.config(height=max(1, int(t.count("1.0", "end", "displaylines")[0])))
+                except (tk.TclError, TypeError):
+                    pass
+            t.bind("<Configure>", fit)
+            t.after_idle(fit)
+            return t
+        promise = tk.Frame(box, bg=P2, highlightthickness=1, highlightbackground=C["green"], padx=8, pady=8)
+        promise.pack(fill="x", pady=(8, 8))
+        rich(promise, "It's off until you turn it on, and you get everyone's prices and map ranks either way. "
+             "It is never sold or used for ads.", C["green"],
+             P2).pack(fill="x")
         g = tk.Frame(box, bg=P2)
         g.pack(fill="x")
         for c, h in enumerate(("WHAT", "WHAT EXACTLY", "WHAT IT'S FOR")):
             tk.Label(g, text=h, bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
-                row=0, column=c, sticky="w", padx=(0, 12), pady=(0, 2))
+                row=0, column=c, sticky="w", padx=(8, 12), pady=(0, 2))
         for r, (what, exact, why) in enumerate(CM.DETAILS, start=1):
-            for c, (t, wl, col) in enumerate(((what, 150, C["text"]), (exact, 190, C["muted"]), (why, 170, C["muted"]))):
-                tk.Label(g, text=t, bg=P2, fg=col, font=("Segoe UI", 9, "bold" if c == 0 else "normal"), justify="left",
-                         wraplength=wl, anchor="nw").grid(row=r, column=c, sticky="nw", padx=(0, 12), pady=4)
+            rb = C["odd"] if r % 2 else P2                   # striped rows: the eye keeps its line
+            for c, (t, wl, col, fn) in enumerate(((what, 150, C["text"], ("Segoe UI", 9, "bold")),
+                                                  (exact, 190, C["muted"], ("Segoe UI", 9)),
+                                                  (why, 170, C["accent"], ("Segoe UI", 9)))):
+                tk.Label(g, text=t, bg=rb, fg=col, font=fn, justify="left", wraplength=wl, anchor="nw",
+                         padx=8, pady=4).grid(row=r, column=c, sticky="nsew")
         self.cm_ask_rows = len(CM.DETAILS)
-        tk.Label(box, text=CM.WHERE, bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
-            fill="x", pady=(8, 0))
-        tk.Label(box, text=CM.NEVER, bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
-            fill="x", pady=(8, 0))
+        rich(box, CM.WHERE, C["text"], P2).pack(fill="x", pady=(8, 0))
+        never = tk.Frame(box, bg=P2, highlightthickness=1, highlightbackground=C["red"], padx=8, pady=8)
+        never.pack(fill="x", pady=(8, 0))
+        rich(never, CM.NEVER, C["red"], P2).pack(fill="x")
         tk.Label(box, text="Change it any time: Settings › Privacy & community.", bg=P2, fg=C["muted"],
                  justify="left", wraplength=520, anchor="w").pack(fill="x", pady=(8, 16))
         row = tk.Frame(box, bg=P2)
@@ -1701,9 +1779,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             ttk.Button(row, text="No thanks", command=lambda: answer(False)).pack(side="right", padx=(0, 8))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "cm_ask_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, self.dlg_parent())             # (the app hidden: the middle of the screen)
             self.popup_over_app(w)                        # 2.131.1: never lost behind the app
             w.lift()
         except tk.TclError:
@@ -1724,8 +1801,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 pass
             self.er_ask_win = None
         if say:
-            self._say("Thanks - error reports are on. Settings › Privacy & community turns them off." if on else
-                      "Error reports are off. Nothing about errors leaves your PC.", 6)
+            self._say(ER.ON_SAY if on else ER.OFF_SAY, 6)
         if on:
             self.root.after(5000, self.er_tick_once)
 
@@ -1779,7 +1855,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             pass
         P2 = C["panel2"]
         w = self.er_ask_win = tk.Toplevel(self.root, bg=P2)
-        w.title("Error reports")
+        w.title(ER.NAME)
         w.transient(self.root)
         w.resizable(False, False)
         box = tk.Frame(w, bg=P2, padx=16, pady=16)
@@ -1790,16 +1866,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             fill="x", pady=(8, 8))
         g = tk.Frame(box, bg=P2)
         g.pack(fill="x")
-        for c, h in enumerate(("WHAT", "WHAT EXACTLY", "WHAT IT'S FOR")):
-            tk.Label(g, text=h, bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
-                row=0, column=c, sticky="w", padx=(0, 12), pady=(0, 2))
-        for r, (what, exact, why) in enumerate(ER.DETAILS, start=1):
-            for c, (t, wl, col) in enumerate(((what, 150, C["text"]), (exact, 190, C["muted"]), (why, 170, C["muted"]))):
-                tk.Label(g, text=t, bg=P2, fg=col, font=("Segoe UI", 9, "bold" if c == 0 else "normal"), justify="left",
-                         wraplength=wl, anchor="nw").grid(row=r, column=c, sticky="nw", padx=(0, 12), pady=4)
-        tk.Label(box, text="Never sent: error messages, your names, items, prices, chat, files or web addresses. It goes "
-                 "only to the StashOfExile2 community server and is never published. Change it any time: Settings › "
-                 "Privacy & community.", bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
+        for r, (what, exact) in enumerate(ER.DETAILS):            # FINAL_LINES_V2 item 2: one fact per line
+            tk.Label(g, text=what + ":", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"), justify="left",
+                     anchor="nw").grid(row=r, column=0, sticky="nw", padx=(0, 8), pady=2)
+            tk.Label(g, text=exact, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left", wraplength=400,
+                     anchor="nw").grid(row=r, column=1, sticky="nw", pady=2)
+        tk.Label(box, text=ER.NEVER, bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
             fill="x", pady=(8, 8))
         if info:
             tk.Label(box, text="The next send, word for word:", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"),
@@ -1821,9 +1893,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             ttk.Button(row, text="No thanks", command=lambda: self.er_set(False)).pack(side="right", padx=(0, 8))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "er_ask_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, self.dlg_parent())             # (the app hidden: the middle of the screen)
             self.popup_over_app(w)
             w.lift()
         except tk.TclError:
@@ -1884,8 +1955,43 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def cm_share_changed(self):
         self.cm_set_sharing(bool(self.cm_share_var.get()), say=False)
 
+    def _upd_splash_open(self):
+        """3.3.0 owner: while the update downloads and installs, the app steps aside for the splash, with a bar.
+        (Windows app only - elsewhere the file is saved for you to start.)"""
+        if not (FROZEN and sys.platform == "win32"):
+            return
+        try:
+            from .splash import Splash
+            self.save_window_place()
+            self._upd_splash = sp = Splash(self.root, ICON_B64, pretty_version(), SETTINGS.get("league") or "")
+            sp.keep_open()
+            sp.progress(0, "Downloading the update…")
+            self.root.withdraw()
+        except Exception:
+            buglog.caught()
+            self._upd_splash = None
+
+    def _upd_splash_close(self):
+        sp = getattr(self, "_upd_splash", None)
+        self._upd_splash = None
+        if sp is not None:
+            sp.close(fade=False)
+            try:
+                self.root.deiconify()
+            except tk.TclError:
+                pass
+
+    def ev_update_progress(self, pct):
+        sp = getattr(self, "_upd_splash", None)
+        if sp is not None:
+            sp.progress(pct / 100, f"Downloading the update… {pct}%")
+
     def ev_update_downloaded(self, ok, msg, dest, verified, newer=""):
         self._upd_downloading = False
+        if not ok:
+            self._upd_splash_close()
+        elif getattr(self, "_upd_splash", None) is not None:
+            self._upd_splash.progress(1.0, "Installing the update…")
         if newer:
             self._say(f"Version {pretty_version(newer)} came out meanwhile - installing that one instead.", 10)
         if ok and FROZEN and sys.platform == "win32":     # (2.125.5: still busy - it's being installed)
@@ -1924,12 +2030,14 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 return
             self._upd_installing = False
             self._upd_done()
+            self._upd_splash_close()
             messagebox.showerror("Update", f"The new version was downloaded to:\n{dest}\n\nbut could not be installed automatically ({e}).\n"
                                            "Close this program and replace the old file with it yourself.")
             return
         except Exception as e:
             self._upd_installing = False
             self._upd_done()
+            self._upd_splash_close()
             messagebox.showerror("Update", f"The new version was downloaded to:\n{dest}\n\nbut could not be installed automatically ({e}).\n"
                                            "Close this program and replace the old file with it yourself.")
             return
@@ -1941,7 +2049,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         Ctrl+Alt+C is the one global one: it's the game's copy that the clipboard watcher listens for."""
         r = self.root
         for seq, fn, needs_text_ok in (("c", self.hk_copy, False), ("C", self.hk_copy, False), ("o", self.hk_trade, False),
-                                       ("O", self.hk_trade, False), ("F2", self.toggle_pause, True),
+                                       ("O", self.hk_trade, False), ("F2", self.hk_pause, True),
                                        ("Escape", self.hk_esc, False)):
             r.bind_all(f"<KeyPress-{seq}>", lambda e, f=fn, ok=needs_text_ok: self.on_hotkey(e, f, ok))   # every window
         for seq, act in (("<Control-a>", "all"), ("<Control-A>", "all"), ("<Control-z>", "undo"),
@@ -1990,10 +2098,17 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 classes.append(get().winfo_class())
             except Exception:
                 classes.append(None)
+        if classes[1] is None:
+            return                                                       # 3.4.0: the app hasn't the keyboard
         if not even_when_typing and (None in classes or any(c in typing for c in classes)):
             return                                                       # you're typing in a box
         fn()
         return "break"
+
+    def hk_pause(self):
+        """F2: pause / resume pricing - on Bulk Pricing only (3.4.0: F2 renames on Favorites and Regex)."""
+        if self._on_checks():
+            self.toggle_pause()
 
     def hk_esc(self):
         """Esc: 2.55.1 - first closes an item box (Price checks / Insights), else minimizes as before (drawer build:
@@ -2223,11 +2338,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.rates_list.pack(fill="both", expand=True)
         top = tk.Frame(w, bg=C["panel"])                  # (the old status line: kept for its callers, not shown)
         self.rates_status = tk.Label(top, text="", bg=C["panel"], fg=C["text"], anchor="w", justify="left", wraplength=360)
-        ttk.Button(self.rates_list.right, text="Refresh now", style="Primary.TButton",
-                   command=self.refresh_rates_now).pack(side="right")
-        bar_ = self.rates_list.right.master                # (laid out again with the button in it: it stays inside
-        if hasattr(bar_, "_flow_layout"):                  # the row's margin instead of past it)
-            bar_.after_idle(bar_._flow_layout)
+        # (3.3.0 owner: no Refresh now - rates are read hourly on their own, never on a press: poe.ninja's limits)
         # (2.105.0, feedback: no "Check for new rates every hour" switch - they're always checked hourly)
         # ---- 2.2.0: what to post on the in-game Currency Exchange (2.4.0: its own tab, "Exchange Helper")
         from .style import ScrollArea
@@ -2335,7 +2446,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not (w and w.winfo_exists()):
             return
         self.rates_status.config(text=RATES.status_text() + (f"\nLast problem: {RATES.error}" if RATES.error else "")
-                                 + ("" if RATES.table else "\nNo rates yet - pick a league and press Refresh now."))
+                                 + ("" if RATES.table else "\nNo rates yet - pick a league in Settings."))
         try:
             x = float(self.conv_var.get().replace(",", "."))
             eq = RATES.equivalents(x)
@@ -2407,7 +2518,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.ex_back.config(text="")
         if have is None or want is None or have == want:
             self._ex_cards_clear()
-            self.ex_out.config(text="Pick two different currencies." if RATES.table else "No rates yet - press Refresh now.")
+            self.ex_out.config(text="Pick two different currencies." if RATES.table else "No rates yet.")
             return
         res = exchange_offers(have, want, RATES)
         if not res:
@@ -2842,7 +2953,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not g:
             self.status_text, self.status_until = "Heard an item copy, but couldn't read it as an item", time.time() + 10
             return
-        what = f"{g.get('name') or g.get('base') or 'item'}" + (f" ({g['base']})" if g.get("base") and g["base"] != g.get("name") else "")
         try:                                                 # 1.42: keep the text, so the reason can be found
             path = P("unpriced_items.txt")
             if not os.path.exists(path) or os.path.getsize(path) < 500_000:
@@ -2981,8 +3091,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
                 ctypes.windll.user32.FlashWindow(hwnd, True)
                 if SETTINGS.get("sound"):
-                    import winsound
-                    winsound.MessageBeep(winsound.MB_ICONQUESTION)
+                    from . import sound
+                    sound.play(self.root)
             except Exception:
                 buglog.caught()
 
@@ -3143,10 +3253,46 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.status_text = "Couldn't load the league list - type your league name into the box."
             self.league_box.configure(state="normal")
             return
+        self.league_list = list(leagues)
         self.league_box["values"] = leagues
+        for cb in list(getattr(self, "league_combos", [])):  # (Setup's box too, when it's open)
+            try:
+                cb["values"] = leagues
+            except tk.TclError:
+                self.league_combos.remove(cb)
         if SETTINGS["league"] not in leagues:              # first start, or your old league is gone from the list:
             self.league_changed(self.newest_league(leagues))   # the newest league (same handling as picking one)
         self.league_var.set(SETTINGS["league"])
+
+    def league_combo(self, parent, width=24):
+        """3.4.0 owner: the one league box - Setup's first page and Settings › General: every league the trade site
+        lists (or the saved list, or BUILTIN_LEAGUES), the current one picked. Picking only switches the league:
+        nothing closes, nothing opens, nothing is searched."""
+        from .engine import BUILTIN_LEAGUES
+        vals = list(getattr(self, "league_list", None) or [])
+        if not vals:
+            box = getattr(self, "league_box", None)
+            try:
+                vals = list(box["values"]) if box is not None else []
+            except tk.TclError:
+                vals = []
+        if not vals:
+            from .config import load_json as _lj
+            vals = [l.get("id") for l in (_lj("trade_leagues.json", {}) or {}).get("result") or [] if l.get("id")]
+        vals = vals or list(BUILTIN_LEAGUES)
+        if not self.league_var.get():
+            self.league_var.set(SETTINGS.get("league") or self.newest_league(vals))
+        cb = ttk.Combobox(parent, textvariable=self.league_var, state="readonly", width=width, values=vals)
+        cb.bind("<<ComboboxSelected>>", self.on_league)
+        self.league_combos = [c for c in getattr(self, "league_combos", []) if self._alive(c)] + [cb]
+        return cb
+
+    @staticmethod
+    def _alive(w):
+        try:
+            return bool(w.winfo_exists())
+        except tk.TclError:
+            return False
 
     @staticmethod
     def newest_league(leagues):
@@ -3227,6 +3373,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.update_total_soon()                             # 2.25.1: once per burst of prices, not per price
         self.dirty = True
         if rec["state"] == "done":
+            if rec.get("src") == "pc" and SETTINGS.get("pc_sound", True):     # 3.3.0 owner: a single price check
+                from . import sound
+                sound.play(self.root)
             self.done_times.append(time.time())
             self.append_history(rec)
             if VALUE_LOG.add(rec, SETTINGS.get("league")):             # 2.4.0: Top value keeps it after a Clear list
@@ -3568,8 +3717,19 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 btn.config(state="normal" if recs else "disabled")
 
     def toggle_mod(self, rec, mod, checked):
-        g = impact_key(norm(mod["text"]))              # what the Mod rules tab says for every tablet
-        self.set_item_impact(rec, mod, ("normal" if g == "ignore" else g) if checked else "ignore")
+        for m in self.hybrid_lines(rec, mod):            # 3.3.0 owner: a hybrid's lines are one mod - tick both
+            g = impact_key(norm(m["text"]))              # what the Mod rules tab says for every tablet
+            self.set_item_impact(rec, m, ("normal" if g == "ignore" else g) if checked else "ignore")
+
+    @staticmethod
+    def hybrid_lines(rec, mod):
+        """The lines of the mod this line belongs to: two for a hybrid ("Angel's": % increased Energy Shield and
+        + maximum Mana under one header), else the line itself."""
+        mid = mod.get("mid")
+        if mid is None or mod.get("kind") not in ("Prefix", "Suffix"):
+            return [mod]
+        lines = [m for m in (rec.get("item") or {}).get("mods") or [] if m.get("mid") == mid]
+        return lines if mod in lines else [mod]
 
     def card_changed(self, rec):
         """2.88.2 (feedback): on Price Checks / Favorites a change on the card waits for Search; the card
@@ -4404,11 +4564,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.toast.show("✔ All items checked", lines, C["green"], 15)
         if SETTINGS["sound"]:
             try:
-                if sys.platform == "win32":
-                    import winsound
-                    winsound.MessageBeep(winsound.MB_ICONASTERISK)
-                else:
-                    self.root.bell()
+                self.play_done_sound()
             except Exception:
                 buglog.caught()
 
@@ -4554,8 +4710,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.item_trade_btn.config(state="normal" if rec and rec.get("qid") else "disabled")
             self.item_mark_btn.config(state="normal" if sel else "disabled")
         self.update_mark_buttons()
-        if rec and SETTINGS.get("auto_copy"):
-            self.copy_name(rec)
+        # (auto copy is bk_click_copy: your click. A selection the app makes itself never writes your clipboard.)
 
     def checks_menu_actions(self, sel):
         """2.36.0: the Price checks rows' own right-click actions (Delete / Copy come from the standard list menu)."""
@@ -4898,43 +5053,62 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             fold_lbl = self.pc_fold_label(d) if hasattr(self, "pc_fold_label") else None
             if fold_lbl is not None:                           # 3.3.0: Price Checks has it in the Item strip
                 fold_lbl.config(text="Fold all ▴" if all_open else "Unfold all ▾")
-                fold_lbl.bind("<Button-1>", lambda e: self.card_fold_all(rec, all_open))
+                fold_lbl.bind("<Button-1>", lambda e: self.card_fold_all(rec))
                 self.pc_item_head.redraw()                     # (its width changed: placed again at the right)
             else:
                 cv.create_text(w - 4 if dl else w - 16, 2 if dl else y - 2, text="Fold all ▴" if all_open else
                                "Unfold all ▾", anchor="ne" if dl else "e", font=_f(cv, 9),
                                fill=C["muted"] if dl else C["accent"], tags=("cardfoldall",))
-                self._card_click(cv, "cardfoldall", lambda: self.card_fold_all(rec, all_open))
+                self._card_click(cv, "cardfoldall", lambda: self.card_fold_all(rec))
 
             def section(title, key, count=None, boxes=False, summary=""):
-                """▾ TITLE (n) ─── MIN MAX: a click folds / unfolds it. -> open?"""
+                """▾ TITLE (n) ─── MIN MAX: a click folds / unfolds it, in place (card_fold_here). Its body is always
+                drawn; a folded one is hidden once drawn (run_section). -> True: draw the body."""
                 nonlocal y
                 shut = bool(fold.get(key, key == "req"))
                 y += s_(12) if dl else 4
-                lab = ("▸ " if shut else "▾ ") + title + ((f" · {count} searched" if dl else f"  ({count})") if count
-                                                          else "")
-                if shut and summary:
-                    lab += "   " + summary
+                head = title + ((f" · {count} searched" if dl else f"  ({count})") if count else "")
+                lab_open, lab_shut = "▾ " + head, "▸ " + head + ("   " + summary if summary else "")
                 tag = f"cardsec_{key}"
-                tid = cv.create_text(12 if not dl else 0, y, text=lab, anchor="nw",
+                tid = cv.create_text(12 if not dl else 0, y, text=lab_shut if shut else lab_open, anchor="nw",
                                      font=_f(cv, 9, "bold"), fill=C["text"] if not shut else C["muted"],
-                                     tags=(tag, "cardsec"), **({"width": w - (2 * s_(CARD_BOX) + s_(48) if boxes and
-                                                                                not shut else 8)} if dl else {}))
+                                     tags=(tag, "cardsec"), **({"width": w - (2 * s_(CARD_BOX) + s_(48) if boxes
+                                                                             else 8)} if dl else {}))
                 bb = cv.bbox(tid)
                 x_end = w - 12
-                if boxes and not shut:
+                if boxes:                                         # (MIN MAX: shown with the body)
                     cb = s_(CARD_BOX)
                     x_end = _vbox_x(cv, w, 0) - s_(4)
-                    cv.create_text(_vbox_x(cv, w, 0) + cb // 2, y, text="MIN", anchor="n",
-                                   font=_f(cv, 9, "bold"), fill=C["muted"])
-                    cv.create_text(_vbox_x(cv, w, 1) + cb // 2, y, text="MAX", anchor="n",
-                                   font=_f(cv, 9, "bold"), fill=C["muted"])
+                    for i_, word_ in enumerate(("MIN", "MAX")):
+                        cv.create_text(_vbox_x(cv, w, i_) + cb // 2, y, text=word_, anchor="n", font=_f(cv, 9, "bold"),
+                                       fill=C["muted"], tags=(f"cardsechx_{key}",),
+                                       state="hidden" if shut else "normal")
                 if bb and bb[2] + 8 < x_end and not dl:          # (Price Checks: no rule - the heads are enough)
                     cv.create_line(bb[2] + 8, y + 8, x_end, y + 8, fill=sep)
-                self._card_click(cv, tag, lambda k=key, s=shut: self.card_fold(rec, k, not s))
+                self._card_click(cv, tag, lambda k=key: self.card_fold(rec, k, cv._secs[k]["open"]))
                 self.card_sections[key] = not shut
+                y_head = y
                 y = max(y + s_(20), (bb[3] + s_(4)) if bb else 0) if dl else y + 20
-                return not shut
+                cv._secs[key] = {"open": not shut, "tid": tid, "head": head, "summary": summary, "y": y,
+                                 "head_h": y - y_head, "after": max(cv.find_all() or (0,))}
+                return True
+
+            cv._secs = {}
+
+            def run_section(key, fn):
+                """Draw one section; tag its body; a folded body is hidden and the next section starts at its head."""
+                nonlocal y
+                fn()
+                sec = cv._secs.get(key)
+                if sec is None:
+                    return
+                last = max(cv.find_all() or (0,))
+                for i_ in range(sec["after"] + 1, last + 1):
+                    cv.addtag_withtag(f"cardbody_{key}", i_)
+                sec.update(last=last, h=y - sec["y"])
+                if not sec["open"]:
+                    cv.itemconfigure(f"cardbody_{key}", state="hidden")
+                    y = sec["y"]
 
             # ---- properties (Price Checks: Base and Properties - base, item level, quality, sockets, defences)
             def props_section():
@@ -4942,8 +5116,16 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 if not section(CARD_SECTIONS["props"] if dl else "PROPERTIES", "props", boxes=True):
                     return
                 s = it.get("search") or {}
+                from .trade import RARITY_OF_ITEM
+                rar_ok = it.get("rarity") in RARITY_OF_ITEM   # price check owner: Item rarity, the trade site's choices
                 if it.get("gear") and not it.get("waystone") and s.get("rarity") != "unique":
+                    y0 = y
                     y = self._card_base_row(cv, rec, it, y, w)
+                    if rar_ok:                              # on the base type's row, at the right: the card keeps its
+                        y = max(y, self._card_rarity_row(cv, rec, it, y0, w, inline=True))   # height (a tall box:
+                        # the rows under it move down)
+                elif rar_ok:
+                    y = self._card_rarity_row(cv, rec, it, y, w)
 
                 def ilvl_row():
                     nonlocal y
@@ -4987,7 +5169,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 if req and section(CARD_SECTIONS["req"], "req",
                                    summary="  ·  ".join(f"{REQ_NAMES[k]} {v}" for k, v in req.items())):
                     for k, v in req.items():
-                        y = self._card_opt_row(cv, rec, "req_" + k, f"{REQ_NAMES[k]}: {v}", v, y, w)
+                        y = self._card_opt_row(cv, rec, "req_" + k, f"{REQ_NAMES[k]}: {v}", v, y, w,
+                                               color=REQ_COLORS.get(k))
 
             # ---- miscellaneous (Price Checks: Item Flags): Any / Yes / No - the item's own flags first, at Yes
             def misc_section():
@@ -5010,11 +5193,21 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 # the left, the value as a small pill on the right, a faint line under each row; no box per flag
                 x0, room, gap = (0, w, 20) if dl else (16, w - 32, 20)
                 cols = 2 if room >= 2 * (lw + s_(56)) + gap else 1
+                k0 = _k(cv)
+                if cols == 1 and k0 > 1:                 # 3.3.0 owner (a short card, drawn bigger to fill the
+                    lw1 = lw / k0                        # window, put the flags in one long list): the flags keep
+                    k2 = (room - gap) / (2 * (lw1 + 56 + 10))   # two columns at a smaller scale of their own
+                    if k2 >= 0.9:
+                        cv._k, cols = min(k0, k2), 2
+                        lw = max(_tkf.Font(font=_f(cv, 9)).measure(label) for _k_, label in grid) + s_(10)
                 col_w = (room - gap * (cols - 1)) // cols
-                for i, (key, label) in enumerate(grid):
-                    self._card_tri(cv, rec, key, label, x0 + (i % cols) * (col_w + gap), y + (i // cols) * s_(30),
-                                   facts, lw, cell=col_w)
-                y += s_(30) * ((len(grid) + cols - 1) // cols) + s_(4)
+                try:
+                    for i, (key, label) in enumerate(grid):
+                        self._card_tri(cv, rec, key, label, x0 + (i % cols) * (col_w + gap),
+                                       y + (i // cols) * s_(30), facts, lw, cell=col_w)
+                    y += s_(30) * ((len(grid) + cols - 1) // cols) + s_(4)
+                finally:
+                    cv._k = k0
 
             def ticked(ms):
                 return sum(1 for m in ms if mod_impact(rec, m) != "ignore")
@@ -5022,7 +5215,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             aug = [m for m in own if m.get("kind") == "Rune"]
             own = [m for m in own if m not in aug]
             first = [m for m in own if m.get("kind") in ("Implicit", "Enchant")]
-            stats_seq = first + [m for m in own if m not in first]
+            # 3.3.0 owner: a mod added with + Add mod sits on its own side, not at the end
+            side_rank = {"Prefix": 0, "Suffix": 1}
+            stats_seq = first + sorted((m for m in own if m not in first), key=lambda m: side_rank.get(m.get("kind"), 2))
 
             def aug_section():
                 nonlocal y
@@ -5053,7 +5248,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     is_open = section("STAT FILTERS", "stats", count=ticked(own),
                                       boxes=any(self._card_has_vals(rec, m) for m in own))
                 if is_open:
+                    self._card_add_mod_link(cv, rec)          # in the section's head: the card stays as tall
+                    seen = set()
                     for m in stats_seq:
+                        side = {"Prefix": "PREFIXES", "Suffix": "SUFFIXES"}.get(m.get("kind"))
+                        if side and side not in seen and dl:  # 3.3.0 owner: a clear line between the two
+                            seen.add(side)
+                            y = self._card_divider(cv, side, y, w)
                         y = self._card_mod_row(cv, rec, m, y, w, fmod, imp_c if m in first else mod_c, card_text(m))
 
             # ---- trade filters
@@ -5063,17 +5264,29 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     return
                 from .searchopts_page import default_opts
                 cur = {**default_opts(it), **(rec.get("opts") or {})}
-                for key, label, choices in (("status", "Seller", STATUS_CHOICES), ("currency", "Priced in", CURRENCY_CHOICES)):
-                    cv.create_text(0 if dl else 16, y + s_(13), text=label, anchor="w", font=_f(cv, 9),
-                                   fill=C["muted"])
-                    names = [n for n, _v in choices]
-                    var = tk.StringVar(value=next((n for n, v in choices if v == cur.get(key)), names[0]))
-                    cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
-                                      **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
-                    cb.bind("<<ComboboxSelected>>", lambda e, k=key, v=var, c=choices: (
-                        self.search_opt_set(rec, k, dict(c)[v.get()], redraw=False), self._card_mark(rec)))
-                    cv.create_window(s_(110), y, window=cb, anchor="nw", width=w - s_(126), height=s_(26))
-                    self.card_opts[key] = var
+                from .trade import LISTED_CHOICES
+                # 3.3.0 owner: Listed (the site's own choices) shares Seller's row - the card keeps its height
+                x0, full = (0 if dl else 16), w - s_(126)
+                for row_ in ((("status", "Seller", STATUS_CHOICES), ("listed", "Listed", LISTED_CHOICES)),
+                             (("currency", "Priced in", CURRENCY_CHOICES),)):
+                    cw = full if len(row_) == 1 else (full - s_(64)) // 2
+                    for i, (key, label, choices) in enumerate(row_):
+                        lx = x0 if i == 0 else s_(110) + cw + s_(8)
+                        cv.create_text(lx, y + s_(13), text=label, anchor="w", font=_f(cv, 9), fill=C["muted"])
+                        names = [n for n, _v in choices]
+                        want_ = cur.get(key)
+                        if key == "listed" and not want_:            # (r74: the setting's window, in the site's words)
+                            from .trade import listed_default
+                            want_ = listed_default()
+                        var = tk.StringVar(value=next((n for n, v in choices if v == want_), names[0]))
+                        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
+                                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+                        cb.bind("<<ComboboxSelected>>", lambda e, k=key, v=var, c=choices: (
+                            self.search_opt_set(rec, k, dict(c)[v.get()], redraw=False), self._card_mark(rec)))
+                        cx_ = s_(110) if i == 0 else lx + s_(56)
+                        cv.create_window(cx_, y, window=cb, anchor="nw", width=cw if i == 0 else w - s_(16) - cx_,
+                                         height=s_(26))
+                        self.card_opts[key] = var
                     y += s_(30)
                 # owner decision C: the trade site's other numbers this item has (off until ticked)
                 from .trade import site_has
@@ -5084,9 +5297,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                            srch["gem"]["level"], y, w)
                     TagTip(cv, "cardopt_gem_level", "Ticked: gems of this level or more, set by Min and Max. "
                                                     "Unticked: any level.")
+                # 3.3.0 owner: a weapon's DPS, crit and attacks per second sit in Base and Properties - not twice
+                in_base = {str(m.get("sid") or "")[6:] for m in it.get("mods") or [] if m.get("kind") == "Total"
+                           and str(m.get("sid") or "").startswith("equip:")}
                 for key, label, group, fid in EXTRA_NUMS:
                     v = nums.get(key)
-                    if v is None or not site_has(group, fid) or (key == "stack" and (v or 0) <= 1):
+                    if v is None or not site_has(group, fid) or (key == "stack" and (v or 0) <= 1) or key in in_base:
                         continue
                     shown = f"{v:.2f}" if key in ("aps", "reload") else f"{v:g}%" if key in ("crit", "block") else f"{v}"
                     y = self._card_opt_row(cv, rec, key, f"{label}: {shown}", v, y, w, lower=key == "reload")
@@ -5102,13 +5318,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             # e.g. Broaden Search's "the last on the card on a tie", don't depend on where they're drawn)
             old_seq = totals + aug + (pseudo + stats_seq if top_pseudo else stats_seq + pseudo)
             self._card_order = {id(m): i for i, m in enumerate(old_seq)}
-            props_section()
-            req_section()
-            aug_section()
-            misc_section()
-            stats_section()
-            pseudo_section()
-            trade_section()
+            for key_, fn_ in (("props", props_section), ("req", req_section), ("aug", aug_section),
+                              ("misc", misc_section), ("stats", stats_section), ("pseudo", pseudo_section),
+                              ("trade", trade_section)):
+                run_section(key_, fn_)
+            cv._rec = rec
             h2 = y + s_(8)
             cv.configure(height=h2)
             cv.coords("cardframe", 0, 0, w - 1, h2 - 1)
@@ -5116,17 +5330,80 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return cv
 
     def card_fold(self, rec, key, shut):
-        """2.97.2: fold / unfold one section of the card (remembered for every item)."""
+        """2.97.2: fold / unfold one section of the card (remembered for every item). Price check owner: only that
+        section's body shows or hides, in place - nothing is drawn again and nothing is searched or read."""
         SETTINGS.setdefault("pc_fold", {})[key] = bool(shut)
         save_json("settings.json", SETTINGS)
+        if not self.card_fold_here(rec, {key: shut}):
+            self._card_refold(rec)
+
+    def card_fold_here(self, rec, wants):
+        """Show or hide these sections' bodies on the card on screen ({key: shut}): every item below moves by the
+        body's height, the card's height follows, and Tk draws it all once. -> False when that card isn't on screen."""
+        cv = getattr(self, "detail_card", None)
+        try:
+            if cv is None or getattr(cv, "_rec", None) is not rec or not cv.winfo_exists():
+                return False
+        except tk.TclError:
+            return False
+        secs = getattr(cv, "_secs", {})
+        for key, shut in wants.items():
+            sec = secs.get(key)
+            if sec is None or sec["open"] == (not shut):
+                continue
+            d = -sec["h"] if shut else sec["h"]
+            # 3.4.0 test (a stray pill after a flag change): what moves is found by where it is - everything under
+            # this section's head that isn't its body. An item drawn after the card (a pill, a tick) moves only
+            # when it sits below; by id it moved with every fold, wherever it was.
+            cut = (cv.coords(sec["tid"]) or [0, 0])[1] + sec.get("head_h", 0) - 1
+            mine = set(cv.find_withtag(f"cardbody_{key}")) | set(cv.find_withtag(f"cardsechx_{key}")) | {sec["tid"]}
+            for k_, s_ in secs.items():                  # (a folded section above keeps its hidden body where it was
+                if s_["after"] < sec["after"]:           # drawn - it may reach below this head: it stays put)
+                    mine |= set(cv.find_withtag(f"cardbody_{k_}")) | set(cv.find_withtag(f"cardsechx_{k_}"))
+            for i in cv.find_all():
+                c = cv.coords(i)
+                if i not in mine and len(c) >= 2 and min(c[1::2]) >= cut:
+                    cv.move(i, 0, d)
+            cv.itemconfigure(f"cardbody_{key}", state="hidden" if shut else "normal")
+            cv.itemconfigure(f"cardsechx_{key}", state="hidden" if shut else "normal")
+            head = cv._stats_head() if key == "stats" and getattr(cv, "_stats_head", None) else sec["head"]
+            cv.itemconfigure(sec["tid"], text=("▸ " + head + ("   " + sec["summary"] if sec["summary"] else "")) if shut
+                             else "▾ " + head, fill=C["muted"] if shut else C["text"])
+            sec["open"] = not shut
+            self.card_sections[key] = not shut
+            h2 = int(float(cv.cget("height"))) + d
+            cv.configure(height=h2)
+            w_ = int(float(cv.cget("width")))
+            cv.coords("cardframe", 0, 0, w_ - 1, h2 - 1)
+        all_open = any(s["open"] for s in secs.values())
+        lbl = self.pc_fold_label(cv.master) if hasattr(self, "pc_fold_label") else None
+        if lbl is not None:
+            lbl.config(text="Fold all ▴" if all_open else "Unfold all ▾")
+            if hasattr(self, "pc_item_head"):
+                self.pc_item_head.redraw()
+        else:
+            cv.itemconfigure("cardfoldall", text="Fold all ▴" if all_open else "Unfold all ▾")
+        cv.update_idletasks()
+        return True
+
+    def _card_refold(self, rec):
+        """3.3.0 owner: a fold draws the card again only - the listings didn't change, so they don't flicker."""
+        if rec is not None and rec.get("src") == "pc":
+            return self.pc_show(rec, card_only=True)
         self.show_detail(rec)
 
-    def card_fold_all(self, rec, shut):
+    def card_fold_all(self, rec, shut=None):
+        """Fold all / Unfold all: shut=None asks the card on screen (any section open: fold them all)."""
+        keys = ("props", "req", "misc", "aug", "stats", "pseudo", "trade")
+        if shut is None:
+            secs = getattr(getattr(self, "detail_card", None), "_secs", {}) or {}
+            shut = any(s["open"] for s in secs.values()) if secs else True
         f = SETTINGS.setdefault("pc_fold", {})
-        for k in ("props", "req", "misc", "aug", "stats", "pseudo", "trade"):
+        for k in keys:
             f[k] = bool(shut)
         save_json("settings.json", SETTINGS)
-        self.show_detail(rec)
+        if not self.card_fold_here(rec, {k: bool(shut) for k in keys}):
+            self._card_refold(rec)
 
     def _card_box(self, cv, x, y, on, tag, enabled=True):
         box = _s(cv, 14)
@@ -5136,8 +5413,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             cv.create_line(*_tick(cv, x, y), fill=_tick_ink(cv), width=2, tags=(tag, tag + "_chk"))
 
     def _card_box_paint(self, cv, x, y, on, tag):
-        """2.104.1: tick / untick a box drawn by _card_box, in place."""
+        """2.104.1: tick / untick a box drawn by _card_box, in place (where the box is now: a fold may have moved it)."""
         try:
+            c = cv.coords(tag + "_box")
+            if c:
+                x, y = c[0], c[1]
             cv.itemconfigure(tag + "_box", fill=_tick_fill(cv, on))
             cv.delete(tag + "_chk")
             if on:
@@ -5201,7 +5481,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 continue
             fc = kc.get(key, C["text"])                  # (the mark and the edge in the flag's color, the word in
             p8, p3 = _s(cv, 8), _s(cv, 3)
-            chip = cv.create_text(x + p8, y + p3, text=f"{mark} {word}", anchor="nw", fill=C["text"],   # the text's)
+            chip = cv.create_text(x + p8, y + p3, text=word, anchor="nw", fill=fc,   # 3.3.0 owner: the word in the flag's color,
                                   font=_f(cv, 9), tags=("cardflags",))
             cb = cv.bbox(chip) or (x + p8, y, x + 70, y + 16)
             if cb[2] + p8 > w and x > 0:                 # (no room on this line: the next one)
@@ -5211,8 +5491,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 cb = cv.bbox(chip) or cb
             _th.round_rect(cv, x, cb[1] - p3, cb[2] + p8, cb[3] + p3, _s(cv, 9), fill=_card_bg(cv), outline=fc,
                            tags=("cardflags",))
-            cv.tag_raise(chip)
-            cv.create_text(cb[0], cb[1], text=mark, anchor="nw", fill=fc, font=_f(cv, 9), tags=("cardflags",))
+            cv.tag_raise(chip)                           # a colored box - no icon
             row_h = max(row_h, cb[3] + p3 - (cb[1] - p3))
             x = cb[2] + _s(cv, 16)
         if row_h:
@@ -5224,6 +5503,74 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.tag_bind(tag, "<Enter>", lambda e: cv.configure(cursor="hand2"))
         cv.tag_bind(tag, "<Leave>", lambda e: cv.configure(cursor=""))
 
+    def _card_rarity_row(self, cv, rec, it, y, w, inline=False):
+        """Item rarity: the trade site's own choices (Any ... Any Non-Unique), at the item's own rarity until changed.
+        A pick only marks the card changed, like Seller: Search again sends it."""
+        from .searchopts_page import default_opts
+        from .trade import RARITY_CHOICES
+        cur = {**default_opts(it), **(rec.get("opts") or {})}.get("rarity")
+        names = [n for n, _v in RARITY_CHOICES]
+        var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur), names[0]))
+        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
+                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+        bw, bh = combo_fit(cb, names)
+        bh = max(bh, _s(cv, 26))                     # (the Trade filters' boxes: the same height)
+        if not inline:
+            bw = min(bw, w - _s(cv, 114))
+        bx = (w - _s(cv, 4) - bw) if inline else _s(cv, 110)
+        mid = y + _s(cv, 9) if inline else y - _s(cv, 2) + bh // 2
+        lab = cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16), mid,
+                             text="Item rarity", anchor="e" if inline else "w", font=_f(cv, 9), fill=C["muted"],
+                             tags=("cardrarity",))
+        if inline:                                   # (a long base name: the rarity gets its own row under it)
+            base_bb = cv.bbox("cardbase_text")
+            lab_bb = cv.bbox(lab)
+            if base_bb and lab_bb and base_bb[2] + _s(cv, 8) > lab_bb[0]:
+                cv.delete(lab)
+                cb.destroy()
+                return self._card_rarity_row(cv, rec, it, y + _s(cv, 24), w)
+        cb.bind("<<ComboboxSelected>>", lambda e: self.card_rarity_pick(rec, dict(RARITY_CHOICES)[var.get()]))
+        top = y + _s(cv, 9) - bh // 2 if inline else y - _s(cv, 2)   # (inline: centered on the base type's line)
+        cv.create_window(bx, top, window=cb, anchor="nw", width=bw, height=bh)
+        self.card_opts["rarity"] = var
+        return top + bh if inline else max(y + _s(cv, 24), top + bh + _s(cv, 2))
+
+    def card_rarity_pick(self, rec, rarity):
+        """Item rarity picked: a Normal or Magic gear base is searched as a base - Base type and Item level ticked,
+        as a white / blue base's own search does, and below the item's own rarity no mod (trade.as_base). Another
+        pick puts back what that set. The card is drawn again so its rows show it; nothing is searched until Search.
+        Base type and Item level are kept in the item's opts as they are, never left to the defaults: the defaults
+        follow the item's search plan, which a later read can change (a favorite, Search again)."""
+        from .trade import as_base
+        it = rec["item"]
+        was = as_base(rec)
+        self.search_opt_set(rec, "rarity", rarity, redraw=False)
+        if it.get("gear") and not it.get("waystone") and it.get("base"):
+            from .gear import ILVL_TOP
+            lv = it.get("ilvl")
+            want = {"base": "same", "ilvl": {"min": min(lv, ILVL_TOP)} if lv else None}
+            o = dict(rec.get("opts") or {})
+            for key, val in want.items():
+                if val is None:
+                    continue
+                if rarity in ("normal", "magic"):
+                    if key == "base" or not o.get(key):
+                        o[key] = val
+                elif o.get(key) == val:
+                    o.pop(key)
+            if o:
+                rec["opts"] = o
+            else:
+                rec.pop("opts", None)
+            now = as_base(rec)
+            if now and not was:                       # (ticks made on the rare: put aside, back on another pick)
+                ov = rec.get("ov") or {}
+                rec["ov_rare"] = {k: v for k, v in ov.items() if v != "ignore"}
+                rec["ov"] = {k: v for k, v in ov.items() if v == "ignore"}
+            elif was and not now:
+                rec["ov"] = {**rec.pop("ov_rare", {}), **(rec.get("ov") or {})}
+        self.card_changed(rec)
+
     def _card_base_row(self, cv, rec, it, y, w):
         """Base type: ticked = this base only; unticked = any base of its kind."""
         from .searchopts_page import default_opts
@@ -5234,7 +5581,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.create_rectangle(4, y - s_(2), w - 4, y + s_(18), outline="", fill=_card_bg(cv), tags=(tag,))
         self._card_box(cv, s_(10), y + s_(2), on, tag)
         txt = cv.create_text(s_(32), y, text=f"Base type: {it['base']}" if on else f"Any {it.get('class') or 'base'}",
-                             anchor="nw", font=_f(cv, 10), fill=C["text"] if on else C["muted"], tags=(tag,))
+                             anchor="nw", font=_f(cv, 10), fill=C["text"] if on else C["muted"],
+                             tags=(tag, "cardbase_text"))
         st = {"on": on}
 
         def click():
@@ -5267,7 +5615,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return [r for r in rows if r[0] in has] + \
             [r for r in rows if r[0] not in has]                 # (its own: the word and its Yes - no icons, never color alone)
 
-    def _card_opt_row(self, cv, rec, key, label, have, y, w, lower=False):
+    def _card_divider(self, cv, word, y, w):
+        """PREFIXES / SUFFIXES: a small word and a line across the card. -> the y under it."""
+        from . import themes as _th
+        s_ = lambda v: _s(cv, v)
+        t = cv.create_text(s_(4), y + s_(6), text=word, anchor="w", font=_f(cv, 8, "bold"), fill=C["muted"],
+                           tags=("carddiv",))
+        bb = cv.bbox(t) or (0, y, s_(60), y + s_(12))
+        cv.create_line(bb[2] + s_(8), y + s_(6), w - s_(4), y + s_(6), fill=_th.mix(_card_bg(cv), C["text"], .18),
+                       tags=("carddiv",))
+        return y + s_(14)
+
+    def _card_opt_row(self, cv, rec, key, label, have, y, w, lower=False, color=None):
         """[✓] Quality: +22%   [min] [max] - one of the item's own filters (rec["opts"][key]); ticked = searched.
         lower: less is better (Reload time) - ticking it puts your number in Max."""
         from .searchopts_page import default_opts
@@ -5282,8 +5641,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv.create_rectangle(4, y - s_(2), _vbox_x(cv, w, 0) - 4, y + s_(18), outline="", fill=_card_bg(cv),
                             tags=(tag,))
         self._card_box(cv, s_(10), y + s_(2), on, tag)
+        from . import themes as _th
+        lit = color or C["text"]                     # 3.3.0 owner: Str / Dex / Int in the game's colors
         txt = cv.create_text(s_(32), y, text=label, anchor="nw", font=_f(cv, 10),
-                             fill=C["text"] if on else C["muted"], tags=(tag,))
+                             fill=lit if on else _th.mix(_card_bg(cv), lit, .6), tags=(tag,))
         st = {"on": on}
         boxes = {}
         for i, (k, v) in enumerate((("min", lo if on else None if lower else have),
@@ -5311,7 +5672,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if self._card_mark(rec):                  # 2.104.1: painted in place
                 self._card_box_paint(cv, s_(10), y + s_(2), st["on"], tag)
                 try:
-                    cv.itemconfigure(txt, fill=C["text"] if st["on"] else C["muted"])
+                    cv.itemconfigure(txt, fill=lit if st["on"] else _th.mix(_card_bg(cv), lit, .6))
                 except tk.TclError:
                     pass
             return vals
@@ -5371,17 +5732,23 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                              tags=(tag,))
         pill_tag = f"{tag}_pill"
 
+        hit = cv.find_withtag(tag)[0]
+        k_row = _k(cv)                                   # (the flags may be drawn at a smaller scale of their own)
+
         def paint(v):
-            """In place: the words, their colors and the pill (only this row's items)."""
+            """In place: the words, their colors and the pill (only this row's items), where the row is now (a fold
+            may have moved it), in its section's body (a fold hides it with the row)."""
             on = v != "any"
             cv.itemconfigure(lab, fill=C["text"] if on else C["muted"])
             cv.itemconfigure(val, text=f"{v.title()} ▾", fill=C["accent"] if on else C["muted"])
             cv.delete(pill_tag)
             bb = cv.bbox(val)
+            y_ = (cv.coords(hit) or [0, y])[1]
             if on and bb:
-                pill = _th.round_rect(cv, bb[0] - _s(cv, 8), y + _s(cv, 4), bb[2] + _s(cv, 8), y + h - _s(cv, 4),
-                                      _s(cv, 9),
-                                      fill=_th.mix(bg, C["accent"], .18), outline="", tags=(tag, pill_tag))
+                p = lambda n: int(round(n * k_row))       # noqa: E731
+                body = tuple(t_ for t_ in cv.gettags(hit) if t_.startswith("cardbody_"))
+                pill = _th.round_rect(cv, bb[0] - p(8), y_ + p(4), bb[2] + p(8), y_ + h - p(4), p(9),
+                                      fill=_th.mix(bg, C["accent"], .18), outline="", tags=(tag, pill_tag) + body)
                 cv.tag_lower(pill, val)
         paint(cur)
         st = {"cur": cur}
@@ -5402,17 +5769,20 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def _card_misc_count(self, cv, rec):
         """MISCELLANEOUS  (n) (Price Checks: ITEM FLAGS · n set) - the count follows the picks, in place."""
-        from .searchopts_page import default_opts, item_facts
+        from .searchopts_page import default_opts
         cur = {**default_opts(rec["item"]), **(rec.get("opts") or {})}
         grid = self._card_misc_keys(rec["item"])
         n = sum(1 for key, _l in grid if cur.get(key) not in (None, "any", "", "Any"))
-        if _cl(cv):                                   # (Price Checks: ITEM FLAGS · 2 set)
-            return cv.itemconfigure("cardsec_misc", text="▾ " + CARD_SECTIONS["misc"] + (f" · {n} set" if n else ""))
-        cv.itemconfigure("cardsec_misc", text="▾ MISCELLANEOUS" + (f"  ({n})" if n else ""))
+        head = CARD_SECTIONS["misc"] + (f" · {n} set" if n else "") if _cl(cv) else \
+            "MISCELLANEOUS" + (f"  ({n})" if n else "")       # (Price Checks: ITEM FLAGS · 2 set)
+        sec = (getattr(cv, "_secs", None) or {}).get("misc")
+        if sec is not None:                           # (a fold later writes the head again: the count it has now)
+            sec["head"] = head
+        cv.itemconfigure("cardsec_misc", text="▾ " + head)
 
     # ---------------- ▸ Advanced (2.79.0): everything that isn't a filter
     def _detail_advanced(self, d, rec, it, wrap):
-        P2, P1 = C["panel2"], C["panel"]
+        P1 = C["panel"]
 
         def block(title):
             f = tk.Frame(d, bg=P1, padx=12, pady=8, highlightthickness=1, highlightbackground=C["line"])
@@ -5465,17 +5835,25 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         box, bx, tx = s_(14), s_(10), s_(32)
         dl = _cl(cv)
         word = KIND_WORD.get(m.get("kind") or "")           # 3.0.6 (owner): an implicit always says so, any width
-        if dl:                                               # the Drawer: fractured / desecrated in a word too
-            fl_ = m.get("flags") or ()
-            word = word or next((x.title() for x in ("fractured", "desecrated") if x in fl_ or
-                                 str(m.get("sid") or "").startswith(x + ".")), None)
+        # (3.3.0 owner: no "Fractured · " / "Desecrated · " - its color and its "... only" box say it already)
         if word and not text.startswith(word):
             text = f"{word} \u00b7 {text}"
         hit = cv.create_rectangle(4, y - s_(2), w - 4, y + s_(18), outline="", fill=_card_bg(cv), tags=(tag,))   # the row's click area
-        tier = f"{(m.get('kind') or ' ')[0]}{m['tier']}" if m.get("tier") else ""
+        from .listingcard import tier_tag                   # 3.3.0 owner: C, S1F, S1D
+        fl_ = m.get("flags") or ()
+        sid_ = str(m.get("sid") or "")
+        kind_ = "crafted" if m.get("group") == "crafted" or "crafted" in fl_ or sid_.startswith("crafted.") else \
+            next((x for x in ("fractured", "desecrated") if x in fl_ or sid_.startswith(x + ".")), "explicit")
+        tier = tier_tag(f"{(m.get('kind') or ' ')[0]}{m['tier']}" if m.get("tier") else "", kind_)
         if tier:
-            cv.create_text(tx, y + 1, text=tier, anchor="nw", font=_f(cv, 8), fill=C["muted"],
-                           tags=(tag, f"cardtier{idx}"))
+            from .listingcard import tier_parts
+            main_, mark_, mcol_ = tier_parts(tier)
+            tid_ = cv.create_text(tx, y + 1, text=main_, anchor="nw", font=_f(cv, 8), fill=C["muted"],
+                                  tags=(tag, f"cardtier{idx}"))
+            if mark_:                                        # (r74 owner: •F / •D in their colors)
+                bb_ = cv.bbox(tid_) or (tx, y, tx + 14, y)
+                cv.create_text(bb_[2], y + 1, text=mark_, anchor="nw", font=_f(cv, 8), fill=mcol_,
+                               tags=(tag, f"cardtier{idx}"))
             if dl:                                           # (one hover: what P1 / S3 means)
                 TagTip(cv, f"cardtier{idx}", f"{m.get('kind') or 'Mod'}, tier {m['tier']} (1 is the best roll)")
             tx += s_(22)
@@ -5491,12 +5869,31 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     None)
         if src0:                                             # 2.97.2: fractured tan, desecrated green
             colr = MOD_COL[src0]
+        elif kind_ == "crafted":                             # r77 owner: crafted in the Enchant line's blue
+            colr = MOD_COL["crafted"]
         from . import themes as _th2                         # unticked: its own color, dimmed (not gray)
         shown_c = colr if on and can else (_dim_mod(colr, cv) if can else C["muted"])
-        tid = cv.create_text(tx, y, text=text, anchor="nw", font=font, width=w - tx - 12 - right, justify="left",
-                             fill=shown_c, tags=("cardmod", tag, f"cardtxt{idx}"))
+        room = w - tx - 12 - right
+        if dl and m.get("kind") != "Total":                  # 3.3.0 owner: centered, as the game's item view
+            tid = cv.create_text(tx + room // 2, y, text=text, anchor="n", font=font, width=room, justify="center",
+                                 fill=shown_c, tags=("cardmod", tag, f"cardtxt{idx}"))
+        else:
+            tid = cv.create_text(tx, y, text=text, anchor="nw", font=font, width=room, justify="left",
+                                 fill=shown_c, tags=("cardmod", tag, f"cardtxt{idx}"))
         bb = cv.bbox(tid)
         y1 = (bb[3] if bb else y + 16) + s_(4)
+        from .pricecheck_page import broaden_offer
+        from .trade import ov_key
+        nxt = broaden_offer(rec) or {}
+        if dl and nxt.get("drop") and on and can and nxt.get("drop") == ov_key(m):
+            # 3.3.0 owner: Broaden Search's next step drops this mod - shown before you press (untick another to choose)
+            from . import themes as _thn
+            gold = "#f2d36b"
+            cv.create_rectangle(s_(4), y - s_(3), w - s_(4), y1 - s_(1), outline=_thn.mix(_card_bg(cv), gold, .7),
+                                dash=(3, 3), tags=(tag, "cardnext"))
+            chip = cv.create_text(tx + room, y1 - s_(1), text="next to go", anchor="ne", font=_f(cv, 8),
+                                  fill=gold, tags=(tag, "cardnext"))
+            y1 = max(y1, (cv.bbox(chip) or (0, 0, 0, y1))[3] + s_(2))
         if not can:                                          # not on the trade site: nothing to tick
             nt = cv.create_text(tx, y1 - s_(2), text="not on the trade site", anchor="nw", font=_f(cv, 8),
                                 fill=C["red"], tags=(tag,))
@@ -5515,8 +5912,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             otag = f"cardonly{idx}"
             fc = MOD_COL[src]                                # 2.97.1 / 2.97.2: the mod's own color
             ob = s_(8)                                       # ...and a small box right under it, tied with └
-            cv.create_text(tx, y1 - s_(3), text="└", anchor="nw", font=_f(cv, 8), fill=fc, tags=(otag,))
-            bx0 = tx + s_(12)
+            cv.create_text(tx + s_(14), y1 - s_(3), text="└", anchor="nw", font=_f(cv, 8), fill=fc, tags=(otag,))
+            bx0 = tx + s_(26)                                # (3.3.0 owner: a little to the right, under the text)
             cv.create_rectangle(bx0, y1, bx0 + ob, y1 + ob, outline=fc, fill=fc if only else _card_bg(cv),
                                 tags=(otag, otag + "_r"))
             if only:
@@ -5551,7 +5948,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 rec, mm, "normal" if mod_impact(rec, mm) == "high" else "high"))
             if dl:
                 TagTip(cv, f"cardstar{idx}", "★ Must match: only listings with this mod. A click turns it on or off.")
-        if can:
+        if m.get("added"):                                   # 3.3.0 owner: a mod you added has ✕ where its box is
+            cv.itemconfigure(rect, outline="", fill=_card_bg(cv))
+            cv.delete(f"cardchk{idx}")
+            rm = f"cardrm{idx}"
+            cv.create_text(bx + box / 2, by + box / 2, text="✕", anchor="center", font=_f(cv, 10, "bold"),
+                           fill=C["text"], tags=(rm,))
+            if dl:
+                TagTip(cv, rm, "Remove")
+            cv.tag_bind(rm, "<Button-1>", lambda e, mm=m: self.card_remove_added(rec, mm))
+            cv.tag_bind(rm, "<Enter>", lambda e: cv.config(cursor="hand2"))
+            cv.tag_bind(rm, "<Leave>", lambda e: cv.config(cursor=""))
+        elif can:
             self._card_tick_box(cv, rec, tag, lambda mm=m: mod_impact(rec, mm) != "ignore",
                                 lambda on, mm=m: self.card_toggle(rec, mm, on))
         if rkey:
@@ -5631,6 +6039,199 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     # ---------------- 2.78.3 (feedback: no way to check item level or enter mod values / ranges):
     # on the card itself - the item level with its own check box, Min / Max beside each mod
+    # ---------------- 3.3.0 owner: + Add mod - search the mods the item's class can roll, add one to the search
+    def _card_add_mod_link(self, cv, rec):
+        from . import addmod
+        bb = cv.bbox("cardsec_stats")
+        if not bb or not addmod.candidates(rec):
+            return
+        tag = "cardaddmod"
+        lines = [i for i in cv.find_overlapping(bb[2] + 2, bb[1] + 6, bb[2] + 300, bb[1] + 10)
+                 if cv.type(i) == "line"]
+        for i in lines:                                      # the head's rule starts after the link
+            c = cv.coords(i)
+            cv.coords(i, c[0] + _s(cv, 84), c[1], c[2], c[3])
+        cv.create_text(bb[2] + _s(cv, 12), bb[1], text="+ Add mod", anchor="nw", font=_f(cv, 9, "bold"),
+                       fill=C["accent"], tags=(tag,))
+        cv.tag_bind(tag, "<Button-1>", lambda e: self.card_add_mod_open(cv, rec, e.x_root, e.y_root))
+        cv.tag_bind(tag, "<Enter>", lambda e: cv.config(cursor="hand2"))
+        cv.tag_bind(tag, "<Leave>", lambda e: cv.config(cursor=""))
+
+    def play_done_sound(self):
+        """Bulk Pricing finished: the app's sound (soe2/sound.py)."""
+        from . import sound
+        sound.play(self.root)
+
+    def card_remove_added(self, rec, m):
+        """Take a mod you added with + Add mod off the item again, then price it again."""
+        mods = (rec.get("item") or {}).get("mods") or []
+        if m in mods:
+            mods.remove(m)
+        self.dirty = True
+        self.show_detail(rec) if rec.get("src") != "pc" else self.pc_show(rec)
+        self.reprice([rec["id"]])
+
+    def card_add_mod_open(self, cv, rec, rx, ry):
+        """The search box under + Add mod: type, pick a kind, click a mod or press Enter. Esc closes it."""
+        from . import addmod
+        from .sidebar import ink_on
+        old = getattr(self, "_addmod_win", None)
+        if old is not None:
+            try:
+                old.destroy()
+            except tk.TclError:
+                pass
+        rows = addmod.candidates(rec)
+        win = tk.Toplevel(self.root)
+        win.withdraw()                                       # placed first: shown at 0,0 it stayed there on Windows
+        self._addmod_win = win
+        win.overrideredirect(True)
+        win.configure(bg=C["accent"])
+        body = tk.Frame(win, bg=C["panel2"])
+        body.pack(fill="both", expand=True, padx=1, pady=1)
+        top = tk.Frame(body, bg=C["panel2"])
+        top.pack(fill="x", padx=8, pady=(8, 4))
+        q = tk.StringVar()
+        ent = tk.Entry(top, textvariable=q, bg=C["bg"], fg=C["text"], insertbackground=C["text"], relief="flat",
+                       highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["accent"])
+        ent.pack(side="left", fill="x", expand=True, ipady=4)
+        close = tk.Label(top, text="✕", bg=C["panel2"], fg=C["muted"], cursor="hand2", padx=8)
+        close.pack(side="left")
+        Tooltip(close, "Close")
+        kinds = tk.Frame(body, bg=C["panel2"])
+        kinds.pack(fill="x", padx=8, pady=(0, 4))
+        kind = tk.StringVar(value="All")
+        # 3.3.0 owner (mods looked missing - the rest were below, with nothing saying so): taller, and a scroll bar
+        lbox = tk.Frame(body, bg=C["panel2"])
+        lbox.pack(fill="both", expand=True, padx=8)
+        lb = tk.Listbox(lbox, height=18, width=78, bg=C["panel2"], fg=C["text"], selectbackground=C["accent"],
+                        selectforeground=ink_on(C["accent"]), highlightthickness=0, relief="flat", activestyle="none",
+                        font=("Segoe UI", 10))
+        sb = ttk.Scrollbar(lbox, orient="vertical", command=lb.yview)
+        lb.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        lb.pack(side="left", fill="both", expand=True)
+        foot_ = tk.Frame(body, bg=C["panel2"])
+        foot_.pack(fill="x", padx=8, pady=(2, 8))
+        tk.Label(foot_, text="↑↓ move · Enter adds · Esc closes", bg=C["panel2"], fg=C["muted"],
+                 font=("Segoe UI", 9)).pack(side="left")
+        grip = tk.Label(foot_, text="◢", bg=C["panel2"], fg=C["muted"], cursor="size_nw_se")  # 3.3.0 r73: resize
+        grip.pack(side="right")
+        Tooltip(grip, "Drag to resize")
+
+        def _grip_start(e):
+            grip._from = (e.x_root, e.y_root, win.winfo_width(), win.winfo_height())
+
+        def _grip_move(e):
+            x0, y0, w0, h0 = getattr(grip, "_from", (e.x_root, e.y_root, win.winfo_width(), win.winfo_height()))
+            win.geometry(f"{max(360, w0 + e.x_root - x0)}x{max(240, h0 + e.y_root - y0)}")
+        grip.bind("<Button-1>", _grip_start)
+        grip.bind("<B1-Motion>", _grip_move)
+        shown = []
+
+        def fill(*_):
+            # 3.3.0 owner r73: grouped by where a mod comes from - normal, desecrated, crafted - and by side; each A to
+            # Z under its own heading, a desecrated or crafted mod marked with its side
+            hits = addmod.matches(rows, q.get(), kind.get())[:300]
+            plain_ = lambda r: not r.get("desecrated") and not r.get("crafted")
+            groups = (("PREFIXES", lambda r: plain_(r) and r["kind"] in ("Prefix", "Either")),
+                      ("SUFFIXES", lambda r: plain_(r) and r["kind"] == "Suffix"),
+                      ("DESECRATED", lambda r: r.get("desecrated")),
+                      ("CRAFTED", lambda r: r.get("crafted")))
+            shown[:] = []
+            lb.delete(0, "end")
+            for head, fits in groups:
+                part = sorted((r for r in hits if fits(r)), key=lambda r: (r["kind"] != "Prefix", r["text"].lower()))
+                if not part:
+                    continue
+                lb.insert("end", head)
+                lb.itemconfig("end", fg=C["accent"], selectbackground=C["panel2"], selectforeground=C["accent"])
+                shown.append(None)
+                for r in part:
+                    side = f"   · {r['kind']}" if (r.get("desecrated") or r.get("crafted")) and r["kind"] != "Either" \
+                        else ""
+                    lb.insert("end", "   " + r["text"] + side)
+                    shown.append(r)
+            first = next((i for i, r in enumerate(shown) if r is not None), None)
+            if first is not None:
+                lb.selection_set(first)
+            else:
+                lb.insert("end", "No mod matches.")
+
+        def pick_kind(k):
+            kind.set(k)
+            for b, kk in kbtn:
+                b.config(bg=C["accent"] if kk == k else C["panel2"], fg=ink_on(C["accent"]) if kk == k else C["text"])
+            fill()
+        kbtn = []
+        for k in ("All", "Prefix", "Suffix", "Desecrated", "Crafted"):
+            b = tk.Label(kinds, text=k, bg=C["panel2"], fg=C["text"], padx=8, pady=1, cursor="hand2",
+                         highlightthickness=1, highlightbackground=C["line"])
+            b.pack(side="left", padx=(0, 8))
+            b.bind("<Button-1>", lambda e, k=k: pick_kind(k))
+            kbtn.append((b, k))
+
+        def done(_e=None):
+            sel = lb.curselection()
+            if not shown or not sel or sel[0] >= len(shown) or shown[sel[0]] is None:
+                return
+            m = addmod.add(rec, shown[sel[0]], self.engine)
+            win.destroy()
+            if m is None:
+                self._say("The trade site has no filter for that mod.", 8)
+                return
+            self.card_set(rec, m, "normal")
+            self.show_detail(rec) if getattr(self, "shown_rec", None) is rec else self._card_mark(rec)
+
+        def move(d):
+            sel = lb.curselection()
+            i = max(0, min(len(shown) - 1, (sel[0] if sel else -1) + d))
+            while 0 <= i < len(shown) and shown[i] is None:          # (headings are skipped)
+                i += d
+            if not 0 <= i < len(shown):
+                return "break"
+            lb.selection_clear(0, "end")
+            lb.selection_set(i)
+            lb.see(i)
+            return "break"
+        q.trace_add("write", fill)
+        ent.bind("<Return>", done)
+        ent.bind("<Down>", lambda e: move(1))
+        ent.bind("<Up>", lambda e: move(-1))
+        lb.bind("<Double-Button-1>", done)
+        lb.bind("<ButtonRelease-1>", done)
+        for w_ in (win, ent, lb):
+            w_.bind("<Escape>", lambda e: win.destroy())
+        close.bind("<Button-1>", lambda e: win.destroy())
+        pick_kind("All")
+        from .style import place_near                       # stays on the card's monitor, not the main one
+        try:
+            bb = cv.bbox("cardaddmod")
+            if bb:
+                rx, ry = cv.winfo_rootx() + bb[0], cv.winfo_rooty() + bb[3]
+        except tk.TclError:
+            pass
+        place_near(self.root, win, rx, ry + 4)
+        win.attributes("-topmost", True)
+        win.deiconify()
+        win.lift()
+        try:
+            win.take_keyboard(ent) if hasattr(win, "take_keyboard") else ent.focus_force()
+        except tk.TclError:
+            pass
+
+        def gone(_e=None):                                   # a click anywhere else closes it
+            def check():
+                try:
+                    f = win.focus_get()
+                except (tk.TclError, KeyError):
+                    f = None
+                if f is None or not str(f).startswith(str(win)):
+                    if win.winfo_exists():
+                        win.destroy()
+            win.after(150, check)
+        win.bind("<FocusOut>", gone)
+
     def _card_has_vals(self, rec, m):
         if m.get("typed_only"):                             # 2.103.1: a waystone's mods - a range only if you type one
             return m.get("value") is not None and bool(m.get("sid"))
@@ -5716,7 +6317,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cv, otag = p["cv"], f"cardonly{idx}"
         if "obx" in p:
             try:
-                bx0, y1 = p["obx"], p["oby"]
+                c = cv.coords(otag + "_r")                   # (where the box is now: a fold may have moved it)
+                bx0, y1 = (c[0], c[1]) if c else (p["obx"], p["oby"])
                 cv.itemconfigure(otag + "_r", fill=p["ofc"] if on else _card_bg(cv))
                 cv.delete(otag + "_c")
                 if on:
@@ -5749,6 +6351,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """2.97.0 (feedback: ▲ / ▼ were a puzzle): "Rate ▾" left of Min - a menu S / A / B / C / D / F (ignore) / Clear,
         your rule for this mod on every item like it. Rated, it shows your grade ("A ▾"). With Community data sharing
         on it's your vote too."""
+        if m.get("added"):                                   # 3.3.0 owner: a mod you added isn't on the item to rate
+            return
         from .ratemods import current
         cur = current([key])
         x = _vbox_x(cv, w, 0) - _s(cv, 22)
@@ -5871,7 +6475,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def card_set(self, rec, m, imp):
         """2.103.3 (feedback: every tick still flickered - the whole card was built again): on Price Checks a tick or
-        a star changes only that row on the card, in place. -> True when done that way."""
+        a star changes only that row on the card, in place. -> True when done that way. 3.3.0 owner: a hybrid's other
+        line follows (one mod, one tick)."""
+        others = [x for x in self.hybrid_lines(rec, m) if x is not m]
+        done = self._card_set_one(rec, m, imp)
+        for x in others:
+            self._card_set_one(rec, x, imp)
+        return done
+
+    def _card_set_one(self, rec, m, imp):
         idx = self._card_row_of(rec, m)
         if idx is None:
             self.set_item_impact(rec, m, imp)
@@ -5897,7 +6509,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             cv.itemconfigure(rect, fill=_tick_fill(cv, on and can))
             cv.delete(f"cardchk{idx}")
             if on and can:
-                bx, by = p["bx"], p["by"]
+                c = cv.coords(rect)                          # (where the box is now: a fold may have moved it)
+                bx, by = (c[0], c[1]) if c else (p["bx"], p["by"])
                 cv.create_line(*_tick(cv, bx, by), fill=_tick_ink(cv), width=2, tags=(p["tag"], f"cardchk{idx}"))
             cv.itemconfigure(f"cardstar{idx}", text="★" if imp == "high" else "☆",
                              fill=C["good"] if imp == "high" else C["muted"])
@@ -5909,7 +6522,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         head = getattr(cv, "_stats_head", None)          # (Price Checks: MODS · n of m searched follows, in place)
         if head is not None:
             try:
-                cv.itemconfigure("cardsec_stats", text="▾ " + head())
+                shut_ = not (getattr(cv, "_secs", {}).get("stats") or {}).get("open", True)
+                cv.itemconfigure("cardsec_stats", text=("▸ " if shut_ else "▾ ") + head())
             except tk.TclError:
                 pass
         self._card_search_paint(rec, v)
@@ -6414,6 +7028,11 @@ def main():
     except Exception:
         buglog.caught()
     root = tk.Tk(className="StashOfExile2")      # 2.10.0: window managers (Hyprland) see class "Stashofexile2"
+    try:                                         # 3.3.0 owner: a fresh install showed Tk's feather while the start-up
+        root._soe_icon = tk.PhotoImage(data="".join(ICON_B64.split()))     # screen ran: our icon before any window
+        root.iconphoto(True, root._soe_icon)
+    except Exception:
+        buglog.caught()
     try:                                         # 2.115.0: every problem in one log (buglog), uncaught ones too
         from .buglog import install as _bug_install
         _bug_install(root, APP_VERSION)
@@ -6444,8 +7063,7 @@ def main():
     app = App(root)
     if CRASHED[0]:                     # 2.115.0: Report it - the form, filled in, with the crash in the app's log
         root.after(6000, lambda: app.app_toast(
-            "The app closed by itself last time. Where it was, code locations only and nothing about you, is in the "
-            "app's log; Report it sends it to be fixed.", "The app closed by itself",
+            "Where it broke is in the app's log. Report it opens a bug report with the log added, for you to check and send.", "The app closed by itself",
             actions=[("Report it", lambda: app.bug_report_open(
                 "The app closed by itself", "It closed by itself while I was ... (what were you doing?)")),
                      ("Not now", lambda: None)], kind="warning"))

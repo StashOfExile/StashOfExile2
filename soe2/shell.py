@@ -18,6 +18,8 @@ from . import buglog
 from .style import C, bind_own_configure
 from . import cleanguard as _cleanguard
 
+KIDS_H = 30                     # 3.3.0 owner: the row of tabs under a Drawer page's title (its section's pages)
+
 TITLE_ON = ("#34508a", "#1a2a4c")
 UTIL_TITLE = ("#3a3020", "#1e1810")
 DOCK_W = 96
@@ -66,8 +68,8 @@ def monitor_of(win):
 
 
 def is_beta(mod):
-    """2.38.0: tagged BETA - a Labs one (hidden unless Labs is on) or one marked beta (always shown)."""
-    return bool(getattr(mod, "labs", False) or getattr(mod, "beta", False))
+    """Tagged BETA: its switch is in the Beta group of Settings › Features (the Labs switch is gone, 2.131.0)."""
+    return bool(getattr(mod, "beta", False))
 
 
 CLOCK = {"format": "auto"}       # 2.0 beta 21: "auto" (like Windows), "12" or "24" (Settings > Appearance)
@@ -160,9 +162,24 @@ class PageBar(GradientBar):
             except Exception:
                 base = 108
         lines = self._rich_layout()[1]
+        extra = KIDS_H if self.drawer_look() and len(self.family()) > 1 else 0
         if not lines:
-            return base
-        return base + 8 + (len(lines) - 1) * self._rich_fonts()[2]
+            return base + extra
+        return base + 8 + (len(lines) - 1) * self._rich_fonts()[2] + extra
+
+    def family(self):
+        """3.3.0 owner (Drawer option 2): this page, its parent and its siblings - [(key, title)] - for the tabs under
+        the title. One page alone: []."""
+        try:
+            sh = self.win.shell
+            mod = sh.modules.get(self.win.key)
+            top = getattr(mod, "parent", None) or self.win.key
+            kids = sh.children(top)
+            if not kids:
+                return []
+            return [(top, sh.modules[top].title)] + [(c.key, c.title) for c in kids]
+        except Exception:
+            return []
 
     def _rich_fonts(self):
         """(plain font, key word font, line height) of a rich intro line."""
@@ -271,6 +288,23 @@ class PageBar(GradientBar):
                                      tags=("pg", "pgtip"))
                     self._blurb_tip_bind(mod)
             self._report_links(mod, w, y_name, t)
+            fam = self.family() if small else []
+            if len(fam) > 1:                                        # 3.3.0 owner: the section's pages, as tabs
+                x, ty = 24, h - KIDS_H // 2 - 2
+                for key, title_ in fam:
+                    on = key == self.win.key
+                    tid = self.create_text(x, ty, text=("✓ " if on else "") + title_, anchor="w",
+                                           font=("Segoe UI", 9, "bold" if on else "normal"),
+                                           fill=title if on else mut, tags=("pg", f"pgkid_{key}"))
+                    bb = self.bbox(tid) or (x, ty, x + 40, ty)
+                    if on:
+                        self.create_rectangle(bb[0], h - 3, bb[2], h - 1, fill=t.c("accent"), outline="",
+                                              tags="pg")
+                    if not on:
+                        self.tag_bind(f"pgkid_{key}", "<Button-1>", lambda e, k=key: self.win.shell.open(k))
+                        self.tag_bind(f"pgkid_{key}", "<Enter>", lambda e: self.configure(cursor="hand2"))
+                        self.tag_bind(f"pgkid_{key}", "<Leave>", lambda e: self.configure(cursor=""))
+                    x = bb[2] + 18
         self.tag_lower("grad")
 
     def redraw(self):
@@ -393,17 +427,11 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
         self.geo = None                        # [x, y, w, h] on the desktop (kept while closed / minimized / maximized)
         self._g = None                         # where it is now
         self._move_job = None
-        colours = UTIL_TITLE if utility else TITLE_ON
-        if PAGES:                                                           # UI overhaul: a page header
-            self.bar = PageBar(self.inner, self)
-        else:
-            self.bar = GradientBar(self.inner, 30, colours, kind="title")   # 2.60.0: drawn by the theme pack
+        self.bar = PageBar(self.inner, self)                                 # UI overhaul: a page header
         if not (PAGES and key == "dashboard"):                             # (Dashboard draws its own greeting)
             self.bar.pack(fill="x")
         self._by = self.bar.H // 2 if PAGES else 15                        # where its buttons sit
         self.accent = tk.Frame(self.inner, height=2, bg=C["accent"])
-        if not PAGES:
-            self.accent.pack(fill="x")
         from . import themes as _th
         with _th.raw():
             self.lbl = self.bar.create_text(10, 15, text="" if PAGES else f"{icon}  {title}", anchor="w",
@@ -421,17 +449,10 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
                 Tooltip(b, f"Close {title} (Esc)")
             self.btns.append(self.bar.create_window(0, self._by, window=b, anchor="e"))
         self.bar.bind("<Configure>", self._bar_resized, add="+")
-        if not PAGES:                                  # (a page doesn't move - the sidebar picks it)
-            self.bar.bind("<ButtonPress-1>", self._press)
-            self.bar.bind("<B1-Motion>", self._drag)
-            self.bar.bind("<ButtonRelease-1>", lambda e: self._drop())
-            self.bar.bind("<Double-1>", lambda e: self.toggle_max())
         self.body = tk.Frame(self.inner, bg=C["panel"])
         self.body.pack(fill="both", expand=True)
         self.grip = tk.Label(self.inner, text="◢", bg=C["panel"], fg=C["steel"], font=("Segoe UI", 9),
                              cursor="bottom_right_corner")
-        if not PAGES:
-            self.grip.place(relx=1.0, rely=1.0, anchor="se")
         self._resize_bind(self.grip, "se")
         # resize from any edge or corner, like a normal window
         c = 14
@@ -446,16 +467,12 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
                 ("sw", "bottom_left_corner", dict(x=0, rely=1, y=-c, width=EDGE, height=c)),
                 ("se", "bottom_right_corner", dict(relx=1, x=-EDGE, rely=1, y=-c, width=EDGE, height=c))):
             h = tk.Frame(self, bg=BORDER_OFF, cursor=cur)
-            if not PAGES:
-                h.place(**kw)
             self._resize_bind(h, side)
             self.handles[side] = h
         for side, kw in (("nw", dict(x=0, y=0, width=EDGE, height=c)), ("ne", dict(relx=1, x=-EDGE, y=0, width=EDGE, height=c)),
                          ("sw", dict(x=0, rely=1, y=-EDGE, width=c, height=EDGE)),
                          ("se", dict(relx=1, x=-c, rely=1, y=-EDGE, width=c, height=EDGE))):
             h = tk.Frame(self, bg=BORDER_OFF, cursor=self.handles[side].cget("cursor"))      # the other arm of each corner
-            if not PAGES:
-                h.place(**kw)
             self._resize_bind(h, side)
             self.handles[side + "2"] = h
         if not EMBED:                       # (EMBED: Shell._any_click brings the page forward)
@@ -474,10 +491,7 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
     # ---- title bar
     def add_child(self, text, cmd):
         """2.33.0: a child tool's button in this (parent) window's title bar, left of the window buttons."""
-        if PAGES:                                    # UI overhaul: a quiet button in the page header
-            off, on, ink, edge = C["panel2"], C["key"], C["text"], C["line"]
-        else:
-            off, on, ink, edge = "#22345a", "#2f4a7c", "#e8eefc", "#5b77ad"
+        off, on, ink, edge = C["panel2"], C["key"], C["text"], C["line"]    # UI overhaul: a quiet button in the page header
         b = tk.Label(self.bar, text=text, bg=off, fg=ink, font=("Segoe UI", 9, "bold"), padx=12, pady=4,
                      highlightthickness=1, highlightbackground=edge, cursor="hand2")
         b.bind("<Button-1>", lambda e: cmd())
@@ -885,12 +899,7 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
         """The app's window moved or changed size: follow it."""
         if self.state_ != "open":
             return
-        if PAGES:
-            self.page_fill()
-        elif self.maxed:
-            self.place_at(0, 0, self.shell.desk.winfo_width(), self.shell.desk.winfo_height())
-        elif self._g:
-            self.place_at(*self.shell.fit(self._g))          # 2.10.0: shrinks / moves to stay inside the app
+        self.page_fill()
 
     def minimise(self):
         if PAGES:                                      # 2.62.0: there is nothing under a page - minimize the app
@@ -941,9 +950,7 @@ class Shell:
         self.tabs = {}                                   # 2.64.0: module key -> its tab bar (listed in the sidebar)
         self.taskbtns = {}
         # ---- layout: taskbar at the bottom, status strip above it, dock on the left, desktop fills the rest
-        self.task = GradientBar(root, TASK_H, ("#1c2a47", "#0b1222"))
-        if not PAGES:                               # 2.62.0: no taskbar - the sidebar and the status bar replace it
-            self.task.pack(side="bottom", fill="x")
+        self.task = GradientBar(root, TASK_H, ("#1c2a47", "#0b1222"))   # 2.62.0: never packed - the sidebar and the status bar replace it
         self.task_inner = tk.Frame(self.task, bg="#111b30")
         self.task.create_window(DOCK_W + 6, TASK_H // 2, window=self.task_inner, anchor="w", tags="inner")
         self.task_right = tk.Frame(self.task, bg="#111b30")
@@ -979,14 +986,9 @@ class Shell:
         self.dock_sep = tk.Frame(root, bg="#3d5582", width=1)
         if hasattr(app, "drawer_strip_build"):      # drawer build: the Drawer strip, across the top, before the sidebar
             app.drawer_strip_build(root)
-        if PAGES:
-            from .sidebar import Sidebar
-            self.sidebar = Sidebar(self, root)
-            self.sidebar.pack(side="left", fill="y")
-        else:
-            self.sidebar = None
-            self.dock.pack(side="left", fill="y")
-            self.dock_sep.pack(side="left", fill="y")
+        from .sidebar import Sidebar
+        self.sidebar = Sidebar(self, root)
+        self.sidebar.pack(side="left", fill="y")
         self.desk = tk.Canvas(root, bg=C["bg"], highlightthickness=0, bd=0)
         self.desk.pack(side="left", fill="both", expand=True)
         self._wall_img, self._wall_job, self._wall_size = None, None, None
@@ -1092,10 +1094,6 @@ class Shell:
 
     # ---- the wallpaper
     def _desk_resized(self, e):
-        if not PAGES:
-            if self._wall_job:
-                self.root.after_cancel(self._wall_job)
-            self._wall_job = self.root.after(150, self.paint_wallpaper)
         self._follow_soon()
 
     # ---- the windows are real windows (2.0 beta 13): keep them on the desktop area when the app moves / resizes
@@ -1627,13 +1625,34 @@ class Shell:
             except Exception:
                 buglog.caught()
 
+    def set_open_item(self, key, title, under=None):
+        """3.3.0 owner: a thing open on one of a page's tabs (a strat, on All Strats) shows as its own row, nested
+        under that tab; the tab's row goes back to its list. None: nothing open."""
+        items = self.__dict__.setdefault("open_items", {})
+        if items.get(key) != (title, under):
+            items[key] = (title, under) if title else None
+            self._tabs_changed()
+
+    def open_item(self, key):
+        return (self.__dict__.get("open_items", {}).get(key) or (None, None))[0]
+
+    def open_under(self, key):
+        """The tab the open item sits under (else the page's home tab)."""
+        return (self.__dict__.get("open_items", {}).get(key) or (None, None))[1] or \
+            getattr(self, "tab_homes", {}).get(key)
+
     def tab_titles(self, key):
-        """The tabs listed under a page (not its home tab)."""
+        """The tabs listed under a page (not its home tab); an open item right after the tab it's under."""
         bar = self.tabs.get(key)
         if bar is None:
             return []
         home = getattr(self, "tab_homes", {}).get(key)
-        return [t for t in (bar.titles if hasattr(bar, "titles") else bar.btns) if t != home]
+        out = [t for t in (bar.titles if hasattr(bar, "titles") else bar.btns) if t != home]
+        item = self.open_item(key)
+        if item:
+            under = self.open_under(key)
+            out.insert(out.index(under) + 1 if under in out else 0, item)
+        return out
 
     def tab_home(self, key):
         return getattr(self, "tab_homes", {}).get(key)
@@ -1642,13 +1661,22 @@ class Shell:
         bar = self.tabs.get(key)
         if bar is None:
             return None
-        if hasattr(bar, "titles"):
-            return bar.titles[bar.cur] if bar.cur is not None else None
-        return bar.value
+        cur = (bar.titles[bar.cur] if bar.cur is not None else None) if hasattr(bar, "titles") else bar.value
+        if self.open_item(key) and cur == self.open_under(key):
+            return self.open_item(key)
+        return cur
 
     def open_tab(self, key, title):
         """Open the module's page on one of its tabs."""
-        self.open(key)
+        if title and title == self.open_item(key):            # the open item's own row: show it, keep it open
+            self._keep_open_item = True
+            try:
+                self.open(key)
+            finally:
+                self._keep_open_item = False
+            title = self.open_under(key)
+        else:
+            self.open(key)
         bar = self.tabs.get(key)
         if bar is None:
             return
@@ -1674,8 +1702,6 @@ class Shell:
             pw, cw = self.windows[par], self.windows[mod.key]
             ptitle = self.modules[par].title
             cw.title = f"{ptitle} › {mod.title}"
-            if not PAGES:                 # (UI overhaul: a page header shows the path itself)
-                cw.bar.itemconfigure(cw.lbl, text=f"{mod.icon}  {ptitle} › {mod.title}")
             if PAGES:                     # 2.120.0 (UX pass 2): the sidebar lists the children under their parent -
                 continue                  # the same buttons in the page's title bar were a second way to the same place
             b = pw.add_child(f"{mod.icon} {mod.title}", lambda k=mod.key: self.open(k))
@@ -1683,7 +1709,7 @@ class Shell:
         self.paint_children()
 
     def paint_children(self):
-        """Labs child tools (Market Insights) show only while Labs is on."""
+        """Child tools show only while their page is shown."""
         for w in self.windows.values():
             for b, item in getattr(w, "child_btns", []):
                 on = self.visible(b._mod) if hasattr(b, "_mod") else True

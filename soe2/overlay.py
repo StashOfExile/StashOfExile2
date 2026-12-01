@@ -23,7 +23,7 @@ from . import cleanguard as _cleanguard
 POE_TITLE = "Path of Exile 2"
 
 DEFAULTS = {
-    "chat_enabled": True, "notes_enabled": True, "hideout_key": "F1", "poe_title": POE_TITLE,
+    "chat_enabled": True, "notes_enabled": True, "hideout_key": "F5", "poe_title": POE_TITLE,
     "commands": [],                                  # [{"name", "key", "cmd"}], up to 8
     "notes_visible": True, "notes_locked": False, "notes_text": "Your notes here...", "notes_x": 50, "notes_y": 50, "notes_w": 300,
     "notes_h": 220, "notes_bg": "1A1A2E", "notes_fg": "E2C97E", "notes_opacity": 215, "notes_font": 11,
@@ -170,6 +170,15 @@ KEY_TOOL = [None]           # tests: "xdotool" / "ydotool" / "" (none) - else li
 KEY_RUNNER = [None]         # tests: fn(args)
 
 
+def paste_text(sender=None, sleep=time.sleep):
+    """r77 owner: a Regex key pastes its search into the game's stash search box - one key press, one paste (Ctrl+V).
+    The text is already on the clipboard; the modifier keys still held are let go first, so Ctrl+V isn't Ctrl+Shift+V.
+    Nothing else is pressed: no Enter, the search box takes it as typed. GGG policy: one action per key press."""
+    sleep(0.05)
+    (sender or _send_keys)([(0x11, None, True), (0x12, None, True), (0x10, None, True),
+                            (0x11, None, False), (0x56, None, False), (0x56, None, True), (0x11, None, True)])
+
+
 def _send_keys_linux(events):
     """The same key events with the tool linsys.key_tool() picks -> True if sent. While they go, the app's own key
     watcher ignores them (linkeys.SENDING: they aren't your key presses)."""
@@ -303,6 +312,13 @@ def read_ahk_config(path=None):
     if cmds:
         out["commands"] = cmds[:MAX_COMMANDS]
     return out
+
+
+def keep_hideout_key(settings, fresh):
+    """3.4.0 owner: Go to Hideout starts on F5 for a new install. An install from before keeps the key it had, F1 when
+    it never changed it, so nobody's key moves under them."""
+    if not fresh:
+        settings.setdefault("overlay", {}).setdefault("hideout_key", "F1")
 
 
 # ---------------------------------------------------------------- the overlay itself

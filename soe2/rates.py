@@ -3,9 +3,7 @@
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
 import math
-import os
 import re
-import requests
 import threading
 import time
 from . import buglog
@@ -14,7 +12,7 @@ from .util import _num
 
 
 # ------------------------------------------------------------------ currency -> divine
-NINJA_URL = (os.environ.get("SOE2_NINJA") or "https://poe.ninja") + "/poe2/api/economy/exchange/current/overview"
+NINJA_PATH = "/poe2/api/economy/exchange/current/overview"      # (3.3.0: through the board - soe2/ninja.py)
 
 
 LOW_CURRENCIES = {"exalted", "chaos", "regal", "alch", "alchemy", "aug", "augmentation", "transmute", "transmutation"}
@@ -91,7 +89,8 @@ class Rates:
                     hdr = {"User-Agent": RATES_UA}
                     if self.etag and self.league == league and self.images:   # (no pictures yet: ask in full)
                         hdr["If-None-Match"] = self.etag         # "nothing new" costs them almost nothing
-                    r = requests.get(NINJA_URL, params={"league": name, "type": "Currency"}, headers=hdr, timeout=20)
+                    from . import ninja
+                    r = ninja.get(NINJA_PATH, params={"league": name, "type": "Currency"}, headers=hdr, timeout=20)
                     if r.status_code == 304 and self.league == league:
                         self.fetched, self.error = time.time(), ""
                         self._save()

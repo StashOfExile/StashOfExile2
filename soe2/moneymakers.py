@@ -58,9 +58,11 @@ ALL_TAGS = tuple(t for g in TAG_GROUPS.values() for t in g) + ("example",)
 # Strat Tracker's Atlas step and filtered by in the Content row. The lists ship in the shared strats file
 # (strats/content.json -> moneymakers.json "content"), so a new league's content arrives without an app update.
 CONTENT = {
-    "Pinnacle & bosses": ("Arbiter of Ash", "Xesht (Breach)", "King in the Mists / Bodach", "Olroth (Expedition)",
-                          "Simulacrum", "Vessel of Kulemak", "Atziri (Vaal Temple)", "Citadel bosses", "Map bosses",
-                          "Trials (Sekhemas / Chaos)"),
+    # 3.3.0 owner: every pinnacle fight in the boss list (bossdata.json) has its tag
+    "Pinnacle & bosses": ("Arbiter of Ash", "Arbiter of Divinity", "Xesht (Breach)", "King in the Mists / Bodach",
+                          "Olroth (Expedition)", "Simulacrum", "Raven Trickster",
+                          "The Aberration", "It That Was Tul / Esh", "Vessel of Kulemak",
+                          "Atziri (Vaal Temple)", "Citadel bosses", "Map bosses", "Trials (Sekhemas / Chaos)"),
     "Map content": ("Azmerian Wisps", "Viridian Wildwood", "Towers", "Unique maps", "Abyssal Fractures",
                     "Expedition logbooks"),
 }
@@ -516,6 +518,25 @@ def div_value(d):
 # ---------------------------------------------------------------- 3.0.6: Find / an opened strat (the numbers and how)
 # Each strat's picture is the game's tablet for its mechanic (the trade site's art: pricecheck_page.TABLET_ICONS);
 # anything else gets the generic tablet. No art (offline, never loaded): the word alone.
+# 3.3.0 owner (the tablet on a mechanic's tile read as the tablet section's): each mechanic's own picture - an item of
+# it from the trade site's list, or from the game's art (an "https:" link). Overseer and Rogue Exiles have none yet.
+_ART = "https://raw.githubusercontent.com/repoe-fork/poe2/1905f2adc28e07848cb925605c24e2c8bbf82197/data/Art/"
+# r80 owner: each mechanic shows an item he picked, from RePoE - the same place every item picture comes from
+# (downloaded when shown, never shipped: ToS 7a). Overseer: its Precursor Tablet (no pick yet).
+_I = _ART + "2DItems/"
+MECH_ICON = {
+    "Abyss": _I + "Currency/Abyss/PreservedCranium.png",                       # Preserved Cranium
+    "Breach": _I + "Currency/Breach/Breachstone.png",                          # Breachstone
+    "Delirium": _I + "Maps/DeliriumFragment.png",                              # Simulacrum
+    "Expedition": _I + "Currency/Expedition2/ExpeditionLogbook5.png",          # Expedition Logbook
+    "Overseer": _I + "Currency/PrecursorTablets/PrecursorTabletBoss.png",      # Overseer Tablet
+    "Ritual": _I + "QuestItems/KingoftheMistHead.png",                         # Head of the King
+    "Temple": _I + "Currency/IncursionCraftingOrbs/IncursionGreaterVaalOrb.png",   # Architect's Orb
+    "Essence": _I + "Currency/Essence/CorruptedEssenceHysteria.png",           # Essence of Hysteria
+    "Strongbox": _I + "Currency/Omens/VoodooOmens4Dark.png",                   # Omen of Secret Compartments
+    "Shrines": _I + "Currency/Omens/VoodooOmens4Blue.png",                     # Omen of Answered Prayers
+    "Rogue Exiles": _I + "Currency/Omens/VoodooOmens4Purple.png",              # Omen of Reinforcements
+}
 MECH_TABLET = {"Breach": "Breach Tablet", "Ritual": "Ritual Tablet", "Expedition": "Expedition Tablet",
                "Delirium": "Delirium Tablet", "Abyss": "Abyss Tablet", "Temple": "Temple Tablet",
                "Overseer": "Overseer Tablet"}
@@ -563,6 +584,7 @@ LEAGUE_HISTORY = (
     ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", ""),
 )
 ALL_LEAGUES = "All leagues"
+TAB_STRATS = "All Strats"                  # 3.3.0 owner: Farming Strategies' list tab (was Find)
 _LEAGUE_HEAD = re.compile(r"^(hardcore|hc|ssf|solo self-found)\s+", re.I)
 
 
@@ -844,12 +866,17 @@ def item_card(it):
 
 
 # New strat (3.0.6, mockup v2): the Map type chips (City adds a tablet slot) and the Bosses chips -> their tags
-MAP_TYPE_CHIPS = (("City (+1 tablet slot)", "City"), ("Juiced maps", "Juiced maps"), ("Low-tier maps", "Low-tier maps"),
-                  ("Campaign zones", "Campaign zones"))
-BOSS_CHIPS = (("Map bosses", "Map bosses"), ("Simulacrum", "Simulacrum"), ("Citadel bosses", "Citadel bosses"),
-              ("Xesht", "Xesht (Breach)"), ("King in the Mists", "King in the Mists / Bodach"),
-              ("Olroth", "Olroth (Expedition)"), ("Arbiter of Ash", "Arbiter of Ash"),
-              ("Vessel of Kulemak", "Vessel of Kulemak"), ("Atziri", "Atziri (Vaal Temple)"))
+MAP_TYPE_CHIPS = (("Campaign zones", "Campaign zones"), ("City (+1 tablet slot)", "City"),
+                  ("Juiced maps", "Juiced maps"), ("Low-tier maps", "Low-tier maps"))       # (r72: A to Z)
+BOSS_CHIPS = tuple(sorted((                          # r72 owner: A to Z, left to right; Expedition's other bosses
+    ("Map bosses", "Map bosses"), ("Simulacrum", "Simulacrum"), ("Citadel bosses", "Citadel bosses"),
+    ("Xesht", "Xesht (Breach)"), ("King in the Mists", "King in the Mists / Bodach"),
+    ("Olroth", "Olroth (Expedition)"), ("Medved", "Medved"), ("Vorana", "Vorana"),
+    ("Uhtred", "Uhtred"), ("Arbiter of Ash", "Arbiter of Ash"),
+    ("Vessel of Kulemak", "Vessel of Kulemak"), ("Atziri", "Atziri (Vaal Temple)"),
+    ("Arbiter of Divinity", "Arbiter of Divinity"), ("Raven Trickster", "Raven Trickster"),
+    ("The Aberration", "The Aberration"), ("It That Was Tul / Esh", "It That Was Tul / Esh")),
+    key=lambda c: c[0].lower().removeprefix("the ")))
 BOSS_TYPE = {"Map bosses": "Map bosses", "Simulacrum": "Simulacrum"}      # Bossing's type from its first boss
 DEVICE_TABLETS = 3                                # tablets in your map device - a City has a 4th slot
 _TABLET_TEXT = re.compile(r"(?:(\d+)\s*[×x]?\s+)?(" + "|".join(MECH_TABLET) + r")\b[^.,;]*?\btablets?\b", re.I)
@@ -1547,7 +1574,8 @@ def item_regex(items):
     from . import regex as R
     if not items:
         return ""
-    kind = "waystone" if all(i.get("kind") == "waystone" for i in items) else "tablet"
+    kinds = {i.get("kind") for i in items}
+    kind = kinds.pop() if len(kinds) == 1 and next(iter(kinds)) in R.KINDS else "tablet"   # (3.3.0: gear, jewels too)
     lines = [l for i in items for l in i.get("key_mods") or []]
     if not lines:
         return ""
@@ -1576,7 +1604,8 @@ def item_regex(items):
         except Exception:
             out = ""
         if out:
-            return out
+            parts = re.findall(r'"[^"]*"|\S+', out)            # (3.3.0: a term once - gear's mods share wordings)
+            return " ".join(dict.fromkeys(parts))
     words = []
     for l in lines:
         w = re.sub(r"[-+]?\d+(\.\d+)?%?", "", l).strip(" :").lower()

@@ -47,10 +47,16 @@ def wealth_numbers(now=None):
     if not snaps:
         return None
     last = snaps[-1]
-    before = [s for s in snaps if s.get("ts", 0) < day_start(now)]
-    base = before[-1]["total"] if before else snaps[0]["total"]
+    # r75 owner: the same worth (today's prices) and the same change (Wealth's period) as the Wealth page
+    from .wealth import worth_now, change
+    try:
+        total, priced, n = worth_now()
+    except Exception:
+        buglog.caught()
+        total, priced, n = last.get("total") or 0, last.get("n", 0), last.get("n", 0)
+    d, words = change(total, lg, now=now, snaps=snaps)
     cut = (now or time.time()) - 30 * 86400
-    return {"total": last.get("total") or 0, "today": (last.get("total") or 0) - (base or 0), "n": last.get("n", 0),
+    return {"total": total, "today": d or 0, "words": words, "priced": priced, "n": n,
             "ts": last.get("ts", 0), "series": [(s["ts"], s.get("total") or 0) for s in snaps if s.get("ts", 0) >= cut]}
 
 
@@ -64,12 +70,13 @@ def stash_line(wn, now=None):
     from .pricefmt import fmt_div
     now = now or time.time()
     age = max(0, now - (wn.get("ts") or now))
-    text = f"Your stash was worth {fmt_div(wn['total'])} on your last scan, {F.ago(wn.get('ts') or now, now)}"
+    text = f"Your stash is worth {fmt_div(wn['total'])}, last scanned {F.ago(wn.get('ts') or now, now)}"
+    words = wn.get("words") or "today"
     if age < 6 * 3600:
         if wn["today"] > 0:
-            text += f"  ·  ▲ up {fmt_div(wn['today'])} today"
+            text += f"  ·  ▲ up {fmt_div(wn['today'])} {words}"
         elif wn["today"] < 0:
-            text += f"  ·  ▼ down {fmt_div(-wn['today'])} today"
+            text += f"  ·  ▼ down {fmt_div(-wn['today'])} {words}"
         return text, ""
     return text + ".", ("Scan again to see what you've earned since" if age >= 86400 else
                         "Scan again to see today's gains")
@@ -163,7 +170,29 @@ WORTH = (
     ("search", None, "search", "Game Search", "*Every skill, item and mod* in the game, one search box.",
      "Game Search looks through the game's own data, *thousands of entries*, as fast as you type.",
      "No wiki tab needed."),
+    ("makeitem", None, "make", "Make an Item", "Dreaming of a *perfect item*? Build it first.",
+     "Pick a base and add the mods you want. Each one shows its *chance to roll*, and one click checks whether "
+     "it's already for sale.", "Know before you craft."),
+    ("craftcost", None, "receipt", "Craft Cost Tracker", "What did that craft *cost you*?",
+     "Log each step as you go. The tracker adds up the *currency you spent* at today's prices.",
+     "The whole craft, step by step, with a total."),
+    ("tracker", "Helpers", "layers", "Map Boss", "Which boss is *at the end of this map*?",
+     "Press your Read Key in a map. A card over the game *names its boss*, from the game's own log.",
+     "No alt-tabbing to a wiki mid-map."),
+    ("wealth", None, "coins", "Wealth", "How much is your stash *actually worth*?",
+     "Scan your stash tabs and Wealth *prices everything* in them at today's rates.",
+     "Watch your net worth climb, day by day."),
+    ("mapprofit", None, "map", "Map Profit", "Are your maps *making you money*?",
+     "Map Profit counts what you *spend and earn* on each map run.",
+     "Find out which strategy pays best."),
+    ("calendar", None, "calendar", "Calendar", "Never miss a *Twitch Drops* campaign again.",
+     "Calendar keeps *leagues, drops, events and races* on one page, by month.", "All the dates, one look."),
+    ("rates", None, "coins", "Exchange Rates", "Is that trade *a good deal*?",
+     "Exchange Rates shows *every currency* in divines and exalts, and how it moved today.",
+     "Spot the movers before everyone else."),
 )
+
+SET_SIZE = 5                                        # 3.3.0 owner: a different set of cards each day, up to 5
 
 
 def marked(text):
@@ -203,6 +232,16 @@ def worth_items():
             except Exception:
                 buglog.caught()
     return out
+
+
+def worth_today(day=None):
+    """3.3.0 owner: today's Feature Spotlight cards - every card in sets of SET_SIZE, a different set each day."""
+    import datetime
+    items = worth_items()
+    n = max(1, -(-len(items) // SET_SIZE))           # (r74: sets of near-equal size - never one card alone)
+    sets = [items[i::n] for i in range(n)] or [[]]
+    day = datetime.date.today().toordinal() if day is None else day
+    return sets[day % len(sets)]
 
 
 def worth_secs(item):
@@ -362,25 +401,37 @@ class Dashboard(tk.Canvas):
                              text="● Feed needs a look" if feed else "● Set the forum address",
                              font=("Segoe UI", 10, "underline" if self.hover == "pn_feed" else "bold"))
             self.acts["pn_feed"] = self._pn_set_feed
-            self.tips["pn_feed"] = ("Admin: the board read no patch notes from the forum for a week. Paste the "
-                                    "address of GGG's Path of Exile 2 patch-notes forum.")
+            self.tips["pn_feed"] = ("Admin: no patch notes for a week; paste the patch-notes forum address.")
         if not rows:
             self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
                              text="No patch notes yet.")
             return y + h + GAP
         import webbrowser
+        from . import newchip
         for i, n in enumerate(rows):
             ry = y + top + i * rh
             if i:
                 self.create_line(x0 + 20, ry, x1 - 20, ry, fill=t.c("border"))
             tag = f"pn_{i}"
             lit = self.hover == tag
-            day = time.strftime("%b %d", time.localtime(n["date"])) if n.get("date") else ""
-            did = self.create_text(x1 - 20, ry + rh / 2, anchor="e", text=day, font=plain_f, fill=mut, tags=(tag,))
-            room = max(80, self.bbox(did)[0] - x0 - 40)
-            self.create_text(x0 + 20, ry + rh / 2, anchor="w", text=n["title"], width=room, tags=(tag,),
-                             font=("Segoe UI", 10, "bold underline") if lit else bold, fill=acc if lit else brass)
-            self.acts[tag] = lambda u=n["url"]: webbrowser.open(u)
+            tx = x0 + 20
+            if PN.is_new(n):                                 # 3.3.0 owner: NEW until you open it
+                from .sidebar import ink_on                  # the same chip as the rail's
+                from .style import C
+                tx = newchip.draw(self, tx, ry + rh / 2, C["accent"], ink_on(C["accent"]), anchor="w", size=8) + 8
+            # 3.3.0 owner: "<title> - Steam - Wed, September 2, 2026"
+            tail = " - ".join(p for p in (PN.source_of(n), PN.day_of(n)) if p)
+            tid = self.create_text(tx, ry + rh / 2, anchor="w", text=n["title"], tags=(tag,),
+                                   font=("Segoe UI", 10, "bold underline") if lit else bold, fill=acc if lit else brass)
+            if tail:
+                self.create_text(self.bbox(tid)[2], ry + rh / 2, anchor="w", text=" - " + tail, font=plain_f,
+                                 fill=mut, tags=(tag,))
+
+            def go(u=n["url"]):
+                PN.mark_seen(u)
+                webbrowser.open(u)
+                self.later()
+            self.acts[tag] = go
         return y + h + GAP
 
     def _is_admin(self):
@@ -433,13 +484,13 @@ class Dashboard(tk.Canvas):
 
     # ---- 3.3.0 owner: the one-time Count me as a user question
     def _usage_prompt(self, x0, y, x1, narrow):
+        from .usage import SHORT as US_SHORT
         t = TH.ST.theme
         h = 132 if narrow else 84
         self._card(x0, y, x1, y + h)
         self.create_text(x0 + 20, y + 16, text="Count me as a user?", anchor="nw",
                          font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-        self.create_text(x0 + 20, y + 44, text="A random id every 10 minutes, so we know how many people play. "
-                         "Nothing else.", anchor="nw", font=("Segoe UI", 10), fill=t.c("text_muted"),
+        self.create_text(x0 + 20, y + 44, text=US_SHORT, anchor="nw", font=("Segoe UI", 10), fill=t.c("text_muted"),
                          width=(x1 - x0 - 40) if narrow else 0)
         by = y + h - 44 - 20 if narrow else y + 20
         bx = self._button(x1 - 20, by, "No thanks", "us_no", lambda: (usage_prompt_answer(False), self.later())) - 12
@@ -448,12 +499,13 @@ class Dashboard(tk.Canvas):
 
     # ---- 3.3.0 owner: the one-time sharing question
     def _share_prompt(self, x0, y, x1, narrow):
+        from . import communitymods as CM
         t = TH.ST.theme
         h = 132 if narrow else 84
         self._card(x0, y, x1, y + h)
-        self.create_text(x0 + 20, y + 16, text="Share anonymous data with the community?", anchor="nw",
+        self.create_text(x0 + 20, y + 16, text=CM.SHARE_TITLE, anchor="nw",
                          font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-        self.create_text(x0 + 20, y + 44, text="Mod prices and map ranks. No account or character names.", anchor="nw",
+        self.create_text(x0 + 20, y + 44, text=CM.SHORT, anchor="nw",
                          font=("Segoe UI", 10), fill=t.c("text_muted"), width=(x1 - x0 - 40) if narrow else 0)
         by = y + h - 44 - 20 if narrow else y + 20
         bx = x1 - 20
@@ -463,9 +515,9 @@ class Dashboard(tk.Canvas):
         self.tips["sh_more"] = "What is shared, and why"
         bx = self.bbox(lid)[0] - 16
         bx = self._button(bx, by, "No thanks", "sh_no", lambda: (share_prompt_answer(self.app, False), self.later()),
-                          tip="Nothing is shared. This is not asked again") - 12
+                          tip="Community data sharing stays off. This is not asked again") - 12
         self._button(bx, by, "Yes, share", "sh_yes", lambda: (share_prompt_answer(self.app, True), self.later()),
-                     tip="Turns on Share anonymous data with the community. Its switch is in Settings")
+                     tip="Turns on Community data sharing. Its switch is in Settings › Privacy & community")
         return y + h
 
     # ---- 3.3.0 owner: Top Movers and Feature Spotlight
@@ -496,7 +548,7 @@ class Dashboard(tk.Canvas):
         return y
 
     def _upcoming(self, x0, y, x1, narrow):
-        """The next 3 events, a row each: what it is, its name, when, and its reminder. -> the y under it."""
+        """The next 3 events, a row each: what it is, its name and when. -> the y under it."""
         from . import calendar_data as CD
         from .calendar_page import kind_color
         sh = getattr(self.app, "shell", None)
@@ -528,7 +580,7 @@ class Dashboard(tk.Canvas):
                              text=f"● {waiting} draft{'s' if waiting != 1 else ''} to review",
                              font=("Segoe UI", 10, "underline" if self.hover == "cal_drafts" else "bold"), fill=acc)
             self.acts["cal_drafts"] = lambda: (sh.open("calendar"), self.app.cal_drafts())
-            self.tips["cal_drafts"] = "Admin: events the board drafted from Steam news. None reaches a user until you post it."
+            self.tips["cal_drafts"] = ("Admin: drafts from Steam news and the next Stash Tab Sale; post to show them.")
         if not rows:
             self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
                              text="Nothing coming up yet.")
@@ -539,17 +591,7 @@ class Dashboard(tk.Canvas):
             ry = y + top + i * rh
             if i:
                 self.create_line(x0 + 20, ry, x1 - 20, ry, fill=t.c("border"))
-            tag = f"cal_r{i}"
-            has = bool(CD.reminders(ev))
-            lit = self.hover == tag
-            rid = self.create_text(x1 - 20, ry + rh / 2, anchor="e", tags=(tag,),
-                                   text="✓ Reminder set" if has else "Remind me",
-                                   font=("Segoe UI", 10, "underline") if lit else plain_f,
-                                   fill=txt if has else (acc if lit else brass))
-            self.acts[tag] = lambda i=ev["id"]: self.app.cal_remind_me(i)
-            self.tips[tag] = ("Click to take the reminder off." if has else
-                              "One click: this PC tells you 1 day before, and at the start.")
-            room = self.bbox(rid)[0] - 16
+            room = x1 - 20
             y1 = ry + (10 if narrow else rh / 2)
             anchor = "nw" if narrow else "w"
             self.create_text(x0 + 20, y1, text=CD.label(ev), anchor=anchor, font=bold, fill=kind_color(ev["kind"]))
@@ -583,9 +625,7 @@ class Dashboard(tk.Canvas):
         iid = self.create_text(hb[2] + 8, (hb[1] + hb[3]) // 2, text="ⓘ", anchor="w", font=("Segoe UI Symbol", 10),
                                fill=t.c("accent_2") if self.hover == "mv_info" else mut, tags=("mv_info",))
         del iid
-        self.tips["mv_info"] = ("What went up and down the most on the Currency Exchange, from poe.ninja. Daily is "
-                                "yesterday against today. Hourly is the app's read an hour ago against now. Thinly "
-                                "traded items are left out.")
+        self.tips["mv_info"] = ("Biggest price changes on the Currency Exchange from poe.ninja, daily or hourly.")
         mode = SETTINGS.get("dash_movers") if SETTINGS.get("dash_movers") in ("daily", "hourly") else "daily"
         px = x1 - 20
         for key, lab, tip in (("hourly", "Hourly", "The last hour"), ("daily", "Daily", "Yesterday against today")):
@@ -646,7 +686,7 @@ class Dashboard(tk.Canvas):
         mut, strong, txt, acc = t.c("text_muted"), t.c("text_strong"), t.c("text"), t.c("accent")
         self._wl_box = (x0, y, x1, y + h)
         try:
-            items = worth_items()
+            items = worth_today()
         except Exception:
             buglog.caught()
             items = []
@@ -893,7 +933,7 @@ class Dashboard(tk.Canvas):
         x = W - PAD
         if vis["price"]:
             x = self._button(x, y + 6, "Price Checks", "b_pc", go("pricecheck"), primary=True,
-                             tip=f"In game: hover an item and press {pc_key}. Its price and listings show on Price Checks.") - 12
+                             tip=f"In game, hover an item and press {pc_key} to see its price here.") - 12
         if vis["overlay"]:
             self._button(x, y + 6, "Overlay", "b_ov", go("tracker"), tip="Over the game: the session timer and the helpers.")
 
@@ -920,18 +960,20 @@ class Dashboard(tk.Canvas):
         tiles = []
         if vis["wealth"]:
             if wn:
-                tiles.append(("Stash worth", fmt_div(wn["total"]), f"from {wn['n']:,} items · {ago(wn['ts'], now)}", mut,
-                              "Every item from your last stash scan, each at the Middle of its listings, added up.", "wealth"))
-                d = wn["today"]
-                tiles.append(("Today", ("+" if d >= 0 else "−") + fmt_div(abs(d)),
-                              "▲ Up" if d > 0 else "▼ Down" if d < 0 else "— No change",
+                tiles.append(("Stash worth", fmt_div(wn["total"]), f"{wn['priced']:,} of {wn['n']:,} items priced", mut,
+                              "Every item from your last stash scan at today's poe.ninja price, added up. "
+                              "The same number as Wealth.", "wealth"))
+                d, words = wn["today"], wn.get("words") or "today"
+                tiles.append(("Change", ("+" if d >= 0 else "−") + fmt_div(abs(d)),
+                              f"▲ Up {words}" if d > 0 else f"▼ Down {words}" if d < 0 else f"— No change {words}",
                               good if d > 0 else bad if d < 0 else mut,
-                              "Stash worth now, minus your last scan before midnight, or your first scan today.", "wealth"))
+                              "Stash worth now, minus your stash at the start of the period you picked on Wealth "
+                              "(Today, 7 days or League). The same number as Wealth.", "wealth"))
             else:
                 tiles.append(("Stash worth", "—", "Scan your stash on Wealth", mut,
                               "Shows after your first stash scan on the Wealth page.", "wealth"))
-                tiles.append(("Today", "—", "After your first scan", mut, "Stash worth now, minus your last scan before "
-                              "midnight.", "wealth"))
+                tiles.append(("Change", "—", "After your first scan", mut, "Stash worth now, minus your stash at "
+                              "the start of the period you picked on Wealth.", "wealth"))
         if vis["map"]:
             if mn and mn["map"] is not None:
                 tiles.append(("Last map", fmt_div(mn["map"]), f"{mn['name']} · {max(1, mn['secs'] // 60)} min", mut,

@@ -16,6 +16,12 @@ LABEL_W = 150
 CLOSED_LINES = 3
 
 
+def side_by_side():
+    """Game Search › Side by side (off by default): a changed entry's old and new lines in two columns."""
+    from .config import SETTINGS
+    return bool(SETTINGS.get("gs_side_by_side", False))
+
+
 class CardList(tk.Frame):
     def __init__(self, parent, bg, art=None, on_toggle=None, on_wiki=None, on_more=None, on_report=None):
         super().__init__(parent, bg=bg)
@@ -196,7 +202,29 @@ class CardList(tk.Frame):
                 y += F["kind"].metrics("linespace") + 4
             state["y"] = y
 
+        def block_cols():
+            """r75 owner: Old vs New side by side - each patch's lines under its league and version."""
+            y = state["y"] + 2
+            lo, old, ln, new = c["cols"]
+            mid = x0 + (right - x0) // 2
+            tops = []
+            for cx, head, lines, w in ((x0, lo, old, mid - x0 - 12), (mid + 6, ln, new, right - mid - 6)):
+                yy = y
+                ops.append(("text", cx, yy, head, F["kind"], "accent", "nw", {}))
+                yy += F["kind"].metrics("linespace") + 3
+                for t in lines:
+                    for row in self._wrap(t, F["line"], max(80, w), numbers=True):
+                        for wd, isnum, px in row:
+                            ops.append(("text", cx + px, yy, wd, F["num"] if isnum else F["line"],
+                                        "steel" if isnum else "text", "nw", {}))
+                        yy += F["line"].metrics("linespace") + 1
+                    yy += 3
+                tops.append(yy)
+            state["y"], state["cut"] = max(tops) + 2, False
+
         def block_lines():
+            if c.get("cols") and side_by_side():
+                return block_cols()
             y = state["y"]
             if c["props"] or c["req"]:
                 y += 2

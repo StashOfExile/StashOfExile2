@@ -3,7 +3,7 @@ drawer_put_away() the one way to put it away. The states are drawer.DrawerState;
 
   Drawer      - the app shown as a side panel over the game (topmost while shown; the native frame is kept)
   Full window - the app as a normal window, where you left it (SETTINGS["main_window"], written in this shape only)
-  Put away    - off screen: minimized (its taskbar button stays) or in the tray ("Put away to the system tray")
+  Put away    - off screen: minimized (its taskbar button stays)
   Drawer key  - shows the app and puts it away (Settings › Keybinds; Ctrl+Shift+Space)
 
 Threads: drawer_hotkey / drawer_esc_hotkey run on KeyWatch's hook thread - cached flags and ui_q only, no Tk, no
@@ -16,7 +16,7 @@ from tkinter import ttk
 
 from . import buglog
 from . import drawer as D
-from .config import save_json, SETTINGS
+from .config import pretty_version, save_json, SETTINGS
 from .style import bind_own_configure
 
 
@@ -649,13 +649,13 @@ class DrawerHost:
                 if hasattr(self, "shell"):
                     self.shell.hide_all()
                 self.drawer_ad.put_away("withdraw")
-                if not SETTINGS.get("drawer_withdraw_told") and not (SETTINGS.get("tray") and self.tray.available):
+                if not SETTINGS.get("drawer_withdraw_told"):
                     SETTINGS["drawer_withdraw_told"] = True
                     k = self.drawer_key_label()
                     self.root.after(300, lambda: self.app_toast(
                         f"The app is put away - it has no taskbar button now. {k} shows it again.", "Drawer"))
             else:
-                self.drawer_ad.put_away("minimize")      # (the tray takes it from here when that's on: on_unmap)
+                self.drawer_ad.put_away("minimize")
         except tk.TclError:
             pass
         if game:
@@ -972,6 +972,8 @@ class DrawerHost:
         st.restored()
         D.SHOWN_DRAWER[0] = st.as_drawer()
         if st.eff == "drawer":
+            # r87: a price check may have opened it on the other side once; a taskbar restore uses your side.
+            self._drawer_side_now = st.side
             self._drawer_dock_miss = 0
             self.drawer_redock(force=True)
         try:
@@ -1139,14 +1141,11 @@ class DrawerHost:
         self._drawer_seg = SegBar(r1, list(SHAPE_WORD.values()), value=SHAPE_WORD.get(v["shape"].get(), "Full window"),
                                   command=self._drawer_seg_pick, size=10, pad=(16, 4))
         self._drawer_seg.pack(side="left")
-        tk.Label(r1, text="Suggested: Drawer for one monitor, Full window for two or more", bg=P2, fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
+        tk.Label(r1, text="Full window: a normal window, where you left it. Suggested: Drawer for one monitor.",
+                 bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
         tip = tk.Label(r1, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
         tip.pack(side="left", padx=(8, 0), anchor="n")
-        Tooltip(tip, "Drawer: the app over the game's side, from the top of the game to above the skill bar. "
-                     "The Drawer key shows it and puts it away, and so do Esc and a click on the game. "
-                     "Set the key in Settings › Keybinds. If Ctrl+Shift+Space switches your keyboard layout, set F3 instead. Full window: a normal "
-                     "window, where you left it.")
+        Tooltip(tip, "The Drawer key shows or hides the app beside the game.")
         self._drawer_rb_tip = Tooltip(self._drawer_seg.btns["Drawer"][0], "")
         self._drawer_note = tk.Label(row, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self._drawer_note.pack(fill="x", pady=(0, 8))
@@ -1358,6 +1357,12 @@ class DrawerStrip(tk.Frame):
         self.mark_tip = Tooltip(self.mark, "")
         self.name = tk.Label(self, text="Stash of Exile 2", bd=0)
         self.name.pack(side="left")
+        from . import buildtag                                # local test builds: which checklist round it is
+        bt = buildtag.tag()
+        self.build = tk.Label(self, text=f"TEST {bt}", bd=0, padx=8) if bt else None
+        if self.build is not None:
+            self.build.pack(side="left", padx=(8, 0))
+            Tooltip(self.build, f"Test build for checklist {buildtag.round_of(bt)}, version {pretty_version()}")
         self.sep = tk.Frame(self, width=1, height=16)
         self.sep.pack(side="left", padx=12)
         self.say = tk.Label(self, text="", anchor="w", bd=0)
@@ -1368,7 +1373,7 @@ class DrawerStrip(tk.Frame):
         for key, cmd, tip in (("away", lambda: app.drawer_put_away("strip"), "Put the app away - the Drawer key brings "
                                                                               "it back)"),
                               ("side", app.drawer_flip_side, "The Drawer on the other side of the game"),
-                              ("full", app.drawer_full, "A normal window, where you left it - remembered"),
+                              ("full", app.drawer_full, "Full window"),
                               ("dock", app.drawer_dock, "The Drawer: the app over the game's side - remembered")):
             b = IconButton(self, self.ICONS[key], cmd)
             self.btns[key] = (b, Tooltip(b, tip))
@@ -1477,6 +1482,8 @@ class DrawerStrip(tk.Frame):
             self._mark = lineicons.icon(self, "mark", 24, t.c("text"))
             self.mark_paint(t, bg)
             self.name.configure(bg=bg, fg=t.c("text"), font=(TH.head_font(t), 12))
+            if getattr(self, "build", None) is not None:
+                self.build.configure(bg=t.c("accent"), fg=bg, font=("Segoe UI", 9, "bold"))
             self.say.configure(bg=bg, fg=t.c("text_muted"), font=("Segoe UI", 9))
         if st.eff == "drawer":
             text = f"Drawer \u00b7 {side}"
@@ -1487,7 +1494,7 @@ class DrawerStrip(tk.Frame):
             show = ("dock", "away")
             self._caps(t, bg, k, "full")
         self.say.config(text=text)
-        tips = {"full": "Full window: a normal window, where you left it - remembered",
+        tips = {"full": "Full window",
                 "dock": "Drawer: the app over the game's side - remembered" if k else
                         "Set a Drawer key first in Settings › Keybinds",
                 "away": "Put away" + (f" ({k} or Esc)" if k else " (Esc)") + ": the app is off screen",

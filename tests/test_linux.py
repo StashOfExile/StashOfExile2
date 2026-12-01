@@ -208,7 +208,7 @@ class Ocr(unittest.TestCase):
     def test_no_picture_for_text_only_helpers(self):
         from soe2.look_page import LookPage
         names = ("hover_look_job", "temple_console_job", "remnant_look_job", "favours_look_job",
-                 "ru_look_job", "ws_look_job", "topup_look_job", "sekhemas_look_job")
+                 "ru_look_job", "ws_look_job", "topup_look_job", "sekhemas_look_job", "mapboss_look_job")
         App = type("App", (LookPage,), {n: (lambda n: lambda self, ctx: (n, None, None))(n) for n in names})
         OE.TESS[0] = ""
         OE._FOUND["pyt"] = False
@@ -218,7 +218,9 @@ class Ocr(unittest.TestCase):
         self.assertIn("favours_look_job", got, "picture matching helpers still apply")
         self.assertIn("sekhemas_look_job", got)
         OE.TESS[0] = "/usr/bin/tesseract"
-        self.assertEqual(len(App().look_jobs({"area": "map"})), len(names))
+        # r74 owner: Map Boss has its own key, so the Read Key doesn't run it
+        self.assertEqual(len(App().look_jobs({"area": "map"})), len(names) - 1)
+        self.assertEqual([j[0] for j in App().look_jobs({"area": "map", "only": "Map Boss"})], ["mapboss_look_job"])
 
     @unittest.skipUnless(LINUX and shutil.which("tesseract"), "tesseract")
     def test_real_tesseract(self):

@@ -75,7 +75,9 @@ class OverlayParts:
         P = pal()
         r = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
         W = self.ov_px(420)                                  # 2.78.3: the game's size
-        geo = (r[0] + (r[2] - W) // 2, r[1] + int(r[3] * 0.08), W, None)
+        from . import alertcard
+        x0 = r[0] + (r[2] - W) // 2
+        geo = (x0, alertcard.below(alertcard.taken(self.root), x0, r[1] + int(r[3] * 0.08), W), W, None)
         w = OverlayWindow(self.root, "Rank this map", "★", geo, palette=P, lockable=False, follow_game=True,
                           no_activate=True, on_close=self.maprank_close)
         bg = P["bg"]
@@ -107,7 +109,26 @@ class OverlayParts:
             self.maprank_btns[key] = b
         self.maprank_win, self.maprank_name = w, name
         w.show()
+        self._maprank_y0 = r[1] + int(r[3] * 0.08)              # (its own spot, when no alert is up)
+        self.root.after(1000, self.maprank_keep_clear)
         return w
+
+    def maprank_keep_clear(self):
+        """r74 owner: an alert that comes while the rank card is up - the rank card moves under it, and back."""
+        w = getattr(self, "maprank_win", None)
+        if w is None:
+            return
+        try:
+            if not w.winfo_exists():
+                return
+            from . import alertcard
+            x, ww = w.winfo_x(), w.winfo_width()
+            want = alertcard.below(alertcard.taken(self.root), x, getattr(self, "_maprank_y0", w.winfo_y()), ww)
+            if want != w.winfo_y():
+                w.geometry(f"+{x}+{want}")
+        except tk.TclError:
+            return
+        self.root.after(1000, self.maprank_keep_clear)
 
     def maprank_set(self, name, rank):
         from .maplib import set_rank

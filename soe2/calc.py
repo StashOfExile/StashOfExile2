@@ -104,16 +104,14 @@ class CalcOverlay:
             if not self.calc_ov_shown():
                 self.calc_ov_build()
                 self.calc_win.show()
-            try:
-                self.calc_entry.focus_set()
-            except tk.TclError:
-                pass
+            self.calc_keyboard()
+            self.root.after(120, self.calc_keyboard)     # (r75: again once the window is on screen)
         else:
             self.calc_ov_close(remember=False)
         self.calc_cfg()["shown"] = show
         self.calc_save()
         if getattr(self, "mg_win", None) is not None:
-            self.merged_build()                          # (Calc ▾ / ▴ on the bar)
+            self.merged_tool_mark("calc")                # (r75: its icon only - no flicker)
         return show
 
     def calc_ov_restore(self):
@@ -135,7 +133,7 @@ class CalcOverlay:
             self.calc_cfg()["shown"] = False
             self.calc_save()
             if getattr(self, "mg_win", None) is not None:
-                self.merged_build()
+                self.merged_tool_mark("calc")
 
     def calc_ov_restyle(self):
         """The overlay's lock or the theme changed: built again, where it was."""
@@ -178,6 +176,18 @@ class CalcOverlay:
         ent.bind("<Return>", lambda e: self.calc_go())
         ent.bind("<KP_Enter>", lambda e: self.calc_go())
         ent.bind("<Escape>", lambda e: (self.calc_var.set(""), "break")[1])
+        # r74 owner, the 4th time: the number pad typed nothing. A key passed on to the box (shell._stray_key) or
+        # read with NumLock off carries no character, so the box is given the keypad's own character here.
+        for wdg in (ent, w):
+            wdg.bind("<KeyPress>", self.calc_keypad, add="+")
+        # r75 owner: the window itself being active is enough - a click anywhere in it, or it getting the keyboard,
+        # puts the cursor in the box
+        w.bind("<FocusIn>", lambda e: e.widget is w and ent.focus_set(), add="+")
+        # r76 owner: a click anywhere on it - title, keys, history - is enough. A Toplevel's binding is in every
+        # child's bindtags, so this one line covers the whole window.
+        w.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
+        # 3.3.0 owner bug: typing did nothing - a window over the game never gets the keyboard by itself
+        ent.bind("<Button-1>", lambda e: self.calc_keyboard(), add="+")
         self.calc_entry = ent
         self.calc_out = tk.Label(body, text=fmt(self.calc_last) if self.calc_last is not None else "", bg=bg,   # (2.114.0: blank, not "0")
                                  fg=P["head"], font=(MONO, self.ov_font(16), "bold"), anchor="e")
@@ -222,7 +232,40 @@ class CalcOverlay:
             self.calc_go()
         else:
             self.calc_entry.insert("end", {"÷": "/", "×": "*"}.get(k, k))
-        self.calc_entry.focus_set()
+        self.calc_keyboard()
+
+    KEYPAD = {**{f"KP_{d}": str(d) for d in range(10)}, "KP_Decimal": ".", "KP_Separator": ".", "KP_Add": "+",
+              "KP_Subtract": "-", "KP_Multiply": "*", "KP_Divide": "/", "KP_Insert": "0", "KP_End": "1",
+              "KP_Down": "2", "KP_Next": "3", "KP_Left": "4", "KP_Begin": "5", "KP_Right": "6", "KP_Home": "7",
+              "KP_Up": "8", "KP_Prior": "9", "KP_Delete": "."}
+
+    def calc_keypad(self, e):
+        ch = self.KEYPAD.get(e.keysym)
+        ent = getattr(self, "calc_entry", None)
+        if ch is None or ent is None:
+            return None
+        try:
+            if ent.selection_present():
+                ent.delete("sel.first", "sel.last")
+            ent.insert("insert", ch)
+            if e.widget is not ent:
+                self.calc_keyboard()
+        except tk.TclError:
+            return None
+        return "break"
+
+    def calc_keyboard(self):
+        """The typing box gets the keyboard: the window is made one that can take it, then the box has focus."""
+        w, ent = getattr(self, "calc_win", None), getattr(self, "calc_entry", None)
+        if w is None or ent is None:
+            return
+        try:
+            if hasattr(w, "take_keyboard"):
+                w.take_keyboard(ent)
+            else:
+                ent.focus_force()
+        except tk.TclError:
+            pass
 
     def calc_go(self):
         text = self.calc_var.get()

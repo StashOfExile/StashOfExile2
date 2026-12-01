@@ -28,7 +28,7 @@ CARD_SORT = {"Most profit per hour": ("profit", True), "Most upvoted": ("score",
 # and the button reads "Sort by: <choice>"
 SORT_OLD = {"Per hour": "Most profit per hour", "Profit": "Most profit per hour", "Upvotes": "Most upvoted",
             "Easiest": "Easiest first", "Name": "Name, A to Z"}
-TABS = ("Find", "Strat Tracker")                              # 3.0.6: Find (was Strats); Quick tips fold into it
+TABS = (MM.TAB_STRATS, "Strat Tracker")                              # 3.0.6: Find (was Strats); Quick tips fold into it
 
 
 def _hms(secs):
@@ -37,6 +37,13 @@ def _hms(secs):
     m, s = divmod(rest, 60)
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
+
+
+def _file_name(s):
+    """3.3.0 owner: an export is named after its strat, "Hiveblood + Wombgift", not its board id."""
+    import re
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(s.get("name") or "")).strip(" .")
+    return name[:80] or str(s.get("id") or "strat")
 
 class MoneyMakersPage(StratViews, StratNewPage):
     """Mixed into App."""
@@ -49,7 +56,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if getattr(self, "shell", None) is not None:          # 2.64.0: its tabs are listed in the sidebar
             self.shell.register_tabs("money", self.mm_page)
         self.mm_pages = {name: tk.Frame(body, bg=P1) for name in self.mm_page.btns}
-        self.mm_strat_page, self.mm_run_page = self.mm_pages["Find"], self.mm_pages["Strat Tracker"]
+        self.mm_strat_page, self.mm_run_page = self.mm_pages[MM.TAB_STRATS], self.mm_pages["Strat Tracker"]
         self.mm_build_strats(self.mm_strat_page)
         self.build_ledger(self.mm_run_page)                  # 2.45.0: Strat Tracker (was Run tracker: ledger_page.py)
         self.mm_strat_page.pack(fill="both", expand=True)
@@ -69,6 +76,14 @@ class MoneyMakersPage(StratViews, StratNewPage):
         P1 = C["panel"]
         self.mm_find_f = tk.Frame(page, bg=P1)
         self.mm_find_f.pack(fill="both", expand=True)
+        chips = tk.Frame(self.mm_find_f, bg=P1)              # 3.3.0 owner: All | Official | Community | Mine as chips
+        chips.pack(fill="x", padx=24, pady=(12, 0))
+        self.mm_from_chips = {}
+        for v in VIEWS:
+            b = ttk.Button(chips, text=v, style="Strip.TButton", padding=(12, 4), takefocus=0,
+                           command=lambda v=v: self.mm_view_set(v))
+            b.pack(side="left", padx=(0, 8))
+            self.mm_from_chips[v] = b
         bar = tk.Frame(self.mm_find_f, bg=P1, pady=12)
         bar.pack(fill="x", padx=24)
         self.mm_bar = bar
@@ -118,7 +133,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
                          ("budget", "What a strat costs to start."),
                          ("effort", "How much thinking a strat needs."),
                          ("type", "Mapping or Bossing, and its mechanic."),
-                         ("from", "Official, Community, Mine - or All."),
                          ("more", "Clicks per hour, content, waystone tier, tag."),
                          ("filters", "Every filter and the sort.")):
             self.mm_drops[key] = self._mm_drop(bar, key, tip)
@@ -127,12 +141,14 @@ class MoneyMakersPage(StratViews, StratNewPage):
                           command=lambda: self.mm_more_menu(self.mm_dots))
         Tooltip(dots, "Refresh, Import file…, community name")
         self.mm_dots = dots
-        self.mm_add_btn = self._mm_ghost(bar, "＋ New strat", self.mm_add)
+        # 3.3.0 owner: New strat is the page's one orange button, to get more strats posted
+        self.mm_add_btn = ttk.Button(bar, text="＋ New strat", style="Primary.TButton", padding=(12, 8),
+                                     command=self.mm_add, takefocus=0)
         Tooltip(self.mm_add_btn, "Write down how you farm.")
         self.mm_drops["sort"] = self._mm_drop(bar, "sort", "The order of the list.")
         for w, side, padx in ((self.mm_drops["league"], "left", (0, 8)),
                               (self.mm_drops["budget"], "left", (0, 8)), (self.mm_drops["effort"], "left", (0, 8)),
-                              (self.mm_drops["type"], "left", (0, 8)), (self.mm_drops["from"], "left", (0, 8)),
+                              (self.mm_drops["type"], "left", (0, 8)),
                               (self.mm_drops["more"], "left", (0, 8)), (self.mm_drops["filters"], "left", (0, 0)),
                               (dots, "right", (8, 0)), (self.mm_add_btn, "right", (8, 0)),
                               (self.mm_drops["sort"], "right", (8, 0)), (self.mm_live_lbl, "right", (8, 0))):
@@ -266,6 +282,12 @@ class MoneyMakersPage(StratViews, StratNewPage):
                  "more": ("More", f"{n_more} on" if n_more else "", bool(n_more)),
                  "filters": ("Filters", f"· {n_on}" if n_on else "", bool(n_on)),
                  "sort": ("Sort by", self.mm_csort.get(), False)}
+        for v, b in (getattr(self, "mm_from_chips", None) or {}).items():
+            try:
+                b.config(style="StripOn.TButton" if v == self.mm_view.get() else "Strip.TButton",
+                         text=("✓ " if v == self.mm_view.get() else "") + v)
+            except tk.TclError:
+                pass
         for key, (name, val, on) in texts.items():
             b = d.get(key)
             if b is None:
@@ -306,7 +328,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
             m.add_radiobutton(label=f"{MM.ALL_LEAGUES}  ({len(rows)})", variable=self.mm_league,
                               value=MM.ALL_LEAGUES, command=lambda: self.mm_league_set(MM.ALL_LEAGUES))
             m.add_separator()
-            names = ([mine] if mine != MM.ALL_LEAGUES else []) + sorted(x for x in have if x != mine)
+            live = [lg[0] for lg in MM.LEAGUE_HISTORY if not lg[4]]  # 3.3.0 owner: today's leagues, strats or not
+            names = ([mine] if mine != MM.ALL_LEAGUES else []) + sorted(x for x in set(have) | set(live) if x != mine)
             for lg in names:
                 label = MM.league_text(lg) + ("  (yours)" if lg == mine else "") + f"  ({have.get(lg, 0)})"
                 m.add_radiobutton(label=label, variable=self.mm_league, value=lg,
@@ -346,6 +369,11 @@ class MoneyMakersPage(StratViews, StratNewPage):
         elif key == "sort":
             for v in CARD_SORT:
                 m.add_radiobutton(label=v, variable=self.mm_csort, value=v, command=self.mm_sort_card)
+            if self.mm_view.get() == "Community":           # (was under From, now chips)
+                m.add_separator()
+                for v in ("Top", "New"):
+                    m.add_radiobutton(label=f"Board order: {v}", variable=self.mm_bsort, value=v,
+                                      command=self.mm_board_fetch)
         elif key == "more":
             cl = self._mm_menu()
             cl.add_radiobutton(label="Any", variable=self.mm_cmax, value="Any", command=go)
@@ -381,7 +409,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         elif key == "filters":                               # the Drawer: everything in one menu
             for k, name in (("league", f"League: {self.mm_league.get()}"),
                             ("budget", f"Budget: {self.mm_budget.get()}"), ("effort", f"Effort: {self.mm_max.get()}"),
-                            ("type", f"Type: {self.mm_type_word()}"), ("from", f"From: {self.mm_view.get()}"),
+                            ("type", f"Type: {self.mm_type_word()}"),
                             ("more", "More" + (f": {self.mm_more_count()} on" if self.mm_more_count() else "")),
                             ("sort", f"Sort by: {self.mm_csort.get()}")):
                 sub = self._mm_menu()
@@ -593,6 +621,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
             self.mm_detail_on = True
             self.mm_detail_cv.yview_moveto(0)
             self._mm_frames()                            # (New strat stays in front while it's open)
+        else:
+            self._mm_frames()                            # another strat: its name in the sidebar
         self.mm_detail_cv.later(10)
         try:
             self.mm_detail_cv.focus_set()
@@ -976,23 +1006,47 @@ class MoneyMakersPage(StratViews, StratNewPage):
             return ok
 
     def mm_leave(self):
-        from tkinter import messagebox
-        # 2.89.3: leaving can take everything with you
-        a = messagebox.askyesnocancel("Community board", "Leave the board and DELETE everything of yours on it - your "
-                                      "name, strats, pictures, votes, suggestions and leaderboard times?\n\nYes: delete "
-                                      "it all.  No: forget this account on this PC. Your posts stay.",
-                                      parent=self.root)
-        if a is None:
-            return
-        if a:
-            ok, d = B.delete_me()
-            self._say("Done - nothing of yours is on the board any more." if ok else f"Couldn't delete it ({d}).", 8)
-        else:
-            B.sign_out()
-        self.mm_account_paint()
-        self.mm_board_fetch()
+        """d11 (owner, 2026-11-30): Leave and delete my data - one "Are you sure?" that says what happens, with the
+        "Also delete everything I posted" box (not ticked). No grace period, no undo. Shown with or without a
+        community account: the install's shared data, Count me ID and error reports are tied to the install."""
+        from . import communitymods as CM
+        acct = bool(B.signed_in())
+        P2 = C["panel2"]
+        w = tk.Toplevel(self.root, bg=P2)
+        over_app(w, self.root)
+        w.title("Leave and delete my data")
+        w.transient(self.root)
+        w.resizable(False, False)
+        box = tk.Frame(w, bg=P2, padx=16, pady=16)
+        box.pack(fill="both", expand=True)
+        tk.Label(box, text=LEAVE_TITLE, bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
+        for line in leave_lines(acct):
+            tk.Label(box, text=line, bg=P2, fg=C["text"], justify="left", wraplength=520, anchor="w").pack(
+                fill="x", pady=(8, 0))
+        everything = tk.BooleanVar(value=False)
+        if acct:
+            ttk.Checkbutton(box, text=LEAVE_ALL_BOX, variable=everything).pack(anchor="w", pady=(8, 0))
+            tk.Label(box, text=LEAVE_ALL_NOTE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left",
+                     wraplength=520, anchor="w").pack(fill="x", padx=(24, 0))
+        row = tk.Frame(box, bg=P2)
+        row.pack(fill="x", pady=(16, 0))
+        self.mm_leave_win = w
 
-    # ---------------- 2.46.0: what a strat costs today (stratcost.py: one search per item, once a day)
+        def go():
+            all_ = bool(everything.get())
+            w.destroy()
+            ok, d = True, None
+            if acct:
+                ok, d = B.delete_me(all_)
+            if ok:
+                ok, d = CM.leave()
+            self._say(leave_done(acct, all_) if ok else f"Couldn't leave: {d}", 10)
+            self.mm_account_paint()
+        ttk.Button(row, text="Cancel", command=w.destroy).pack(side="right")
+        ttk.Button(row, text="Leave and delete", style="Primary.TButton", command=go).pack(side="right", padx=(0, 8))
+        self.leave_dialog = (w, everything, go)
+        return w
+
     def mm_costs(self):
         if getattr(self, "_mm_costs", None) is None:
             from .stratcost import costs
@@ -1036,6 +1090,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.mm_fill()                                            # (Cost per run: the rows and the opened strat)
 
     def mm_on_show(self):
+        sh = getattr(self, "shell", None)                     # 3.3.0 owner: the sidebar goes back to All strats
+        if getattr(self, "mm_detail_on", False) and not getattr(sh, "_keep_open_item", False):
+            self.mm_close()
         if not getattr(self, "_mm_league_touched", True) and self.mm_league.get() != self.mm_league_default():
             self.mm_league.set(self.mm_league_default())          # (your league changed in Settings)
             self.mm_filters_changed()
@@ -1083,7 +1140,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         s = self.mm_current()
         if not s:
             return
-        path = filedialog.asksaveasfilename(parent=self.root, defaultextension=".csv", initialfile=s["id"] + ".csv",
+        path = filedialog.asksaveasfilename(parent=self.root, defaultextension=".csv", initialfile=_file_name(s) + ".csv",
                                             filetypes=[("Strat guide CSV for Excel or Google Sheets", "*.csv"),
                                                        ("Strat (JSON)", "*.json")])
         return self.mm_write_strat(s, path)
@@ -1251,6 +1308,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             self._say("Pick one of your own one-liners from Mine to tag it.", 5)
             return None
         w = tk.Toplevel(self.root)
+        over_app(w, self.root)
         w.title("Type & tags")
         w.configure(bg=C["panel"])
         w.transient(self.root)
@@ -1803,3 +1861,32 @@ class MoneyMakersPage(StratViews, StratNewPage):
         rid = self.pc_take(self.mm_ch_text)
         self.shell.open("pricecheck")
         return rid
+
+
+# d11 (owner, 2026-11-30): the Leave words, one place (the dialog, the Done message, Settings and PRIVACY.md agree).
+LEAVE_TITLE = "Leave and delete your data?"
+LEAVE_ALL_BOX = "Also delete everything I posted: strats, pictures and suggestions"
+LEAVE_ALL_NOTE = "This also deletes your votes and reviews on strats."
+
+
+def leave_lines(account):
+    """The dialog's lines, with or without a community account (FINAL_LINES_V2 items 19 and 20)."""
+    if account:
+        out = ["Deleted: your name, leaderboard times, Count me ID and the error reports only your install sent.",
+               "Stay as 'Former member': your strats, pictures and suggestions."]
+    else:
+        out = ["Deleted: your Count me ID and the error reports only your install sent."]
+    return out + ["Stay, without your install ID: prices, Mod Book ratings, map ranks, campaign zones and unrecognized "
+                  "mod lines.",
+                  "This can't be undone."]
+
+
+def leave_done(account, everything):
+    """The message after Leave (FINAL_LINES_V2 item 21)."""
+    if not account:
+        return "Done. Deleted: your Count me ID and error reports. What you shared no longer carries your install ID."
+    if everything:
+        return ("Done. Deleted: your name, times, Count me ID, error reports and everything you posted. What you shared "
+                "no longer carries your install ID.")
+    return ("Done. Deleted: your name, times, Count me ID and error reports. What you shared no longer carries your "
+            "install ID. Your strats stay as 'Former member'.")

@@ -144,6 +144,31 @@ class Splash:
             return
         self.pump()
 
+    def progress(self, frac, text=None):
+        """3.3.0 owner: the update's own bar - a fraction 0..1 and its words ("Downloading the update… 42%")."""
+        if self.closed:
+            return
+        try:
+            if text:
+                self.msg.config(text=text)
+            self.bar.coords(self.fill, 0, 0, (W - 80) * max(0.0, min(1.0, frac)), 6)
+        except tk.TclError:
+            return
+        self.pump()
+
+    def keep_open(self):
+        """While updating: a click doesn't close it."""
+        for wid in (self.win, self.pic, self.msg, self.bar):
+            try:
+                wid.unbind("<Button-1>")
+            except tk.TclError:
+                pass
+        for wid in self.win.winfo_children():
+            try:
+                wid.unbind("<Button-1>")
+            except tk.TclError:
+                pass
+
     def close(self, fade=True):
         if self.closed:
             return

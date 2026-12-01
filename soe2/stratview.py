@@ -248,7 +248,7 @@ class StratCanvas(tk.Canvas):
         the word alone."""
         try:
             from .pricecheck_page import art_url
-            url = art_url(base)
+            url = base if str(base).startswith("https://") else art_url(base)    # (3.3.0: a picture's own link too)
             img = self.app.pc_art(url, px) if url and hasattr(self.app, "pc_art") else None
         except Exception:
             buglog.caught()
@@ -394,8 +394,8 @@ class StratViews:
         lg = self.mm_league.get() if hasattr(self, "mm_league") else MM.ALL_LEAGUES
         only_league = filtered and lg != MM.ALL_LEAGUES and not self.mm_filters_on_but_league()
         if only_league:                                  # 3.0.6: nothing for your league yet
-            head, body, btn, fn = (f"No strats for {lg} yet", "Strats for other leagues show under All leagues.",
-                                   MM.ALL_LEAGUES, lambda: self.mm_league_set(MM.ALL_LEAGUES))
+            head, body, btn, fn = (f"No strats for {lg} yet", "Post the first one.",     # 3.3.0 owner: a new
+                                   "＋ New strat", self.mm_add)                           # league's empty page
         elif filtered:
             head, body, btn, fn = ("No strats match", "Nothing here fits the search and filters.", "Clear filters",
                                    self.mm_clear_filters)
@@ -634,7 +634,7 @@ class StratViews:
         narrow = self.mm_narrow(cv)
         pad = 16 if narrow else 24
         y = 14
-        i = cv.text(pad, y, "‹ All strats", ("Segoe UI", 10), fill=cv.c("link"), tags=("back",))
+        i = cv.text(pad, y, "‹ All Strats", ("Segoe UI", 10), fill=cv.c("link"), tags=("back",))
         cv.acts["back"] = self.mm_close
         cv.lifts["back"] = [(i, {"fill": cv.c("link")}, {"fill": cv.c("accent")})]
         y += 32
@@ -698,7 +698,7 @@ class StratViews:
         for m in self._mm_mechs_of(s):
             if x + 70 > wr:
                 break
-            x = cv.chip(x, ty, m, MECH_COL.get(m, "money"), MM.MECH_TABLET.get(m)) + 6
+            x = cv.chip(x, ty, m, MECH_COL.get(m, "money"), MM.MECH_ICON.get(m)) + 6
         b = MM.budget_of(s)
         if b and x + cv.tw(b, f9) + 20 < wr:
             x = cv.chip(x, ty, b) + 8
@@ -1017,7 +1017,6 @@ class StratViews:
         acc = cv.c("accent")
         warm = TH.mix(cv.c("surface_raised"), acc, .18)
         f9, fb = ("Segoe UI", 9), ("Segoe UI", 8, "bold")  # token-ok (canvas)
-        W = x1 - x0
         names = list(MM.MASTERS)
         pad = 16
         frame = TH.round_rect(cv, x0, y, x1, y + 10, 8, fill=cv.c("surface"), outline=cv.c("border"))

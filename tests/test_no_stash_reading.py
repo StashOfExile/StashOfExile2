@@ -20,8 +20,8 @@ from soe2.config import P, SETTINGS                        # noqa: E402
 
 class Migration(unittest.TestCase):
     def old_settings(self):
-        return {"wealth_account": "SecretStreamer#4242", "own_markers": [[37882, "divine"], [62555, "chaos"]],
-                "stash_order": "rows", "wealth_skip_tab": True, "notices_closed": {"pctab_beta": True, "other": True},
+        return {"wealth_account": "SecretStreamer#4242", "own_markers": [[37882, "divine"], [62555, "chaos"]],  # removed: old setting, migration test data
+                "stash_order": "rows", "wealth_skip_tab": True, "notices_closed": {"pctab_beta": True, "other": True},  # removed: old setting, migration test data
                 "pctab": {"mode": "Stash tab", "amount": 1, "currency": "divine", "read_ok": True, "current": "t2",
                           "tabs": [{"id": "t1", "name": "Tab 1", "amount": 62555, "currency": "chaos",
                                     "currency_name": "Chaos Orb"},
@@ -40,7 +40,7 @@ class Migration(unittest.TestCase):
             f.write("a log")
         S = self.old_settings()
         MG._no_stash_reading_307(S)
-        for k in ("wealth_account", "own_markers", "stash_order", "wealth_skip_tab"):
+        for k in ("wealth_account", "own_markers", "stash_order", "wealth_skip_tab"):  # removed: old setting, migration test data
             self.assertNotIn(k, S)
         self.assertEqual(S["notices_closed"], {"other": True})
         self.assertNotIn("SecretStreamer", json.dumps(S))
@@ -62,7 +62,7 @@ class Migration(unittest.TestCase):
 
     def test_nobody_used_stash_tabs(self):
         self.write_session(["manual", "manual"])
-        S = {"wealth_account": "Me#1", "pctab": {"mode": "Manual Add", "tabs": [{"id": "t1", "name": "Tab 1",
+        S = {"wealth_account": "Me#1", "pctab": {"mode": "Manual Add", "tabs": [{"id": "t1", "name": "Tab 1",  # removed: old setting, migration test data
                                                                                 "amount": None}], "current": "t1"}}
         MG._no_stash_reading_307(S)
         self.assertEqual(S["pctab"], {"tabs": [{"id": "manual", "name": "Tab 1", "renamed": False}],

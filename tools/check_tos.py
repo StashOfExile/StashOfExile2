@@ -72,8 +72,8 @@ SCREEN_GRANT = {"screenread", "SR", "_sr"}
 LOOK_WATCHER = (os.path.join("soe2", "look_page.py"), "look_on_key")     # the only caller of screenread.grant
 GRANT_MODULES = {"screenread", "SR", "clipread", "CR", "_sr"}
 CLIP_READS = {"take", "take_now", "app_paste", "app_paste_image", "from_clipboard"}
-SEND = r"\b(SendInput|_send_keys|type_chat|send_copy)\b"
-SEND_NAMES = {"SendInput", "_send_keys", "type_chat", "send_copy"}
+SEND = r"\b(SendInput|_send_keys|type_chat|send_copy|paste_text)\b"
+SEND_NAMES = {"SendInput", "_send_keys", "type_chat", "send_copy", "paste_text"}
 TIMERS = {"after", "after_idle", "Timer"}
 NOTICE = "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
 NOTICE_FILES = ("README.md", os.path.join("soe2", "about_page.py"))
@@ -230,7 +230,7 @@ def timer_senders(trees):
 
 
 LISTENER_FILE = os.path.join("soe2", "utilities_page.py")
-LISTENER_OK = re.compile(r"CAPTURING|0x4B|pc_hotkey|pc_close_hotkey|rx_key_hit|poe2db_key|ninja_key|tracker_on_key|"
+LISTENER_OK = re.compile(r"CAPTURING|0x4B|pc_hotkey|pc_close_hotkey|rx_key_hit|poe2db_key|ninja_key|mapboss_key|tracker_on_key|"
                          r"overlay\.on_key|drawer_hotkey|drawer_esc_hotkey")
 # (what the key watcher swallowed before the compliance work; drawer build: the Drawer key and, while the Drawer
 # shows, your close key - both the app's own keys, never the Read Key: Settings › Keybinds keeps them apart)

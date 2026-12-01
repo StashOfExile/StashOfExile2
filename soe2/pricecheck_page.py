@@ -17,13 +17,12 @@ import re
 import threading
 import time
 import tkinter as tk
-import tkinter.font as tkfont
 from tkinter import ttk
 
 from . import buglog
 from .config import APP_UA, P, SETTINGS
 from .inplace import set_cfg, tv_sync
-from .style import C, Splitter, Tooltip, flowify, trade_icon
+from .style import C, Splitter, flowify, trade_icon
 from .trade import ago, RAW_LISTINGS, strip_markup
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
@@ -171,26 +170,51 @@ def mod_rows(item):
     ext = item.get("extended") or {}
     hashes, mods = ext.get("hashes") or {}, ext.get("mods") or {}
     out = []
+    # 3.3.0 owner (a hybrid showed as two mods, each with its tier and tag): lines of one mod - the same entry in the
+    # listing's mod list - become one group: the tier on the first, the rest right under it with none
+    last = {}                                            # (kind, mod key) -> index in out of its last line
     for key, kind in MOD_KEYS:
         lines = item.get(key) or []
         hk = {"explicitMods": "explicit", "fracturedMods": "fractured", "desecratedMods": "desecrated",
               "implicitMods": "implicit", "craftedMods": "crafted"}.get(key)
         hl, ml = (hashes.get(hk) or []) if hk else [], (mods.get(hk) or []) if hk else []
         for i, line in enumerate(lines):
+            mk = None
             if isinstance(line, dict):                   # 2.81.0: the trade site's mods are objects now
-                out.extend(_mod_obj(line, kind))
-                continue
-            tier = ""
-            try:
-                idx = (hl[i][1] or [None])[0]
-                if idx is not None and idx < len(ml):
-                    tier = str(ml[idx].get("tier") or "")
-            except (IndexError, TypeError, AttributeError):
+                rows = _mod_obj(line, kind)
+                m_ = line.get("mods")
+                m_ = m_[0] if isinstance(m_, list) and m_ and isinstance(m_[0], dict) else m_
+                if isinstance(m_, dict) and m_.get("name"):     # (an affix name and tier: one mod - each line of a
+                    mk = (m_.get("name"), m_.get("tier"))           # hybrid carries only its own magnitude)
+            else:
                 tier = ""
-            for part in str(line).split("\n"):
-                if part.strip():
-                    out.append((tier, _clean(part), kind))
+                try:
+                    idx = (hl[i][1] or [None])[0]
+                    if idx is not None and idx < len(ml):
+                        tier = str(ml[idx].get("tier") or "")
+                        mk = ("i", idx)
+                except (IndexError, TypeError, AttributeError):
                     tier = ""
+                rows = []
+                for part in str(line).split("\n"):
+                    if part.strip():
+                        rows.append((tier, _clean(part), kind))
+                        tier = ""
+            if not rows:
+                continue
+            k = (hk or kind, mk) if mk is not None else None
+            if k is not None and k in last:                 # another line of a mod already shown
+                at = last[k] + 1
+                rows = [("", t, kd) for _t, t, kd in rows]
+                out[at:at] = rows
+                for kk, v in last.items():
+                    if v >= at:
+                        last[kk] = v + len(rows)
+                last[k] = at + len(rows) - 1
+            else:
+                out.extend(rows)
+                if k is not None:
+                    last[k] = len(out) - 1
     return out
 
 
@@ -447,7 +471,7 @@ def search_tip(rec):
 
 def flag_text(flags):
     """{"corrupted", "mirrored" ...} -> "⊘ Corrupted   ◈ Mirrored" (the game's order), or ""."""
-    return "   ".join(f"{mark} {word}" for key, mark, word in FLAG_MARKS if key in (flags or ()))
+    return "   ".join(word for key, _mark, word in FLAG_MARKS if key in (flags or ()))   # 3.3.0 owner: words, no icons
 
 
 def listing_flags(it, mods=()):
@@ -483,6 +507,23 @@ def own_flags(rec):
     return {k for k, _m, _w in FLAG_MARKS if k in fl}
 
 
+DEFENSES = ("Armour", "Evasion Rating", "Energy Shield", "Ward", "Block chance", "Spirit")
+
+
+def defenses(item):
+    """3.3.0 (a player's ask): a listing's totals, as the game shows them - [("Energy Shield", "532")]."""
+    return [(n, v) for n, v, _a in prop_parts(item) if n in DEFENSES and v]
+
+
+def socketed(item, mods=()):
+    """3.3.0 (a player's ask): what a listing's sockets hold - each socketed item's name (a rune, a soul core), else
+    the rune lines it gives. [] when nothing is socketed."""
+    names = [_clean(s.get("typeLine") or s.get("baseType") or s.get("name")) for s in item.get("socketedItems") or []
+             if isinstance(s, dict)]
+    names = [n for n in names if n]
+    return names or [t for _t, t, k in mods if k == "rune"]
+
+
 def listing_facts(e):
     """One trade-site entry -> what its card shows."""
     it, lst = (e or {}).get("item") or {}, (e or {}).get("listing") or {}
@@ -506,9 +547,37 @@ def listing_facts(e):
                                                  for x in it.get("pseudoMods") or []],
             "note": _clean(it.get("note")) if it.get("note") else "",
             "price": (price.get("amount"), price.get("currency")) if price.get("amount") is not None else None,
+            "defenses": defenses(it), "sockets": len(it.get("sockets") or []), "socketed": socketed(it, mods),
+            "socket_icons": [s.get("icon") or "" for s in it.get("socketedItems") or [] if isinstance(s, dict)],
             "seller": ((lst.get("account") or {}).get("name") or ""), "ts": ts, "id": (e or {}).get("id"),
             "times": int((e or {}).get("_times") or 1)}           # 2.113.0: the seller listed it this many times
 
+
+
+def merge_more(have, rich):
+    """Show 10 more: the new listings (one row per seller, collapse_sellers) join the rows shown. A seller already
+    shown gets the new copies added to its row's count, so one seller's identical listings never repeat; a new seller
+    gets a row. Only the listings this click fetched."""
+    from .trade import RAW_LISTINGS
+
+    def who(lid):
+        lst = (RAW_LISTINGS.get(lid) or {}).get("listing") or {}
+        return str((lst.get("account") or {}).get("name") or "").strip().lower()
+    shown = {who(i): i for i in have if who(i)}
+    for r in rich:
+        lid = r.get("id")
+        if not lid or lid in have:
+            continue
+        s = r.get("seller") or ""
+        if s and s in shown:
+            e = RAW_LISTINGS.get(shown[s])
+            if e is not None:
+                e["_times"] = int(e.get("_times") or 1) + int(r.get("times") or 1)
+            continue
+        have.append(lid)
+        if s:
+            shown[s] = lid
+    return have
 
 
 def pc_key_is_copy():
@@ -644,8 +713,10 @@ class PriceCheckPage:
         self.pc_ncount = self._pc_list_head(self.pc_nlist_box)
         self.pc_nlist = tk.Frame(self.pc_nlist_box, bg=C["panel"])
         self.pc_nlist.pack(fill="x")
-        # ---- right: the listings (a wide window)
-        self.pc_count_lbl = self._pc_list_head(right, padx=(8, 0))
+        # ---- right: Your Item (3.3.0 owner: pinned - out of the scroller), then the listings (a wide window)
+        from .youritem import YourItem
+        self.pc_yours = YourItem(self, right)
+        self.pc_count_lbl = self._pc_list_head(right, padx=(8, 0), views=True)
         self.pc_rcanvas, self.pc_list = self._pc_scroller(right, padx=8, bg_key="panel")
         self.pcv = PCView(self.pc_left, self.pc_lcanvas, self.pc_list, self.pc_rcanvas, self.pc_count_lbl,
                           self.pc_open_btn)
@@ -658,11 +729,56 @@ class PriceCheckPage:
         recs = self.pc_recs()
         self.pc_show(recs[0] if recs else None)
 
-    def _pc_list_head(self, parent, padx=0):
-        """CHEAPEST LISTINGS · 6 of 37 - the listings' heading: a panel's header strip, the count at its right."""
+    def _pc_list_head(self, parent, padx=0, views=False):
+        """SIMILAR LISTINGS · 6 of 37 - the listings' heading: a panel's header strip, the count at its right."""
         from .chrome import PanelHead
+        from .config import save_json
         lab = PanelHead(parent, "")
         lab.pack(fill="x", padx=padx, pady=(0, 0))
+        if not getattr(self, "pc_norunes_var", None):     # 3.3.0 owner: Without runes (on Price Checks' own list)
+            self.pc_norunes_var = tk.BooleanVar(value=bool(SETTINGS.get("pc_no_runes", False)))
+
+        def flip():
+            SETTINGS["pc_no_runes"] = bool(self.pc_norunes_var.get())
+            save_json("settings.json", SETTINGS)
+            try:
+                self.pc_draw_list(self.records.get(getattr(self, "pc_rid", None)))
+            except Exception:
+                buglog.caught()
+        # (3.3.0: on every head made - the wide layout makes its own, and it showed neither)
+        cb = ttk.Checkbutton(lab, text="Without runes", variable=self.pc_norunes_var, style="Card.TCheckbutton",
+                             command=flip, takefocus=0)
+        lab.add_right(cb)
+        self.pc_norunes_cb = cb
+        if not views:                                     # (the views are the wide list's; narrow cards fold)
+            return lab
+        from .listingcard import VIEWS, view
+        from .style import menu_popup
+
+        # 3.3.0 owner (the four buttons were too loud): one quiet "View: One per row ▾" that opens a short menu
+        btn = tk.Label(lab, text=f"View: {view()} ▾", bg=lab.cget("bg"), fg=C["text"], font=("Segoe UI", 9),
+                       cursor="hand2", padx=8)
+
+        def pick(v):                                      # 3.3.0 owner: the four views, remembered
+            SETTINGS["pc_view"] = v
+            save_json("settings.json", SETTINGS)
+            btn.config(text=f"View: {v} ▾")
+            lab.redraw()
+            try:
+                self.pc_draw_list(self.records.get(getattr(self, "pc_rid", None)))
+            except Exception:
+                buglog.caught()
+
+        def open_menu(x=0, y=None):
+            from .listkit import _menu
+            m = _menu(lab)
+            cur = view()
+            for v in VIEWS:
+                m.add_command(label=("✓  " if v == cur else "     ") + v, command=lambda v=v: pick(v))
+            menu_popup(m, lab.winfo_rootx() + x, lab.winfo_rooty() + (lab.winfo_height() if y is None else y))
+        btn.bar_click = open_menu
+        self.pc_view_btn = btn
+        lab.add_link(btn)                                 # (3.4.0 test: drawn on the strip, as Without runes)
         return lab
 
     def pc_fold_label(self, d):
@@ -707,6 +823,8 @@ class PriceCheckPage:
                 v.cards, v.list_w = [], -1               # (drawn again once, for the width it gets: pcv_fit)
         except tk.TclError:
             pass
+        rec = self.records.get(getattr(self, "pc_rid", None))    # Your Item (wide) or the Price box (narrow)
+        self.root.after_idle(lambda: self.pc_verdict_paint(rec))
         return True
 
     def pc_layout_wide(self):
@@ -928,8 +1046,15 @@ class PriceCheckPage:
         under it (while searching: the last price and when). As tall in every state - nothing below it jumps."""
         from .chrome import PanelHead                     # 3.3.0 look pass: a titled panel - Price, how sure at its right
         box = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
-        self.pc_price_head = PanelHead(box, "Price")
+        self.pc_price_head = PanelHead(box, "Your Item")     # 3.3.0 owner: the Drawer's Your Item - name and price
         self.pc_price_head.pack(fill="x")
+        nm = tk.Frame(box, bg=C["panel2"], padx=12)
+        nm.pack(fill="x", pady=(8, 0))
+        self.pc_v_name = tk.Label(nm, text="", bg=C["panel2"], fg=C["text"], font=("Georgia", 12, "bold"), bd=0,
+                                  anchor="w")
+        self.pc_v_name.pack(side="left")
+        self.pc_v_base = tk.Label(nm, text="", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", 9), bd=0, anchor="w")
+        self.pc_v_base.pack(side="left", padx=(8, 0))
         ns = self._pc_vns = self.price_card_build(box)
         ns.frame.config(highlightthickness=0)
         ns.frame.pack(fill="x")
@@ -945,7 +1070,7 @@ class PriceCheckPage:
         from .cardscale import font_size
         from .style import Tooltip
         P2 = C["panel2"]
-        px, py = (12 if k >= 1 else 8), 4               # (owner, round 2: little room around the price)
+        px, py = (12 if k >= 1 else 8), 1               # owner, 3.3.0: less room above and below the price
         f = tk.Frame(parent, bg=P2, padx=px, pady=py, highlightthickness=1, highlightbackground=C["line"])
         top = tk.Frame(f, bg=P2)
         top.pack(fill="x")
@@ -973,51 +1098,47 @@ class PriceCheckPage:
         return types.SimpleNamespace(frame=f, big=big, how=how, info=info, info_tip=info_tip, why=why, k=k)
 
     def _pc_foot_build(self, body):
-        """Search again (the page's one orange button) | Trade Site | ☆ Favorite, then Broaden Search (too many
-        filters for one search); Clear on the right - at the bottom of the page, always in view."""
+        """3.3.0 owner: one row - Search again (the page's one orange button) | Trade Site | ☆ Favorite, Broaden Search
+        too when it's offered - each as wide as the column allows; Clear its own quiet button under them."""
         from .style import Tooltip
         P2 = C["panel2"]
         self.pc_foot = tk.Frame(body, bg=P2, highlightthickness=1, highlightbackground=C["line"])
         f = self.pc_foot_row = tk.Frame(self.pc_foot, bg=P2)
-        f.pack(fill="x", padx=12, pady=8)
-        btn = self.pc_search_btn = ttk.Button(f, text="Search again", style="Primary.TButton",
+        f.pack(fill="x", padx=8, pady=(8, 4))
+        pad = (8, 4)
+        btn = self.pc_search_btn = ttk.Button(f, text="Search again", style="Primary.TButton", padding=pad,
                                               command=lambda: self._pc_cur() and self.pc_search_go(self._pc_cur()))
         btn._search_tip = Tooltip(btn, "Searches the trade site with these filters.")
-        btn.pack(side="left")
-        self.pc_fewer_btn = ttk.Button(f, text=BROADEN, command=lambda: self._pc_cur() and
+        self.pc_fewer_btn = ttk.Button(f, text=BROADEN, padding=pad, command=lambda: self._pc_cur() and
                                        self.pc_fewer(self._pc_cur()))
-        self.pc_fewer_btn.pack(side="left", padx=(8, 0))
         Tooltip(self.pc_fewer_btn, "Searches without your lowest-rated ticked mod.")
         self.pc_open_btn0 = self.pc_open_btn = trade_icon(ttk.Button(f, text="Trade Site", command=self.pc_open_trade,
-                                                                     state="disabled"))
-        self.pc_open_btn.pack(side="left", padx=(8, 0))
+                                                                     state="disabled", padding=pad))
         Tooltip(self.pc_open_btn, "Opens this search on the trade site")
         self.pc_fav_btn0 = self.pc_fav_btn = ttk.Button(f, text="☆ Favorite", command=self.pc_add_fav,
-                                                        state="disabled")
-        self.pc_fav_btn.pack(side="left", padx=(8, 0))
+                                                        state="disabled", padding=pad)
         Tooltip(self.pc_fav_btn, "Keeps this item and its filters in Price Checks › Favorites")
-        clear = self.pc_clear_lbl = tk.Label(f, text="Clear", bg=P2, fg=C["muted"], font=("Segoe UI", 9),
-                                             cursor="hand2")
-        clear.pack(side="right", padx=(8, 0))
-        clear.bind("<Button-1>", lambda e: self.pc_clear())
-        Tooltip(clear, "Clears every check on Price Checks, in Recent and History. Bulk Pricing and Favorites stay.")
-        flowify(f)
+        f._foot_order = [btn, self.pc_fewer_btn, self.pc_open_btn, self.pc_fav_btn]
+        f._foot_hidden = set()
+        clear = self.pc_clear_lbl = ttk.Button(self.pc_foot, text="Clear", padding=(8, 2),
+                                               command=lambda: self.pc_clear_view())
+        clear.pack(fill="x", padx=8, pady=(0, 8))
+        Tooltip(clear, "Clears this check from the page. History keeps it.")
         self._pc_foot_show(self.pc_fewer_btn, False)
 
     def _pc_foot_show(self, w, on):
-        """Show / hide one of the footer's buttons (the row wraps by itself: flowify)."""
+        """Show / hide one of the footer row's buttons; the shown ones share the row evenly."""
         row = self.pc_foot_row
-        kids = getattr(row, "_flow_kids", None) or []
-        k = next((k for k in kids if k["w"] is w), None)
-        if k is None or k["hidden"] == (not on):
-            return
-        k["hidden"] = not on
-        if not on:
-            w.place_forget()
-        try:
-            row._flow_layout()
-        except tk.TclError:
-            pass
+        hidden = row._foot_hidden
+        (hidden.discard if on else hidden.add)(w)
+        shown = [b for b in row._foot_order if b not in hidden]
+        for i in range(len(row._foot_order)):
+            row.columnconfigure(i, weight=0, uniform="")
+        for b in row._foot_order:
+            b.grid_forget()
+        for i, b in enumerate(shown):
+            row.columnconfigure(i, weight=1, uniform="foot")
+            b.grid(row=0, column=i, sticky="ew", padx=(0 if i == 0 else 6, 0))
 
     def pc_verdict_paint(self, rec):
         """The price card says it with a mark and a word, never by color alone. In place: only its words change."""
@@ -1027,6 +1148,8 @@ class PriceCheckPage:
         foot = getattr(self, "pc_foot", None)
         if rec is None:
             f.pack_forget()
+            if getattr(self, "pc_yours", None) is not None:
+                self.pc_yours.box.pack_forget()
             if foot is not None:
                 foot.pack_forget()
             return
@@ -1035,13 +1158,37 @@ class PriceCheckPage:
         gap = int(getattr(cv, "_gap_w", 0) or 0)       # owner: the price box ends where the card ends (not over
         if foot is not None and not foot.winfo_manager():     # the scroll bar's strip); the buttons keep the column
             foot.pack(side="bottom", fill="x", pady=(8, 0), **({"before": box} if box is not None else {}))
+        yours = getattr(self, "pc_yours", None)
+        if yours is not None and self.pc_layout_wide():      # 3.3.0 owner: the price sits in Your Item
+            f.pack_forget()
+            if not yours.box.winfo_manager():
+                yours.box.pack(side="top", fill="x", padx=(8, 0), pady=(0, 12), before=self.pc_count_lbl)
+            fewer = self.price_card_paint(self._pc_vns, rec)  # (still worked out: Broaden Search follows it)
+            yours.paint(rec)
+            try:
+                self.pc_search_paint(self.pc_search_btn, rec)
+                self._pc_foot_show(self.pc_fewer_btn, fewer)
+                self.pc_open_btn.config(state="normal" if rec.get("qid") else "disabled")
+            except tk.TclError:
+                pass
+            return
+        if yours is not None:
+            yours.box.pack_forget()
         if not f.winfo_manager():
-            f.pack(side="top", fill="x", pady=(0, 12), padx=(0, gap), **({"before": box} if box is not None else {}))
+            f.pack(side="top", fill="x", pady=(0, 4), padx=(0, gap), **({"before": box} if box is not None else {}))   # 3.3.0 owner: tighter
         fewer = self.price_card_paint(self._pc_vns, rec)
+        try:                                             # the item's name in its rarity color, the base beside it
+            it = rec.get("item") or {}
+            rar = str(it.get("rarity") or "").lower()
+            self.pc_v_name.config(text=it.get("name") or it.get("base") or "",
+                                  fg={"rare": "#f2d36b", "unique": "#c97b35", "magic": "#8fa8ff"}.get(rar, C["text"]))
+            self.pc_v_base.config(text=it.get("base") if it.get("name") and it.get("name") != it.get("base") else "")
+        except tk.TclError:
+            pass
         try:                                             # how sure: said in the Price strip, not beside the price
             how = self._pc_vns.how
             shown = bool(how.winfo_manager())
-            self.pc_price_head.config(text="Price" + (" · " + how.cget("text") if shown else ""))
+            self.pc_price_head.config(text="Your Item" + (" · " + how.cget("text") if shown else ""))
             if shown:
                 how.pack_forget()
         except tk.TclError:
@@ -1078,14 +1225,16 @@ class PriceCheckPage:
             else:
                 note = self._detail_note(rec)
                 why = note[0] if note else (rec.get("memory") or "").replace("Memory: ", "Last time: ", 1)
-            ns.big.config(text=big, fg=C["good"])
+            from .cardscale import font_size
+            ns.big.config(text=big, fg=C["good"], font=("Segoe UI", font_size(22, ns.k), "bold"))
         elif st == "done":
-            ns.big.config(text="✕ No match" if not rec.get("manual") else "! Check by hand", fg=C["red"])
-            why = ("No listings matched these filters. " if not rec.get("manual") else "") + \
-                (f"{on} mod filter{'s are' if on != 1 else ' is'} on. " if on else "") + \
-                "Untick the rarest mod or lower a Min, then search again."
+            # 3.3.0 owner: calm, not a red ✕ - the normal text color, the next step named once
+            from .cardscale import font_size
+            ns.big.config(text="○ No matching listings" if not rec.get("manual") else "Check by hand",
+                          fg=C["text"], font=("Segoe UI", font_size(14, ns.k), "bold"))
+            why = "Untick a mod or lower a Min." if not rec.get("manual") else ""
             if broaden_offer(rec):                       # owner: the next step, one click (3.0.6: every item)
-                why = f"Press {BROADEN} to try {broaden_offer(rec)['next']}."
+                why = f"Next: {broaden_offer(rec)['next']}"
         elif st == "error":
             reason = rec.get("label") or "The trade site didn't answer."
             low = reason.lower()
@@ -1095,7 +1244,7 @@ class PriceCheckPage:
             why = f"{reason}. {hint}" if not reason.endswith(".") else f"{reason} {hint}"
             fewer = "complex" in low and on > 1
         else:
-            ns.big.config(text="… Searching the trade site" if st == "pricing" else "… Waiting in line",
+            ns.big.config(text="… Searching" if st == "pricing" else "… Waiting in line",   # (3.3.0: fits the price box)
                           fg=C["muted"])
             if rec.get("est") is not None and rec.get("priced_at") and not rec.get("nomatch"):
                 why = f"Last price: ≈ {fmt_div(rec['est'])}, {ago(rec['priced_at'])}"
@@ -1183,11 +1332,16 @@ class PriceCheckPage:
         fl = flag_text(f.get("flags"))
         return " · ".join(out + ([fl] if fl else []))
 
+    @staticmethod
+    def _pc_loaded(entries):
+        """How many of the search's listings the rows stand for: a seller's row counts each copy it holds."""
+        return sum(max(1, int((e or {}).get("_times") or 1)) for e in entries)
+
     def _pc_table(self, v, entries, total, n, rec=None):
         """The cheapest listings as small item cards (soe2/listingcard.py; no seller names). A click on a card opens
         the whole item under its mods (▸)."""
-        v.count.config(text=f"CHEAPEST LISTINGS · {len(entries)} of {total:,}" if total else
-                       "CHEAPEST LISTINGS · none found")
+        v.count.config(text=f"SIMILAR LISTINGS · {self._pc_loaded(entries):,} of {total:,}" if total else
+                       "SIMILAR LISTINGS · none found")
         if n and not entries:
             tk.Label(v.lst, text="The listings aren't loaded any more - press Search again to load them.",
                      bg=C["panel"], fg=C["muted"], anchor="w").pack(fill="x", pady=8)
@@ -1196,8 +1350,114 @@ class PriceCheckPage:
             return
         from . import listingcard
         listingcard.draw(self, v, entries, rec)       # 3.0.7: each listing as a small item card
+        self._pc_more_btn(v, rec, self._pc_loaded(entries), total)
         if v.rcanvas is not getattr(self, "pc_lcanvas", None) and not getattr(v, "keep_scroll", False):
             v.rcanvas.yview_moveto(0)                    # (a narrow window, or Bulk Pricing: the card's scroll stays)
+
+    def _pc_stage(self, rec):
+        stages = (rec or {}).get("stages") or []
+        return next((s for s in stages if s.get("qid") and s.get("qid") == rec.get("qid")), None) or \
+            next((s for s in stages if s.get("ids")), None)
+
+    def _pc_more_btn(self, v, rec, shown, total):
+        """r75 owner (only 7 listings): one click fetches the search's next 10 listings - one press, one request."""
+        from .trade import more_ids
+        st = self._pc_stage(rec)
+        if not st or shown >= total or not more_ids(st.get("qid"), st.get("more_at", 0)):
+            buglog.debug("show more", f"none: stage {bool(st)}, {shown} of {total}, "     # (r76: owner saw no button)
+                                      f"next ids {len(more_ids((st or {}).get('qid'), (st or {}).get('more_at', 0)))}")
+            return
+        b = ttk.Button(v.lst, text="Show 10 more", style="Quiet.TButton",
+                       command=lambda: self.pc_more(rec, b))
+        b.pack(anchor="w", pady=(0, 4 if st.get("more_err") else 12))
+        if st.get("more_err"):
+            self._pc_more_err(v, st["more_err"])
+
+    def _pc_more_err(self, v, level):
+        """Owner 2026-11-29: a failed Show 10 more says so under the button; a second failure in a row offers
+        Report a bug, which opens only on its click."""
+        row = tk.Frame(v.lst, bg=C["panel"])
+        row.pack(anchor="w", pady=(0, 12))
+        if level < 2:
+            tk.Label(row, text="Unable to load more. Try again.", bg=C["panel"], fg=C["red"]).pack(side="left")
+            return
+        tk.Label(row, text="Unable to load more. ", bg=C["panel"], fg=C["red"], padx=0).pack(side="left")
+        link = tk.Label(row, text="Report a bug", bg=C["panel"], fg=C["blue"], cursor="hand2", padx=0,
+                        font=("Segoe UI", 9, "underline"))
+        link.pack(side="left")
+        link.bind("<Button-1>", lambda e: self.bug_report_open())
+        tk.Label(row, text="?", bg=C["panel"], fg=C["red"], padx=0).pack(side="left")
+
+    def pc_more(self, rec, btn=None):
+        from .trade import more_ids, fetch_rich, collapse_sellers
+        st = self._pc_stage(rec)
+        if not st:
+            return
+        ids = more_ids(st.get("qid"), st.get("more_at", 0))
+        if not ids:
+            return
+        if btn is not None:
+            btn.configure(state="disabled", text="Loading…")
+        st["more_at"] = st.get("more_at", 0) + len(ids)
+
+        def work():                                  # background thread: the one trade request of this click
+            from .net import RateLimited
+            try:
+                return collapse_sellers(fetch_rich(st["qid"], ids)), None
+            except RateLimited:                      # a 429: never retried; it shows the first message only
+                return [], "slow"
+            except Exception:
+                buglog.caught()
+                return [], "fail"
+
+        def done(out):                               # window thread: Tk is only touched here
+            rich, err = out
+            if err:
+                st["more_at"] = max(0, st.get("more_at", 0) - len(ids))     # the next click asks for the same 10
+                if err == "fail":
+                    st["more_fails"] = st.get("more_fails", 0) + 1
+                st["more_err"] = 2 if err == "fail" and st["more_fails"] >= 2 else 1
+            else:
+                st["more_fails"] = 0
+                st.pop("more_err", None)
+                merge_more(st.setdefault("ids", []), rich)
+            if self.records.get(self.pc_rid) is rec:
+                self.pc_redraw_keep_scroll(rec)
+        self.run_bg(work, done)
+
+    def pc_redraw_keep_scroll(self, rec):
+        """Show 10 more: the listings are drawn again with the new rows under the old ones, and the list stays where
+        it was scrolled to (it jumped to the top). The scroll is kept in pixels: the list is longer afterwards, so the
+        same fraction would land lower."""
+        v = getattr(self, "pcv", None)
+        cv = getattr(v, "rcanvas", None)
+        try:
+            top = cv.canvasy(0) if cv is not None else 0
+        except tk.TclError:
+            top = 0
+        old = getattr(v, "keep_scroll", False)
+        if v is not None:
+            v.keep_scroll = True                         # (_pc_table leaves the scroll alone)
+        try:
+            self.pc_draw_list(rec)
+        finally:
+            if v is not None:
+                v.keep_scroll = old
+        if top > 0:
+            self.root.after_idle(lambda: self._pc_scroll_to(cv, top))
+
+    @staticmethod
+    def _pc_scroll_to(cv, top):
+        """Scroll a canvas so the pixel row `top` is at its top again, once the redrawn list is laid out."""
+        try:
+            if not cv.winfo_exists():
+                return
+            sr = str(cv.cget("scrollregion") or "").split()
+            h = float(sr[3]) - float(sr[1]) if len(sr) == 4 else float((cv.bbox("all") or (0, 0, 0, 0))[3])
+            if h > 0:
+                cv.yview_moveto(top / h)
+        except (tk.TclError, ValueError):
+            pass
 
     def pcv_fit(self, v, page, side, lo=380, share=0.32, hi=620, layout=None):
         """2.97.0 (feedback: scale to fit, nothing cut off): the card's side takes about a third of the page (wider
@@ -1502,8 +1762,13 @@ class PriceCheckPage:
             except Exception:
                 self.log_error("opening Price Checks")
 
+    def pc_clear_view(self):
+        """3.3.0 owner: Clear empties the page - the check stays in Recent and History."""
+        self.pc_rid = None
+        self.pc_show(None)
+
     def pc_clear(self):
-        """2.93.1: clear the single searches - every item on Price Checks (Recent too). Bulk Pricing and Favorites
+        """History's Clear history (it asks first). 2.93.1: clear the single searches - every item on Price Checks (Recent too). Bulk Pricing and Favorites
         stay as they are."""
         for r in self.pc_recs():
             self.records.pop(r["id"], None)
@@ -1803,7 +2068,7 @@ class PriceCheckPage:
             return self.pcv_entries(v, None, 0, 0, "")
         st = rec["state"]
         if st != "done":
-            self.pcv_entries(v, None, 0, 0, ("CHEAPEST LISTINGS" if st in ("pricing", "queued") else "")
+            self.pcv_entries(v, None, 0, 0, ("SIMILAR LISTINGS" if st in ("pricing", "queued") else "")
                              if v is getattr(self, "pcv", None) or getattr(v, "table", False) else   # (the price
                              # card says the rest)
                              "Searching the trade site…" if st == "pricing" else
@@ -1900,13 +2165,14 @@ class PriceCheckPage:
         if not hasattr(self, "_pc_art_cache"):          # (3.0.6: Farming Strategies may ask before Price Checks is built)
             self._pc_art_cache, self._pc_art_wait = {}, set()
 
-    def pc_art(self, url, px=ART_PX):
+    def pc_art(self, url, px=ART_PX, trim=False):
         """The item's picture, from the cache or loaded in the background (the cards are redrawn once it's here).
-        px: its size (3.0.6: Farming Strategies' tablets are smaller)."""
+        px: its size (3.0.6: Farming Strategies' tablets are smaller). trim: cut the clear border first, so runes
+        with different padding fill their sockets alike."""
         if not url or not url.startswith("https://"):
             return None
         self._pc_art_init()
-        key = url if px == ART_PX else f"{url}#{px}"
+        key = url if px == ART_PX and not trim else f"{url}#{px}{'t' if trim else ''}"
         if key in self._pc_art_cache:
             return self._pc_art_cache[key]
         path = self._pc_art_path(url)
@@ -1914,10 +2180,16 @@ class PriceCheckPage:
             try:
                 from PIL import Image, ImageTk
                 im = Image.open(path)
-                if px == ART_PX:
+                if trim:
+                    im = im.convert("RGBA")
+                    box = im.getchannel("A").getbbox()
+                    if box:
+                        im = im.crop(box)
+                if px == ART_PX and not trim:
                     im.thumbnail((px, px))
                 else:                                # 3.3.0 owner: a tall picture, a flask, a relic or a spear,
-                    k = px / max(1, im.width, im.height)          # spilled over its row. It fits a px square now
+                    k = min(1.0, px / max(1, im.width, im.height))   # spilled over its row. It fits a px square
+                    # now - and never grows past its own size (3.3.0 owner: a jewel came out huge and blurred)
                     im = im.convert("RGBA").resize((max(1, round(im.width * k)), max(1, round(im.height * k))),
                                                    Image.LANCZOS)
                 ph = ImageTk.PhotoImage(im, master=self.root)
