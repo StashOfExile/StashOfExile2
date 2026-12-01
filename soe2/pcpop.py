@@ -31,6 +31,8 @@ from tkinter import ttk
 from . import gearicon
 from .config import SETTINGS, save_json
 from .style import C, MOD_COL, trade_icon
+from .net import SLOW_DOWN, rate_blocked_text
+from .ratewatch import RL_WORD
 
 def ilvl_matters(it):
     """Round 18: does a listing's item level matter for this item (gear, jewels, bases)? Not for waystones (their
@@ -534,6 +536,8 @@ class PricePopup:
         else:
             msg = {"pricing": "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
                    "done": "No listings matched these mods"}.get(st, "Waiting in line…")
+            if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited: the page's text
+                msg = rate_blocked_text() or RL_WORD
             tk.Label(box, text=msg, bg=box["bg"], fg=C["red"] if st == "error" else P["text"], font=(body, 11),
                      anchor="w", justify="left", wraplength=360).pack(fill="x", padx=8, pady=8)
         slot = tk.Frame(inner, bg=P["bg"])                  # 3.0.6: a slot, so a tick can show it in place
