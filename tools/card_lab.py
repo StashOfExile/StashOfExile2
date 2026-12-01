@@ -12,7 +12,7 @@ from tkinter import ttk
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from soe2.pccard import LAYOUTS, CardView  # noqa: E402
+from soe2.pccard import LAYOUTS, CardView
 
 SAMPLES = {
     "Waystone": dict(

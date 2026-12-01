@@ -26,6 +26,7 @@ class CardViewTest(unittest.TestCase):
 
     def setUp(self):
         import card_lab
+
         from soe2.pccard import CardView
         self.lab = card_lab
         self.host = tk.Frame(self.root)
