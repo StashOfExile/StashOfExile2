@@ -7057,7 +7057,7 @@ def main():
     app = App(root)
     if CRASHED[0]:                     # 2.115.0: Report it - the form, filled in, with the crash in the app's log
         root.after(6000, lambda: app.app_toast(
-            "Where it broke is in the app's log. Report it sends that to be fixed.", "The app closed by itself",
+            "Where it broke is in the app's log. Report it opens a bug report with the log added, for you to check and send.", "The app closed by itself",
             actions=[("Report it", lambda: app.bug_report_open(
                 "The app closed by itself", "It closed by itself while I was ... (what were you doing?)")),
                      ("Not now", lambda: None)], kind="warning"))

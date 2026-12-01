@@ -38,7 +38,7 @@ _lock = threading.Lock()
 # d10 (owner, 2026-11-30): the switch's one name and the line under it, the same in Setup and Settings.
 NAME = "Help improve Stash of Exile"
 LINE = ("Sends an error report when something breaks: where in the app, the type of error, how often, your app "
-        "version, Windows or Linux, and a random install ID. Never your name, character or account. Turn it off in "
+        "version, your Windows version or Linux, and a random install ID. Never your name, character or account. Turn it off in "
         "Settings › Privacy & community.")
 LINE_HERE = LINE.replace(" Turn it off in Settings › Privacy & community.", "")   # r97 (owner): Settings' own line
 NEVER = ("Error reports never include your name, character or account, your items, or your chat messages. Reports go "
@@ -55,10 +55,10 @@ DETAILS = (
     ("Where", "what the app was doing, and the file, function and line in the app's code where it broke."),
     ("Error type", "the kind of error."),
     ("How often", "how many times each kind happened since the last report."),
-    ("Also sent", "your app version, and Windows or Linux."),
+    ("Also sent", "your app version, and your Windows version or Linux."),
     ("Trade site errors", "only its fixed messages, like \"Unknown stat provided\", with the code of the stat it "
      "didn't know."),
-    ("Install ID", "a random ID made on this PC. It also goes with your shared prices, ratings and ranks. Leave and "
+    ("Install ID", "a random ID made on this PC. It also goes with what you share. Leave and "
      "delete my data removes it."),
 )
 
