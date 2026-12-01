@@ -26,6 +26,10 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.1", "Map Boss's own key, Ctrl+Shift+F (owner, decision d15: Map Boss is on the Read Key like every other "
+              "helper - one press, one picture, every helper checks it); the migration mapboss_key_gone_341 clears "
+              "the saved key",
+     ("Press its key, Ctrl+Shift+F by default",), ("mapboss_key", "ev_mapboss_key")),
     ("3.4.0", "Setup's own Data sharing rows and line (r98 owner: Setup's last page shows Settings › Privacy & "
               "community › Data sharing's rows, lines and section line, from community_page.share_rows). Its first "
               "sentence is back in the one shared line, SHARE_SUB_SETTINGS: every box starts off",

@@ -142,7 +142,7 @@ class BackFromAMap(unittest.TestCase):
 
 class LookKeyOnly(unittest.TestCase):
     JOBS = ("hover_look_job", "temple_console_job", "remnant_look_job", "favours_look_job",
-            "ru_look_job", "ws_look_job", "topup_look_job")
+            "ru_look_job", "ws_look_job", "topup_look_job", "mapboss_look_job")
 
     def test_each_job_is_called_only_from_the_look_key(self):
         sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -166,8 +166,7 @@ class LookKeyOnly(unittest.TestCase):
 class LookKeyNamed(unittest.TestCase):
     def test_every_reading_helper_names_the_key(self):
         for k in AP.LOOK_HELPERS:
-            key = "Ctrl+Shift+F" if k == "mapboss" else "Ctrl+Shift+R"     # (r74: Map Boss has its own key)
-            self.assertIn(key, AP.helper_tip(k, "your Read Key (Ctrl+Shift+R)"), k)
+            self.assertIn("Ctrl+Shift+R", AP.helper_tip(k, "your Read Key (Ctrl+Shift+R)"), k)
             self.assertNotIn("Read Key", AP.helper_blurb(k), "3.3.0 owner: a helper's line says what, not how")
         for k in ("ritual", "remnant", "desecrate", "topup", "mapprofit", "temple"):
             self.assertIn(k, AP.LOOK_HELPERS)

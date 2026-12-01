@@ -30,7 +30,6 @@ DEFAULT_KEYS = {"key_pause": "Pause",            # 2.74.3: the keyboard's Pause 
 # 2.127.0: Settings › Keybinds › ↺ Defaults - every keybind as the app comes (key id as all_hotkeys gives it)
 DEFAULT_HOTKEYS = {"checks:pc_key": "Ctrl+D", "checks:pc_close_key": "Esc", "checks:poe2db_key": "Ctrl+Shift+D",
                    "checks:ninja_key": "Ctrl+Shift+N",  # 3.3.0 owner
-                   "checks:mapboss_key": "Ctrl+Shift+F",  # 3.3.0 owner r72: Map Boss's own key
                    "tracker:key_pause": DEFAULT_KEYS["key_pause"],
                    "tracker:key_overlay": DEFAULT_KEYS["key_overlay"], "tracker:key_camp_prev": "",
                    "tracker:key_camp_next": "", "checks:ledger_key": "Ctrl+Alt+N", "overlay:hideout_key": "F5",
@@ -1497,7 +1496,6 @@ class TrackerPage:
                 ("Previous Campaign Step", tc.get("key_camp_prev", ""), "Overlay", "tracker:key_camp_prev"),
                 ("Next Campaign Step", tc.get("key_camp_next", ""), "Overlay", "tracker:key_camp_next"),
                 ("Screen Read", self.look_key(), "Overlay", "checks:look_key"),       # GGG policy (Nov 2026)
-                ("Map Boss", SETTINGS.get("mapboss_key", ""), "Overlay", "checks:mapboss_key"),   # 3.3.0 owner
                 ("Mark Run Done", SETTINGS.get("ledger_key") or "Ctrl+Alt+N",
                  "Farming Strategies", "checks:ledger_key"),
                 ("Go to Hideout", oc.get("hideout_key", ""), "Chat commands", "overlay:hideout_key")]

@@ -150,7 +150,7 @@ HELPER_HOW = {"ritual": f"Press {LOOK} with a Ritual altar's Favours window open
               "mapprofit": f"Back from a map, open your inventory and press {LOOK}.",
               "temple": f"Press {LOOK} with the Temple Console open in Vaal Ruins.",
               "sekhemas": f"Press {LOOK} on the trial map.",
-              "mapboss": "Press its key, Ctrl+Shift+F by default, in a map or on a map on the Atlas."}
+              "mapboss": f"Press {LOOK} in a map or on a map on the Atlas."}
 
 
 from .look_page import UNSET_STATUS  # noqa: E402  (the helpers' status line while no Read Key is set)

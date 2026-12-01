@@ -218,9 +218,9 @@ class Ocr(unittest.TestCase):
         self.assertIn("favours_look_job", got, "picture matching helpers still apply")
         self.assertIn("sekhemas_look_job", got)
         OE.TESS[0] = "/usr/bin/tesseract"
-        # r74 owner: Map Boss has its own key, so the Read Key doesn't run it
-        self.assertEqual(len(App().look_jobs({"area": "map"})), len(names) - 1)
-        self.assertEqual([j[0] for j in App().look_jobs({"area": "map", "only": "Map Boss"})], ["mapboss_look_job"])
+        # 3.4.1 owner, d15: Map Boss is on the Read Key like every other helper
+        self.assertEqual(len(App().look_jobs({"area": "map"})), len(names))
+        self.assertEqual(App().look_jobs({"area": "map"})[-1][0], "mapboss_look_job")
 
     @unittest.skipUnless(LINUX and shutil.which("tesseract"), "tesseract")
     def test_real_tesseract(self):
