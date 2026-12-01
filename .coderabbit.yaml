@@ -1,0 +1,39 @@
+# CodeRabbit: review comments only. It never approves, pushes commits, labels or opens issues.
+# Reference: https://docs.coderabbit.ai/reference/configuration
+language: en-US
+early_access: false
+reviews:
+  profile: chill
+  high_level_summary: true
+  review_status: true
+  commit_status: false
+  poem: false
+  auto_apply_labels: false
+  auto_assign_reviewers: false
+  auto_review:
+    enabled: true
+    drafts: false
+  auto_approvals:
+    enabled: false
+    approve_on_skipped_review: false
+  finishing_touches:
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+    simplify:
+      enabled: false
+    unit_tests:
+      enabled: false
+  # Generated game data and snapshots are not reviewed.
+  path_filters:
+    - "!snapshots/**"
+    - "!*.json"
+    - "!docs/screenshots/**"
+chat:
+  auto_reply: true
+issue_enrichment:
+  auto_enrich:
+    enabled: false
