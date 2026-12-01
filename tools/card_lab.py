@@ -1,6 +1,7 @@
 """Card lab: try the three price check card layouts (soe2/pccard.py) in an overlay window, with sample items.
 
-Run from the app folder: py tools/card_lab.py (or tools\\card_lab.bat). Nothing is searched; no settings are written.
+Run from the app folder: py tools/card_lab.py (or tools\\card_lab.bat). Nothing is searched. The window's size and
+place are kept in card_lab.json in the app's data folder; your settings are not written.
 Use it to judge the look, and whether the card flickers, lags or breaks when you resize it or its price changes.
 """
 import os
@@ -54,6 +55,19 @@ SAMPLES = {
               ("40 divine", 4, "2 d ago", "Spirit +48 · Skill Levels +3 · Ele. Res. 38%"),
               ("55 divine", 4, "3 d ago", "Spirit +50 · Skill Levels +3 · Ele. Res. 40%"),
               ("2 mirror", 4, "5 d ago", "Spirit +52 · Skill Levels +3 · Ele. Res. 42%")]),
+    "Bow": dict(
+        id="bow", top="Bow · ilvl 82 · Quality +20%", corrupted=False, mod_count=6,
+        head=[("412", "Total DPS"), ("298", "Physical DPS"), ("114", "Elemental DPS")],
+        sub=[("Attacks per Second", "1.32"), ("Critical Hit Chance", "5%")],
+        mods=[("164% increased Physical Damage", "T2", 1), ("Adds 34 to 58 Physical Damage", "T3", 1),
+              ("Adds 41 to 132 Lightning Damage", "T2", 1), ("10% increased Attack Speed", "T4", 1),
+              ("+4 to Level of all Projectile Skills", "T2", 0, "fractured"), ("+86 to Accuracy Rating", "", 0, "crafted")],
+        price="≈ 12 divine", basis="5 cheapest of 17",
+        rows=[("8 divine", 4, "2 d ago", "Total DPS 388 · Physical DPS 280 · Elemental DPS 108"),
+              ("10 divine", 4, "5 h ago", "Total DPS 401 · Physical DPS 291 · Elemental DPS 110"),
+              ("12 divine", 4, "1 d ago", "Total DPS 415 · Physical DPS 300 · Elemental DPS 115"),
+              ("15 divine", 4, "3 d ago", "Total DPS 430 · Physical DPS 312 · Elemental DPS 118"),
+              ("20 divine", 4, "9 h ago", "Total DPS 452 · Physical DPS 331 · Elemental DPS 121")]),
     "Gloves": dict(
         id="gloves", top="Gloves · ilvl 82 · Quality +30%", corrupted=False, mod_count=6,
         head=[("290", "Energy Shield"), ("+118", "Mana"), ("12%", "Cast Speed")],
@@ -104,9 +118,13 @@ class Lab:
         setup_style(root)
         try:
             from soe2.overlaywin import OverlayWindow
-            self.win = OverlayWindow(root, "Card lab", "⚖", (120, 80, 430, 820), opacity=255, locked=False,
+            from soe2.config import load_json
+            from soe2.pccard import first_size
+            w, h = first_size(root)
+            geo = load_json("card_lab.json", {}).get("geo") or (120, 40, w, h)
+            self.win = OverlayWindow(root, "Card lab", "⚖", tuple(geo), opacity=255, locked=False,
                                      min_size=(320, 260), on_close=root.destroy, follow_game=False,
-                                     resizable=True, lockable=False, palette=P)
+                                     resizable=True, lockable=False, palette=P, on_moved=self.moved)
             body = self.win.body
             self.win.show()
         except Exception:
@@ -164,6 +182,11 @@ class Lab:
         self.cv = cv
         self.view = CardView(inner, P, on_toggle=self.toggled, on_settled=self.settled)
         self.new_item()
+
+    def moved(self, x, y, w, h):
+        """The window was moved or resized: remembered for the next start."""
+        from soe2.config import save_json
+        save_json("card_lab.json", {"geo": [x, y, w, h]})
 
     def key(self):
         return next(k for k, n in LAYOUTS if n == self.layout.get())

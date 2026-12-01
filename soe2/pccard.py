@@ -20,9 +20,15 @@ import tkinter as tk
 from .style import MOD_COL, C
 
 LAYOUTS = (("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
-# A mod's kind as a word before its text (never by color alone) - the words the overlay and the app's card use
-KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Rune", "crafted": "Crafted",
-             "fractured": "Fractured", "desecrated": "Desecrated"}
+# A mod's kind as a word before its text - the words the overlay and the app's card use. Owner 1 Dec: Fractured,
+# Desecrated and Crafted mods show by their color alone; a Crafted mod has "C" where its tier would be.
+KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Rune"}
+SCREEN_PART = 0.8                # the card's first height: this part of the screen's height
+
+
+def first_size(widget, width=430):
+    """(w, h) for a card nobody has sized yet: 80% of the screen's height."""
+    return width, max(260, int(widget.winfo_screenheight() * SCREEN_PART))
 SETTLE_MS = 120
 
 
@@ -237,8 +243,9 @@ class CardView:
                             justify="center" if centered else "left", anchor="center" if centered else "w")
             lbl.configure(cursor="hand2")
             lbl.grid(row=i, column=1, sticky="ew")
-            if m.get("tier") and layout != "game":
-                tk.Label(rows, text=m["tier"], bg=P["bg"], fg=P["muted"], font=(self.body, 8)).grid(
+            tier = "C" if m.get("kind") == "crafted" else m.get("tier")
+            if tier and layout != "game":
+                tk.Label(rows, text=tier, bg=P["bg"], fg=P["muted"], font=(self.body, 8)).grid(
                     row=i, column=2, sticky="ne", padx=(4, 0))
             self._paint_mod(box, lbl, m)
             for w in (box, lbl):

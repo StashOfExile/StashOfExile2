@@ -61,6 +61,25 @@ class CardViewTest(unittest.TestCase):
         self.assertEqual(self.view.refs["price"].cget("text"), "≈ 9 chaos")
         self.assertEqual(self.view.refs["searched"].cget("text"), "5 of 6 searched")
 
+    def test_kinds_by_color_and_crafted_has_c(self):
+        from soe2.pccard import first_size
+        self.draw("Bow", "compact")
+        texts = []
+
+        def walk(w):
+            for c in w.winfo_children():
+                if c.winfo_class() == "Label":
+                    texts.append(c.cget("text"))
+                walk(c)
+        walk(self.view.frame)
+        self.assertIn("C", texts)                                   # (the crafted mod's tier slot)
+        self.assertIn("412 Total DPS", texts)
+        self.assertFalse([t for t in texts if "Fractured ·" in t or "Crafted ·" in t])
+        fr, cr = self.view.refs["mods"][4][1], self.view.refs["mods"][5][1]
+        self.assertEqual(fr.cget("text"), "+4 to Level of all Projectile Skills")
+        self.assertEqual(cr.cget("text"), "+86 to Accuracy Rating")
+        self.assertEqual(first_size(self.root)[1], max(260, int(self.root.winfo_screenheight() * 0.8)))
+
     def test_layout_change_rebuilds(self):
         self.draw("Boots", "stats")
         frame = self.view.frame
