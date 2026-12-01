@@ -24,6 +24,8 @@ from .config import APP_UA, P, SETTINGS
 from .inplace import set_cfg, tv_sync
 from .style import C, Splitter, flowify, trade_icon
 from .trade import ago, RAW_LISTINGS, strip_markup
+from .net import rate_blocked_text, SLOW_DOWN
+from .ratewatch import RL_WHY, RL_WORD
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 
@@ -613,6 +615,10 @@ class PriceCheckPage:
     def pc_search_go(self, rec):
         """The card's orange button: ↔ Broaden Search runs the ladder's next step (one search, its boxes set to what
         is searched); otherwise the boxes as they are (Search again)."""
+        said = rate_blocked_text()
+        if said:                                         # rate limited: no search and no Broaden step is used up
+            self.status_text, self.status_until = said, time.time() + 8
+            return
         b = broaden_offer(rec)
         if b and b.get("loosen"):                        # 3.0.6 (owner): values 10%, then 20% looser, before a mod goes
             from .engine import apply_loosen
@@ -1242,6 +1248,9 @@ class PriceCheckPage:
                     "Pick a league in Settings." if "league" in low else "Wait a moment and try again.")
             ns.big.config(text="✕ Couldn't search", fg=C["red"])
             why = f"{reason}. {hint}" if not reason.endswith(".") else f"{reason} {hint}"
+            if reason.startswith(SLOW_DOWN):             # rate limited: what it means; the limit line has the wait
+                ns.big.config(text=RL_WORD)
+                why = RL_WHY
             fewer = "complex" in low and on > 1
         else:
             ns.big.config(text="… Searching" if st == "pricing" else "… Waiting in line",   # (3.3.0: fits the price box)
@@ -2078,7 +2087,9 @@ class PriceCheckPage:
                 low = why.lower()
                 tip = ("Too many filters for one search: untick a few mods." if "complex" in low else
                        "Pick a league in Settings." if "league" in low else "Wait a moment and try again.")
-                self.pc_why_box(v, rec, "Couldn't search", f"{why}\n{tip}",
+                if why.startswith(SLOW_DOWN):                          # rate limited: what it means
+                    why, tip = RL_WHY, ""
+                self.pc_why_box(v, rec, RL_WORD if why == RL_WHY else "Couldn't search", f"{why}\n{tip}".strip(),
                                 fewer="complex" in low and len(self.pc_ticked(rec)) > 1)
             return
         entries, total, n = self.pc_entries(rec)
