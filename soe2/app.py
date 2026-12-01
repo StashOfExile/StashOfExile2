@@ -746,7 +746,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                     cursor="hand2", font=("Segoe UI", 9, "bold"), highlightthickness=1,
                                     highlightbackground="#3d5582")
         self.shell.add_status(self.league_chip)
-        self.league_chip.bind("<Button-1>", lambda e: self.shell.open("settings"))
+        self.league_chip.bind("<Button-1>", lambda e: self.league_chip_click())
         self.league_var.trace_add("write", lambda *a: self._league_chip())
         self._league_chip()
         self.build_feedback()                                  # 2.48.0: ⬆ Update badge, 🐞 Report a bug
@@ -1061,6 +1061,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.root.after(60000, self.online_paint)
         except Exception:
             pass
+
+    def league_chip_click(self):
+        """r98 (owner): the status bar's league badge opens Settings › General at League, whichever tab was open last."""
+        self.settings_open("General", "league")
 
     def _league_chip(self):
         self.league_chip.config(text="⚑ " + (self.league_var.get() or "pick a league"))
