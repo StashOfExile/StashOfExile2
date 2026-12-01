@@ -356,6 +356,7 @@ class BulkPage:
         self.tree.bind("<<TreeviewSelect>>", self._on_select_soon)
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.update_mark_buttons(), add="+")   # 2.103.1: lit at once
         self.tree.bind("<Double-1>", lambda e: self.open_trade())
+        self.tree.bind("<ButtonRelease-1>", self.bk_click_copy, add="+")   # 3.4.0: auto copy on your click only
         self.tree.bind("<Button-1>", lambda e: self.bk_filters_toggle(False), add="+")
         # the empty list: what it is (filters that hide everything: Clear filters, its one button)
         self.empty_lbl = EmptyState(left, "⚖", "", button=("✕ Clear filters", self.cat_reset))
@@ -494,6 +495,25 @@ class BulkPage:
         if h > room and k > cardscale.KMIN:
             return True
         return k < BULK and room > was
+
+    def bk_click_copy(self, e):
+        """Settings' "copy the item's name when you click it": your click on one row copies its name. 3.4.0 (owner:
+        the first row's name kept landing on the clipboard while they copied in a browser): a row picked by the app
+        itself (a new item, the list rebuilt, the first row picked) copies nothing."""
+        if not SETTINGS.get("auto_copy"):
+            return None
+        try:
+            if self.tree.identify_region(e.x, e.y) not in ("cell", "tree"):
+                return None
+            iid = self.tree.identify_row(e.y)
+            if not iid or tuple(self.tree.selection()) != (iid,):
+                return None
+        except tk.TclError:
+            return None
+        rec = self.records.get(int(iid)) if str(iid).isdigit() else None
+        if rec:
+            self.copy_name(rec)
+        return None
 
     def bk_autopick(self, force=False):
         """Owner: the picked item's side is never empty while the list has rows - nothing picked, the first row is.
