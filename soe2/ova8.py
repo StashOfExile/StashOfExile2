@@ -31,6 +31,8 @@ MAP_MIN = 40                           # r92 owner: the map's name shortens to t
 MAP_LABELS_FULL = ("THIS MAP · ★ Avoid", "THIS MAP · ★ (D)", "LAST MAP")   # the widest labels (ovparts.rank_text)
 MAP_LABELS_SHORT = ("★ Avoid", "★ (D)", "THIS MAP", "LAST MAP")       # the label, short of room: the rating alone
 SLOT_TIGHT = 10                        # a divider's slot on a Bar short of room (16 otherwise)
+SES_OWN = "Session timer on its own"   # (names.py: one name) Overlay › On the Overlay and Quick settings
+SES_OWN_TIP = "Shows the Session timer in its own window over the game, not on the Bar."
 LONGEST_CHIP = "● TRACKING"           # (a running session's longest; START SESSION has the bar to itself)
 
 
@@ -200,13 +202,26 @@ class OverlayA8:
         return bool(self.tracker_cfg().get("ses_own")) and self.merged_layout() == "xpbar"
 
     def ses_own_switch(self, on=None):
-        """Overlay › On the Overlay: the Session timer on its own, or back on the Bar."""
+        """Overlay › On the Overlay or Quick settings: the Session timer on its own, or back on the Bar. on None:
+        as Overlay › On the Overlay's box says."""
         v = getattr(self, "tk_ses_own_var", None)
         on = bool(v.get()) if on is None and v is not None else bool(on)
+        self.ses_own_boxes(on)
         self.tracker_cfg()["ses_own"] = on
         self._ses_piece_shut = False
         self.tracker_save()
         self.merged_build()
+
+    def ses_own_boxes(self, on):
+        """3.4.0 owner: the one setting's two boxes - Overlay › On the Overlay's and Quick settings' - always agree."""
+        for v in (getattr(self, "tk_ses_own_var", None), (getattr(self, "ovq_vars", None) or {}).get(SES_OWN)):
+            if v is None:
+                continue
+            try:
+                if bool(v.get()) != bool(on):
+                    v.set(bool(on))
+            except tk.TclError:
+                pass
 
     def ses_piece_wanted(self):
         """The Bar left SESSION out (no room, or the switch), it runs, and its window wasn't closed with ✕."""
@@ -251,9 +266,7 @@ class OverlayA8:
         cfg = self.tracker_cfg()
         if cfg.get("ses_own"):
             cfg["ses_own"] = False
-            v = getattr(self, "tk_ses_own_var", None)
-            if v is not None:
-                v.set(False)
+            self.ses_own_boxes(False)
             self.tracker_save()
             self.merged_build()
         else:

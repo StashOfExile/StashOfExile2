@@ -1,7 +1,7 @@
 """P4 (2.108.0, feedback: a mini settings page over the game on a right click of the cog wheel): right-click the
 overlay's ⚙ = Quick settings, a small box over the game, above the cog and on the game's monitor. (2.119.0: either
 click - All settings… in it opens the Overlay page (Helpers) in the app.) Style (2.110.0 - the Overlay ON | OFF switch is gone from here), Sound,
-Lock position, Click-through, Hide all overlay information from screen captures (3.0.6), Helpers (2.118.0: each helper on / off - the bar has no switches for them any
+Lock position, Click-through, Hide all overlay information from screen captures (3.0.6), Session timer on its own (3.4.0), Helpers (2.118.0: each helper on / off - the bar has no switches for them any
 more) and On the bar (the tools' menus). Esc, ✕, a click elsewhere or the cog again closes it.
 GGG ToS: a window over the game; nothing is sent to the game."""
 import tkinter as tk
@@ -9,6 +9,7 @@ from tkinter import ttk
 
 from . import buglog
 from .config import SETTINGS, save_json
+from .ova8 import SES_OWN, SES_OWN_TIP
 from .style import Tooltip
 
 # (label, key): the helpers switched on / off, then the tools' menus on the bar
@@ -39,6 +40,7 @@ QUICK_TIPS = {"Style": "How the overlay looks over the game",
               "Place": "Where the overlay sits: the Bar on the XP bar or at the top, the Panel left or right. Picking "
                        "one puts it there, wherever you dragged it",
               "Click-through": "Clicks go through the overlay to the game",
+              SES_OWN: SES_OWN_TIP.rstrip("."),
               "notes": "Opens your own notes in a window over the game",
               "calc": "Opens a small calculator over the game",
               "regex": "Your saved stash searches - click one to copy it",
@@ -250,6 +252,8 @@ class OverlayQuick:
         # 2.120.1: Lock position and Click-through, as in Options (Hide from captures is in Settings › Advanced)
         self.ovq_lock = row("Lock position", cfg.get("mlocked"), self._ovq_lock)
         self.ovq_ct = row("Click-through", self.click_through_on(), self.ov_click_through_set)
+        # 3.4.0 owner: the same setting as Overlay › On the Overlay's (ses_own_boxes keeps the two boxes agreeing)
+        self.ovq_ses_own = row(SES_OWN, cfg.get("ses_own"), self.ses_own_switch)
         # (3.0.6 owner: the capture read-out here was removed as poor UI - the switch lives in Overlay › Options only)
         self.ovq_chips = {}
         sections = [("HELPERS", None)] + [(g, items) for g, items in quick_groups()] + [("ON THE BAR", QUICK_BAR)]

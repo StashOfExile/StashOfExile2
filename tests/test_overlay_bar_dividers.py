@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tkinter as tk  # noqa: E402
 
 import test_split_layout as T  # noqa: E402  (its FakeApp: the overlay's drawing parts with the rest stubbed)
-from soe2 import hudart, merged_page as MP, ovlight as OL, themes as TH  # noqa: E402
+from soe2 import hudart, merged_page as MP, ova8 as OV8, ovlight as OL, themes as TH  # noqa: E402
 from soe2.overlaywin import OverlayFrame, _seed, pal  # noqa: E402
 
 SCREENS = ((1920, 1080), (2560, 1440))
@@ -264,6 +264,70 @@ class SessionWindow(unittest.TestCase):
             x0, _y0, x1, _y1 = cv.bbox(it)
             self.assertLessEqual(abs((x0 + x1) / 2 - cw / 2), 2, cv.itemcget(it, "text"))
             self.assertTrue(0 <= x0 and x1 <= cw, cv.itemcget(it, "text"))
+
+    def quick(self, own):
+        """Quick settings opened over the game, with Overlay › On the Overlay's box made as the page makes it."""
+        class App(T.FakeApp):
+            def __getattr__(self, n):                       # (the app's other parts: off / nothing)
+                if n.startswith(("_", "tk_", "ovq_")) or n in ("ov_quick_win", "ses_win"):
+                    raise AttributeError(n)
+                return lambda *r, **k: False
+        a = App(self.root, "slate", layout="xpbar")
+        a.cfg["ses_own"] = own
+        a._hud_k = 1.0
+        a.ov_game_rect = lambda: (0, 0, 1920, 1080)
+        a.ov_tip = lambda *r, **k: None
+        a.ov_spots = lambda: {"bottom": "Bottom"}
+        a.look_key_text = lambda: "Ctrl+Shift+R"
+        a.alert_states, a.ovr_cfg, a.bar_cfg = (lambda: {}), (lambda: {"on": False}), (lambda: {})
+        a.built = 0
+
+        def rebuild():
+            a.built += 1
+        a.merged_build = rebuild
+        a.tk_ses_own_var = tk.BooleanVar(master=self.root, value=own)
+        a.ov_quick_show()
+        every, todo = [], [a.ov_quick_win]
+        while todo:
+            todo += todo[0].winfo_children()
+            every.append(todo.pop(0))
+        box = [c for c in every if isinstance(c, tk.Checkbutton) and c.cget("text") == OV8.SES_OWN]
+        self.assertEqual(len(box), 1)
+        return a, box[0]
+
+    def test_340_quick_settings_has_session_timer_on_its_own(self):
+        from soe2 import ovquick
+        for own in (False, True):
+            a, box = self.quick(own)
+            try:
+                self.assertEqual(a.ovq_vars[OV8.SES_OWN].get(), own)
+                tip = ovquick.QUICK_TIPS[OV8.SES_OWN]
+                self.assertLessEqual(len(tip.split()), 15)
+                self.assertNotIn("(", tip)
+            finally:
+                a.ov_quick_close()
+
+    def test_340_quick_settings_and_the_overlay_page_agree(self):
+        a, box = self.quick(False)
+        try:
+            qv, pv = a.ovq_vars[OV8.SES_OWN], a.tk_ses_own_var
+            box.invoke()                                    # (Quick settings: on)
+            self.assertTrue(a.cfg["ses_own"])
+            self.assertTrue(pv.get())
+            self.assertEqual(a.built, 1)
+            pv.set(False)                                   # (Overlay › On the Overlay: off)
+            a.ses_own_switch()
+            self.assertFalse(a.cfg["ses_own"])
+            self.assertFalse(qv.get())
+            box.invoke()                                    # (on again, then ✕ on its window)
+            a.ses_win = a.ses_piece_build()
+            a.ses_piece_x()
+            self.assertFalse(a.cfg["ses_own"])
+            self.assertFalse(qv.get())
+            self.assertFalse(pv.get())
+        finally:
+            a.ses_piece_close()
+            a.ov_quick_close()
 
     def test_a_dragged_place_is_kept(self):
         a = self.app()

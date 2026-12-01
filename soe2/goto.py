@@ -20,7 +20,7 @@ FEATURE_AT = {
     "Map profit": OV, "Alerts show": OV, "Top Up Reminders": OV, "Break reminders": OV,
     "Campaign Helper": OV, "Desecration Helper": OV, "Exchange Helper": ("rates", "Exchange Helper"), "Mechanic Helper": OV,
     "Favours prices": OV, "Filter in the Ritual window": OV,
-    "Session timer": ("tracker", "Sessions"),
+    "Session timer": ("tracker", "Sessions"), "Session timer on its own": ("tracker", "On the Overlay"),
     "Trade Whisper Watcher": OV, "Quick settings": OV, "Reset position": ("tracker", "Options"),
     "Layout": ("tracker", "Appearance"), "Style": ("tracker", "Appearance"), "Theme": ("settings", "Appearance"),
     "Regex keys": ("regex", None), "Data pack": ("crafthelper", None),
