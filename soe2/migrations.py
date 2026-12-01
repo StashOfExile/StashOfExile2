@@ -409,12 +409,28 @@ def _panel_place_340(S):
 
 
 def _x_action_340(S):
-    """3.4.0 owner: one tray setting, When you click X. "X closes the app" on keeps Close the app; off keeps the
-    tray. Minimize to the tray (the old "tray" key) goes: a minimize stays on the taskbar."""
+    """3.4.0 owner: one tray setting, Close to system tray. "X closes the app" on turns it off (X quits); off leaves it
+    on. Minimize to the tray (the old "tray" key) goes: a minimize stays on the taskbar."""
     if "x_closes" in S:                          # (x_action is new: SETTINGS has its default by now)
         S["x_action"] = "close" if S.get("x_closes") else "tray"
     S.pop("x_closes", None)
     S.pop("tray", None)
+
+
+def _panel_own_place_340(S):
+    """3.4.0 owner (the Panel still opened on the right): every rebuild saved the Panel's place as if dragged, so a
+    place it was once put in stayed, past Reset position. Those saved places go once; a drag from now on is kept."""
+    t = S.get("tracker")
+    if isinstance(t, dict):
+        t.pop("mx", None)
+        t.pop("my", None)
+
+
+def _lb_share_kept_340(S):
+    """3.4.0 owner: Leaderboard times (lb_share) is off until you tick it - Setup's last page asks. An install from
+    before (seen_version set) with no saved choice had it on: it stays on. A new install has nothing to keep."""
+    if S.get("seen_version") and "lb_share" not in S:
+        S["lb_share"] = True
 
 
 STEPS = (
@@ -456,7 +472,9 @@ STEPS = (
     ("calendar_reminders_gone_340", "3.4.0", "app", _calendar_reminders_gone_340, None),
     ("vaal_lens_follows_temple_340", "3.4.0", "settings", _vaal_lens_follows_temple_340, None),
     ("panel_place_340", "3.4.0", "settings", _panel_place_340, None),
+    ("panel_own_place_340", "3.4.0", "settings", _panel_own_place_340, None),
     ("x_action_340", "3.4.0", "settings", _x_action_340, None),
+    ("lb_share_kept_340", "3.4.0", "settings", _lb_share_kept_340, None),
 )
 
 

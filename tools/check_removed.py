@@ -26,6 +26,15 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.0", "Setup's own Data sharing rows and line (r98 owner: Setup's last page shows Settings › Privacy & "
+              "community › Data sharing's rows, lines and section line, from community_page.share_rows). Its first "
+              "sentence is back in the one shared line, SHARE_SUB_SETTINGS: every box starts off",
+     (), ("SHARE_SUB", "SHARE_CHOICES")),
+    ("3.4.0", "the old community name tip (r97 owner: privacy.NAME_RULE is the one line every name box shows)",
+     ("Tip: choose a name", "harder for others with bad intentions"), ()),
+    ("3.4.0", "the When you click X dropdown on Settings › General › Window (owner: an ON | OFF switch, Close to "
+              "system tray; x_action keeps its values - ON is tray, OFF is close)",
+     ("When you click X", "Keep running in the tray"), ("X_ACTIONS",)),
     ("3.4.0", "the two tray switches on Settings › General › Window, Put away to the system tray (a minimize went to "
               "the tray, from the next start) and X closes the app (owner: one setting, When you click X - Close "
               "the app | Keep running in the tray, at once); the migration x_action_340 keeps what X did; a "
@@ -368,9 +377,8 @@ REMOVED = [
               "Mod Lab is where mods are rated)",
      ("Mods worth the most", "the top mods", "the mods worth the most"),
      ("ins_forget_mods", "ins_modmap", "_ins_rated_mods", "ins_hidden_mods")),
-    ("3.3.0", "Favorites as its own page and the Add to favorites button (owner: a Price Checks tab and ☆ Favorite); "
-              "Vaal Orbs in Prices in (owner: the same choices as the trade filters' Priced in)",
-     ("Add to favorites", "★ In favorites", "Trade › Favorites", "Vaal Orbs"),
+    ("3.3.0", "Favorites as its own page and the Add to favorites button (owner: a Price Checks tab and ☆ Favorite)",
+     ("Add to favorites", "★ In favorites", "Trade › Favorites"),
      ()),
     ("3.2.1", "League Plan's Remind me choice for a goal and the Reminds you line (owner: in town only, no choice)",
      ("Once, when this phase starts", "Never, keep it on the plan", "Reminds you:"),

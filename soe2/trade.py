@@ -75,6 +75,8 @@ def mod_impact(rec, mod):
     ov = (rec.get("ov") or {}).get(ov_key(mod))
     if ov in IMPACTS:
         return ov
+    if as_base(rec):                        # Item rarity Normal / Magic on a rare: its mods would find nothing
+        return "ignore"
     if mod.get("covered"):                  # gear (1.41): already counted in a total, or an implicit / rune - 3.3.0
         return "ignore"                     # owner: before a By roll letter too (the total is what's searched)
     rg = mod.get("roll_grade")              # owner: By roll in Rate Mods - this roll's group has its own letter
@@ -161,8 +163,25 @@ RARITY_CHOICES = [("Any", None), ("Normal", "normal"), ("Magic", "magic"), ("Rar
                   ("Unique (Foil)", "uniquefoil"), ("Any Non-Unique", "nonunique")]
 RARITY_OF_ITEM = {"Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
 
+
+def as_base(rec):
+    """Is this gear item searched as a plain base? True when Item rarity is set to Normal or Magic below the item's
+    own rarity. A rare's mods and totals can't be on a white or blue item, so none of them is searched unless
+    ticked again by hand (rec["ov"]); the search is Base type, Item level and the boxes left ticked."""
+    it = (rec or {}).get("item") or {}
+    want = ((rec or {}).get("opts") or {}).get("rarity")
+    own = it.get("rarity")
+    return bool(it.get("gear") and not it.get("waystone") and own in ("Rare", "Magic")
+                and want in ("normal", "magic") and want != RARITY_OF_ITEM[own])
+
+
+# Owner: Priced in offers every currency the trade site's Buyout Price does (its filter data, trade_filters ›
+# price, read 2026-11-17): the five most used first, then the rest in the site's order.
 CURRENCY_CHOICES = [("Exalted Orb Equivalent", None), ("Divine Orbs", "divine"), ("Exalted Orbs", "exalted"),
-                    ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine")]
+                    ("Chaos Orbs", "chaos"), ("Exalted or Divine Orbs", "exalted_divine"),
+                    ("Orbs of Augmentation", "aug"), ("Orbs of Transmutation", "transmute"), ("Regal Orbs", "regal"),
+                    ("Vaal Orbs", "vaal"), ("Orbs of Alchemy", "alch"), ("Orbs of Annulment", "annul"),
+                    ("Mirrors of Kalandra", "mirror")]
 
 
 # 2.79.0: every filter the item panel offers - opts key, the trade site's group and name

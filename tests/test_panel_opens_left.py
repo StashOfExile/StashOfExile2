@@ -1,5 +1,5 @@
-"""3.4.0 owner: the overlay Panel opens at the left of the game, not where the Bar was. A place you dragged the Panel
-to is kept."""
+"""3.4.0 owner: the overlay Panel opens at the left of the game, not where the Bar was: just right of the life globe,
+above the flask bar (2560 x 1440: x 312..700, y 1025..1230). A place you dragged the Panel to is kept."""
 import os
 import sys
 import tempfile
@@ -41,7 +41,7 @@ class _Win:
 def closing(built, win, cfg):
     """merged_destroy of a window built for the `built` layout; -> cfg after."""
     me = SimpleNamespace(mg_win=win, mg_win2=None, mg_built_layout=built, mg_built={}, mg_notes_in=False,
-                         _gb_h=0, tk_overlay=None, goalbar_destroy=lambda keep_place=True: None,
+                         _gb_h=0, tk_overlay=None, goalbar_destroy=lambda keep_place=True: None, ses_piece_close=lambda: None,
                          tracker_cfg=lambda: cfg, merged_layout=lambda: cfg.get("layout", "xpbar"))
     MergedOverlay.merged_destroy(me)
     return cfg
@@ -60,16 +60,78 @@ class Closing(unittest.TestCase):
         cfg = closing("panel", _Win(900, 200), {"layout": "panel", "mx": 900, "my": 200})
         self.assertEqual((cfg["mx"], cfg["my"]), (900, 200))
 
+    def test_a_panel_never_dragged_saves_no_place(self):
+        # (the Windows bug: a rebuild saved wherever the Panel was - Right, then Left, still opened on the right)
+        cfg = closing("panel", _Win(2400, 260), {"layout": "panel"})
+        self.assertNotIn("mx", cfg)
+        self.assertNotIn("my", cfg)
+
+
+def own_place(rect, spot="left", w=0, h=0, win=False, hwnd=None):
+    from unittest import mock
+    from soe2 import alerts_page
+    seen = {}
+
+    def gr(title="Path of Exile 2", dpi_hwnd=None):
+        seen["dpi_hwnd"] = dpi_hwnd
+        return rect
+    me = SimpleNamespace(ov_spot=lambda: spot, _hwnd=lambda: hwnd,
+                         root=SimpleNamespace(winfo_screenwidth=lambda: 2560, winfo_screenheight=lambda: 1440),
+                         PANEL_LEFT_X=TrackerPage.PANEL_LEFT_X, PANEL_LEFT_TOP=TrackerPage.PANEL_LEFT_TOP,
+                         PANEL_LEFT_BOTTOM=TrackerPage.PANEL_LEFT_BOTTOM)
+    me.ov_game_rect = lambda: TrackerPage.ov_game_rect(me)
+    with mock.patch.object(alerts_page, "game_rect", gr), \
+            mock.patch("soe2.tracker_page.sys.platform", "win32" if win else "linux"):
+        return TrackerPage.ov_panel_xy(me, w, h), seen
+
 
 class OwnPlace(unittest.TestCase):
-    def test_the_panel_starts_at_the_games_left(self):
-        from unittest import mock
-        from soe2 import alerts_page
-        me = SimpleNamespace(ov_spot=lambda: "left", root=None)
-        with mock.patch.object(alerts_page, "game_rect", lambda: (0, 0, 2560, 1440)):
-            x, y = TrackerPage.ov_panel_xy(me)
-        self.assertLess(x, 2560 * 0.1)
-        self.assertLess(y, 1440 * 0.5)
+    def test_by_the_life_globe_at_2560(self):
+        (x, y), _s = own_place((0, 0, 2560, 1440))
+        self.assertEqual((x, y), (312, 1025))                # (the owner's screenshot)
+
+    def test_its_bottom_above_the_flask_bar(self):
+        (x, y), _s = own_place((0, 0, 2560, 1440), w=388, h=205)
+        self.assertEqual((x, y + 205), (312, 1230))
+
+    def test_scaled_to_1920(self):
+        (x, y), _s = own_place((0, 0, 1920, 1080), h=150)
+        self.assertEqual((x, y + 150), (234, 922))
+
+    def test_on_the_games_window_not_the_screen(self):
+        (x, y), _s = own_place((2560, 100, 1920, 1080), h=150)     # (the game on a second monitor)
+        self.assertEqual((x, y + 150), (2560 + 234, 100 + 922))
+        (x, _y), _s = own_place((-1920, 0, 1920, 1080))            # (a monitor left of the main one)
+        self.assertEqual(x, -1920 + 234)
+
+    def test_ultrawide_follows_the_height(self):
+        (x, _y), _s = own_place((0, 0, 3440, 1440))
+        self.assertEqual(x, 312)
+
+    def test_no_game_window_the_main_screen(self):
+        (x, y), _s = own_place(None)
+        self.assertEqual((x, y), (312, 1025))
+
+    def test_read_in_the_app_windows_dpi_on_windows(self):
+        _xy, seen = own_place((0, 0, 2560, 1440), win=True, hwnd=4242)
+        self.assertEqual(seen["dpi_hwnd"], 4242)
+
+    def test_right_is_still_right(self):
+        (x, _y), _s = own_place((0, 0, 2560, 1440), spot="right", w=300)
+        self.assertGreater(x, 2560 * 0.8)
+
+    def test_every_build_puts_it_at_its_own_place_once_laid_out(self):
+        import inspect
+        src = inspect.getsource(MergedOverlay._merged_build)
+        self.assertIn('if "mx" not in cfg:', src)
+        self.assertNotIn('if "mx" not in cfg and self.ov_spot() == "right"', src)
+        from soe2 import ovlight
+        self.assertIn("self.ov_panel_xy(W, H)", inspect.getsource(ovlight))
+
+    def test_kept_on_screen_saves_only_a_dragged_place(self):
+        import inspect
+        src = inspect.getsource(MergedOverlay._mg_on_screen_now)
+        self.assertIn('if "mx" in cfg:', src)
 
 
 class Migration(unittest.TestCase):
@@ -81,6 +143,12 @@ class Migration(unittest.TestCase):
         self.assertEqual(migrations.run(S, "settings"), ["panel_place_340"])
         self.assertNotIn("mx", S["tracker"])
         self.assertNotIn("my", S["tracker"])
+
+    def test_saved_places_go_once(self):
+        S = {"tracker": {"layout": "panel", "mx": 2400, "my": 260},
+             "migrations_done": [s[0] for s in migrations.STEPS if s[0] != "panel_own_place_340"]}
+        self.assertEqual(migrations.run(S, "settings"), ["panel_own_place_340"])
+        self.assertNotIn("mx", S["tracker"])
 
     def test_a_panel_keeps_its_place(self):
         S = {"tracker": {"layout": "panel", "mx": 900, "my": 200}, "migrations_done": self.others_done()}

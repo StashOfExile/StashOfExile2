@@ -273,15 +273,23 @@ def _dim_mod(colr, cv):
     return _th.mix(colr, _card_bg(cv), .5)
 
 
-def rarity_box_w(cv, cb, names):
-    """The Item rarity box's width: its longest choice, plus room for the arrow and the box's padding (both grow
-    with the font, so six digits' width covers them at any screen scale)."""
+def combo_fit(cb, names):
+    """-> (width, height) in px that show any of names in full in the closed box cb, at any Tk scaling and font.
+    The box's own requested size gives its frame, padding and arrow as the theme draws them (on Windows they grow
+    with the screen's scale, not with the font): its width asks for cb["width"] average digits plus that frame."""
     import tkinter.font as tkfont
     try:
-        f = tkfont.Font(root=cv, font=cb.cget("font") or "TkTextFont")
+        f = tkfont.Font(root=cb, font=cb.cget("font") or "TkTextFont")
     except tk.TclError:
-        f = tkfont.Font(root=cv, font="TkTextFont")
-    return max(f.measure(n) for n in names) + 6 * f.measure("0")
+        f = tkfont.Font(root=cb, font="TkTextFont")
+    zero = max(1, f.measure("0"))
+    try:
+        frame = max(0, cb.winfo_reqwidth() - int(cb.cget("width")) * zero)
+        req_h = cb.winfo_reqheight()
+    except (tk.TclError, ValueError):
+        frame, req_h = 4 * zero, 0
+    return (max(f.measure(n) for n in names) + frame + zero,         # (a digit spare: the text's own inset)
+            max(req_h, f.metrics("linespace") + 8))
 
 
 def _box_line(cv, enabled):
@@ -330,7 +338,7 @@ from .names import CARD_SECTIONS                 # noqa: E402  (the item card's 
 
 
 # 3.4.0 owner: Settings › General › Window - one tray setting, applied at once (on_x reads it on each X)
-X_ACTIONS = (("close", "Close the app"), ("tray", "Keep running in the tray"))
+X_SWITCH = ("close", "tray")   # 3.4.0 owner: Close to system tray - x_action for OFF, then for ON
 
 
 KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}
@@ -492,7 +500,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not drawer and SETTINGS.get("on_top", True) and not self.user_minimized():
             self.root.after(80, self.unminimize)    # minimized without you asking: bring it straight back
             return
-        # (3.4.0 owner: one tray setting, When you click X - a minimize stays on the taskbar)
+        # (3.4.0 owner: one tray setting, Close to system tray - a minimize stays on the taskbar)
 
     def user_minimized(self):
         """Did YOU minimize the window? Esc, its minimize button or taskbar button (the mouse is there), or a Win-key
@@ -618,7 +626,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                        "something minimizes it." if SETTINGS["on_top"] else "off."), 8)
 
     def on_x(self):
-        """3.4.0 owner: the window's X keeps the app running in the tray, unless When you click X says Close the app
+        """3.4.0 owner: the window's X keeps the app running in the tray, unless Close to system tray is off
         or there is no tray to come back from. It only hides the window: no reading or timer starts, and the keys work as when
         the app is minimized. Quit (tray menu), the updater and on_close still close the app fully."""
         if SETTINGS.get("x_action", "tray") == "close" or not self.tray.available or not self.tray.show_icon():
@@ -634,6 +642,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def x_notice(self):
         """The first X: one short notice, with Don't show again."""
         w = tk.Toplevel(self.root)
+        from .style import over_app
+        over_app(w, self.root)                           # (the app is in the tray: the middle of the screen)
         w.title(APP_TITLE)
         w.configure(bg=C["panel2"], padx=16, pady=12)
         w.attributes("-topmost", True)
@@ -736,7 +746,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                     cursor="hand2", font=("Segoe UI", 9, "bold"), highlightthickness=1,
                                     highlightbackground="#3d5582")
         self.shell.add_status(self.league_chip)
-        self.league_chip.bind("<Button-1>", lambda e: self.shell.open("settings"))
+        self.league_chip.bind("<Button-1>", lambda e: self.league_chip_click())
         self.league_var.trace_add("write", lambda *a: self._league_chip())
         self._league_chip()
         self.build_feedback()                                  # 2.48.0: ⬆ Update badge, 🐞 Report a bug
@@ -1052,6 +1062,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         except Exception:
             pass
 
+    def league_chip_click(self):
+        """r98 (owner): the status bar's league badge opens Settings › General at League, whichever tab was open last."""
+        self.settings_open("General", "league")
+
     def _league_chip(self):
         self.league_chip.config(text="⚑ " + (self.league_var.get() or "pick a league"))
 
@@ -1115,7 +1129,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                                             "price."),
             ("spread_warn", "Warn when prices vary", "int", 0, 200, 5, "times the lowest listing (0 turns the warning "
                                                                       "off)"),
-            ("x_action", "When you click X", "choice", X_ACTIONS, 0, 0, "Applies at once."))
+            ("x_action", "Close to system tray", "switch", X_SWITCH, 0, 0, ""))
     # (3.0.6: the "messages stay for x seconds" setting is removed - toasts keep their default time)
 
     FINE_WINDOW = ("x_action",)               # 2.116.0 (P10): on General › Window, not Price checking
@@ -1645,9 +1659,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                  font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(8, 0))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "cm_name_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, qs or self.dlg_parent())       # (the app hidden: the middle of the screen)
             if qs is None:
                 self.popup_over_app(w)                    # 2.131.1: never lost behind the app
             w.lift()
@@ -1766,9 +1779,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             ttk.Button(row, text="No thanks", command=lambda: answer(False)).pack(side="right", padx=(0, 8))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "cm_ask_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, self.dlg_parent())             # (the app hidden: the middle of the screen)
             self.popup_over_app(w)                        # 2.131.1: never lost behind the app
             w.lift()
         except tk.TclError:
@@ -1854,15 +1866,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             fill="x", pady=(8, 8))
         g = tk.Frame(box, bg=P2)
         g.pack(fill="x")
-        for c, h in enumerate(("WHAT", "WHAT EXACTLY", "WHAT IT'S FOR")):
-            tk.Label(g, text=h, bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w").grid(
-                row=0, column=c, sticky="w", padx=(0, 12), pady=(0, 2))
-        for r, (what, exact, why) in enumerate(ER.DETAILS, start=1):
-            for c, (t, wl, col) in enumerate(((what, 150, C["text"]), (exact, 190, C["muted"]), (why, 170, C["muted"]))):
-                tk.Label(g, text=t, bg=P2, fg=col, font=("Segoe UI", 9, "bold" if c == 0 else "normal"), justify="left",
-                         wraplength=wl, anchor="nw").grid(row=r, column=c, sticky="nw", padx=(0, 12), pady=4)
-        tk.Label(box, text=ER.NEVER + " Reports go only to the StashOfExile2 community server and are never "
-                 "published.", bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
+        for r, (what, exact) in enumerate(ER.DETAILS):            # FINAL_LINES_V2 item 2: one fact per line
+            tk.Label(g, text=what + ":", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"), justify="left",
+                     anchor="nw").grid(row=r, column=0, sticky="nw", padx=(0, 8), pady=2)
+            tk.Label(g, text=exact, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left", wraplength=400,
+                     anchor="nw").grid(row=r, column=1, sticky="nw", pady=2)
+        tk.Label(box, text=ER.NEVER, bg=P2, fg=C["muted"], justify="left", wraplength=520, anchor="w").pack(
             fill="x", pady=(8, 8))
         if info:
             tk.Label(box, text="The next send, word for word:", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"),
@@ -1884,9 +1893,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             ttk.Button(row, text="No thanks", command=lambda: self.er_set(False)).pack(side="right", padx=(0, 8))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "er_ask_win", None)))
         try:
-            w.update_idletasks()
-            hx, hy, hw, hh = self.root.winfo_rootx(), self.root.winfo_rooty(), self.root.winfo_width(), self.root.winfo_height()
-            w.geometry(f"+{hx + max(0, (hw - w.winfo_reqwidth()) // 2)}+{hy + max(0, (hh - w.winfo_reqheight()) // 3)}")
+            from .style import center_over
+            center_over(w, self.dlg_parent())             # (the app hidden: the middle of the screen)
             self.popup_over_app(w)
             w.lift()
         except tk.TclError:
@@ -5108,7 +5116,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     y0 = y
                     y = self._card_base_row(cv, rec, it, y, w)
                     if rar_ok:                              # on the base type's row, at the right: the card keeps its
-                        self._card_rarity_row(cv, rec, it, y0, w, inline=True)          # height
+                        y = max(y, self._card_rarity_row(cv, rec, it, y0, w, inline=True))   # height (a tall box:
+                        # the rows under it move down)
                 elif rar_ok:
                     y = self._card_rarity_row(cv, rec, it, y, w)
 
@@ -5498,11 +5507,15 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur), names[0]))
         cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
                           **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
-        bw = min(rarity_box_w(cv, cb, names), w - _s(cv, 126))
+        bw, bh = combo_fit(cb, names)
+        bh = max(bh, _s(cv, 26))                     # (the Trade filters' boxes: the same height)
+        if not inline:
+            bw = min(bw, w - _s(cv, 114))
         bx = (w - _s(cv, 4) - bw) if inline else _s(cv, 110)
-        lab = cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16),
-                             y + _s(cv, 9 if inline else 11), text="Item rarity", anchor="e" if inline else "w",
-                             font=_f(cv, 9), fill=C["muted"], tags=("cardrarity",))
+        mid = y + _s(cv, 9) if inline else y - _s(cv, 2) + bh // 2
+        lab = cv.create_text(bx - _s(cv, 8) if inline else (_s(cv, 4) if _cl(cv) else 16), mid,
+                             text="Item rarity", anchor="e" if inline else "w", font=_f(cv, 9), fill=C["muted"],
+                             tags=("cardrarity",))
         if inline:                                   # (a long base name: the rarity gets its own row under it)
             base_bb = cv.bbox("cardbase_text")
             lab_bb = cv.bbox(lab)
@@ -5511,27 +5524,45 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 cb.destroy()
                 return self._card_rarity_row(cv, rec, it, y + _s(cv, 24), w)
         cb.bind("<<ComboboxSelected>>", lambda e: self.card_rarity_pick(rec, dict(RARITY_CHOICES)[var.get()]))
-        cv.create_window(bx, y - _s(cv, 2), window=cb, anchor="nw", width=bw, height=_s(cv, 22))
+        top = y + _s(cv, 9) - bh // 2 if inline else y - _s(cv, 2)   # (inline: centered on the base type's line)
+        cv.create_window(bx, top, window=cb, anchor="nw", width=bw, height=bh)
         self.card_opts["rarity"] = var
-        return y + _s(cv, 24)
+        return top + bh if inline else max(y + _s(cv, 24), top + bh + _s(cv, 2))
 
     def card_rarity_pick(self, rec, rarity):
         """Item rarity picked: a Normal or Magic gear base is searched as a base - Base type and Item level ticked,
-        as a white / blue base's own search does; another pick puts back what that set. The card is drawn again so
-        its rows show it; nothing is searched until Search."""
+        as a white / blue base's own search does, and below the item's own rarity no mod (trade.as_base). Another
+        pick puts back what that set. The card is drawn again so its rows show it; nothing is searched until Search.
+        Base type and Item level are kept in the item's opts as they are, never left to the defaults: the defaults
+        follow the item's search plan, which a later read can change (a favorite, Search again)."""
+        from .trade import as_base
         it = rec["item"]
+        was = as_base(rec)
         self.search_opt_set(rec, "rarity", rarity, redraw=False)
         if it.get("gear") and not it.get("waystone") and it.get("base"):
-            from .searchopts_page import default_opts
-            dflt = default_opts(it)
-            cur = {**dflt, **(rec.get("opts") or {})}
-            as_base = {"base": "same", "ilvl": {"min": it["ilvl"]} if it.get("ilvl") else None}
-            for key, val in as_base.items():
+            from .gear import ILVL_TOP
+            lv = it.get("ilvl")
+            want = {"base": "same", "ilvl": {"min": min(lv, ILVL_TOP)} if lv else None}
+            o = dict(rec.get("opts") or {})
+            for key, val in want.items():
+                if val is None:
+                    continue
                 if rarity in ("normal", "magic"):
-                    if val is not None and (cur.get(key) != "same" if key == "base" else not cur.get(key)):
-                        self.search_opt_set(rec, key, val, redraw=False)
-                elif cur.get(key) == val and dflt.get(key) != val:
-                    self.search_opt_set(rec, key, dflt.get(key), redraw=False)
+                    if key == "base" or not o.get(key):
+                        o[key] = val
+                elif o.get(key) == val:
+                    o.pop(key)
+            if o:
+                rec["opts"] = o
+            else:
+                rec.pop("opts", None)
+            now = as_base(rec)
+            if now and not was:                       # (ticks made on the rare: put aside, back on another pick)
+                ov = rec.get("ov") or {}
+                rec["ov_rare"] = {k: v for k, v in ov.items() if v != "ignore"}
+                rec["ov"] = {k: v for k, v in ov.items() if v == "ignore"}
+            elif was and not now:
+                rec["ov"] = {**rec.pop("ov_rare", {}), **(rec.get("ov") or {})}
         self.card_changed(rec)
 
     def _card_base_row(self, cv, rec, it, y, w):
@@ -7026,8 +7057,7 @@ def main():
     app = App(root)
     if CRASHED[0]:                     # 2.115.0: Report it - the form, filled in, with the crash in the app's log
         root.after(6000, lambda: app.app_toast(
-            "The app closed by itself last time. Where it broke is in the app's log. Report it sends that to be "
-            "fixed.", "The app closed by itself",
+            "Where it broke is in the app's log. Report it sends that to be fixed.", "The app closed by itself",
             actions=[("Report it", lambda: app.bug_report_open(
                 "The app closed by itself", "It closed by itself while I was ... (what were you doing?)")),
                      ("Not now", lambda: None)], kind="warning"))

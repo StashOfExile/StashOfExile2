@@ -1013,6 +1013,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         acct = bool(B.signed_in())
         P2 = C["panel2"]
         w = tk.Toplevel(self.root, bg=P2)
+        over_app(w, self.root)
         w.title("Leave and delete my data")
         w.transient(self.root)
         w.resizable(False, False)
@@ -1307,6 +1308,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             self._say("Pick one of your own one-liners from Mine to tag it.", 5)
             return None
         w = tk.Toplevel(self.root)
+        over_app(w, self.root)
         w.title("Type & tags")
         w.configure(bg=C["panel"])
         w.transient(self.root)
@@ -1864,27 +1866,27 @@ class MoneyMakersPage(StratViews, StratNewPage):
 # d11 (owner, 2026-11-30): the Leave words, one place (the dialog, the Done message, Settings and PRIVACY.md agree).
 LEAVE_TITLE = "Leave and delete your data?"
 LEAVE_ALL_BOX = "Also delete everything I posted: strats, pictures and suggestions"
-LEAVE_ALL_NOTE = "Your votes and reviews on strats are deleted with them."
+LEAVE_ALL_NOTE = "This also deletes your votes and reviews on strats."
 
 
 def leave_lines(account):
-    """The dialog's lines, with or without a community account."""
-    out = []
+    """The dialog's lines, with or without a community account (FINAL_LINES_V2 items 19 and 20)."""
     if account:
-        out += ["Your name and leaderboard times will be deleted. Your strats, pictures and suggestions stay as "
-                "'Former member'."]
-    out += ["Your Count me ID and your error reports are deleted.",
-            "Everything else you shared stays, with your install's random ID removed: prices, Mod Book ratings, map "
-            "ranks, campaign zones and mod lines the app didn't recognize.",
-            "This can't be undone."]
-    return out
+        out = ["Deleted: your name, leaderboard times, Count me ID and the error reports only your install sent.",
+               "Stay as 'Former member': your strats, pictures and suggestions."]
+    else:
+        out = ["Deleted: your Count me ID and the error reports only your install sent."]
+    return out + ["Stay, without your install ID: prices, Mod Book ratings, map ranks, campaign zones and unrecognized "
+                  "mod lines.",
+                  "This can't be undone."]
 
 
 def leave_done(account, everything):
-    """The message after Leave."""
+    """The message after Leave (FINAL_LINES_V2 item 21)."""
     if not account:
-        return ("Done. Your Count me ID and error reports are deleted, and what you shared no longer carries your "
-                "install's random ID.")
-    return ("Done. Your name and times are deleted, your Count me ID and error reports are deleted, and what you "
-            "shared no longer carries your install's random ID. "
-            + ("Everything you posted is deleted too." if everything else "Your strats stay as 'Former member'."))
+        return "Done. Deleted: your Count me ID and error reports. What you shared no longer carries your install ID."
+    if everything:
+        return ("Done. Deleted: your name, times, Count me ID, error reports and everything you posted. What you shared "
+                "no longer carries your install ID.")
+    return ("Done. Deleted: your name, times, Count me ID and error reports. What you shared no longer carries your "
+            "install ID. Your strats stay as 'Former member'.")

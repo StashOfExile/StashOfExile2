@@ -76,9 +76,11 @@ class OneWindow(unittest.TestCase):
         self.addCleanup(self.root.destroy)
         from soe2 import style
         style.apply_look()
-        p = mock.patch.dict(SETTINGS, {"league": ""})
+        p = mock.patch.dict(SETTINGS, {"league": "", "usage_ping": False, "share_prices": False,
+                                       "error_reports": False})      # (a new install: nothing shared)
         p.start()
         self.addCleanup(p.stop)
+        SETTINGS.pop("lb_share", None)
         self.app = make_app(self.root)
         self.app.league_list = []                     # (the trade site didn't answer, nothing saved)
         q = mock.patch("soe2.config.load_json", lambda *a, **k: {})
@@ -94,25 +96,38 @@ class OneWindow(unittest.TestCase):
         return self.w.winfo_width(), self.w.winfo_height(), self.w.winfo_x(), self.w.winfo_y()
 
     def test_the_same_size_and_place_on_every_page_centered(self):
-        from soe2.features_page import SETUP_W, SETUP_H
         first = self.place()
-        self.assertEqual(first[:2], (SETUP_W, min(SETUP_H, max(480, self.w.winfo_screenheight() - 80))))
+        self.assertEqual(first[:2], self.w.setup_state["size"])
         sw, sh = self.w.winfo_screenwidth(), self.w.winfo_screenheight()
-        self.assertLessEqual(abs(first[2] - (sw - SETUP_W) // 2), 12)
-        self.assertLessEqual(abs(first[3] - (sh - SETUP_H) // 2), 40)
+        self.assertLessEqual(abs(first[2] - (sw - first[0]) // 2), 12)
+        self.assertLessEqual(abs(first[3] - (sh - first[1]) // 2), 40)
         for i in range(5):
             self.w.setup_go(i)
             self.assertEqual(self.place(), first, f"page {i + 1}")
 
-    def test_a_long_page_scrolls_inside_the_window(self):
-        from soe2.features_page import SETUP_H
+    def test_every_page_fits_without_a_scroll_bar(self):
+        """Owner: most people won't scroll - the window is as tall as its tallest page."""
+        st = self.w.setup_state
+        self.assertFalse(st["scroll"])
+        self.assertEqual(st["size"][1], max(st["heights"]))
         for i in range(5):
             self.w.setup_go(i)
             self.root.update()
-            self.assertLessEqual(self.w.winfo_height(), SETUP_H, f"page {i + 1}")
+            inner = self.w.winfo_children()[0]
+            self.assertLessEqual(inner.winfo_reqheight(), self.w.winfo_height(), f"page {i + 1}")
             foot = self.w.setup_next
             self.assertTrue(foot.winfo_ismapped(), f"page {i + 1}: Next / Done stays in view")
             self.assertLessEqual(foot.winfo_rooty() + foot.winfo_height(), self.w.winfo_rooty() + self.w.winfo_height() + 1)
+
+    def test_back_is_left_of_next_and_the_orange_button_in_the_corner(self):
+        for i in range(1, 5):
+            self.w.setup_go(i)
+            self.root.update()
+            nxt, back = self.w.setup_next, self.w.setup_back
+            self.assertTrue(back.winfo_ismapped(), f"page {i + 1}")
+            self.assertLess(back.winfo_rootx(), nxt.winfo_rootx(), f"page {i + 1}: Back | {nxt.cget('text')}")
+            right = max(c.winfo_rootx() + c.winfo_width() for c in nxt.master.winfo_children() if c.winfo_ismapped())
+            self.assertEqual(nxt.winfo_rootx() + nxt.winfo_width(), right, f"page {i + 1}")
 
     def test_the_league_is_on_the_first_page_never_empty(self):
         cb = self.w.setup_league
@@ -126,6 +141,7 @@ class OneWindow(unittest.TestCase):
         self.assertTrue(self.w.winfo_exists(), "picking doesn't close Setup")
 
     def test_the_last_page_is_sharing_with_nothing_ticked(self):
+        """A new install: nothing ticked but Leaderboard times, which is on unless you untick it (r98)."""
         self.w.setup_go(4)
         self.root.update()
         boxes = []
@@ -137,8 +153,10 @@ class OneWindow(unittest.TestCase):
                 walk(c)
         walk(self.w)
         self.assertEqual([str(b.cget("text")) for b in boxes],
-                         ["Community data sharing", "Count me as a user", "Help improve Stash of Exile"])
-        self.assertFalse(any(v.get() for v in self.w.setup_state["share"].values()), "nothing ticked")
+                         ["Count me as a user", "Community data sharing", "Leaderboard times",
+                          "Help improve Stash of Exile"])
+        self.assertEqual({k: v.get() for k, v in self.w.setup_state["share"].items()},
+                         {"usage": False, "share": False, "lb": False, "errors": False}, "nothing ticked")
         self.assertEqual(str(self.w.setup_next.cget("text")), "Done")
 
     def test_done_applies_only_what_was_ticked(self):
@@ -153,7 +171,7 @@ class OneWindow(unittest.TestCase):
         self.w.setup_state["share"]["usage"].set(True)
         with mock.patch("soe2.features_page.save_json", lambda *a: True):
             self.w.setup_done()
-        self.assertEqual(got, {"usage": True, "share": False, "errors": False, "name": ""})
+        self.assertEqual(got, {"usage": True, "share": False, "lb": False, "errors": False, "name": ""})
 
     def test_the_name_box_shows_only_while_sharing_is_ticked(self):
         from soe2 import board as BRD
@@ -166,7 +184,36 @@ class OneWindow(unittest.TestCase):
             self.root.update()
             self.assertTrue(box.winfo_manager(), "shown once sharing is ticked")
             texts = [str(c.cget("text")) for c in box.winfo_children() if c.winfo_class() == "Label"]
-            self.assertTrue(any(t.startswith("Tip: choose a name") for t in texts), "the tip shows without hovering")
+            self.assertTrue(any(t.startswith("Choose a name that is not") for t in texts), "the tip shows without hovering")
+
+
+@unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
+class ShortScreen(unittest.TestCase):
+    """A small screen (1366 x 768 at 125 %: 1093 x 576 px of work area to Tk): the compact layout, no scroll bar."""
+
+    def test_the_compact_layout_fits_a_short_screen(self):
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        root.withdraw()
+        root.tk.call("tk", "scaling", 96 / 72)              # (Windows at 100 %: the app's windows are DPI-unaware)
+        from soe2 import style
+        style.apply_look()
+        app = make_app(root)
+        app.league_list = []
+        with mock.patch.dict(SETTINGS, {"league": ""}), mock.patch("soe2.config.load_json", lambda *a, **k: {}), \
+                mock.patch.object(style, "monitor_rect", lambda r, x, y, full=False: (0, 0, 1093, 576)), \
+                mock.patch("soe2.features.on", lambda k: True), \
+                mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "Shows what this helper does, in one line.",
+                           create=True):
+            w = app.features_picker(first=True)
+            root.update()
+            st = w.setup_state
+            from soe2.features_page import SETUP_EDGE
+            self.assertLessEqual(w.winfo_height(), 576 - SETUP_EDGE)
+            self.assertLessEqual(w.winfo_width(), 1093)
+            if st["compact"]:
+                self.assertFalse(st["scroll"], st["heights"])
+            self.assertLessEqual(max(st["heights"]), 576 - SETUP_EDGE)
 
 
 class OverlayDefault(unittest.TestCase):

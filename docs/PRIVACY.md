@@ -11,12 +11,12 @@ Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when
 - **Item pictures**, from GGG's image server and RePoE's game art on GitHub, the first time a picture is shown.
 - **The StashOfExile2 community server** on Cloudflare, run by the app's developer. With no box ticked the app only downloads shared prices, Mod Book ratings, map ranks, events and patch notes from it. The server counts downloads per day by list and app version, nothing about who.
 
-Every server sees your IP address, as any website does. The community server keeps a scrambled, hashed copy of your IP address for one day to limit abuse, then deletes it.
+The community server gets your IP address with each download and each send. It keeps no copy from downloads. For what you send, it keeps a scrambled (hashed) copy for one day to limit abuse, then deletes it.
 
 ## What you can turn on
 Each switch is off until you tick it, in Setup or in Settings › Privacy & community. Untick a box and the app stops sending it immediately, including anything waiting to be sent.
 
-- **Community data sharing.** About once an hour it sends the community server the prices your searches find on the trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, and mod lines the app didn't recognize. If you have a community name, it also sends your best times, with class, level and deaths, shown under your community name. Each send carries a random install ID, made on your PC. It never sends your account name or your character's name, your wealth, or your items or stash. You get updated prices and map ranks whether or not you share.
+- **Community data sharing.** About once an hour it sends the community server the prices your searches find on the trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, and unrecognized mod lines. If you have a community name, it also sends your best times, with class, level and deaths, shown under your community name. Each send carries a random install ID, made on your PC. It never sends your account name or your character's name, your wealth, or your items or stash. You get updated prices and map ranks whether or not you share.
 - **Leaderboard times.** Your best times show under your community name, with your class, level, deaths and league, and the day but not the time. Leaderboards › Share my times turns them off on their own.
 - **Strats you post** on Farming Strategies are public under your community name, with any picture you add. Check a picture before you post it: it shows whatever was on your screen.
 - **Count me as a user.** While the app runs, it sends this PC's random ID every 10 minutes, so the Dashboard can show how many people use the app. It is the same ID each time, and a different ID from the install ID above. The server keeps it hashed with the time it was last seen, and deletes it after 30 days without a ping. It never sends your account name or your character's name.
@@ -29,7 +29,7 @@ Each switch is off until you tick it, in Setup or in Settings › Privacy & comm
 ## Leave and delete my data
 Settings › Privacy & community › Leave and delete my data, with or without a community account. One "Are you sure?" shows what will happen. It can't be undone.
 - Deleted: your Count me ID and your error reports. A report other installs also sent keeps their count, without your install.
-- Kept, with your install's random ID removed so they can no longer be linked to you: your prices, Mod Book ratings, map ranks, campaign zones and mod lines the app didn't recognize.
+- Kept, with your install's random ID removed so they can no longer be linked to you: your prices, Mod Book ratings, map ranks, campaign zones and unrecognized mod lines.
 - With a community account: your name and leaderboard times are deleted, and you are signed out. Your strats, their pictures and your suggestions stay, shown as "Former member". Your votes and reviews on strats stay without your name.
 - With "Also delete everything I posted" ticked: your strats, pictures and suggestions are deleted too, with your votes and reviews on strats.
 
@@ -38,7 +38,7 @@ After Leave, this PC makes new IDs, so nothing it sends later links back to you.
 ## How long the server keeps it
 - Prices: 28 days after your install last sent each one; Expedition gem prices: 14 days.
 - Mod Book ratings and map ranks: until you change them or choose Leave, then without your install ID.
-- Campaign zones and mod lines the app didn't recognize: with no end date; after Leave, without your install ID.
+- Campaign zones and unrecognized mod lines: with no end date; after Leave, without your install ID.
 - Leaderboard times: your 10 fastest per board, until you choose Leave.
 - Count me ID: 30 days after its last ping. Which install sent an error report: 30 days. The newest 5,000 kinds of error are kept.
 - The scrambled IP copy: until the day ends (UTC), then deleted within the hour.

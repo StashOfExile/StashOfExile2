@@ -16,27 +16,52 @@ from tkinter import ttk
 from . import board as B
 from . import communitymods as CM
 
-# d11 (owner, 2026-11-30): these match docs/PRIVACY.md in meaning.
-LEAVES_PC = ("Apart from your IP address, which any server sees, nothing about you is sent to the community server until "
-             "you tick a box below. The app still "
-             "downloads shared prices, events and patch notes from it, and contacts the trade site, poe.ninja and GitHub "
-             "for price checks, prices, update checks and game data. Your wealth, stash contents, account name and "
-             "character names never leave this PC.")
-RIGHTS = ("Untick a box and the app stops sending it immediately, including anything waiting to be sent. Leave and "
-          "delete my data, in Settings › Privacy & community, deletes your Count me ID and your error reports, and "
-          "removes your install's random ID from your prices, Mod Book ratings, map ranks, campaign "
-          "zones and mod lines the app didn't recognize, so they can no longer be linked to you. If you have a community account, your "
-          "name and leaderboard times are deleted and your strats stay as 'Former member'. Tick 'Also delete "
-          "everything I posted' to delete those too.")
+# FINAL_LINES_V2 (owner, 2026-11-30): these match docs/PRIVACY.md in meaning. Each section shows its line; the ⓘ
+# shows the rest. Checked against board/src/index.js: a download keeps no copy of the address (countDownload counts
+# per day, list and app version only); only what you send is rate-limited by a hashed address kept for that day.
+LEAVES_PC = ("Until you tick a box below, the community server gets only your IP address, app version and league, from "
+             "the app's downloads. It keeps no copy of your IP address from downloads.")
+LEAVES_PC_MORE = ("The app downloads shared prices, events and patch notes from the community server. It contacts the "
+                  "trade site for price checks and the league list, poe.ninja for prices when the community server's "
+                  "copy doesn't answer, GitHub for update checks and game data, and GGG's image server and GitHub for "
+                  "item pictures. Your wealth, stash contents, account name and character names never leave this PC.")
+RIGHTS = "Untick a box and the app stops sending it immediately, including anything waiting to be sent."
+RIGHTS_MORE = ("Leave and delete my data, in Settings › Privacy & community:\n"
+               "• Deletes your Count me ID and the error reports only your install sent.\n"
+               "• Removes your install ID from your prices, Mod Book ratings, map ranks, campaign zones and "
+               "unrecognized mod lines, so they can't be linked to you.\n"
+               "• With a community account, deletes your name and leaderboard times. Your strats stay as 'Former "
+               "member'.\n"
+               "• 'Also delete everything I posted' deletes those too.")
 from .config import SETTINGS, save_json
 from .style import C, Tooltip, autowrap
 
 PAGE = "Privacy & community"
-NAME_STORED = ("Stored: your community name, and a key kept on this PC. Never your account name or your character's "
-               "name. The server keeps a scrambled, hashed copy of your IP address for one day to limit abuse, then "
-               "deletes it.")
+NAME_STORED = ("Stored: your community name, and a key kept on this PC. Never your account or character name. The "
+               "server keeps a scrambled, hashed copy of your IP address for one day to limit abuse, then deletes it.")
 KEY_WARN = ("This file works like a password: anyone who has it can post as you. Keep it to yourself - don't upload, "
             "share or screenshot it. On the other PC: Settings › Privacy & community › Use a key file.")
+LB_NAME = "Leaderboard times"
+LB_LINE = ("Your best map, boss, trial and act times, with the day but not the time, under your community name. "
+           "Needs Community data sharing and a community name.")
+
+
+def share_rows():
+    """r98 (owner: Setup matches Settings): Data sharing's rows, in order -> [(key, name, line, ⓘ or "")]. Settings ›
+    Privacy & community and Setup's last page both draw these, so their names, lines and order can't differ."""
+    from . import errorreports as ER
+    from . import usage as US
+    return [("usage", "Count me as a user", US.LINE, US.DETAIL),
+            ("share", "Community data sharing", CM.SHARE_LINE_HERE, ""),
+            ("lb", LB_NAME, LB_LINE, ""),
+            ("errors", ER.NAME, ER.LINE_HERE, "")]
+
+
+def share_now():
+    """Data sharing's switches as set now -> {key: bool}. Each is off until you tick it."""
+    from . import errorreports as ER
+    from . import usage as US
+    return {"usage": US.on(), "share": CM.sharing(), "lb": bool(SETTINGS.get("lb_share", False)), "errors": ER.on()}
 
 
 def chip_text(me=None):
@@ -56,34 +81,33 @@ class CommunityPage:
 
     def build_privacy_community(self, section):
         P2 = C["panel2"]
-        row = section(PAGE, "What leaves your PC", LEAVES_PC)
+        row = section(PAGE, "What leaves your PC", LEAVES_PC, more=LEAVES_PC_MORE)
         ttk.Button(row, text="What's shared, and why?", style="Quiet.TButton",
                    command=lambda: self.cm_ask(info=True)).pack(side="left")
         # ---- data sharing
         # 2.116.0 (P10): one line each - the whole story is behind "What's shared, and why?" (communitymods.WHAT)
-        row = section(PAGE, "Data sharing", CM.SHARE_SUB)
+        row = section(PAGE, "Data sharing", CM.SHARE_SUB_SETTINGS)
         g = tk.Frame(row, bg=P2)
         g.pack(fill="x")
         self.cm_share_var = tk.BooleanVar(value=self.cm_sharing())
-        self.cy_lb_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", True)))
+        self.cy_lb_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", False)))
         from . import errorreports as ER
         self.er_var = tk.BooleanVar(value=ER.on())
         from . import usage as US
         self.usage_var = tk.BooleanVar(value=US.on())
-        items = ((self.usage_var, "Count me as a user", lambda: US.set_on(bool(self.usage_var.get())), US.LINE),
-                 (self.cm_share_var, "Community data sharing", self.cm_share_changed, CM.SHARE_LINE),
-                 (self.cy_lb_var, "Leaderboard times", self.cy_lb_switch,
-                  "Your best map, boss, trial and act times, with the day but not the time, under your community name. "
-                  "Needs Community data sharing and a community name."),
-                 (self.er_var, ER.NAME, lambda: self.er_set(bool(self.er_var.get())), ER.LINE))
+        how = {"usage": (self.usage_var, lambda: US.set_on(bool(self.usage_var.get()))),
+               "share": (self.cm_share_var, self.cm_share_changed),
+               "lb": (self.cy_lb_var, self.cy_lb_switch),
+               "errors": (self.er_var, lambda: self.er_set(bool(self.er_var.get())))}
         self.cy_rows = {}
-        for i, (var, label, cmd, what) in enumerate(items):
+        for i, (key, label, what, more) in enumerate(share_rows()):
+            var, cmd = how[key]
             cb = ttk.Checkbutton(g, text=label, variable=var, command=cmd)
             cb.grid(row=i, column=0, sticky="nw", pady=2)
-            if var is self.usage_var:                       # d11: which ID it is, one hover away
+            if more:                                        # d11: which ID it is, one hover away
                 tip = tk.Label(g, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9))
                 tip.grid(row=i, column=2, sticky="nw", padx=(4, 0), pady=2)
-                Tooltip(tip, US.DETAIL)
+                Tooltip(tip, more)
             wl_ = tk.Label(g, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left", wraplength=520,
                            anchor="w")
             wl_.grid(row=i, column=1, sticky="ew", padx=(12, 0), pady=2)
@@ -119,7 +143,7 @@ class CommunityPage:
                                wraplength=640)
         self.cy_msg.pack(fill="x", pady=(8, 0))
         # ---- your rights
-        row = section(PAGE, "Your rights", RIGHTS)
+        row = section(PAGE, "Your rights", RIGHTS, more=RIGHTS_MORE)
         self.cy_rights = tk.Label(row, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self.cy_rights.pack(fill="x")
         lr = tk.Frame(row, bg=P2)
@@ -191,12 +215,20 @@ class CommunityPage:
 
     def cy_lb_switch(self):
         """Leaderboard times on / off (the same switch as Leaderboards › Share my times)."""
-        on = bool(self.cy_lb_var.get())
+        return self.cy_lb_set(bool(self.cy_lb_var.get()))
+
+    def cy_lb_set(self, on, ask=True):
+        """Leaderboard times to on / off: Settings' switch and Setup's Done. ask=False: no name question (Setup
+        asks for the name on its own page)."""
+        on = bool(on)
+        cv = getattr(self, "cy_lb_var", None)
+        if cv is not None and bool(cv.get()) != on:
+            cv.set(on)
         v = getattr(self, "lb_share_var", None)
         if v is not None and bool(v.get()) != on:
             v.set(on)
         if hasattr(self, "lb_share_switch") and v is not None:
-            return self.lb_share_switch()
+            return self.lb_share_switch(ask=ask)
         SETTINGS["lb_share"] = on
         save_json("settings.json", SETTINGS)
 

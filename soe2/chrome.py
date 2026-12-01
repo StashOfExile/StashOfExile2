@@ -263,10 +263,11 @@ class Viewport(tk.Frame):
         return t.c(layers[0][1]) if layers else None
 
 
-def section(parent, title, note="", bg_key="panel2", padx=16, pady=8, expand=False, wrap=False):
+def section(parent, title, note="", bg_key="panel2", padx=16, pady=8, expand=False, wrap=False, more=""):
     """2.69.0: a part of a page the way Price checks draws them - the theme's header strip with the title, and a
     sunken frame under it. -> (outer, inner): place outer (pack / grid), put the content in inner.
-    inner.section_outer / outer.section_title / outer.section_bar are set for code that needs them."""
+    inner.section_outer / outer.section_title / outer.section_bar are set for code that needs them.
+    more (FINAL_LINES_V2): the whole note stays visible and the ⓘ shows only `more`, so it never repeats the line."""
     outer = tk.Frame(parent, bg=C["panel"], highlightthickness=1, highlightbackground=C["panel"])
     bar = SectionBar(outer, title)
     bar.pack(fill="x")
@@ -274,7 +275,8 @@ def section(parent, title, note="", bg_key="panel2", padx=16, pady=8, expand=Fal
     vp.pack(fill="both", expand=True)
     inner = tk.Frame(vp.body, bg=C[bg_key], padx=padx, pady=pady)
     inner.pack(fill="both", expand=True)
-    short, more = split_note(note)
+    extra = more
+    short, more = (note, extra) if extra else split_note(note)
     if note:
         # 2.120.0 (UX pass 2: walls of text): one short line; the rest of the note in the ⓘ you point at
         nl = tk.Label(inner, text=short + ("  ⓘ" if more else ""), bg=C[bg_key], fg=C["muted"], font=("Segoe UI", 9),
@@ -282,7 +284,7 @@ def section(parent, title, note="", bg_key="panel2", padx=16, pady=8, expand=Fal
         nl.pack(fill="x", pady=(0, 8))
         if more:
             from .style import Tooltip
-            Tooltip(nl, note)
+            Tooltip(nl, extra or note)
         if wrap:                                         # 2.70.0: the note wraps to the section's width (a fixed-size
             def rewrap(e):                               # window only - damped, so it can't feed back on itself)
                 want = min(600, e.width - 4)
@@ -293,6 +295,8 @@ def section(parent, title, note="", bg_key="panel2", padx=16, pady=8, expand=Fal
     soft.round_frame(outer, top=lambda: section_rows(soft.RADIUS + 1), corners=("tl", "tr"))
     soft.round_frame(vp, edge=vp.bottom_edge, outside=lambda: outer.cget("bg"), corners=("bl", "br"))
     inner.section_outer, outer.section_title, outer.section_bar = outer, title, bar
+    if extra:
+        note = note + "\n" + extra
     outer.section_note = note                            # (Settings search finds the words in the ⓘ too)
     INDEX.append((title, note, outer))
     return outer, inner

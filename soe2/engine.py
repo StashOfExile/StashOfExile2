@@ -17,7 +17,8 @@ from .mods import DUPS, OPTS, find_stat, norm, pretty, unmatched_text, vfilter
 from . import gear, waystone
 from .gear import only_source
 from .trade import (FEW,
-    _flt, build_sidtext, current_opts, estimate, fetch_rich, listing_rules, mod_impact, search_ids, unconvertible,
+    _flt, as_base, build_sidtext, current_opts, estimate, fetch_rich, listing_rules, mod_impact, search_ids,
+    unconvertible,
     uses_filter, verify_listings, collapse_sellers, more_ids, MIN_SELLERS,
 )
 from .searchopts_page import default_opts
@@ -857,7 +858,8 @@ class Engine(StratCostJobs, threading.Thread):
         blank = dict(total=0, prices=[], est=None, qid=None, partial=False, thin=False, nomatch=False, stages=[],
                      wide=False, manual=False, conf="-", conf_why=[], memory="", skip=False, broaden=None)
         if not must and not opt and item["rarity"] not in ("Unique", "Normal", "Currency", "Gem") and not (
-                item["rarity"] == "Magic" and (item.get("search") or {}).get("ilvl_min")):   # 2.114.0: a magic base
+                item["rarity"] == "Magic" and (item.get("search") or {}).get("ilvl_min")) and not as_base(rec):
+            # (2.114.0: a magic base; Item rarity Normal / Magic on a rare: searched as its base, no mods)
 
             return dict(blank, label="nothing ticked to search on" + (f" · {unknown} mods not on the trade site" if unknown else ""))
         values = {id(m): vfilter(m) for m in must + opt}
@@ -899,6 +901,8 @@ class Engine(StratCostJobs, threading.Thread):
         enough = [s_ for s_ in stages if s_["n"] >= need and s_["est"] is not None]
         some = [s_ for s_ in stages if s_["n"] and s_["est"] is not None]
         how = waystone.summary(item) if item.get("waystone") else gear.summary(item)
+        if as_base(rec):                                     # (Item rarity Normal / Magic: no mods, the base only)
+            how = f"Searched as a {(rec.get('opts') or {})['rarity']} base, no mods"
         widened, broaden = gear.widen_state(item, base_o, default_opts(item), hours, not enough)   # owner: the card's
         # Widened line, and its Broaden Search (the ladder's next step - one search a click) while too few are found
         if broaden is None and not enough and not base_steps and not item.get("waystone"):

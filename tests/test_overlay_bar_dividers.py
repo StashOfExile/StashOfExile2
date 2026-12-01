@@ -1,5 +1,7 @@
 """3.4.0 owner: on the overlay Bar in a map, no text runs past a divider. The map part keeps room for its label with
-the map's rating and for the map's timer, in every style, at 1920 x 1080 and 2560 x 1440.
+the map's rating and for the map's timer, and SESSION always shows, in every style, at 1920 x 1080 and 2560 x 1440,
+with the tools as icons (Windows) or as words. On the narrowest Bars (16:10, 720p) a SESSION that can't fit shows in
+its own window; the Session timer on its own switch puts it there too.
 
     DISPLAY=:99 python3.12 -m unittest tests.test_overlay_bar_dividers"""
 import os
@@ -16,6 +18,7 @@ from soe2 import hudart, merged_page as MP, ovlight as OL, themes as TH  # noqa:
 from soe2.overlaywin import OverlayFrame, _seed, pal  # noqa: E402
 
 SCREENS = ((1920, 1080), (2560, 1440))
+NARROWEST = ((1680, 1050), (1280, 720))                 # (16:10: the Bar is narrowest for its height; 720p: smallest)
 NAME = "Cemetery of the Eternals"
 WANT = {"bar": True, "timer": True, "helpers": False, "notes": False}
 VALUES = {"session": "14:47:43", "profit": "+12.5 chaos"}
@@ -27,10 +30,14 @@ class _Session:
     maps = []
 
 
-def bar(root, style, gw, gh, rank, timer):
-    """Build the Bar of `style` for a gw x gh game, in a map, filled the way the app fills it.
+def bar(root, style, gw, gh, rank, timer, icons=False, own=False):
+    """Build the Bar of `style` for a gw x gh game, in a map, filled the way the app fills it. icons: the tools drawn
+    as icons, as on Windows (a font with the glyphs' width), else as words. own: Session timer on its own.
     -> (app, canvas, [divider x], right edge of the left side or None)."""
     a = T.FakeApp(root, style, layout="xpbar")
+    a.cfg["ses_own"] = own
+    if icons:
+        a._mg_icon_family = lambda: "DejaVu Sans"
     a._hud_k = MP.hud_k(gh)
     a.tk_session, a._mr_in = _Session(), NAME
     a.rank_text = lambda where: rank
@@ -80,19 +87,67 @@ class BarDividers(unittest.TestCase):
         cls.root.destroy()
         T._fresh_caches()
 
-    def each(self):
+    def each(self, screens=SCREENS):
         for style in OL.STYLES:
-            for gw, gh in SCREENS:
-                for rank, timer in (("★ Avoid", "12:34"), ("★ (B)", "1:02:03")):
-                    with self.subTest(style=style, screen=gw, rank=rank, timer=timer):
-                        a, f, cv, seps, right = bar(self.root, style, gw, gh, rank, timer)
-                        try:
-                            yield style, a, cv, seps, right
-                        finally:
-                            f.destroy()
+            for gw, gh in screens:
+                for icons in (True, False):
+                    for rank, timer in (("★ Avoid", "12:34"), ("★ (B)", "1:02:03")):
+                        with self.subTest(style=style, screen=(gw, gh), icons=icons, rank=rank, timer=timer):
+                            a, f, cv, seps, right = bar(self.root, style, gw, gh, rank, timer, icons)
+                            try:
+                                yield style, a, cv, seps, right
+                            finally:
+                                f.destroy()
+
+    def test_session_always_on_the_bar(self):
+        # (the owner's 2560 x 1440 Bar had LAST MAP'S PROFIT and no SESSION)
+        for style, a, cv, seps, right in self.each():
+            self.assertIn("session", a.tk_ov_lbls, style)
+            self.assertIs(cv, a.tk_ov_lbls["session"].canvas, style)
+            self.assertEqual(cv.itemcget(a.tk_ov_lbls["session"].item, "text"), VALUES["session"], style)
+            self.assertFalse(a._a8_ses_away, style)
+
+    def test_all_three_at_2560_with_icons(self):
+        for style in OL.STYLES:
+            with self.subTest(style=style):
+                a, f, cv, seps, right = bar(self.root, style, 2560, 1440, "★ (B)", "0:29", icons=True)
+                try:
+                    for key in ("a8_place", "a8_timer", "session", "profit"):
+                        self.assertIn(key, a.tk_ov_lbls, (style, key))
+                finally:
+                    f.destroy()
+
+    def test_narrowest_session_never_hidden(self):
+        for style, a, cv, seps, right in self.each(NARROWEST):
+            on_bar = "session" in a.tk_ov_lbls
+            self.assertNotEqual(on_bar, a._a8_ses_away, style)          # on the Bar, or in its own window
+            if not on_bar:
+                a.tk_overlay = object()
+                self.assertTrue(a.ses_piece_wanted(), style)
+
+    def test_narrowest_no_text_crosses_a_divider(self):
+        self._no_crossing(self.each(NARROWEST))
+
+    def test_on_its_own_leaves_the_bar(self):
+        a, f, cv, seps, right = bar(self.root, "slate", 2560, 1440, "★ (B)", "0:29", icons=True, own=True)
+        try:
+            self.assertNotIn("session", a.tk_ov_lbls)
+            self.assertTrue(a._a8_ses_away)
+            a.tk_overlay = object()
+            self.assertTrue(a.ses_piece_wanted())
+        finally:
+            f.destroy()
+
+    def test_the_panel_ignores_on_its_own(self):
+        a = T.FakeApp(self.root, "slate", layout="panel")
+        a.cfg["ses_own"] = True
+        self.assertFalse(a.ses_own_on())
 
     def test_no_text_crosses_a_divider(self):
-        for style, a, cv, seps, right in self.each():
+        self._no_crossing(self.each())
+
+    def _no_crossing(self, bars):
+        for style, a, cv, seps, right in bars:
             for i in cv.find_all():
                 text = cv.itemcget(i, "text").strip() if cv.type(i) == "text" else ""
                 if text in ("", "·"):                       # (Hairline's divider is a "·")
@@ -118,6 +173,73 @@ class BarDividers(unittest.TestCase):
             self.assertIn(a.rank_text(None), label, style)
             self.assertIn(timer, ("12:34", "1:02:03"), style)
             self.assertTrue(cv.itemcget(a.tk_ov_lbls["a8_place"].item, "text"), style)
+
+
+class SessionWindow(unittest.TestCase):
+    """The Session timer in its own window: a title, the overlay's one lock and ✕, as Music Controls has."""
+
+    @classmethod
+    def setUpClass(cls):
+        T._fresh_caches()
+        try:
+            cls.root = tk.Tk()
+        except tk.TclError:
+            raise unittest.SkipTest("no display")
+        cls.root.withdraw()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.root.destroy()
+        T._fresh_caches()
+
+    def app(self, own=True):
+        a = T.FakeApp(self.root, "slate", layout="xpbar")
+        a.cfg["ses_own"] = own
+        a._hud_k = 1.0
+        a.ov_game_rect = lambda: (0, 0, 1920, 1080)
+        a.overlay_lock = lambda on: None
+        a.ov_tip = lambda *r, **k: None
+        a.built = 0
+
+        def rebuild():
+            a.built += 1
+        a.merged_build = rebuild
+        return a
+
+    def test_built_with_its_time(self):
+        a = self.app()
+        w = a.ses_piece_build()
+        try:
+            self.assertEqual(w._title, "Session timer")
+            t = a.tk_ov_lbls["session"]
+            t.config(text="1:02:03")
+            self.assertEqual(t.canvas.itemcget(t.item, "text"), "1:02:03")
+            x, y = a.ses_piece_spot()
+            self.assertTrue(0 <= x < 1920 and 0 < y < 1080)
+        finally:
+            a.ses_piece_close()
+
+    def test_a_dragged_place_is_kept(self):
+        a = self.app()
+        a.cfg["ses_xy"] = [700, 300]
+        self.assertEqual(a.ses_piece_spot(), (700, 300))
+
+    def test_x_turns_the_switch_off(self):
+        a = self.app()
+        a.ses_win = a.ses_piece_build()
+        a.ses_piece_x()
+        self.assertFalse(a.cfg["ses_own"])
+        self.assertEqual(a.built, 1)
+        self.assertTrue(a._ses_piece_shut)
+        a.ses_piece_close()
+
+    def test_the_switch_on_again_opens_it(self):
+        a = self.app(own=False)
+        a._ses_piece_shut = True
+        a.ses_own_switch(True)
+        self.assertTrue(a.cfg["ses_own"])
+        self.assertFalse(a._ses_piece_shut)
+        self.assertEqual(a.built, 1)
 
 
 if __name__ == "__main__":

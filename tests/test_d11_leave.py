@@ -22,19 +22,31 @@ class Host(MP.MoneyMakersPage if hasattr(MP, "MoneyMakersPage") else object):
 class Words(unittest.TestCase):
     def test_lines_with_an_account(self):
         lines = MP.leave_lines(True)
-        self.assertIn("'Former member'", lines[0])
-        self.assertTrue(any("random ID removed" in x and "Mod Book ratings, map ranks" in x for x in lines))
+        self.assertEqual(lines[0], "Deleted: your name, leaderboard times, Count me ID and the error reports only "
+                                   "your install sent.")
+        self.assertEqual(lines[1], "Stay as 'Former member': your strats, pictures and suggestions.")
+        self.assertEqual(lines[2], "Stay, without your install ID: prices, Mod Book ratings, map ranks, campaign "
+                                   "zones and unrecognized mod lines.")
         self.assertEqual(lines[-1], "This can't be undone.")
         self.assertFalse(any("vote" in x.lower() for x in lines), "ratings and ranks, never votes")
 
     def test_lines_without_an_account(self):
         lines = MP.leave_lines(False)
         self.assertFalse(any("Former member" in x or "leaderboard" in x for x in lines))
+        self.assertEqual(lines[0], "Deleted: your Count me ID and the error reports only your install sent.")
+        self.assertEqual(lines[-1], "This can't be undone.")
 
     def test_done_messages(self):
         self.assertIn("Your strats stay as 'Former member'.", MP.leave_done(True, False))
-        self.assertIn("Everything you posted is deleted too.", MP.leave_done(True, True))
+        self.assertEqual(MP.leave_done(True, True), "Done. Deleted: your name, times, Count me ID, error reports "
+                         "and everything you posted. What you shared no longer carries your install ID.")
+        self.assertEqual(MP.leave_done(False, False), "Done. Deleted: your Count me ID and error reports. What you "
+                         "shared no longer carries your install ID.")
         self.assertNotIn("strats", MP.leave_done(False, False))
+
+    def test_box_and_note(self):
+        self.assertEqual(MP.LEAVE_ALL_BOX, "Also delete everything I posted: strats, pictures and suggestions")
+        self.assertEqual(MP.LEAVE_ALL_NOTE, "This also deletes your votes and reviews on strats.")
 
 
 class Dialog(unittest.TestCase):

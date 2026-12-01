@@ -14,8 +14,8 @@ from soe2 import names
 from soe2.config import SETTINGS
 
 LINE = ("Sends an error report when something breaks: where in the app, the type of error, how often, your app "
-        "version, Windows or Linux, and a random install ID. Never your account name or your character's name. Turn "
-        "it off in Settings › Privacy & community.")
+        "version, Windows or Linux, and a random install ID. Never your name, character or account. Turn it off in "
+        "Settings › Privacy & community.")
 
 
 class HelpImprove(unittest.TestCase):
@@ -34,8 +34,10 @@ class HelpImprove(unittest.TestCase):
         self.assertEqual(ER.LINE, LINE)
 
     def test_setup_uses_the_same_name_and_line(self):
-        row = [c for c in FP.SHARE_CHOICES if c[0] == "errors"][0]
-        self.assertEqual(row[1:], (ER.NAME, ER.LINE))
+        from soe2.community_page import share_rows          # r98: Setup and Settings draw the same rows
+        row = [c for c in share_rows() if c[0] == "errors"][0]
+        self.assertEqual(row[1:3], (ER.NAME, ER.LINE_HERE))
+        self.assertFalse(hasattr(FP, "SHARE_CHOICES"), "gone: Setup's own list")
 
     def test_one_name(self):
         self.assertIn(ER.NAME, names.__dict__.get("NAMES", ()) or open(names.__file__, encoding="utf-8").read())

@@ -301,4 +301,4 @@ def fmt(secs):
 
 def sharing_on():
     from . import communitymods as CM
-    return CM.sharing() and SETTINGS.get("lb_share", True)
+    return CM.sharing() and SETTINGS.get("lb_share", False)    # owner: off until you tick it (Setup asks)
