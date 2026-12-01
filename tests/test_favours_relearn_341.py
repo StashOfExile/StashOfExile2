@@ -26,7 +26,7 @@ class Relearn(unittest.TestCase):
         self.words, self._fw = [], GA.find_word
         GA.find_word = lambda img, words: (self.words.append(1), self.box)[1]
         self._pg = FV.place_grid
-        FV.place_grid = lambda gray, x, y, s: (x, y)
+        FV.place_grid = lambda gray, x, y, s, reach=None: (x, y)
 
     def tearDown(self):
         GA.find_word, FV.place_grid = self._fw, self._pg
@@ -38,6 +38,22 @@ class Relearn(unittest.TestCase):
         self.assertEqual(len(self.words), 1)
         self.assertEqual(FV.find_window(self.gray, FV.title_template())[3] > 0.99, True)   # (the new title matches)
         self.assertEqual(len(self.words), 1)
+
+    def test_the_grid_finds_the_window_without_a_text_reader(self):
+        self.box = None
+        FV.place_grid = self._pg                                    # (the real one: it places the grid)
+        g = np.full((1440, 2560), 20, np.uint8)
+        for c in range(FV.COLS + 1):                                # (a grid of cell borders at the window's place)
+            x = FV.GRID_AT[0] + c * FV.CELL
+            g[FV.GRID_AT[1]:FV.GRID_AT[1] + FV.ROWS * FV.CELL + 1, x - 1:x + 1] = 140
+        for r in range(FV.ROWS + 1):
+            y = FV.GRID_AT[1] + r * FV.CELL
+            g[y - 1:y + 1, FV.GRID_AT[0]:FV.GRID_AT[0] + FV.COLS * FV.CELL + 1] = 140
+        win = FV.find_window(g, "ocr")
+        self.assertIsNotNone(win)
+        gx, gy, cell = FV.grid_box(win)
+        self.assertLessEqual(abs(gx - FV.GRID_AT[0]) + abs(gy - FV.GRID_AT[1]), 2)
+        self.assertEqual(self.words, [])                            # (the text reader was never asked)
 
     def test_no_window_says_why_and_reads_once_a_minute(self):
         self.box = None

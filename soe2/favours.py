@@ -138,6 +138,28 @@ def place_grid(gray, x, y, s, reach=GRID_REACH):
     return x + best[1], y + best[2]
 
 
+GRID_AT = (409, 356)                       # the grid's top-left on the screen (1440p px; the window is left-anchored)
+GRID_MIN = 40.0                            # its cell borders score ~75 there; other screens stay under 25
+GRID_NEAR = 6                              # px each way (1440p) the grid may sit from GRID_AT
+
+
+def find_by_grid(gray, game_h):
+    """The Favours window by its grid of cells at its place on the screen -> find_window's (x, y, scale, score), or
+    None. Uses no text reader and no picture of the game."""
+    s = game_h / BASE_H
+    try:
+        gx, gy = place_grid(gray, GRID_AT[0] * s, GRID_AT[1] * s, s, reach=GRID_NEAR)
+        sc = _lattice(gray, gx, gy, CELL * s)
+    except Exception:
+        buglog.caught()
+        return None
+    if sc < GRID_MIN:
+        WHY[0] = (WHY[0] + "; " if WHY[0] else "") + \
+            f"no grid of cells at the window's place (score {sc:.0f}, needs {GRID_MIN:.0f})"
+        return None
+    return gx - GRID_DX * s, gy - GRID_DY * s, s, 1.0
+
+
 WHY = [""]                         # why the last find_window found no window (for favours_log)
 SEEN = [False, 0.0]                # the learned title matched in this run; when the word was last looked for
 
@@ -158,6 +180,11 @@ def find_window(gray, tpl, game_h=None, game_w=None, relearn=True):
     if tpl is None or not area.size:
         return None
     if isinstance(tpl, str):                       # 3.1: not learned yet - OCR finds the word, its look is kept
+        # 3.4.1 owner (r107: "the text reader found no Favours title" on every press): the window sits at one place
+        # on the screen, so its grid of cells is looked for there first - no text reading needed.
+        win = find_by_grid(gray, h)
+        if win is not None:
+            return win
         from PIL import Image
         box = GA.find_word(Image.fromarray(np.ascontiguousarray(area)), TITLE_WORDS)
         if box is None:

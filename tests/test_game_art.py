@@ -204,7 +204,8 @@ class FavoursGrid(unittest.TestCase):
         gray = self.picture()
         with mock.patch.object(GA, "OCR", [lambda pic: [("FAVOURS", (760 * pic.width // 1587, 192 * pic.width // 1587 + 3,
                                                                      894 * pic.width // 1587, 233 * pic.width // 1587))]]):
-            win = FV.find_window(gray, "ocr", 1440, 2560)
+            with mock.patch.object(FV, "find_by_grid", lambda *a, **k: None):   # (3.4.1: the grid alone finds it too -
+                win = FV.find_window(gray, "ocr", 1440, 2560)                   # this is the text reader's way)
         self.assertIsNotNone(win)
         gx, gy, cs = FV.grid_box(win)
         self.assertLessEqual(abs(gx - 410), 1)
