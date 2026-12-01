@@ -25,6 +25,7 @@ VERSION HISTORY
        - Price checks: Item rarity filter, seller rows, Unidentified in red, every Priced in currency
        - Close to system tray is one switch; Go to Hideout on F5 and Leaderboard times off for new installs
        - Overlay: Panel at the bottom left, the Bar fits the rating and session time; pop-ups centered
+       - Bulk Pricing copies an item's name only when you click it; the app's keys leave other programs alone
        - Temple has one switch; unmatched mods show the nearest trade site wording
        - Removed Remind me: it only worked while the app was open.
        - Vaal Lens is off while it is being fixed; Temple still counts your crystals.

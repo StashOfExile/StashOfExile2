@@ -63,6 +63,8 @@ NOTES = {
                 ("•", "Setup now fits on one page, with Back on the left and Next on the right"),
                 ("•", "Running Setup again now starts from your current settings"),
                 ("•", "Pop-up windows now open in the middle of the screen"),
+                ("•", "Bulk Pricing now copies an item's name only when you click it"),
+                ("•", "The app's keys now leave other programs alone"),
                 ("•", "Price check sections now open and close without the panel flickering"),
                 ("•", "Go to Hideout now starts on F5 for new installs"),
                 ("•", "Leaderboard times now starts off for new installs"),
