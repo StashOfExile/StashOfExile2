@@ -5,6 +5,7 @@ early_access: false
 reviews:
   profile: chill
   high_level_summary: true
+  high_level_summary_in_walkthrough: true
   review_status: true
   commit_status: false
   poem: false
@@ -30,10 +31,12 @@ reviews:
   # Generated game data and snapshots are not reviewed.
   path_filters:
     - "!snapshots/**"
-    - "!*.json"
+    - "!**/*.json"
     - "!docs/screenshots/**"
 chat:
   auto_reply: true
 issue_enrichment:
   auto_enrich:
+    enabled: false
+  planning:
     enabled: false
