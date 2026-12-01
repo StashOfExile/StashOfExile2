@@ -1,5 +1,7 @@
 """3.4.0 owner: Vaal Lens is the Temple helper. The Temple switch is its only switch (no Vaal Lens chip), and the
-Helpers screen shows no crystal or run count (Vaal Lens over the game still does)."""
+Helpers screen shows no crystal or run count (Vaal Lens over the game still does).
+Later in 3.4.0 the owner locked Vaal Lens off (tests/test_vaal_lens_locked.py): its switch is back, grayed; the card
+and the medallion read follow it, not the Temple switch."""
 import os
 import sys
 import tempfile
@@ -40,16 +42,16 @@ class OneSwitch(unittest.TestCase):
         for gone in ("temple_pad_on", "temple_pad_set"):
             self.assertFalse(hasattr(TP.TemplePage, gone), f"{gone} is gone (removed)")
 
-    def test_vaal_lens_follows_temple(self):
+    def test_medallion_read_follows_vaal_lens(self):
         for on in (True, False):
             class App(HoverPage):
                 tm_in_temple = True
 
-                def temple_on(self, _on=on):
+                def vaal_lens_on(self, _on=on):
                     return _on
-            self.assertEqual(App().hover_medals(), on, "the medallion read follows the Temple switch")
+            self.assertEqual(App().hover_medals(), on, "the medallion read follows Vaal Lens")
 
-    def test_temple_area_shows_the_card_when_temple_is_on(self):
+    def test_temple_area_shows_the_card_when_vaal_lens_is_on(self):
         for on in (True, False):
             seen = []
 
@@ -57,7 +59,7 @@ class OneSwitch(unittest.TestCase):
                 tm_area = "IncursionHubEndgame"
                 _tm_con_job = "job"
 
-                def temple_on(self, _on=on):
+                def vaal_lens_on(self, _on=on):
                     return _on
 
                 def overlay_capture_sync(self):
@@ -69,7 +71,7 @@ class OneSwitch(unittest.TestCase):
                 def temple_pad_close(self):
                     seen.append("close")
             App().temple_area("IncursionHubEndgame")
-            self.assertEqual(seen, ["show"] if on else [], f"Temple {'on' if on else 'off'}")
+            self.assertEqual(seen, ["show"] if on else [], f"Vaal Lens {'on' if on else 'off'}")
 
     def test_old_switch_off_is_dropped_and_temple_kept(self):
         S = {"temple": {"on": True, "notepad": False, "notes": "x"}}      # (old setting: removed)
@@ -104,9 +106,10 @@ class HelpersRow(unittest.TestCase):
         except tk.TclError:
             pass
 
-    def test_temple_switch_is_the_only_switch(self):
-        self.assertEqual(self.app.al_rows["temple"]["chips"], [], "Vaal Lens has no switch of its own")
-        self.assertNotIn("Vaal Lens", self.app.al_chips)
+    def test_temple_switch_and_the_locked_vaal_lens(self):
+        chips = self.app.al_rows["temple"]["chips"]
+        self.assertEqual([c.locked for c in chips], [True], "Vaal Lens' switch: grayed, it can't be turned on")
+        self.assertIs(self.app.al_chips["Vaal Lens"], chips[0])
         self.assertFalse(hasattr(self.app, "al_tpad"))
 
     def test_no_crystal_or_run_count(self):

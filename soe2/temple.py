@@ -1,8 +1,9 @@
 """2.132.1 Temple Helper (feedback: show the crystal count): your crystals, as the Temple
 Console prints them ("18/60" under its Run Temple button) in Vaal Ruins. GGG policy (Nov 2026: one screen read per
 manual key press): it reads that one line when you press your Read Key with the console open (temple_page.
-temple_console_job) and keeps the two numbers; Vaal Lens shows them. (The Vaal Beacon tooltip read in maps, the
-crystals on the overlay's line and the "crystals full" alert are gone - owner decision: the Temple Console only.)
+temple_console_job) and keeps the two numbers; a card over the game shows them (3.4.0: Vaal Lens is locked off).
+(The Vaal Beacon tooltip read in maps, the crystals on the overlay's line and the "crystals full" alert are gone -
+owner decision: the Temple Console only.)
 
 Nothing else on screen is kept - only the two numbers. ToS: it only looks at the screen and shows something."""
 import re
@@ -11,7 +12,12 @@ import time
 from .config import SETTINGS, load_json, save_json
 
 STATE_FILE = "temple.json"
-DEFAULTS = {"on": True, "notes": "", "pad_x": None, "pad_y": None}    # 3.4.0: no "notepad" - Temple's "on" is Vaal Lens' switch
+DEFAULTS = {"on": True, "lens": False, "notes": "", "pad_x": None, "pad_y": None}
+# 3.4.0 owner: Vaal Lens - the room plan, its card, its marks on the Temple Console and its medallion reads - is "Off
+# and locked": it planned rooms touching the outer reward rooms, didn't read medallions and never pointed to the
+# Architect or Atziri's chamber. "lens" is its own switch again (off; migration vaal_lens_off_340 turns it off for
+# everyone) and can't be turned on while LENS_LOCKED. The rest of Temple - the crystal count - works as before.
+LENS_LOCKED = True
 
 
 # 2.136.0: Atziri's Temple, as Client.txt names the area. 2.137.0 (feedback: it should open in Vaal Ruins as well as
@@ -94,6 +100,11 @@ RUN = 6                 # 2.135.0: crystals one temple run uses (the console tak
 
 def runs(st):
     return (st["have"] // RUN) if st else 0
+
+
+def count_line(st):
+    """3.4.0: count_text with no aside in brackets, for a card's line: "Crystals 55/60, 9 runs"."""
+    return re.sub(r"\s*\(([^)]*)\)", r", \1", count_text(st))
 
 
 def count_text(st):

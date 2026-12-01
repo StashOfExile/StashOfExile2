@@ -1,5 +1,6 @@
 """2.132.1 Temple Helper - its read (GGG policy, Nov 2026: once per Read Key press - the Temple Console in a temple
-area, temple_console_job), Vaal Lens (the card in Vaal Ruins and the temple: the crystals, the plan) and its row in
+area, temple_console_job), Vaal Lens (the card in Vaal Ruins and the temple: the crystals, the plan - 3.4.0: off and
+locked, TM.LENS_LOCKED; the crystals show on an alert card) and its row in
 Overlay › Helpers (temple.py parses). Owner decision: the Vaal Beacon tooltip read in maps, the crystals on the
 overlay's line and the "crystals full" alert are gone."""
 import time
@@ -18,11 +19,27 @@ class TemplePage:
         from . import features as FEAT
         return bool(TM.cfg().get("on")) and FEAT.on("overlay")     # (its one switch: Overlay › Helpers)
 
+    def vaal_lens_on(self):
+        """3.4.0 owner: Vaal Lens - the room plan, its card and marks, the medallion reads - is "Off and locked"
+        (TM.LENS_LOCKED). Temple on with Vaal Lens off: the crystal count only."""
+        return self.temple_on() and not TM.LENS_LOCKED and bool(TM.cfg().get("lens"))
+
+    def vaal_lens_set(self, on):
+        """Vaal Lens' own switch (Overlay › Helpers › Temple). -> whether it is on now: never while it's locked."""
+        on = bool(on) and not TM.LENS_LOCKED
+        TM.cfg()["lens"] = on
+        save_json("settings.json", SETTINGS)
+        if not on:
+            self.temple_pad_close()
+        elif getattr(self, "tm_in_temple", False) and self.vaal_lens_on():
+            self.root.after_idle(self.temple_pad_show)
+        return on
+
     def temple_set(self, on):
         TM.cfg()["on"] = bool(on)
         if not on:
             self.temple_pad_close()                         # 2.136.0
-        elif getattr(self, "tm_in_temple", False):      # 3.4.0: Vaal Lens follows the Temple switch
+        elif getattr(self, "tm_in_temple", False) and self.vaal_lens_on():
             self.root.after_idle(self.temple_pad_show)
         save_json("settings.json", SETTINGS)
         if on:
@@ -37,7 +54,8 @@ class TemplePage:
             buglog.caught()
 
     def temple_seen(self, got):
-        """A Temple Console read (have, most) or None (no console count there)."""
+        """A Temple Console read (have, most) or None (no console count there). 3.4.0: with Vaal Lens off, a card
+        over the game shows the count (Vaal Lens' card showed it)."""
         if not got:
             return None
         old = TM.state()
@@ -45,7 +63,17 @@ class TemplePage:
         if not old or (old["have"], old["most"]) != got or old.get("old"):
             buglog.debug("Temple", f"crystals {got[0]}/{got[1]}")
             self.temple_pad_refresh()
+        if not self.vaal_lens_on():
+            self.temple_count_card()
         return st
+
+    def temple_count_card(self):
+        """3.4.0: the crystal count on an alert card over the game - each Read Key press that read it, and Test."""
+        from . import alertcard
+        from .alerts_page import game_rect
+        self.tm_count_win = alertcard.show(self.root, "Temple Helper", TM.count_line(TM.state()), color="#d9a441",
+                                           mark="◆", secs=8, game=game_rect(), tag="Temple Helper", rank=4)
+        return self.tm_count_win
 
     # ---------------------------------------------------------------- 2.136.0 (2.140.0: Vaal Lens)
     # A card over the game in Vaal Ruins and the temple: your crystals, what's on the Temple Console's board (read
@@ -65,9 +93,9 @@ class TemplePage:
             self.overlay_capture_sync()                     # 2.136.1: the bar out of captures here (the count under it)
         except Exception:
             buglog.caught()
-        if here and self.temple_on() and not getattr(self, "_tm_con_job", None):
+        if here and self.vaal_lens_on() and not getattr(self, "_tm_con_job", None):
             self._tm_con_job = self.root.after(500, self.temple_marks_tick)
-        if here and self.temple_on():
+        if here and self.vaal_lens_on():
             self.temple_pad_show()
         elif not here:
             self.temple_pad_close()
@@ -88,7 +116,7 @@ class TemplePage:
     def temple_marks_tick(self):
         """Every 2 s in a temple area (nothing is read): Vaal Lens' marks show only while the game is in front."""
         self._tm_con_job = None
-        if not getattr(self, "tm_in_temple", False) or not self.temple_on():
+        if not getattr(self, "tm_in_temple", False) or not self.vaal_lens_on():
             return
         self._tm_con_job = self.root.after(2000, self.temple_marks_tick)
         try:
@@ -114,9 +142,10 @@ class TemplePage:
         # 2.140.0 Vaal Lens: the board is read while the card shows (GGG policy: each Read Key press).
         # 2.142.0: in the temple too (the console opens there), from one picture of the game; the Medallions panel
         # (V) is read each look while the card shows - its count, and a hovered slot's name with the slot under the mouse
-        if not self.temple_pad_shown() and self.temple_on():
+        # 3.4.0 owner: Vaal Lens off and locked - the press reads the count only: no card, no board, no marks
+        if not self.temple_pad_shown() and self.vaal_lens_on():
             self.temple_pad_show()          # 3.0.6 (the helper turned off after the run): a press here brings it back
-        lens = self.temple_pad_shown()
+        lens = self.vaal_lens_on() and self.temple_pad_shown()
         lens_any = lens
         gx, gy, gw, gh = g
         ptr = ctx.get("ptr")
@@ -318,7 +347,7 @@ class TemplePage:
         from . import vaallens as V, vaallens_plan as VP
         marks = {}
         board = board if board is not None else getattr(self, "tm_board", None)
-        seen = bool(board and V.seen(board) and self.temple_pad_shown())
+        seen = bool(board and V.seen(board) and self.temple_pad_shown() and self.vaal_lens_on())
         if seen and board.get("placing") is False:
             seen = False                                # (looking only: medallions are still read, no plan)
         # 3.0.6 (owner, TEMPLE_RULES.md): the full plan - key room and Atziri, the Architect, then every room in hand
@@ -885,7 +914,10 @@ class TemplePage:
                      wraplength=wrap).pack(fill="x")
 
     def temple_pad_test(self):
-        """Overlay › Helpers › Temple › Test: the Vaal Lens card now, wherever you are (its × closes it)."""
+        """Overlay › Helpers › Temple › Test: the Vaal Lens card now, wherever you are (its × closes it).
+        3.4.0: Vaal Lens off - the crystal count's card."""
+        if not self.vaal_lens_on():
+            return self.temple_count_card()
         return self.temple_pad_show()
 
 
