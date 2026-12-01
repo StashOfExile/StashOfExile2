@@ -34,13 +34,26 @@ SAMPLES = {
         sub=[("Quality", "+20%"), ("Sockets", "1")],
         mods=[("42% total Elemental Resistance", "T5", 1), ("30% increased Movement Speed", "T5", 1),
               ("+36 to maximum Life", "T4", 0), ("20% increased Rarity of Items found", "T3", 0),
-              ("+26% to Chaos Resistance", "T6", 1), ("+7% to Chaos Resistance", "Rune", 0)],
+              ("+26% to Chaos Resistance", "T6", 1), ("+7% to Chaos Resistance", "", 0, "rune")],
         price="≈ 2 divine", basis="5 cheapest of 30",
         rows=[("40 exalted", 4, "6 d ago", "Evasion 242 · Move 30% · Ele. Res. 41%"),
               ("1 divine", 4, "2 d ago", "Evasion 260 · Move 30% · Ele. Res. 44%"),
               ("1 divine", 4, "3 h ago", "Evasion 238 · Move 30% · Ele. Res. 40%"),
               ("2 divine", 4, "20 h ago", "Evasion 251 · Move 30% · Ele. Res. 45%"),
               ("4 divine", 4, "9 h ago", "Evasion 270 · Move 30% · Ele. Res. 47%")]),
+    "Amulet": dict(
+        id="amulet", top="Amulet · ilvl 82", corrupted=True, flags=("mirrored",), mod_count=6,
+        head=[("+48", "Spirit"), ("+3", "Skill Levels"), ("38%", "Total Ele. Res.")],
+        sub=[],
+        mods=[("+12 to all Attributes", "", 1, "implicit"), ("+3 to Level of all Spell Skills", "T1", 1, "fractured"),
+              ("+48 to Spirit", "T2", 1, "desecrated"), ("+38% to Fire Resistance", "T3", 1, "crafted"),
+              ("Allocates Heavy Buffer", "", 0, "enchant"), ("+141 to maximum Life", "T2", 0)],
+        price="≈ 40 divine", basis="5 cheapest of 8",
+        rows=[("28 divine", 3, "1 d ago", "Spirit +44 · Skill Levels +3 · Ele. Res. 31%"),
+              ("35 divine", 4, "6 h ago", "Spirit +46 · Skill Levels +3 · Ele. Res. 36%"),
+              ("40 divine", 4, "2 d ago", "Spirit +48 · Skill Levels +3 · Ele. Res. 38%"),
+              ("55 divine", 4, "3 d ago", "Spirit +50 · Skill Levels +3 · Ele. Res. 40%"),
+              ("2 mirror", 4, "5 d ago", "Spirit +52 · Skill Levels +3 · Ele. Res. 42%")]),
     "Gloves": dict(
         id="gloves", top="Gloves · ilvl 82 · Quality +30%", corrupted=False, mod_count=6,
         head=[("290", "Energy Shield"), ("+118", "Mana"), ("12%", "Cast Speed")],
@@ -59,16 +72,17 @@ SAMPLES = {
 
 
 def item_of(s):
-    return dict(s, mods=[{"text": t, "tier": tier, "on": bool(on)} for t, tier, on in s["mods"]])
+    return dict(s, mods=[{"text": m[0], "tier": m[1], "on": bool(m[2]), "kind": m[3] if len(m) > 3 else "explicit"}
+                         for m in s["mods"]])
 
 
 def listings_of(s, item):
-    mine = [m["text"] for m in item["mods"] if m["on"]]
+    mine = [(m["text"], m["kind"]) for m in item["mods"] if m["on"]]
     out = []
     for i, (price, match, when, stats) in enumerate(s["rows"]):
-        mods = [(t, True) for t in mine[:3]] + [("+40 to maximum Life", False)]
+        mods = [(t, True, k) for t, k in mine[:3]] + [("+40 to maximum Life", False, "explicit")]
         out.append({"price": price, "match": match, "of": len(item["mods"]), "when": when, "stats": stats,
-                    "mods": mods, "corrupted": s["corrupted"]})
+                    "mods": mods, "corrupted": s["corrupted"], "flags": s.get("flags") or ()})
     return out
 
 
@@ -157,7 +171,6 @@ class Lab:
     def new_item(self):
         s = SAMPLES[self.sample.get()]
         self.item = item_of(s)
-        self.view.open = set()
         self.draw()
 
     def show_stat(self):

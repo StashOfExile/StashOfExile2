@@ -17,9 +17,12 @@ Colors come from the palette (overlaywin.theme_palette) and the style tokens C /
 Item and listing data are plain dicts (see SAMPLES in tools/card_lab.py), so the overlay can feed them later."""
 import tkinter as tk
 
-from .style import C, MOD_COL
+from .style import MOD_COL, C
 
 LAYOUTS = (("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
+# A mod's kind as a word before its text (never by color alone) - the words the overlay and the app's card use
+KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Rune", "crafted": "Crafted",
+             "fractured": "Fractured", "desecrated": "Desecrated"}
 SETTLE_MS = 120
 
 
@@ -41,8 +44,10 @@ class CardView:
         self.on_toggle, self.on_settled = on_toggle, on_settled
         self.frame = None
         self.key = None              # (item id, layout, open rows) the widgets were built for
-        self.open = set()            # compact layout: which listings are open
+        self.open = {0}              # compact layout: which listings are open
+        self._item_id = None
         self._wraps = []             # (label, margin): wraplength = width - margin
+        self._flows = []             # (row, boxes, margin): boxed stats that wrap to the width
         self._width = 0
         self._job = None
         self.refs = {}
@@ -50,6 +55,8 @@ class CardView:
     # ------------------------------------------------------------------ public
     def show(self, item, listings, layout):
         """Draw this item. Same item, layout and open rows as last time: texts change in place."""
+        if item.get("id") != self._item_id:            # (a new item: its cheapest listing starts open)
+            self._item_id, self.open = item.get("id"), {0}
         key = (item.get("id"), layout, tuple(sorted(self.open)) if layout == "compact" else ())
         if key != self.key:
             self.build(item, listings, layout)
@@ -76,8 +83,41 @@ class CardView:
                 lbl.configure(wraplength=max(120, width - margin))
             except tk.TclError:
                 pass
+        self._reflow(width)
         if self.on_settled:
             self.on_settled()
+
+    # ------------------------------------------------------------------ boxed stats
+    def _chips(self, parent, texts, fg, size=9, bold=False, margin=24, **pk):
+        """Stats as boxes in a row that wraps: each its own outlined box, so a stat reads as one thing."""
+        P = self.P
+        row = tk.Frame(parent, bg=parent["bg"])
+        row.pack(fill="x", **pk)
+        boxes = []
+        for t in texts:
+            boxes.append(tk.Label(row, text=t, bg=parent["bg"], fg=fg, padx=4, pady=0,
+                                  font=(self.body, size, "bold") if bold else (self.body, size),
+                                  highlightthickness=1, highlightbackground=P["line"]))
+        self._flows.append((row, boxes, margin))
+        self._flow_one(row, boxes, max(120, (self._width or 400) - margin))
+        return row
+
+    @staticmethod
+    def _flow_one(row, boxes, width):
+        x = r = c = 0
+        for b in boxes:
+            w = b.winfo_reqwidth() + 4
+            if c and x + w > width:
+                r, c, x = r + 1, 0, 0
+            b.grid(row=r, column=c, sticky="w", padx=(0, 4), pady=(0, 4))
+            c, x = c + 1, x + w
+
+    def _reflow(self, width):
+        for row, boxes, margin in self._flows:
+            try:
+                self._flow_one(row, boxes, max(120, width - margin))
+            except tk.TclError:
+                pass
 
     # ------------------------------------------------------------------ colors
     def col(self, c):
@@ -90,7 +130,7 @@ class CardView:
     def build(self, item, listings, layout):
         P = self.P
         old = self.frame
-        self._wraps, self.refs = [], {"mods": [], "rows": []}
+        self._wraps, self._flows, self.refs = [], [], {"mods": [], "rows": []}
         f = tk.Frame(self.parent, bg=P["bg"])
         self.frame = f
         getattr(self, "_head_" + layout)(f, item)
@@ -147,8 +187,8 @@ class CardView:
         row.pack(fill="x", padx=12, pady=(8, 0))
         self._top_line(row, item, side="left")
         self._lab(row, f"{item.get('mod_count', '')} mods", fg=P["muted"], size=9, side="right")
-        stats = "  ·  ".join(f"{v} {k}" for v, k in item.get("head") or [])
-        self._lab(bar, stats, fg=self.col(C["rare"]), size=11, bold=True, wrap=24, fill="x", padx=12, pady=(2, 8))
+        self._chips(bar, [f"{v} {k}" for v, k in item.get("head") or []], self.col(C["rare"]), size=11, bold=True,
+                    padx=12, pady=(4, 4))
 
     def _head_stats(self, f, item):
         P = self.P
@@ -193,7 +233,7 @@ class CardView:
         for i, m in enumerate(item.get("mods") or []):
             box = tk.Label(rows, bg=P["bg"], font=("Segoe UI Symbol", 10), cursor="hand2")
             box.grid(row=i, column=0, sticky="n", padx=(0, 4))
-            lbl = self._lab(rows, m.get("text") or "", size=10, place=False, wrap=96 if layout != "game" else 72,
+            lbl = self._lab(rows, self._mod_text(m), size=10, place=False, wrap=96 if layout != "game" else 72,
                             justify="center" if centered else "left", anchor="center" if centered else "w")
             lbl.configure(cursor="hand2")
             lbl.grid(row=i, column=1, sticky="ew")
@@ -204,13 +244,31 @@ class CardView:
             for w in (box, lbl):
                 w.bind("<Button-1>", lambda _e, i=i: self.on_toggle and self.on_toggle(i))
             self.refs["mods"].append((box, lbl))
-        if item.get("corrupted"):
-            self._lab(f, "⊘ Corrupted", fg=self.col(C["red"]), size=9, bold=True, padx=12, pady=(4, 0), fill="x")
+        self._flags(f, item, padx=12, pady=(4, 0), fill="x")
+
+    @staticmethod
+    def _mod_text(m):
+        word = KIND_WORD.get(m.get("kind") or "")
+        return f"{word} · {m.get('text') or ''}" if word else m.get("text") or ""
+
+    def _flags(self, parent, thing, **pk):
+        """Corrupted, Mirrored and the like: words, the game's order. Corrupted in red, with its word."""
+        from .pricecheck_page import flag_text
+        flags = set(thing.get("flags") or ())
+        if thing.get("corrupted"):
+            flags.add("corrupted")
+        if not flags:
+            return
+        red = flags & {"corrupted", "twice_corrupted"}
+        if red:
+            self._lab(parent, flag_text(red), fg=self.col(C["red"]), size=9, bold=True, **dict(pk))
+        if flags - red:
+            self._lab(parent, flag_text(flags - red), fg=self.P["text"], size=9, **dict(pk))
 
     def _paint_mod(self, box, lbl, m):
         on = bool(m.get("on"))
         box.configure(text="☑" if on else "☐", fg=self.P["accent"] if on else self.P["muted"])
-        lbl.configure(fg=self.mod_col() if on else self.P["muted"])
+        lbl.configure(fg=self.mod_col(m.get("kind") or "explicit") if on else self.P["muted"])
 
     @staticmethod
     def _searched(item):
@@ -255,12 +313,16 @@ class CardView:
                 body.pack(fill="x", padx=(16 if layout == "compact" else 0, 0), pady=(0, 4))
                 c = layout == "game"
                 al = dict(anchor="center" if c else "w", justify="center" if c else "left")
-                refs["stats"] = self._lab(body, l_["stats"], fg=P["text"], size=9, wrap=48, fill="x", **al)
-                for text, hit in l_.get("mods") or []:
-                    self._lab(body, ("✓ " if hit else "") + text, fg=self.mod_col() if hit else P["muted"],
+                if layout == "compact":
+                    self._chips(body, [t for t in str(l_["stats"]).split(" · ") if t], P["text"], margin=64)
+                else:
+                    refs["stats"] = self._lab(body, l_["stats"], fg=P["text"], size=9, wrap=48, fill="x", **al)
+                for mod in l_.get("mods") or []:
+                    text, hit, kind = (tuple(mod) + ("explicit",))[:3]
+                    shown = self._mod_text({"text": text, "kind": kind})
+                    self._lab(body, ("✓ " if hit else "") + shown, fg=self.mod_col(kind) if hit else P["muted"],
                               size=9, wrap=48, fill="x", **al)
-                if l_.get("corrupted"):
-                    self._lab(body, "⊘ Corrupted", fg=self.col(C["red"]), size=9, fill="x", **al)
+                self._flags(body, l_, fill="x", **al)
             self.refs["rows"].append(refs)
 
     def _flip(self, i):
