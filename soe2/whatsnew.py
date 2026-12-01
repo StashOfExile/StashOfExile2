@@ -57,7 +57,7 @@ NOTES = {
                 ("•", "Unidentified listings now say Unidentified in red"),
                 ("•", "Priced in now lists every currency the trade site offers"),
                 ("•", "Close to system tray is now one switch in Settings › General"),
-                ("•", "The session timer can show on its own over the game"),
+                ("•", "The session timer can show on its own over the game, from Quick settings too"),
             ]),
             ("▲", "Improved", [
                 ("•", "Setup now fits on one page, with Back on the left and Next on the right"),
@@ -73,6 +73,7 @@ NOTES = {
             ]),
             ("✕", "Removed", [
                 ("•", "Removed Remind me: it only worked while the app was open."),
+                ("•", "Vaal Lens is off while it is being fixed. Temple still counts your crystals."),
             ]),
         ],
     },

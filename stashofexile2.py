@@ -27,6 +27,7 @@ VERSION HISTORY
        - Overlay: Panel at the bottom left, the Bar fits the rating and session time; pop-ups centered
        - Temple has one switch; unmatched mods show the nearest trade site wording
        - Removed Remind me: it only worked while the app was open.
+       - Vaal Lens is off while it is being fixed; Temple still counts your crystals.
   3.3.3
        - Added Stash Tab Sales to the Calendar
        - Fixed the daily game data update
