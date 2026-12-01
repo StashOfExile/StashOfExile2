@@ -41,6 +41,27 @@ NAME_STORED = ("Stored: your community name, and a key kept on this PC. Never yo
                "server keeps a scrambled, hashed copy of your IP address for one day to limit abuse, then deletes it.")
 KEY_WARN = ("This file works like a password: anyone who has it can post as you. Keep it to yourself - don't upload, "
             "share or screenshot it. On the other PC: Settings › Privacy & community › Use a key file.")
+LB_NAME = "Leaderboard times"
+LB_LINE = ("Your best map, boss, trial and act times, with the day but not the time, under your community name. "
+           "Needs Community data sharing and a community name.")
+
+
+def share_rows():
+    """r98 (owner: Setup matches Settings): Data sharing's rows, in order -> [(key, name, line, ⓘ or "")]. Settings ›
+    Privacy & community and Setup's last page both draw these, so their names, lines and order can't differ."""
+    from . import errorreports as ER
+    from . import usage as US
+    return [("usage", "Count me as a user", US.LINE, US.DETAIL),
+            ("share", "Community data sharing", CM.SHARE_LINE_HERE, ""),
+            ("lb", LB_NAME, LB_LINE, ""),
+            ("errors", ER.NAME, ER.LINE_HERE, "")]
+
+
+def share_now():
+    """Data sharing's switches as set now -> {key: bool}. Leaderboard times is on unless you untick it."""
+    from . import errorreports as ER
+    from . import usage as US
+    return {"usage": US.on(), "share": CM.sharing(), "lb": bool(SETTINGS.get("lb_share", True)), "errors": ER.on()}
 
 
 def chip_text(me=None):
@@ -74,20 +95,19 @@ class CommunityPage:
         self.er_var = tk.BooleanVar(value=ER.on())
         from . import usage as US
         self.usage_var = tk.BooleanVar(value=US.on())
-        items = ((self.usage_var, "Count me as a user", lambda: US.set_on(bool(self.usage_var.get())), US.LINE),
-                 (self.cm_share_var, "Community data sharing", self.cm_share_changed, CM.SHARE_LINE_HERE),
-                 (self.cy_lb_var, "Leaderboard times", self.cy_lb_switch,
-                  "Your best map, boss, trial and act times, with the day but not the time, under your community name. "
-                  "Needs Community data sharing and a community name."),
-                 (self.er_var, ER.NAME, lambda: self.er_set(bool(self.er_var.get())), ER.LINE_HERE))
+        how = {"usage": (self.usage_var, lambda: US.set_on(bool(self.usage_var.get()))),
+               "share": (self.cm_share_var, self.cm_share_changed),
+               "lb": (self.cy_lb_var, self.cy_lb_switch),
+               "errors": (self.er_var, lambda: self.er_set(bool(self.er_var.get())))}
         self.cy_rows = {}
-        for i, (var, label, cmd, what) in enumerate(items):
+        for i, (key, label, what, more) in enumerate(share_rows()):
+            var, cmd = how[key]
             cb = ttk.Checkbutton(g, text=label, variable=var, command=cmd)
             cb.grid(row=i, column=0, sticky="nw", pady=2)
-            if var is self.usage_var:                       # d11: which ID it is, one hover away
+            if more:                                        # d11: which ID it is, one hover away
                 tip = tk.Label(g, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9))
                 tip.grid(row=i, column=2, sticky="nw", padx=(4, 0), pady=2)
-                Tooltip(tip, US.DETAIL)
+                Tooltip(tip, more)
             wl_ = tk.Label(g, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left", wraplength=520,
                            anchor="w")
             wl_.grid(row=i, column=1, sticky="ew", padx=(12, 0), pady=2)
@@ -195,12 +215,20 @@ class CommunityPage:
 
     def cy_lb_switch(self):
         """Leaderboard times on / off (the same switch as Leaderboards › Share my times)."""
-        on = bool(self.cy_lb_var.get())
+        return self.cy_lb_set(bool(self.cy_lb_var.get()))
+
+    def cy_lb_set(self, on, ask=True):
+        """Leaderboard times to on / off: Settings' switch and Setup's Done. ask=False: no name question (Setup
+        asks for the name on its own page)."""
+        on = bool(on)
+        cv = getattr(self, "cy_lb_var", None)
+        if cv is not None and bool(cv.get()) != on:
+            cv.set(on)
         v = getattr(self, "lb_share_var", None)
         if v is not None and bool(v.get()) != on:
             v.set(on)
         if hasattr(self, "lb_share_switch") and v is not None:
-            return self.lb_share_switch()
+            return self.lb_share_switch(ask=ask)
         SETTINGS["lb_share"] = on
         save_json("settings.json", SETTINGS)
 

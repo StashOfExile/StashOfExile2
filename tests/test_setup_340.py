@@ -76,9 +76,11 @@ class OneWindow(unittest.TestCase):
         self.addCleanup(self.root.destroy)
         from soe2 import style
         style.apply_look()
-        p = mock.patch.dict(SETTINGS, {"league": ""})
+        p = mock.patch.dict(SETTINGS, {"league": "", "usage_ping": False, "share_prices": False,
+                                       "error_reports": False})      # (a new install: nothing shared)
         p.start()
         self.addCleanup(p.stop)
+        SETTINGS.pop("lb_share", None)
         self.app = make_app(self.root)
         self.app.league_list = []                     # (the trade site didn't answer, nothing saved)
         q = mock.patch("soe2.config.load_json", lambda *a, **k: {})
@@ -139,6 +141,7 @@ class OneWindow(unittest.TestCase):
         self.assertTrue(self.w.winfo_exists(), "picking doesn't close Setup")
 
     def test_the_last_page_is_sharing_with_nothing_ticked(self):
+        """A new install: nothing ticked but Leaderboard times, which is on unless you untick it (r98)."""
         self.w.setup_go(4)
         self.root.update()
         boxes = []
@@ -150,8 +153,10 @@ class OneWindow(unittest.TestCase):
                 walk(c)
         walk(self.w)
         self.assertEqual([str(b.cget("text")) for b in boxes],
-                         ["Community data sharing", "Count me as a user", "Help improve Stash of Exile"])
-        self.assertFalse(any(v.get() for v in self.w.setup_state["share"].values()), "nothing ticked")
+                         ["Count me as a user", "Community data sharing", "Leaderboard times",
+                          "Help improve Stash of Exile"])
+        self.assertEqual({k: v.get() for k, v in self.w.setup_state["share"].items()},
+                         {"usage": False, "share": False, "lb": True, "errors": False}, "nothing ticked")
         self.assertEqual(str(self.w.setup_next.cget("text")), "Done")
 
     def test_done_applies_only_what_was_ticked(self):
@@ -166,7 +171,7 @@ class OneWindow(unittest.TestCase):
         self.w.setup_state["share"]["usage"].set(True)
         with mock.patch("soe2.features_page.save_json", lambda *a: True):
             self.w.setup_done()
-        self.assertEqual(got, {"usage": True, "share": False, "errors": False, "name": ""})
+        self.assertEqual(got, {"usage": True, "share": False, "lb": True, "errors": False, "name": ""})
 
     def test_the_name_box_shows_only_while_sharing_is_ticked(self):
         from soe2 import board as BRD

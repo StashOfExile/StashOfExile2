@@ -43,9 +43,7 @@ SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your
 # r97 (owner): Settings › Privacy & community is where you already are, so its line drops the "Turn it off" sentence
 SHARE_LINE_HERE = SHARE_LINE.replace(" Turn it off any time in Settings › Privacy & community.", "")
 SHARE_TITLE = "Share prices, ratings, map ranks, new zones and unrecognized mod lines with the community?"
-SHARE_SUB = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and map ranks "
-             "either way.")
-# Settings › Data sharing also lists Leaderboard times, which is ticked until you untick it, so its line says so.
+# Settings › Data sharing and Setup's last page list Leaderboard times, ticked until you untick it, so the line says so.
 SHARE_SUB_SETTINGS = ("Each box but Leaderboard times is off until you tick it, and Leaderboard times sends nothing "
                       "without Community data sharing. Nothing is sold or used for ads. You get updated prices and map "
                       "ranks either way.")

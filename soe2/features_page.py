@@ -11,15 +11,8 @@ from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
-from .communitymods import SHARE_LINE as _CM_LINE, SHARE_TITLE as _CM_TITLE, SHARE_SUB as _CM_SUB
-from .errorreports import LINE as _ER_LINE, NAME as _ER_NAME   # d10: one name and line, Setup = Settings
-from .usage import LINE as _US_LINE
+from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB, SHARE_TITLE as _CM_TITLE
 
-# (key, label, line): Settings › Privacy & community's own words (community_page.py)
-SHARE_CHOICES = (
-    ("share", "Community data sharing", _CM_LINE),
-    ("usage", "Count me as a user", _US_LINE),
-    ("errors", _ER_NAME, _ER_LINE))
 SETUP_W = 780                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
 
@@ -209,6 +202,7 @@ class FeaturesPage:
         tip = Tooltip(tip_l, "")
         intro_l = tk.Label(inner, text="", bg=P2, fg=C["muted"], anchor="w", justify="left", wraplength=cw - 40)
         intro_l.pack(fill="x", pady=(2, 12))
+        intro_tip = Tooltip(intro_l, "")               # (only the last page's line has an ⓘ, as in Settings)
         holder = tk.Frame(inner, bg=P2)
         holder.pack(fill="both", expand=True)
         body = tk.Frame(holder, bg=P2)
@@ -226,11 +220,13 @@ class FeaturesPage:
         back.pack(side="right", padx=(0, 8), after=nxt)
 
         # the answers (what's set now - a new install: everything on)
+        from .community_page import share_now, share_rows
         feat_keys = [g["key"] for g in FEAT.ALL if g["key"] != "overlay"]
         helpers_on = any(self.helper_switch_on(k) for _g, ks in self.HELPER_GROUPS for k in ks)
+        shared = share_now()                           # r98: what's on now - a new install: off, but Leaderboard times
         st = {"step": 0, "feats": None,               # 3.4.0 owner: the Overlay is on when any helper is
               "overlay": tk.StringVar(value="yes" if FEAT.on("overlay") or helpers_on else "no"),
-              "share": {k: tk.BooleanVar(value=False) for k in ("usage", "share", "errors")}, "name": tk.StringVar(),   # (nothing ticked)
+              "share": {k: tk.BooleanVar(value=shared[k]) for k, *_r in share_rows()}, "name": tk.StringVar(),
               "helpers": {k: tk.BooleanVar(value=self.helper_switch_on(k))
                           for _g, ks in self.HELPER_GROUPS for k in ks},
               "layout": self.merged_layout(),
@@ -244,10 +240,11 @@ class FeaturesPage:
             for c in body.winfo_children():
                 c.destroy()
 
-        def head(step, total, title, intro, info):
+        def head(step, total, title, intro, info, intro_more=""):
             step_l.config(text=f"Step {step} of {total}")
             title_l.config(text=title)
-            intro_l.config(text=intro)
+            intro_l.config(text=intro + ("  ⓘ" if intro_more else ""), cursor="question_arrow" if intro_more else "")
+            intro_tip.text = intro_more
             tip.text = info
 
         def count_label(row=None):
@@ -489,15 +486,24 @@ class FeaturesPage:
             return box
 
         def share_screen():
-            """3.4.0 owner: the last page - the data sharing question, nothing ticked. The words are Settings ›
-            Privacy & community's own."""
+            """3.4.0 owner: the last page - the data sharing question, each box as set now. r98 (owner): the rows,
+            their order, their lines and the section line are Settings › Privacy & community › Data sharing's own."""
+            from .chrome import split_note
             clear()
-            head(total(), total(), _CM_TITLE, _CM_SUB,
-                 "Change it any time: Settings › Privacy & community.")
-            for key, label, what in SHARE_CHOICES:
+            head(total(), total(), _CM_TITLE, split_note(_CM_SUB)[0],
+                 "Change it any time: Settings › Privacy & community.", intro_more=_CM_SUB)
+            for key, label, what, more in share_rows():
                 r = tk.Frame(body, bg=P2)
                 r.pack(fill="x", pady=(0, gap()))
-                ttk.Checkbutton(r, text=label, variable=st["share"][key], style="Card.TCheckbutton").pack(anchor="w")
+                top_r = tk.Frame(r, bg=P2)
+                top_r.pack(anchor="w")
+                ttk.Checkbutton(top_r, text=label, variable=st["share"][key], style="Card.TCheckbutton").pack(
+                    side="left")
+                if more:
+                    ti = tk.Label(top_r, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9),
+                                  cursor="question_arrow")
+                    ti.pack(side="left", padx=(4, 0))
+                    Tooltip(ti, more)
                 tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
                          wraplength=cw - 64).pack(fill="x", padx=(24, 0))
                 if key == "share":                      # r93 (owner): the community name, only while sharing is ticked
@@ -640,12 +646,27 @@ class FeaturesPage:
         return w
 
     def setup_share_apply(self, picks):
-        """Setup's last page: each one on only when ticked; all three count as answered, so nothing asks again."""
-        from . import errorreports as ER, usage as US
+        """Setup's last page: each one on only when ticked, through the functions Settings' switches use, so an open
+        Settings page shows the same; all count as answered, so nothing asks again. A key not in picks is left as
+        it is. Leaderboard times changes only when its box was changed (no name question: Setup asks for the name)."""
+        from . import usage as US
+        from .community_page import share_now
+        now = share_now()
+
+        def usage(on):
+            US.set_on(on)
+            uv = getattr(self, "usage_var", None)
+            if uv is not None and bool(uv.get()) != on:
+                uv.set(on)
+        steps = (("share", self.cm_set_sharing), ("usage", usage), ("errors", lambda on: self.er_set(on, say=False)),
+                 ("lb", lambda on: on != now["lb"] and self.cy_lb_set(on, ask=False)))
+        for key, fn in steps:                        # (one that fails leaves the others to be set)
+            if key in picks:
+                try:
+                    fn(bool(picks[key]))
+                except Exception:
+                    buglog.caught()
         try:
-            self.cm_set_sharing(bool(picks.get("share")))
-            US.set_on(bool(picks.get("usage")))
-            ER.set_on(bool(picks.get("errors")))
             SETTINGS.update(dash_share_asked=True, dash_usage_asked=True)     # (the Dashboard doesn't ask again)
             save_json("settings.json", SETTINGS)
             if picks.get("share") and picks.get("name"):          # r93: the name typed on Setup's last page

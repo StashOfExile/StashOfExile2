@@ -225,14 +225,14 @@ class LeaderboardPage:
         """(The answer comes back to the window thread through the app's event queue.)"""
         done(res)
 
-    def lb_share_switch(self):
+    def lb_share_switch(self, ask=True):
         SETTINGS["lb_share"] = bool(self.lb_share_var.get())
         save_json("settings.json", SETTINGS)
         cv = getattr(self, "cy_lb_var", None)                    # 2.94.0: Settings › Privacy & community follows
         if cv is not None and bool(cv.get()) != SETTINGS["lb_share"]:
             cv.set(SETTINGS["lb_share"])
         from . import board as B
-        if SETTINGS["lb_share"] and B.configured() and not B.signed_in() and not getattr(self, "mm_sync", False):
+        if ask and SETTINGS["lb_share"] and B.configured() and not B.signed_in() and not getattr(self, "mm_sync", False):
             self.mm_join("show your times on the Leaderboards")       # 2.94.0: a name only when you need one
             self.cy_paint()
         if SETTINGS["lb_share"]:                             # 3.3.0: off only stops sending, the board keeps your times
