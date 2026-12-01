@@ -159,6 +159,7 @@ class KeyWatch:
         self.up_listener = None     # GGG policy (Nov 2026): f(vk) on a key's release - a held key's repeats aren't
         #                             new presses (screenread / clipread grant once per press)
         self._swallowed = set()
+        self.keep_ok = None         # 3.4.0: f() -> True while the game or the app is in front; only then is a key kept
         self.mouse_on, self._mouse_hook, self._tid = False, None, None     # 2.0 beta 17: mouse buttons as hotkeys
         # 2.88.2 (feedback): Windows quietly drops a keyboard hook that answers too slowly. When it did,
         # no Ctrl+Alt+C was ever seen again. The last physical / injected key the hook saw tells whether it's still
@@ -222,10 +223,23 @@ class KeyWatch:
             self._swallowed.discard(vk)
             return True
         if down and self.listener and vk not in (0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0x10, 0x11, 0x12):
-            if self.listener(vk, self.ctrl, self.alt, self.shift):
+            if self.listener(vk, self.ctrl, self.alt, self.shift) and self.may_keep():
                 self._swallowed.add(vk)
                 return True
         return False
+
+    def may_keep(self):
+        """3.4.0 (owner: Ctrl+C in a web browser stopped working): a key a hotkey used is kept from the window in
+        front only while that is the game or the app. In any other program it goes through untouched, even when the
+        hotkey acted on it (the Drawer key while the game is closed). Asked only for a key that would be kept."""
+        fn = self.keep_ok
+        if fn is None:
+            return True
+        try:
+            return bool(fn())
+        except Exception:
+            buglog.caught()
+            return False
 
     def start(self):
         if sys.platform == "win32":
@@ -338,7 +352,8 @@ class KeyWatch:
                                 if vk in self._swallowed:
                                     self._swallowed.discard(vk)
                                     return 1
-                            elif self.listener and self.listener(vk, self.ctrl, self.alt, self.shift):
+                            elif self.listener and self.listener(vk, self.ctrl, self.alt, self.shift) \
+                                    and self.may_keep():
                                 self._swallowed.add(vk)
                                 return 1
                 except Exception:
