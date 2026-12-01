@@ -20,10 +20,11 @@ VERSION 3.4.0
 
 VERSION HISTORY
   3.4.0
-       - Settings › Privacy & community now says what each switch sends; Leave works without a community name
-       - Setup asks for your league and community name, in one window
-       - Price checks: Item rarity filter, seller rows, Unidentified in red
-       - One setting for what X does; Go to Hideout on F5 for new installs
+       - Settings › Privacy & community says what each switch sends; Leave works without a community name
+       - Setup: league and sharing in one window, fits one page, starts from your current settings
+       - Price checks: Item rarity filter, seller rows, Unidentified in red, every Priced in currency
+       - Close to system tray is one switch; Go to Hideout on F5 and Leaderboard times off for new installs
+       - Overlay: Panel at the bottom left, the Bar fits the rating and session time; pop-ups centered
        - Temple has one switch; unmatched mods show the nearest trade site wording
        - Removed Remind me: it only worked while the app was open.
   3.3.3
