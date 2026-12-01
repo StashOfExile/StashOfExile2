@@ -287,7 +287,18 @@ def campaign_done():
 
 
 def net_worth():
-    """(divines, when) - Wealth's last count for your league, or (None, None)."""
+    """(divines, when) - what Wealth is worth now for the items it holds, or (None, None). Issue #313: the goal read
+    Wealth's last saved count, which a copy or a typed amount never wrote, so it stayed behind what Wealth showed.
+    The saved count is the fallback when no held item has a price yet (prices still loading)."""
+    try:
+        from . import wealth as W
+        total, priced, _n = W.worth_now()
+        if priced:
+            with W.WEALTH.lock:
+                ts = max((float(h.get("ts") or 0) for h in W.WEALTH.holdings.values()), default=0)
+            return float(total), ts or time.time()
+    except Exception:
+        pass
     try:
         from .wealth import WEALTH
         league = SETTINGS.get("league")
