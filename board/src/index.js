@@ -317,12 +317,14 @@ async function housekeeping(env) {
   await metaSet(env, "swept", day);
   sweptDay = day;
   await env.DB.batch([
-    env.DB.prepare("DELETE FROM limits WHERE day <> ?").bind(day),
+    // "day < ?" and "ok IN (0, 1)": the forms the limits_day and usage_pings_last indexes answer, so the daily delete
+    // reads the rows that go, not the whole table (test/freeplan.test.mjs)
+    env.DB.prepare("DELETE FROM limits WHERE day < ?").bind(day),
     env.DB.prepare("DELETE FROM joins WHERE day <> ?").bind(day),
     env.DB.prepare("DELETE FROM bug_limits WHERE day <> ?").bind(day),
     env.DB.prepare("DELETE FROM sessions WHERE expires < ?").bind(now()),
     env.DB.prepare("DELETE FROM app_error_installs WHERE last < ?").bind(now() - 30 * 86400),     // 2.137.0
-    env.DB.prepare("DELETE FROM usage_pings WHERE last < ?").bind(now() - 30 * 86400),            // was on every ping
+    env.DB.prepare("DELETE FROM usage_pings WHERE ok IN (0, 1) AND last < ?").bind(now() - 30 * 86400),   // was on every ping
     env.DB.prepare("DELETE FROM downloads WHERE day < date('now', ?)").bind(`-${DOWNLOAD_DAYS} days`),     // 3.3.0
     env.DB.prepare("DELETE FROM mod_shares WHERE updated < ?").bind(now() - SHARE_FADE),                  // 3.3.0
     env.DB.prepare("DELETE FROM base_shares WHERE updated < ?").bind(now() - SHARE_FADE),
@@ -530,7 +532,8 @@ async function imageKeys(env) {
 const today = () => new Date().toISOString().slice(0, 10);
 // a daily allowance: false when `who` already did `what` `max` times today
 async function allowance(env, what, whoId, max, count = true) {
-  const day = today(), key = await sha256(`${what}|${whoId}|${day}`);    // yesterday's rows: housekeeping
+  // The day is part of the key, so an older row never counts toward today, whether or not housekeeping removed it yet.
+  const day = today(), key = await sha256(`${what}|${whoId}|${day}`);
   const row = await env.DB.prepare("SELECT n FROM limits WHERE key = ?").bind(key).first();
   if (row && row.n >= max) return false;
   if (count) await env.DB.prepare("INSERT INTO limits (key, n, day) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET n = n + 1").bind(key, day).run();
