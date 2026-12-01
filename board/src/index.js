@@ -466,15 +466,26 @@ const MIGRATIONS = [
   // owner 2026-11-30: an install's own secret (hashed), so only that install can make the board forget it
   "CREATE TABLE IF NOT EXISTS install_keys (cid TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL)",
 ];
+// Free plan: a database stamped with this list's signature needs none of it again, so a cold start reads one meta row
+// instead of running every statement (some scan a whole table) and the once-only checks. A statement that fails for
+// any reason other than "already there" leaves the stamp unset, so the next cold start tries again.
+const ALREADY = /duplicate column|already exists/i, DROPPED = /no such column/i;
+const alreadyDone = (sql, e) => { const why = String(e?.message ?? e); return ALREADY.test(why) || (/DROP COLUMN/.test(sql) && DROPPED.test(why)); };
 async function migrate(env) {
   if (migrated) return;
+  const sig = `${MIGRATIONS.length}:${(await sha256(MIGRATIONS.join("\n"))).slice(0, 16)}`;
+  try {
+    if ((await metaGet(env, "schema_sig")) === sig) { migrated = true; return; }
+  } catch (_e) { /* a new database: no meta table yet */ }
+  let clean = true;
   for (const sql of MIGRATIONS) {
-    try { await env.DB.prepare(sql).run(); } catch (_e) { /* already there */ }
+    try { await env.DB.prepare(sql).run(); } catch (e) { if (!alreadyDone(sql, e)) clean = false; }
   }
-  try { await imageKeys(env); } catch (_e) { /* next time */ }
-  try { await seedShares(env); } catch (_e) { /* next time */ }
+  try { await imageKeys(env); } catch (_e) { /* next time */ clean = false; }
+  try { await seedShares(env); } catch (_e) { /* next time */ clean = false; }
   try { await lbMulti(env); } catch (_e) { /* next time (migrated stays false below) */ migrated = false; return; }
   migrated = true;
+  if (clean) { try { await metaSet(env, "schema_sig", sig); } catch (_e) { /* next cold start */ } }
 }
 
 // 3.3.0, once: the pooled prices from before per-install shares become one share, so nothing learned is lost.
@@ -1526,19 +1537,26 @@ function appVersion(ua) {
   const m = /^StashOfExile2\/(\d{1,2}\.\d{1,3}\.\d{1,3})(?!\d)/.exec(String(ua ?? ""));
   return m ? m[1] : "other";
 }
+// Free plan: a (day, kind, version) row this isolate already wrote exists for the rest of the day, so the check that
+// reads the day's rows runs once per version, not on every download.
+let countedDay = "";
+const countedRows = new Set();
 async function countDownload(req, env, path) {
   const what = DOWNLOADS[path];
   if (!what || req.method !== "GET") return false;
   try {
     const day = today();
+    if (countedDay !== day) { countedDay = day; countedRows.clear(); }
     let v = appVersion(req.headers.get("User-Agent"));
-    if (v !== "other") {                           // a version not seen today counts as "other" once the day is full
+    const known = countedRows.has(`${what}|${v}`);
+    if (v !== "other" && !known) {                 // a version not seen today counts as "other" once the day is full
       const seen = await env.DB.prepare(`SELECT (SELECT COUNT(*) FROM downloads WHERE day = ?1 AND what = ?2 AND v = ?3) AS has,
         (SELECT COUNT(*) FROM downloads WHERE day = ?1 AND what = ?2) AS n`).bind(day, what, v).first();
       if (!seen?.has && (seen?.n ?? 0) >= DOWNLOAD_VERSIONS) v = "other";
     }
     await env.DB.prepare(`INSERT INTO downloads (day, what, v, n) VALUES (?1, ?2, ?3, 1)
       ON CONFLICT(day, what, v) DO UPDATE SET n = n + 1`).bind(day, what, v).run();
+    countedRows.add(`${what}|${v}`);
   } catch (_e) { return false; }                  // counting never stops a download
   return true;
 }

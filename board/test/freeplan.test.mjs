@@ -21,10 +21,10 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const MIGRATIONS = new Function(cut("const MIGRATIONS = [", "async function migrate") + "; return MIGRATIONS;")();
 
 // A D1 stand-in on a real SQLite that records every statement it runs.
-function fresh() {
+function fresh(made = true) {
   const raw = new DatabaseSync(":memory:");
   raw.exec(schema);
-  for (const m of MIGRATIONS) { try { raw.exec(m); } catch { /* the schema has it */ } }
+  if (made) for (const m of MIGRATIONS) { try { raw.exec(m); } catch { /* the schema has it */ } }
   const log = [];
   const named = (sql) => sql.replace(/\?(\d+)/g, ":p$1");
   const args = (sql, a) => (/\?\d/.test(sql)
@@ -94,5 +94,75 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
     const plan = raw.prepare("EXPLAIN QUERY PLAN " + sql).all(0).map((r) => r.detail).join(" | ");
     assert.match(plan, new RegExp(`SEARCH .* USING (COVERING )?INDEX ${name}`), `${sql}: ${plan}`);
   }
+}
+
+// ---------------------------------------------------------------- 2: nothing per request; a cold start reads one row
+{
+  const metaGet = async (e, k) => (await e.DB.prepare("SELECT v FROM meta WHERE k = ?").bind(k).first())?.v ?? null;
+  const metaSet = async (e, k, v) => e.DB.prepare("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, String(v)).run();
+  const isolate = () => new Function("sha256", "metaGet", "metaSet", "now", "SHARE_CAP",
+    cut("let migrated = false", "const today = () =>") + "; return migrate;")(sha256, metaGet, metaSet, () => 1000, 50);
+  for (const [label, db] of [["a database made from schema.sql", fresh()], ["one made from schema.sql alone", fresh(false)]]) {
+    const { raw, env, log } = db;
+    const first = isolate();
+    await first(env);
+    assert.ok(log.length > MIGRATIONS.length, `${label}: the first start runs the list`);
+    assert.equal(count(raw, "SELECT COUNT(*) AS n FROM meta WHERE k = 'schema_sig'"), 1, `${label}: stamped`);
+    for (const t of ["limits", "usage_pings", "snapshots", "install_keys", "lb"]) raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get();
+    log.length = 0;
+    await first(env); await first(env);
+    assert.equal(log.length, 0, `${label}: later requests in the same isolate do no database work`);
+    const cold = isolate();
+    await cold(env);
+    assert.deepEqual(log, ["SELECT v FROM meta WHERE k = ?"], `${label}: a cold start reads one meta row`);
+    raw.prepare("UPDATE meta SET v = 'an older list' WHERE k = 'schema_sig'").run();
+    log.length = 0;
+    await isolate()(env);
+    assert.ok(log.length > MIGRATIONS.length, `${label}: a changed list runs again`);
+    assert.notEqual(raw.prepare("SELECT v FROM meta WHERE k = 'schema_sig'").get().v, "an older list");
+  }
+  {                                             // a statement that fails for another reason: not stamped, tried again
+    const { raw, env } = fresh();
+    let down = true;
+    const prepare = env.DB.prepare;
+    env.DB.prepare = (sql) => {
+      if (down && sql.startsWith("CREATE TABLE IF NOT EXISTS snapshots")) return { run: async () => { throw new Error("D1_ERROR: Network connection lost."); } };
+      return prepare(sql);
+    };
+    await isolate()(env);
+    assert.equal(count(raw, "SELECT COUNT(*) AS n FROM meta WHERE k = 'schema_sig'"), 0, "a failed statement leaves no stamp");
+    down = false;
+    await isolate()(env);
+    assert.equal(count(raw, "SELECT COUNT(*) AS n FROM meta WHERE k = 'schema_sig'"), 1, "the next cold start finishes it");
+  }
+
+  // before routing: no meta read and no Steam check; the hourly job does those
+  const route = cut("async fetch(req, env, ctx)", "async scheduled(");
+  assert.ok(!/metaGet|metaSet|steamCheck|patchCheck|saleCheck/.test(route), "the request path asks meta and Steam nothing itself");
+  const hourly = src.slice(src.indexOf("async scheduled("));
+  for (const f of ["migrate", "housekeeping", "patchCheck", "steamCheck", "saleCheck"]) assert.ok(hourly.includes(`${f}(env)`), `hourly: ${f}`);
+
+  // the download count: the day's rows are read once per version in an isolate; every download is still counted
+  const { raw, env, log } = fresh();
+  let DAY = "2026-12-01";
+  const { countDownload } = new Function("json", "fail", "today",
+    cut("const DOWNLOADS", "function countedVersion") + "; return { countDownload };")(json, null, () => DAY);
+  const get = (ua) => ({ method: "GET", headers: { get: (k) => (k === "User-Agent" ? ua : null) } });
+  const reads = () => log.filter((q) => /^\s*SELECT/.test(q)).length, writes = () => log.filter((q) => /^\s*INSERT/.test(q)).length;
+  for (let i = 0; i < 5; i++) await countDownload(get("StashOfExile2/3.4.0"), env, "/gems");
+  assert.deepEqual([reads(), writes()], [1, 5], "five downloads: one read, five counted");
+  await countDownload(get("StashOfExile2/3.3.3"), env, "/gems");
+  await countDownload(get("StashOfExile2/3.4.0"), env, "/events");
+  assert.equal(reads(), 3, "another version or kind is checked once too");
+  assert.equal(count(raw, "SELECT n FROM downloads WHERE day = ? AND what = 'gem prices' AND v = '3.4.0'", DAY), 5);
+  DAY = "2026-12-02";
+  await countDownload(get("StashOfExile2/3.4.0"), env, "/gems");
+  assert.equal(reads(), 4, "a new day checks again");
+  assert.equal(count(raw, "SELECT n FROM downloads WHERE day = ? AND v = '3.4.0'", DAY), 1);
+  // the cap on versions per day still holds when most rows are already known to the isolate
+  for (let i = 0; i < 60; i++) await countDownload(get(`StashOfExile2/9.${i}.0`), env, "/gems");
+  for (let i = 0; i < 60; i++) await countDownload(get(`StashOfExile2/9.${i}.0`), env, "/gems");
+  assert.equal(count(raw, "SELECT COUNT(*) AS n FROM downloads WHERE day = ? AND what = 'gem prices' AND v <> 'other'", DAY), 40);
+  assert.equal(count(raw, "SELECT SUM(n) AS n FROM downloads WHERE day = ? AND what = 'gem prices'", DAY), 121, "none lost");
 }
 console.log("free plan: ok");
