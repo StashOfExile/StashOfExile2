@@ -1,5 +1,5 @@
 """r98 (owner, Setup on Windows): Setup's last page is Settings › Privacy & community › Data sharing - the same rows,
-order, lines and section line; every box starts at the current setting (a new install: off, but Leaderboard times);
+order, lines and section line; every box starts at the current setting (a new install: all off);
 Done sets exactly the picks; one community name line everywhere; the league badge opens Settings › General.
 
     python3.12 -m unittest tests.test_setup_r98"""
@@ -67,14 +67,57 @@ class Rows(unittest.TestCase):
     def test_now(self):
         with mock.patch.dict(SETTINGS, FRESH):
             SETTINGS.pop("lb_share", None)
-            self.assertEqual(share_now(), {"usage": False, "share": False, "lb": True, "errors": False})
+            self.assertEqual(share_now(), {"usage": False, "share": False, "lb": False, "errors": False})
         with mock.patch.dict(SETTINGS, ALL_ON):
             self.assertEqual(share_now(), {"usage": True, "share": True, "lb": True, "errors": True})
+
+    def test_the_owners_section_line(self):
+        """Owner: every box, Leaderboard times included, is off until you tick it. Setup and Settings show this line:
+        the first sentence, the whole line in its ⓘ."""
+        from soe2.chrome import split_note
+        self.assertEqual(CM.SHARE_SUB_SETTINGS, "Each box is off until you tick it. Nothing is sold or used for ads. "
+                                                "You get updated prices and map ranks either way.")
+        self.assertEqual(split_note(CM.SHARE_SUB_SETTINGS)[0], "Each box is off until you tick it.")
+
+    def test_leaderboard_times_starts_off(self):
+        from soe2 import leaderboard as LB
+        with mock.patch.dict(SETTINGS, dict(ALL_ON)):
+            SETTINGS.pop("lb_share", None)
+            self.assertFalse(LB.sharing_on())
 
     def test_leaderboard_times_sends_nothing_without_sharing(self):
         from soe2 import leaderboard as LB
         with mock.patch.dict(SETTINGS, dict(FRESH, lb_share=True)):
             self.assertFalse(LB.sharing_on())
+
+
+class KeepLeaderboardTimes(unittest.TestCase):
+    """migrations.lb_share_kept_340: an install from before keeps Leaderboard times on; a new install starts off."""
+    def run_step(self, S):
+        from soe2 import migrations
+        S["migrations_done"] = [s[0] for s in migrations.STEPS if s[0] != "lb_share_kept_340"]
+        self.assertEqual(migrations.run(S, "settings"), ["lb_share_kept_340"])
+        self.assertEqual(migrations.run(S, "settings"), [], "once")
+        return S
+
+    def test_a_new_install_starts_off(self):
+        S = self.run_step({})
+        self.assertNotIn("lb_share", S)
+        with mock.patch.dict(SETTINGS, dict(ALL_ON)):
+            SETTINGS.pop("lb_share", None)
+            self.assertEqual(share_now()["lb"], False)
+
+    def test_an_existing_install_keeps_it_on(self):
+        S = self.run_step({"seen_version": "3.3.2"})
+        self.assertIs(S["lb_share"], True)
+
+    def test_an_existing_choice_stays(self):
+        self.assertIs(self.run_step({"seen_version": "3.3.2", "lb_share": False})["lb_share"], False)
+        self.assertIs(self.run_step({"seen_version": "3.3.2", "lb_share": True})["lb_share"], True)
+
+    def test_last_in_the_list(self):
+        from soe2 import migrations
+        self.assertEqual(migrations.STEPS[-1][:3], ("lb_share_kept_340", "3.4.0", "settings"))
 
 
 def make_app(root):
@@ -142,11 +185,11 @@ class SetupPage(unittest.TestCase):
         walk(parent)
         return out
 
-    def test_a_new_install_starts_off_but_leaderboard_times(self):
+    def test_a_new_install_starts_all_off(self):
         SETTINGS.pop("lb_share", None)
         w = self.open(FRESH)
         self.assertEqual({k: v.get() for k, v in w.setup_state["share"].items()},
-                         {"usage": False, "share": False, "lb": True, "errors": False})
+                         {"usage": False, "share": False, "lb": False, "errors": False})
 
     def test_a_rerun_starts_at_the_current_settings(self):
         w = self.open(dict(ALL_ON, lb_share=False))

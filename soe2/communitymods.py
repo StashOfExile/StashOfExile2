@@ -34,7 +34,7 @@ _lock = threading.Lock()
 
 # Wording sweep (owner, 2026-11-30): who, what, when - the same words in Setup, Settings and the Dashboard.
 # FINAL_LINES_V2 (owner, 2026-11-30). Best times need Community data sharing, a community name and Leaderboard times
-# (leaderboard.sharing_on: "lb_share", on unless you untick it), so the lines name that box.
+# (leaderboard.sharing_on: "lb_share", off until you tick it), so the lines name that box.
 SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your prices from trade site searches, Mod "
               "Book ratings, map ranks, campaign zones missing from the built-in guide, and unrecognized mod lines. "
               "With a community name and Leaderboard times on, it also sends your best times, with class, level and "
@@ -43,10 +43,10 @@ SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your
 # r97 (owner): Settings › Privacy & community is where you already are, so its line drops the "Turn it off" sentence
 SHARE_LINE_HERE = SHARE_LINE.replace(" Turn it off any time in Settings › Privacy & community.", "")
 SHARE_TITLE = "Share prices, ratings, map ranks, new zones and unrecognized mod lines with the community?"
-# Settings › Data sharing and Setup's last page list Leaderboard times, ticked until you untick it, so the line says so.
-SHARE_SUB_SETTINGS = ("Each box but Leaderboard times is off until you tick it, and Leaderboard times sends nothing "
-                      "without Community data sharing. Nothing is sold or used for ads. You get updated prices and map "
-                      "ranks either way.")
+# Settings › Data sharing and Setup's last page: every box, Leaderboard times included, is off until you tick it
+# (owner's line; an install from before keeps Leaderboard times on: migrations.lb_share_kept_340).
+SHARE_SUB_SETTINGS = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and "
+                      "map ranks either way.")
 ON_SAY = "Community data sharing is on. You can turn it off any time in Settings › Privacy & community."
 OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get updated prices and map ranks."
 SHORT = ("Prices, ratings, map ranks, new zones, unrecognized mod lines and, with a community name and Leaderboard "

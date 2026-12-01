@@ -58,10 +58,10 @@ def share_rows():
 
 
 def share_now():
-    """Data sharing's switches as set now -> {key: bool}. Leaderboard times is on unless you untick it."""
+    """Data sharing's switches as set now -> {key: bool}. Each is off until you tick it."""
     from . import errorreports as ER
     from . import usage as US
-    return {"usage": US.on(), "share": CM.sharing(), "lb": bool(SETTINGS.get("lb_share", True)), "errors": ER.on()}
+    return {"usage": US.on(), "share": CM.sharing(), "lb": bool(SETTINGS.get("lb_share", False)), "errors": ER.on()}
 
 
 def chip_text(me=None):
@@ -90,7 +90,7 @@ class CommunityPage:
         g = tk.Frame(row, bg=P2)
         g.pack(fill="x")
         self.cm_share_var = tk.BooleanVar(value=self.cm_sharing())
-        self.cy_lb_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", True)))
+        self.cy_lb_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", False)))
         from . import errorreports as ER
         self.er_var = tk.BooleanVar(value=ER.on())
         from . import usage as US

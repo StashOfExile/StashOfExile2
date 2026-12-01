@@ -27,8 +27,9 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
     ("3.4.0", "Setup's own Data sharing rows and line (r98 owner: Setup's last page shows Settings › Privacy & "
-              "community › Data sharing's rows, lines and section line, from community_page.share_rows)",
-     ("Each box is off until you tick it.",), ("SHARE_SUB", "SHARE_CHOICES")),
+              "community › Data sharing's rows, lines and section line, from community_page.share_rows). Its first "
+              "sentence is back in the one shared line, SHARE_SUB_SETTINGS: every box starts off",
+     (), ("SHARE_SUB", "SHARE_CHOICES")),
     ("3.4.0", "the old community name tip (r97 owner: privacy.NAME_RULE is the one line every name box shows)",
      ("Tip: choose a name", "harder for others with bad intentions"), ()),
     ("3.4.0", "the When you click X dropdown on Settings › General › Window (owner: an ON | OFF switch, Close to "

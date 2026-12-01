@@ -61,7 +61,7 @@ class LeaderboardPage:
         from .community_page import chip_text                  # 2.94.0: your community name, as on Money Makers
         self.lb_acct = ttk.Button(top, text=chip_text() + " ▾", command=self.community_open)
         self.lb_acct.pack(side="right")
-        self.lb_share_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", True)))
+        self.lb_share_var = tk.BooleanVar(value=bool(SETTINGS.get("lb_share", False)))
         ttk.Checkbutton(top, text="Share my times", variable=self.lb_share_var, command=self.lb_share_switch,
                         style="Bar.TCheckbutton").pack(side="right", padx=(0, 12))
         self.lb_who = SegBar(top2, ["Mine", "Everyone"], value="Everyone", command=lambda v: self.lb_refresh(), size=9,

@@ -156,7 +156,7 @@ class OneWindow(unittest.TestCase):
                          ["Count me as a user", "Community data sharing", "Leaderboard times",
                           "Help improve Stash of Exile"])
         self.assertEqual({k: v.get() for k, v in self.w.setup_state["share"].items()},
-                         {"usage": False, "share": False, "lb": True, "errors": False}, "nothing ticked")
+                         {"usage": False, "share": False, "lb": False, "errors": False}, "nothing ticked")
         self.assertEqual(str(self.w.setup_next.cget("text")), "Done")
 
     def test_done_applies_only_what_was_ticked(self):
@@ -171,7 +171,7 @@ class OneWindow(unittest.TestCase):
         self.w.setup_state["share"]["usage"].set(True)
         with mock.patch("soe2.features_page.save_json", lambda *a: True):
             self.w.setup_done()
-        self.assertEqual(got, {"usage": True, "share": False, "lb": True, "errors": False, "name": ""})
+        self.assertEqual(got, {"usage": True, "share": False, "lb": False, "errors": False, "name": ""})
 
     def test_the_name_box_shows_only_while_sharing_is_ticked(self):
         from soe2 import board as BRD

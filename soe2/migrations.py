@@ -426,6 +426,13 @@ def _panel_own_place_340(S):
         t.pop("my", None)
 
 
+def _lb_share_kept_340(S):
+    """3.4.0 owner: Leaderboard times (lb_share) is off until you tick it - Setup's last page asks. An install from
+    before (seen_version set) with no saved choice had it on: it stays on. A new install has nothing to keep."""
+    if S.get("seen_version") and "lb_share" not in S:
+        S["lb_share"] = True
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -467,6 +474,7 @@ STEPS = (
     ("panel_place_340", "3.4.0", "settings", _panel_place_340, None),
     ("panel_own_place_340", "3.4.0", "settings", _panel_own_place_340, None),
     ("x_action_340", "3.4.0", "settings", _x_action_340, None),
+    ("lb_share_kept_340", "3.4.0", "settings", _lb_share_kept_340, None),
 )
 
 
