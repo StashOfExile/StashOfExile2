@@ -203,7 +203,7 @@ class RateModsPage:
         self.rm_seg = SegBar(top, list(VIEWS), value=self.rm_view, command=self.rm_view_pick, size=9, pad=(16, 4),
                              plain=True)
         self.rm_seg.pack(side="left")
-        Tooltip(self.rm_seg, "Two ways to rate the same mods: one card at a time, or many rows together")
+        Tooltip(self.rm_seg, "Two ways to rate the same mods: one card, or many rows together")
         self.rm_note = tk.Label(top, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="e")
         self.rm_note.pack(side="right")
         self.rm_body = tk.Frame(page, bg=P1)

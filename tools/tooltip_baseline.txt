@@ -7,7 +7,6 @@ soe2/pcpop.py	What the item's sockets hold. Ctrl+C in game lists what each socke
 soe2/plan_page.py	A reminder over the game, in town or your hideout, once a day for each item. How often and quiet hours are set in League Plan, Reminders.
 soe2/pricecheck_page.py	In the app: the Drawer, or your Full window, opens on Price Checks and the game keeps the keyboard. Ctrl+Shift+Space or Esc puts it away. Price check overlay: a card over the game with the price. The app stays put and Price Checks has it next time. Every check is kept in Recent.
 soe2/ratemods_page.py	Every roll takes the mod's letter. Pick a letter in a group to make that group differ
-soe2/ratemods_page.py	Two ways to rate the same mods: one card at a time, or many rows at once
 soe2/ratemods_page.py	X. Click to change it on the card
 soe2/ratemods_page.py	X: click to change your letter
 soe2/ratemods_page.py	You rated it X: X. Click to change it
