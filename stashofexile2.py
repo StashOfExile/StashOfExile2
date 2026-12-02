@@ -4026,11 +4026,6 @@ def main():
     if "--selftest" in sys.argv:                                 # the build's smoke run: start, show, close cleanly
         sys.argv.remove("--selftest")
         _selftest_hook()
-    if "--demo" in sys.argv:                                     # 3.4.1: demo mode needs its pack next to the app
-        here = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
-        if not os.path.isdir(os.path.join(here, "demo-pack", "data")):
-            _fail("Demo mode needs the demo pack next to the app, in a folder named demo-pack.")
-            return
     try:
         import soe2
         from soe2 import config
