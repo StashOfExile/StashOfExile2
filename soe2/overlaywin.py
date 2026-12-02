@@ -404,6 +404,29 @@ def skin_inner(host, P, parch, edge, body_bg):
     return inner
 
 
+GRIP_PAD = 8                 # 3.4.1 owner: the space between the ⠿ grip and what follows it, on every overlay
+
+
+def grip_clear(cv):
+    """Every overlay's one rule (owner, 3.4.1: the grip overlapped titles on the price check, Notes and the
+    others): text, pictures and marks that start under the ⠿ grip move right to GRIP_PAD past it. Backgrounds,
+    lines and embedded buttons stay. Runs after the grip is drawn and on every resize of the canvas."""
+    gb = cv.bbox("ov_grip")
+    if not gb:
+        return 0
+    zone = gb[2] + GRIP_PAD
+    moved = 0
+    for it in cv.find_overlapping(gb[0], gb[1], zone, gb[3]):
+        tags = cv.gettags(it)
+        if "ov_grip" in tags or cv.type(it) not in ("text", "image", "polygon", "bitmap"):
+            continue
+        b = cv.bbox(it)
+        if b and b[0] < zone and b[2] > gb[0]:
+            cv.move(it, zone - b[0], 0)
+            moved += 1
+    return moved
+
+
 class OverlayWindow(tk.Toplevel):
     keeps_round = True                              # 3.3.0: the overlay keeps its own corners in every theme
     def set_opacity(self, opacity):
@@ -711,15 +734,14 @@ class OverlayWindow(tk.Toplevel):
         _place_btns) and a 10 px gap."""
         return 6 + 22 * nbtn + 10
 
-    GRIP_GAP = 22                       # 3.4.1 owner: a left title starts this far in when the ⠿ grip is there
-
     def title_x(self):
-        """Where a left-aligned title starts: clear of the ⠿ grip (owner: it overlapped the P of PRICE CHECK)."""
+        """Where a left-aligned title starts: clear of the ⠿ grip when there is one (grip_clear's rule)."""
         c = self.bar
         try:
-            return self.GRIP_GAP if c is not None and c.find_withtag("ov_grip") else 10
+            gb = c.bbox("ov_grip") if c is not None else None
         except tk.TclError:
-            return 10
+            gb = None
+        return max(10, gb[2] + GRIP_PAD) if gb else 10
 
     def _paint_title(self, _e=None):
         """The title as the skin draws it: left (parchment, hud), centered on a gold band (relic) or on a raised
@@ -835,6 +857,7 @@ class OverlayWindow(tk.Toplevel):
             try:
                 cv.coords("ov_grip", 3, max(cv.winfo_height(), int(cv.cget("height") or 0)) / 2)
                 cv.tag_raise("ov_grip")
+                grip_clear(cv)                            # (after the canvas drew its own parts again)
             except tk.TclError:
                 pass
         cv.bind("<Configure>", place, add="+")
