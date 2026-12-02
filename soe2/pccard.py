@@ -1,0 +1,344 @@
+"""3.4.1 test: the price check card in three layouts, in the app's theme.
+
+The Price check overlay's Compact layout (pcpop.py, through pccard_feed.py) and the card lab (tools/card_lab.py).
+
+Layouts:
+- "compact": one line of stats where the name was, a dense mod list, each listing a one-line row that opens.
+- "stats": the item's main stats in large type where the name was, then the mods.
+- "game": the stats as centered lines, the mods centered, like the game's item card.
+
+Drawing contract (why this module exists - the overlay's refills flickered and its resizing lagged):
+- build() makes the widgets once for an item and a layout, unpacked, then shows them with one pack call.
+- update() changes texts and colors in place: no widget is made or destroyed, so a price refresh never blinks.
+- While a resize goes on, the card keeps its width: nothing reflows under the mouse. 120 ms after the last size
+  change it takes the new width and rewraps once (settle()).
+
+Colors come from the palette (overlaywin.theme_palette) and the style tokens C / MOD_COL, so every theme works.
+Item and listing data are plain dicts (see SAMPLES in tools/card_lab.py), so the overlay can feed them later."""
+import tkinter as tk
+
+from .style import MOD_COL, C
+
+LAYOUTS = (("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
+# A mod's kind as a word before its text - the words the overlay and the app's card use. Owner 1 Dec: Fractured,
+# Desecrated and Crafted mods show by their color alone; a Crafted mod has "C" where its tier would be.
+KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Rune"}
+SCREEN_PART = 0.8                # the card's first height: this part of the screen's height
+
+
+def first_size(widget, width=430):
+    """(w, h) for a card nobody has sized yet: 80% of the screen's height."""
+    return width, max(260, int(widget.winfo_screenheight() * SCREEN_PART))
+SETTLE_MS = 120
+
+
+def _ink(c, bg):
+    try:
+        from .pcpop import ink
+        return ink(c, bg)
+    except Exception:
+        return c
+
+
+class CardView:
+    """The card's content in a parent frame (the frame inside a scrolling canvas). P: the overlay palette."""
+
+    def __init__(self, parent, P, on_toggle=None, on_settled=None):
+        self.parent, self.P = parent, P
+        self.body = P.get("font") or "Segoe UI"
+        self.head = P.get("hfont") or self.body
+        self.on_toggle, self.on_settled = on_toggle, on_settled
+        self.frame = None
+        self.key = None              # (item id, layout, open rows) the widgets were built for
+        self.open = {0}              # compact layout: which listings are open
+        self._item_id = None
+        self._wraps = []             # (label, margin): wraplength = width - margin
+        self._flows = []             # (row, boxes, margin): boxed stats that wrap to the width
+        self._width = 0
+        self._job = None
+        self.refs = {}
+
+    # ------------------------------------------------------------------ public
+    def show(self, item, listings, layout):
+        """Draw this item. Same item, layout and open rows as last time: texts change in place."""
+        if item.get("id") != self._item_id:            # (a new item: its cheapest listing starts open)
+            self._item_id, self.open = item.get("id"), {0}
+        key = (item.get("id"), layout, tuple(sorted(self.open)) if layout == "compact" else ())
+        if key != self.key:
+            self.build(item, listings, layout)
+            self.key = key
+        else:
+            self.update(item, listings)
+
+    def resized(self, width, apply):
+        """The scroll area is this wide now. apply(width) sets the card's width; it runs once the resize stops."""
+        self._pending = (width, apply)
+        if self._job is not None:
+            self.parent.after_cancel(self._job)
+        self._job = self.parent.after(SETTLE_MS, self.settle)
+
+    def settle(self):
+        self._job = None
+        width, apply = getattr(self, "_pending", (0, None))
+        if apply is None or abs(width - self._width) < 4:
+            return
+        self._width = width
+        apply(width)
+        for lbl, margin in self._wraps:
+            try:
+                lbl.configure(wraplength=max(120, width - margin))
+            except tk.TclError:
+                pass
+        self._reflow(width)
+        if self.on_settled:
+            self.on_settled()
+
+    # ------------------------------------------------------------------ boxed stats
+    def _chips(self, parent, texts, fg, size=9, bold=False, margin=24, **pk):
+        """Stats as boxes in a row that wraps: each its own outlined box, so a stat reads as one thing."""
+        P = self.P
+        row = tk.Frame(parent, bg=parent["bg"])
+        row.pack(fill="x", **pk)
+        boxes = []
+        for t in texts:
+            boxes.append(tk.Label(row, text=t, bg=parent["bg"], fg=fg, padx=4, pady=0,
+                                  font=(self.body, size, "bold") if bold else (self.body, size),
+                                  highlightthickness=1, highlightbackground=P["line"]))
+        self._flows.append((row, boxes, margin))
+        self._flow_one(row, boxes, max(120, (self._width or 400) - margin))
+        return row
+
+    @staticmethod
+    def _flow_one(row, boxes, width):
+        x = r = c = 0
+        for b in boxes:
+            w = b.winfo_reqwidth() + 4
+            if c and x + w > width:
+                r, c, x = r + 1, 0, 0
+            b.grid(row=r, column=c, sticky="w", padx=(0, 4), pady=(0, 4))
+            c, x = c + 1, x + w
+
+    def _reflow(self, width):
+        for row, boxes, margin in self._flows:
+            try:
+                self._flow_one(row, boxes, max(120, width - margin))
+            except tk.TclError:
+                pass
+
+    # ------------------------------------------------------------------ colors
+    def col(self, c):
+        return _ink(c, self.P["bg"])
+
+    def mod_col(self, kind="explicit"):
+        return self.col(MOD_COL.get(kind, MOD_COL["explicit"]))
+
+    # ------------------------------------------------------------------ drawing
+    def build(self, item, listings, layout):
+        P = self.P
+        old = self.frame
+        self._wraps, self._flows, self.refs = [], [], {"mods": [], "rows": []}
+        f = tk.Frame(self.parent, bg=P["bg"])
+        self.frame = f
+        getattr(self, "_head_" + layout)(f, item)
+        self._mods(f, item, layout)
+        self._price(f, item)
+        self._listings(f, listings, layout)
+        tk.Frame(f, bg=P["bg"], height=8).pack(fill="x")
+        if self._width:                                # (the width it settled at: wrap before showing)
+            for lbl, margin in self._wraps:
+                lbl.configure(wraplength=max(120, self._width - margin))
+        f.pack(fill="x")
+        if old is not None:
+            old.destroy()
+
+    def update(self, item, listings):
+        r = self.refs
+        r["price"].configure(text=item.get("price") or "")
+        r["basis"].configure(text=item.get("basis") or "")
+        for (box, lbl), m in zip(r["mods"], item.get("mods") or []):
+            self._paint_mod(box, lbl, m)
+        r["searched"].configure(text=self._searched(item))
+        for labels, l_ in zip(r["rows"], listings):
+            for name, lbl in labels.items():
+                v = l_.get(name)
+                if v is not None and lbl.cget("text") != str(v):
+                    lbl.configure(text=str(v))
+
+    # ------------------------------------------------------------------ pieces
+    def _lab(self, parent, text, fg=None, size=10, bold=False, head=False, wrap=None, place=True, **pk):
+        l_ = tk.Label(parent, text=text, bg=parent["bg"], fg=fg or self.P["text"],
+                      font=(self.head if head else self.body, size, "bold") if bold else
+                      (self.head if head else self.body, size),
+                      justify=pk.pop("justify", "left"), anchor=pk.pop("anchor", "w"))
+        if place:
+            l_.pack(**pk)
+        if wrap is not None:
+            self._wraps.append((l_, wrap))
+        return l_
+
+    def _band(self, f):
+        P = self.P
+        b = tk.Frame(f, bg=P.get("band", P["bg"]))
+        b.pack(fill="x")
+        tk.Frame(f, bg=P["line"], height=1).pack(fill="x")
+        return b
+
+    def _top_line(self, bar, item, **pk):
+        self._lab(bar, item.get("top") or "", fg=self.P["muted"], size=9, **pk)
+
+    def _head_compact(self, f, item):
+        P = self.P
+        bar = self._band(f)
+        row = tk.Frame(bar, bg=bar["bg"])
+        row.pack(fill="x", padx=12, pady=(8, 0))
+        self._top_line(row, item, side="left")
+        self._lab(row, f"{item.get('mod_count', '')} mods", fg=P["muted"], size=9, side="right")
+        self._chips(bar, [f"{v} {k}" for v, k in item.get("head") or []], self.col(C["rare"]), size=11, bold=True,
+                    padx=12, pady=(4, 4))
+
+    def _head_stats(self, f, item):
+        P = self.P
+        bar = self._band(f)
+        self._top_line(bar, item, fill="x", padx=12, pady=(8, 0))
+        grid = tk.Frame(bar, bg=bar["bg"])
+        grid.pack(fill="x", padx=8, pady=(4, 0))
+        for i, (v, k) in enumerate(item.get("head") or []):
+            grid.columnconfigure(i, weight=1, uniform="h")
+            cell = tk.Frame(grid, bg=bar["bg"])
+            cell.grid(row=0, column=i, sticky="ew")
+            self._lab(cell, v, fg=self.col(C["rare"]), size=16, bold=True, anchor="center", fill="x")
+            self._lab(cell, k, fg=P["muted"], size=9, anchor="center", fill="x")
+        sub = "   ".join(f"{k} {v}" for k, v in item.get("sub") or [])
+        self._lab(bar, f"{sub}   {item.get('mod_count', '')} mods".strip(), fg=P["muted"], size=9, anchor="center",
+                  justify="center", wrap=24, fill="x", padx=12, pady=(4, 8))
+
+    def _head_game(self, f, item):
+        P = self.P
+        bar = self._band(f)
+        heads = item.get("head") or []
+        lines = ["  ·  ".join(f"{k} {v}" for v, k in heads[:2]),
+                 "  ·  ".join([f"{k} {v}" for v, k in heads[2:]] + [f"{item.get('mod_count', '')} mods"])]
+        for i, t in enumerate(lines):
+            self._lab(bar, t, fg=self.col(C["rare"]), size=12, head=True, anchor="center", justify="center",
+                      wrap=24, fill="x", padx=12, pady=(8 if i == 0 else 0, 8 if i else 0))
+        sub = "   ".join(f"{k}: {v}" for k, v in item.get("sub") or [])
+        if sub:
+            self._lab(f, sub, fg=P["muted"], size=9, anchor="center", justify="center", wrap=24, fill="x",
+                      padx=12, pady=(8, 0))
+
+    def _mods(self, f, item, layout):
+        P = self.P
+        centered = layout == "game"
+        hd = tk.Frame(f, bg=P["bg"])
+        hd.pack(fill="x", padx=12, pady=(12, 4))
+        self._lab(hd, "MODS SEARCHED", fg=P["head"], size=9, bold=True, head=True, side="left")
+        self.refs["searched"] = self._lab(hd, self._searched(item), fg=P["muted"], size=9, side="right")
+        rows = tk.Frame(f, bg=P["bg"])
+        rows.pack(fill="x", padx=12)
+        rows.columnconfigure(1, weight=1)
+        for i, m in enumerate(item.get("mods") or []):
+            box = tk.Label(rows, bg=P["bg"], font=("Segoe UI Symbol", 10), cursor="hand2")
+            box.grid(row=i, column=0, sticky="n", padx=(0, 4))
+            lbl = self._lab(rows, self._mod_text(m), size=10, place=False, wrap=96 if layout != "game" else 72,
+                            justify="center" if centered else "left", anchor="center" if centered else "w")
+            lbl.configure(cursor="hand2")
+            lbl.grid(row=i, column=1, sticky="ew")
+            tier = "C" if m.get("kind") == "crafted" else m.get("tier")
+            if tier and layout != "game":
+                tk.Label(rows, text=tier, bg=P["bg"], fg=P["muted"], font=(self.body, 8)).grid(
+                    row=i, column=2, sticky="ne", padx=(4, 0))
+            self._paint_mod(box, lbl, m)
+            for w in (box, lbl):
+                w.bind("<Button-1>", lambda _e, i=i: self.on_toggle and self.on_toggle(i))
+            self.refs["mods"].append((box, lbl))
+        self._flags(f, item, padx=12, pady=(4, 0), fill="x")
+
+    @staticmethod
+    def _mod_text(m):
+        word = KIND_WORD.get(m.get("kind") or "")
+        return f"{word} · {m.get('text') or ''}" if word else m.get("text") or ""
+
+    def _flags(self, parent, thing, **pk):
+        """Corrupted, Mirrored and the like: words, the game's order. Corrupted in red, with its word."""
+        from .pricecheck_page import flag_text
+        flags = set(thing.get("flags") or ())
+        if thing.get("corrupted"):
+            flags.add("corrupted")
+        if not flags:
+            return
+        red = flags & {"corrupted", "twice_corrupted"}
+        if red:
+            self._lab(parent, flag_text(red), fg=self.col(C["red"]), size=9, bold=True, **dict(pk))
+        if flags - red:
+            self._lab(parent, flag_text(flags - red), fg=self.P["text"], size=9, **dict(pk))
+
+    def _paint_mod(self, box, lbl, m):
+        on = bool(m.get("on"))
+        box.configure(text="☑" if on else "☐", fg=self.P["accent"] if on else self.P["muted"])
+        lbl.configure(fg=self.mod_col(m.get("kind") or "explicit") if on else self.P["muted"])
+
+    @staticmethod
+    def _searched(item):
+        mods = item.get("mods") or []
+        return f"{sum(1 for m in mods if m.get('on'))} of {len(mods)} searched"
+
+    def _price(self, f, item):
+        P = self.P
+        b = tk.Frame(f, bg=P.get("field", P["bg"]), highlightthickness=1, highlightbackground=P["line"])
+        b.pack(fill="x", padx=12, pady=(12, 0))
+        if item.get("msg"):                              # (searching, waiting, nothing found: a line, not a price)
+            self.refs["price"] = self._lab(b, item.get("price") or "", fg=P["text"], size=11, wrap=40, side="left",
+                                           padx=8, pady=8)
+        else:
+            self.refs["price"] = self._lab(b, item.get("price") or "", fg=P["big"], size=16, bold=True, head=True,
+                                           side="left", padx=8, pady=8)
+        self.refs["basis"] = self._lab(b, item.get("basis") or "", fg=P["muted"], size=9, side="right", padx=8)
+
+    def _listings(self, f, listings, layout):
+        P = self.P
+        if not listings:
+            return
+        hd = tk.Frame(f, bg=P["bg"])
+        hd.pack(fill="x", padx=12, pady=(16, 4))
+        self._lab(hd, "SIMILAR LISTINGS", fg=P["head"], size=9, bold=True, head=True, side="left")
+        self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
+        for i, l_ in enumerate(listings):
+            refs = {}
+            tk.Frame(f, bg=P["line"], height=1).pack(fill="x", padx=12)
+            row = tk.Frame(f, bg=P["bg"])
+            row.pack(fill="x", padx=12)
+            opened = layout != "compact" or i in self.open
+            top = tk.Frame(row, bg=P["bg"], cursor="hand2" if layout == "compact" else "")
+            top.pack(fill="x", pady=4)
+            parts = []
+            if layout == "compact":
+                parts.append(self._lab(top, "▾" if opened else "▸", fg=P["muted"], size=9, side="left",
+                                       padx=(0, 4)))
+            refs["price"] = self._lab(top, l_["price"], fg=P["big"], size=10, bold=True, side="left")
+            refs["when"] = self._lab(top, l_["when"], fg=P["muted"], size=9, side="right")
+            self._lab(top, f"✓ {l_['match']} of {l_['of']}", fg=self.col(C["green"]), size=9, side="right",
+                      padx=(0, 8))
+            if layout == "compact":
+                for w in (top, *top.winfo_children()):
+                    w.bind("<Button-1>", lambda _e, i=i: self._flip(i))
+            if opened:
+                body = tk.Frame(row, bg=P["bg"])
+                body.pack(fill="x", padx=(16 if layout == "compact" else 0, 0), pady=(0, 4))
+                c = layout == "game"
+                al = dict(anchor="center" if c else "w", justify="center" if c else "left")
+                if layout == "compact":
+                    self._chips(body, [t for t in str(l_["stats"]).split(" · ") if t], P["text"], margin=64)
+                else:
+                    refs["stats"] = self._lab(body, l_["stats"], fg=P["text"], size=9, wrap=48, fill="x", **al)
+                for mod in l_.get("mods") or []:
+                    text, hit, kind = (tuple(mod) + ("explicit",))[:3]
+                    shown = self._mod_text({"text": text, "kind": kind})
+                    self._lab(body, ("✓ " if hit else "") + shown, fg=self.mod_col(kind) if hit else P["muted"],
+                              size=9, wrap=48, fill="x", **al)
+                self._flags(body, l_, fill="x", **al)
+            self.refs["rows"].append(refs)
+
+    def _flip(self, i):
+        (self.open.discard if i in self.open else self.open.add)(i)
+        if self.on_toggle:
+            self.on_toggle(None)          # (the owner redraws: the open rows are part of the build key)

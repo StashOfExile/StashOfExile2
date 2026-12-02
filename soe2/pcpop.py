@@ -55,6 +55,16 @@ KIND_COL = {"Implicit": "implicit", "Rune": "rune", "Enchant": "enchant", "Prefi
 W0, H0 = 430, 600                 # the first size (then yours)
 
 
+LAYOUT_KEY = "pc_card_layout"
+LAYOUT_NAMES = (("compact", "Compact"), ("full", "Full"))
+
+
+def card_layout():
+    """3.4.1: "compact" (the owner's r105 pick, the default) or "full" (the card as it was)."""
+    v = SETTINGS.get(LAYOUT_KEY, "compact")
+    return v if v in dict(LAYOUT_NAMES) else "compact"
+
+
 def pop_on():
     return bool(SETTINGS.get("pc_popup", False))
 
@@ -300,6 +310,16 @@ class PricePopup:
             c.pack(side="left", padx=(0, 8))
             c.bind("<Button-1>", lambda _e, n=name: (self._pc_where_pick(n), self.pcpop_settings_show()))
             self.pcs_chips[name] = c
+        tk.Label(body, text="Layout", bg=P1, fg=Q["text"], font=(F, 10), anchor="w").pack(fill="x")
+        lay = tk.Frame(body, bg=P1)                          # 3.4.1 owner: Compact, or the card as it was
+        lay.pack(fill="x", pady=(4, 8))
+        for key, word in LAYOUT_NAMES:
+            on = key == card_layout()
+            c = tk.Label(lay, text=("✓ " if on else "") + word, bg=Q["field"] if on else P1,
+                         fg=Q["text"] if on else Q["muted"], font=(F, 10, "bold" if on else "normal"), padx=8, pady=4,
+                         cursor="hand2", highlightthickness=1, highlightbackground=Q["accent"] if on else Q["line"])
+            c.pack(side="left", padx=(0, 8))
+            c.bind("<Button-1>", lambda _e, k_=key: (self._pcpop_layout_pick(k_), self.pcpop_settings_show()))
         k = SETTINGS.get("pc_close_key", "Esc")
         r = tk.Frame(body, bg=P1)
         r.pack(fill="x")
@@ -340,6 +360,16 @@ class PricePopup:
         except tk.TclError:
             pass
         w.bind("<FocusOut>", lambda _e: self.root.after(150, self._pcs_focus_gone))
+
+    def _pcpop_layout_pick(self, key):
+        if key == card_layout():
+            return
+        SETTINGS[LAYOUT_KEY] = key
+        save_json("settings.json", SETTINGS)
+        self.pp_card = None
+        rec = self.records.get(getattr(self, "pp_rid", None))
+        if rec is not None and getattr(self, "pp_win", None) is not None:
+            self.pcpop_fill(rec)
 
     def _pcs_focus_gone(self):
         w = getattr(self, "pcs_win", None)
@@ -428,6 +458,9 @@ class PricePopup:
             return False
 
     def _pcpop_wrap(self, width):
+        card = getattr(self, "pp_card", None)
+        if card is not None:                                 # (Compact: rewraps once the resize stops)
+            card.resized(width, lambda _w: None)
         for lbl in getattr(self, "pp_wraps", []):
             try:
                 lbl.configure(wraplength=max(160, width - 40))
@@ -482,6 +515,11 @@ class PricePopup:
         P = self.pp_P
         inner = self.pp_inner
         top = self.pp_cv.yview()[0] if inner.winfo_children() else 0.0
+        if card_layout() == "compact":                     # 3.4.1 owner (r105): the card lab's Compact card
+            self._pcpop_fill_compact(rec, P, inner)
+            self._pcpop_buttons(rec, top)
+            return
+        self.pp_card = None
         if getattr(self, "_pp_refocus", None) is None:     # 3.0.1: a box you're in keeps the keyboard after a redraw
             self._pp_refocus = self._pcpop_box_focused()
         for c in inner.winfo_children():
@@ -623,8 +661,10 @@ class PricePopup:
                 f = listing_facts(e)
                 self._pcpop_listing(inner, P, f, body, head, cur_label, ago, RARITY_COL, lvl)
         tk.Frame(inner, bg=P["bg"], height=10).pack(fill="x")
+        self._pcpop_buttons(rec, top)
 
-        # the buttons
+    def _pcpop_buttons(self, rec, top):
+        """Search, Trade Site and Open in app under the card (both layouts)."""
         for c in self.pp_foot.winfo_children():
             c.destroy()
         from .pricecheck_page import search_tip, search_word
@@ -640,6 +680,58 @@ class PricePopup:
         want, self._pp_refocus = getattr(self, "_pp_refocus", None), None
         if want:
             self._pcpop_refocus(*want)
+
+    def _pcpop_fill_compact(self, rec, P, inner):
+        """The Compact layout: pccard.CardView, built once per item and state, then changed in place (a price
+        refresh or a tick never redraws it). Min / Max and the base filters stay on the Full layout and in the app."""
+        from . import pccard, pccard_feed as feed
+        from .pricecheck_page import cur_label, listing_facts, own_flags
+        from .pricefmt import fmt_div
+        from .trade import ago, mod_impact
+        it = rec.get("item") or {}
+        mods = [m for m in it.get("mods") or [] if m.get("text") and m.get("kind") != "Rune"]
+        ticked = {id(m) for m in self.pc_ticked(rec)} or {
+            id(m) for m in mods if m.get("sid") and mod_impact(rec, m) != "ignore"}
+        st, listings = rec.get("state"), []
+        if st == "done" and rec.get("est") is not None:
+            _e, total, n = self.pc_entries(rec)
+            price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}"
+        else:
+            price = {"pricing": "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
+                     "done": "No listings matched these mods"}.get(st, "Waiting in line…")
+            basis = ""
+        if st == "done":
+            mine = self._pcpop_your_mods()
+            for e in self.pc_entries(rec)[0]:
+                f = listing_facts(e)
+                amt, cur = f["price"] if f.get("price") else (None, None)
+                listings.append(feed.listing(f, mine, len(mine or ()), f"{amt:g} {cur_label(cur)}" if amt is not None
+                                             else "?", ago(f["ts"]) if f.get("ts") else ""))
+        item = feed.item(rec, mods, ticked, price, basis, own_flags(rec))
+        item["msg"] = not basis
+        item["id"] = (rec.get("id"), st, len(listings))     # (a new state or more listings: built again)
+        cv = getattr(self, "pp_card", None)
+        alive = cv is not None and cv.frame is not None and cv.frame.winfo_exists()
+        if not alive:
+            for c in inner.winfo_children():
+                c.destroy()
+
+            def toggle(i):
+                if i is None:                                # (a listing opened or closed)
+                    return self.pcpop_fill(rec)
+                m = mods[i]
+                if not m.get("sid"):                         # (a mod the trade site can't search)
+                    return None
+                self.toggle_mod(rec, m, id(m) not in {id(x) for x in self.pc_ticked(rec)})
+                self._pp_own_change = True
+                try:
+                    self.card_changed(rec)
+                finally:
+                    self._pp_own_change = False
+                return self.pcpop_fill(rec)
+            cv = self.pp_card = pccard.CardView(inner, P, on_toggle=toggle)
+            cv.resized(self.pp_cv.winfo_width(), lambda _w: None)
+        cv.show(item, listings, "compact")
 
     def _pcpop_socketed(self, inner, P, rec, it, runes, body, head):
         """2.125.5 (feedback: the card did not show the slots or what is in them): what's in the item's sockets - the

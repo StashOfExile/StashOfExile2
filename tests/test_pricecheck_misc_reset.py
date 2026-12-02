@@ -36,6 +36,21 @@ def shown(rec):
     return {k: cur.get(k) or "any" for k in misc_keys(rec["item"])}
 
 
+def setUpModule():                       # 3.4.1: Compact is the default; these test the Full layout
+    from soe2.config import SETTINGS
+    global _LAYOUT
+    _LAYOUT = SETTINGS.get("pc_card_layout")
+    SETTINGS["pc_card_layout"] = "full"
+
+
+def tearDownModule():
+    from soe2.config import SETTINGS
+    if _LAYOUT is None:
+        SETTINGS.pop("pc_card_layout", None)
+    else:
+        SETTINGS["pc_card_layout"] = _LAYOUT
+
+
 class Opts(SearchOptsPage):
     def show_detail(self, rec):
         pass
