@@ -3289,7 +3289,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     if getattr(self, "_closing", False):
                         return
                     self.log_error("handling " + ev[0])
-            for step in (self.copy_mark_check, self.update_status, self.update_limit_ui):   # (the copy mark: no read)
+            for step in (self.copy_mark_check, self.update_status, self.update_limit_ui,    # (the copy mark: no read)
+                         self.lang_check):              # (a failure here never stops the loop)
                 try:
                     step()
                 except Exception:
@@ -3298,7 +3299,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 self.save_session(background=True)           # 2.25.1: written off the window thread
         finally:
             if not getattr(self, "_closing", False):
-                self.lang_check()
                 self.root.after(100, self.poll_events)
 
     def ev_status(self, s):
