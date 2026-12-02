@@ -806,6 +806,35 @@ class OverlayWindow(tk.Toplevel):
         widget.bind("<ButtonPress-1>", self._press, add="+")
         widget.bind("<B1-Motion>", self._move, add="+")
         widget.bind("<ButtonRelease-1>", self._moved, add="+")
+        if isinstance(widget, tk.Canvas):
+            self.grip(widget)
+
+    GRIP = "⠿"
+
+    def grip(self, cv):
+        """3.4.1 owner: a ⠿ at the left edge while the overlay is unlocked, every style, so you can see it moves.
+        Locking rebuilds the overlay without it. It only moves the window - it reads nothing."""
+        if self.locked or cv.find_withtag("ov_grip"):
+            return
+        P = self.P if isinstance(getattr(self, "P", None), dict) else {}
+        col = P.get("muted") or P.get("text") or "#c8c8c8"
+        cv.create_text(3, 0, text=self.GRIP, anchor="w", fill=col, font=("Segoe UI Symbol", 10), tags=("ov_grip",))
+
+        def place(_e=None):
+            try:
+                cv.coords("ov_grip", 3, max(cv.winfo_height(), int(cv.cget("height") or 0)) / 2)
+                cv.tag_raise("ov_grip")
+            except tk.TclError:
+                pass
+        cv.bind("<Configure>", place, add="+")
+        cv.after_idle(place)
+        cv.tag_bind("ov_grip", "<Enter>", lambda e: cv.configure(cursor="fleur"), add="+")
+        cv.tag_bind("ov_grip", "<Leave>", lambda e: cv.configure(cursor=""), add="+")
+        try:
+            from .style import TagTip
+            TagTip(cv, "ov_grip", "Drag to move the overlay.")
+        except Exception:
+            pass
 
     def _press(self, e):
         self._drag = {"x": e.x_root - self.winfo_x(), "y": e.y_root - self.winfo_y()}
