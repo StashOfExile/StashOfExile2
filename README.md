@@ -63,7 +63,7 @@ We do everything we can to stay within Grinding Gear Games' rules for third-part
 - The app reads your screen or clipboard once per key press, and never by itself.
 - The app never touches the game's memory or network traffic, and never changes game files. It only reads the game's log, Client.txt.
 - Bulk Pricing prices each item you copy with Ctrl+Alt+C; it never presses keys or clicks for you.
-- Price checks use the trade site's own search, the same way other price checkers do. GGG hasn't approved this or any other tool. Searches stay well under the site's limits, and after a 429 the app stops until you search again.
+- Price Checks use the trade site's own search, the same way other price checkers do. GGG hasn't approved this or any other tool. Searches stay well under the site's limits, and after a 429 the app stops until you search again.
 
 Every read and its trigger: [docs/THIRD_PARTY_POLICY.md](docs/THIRD_PARTY_POLICY.md) and [TOS.md](TOS.md).
 
