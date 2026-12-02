@@ -1,6 +1,6 @@
 """3.4.1 test: the price check card in three layouts, in the app's theme.
 
-Card lab only (tools/card_lab.py): the Price check overlay (pcpop.py) does not use this yet.
+The Price check overlay's Compact layout (pcpop.py, through pccard_feed.py) and the card lab (tools/card_lab.py).
 
 Layouts:
 - "compact": one line of stats where the name was, a dense mod list, each listing a one-line row that opens.
@@ -286,12 +286,18 @@ class CardView:
         P = self.P
         b = tk.Frame(f, bg=P.get("field", P["bg"]), highlightthickness=1, highlightbackground=P["line"])
         b.pack(fill="x", padx=12, pady=(12, 0))
-        self.refs["price"] = self._lab(b, item.get("price") or "", fg=P["big"], size=16, bold=True, head=True,
-                                       side="left", padx=8, pady=8)
+        if item.get("msg"):                              # (searching, waiting, nothing found: a line, not a price)
+            self.refs["price"] = self._lab(b, item.get("price") or "", fg=P["text"], size=11, wrap=40, side="left",
+                                           padx=8, pady=8)
+        else:
+            self.refs["price"] = self._lab(b, item.get("price") or "", fg=P["big"], size=16, bold=True, head=True,
+                                           side="left", padx=8, pady=8)
         self.refs["basis"] = self._lab(b, item.get("basis") or "", fg=P["muted"], size=9, side="right", padx=8)
 
     def _listings(self, f, listings, layout):
         P = self.P
+        if not listings:
+            return
         hd = tk.Frame(f, bg=P["bg"])
         hd.pack(fill="x", padx=12, pady=(16, 4))
         self._lab(hd, "SIMILAR LISTINGS", fg=P["head"], size=9, bold=True, head=True, side="left")
