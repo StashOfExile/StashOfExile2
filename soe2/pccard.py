@@ -26,6 +26,38 @@ KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Rune"}
 SCREEN_PART = 0.8                # the card's first height: this part of the screen's height
 
 
+def flag_words(flags, P):
+    """[(word, color, bold)] for a set of flags, the game's order: Fractured, Desecrated and Crafted in their mod
+    colors, Corrupted in red and bold, the rest in the text color. Both layouts use it."""
+    from .pricecheck_page import FLAG_MARKS
+    out = []
+    for key, _mark, word in FLAG_MARKS:
+        if key not in (flags or ()):
+            continue
+        if key in ("corrupted", "twice_corrupted"):
+            out.append((word, _ink(C["red"], P["bg"]), True))
+        elif key in MOD_COL:
+            out.append((word, _ink(MOD_COL[key], P["bg"]), False))
+        else:
+            out.append((word, P["text"], False))
+    return out
+
+
+def price_box_colors(P):
+    """(background, border) for the price box: the accent, strong enough to find at a glance (owner, 3.4.1)."""
+    return tint(P["accent"], P.get("field", P["bg"]), 0.16), P["accent"]
+
+
+def tint(col, bg, part):
+    """col mixed into bg: part of col, the rest bg (both #rrggbb)."""
+    try:
+        a = [int(col[i:i + 2], 16) for i in (1, 3, 5)]
+        b = [int(bg[i:i + 2], 16) for i in (1, 3, 5)]
+        return "#" + "".join(f"{round(x * part + y * (1 - part)):02x}" for x, y in zip(a, b))
+    except (TypeError, ValueError, IndexError):
+        return bg
+
+
 def first_size(widget, width=430):
     """(w, h) for a card nobody has sized yet: 80% of the screen's height."""
     return width, max(260, int(widget.winfo_screenheight() * SCREEN_PART))
@@ -43,8 +75,9 @@ def _ink(c, bg):
 class CardView:
     """The card's content in a parent frame (the frame inside a scrolling canvas). P: the overlay palette."""
 
-    def __init__(self, parent, P, on_toggle=None, on_settled=None):
+    def __init__(self, parent, P, on_toggle=None, on_settled=None, mods_slot=None):
         self.parent, self.P = parent, P
+        self.mods_slot = mods_slot       # (frame) -> draws the mods itself: the overlay's own rows, Min / Max and drag
         self.body = P.get("font") or "Segoe UI"
         self.head = P.get("hfont") or self.body
         self.on_toggle, self.on_settled = on_toggle, on_settled
@@ -157,7 +190,8 @@ class CardView:
         r["basis"].configure(text=item.get("basis") or "")
         for (box, lbl), m in zip(r["mods"], item.get("mods") or []):
             self._paint_mod(box, lbl, m)
-        r["searched"].configure(text=self._searched(item))
+        if r.get("searched") is not None:
+            r["searched"].configure(text=self._searched(item))
         for labels, l_ in zip(r["rows"], listings):
             for name, lbl in labels.items():
                 v = l_.get(name)
@@ -228,6 +262,13 @@ class CardView:
 
     def _mods(self, f, item, layout):
         P = self.P
+        if self.mods_slot is not None:
+            slot = tk.Frame(f, bg=P["bg"])
+            slot.pack(fill="x")
+            self.refs["mods_slot"] = slot
+            self.mods_slot(slot)
+            self._flags(f, item, padx=12, pady=(4, 0), fill="x")
+            return
         centered = layout == "game"
         hd = tk.Frame(f, bg=P["bg"])
         hd.pack(fill="x", padx=12, pady=(12, 4))
@@ -259,18 +300,22 @@ class CardView:
         return f"{word} · {m.get('text') or ''}" if word else m.get("text") or ""
 
     def _flags(self, parent, thing, **pk):
-        """Corrupted, Mirrored and the like: words, the game's order. Corrupted in red, with its word."""
-        from .pricecheck_page import flag_text
+        """Corrupted, Mirrored and the like: words, the game's order. Each word in its color (owner, 3.4.1:
+        Fractured, Desecrated and Crafted as their mods are; Corrupted red)."""
         flags = set(thing.get("flags") or ())
         if thing.get("corrupted"):
             flags.add("corrupted")
         if not flags:
             return
-        red = flags & {"corrupted", "twice_corrupted"}
-        if red:
-            self._lab(parent, flag_text(red), fg=self.col(C["red"]), size=9, bold=True, **dict(pk))
-        if flags - red:
-            self._lab(parent, flag_text(flags - red), fg=self.P["text"], size=9, **dict(pk))
+        pk.pop("anchor", None)
+        pk.pop("justify", None)
+        row = tk.Frame(parent, bg=parent["bg"])
+        row.pack(**pk)
+        self.refs.setdefault("flag_words", [])
+        for word, col, bold in flag_words(flags, self.P):
+            lb = tk.Label(row, text=word, bg=parent["bg"], fg=col, font=(self.body, 9, "bold" if bold else "normal"))
+            lb.pack(side="left", padx=(0, 8))
+            self.refs["flag_words"].append(lb)
 
     def _paint_mod(self, box, lbl, m):
         on = bool(m.get("on"))
@@ -284,8 +329,10 @@ class CardView:
 
     def _price(self, f, item):
         P = self.P
-        b = tk.Frame(f, bg=P.get("field", P["bg"]), highlightthickness=1, highlightbackground=P["line"])
+        fill, edge = price_box_colors(P)
+        b = tk.Frame(f, bg=fill, highlightthickness=2, highlightbackground=edge, highlightcolor=edge)
         b.pack(fill="x", padx=12, pady=(12, 0))
+        self.refs["price_box"] = b
         if item.get("msg"):                              # (searching, waiting, nothing found: a line, not a price)
             self.refs["price"] = self._lab(b, item.get("price") or "", fg=P["text"], size=11, wrap=40, side="left",
                                            padx=8, pady=8)
@@ -333,8 +380,10 @@ class CardView:
                 for mod in l_.get("mods") or []:
                     text, hit, kind = (tuple(mod) + ("explicit",))[:3]
                     shown = self._mod_text({"text": text, "kind": kind})
-                    self._lab(body, ("✓ " if hit else "") + shown, fg=self.mod_col(kind) if hit else P["muted"],
-                              size=9, wrap=48, fill="x", **al)
+                    # (3.4.1 owner: every mod in its kind's color, as the Full layout draws them; ✓ marks yours)
+                    lb = self._lab(body, ("✓ " if hit else "") + shown, fg=self.mod_col(kind), size=9, wrap=48,
+                                   fill="x", **al)
+                    self.refs.setdefault("listing_mods", []).append((lb, kind))
                 self._flags(body, l_, fill="x", **al)
             self.refs["rows"].append(refs)
 

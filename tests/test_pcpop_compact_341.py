@@ -92,12 +92,13 @@ class Card(TY.Typing):
         cv = p.pp_card
         self.assertIsNotNone(cv)
         frame = cv.frame
-        box, _lbl = cv.refs["mods"][0]
-        before = box.cget("text")
-        box.event_generate("<Button-1>", x=2, y=2)
+        t = next(t for t in p.pp_ticks if "mod" in t)
+        before = t["on"]
+        p._pcpop_drag_start(t)
+        p._pcpop_drag_end(rec)
         self.root.update()
-        self.assertIs(p.pp_card.frame, frame, "a tick changes the card in place")
-        self.assertNotEqual(box.cget("text"), before)
+        self.assertIs(p.pp_card.frame, frame, "a tick keeps the card: no rebuild")
+        self.assertEqual(id(t["mod"]) in {id(m) for m in p.pc_ticked(rec)}, not before)
         self.assertTrue(p.pp_foot.winfo_children(), "Search, Trade Site and Open in app stay")
 
     def test_switch_to_full_and_back(self):

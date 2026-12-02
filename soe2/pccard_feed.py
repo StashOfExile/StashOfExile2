@@ -9,6 +9,7 @@ SEP = "--------"
 SKIP = {"Quality", "Requires", "Item Level", "Sockets", "Item Class", "Rarity"}
 _RANGE = re.compile(r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)")
 ELEMENTS = ("Fire Damage", "Cold Damage", "Lightning Damage", "Elemental Damage")
+KEEP_KINDS = ("implicit", "enchant", "rune", "fractured", "desecrated", "crafted")
 KIND = {"Implicit": "implicit", "Enchant": "enchant", "Rune": "rune"}
 SHORT = {"Evasion Rating": "Evasion", "Energy Shield": "Energy Shield", "Armour": "Armour"}
 
@@ -78,8 +79,9 @@ def top_line(it):
 
 def mod_kind(m):
     flags = m.get("flags") or set()
+    sid = str(m.get("sid") or "")
     for k in ("fractured", "desecrated", "crafted"):
-        if k in flags:
+        if k in flags or sid.startswith(k + "."):
             return k
     return KIND.get(m.get("kind") or "", "explicit")
 
@@ -109,7 +111,8 @@ def listing(f, mine, n_mine, price_text, when):
     mods = []
     for _tier, text, kind in marked:
         hit = text.startswith("✓ ")
-        mods.append((text[2:] if hit else text, hit, kind if kind in ("implicit", "enchant", "rune") else "explicit"))
+        # (3.4.1 owner: a fractured, desecrated or crafted mod keeps its color - "explicit" here lost it)
+        mods.append((text[2:] if hit else text, hit, kind if kind in KEEP_KINDS else "explicit"))
     stats = " · ".join(f"{n} {v}" for n, v, *_r in (f.get("parts") or []) if v)
     return {"price": price_text, "when": when, "match": shared, "of": n_mine, "stats": stats, "mods": mods,
             "flags": tuple(f.get("flags") or ())}

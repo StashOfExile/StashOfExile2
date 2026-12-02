@@ -711,6 +711,16 @@ class OverlayWindow(tk.Toplevel):
         _place_btns) and a 10 px gap."""
         return 6 + 22 * nbtn + 10
 
+    GRIP_GAP = 22                       # 3.4.1 owner: a left title starts this far in when the ⠿ grip is there
+
+    def title_x(self):
+        """Where a left-aligned title starts: clear of the ⠿ grip (owner: it overlapped the P of PRICE CHECK)."""
+        c = self.bar
+        try:
+            return self.GRIP_GAP if c is not None and c.find_withtag("ov_grip") else 10
+        except tk.TclError:
+            return 10
+
     def _paint_title(self, _e=None):
         """The title as the skin draws it: left (parchment, hud), centered on a gold band (relic) or on a raised
         plate (carved), with a small diamond."""
@@ -751,7 +761,8 @@ class OverlayWindow(tk.Toplevel):
             if self.center_title:
                 c.create_text(w // 2, mid, text=txt, fill=P["head"], font=self._tfont, tags="title")
             else:
-                c.create_text(10, mid, text=txt, anchor="w", fill=P["head"], font=self._tfont, tags="title")
+                c.create_text(self.title_x(), mid, text=txt, anchor="w", fill=P["head"], font=self._tfont,
+                              tags="title")
             if not P.get("rules"):
                 c.create_line(8 if not P.get("corners") else 0, mid * 2 - 1, w - (8 if not P.get("corners") else 0),
                               mid * 2 - 1, fill=P["line"], tags="title")
@@ -828,6 +839,11 @@ class OverlayWindow(tk.Toplevel):
                 pass
         cv.bind("<Configure>", place, add="+")
         cv.after_idle(place)
+        if cv is self.bar:
+            try:
+                self._paint_title()                       # (the title moves clear of the grip)
+            except Exception:
+                pass
         cv.tag_bind("ov_grip", "<Enter>", lambda e: cv.configure(cursor="fleur"), add="+")
         cv.tag_bind("ov_grip", "<Leave>", lambda e: cv.configure(cursor=""), add="+")
         try:
