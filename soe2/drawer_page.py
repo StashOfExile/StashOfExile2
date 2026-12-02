@@ -1014,6 +1014,8 @@ class DrawerHost:
                     self.apply_topmost()                  # (the game opened or closed: on top over the game only)
                     self.drawer_lift_dialogs()
             st = self.drawer_st
+            if n % 3 == 1:
+                self.drawer_tab_place()
             if st.as_drawer():
                 self._drawer_click_away()
                 if n % max(1, D.REDOCK_MS // D.TICK_MS) == 0 and not self._drawer_mouse_down() \
@@ -1047,6 +1049,74 @@ class DrawerHost:
         ours, game = D.fg_state(self.drawer_title())
         if st.fg(ours, game):
             self._drawer_away_now("click")
+
+    # ---------------------------------------------------------------- the tab on the screen edge (3.4.1 owner)
+    TAB_W, TAB_H = 26, 64
+
+    def drawer_tab_where(self):
+        """-> (x, y, arrow) for the tab, or None: no tab (Full window, no game window). Away: on the game's edge on
+        the Drawer's side. Shown: on the Drawer's inner edge. The arrow points the way a click moves the Drawer."""
+        st = self.drawer_st
+        if not st.as_drawer() or D.GAME_CLOSED[0]:
+            return None
+        from .alerts_page import game_rect
+        r = game_rect()
+        if not r:
+            return None
+        gx, gy, gw, gh = r
+        right = (getattr(self, "_drawer_side_now", None) or st.side) != "left"
+        y = int(gy + gh * 0.42 - self.TAB_H / 2)
+        shown = st.visible == D.SHOWN and not self.drawer_is_away()
+        if shown:
+            x0, w = self.root.winfo_x(), self.root.winfo_width()
+            x = x0 - self.TAB_W if right else x0 + w
+            arrow = "›" if right else "‹"
+        else:
+            x = gx + gw - self.TAB_W if right else gx
+            arrow = "‹" if right else "›"
+        return int(x), y, arrow
+
+    def drawer_tab_place(self):
+        where = self.drawer_tab_where()
+        tab = getattr(self, "drawer_tab", None)
+        if where is None:
+            if tab is not None:
+                tab.hide()
+            return
+        if tab is None:
+            tab = self.drawer_tab = self._drawer_tab_build()
+        x, y, arrow = where
+        if getattr(tab, "_at", None) == where and getattr(tab, "wanted", False):
+            return                                        # (nothing moved: nothing to do)
+        tab._at = where
+        tab.cv.itemconfigure("arrow", text=arrow)
+        tab.geometry(f"{self.TAB_W}x{self.TAB_H}+{x}+{y}")
+        tab.show()
+
+    def _drawer_tab_build(self):
+        """A small window, never focused, never reading anything: a click is the Drawer key."""
+        from .overlaywin import OverlayWindow
+        from .style import C, TagTip
+        w = OverlayWindow(self.root, "Drawer", "", (0, 0, self.TAB_W, self.TAB_H), lockable=False, titlebar=False,
+                          resizable=False, no_activate=True, follow_game=False, locked=True)
+        w.withdraw()
+        cv = w.canvas_body()
+        cv.configure(width=self.TAB_W, height=self.TAB_H, bg=C["panel"], cursor="hand2")
+        w.cv = cv
+        try:
+            from PIL import ImageTk
+            from . import winsys
+            im = winsys.app_icon_image()
+            if im is not None:
+                w._icon = ImageTk.PhotoImage(im.resize((18, 18)))
+                cv.create_image(self.TAB_W // 2, 16, image=w._icon, tags=("tab",))
+        except Exception:
+            buglog.caught()
+        cv.create_text(self.TAB_W // 2, self.TAB_H - 18, text="‹", fill=C["text"], font=("Segoe UI", 16, "bold"),
+                       tags=("arrow", "tab"))
+        cv.bind("<ButtonRelease-1>", lambda e: self.ev_drawer("key"))
+        TagTip(cv, "tab", "Show or hide the Drawer.")
+        return w
 
     # ---------------------------------------------------------------- keys
     def ev_drawer(self, what):
