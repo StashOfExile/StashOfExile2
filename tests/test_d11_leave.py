@@ -24,8 +24,8 @@ class Words(unittest.TestCase):
         lines = MP.leave_lines(True)
         self.assertEqual(lines[0], "Deleted: your name, leaderboard times, Count me ID and the error reports only "
                                    "your install sent.")
-        self.assertEqual(lines[1], "Stay as 'Former member': your strats, pictures and suggestions.")
-        self.assertEqual(lines[2], "Stay, without your install ID: prices, Mod Book ratings, map ranks, campaign "
+        self.assertEqual(lines[1], "Stay as 'Former member': your strats and suggestions.")
+        self.assertEqual(lines[2], "Stay, without your install ID: Mod Book ratings, map ranks, campaign "
                                    "zones and unrecognized mod lines.")
         self.assertEqual(lines[-1], "This can't be undone.")
         self.assertFalse(any("vote" in x.lower() for x in lines), "ratings and ranks, never votes")
@@ -45,7 +45,7 @@ class Words(unittest.TestCase):
         self.assertNotIn("strats", MP.leave_done(False, False))
 
     def test_box_and_note(self):
-        self.assertEqual(MP.LEAVE_ALL_BOX, "Also delete everything I posted: strats, pictures and suggestions")
+        self.assertEqual(MP.LEAVE_ALL_BOX, "Also delete everything I posted: strats and suggestions")
         self.assertEqual(MP.LEAVE_ALL_NOTE, "This also deletes your votes and reviews on strats.")
 
 
