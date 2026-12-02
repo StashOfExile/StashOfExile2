@@ -49,7 +49,7 @@ After Leave, this PC makes new IDs, so nothing it sends later links back to you.
 - Leaderboard times: your 10 fastest per board, until you choose Leave.
 - Count me ID: 30 days after its last ping. Which install sent an error report: 30 days. The newest 5,000 kinds of error are kept.
 - Sign-in for a community account: a scrambled token, for 180 days or until you sign out or choose Leave.
-- Report a Problem: until an admin marks it fixed or dismissed, then 180 days. A hidden report stays until an admin changes it.
+- Report a Problem: until an admin marks it fixed or dismissed, then 180 days. The same report sent again opens it again. A hidden report stays until an admin changes it.
 - The scrambled IP copy: until the day ends (UTC), then deleted the next day.
 
 ## Questions and deletion requests
