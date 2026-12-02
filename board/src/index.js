@@ -127,7 +127,8 @@ const LEDGER_FIELDS = ["runs", "minutes", "cost_per_run_div", "loot_per_run_div"
 const TAG_OK = /^[A-Za-z0-9][A-Za-z0-9 '&+\-]{1,39}$/;     // a Content tag the shared file added after this deploy
 
 // ------------------------------------------------------------------ the standard layout (same rules as the app)
-const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "strat";
+// (cut first: the regexes never see more than 200 characters, so a long name can't slow them down)
+const slug = (t) => String(t).slice(0, 200).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "strat";
 
 function amountProblems(d) {
   if (d === undefined || d === null) return [];
@@ -1775,9 +1776,13 @@ function patchIsPoe2(title) {
   const t = String(title ?? "");
   return PATCH_IS.test(t) && !PATCH_POE1.test(t);
 }
+// Plain text for the app (shown as text, never as HTML). Tags come out until none are left, so "<scr<b>ipt>" can't
+// leave a tag behind; &amp; is decoded last, so "&amp;lt;" stays "&lt;" and never turns into "<".
 function patchText(s) {
-  return String(s ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
-    .replace(/&quot;/g, "\"").replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+  let t = String(s ?? "").slice(0, 2000).replace(/<!\[CDATA\[|\]\]>/g, "");
+  for (let prev = null; prev !== t;) { prev = t; t = t.replace(/<[^<>]*>/g, ""); }
+  return t.replace(/&quot;/g, "\"").replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&").trim();
 }
 // An RSS or Atom feed, or the forum's own page: [{title, url, at}]
 function patchParse(body, base = "https://www.pathofexile.com") {
