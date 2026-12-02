@@ -531,7 +531,7 @@ class DrawerHost:
             except Exception:
                 buglog.caught()
         if not done:
-            geo = self.saved_geometry() or "1280x800"
+            geo = self.saved_geometry() or self.first_geometry()      # 3.4.1: nothing saved - the middle
             if "+" not in geo:                       # (no place of its own yet: the middle of the monitor it's on)
                 try:
                     from .style import monitor_rect

@@ -388,7 +388,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.drawer_boot() == "drawer":                     # drawer build: the Drawer shape starts at its place
             self.drawer_place_start()
         else:
-            root.geometry(self.saved_geometry() or "1280x800")      # 2.23.1: where you left it last time
+            root.geometry(self.saved_geometry() or self.first_geometry())  # 2.23.1: where you left it last time
             root.minsize(1000, 560)
         bind_own_configure(root, self._note_window)          # (3.0.6: the window only, not its parts)
         from .style import apply_look                   # 2.0.0: Settings > Appearance (the theme)
@@ -6917,6 +6917,23 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             except Exception:
                 return None
         return None
+
+    FIRST_SIZE = (1280, 800)
+
+    def first_geometry(self):
+        """3.4.1 owner: the Full window's first place, with nothing saved - the main monitor's middle (Windows put it
+        at the top left), kept inside the monitor."""
+        from .style import screen_middle
+        try:
+            self.root.update_idletasks()
+            x, y = screen_middle(self.root, *self.FIRST_SIZE)
+            from .style import monitor_rect
+            l, t, r, b = monitor_rect(self.root, x + 1, y + 1)
+            w, h = min(self.FIRST_SIZE[0], r - l), min(self.FIRST_SIZE[1], b - t)
+            return f"{w}x{h}+{x}+{y}"
+        except Exception:
+            buglog.caught()
+            return "{}x{}".format(*self.FIRST_SIZE)
 
     def saved_geometry(self):
         """"WxH+X+Y" from last time - only if its title bar is still on a screen (a monitor may be gone)."""

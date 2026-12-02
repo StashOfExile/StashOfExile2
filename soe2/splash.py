@@ -68,19 +68,21 @@ class Splash:
             w.attributes("-topmost", True)
         except tk.TclError:
             pass
-        # 2.25.2: in the middle of where the app was last time (its monitor), not always the main monitor
+        # 2.25.2: on the monitor the app was on last time. 3.4.1 owner: in that monitor's middle, read in the
+        # window's own pixels (style.screen_middle), not around the old window's middle
         try:
             from .config import SETTINGS
-            from .style import monitor_rect
             g = SETTINGS.get("main_window") or {}
-            cx, cy = int(g["x"]) + int(g["w"]) // 2, int(g["y"]) + int(g["h"]) // 2
-            l, t, r, b = monitor_rect(root, cx, cy)
-            if g.get("zoomed"):                  # 2.125.1 (feedback: not centered): maximized - the monitor's middle
-                cx, cy = (l + r) // 2, (t + b) // 2  # (x / y / w / h are its normal size, somewhere else on it)
-            cx, cy = max(l + W // 2, min(cx, r - W // 2)), max(t + H // 2, min(cy, b - H // 2))
+            point = (int(g["x"]) + int(g["w"]) // 2, int(g["y"]) + int(g["h"]) // 2) if g.get("w") else None
+        except (KeyError, TypeError, ValueError):
+            point = None
+        try:
+            from .style import screen_middle
+            w.update_idletasks()
+            x, y = screen_middle(w, W, H, point)
         except Exception:
-            cx, cy = root.winfo_screenwidth() // 2, root.winfo_screenheight() // 2
-        w.geometry(f"{W}x{H}+{cx - W // 2}+{cy - H // 2}")
+            x, y = (root.winfo_screenwidth() - W) // 2, (root.winfo_screenheight() - H) // 2
+        w.geometry(f"{W}x{H}+{x}+{y}")
         inner = tk.Frame(w, bg=panel)
         inner.pack(fill="both", expand=True, padx=1, pady=1)
         tk.Frame(inner, bg=_accent(), height=2).pack(fill="x")

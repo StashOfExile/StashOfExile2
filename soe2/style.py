@@ -465,6 +465,27 @@ def dialog_anchor(win, parent=None):
     return win.winfo_screenwidth() // 2, win.winfo_screenheight() // 2
 
 
+def window_hwnd(win):
+    """The Windows handle of win's top window, or 0 (not Windows, not made yet)."""
+    try:
+        return int(win.winfo_toplevel().wm_frame(), 16)
+    except (tk.TclError, ValueError, AttributeError):
+        return 0
+
+
+def screen_middle(win, w, h, point=None):
+    """(x, y) that puts a w x h window in the middle of a monitor's work area: the one holding point (x, y), else
+    the main monitor. 3.4.1 owner (the start-up screen and the first window were off center at 125% and 150%): the
+    monitor is read in win's own DPI awareness, so its pixels are the pixels Tk places win in - the process may
+    switch to per-monitor awareness mid-run (a screen read does), and then raw reads use other pixels."""
+    from .drawer import root_dpi
+    with root_dpi(window_hwnd(win)):
+        px, py = point if point else (1, 1)                  # (the main monitor holds 0, 0 on Windows)
+        l, t, r, b = monitor_rect(win, px, py)
+    w, h = min(w, r - l), min(h, b - t)
+    return l + (r - l - w) // 2, t + (b - t - h) // 2
+
+
 def center_over(win, parent, size=None):
     """2.98.3: put a dialog in the middle of `parent` (the app), kept on the monitor the app is on - never pushed to
     the main monitor (feedback: Privacy & community's questions opened on the other screen). With the app hidden
