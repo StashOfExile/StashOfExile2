@@ -63,8 +63,14 @@ class MapBossPage:
                 if box[2] <= box[0] or box[3] <= box[1]:
                     return None
                 cut = pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy))
+                # 3.4.1 owner: in your hideout or a town it reads only a tooltip under the mouse - no tooltip frame
+                # found, nothing is read (no text reading of the whole part round the mouse)
+                import numpy as np
+                tip = HP.find_tooltip(np.asarray(cut), gh)
+                if not tip:
+                    return None
                 try:
-                    lines = HP.read_lines(cut, gh, RM.ocr, want=lambda ls: any(BS.match_map(x) for x in ls))
+                    lines = [t for t, _b in RM.ocr(cut.crop(tip))]
                 except Exception:
                     lines = []
                 return MB.card_for_name(next((BS.match_map(x) for x in lines if BS.match_map(x)), None))
