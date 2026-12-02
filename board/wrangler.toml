@@ -11,7 +11,7 @@ BUGS_PER_DAY = "5"
 AUTO_EVENTS = "1"          # 3.3.0: leagues, Twitch Drops, events and races from Steam news go live on their own; "0": drafts         # bug reports per internet address per day (2.48.0)
 
 [triggers]
-crons = ["7 * * * *"]      # 3.3.0: once an hour - GGG's patch-notes forum
+crons = ["7 * * * *"]      # 3.3.0: once an hour - housekeeping and the Steam news feed (3.4.1: never the forum)
 
 [[d1_databases]]
 binding = "DB"
