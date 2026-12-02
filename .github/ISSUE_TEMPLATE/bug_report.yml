@@ -1,0 +1,82 @@
+name: Report a bug
+description: Something in Stash of Exile 2 doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the app opens, Report a bug inside the app sends more detail. Use this form if it doesn't.
+
+        Thanks for taking the time. Leave out your account name and character names.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Settings › About shows it.
+      placeholder: "3.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install type
+      options: ["Full install", "Portable"]
+  - type: dropdown
+    id: os
+    attributes:
+      label: Windows or Linux
+      options: ["Windows 11", "Windows 10", "Linux"]
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Linux distro and desktop
+      description: Only on Linux.
+      placeholder: "Arch, Hyprland"
+  - type: dropdown
+    id: client
+    attributes:
+      label: Game client
+      options: ["Steam", "Epic", "Standalone"]
+  - type: input
+    id: game_lang
+    attributes:
+      label: Game language
+      placeholder: "English"
+  - type: input
+    id: win_lang
+    attributes:
+      label: Windows language
+      placeholder: "English (United States)"
+  - type: input
+    id: screen
+    attributes:
+      label: Screen resolution and scaling
+      placeholder: "2560x1440, 100%"
+  - type: dropdown
+    id: window
+    attributes:
+      label: Game window
+      options: ["Windowed", "Windowed fullscreen", "Fullscreen"]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      placeholder: |
+        1. Open Price Checks
+        2. Press Ctrl+D on a rare ring
+        3. ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Paste app_log.txt or crash_report.txt from your data folder. Both leave out account and character names.
+      render: text

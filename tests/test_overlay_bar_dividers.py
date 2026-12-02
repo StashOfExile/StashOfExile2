@@ -19,6 +19,7 @@ from soe2.overlaywin import OverlayFrame, _seed, pal  # noqa: E402
 
 SCREENS = ((1920, 1080), (2560, 1440))
 NARROWEST = ((1680, 1050), (1280, 720))                 # (16:10: the Bar is narrowest for its height; 720p: smallest)
+WIDE_FONTS = ("DejaVu Sans", "DejaVu Serif", "DejaVu Sans Mono")     # (on every Linux runner: fonts-dejavu-core)
 NAME = "Cemetery of the Eternals"
 WANT = {"bar": True, "timer": True, "helpers": False, "notes": False}
 VALUES = {"session": "14:47:43", "profit": "+12.5 chaos"}
@@ -116,6 +117,31 @@ class BarDividers(unittest.TestCase):
                         self.assertIn(key, a.tk_ov_lbls, (style, key))
                 finally:
                     f.destroy()
+
+    def test_profit_stays_in_a_wide_font(self):
+        """3.4.1 (owner: a Linux PC has no Palatino; GitHub's runner fell back to DejaVu and the profit left the Bar):
+        in the widest fonts the Bar can fall back to, at 2560 x 1440 with the tools as icons, LAST MAP'S PROFIT shortens
+        to PROFIT instead of leaving - and no text crosses a divider at any size."""
+        orig = hudart.palette
+        try:
+            for fam in WIDE_FONTS:
+                hudart.palette = lambda p, fam=fam: dict(orig(p), font=fam)
+                for style in OL.STYLES:
+                    for gw, gh in SCREENS:
+                        for icons in (True, False):
+                            with self.subTest(font=fam, style=style, screen=(gw, gh), icons=icons):
+                                a, f, cv, seps, right = bar(self.root, style, gw, gh, "★ (B)", "0:29", icons)
+                                try:
+                                    if gw == 2560 and icons:         # (tools as words take more room: the profit may go)
+                                        self.assertIn("profit", a.tk_ov_lbls, (fam, style))
+                                    self.assertFalse(a._a8_ses_away and gw == 2560, (fam, style))
+                                    box = cv.bbox(a.tk_ov_lbls["profit"].item) if "profit" in a.tk_ov_lbls else None
+                                    if box and seps:
+                                        self.assertFalse([x for x in seps if box[0] < x < box[2]], (fam, style, box, seps))
+                                finally:
+                                    f.destroy()
+        finally:
+            hudart.palette = orig
 
     def test_narrowest_session_never_hidden(self):
         for style, a, cv, seps, right in self.each(NARROWEST):
