@@ -16,7 +16,9 @@ assert.equal(patchText("&lt;Sanctum&gt; &quot;x&quot; it&#39;s"), "<Sanctum> \"x
 assert.equal(patchText("<scr<b>ipt>alert(1)</scr</b>ipt>"), "alert(1)", "nested tags leave nothing behind");
 assert.equal(patchText("<![CDATA[0.5.5h Patch Notes]]>"), "0.5.5h Patch Notes");
 assert.equal(patchText(null), "");
-assert.ok(patchText("x".repeat(100000)).length <= 2000, "long input is cut first");
+const longLink = "https://www.pathofexile.com/forum/view-thread/1?" + "a".repeat(3000);
+assert.equal(patchText(longLink), longLink, "a long link is never cut short");
+const t1 = Date.now(); patchText("<a".repeat(50000) + ">"); assert.ok(Date.now() - t1 < 500, "odd input stays fast");
 const one = patchParse('<rss><item><title>Hotfix &amp;amp; 1.0.0b</title><link>/forum/view-thread/9</link></item></rss>');
 assert.equal(one[0].title, "Hotfix &amp; 1.0.0b");
 

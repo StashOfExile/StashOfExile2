@@ -1779,7 +1779,7 @@ function patchIsPoe2(title) {
 // Plain text for the app (shown as text, never as HTML). Tags come out until none are left, so "<scr<b>ipt>" can't
 // leave a tag behind; &amp; is decoded last, so "&amp;lt;" stays "&lt;" and never turns into "<".
 function patchText(s) {
-  let t = String(s ?? "").slice(0, 2000).replace(/<!\[CDATA\[|\]\]>/g, "");
+  let t = String(s ?? "").replace(/<!\[CDATA\[|\]\]>/g, "");     // (no cap: a link must never be cut short)
   for (let prev = null; prev !== t;) { prev = t; t = t.replace(/<[^<>]*>/g, ""); }
   return t.replace(/&quot;/g, "\"").replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&").trim();
