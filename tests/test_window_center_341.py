@@ -73,7 +73,7 @@ class Windows(unittest.TestCase):
 
     def test_first_full_window_is_centered(self):
         from soe2 import app as A
-        me = type("Me", (), {"root": self.root, "FIRST_SIZE": A.App.FIRST_SIZE})()
+        me = type("Me", (), {"root": self.root, "FIRST_SIZE": A.App.FIRST_SIZE, "first_point": lambda s: None})()
         for sw, sh in SCREENS:
             for k in SCALES:
                 r = work(sw, sh, k)

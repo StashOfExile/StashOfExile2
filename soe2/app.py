@@ -346,6 +346,24 @@ X_SWITCH = ("close", "tray")   # 3.4.0 owner: Close to system tray - x_action fo
 KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}
 
 
+def whatsnew_rect(root, want_h=None):
+    """(w, h, x, y) of the What's new card: centered on the app window (owner, r112: it sat right of the middle -
+    it was centered on the page area beside the sidebar). Not shown yet: the middle of its monitor."""
+    try:
+        root.update_idletasks()
+        rw, rh = root.winfo_width(), root.winfo_height()
+        mapped = root.winfo_ismapped() and rw > 300 and rh > 300
+    except tk.TclError:
+        mapped, rw, rh = False, 0, 0
+    if mapped:
+        ww, hh = min(660, rw - 20), min(want_h or 600, rh - 20)
+        return ww, hh, root.winfo_rootx() + (rw - ww) // 2, root.winfo_rooty() + (rh - hh) // 2
+    from .style import screen_middle
+    ww, hh = 660, want_h or 600
+    x, y = screen_middle(root, ww, hh)
+    return ww, hh, x, y
+
+
 class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
     COLS = [("added", "#", 36, "e"), ("name", "Item", 170, "w"), ("type", "Type", 110, "w"), ("mark", "Status", 104, "w"),
             ("est", "Price", 104, "e"), ("conf", "Confidence", 120, "w"), ("listings", "Listings", 70, "e"), ("priced", "Priced at", 130, "w"),
@@ -485,6 +503,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def on_map(self, e):
         """The app's window is back: so are its windows (2.0 beta 13: they are real windows of their own)."""
         if e.widget is self.root and hasattr(self, "shell"):
+            self.root.after(20, self.first_center)               # (3.4.1: once, a first start's window)
             self.root.after(30, self.shell.show_all)
             self.root.after(60, self.shell.check_owners)      # 2.10.2: maximize / restore / snap
             self.drawer_on_map()                               # drawer build: a restore we didn't start
@@ -1015,10 +1034,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         w = getattr(self, "_whatsnew", None)
         if w is None or not w.winfo_exists():
             return
-        ox, oy = self.shell.desk_origin()
-        dw, dh = max(300, self.shell.desk.winfo_width()), max(300, self.shell.desk.winfo_height())
-        ww, hh = min(660, dw - 20), min(getattr(self, "_wn_h", None) or 600, dh - 20)
-        w.geometry(f"{ww}x{hh}+{ox + (dw - ww) // 2}+{oy + (dh - hh) // 2}")
+        ww, hh, x, y = whatsnew_rect(self.root, getattr(self, "_wn_h", None))
+        w.geometry(f"{ww}x{hh}+{x}+{y}")
 
     def keep_on_top(self):
         """The welcome / what's new card stays above the windows until you press Got it."""
@@ -6920,20 +6937,51 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     FIRST_SIZE = (1280, 800)
 
-    def first_geometry(self):
-        """3.4.1 owner: the Full window's first place, with nothing saved - the main monitor's middle (Windows put it
-        at the top left), kept inside the monitor."""
-        from .style import screen_middle
+    def first_point(self):
+        """The point whose monitor the first window opens on (owner, r112): the game's monitor when the game is
+        running, else the main monitor."""
+        try:
+            from .alerts_page import game_rect
+            g = game_rect()
+            if g:
+                return g[0] + g[2] // 2, g[1] + g[3] // 2
+        except Exception:
+            buglog.caught()
+        return None
+
+    def first_geometry(self, size=None):
+        """3.4.1 owner: the Full window's first place, with nothing saved - the middle of the game's monitor (else
+        the main one), kept inside it. size: the window's real outer size, once it shows (first_center)."""
+        from .style import monitor_rect, screen_middle
+        w0, h0 = size or self.FIRST_SIZE
         try:
             self.root.update_idletasks()
-            x, y = screen_middle(self.root, *self.FIRST_SIZE)
-            from .style import monitor_rect
+            point = self.first_point()
+            x, y = screen_middle(self.root, w0, h0, point)
             l, t, r, b = monitor_rect(self.root, x + 1, y + 1)
-            w, h = min(self.FIRST_SIZE[0], r - l), min(self.FIRST_SIZE[1], b - t)
+            w, h = min(w0, r - l), min(h0, b - t)
+            self._first_placed = True
             return f"{w}x{h}+{x}+{y}"
         except Exception:
             buglog.caught()
-            return "{}x{}".format(*self.FIRST_SIZE)
+            return "{}x{}".format(w0, h0)
+
+    def first_center(self, _e=None):
+        """Once, when a first-placed window really shows: centered again with its real size (Windows can move a
+        new window as it maps it, and the title bar adds to its size)."""
+        if not getattr(self, "_first_placed", False) or getattr(self, "_first_centered", False):
+            return
+        self._first_centered = True
+        try:
+            from .style import screen_middle
+            self.root.update_idletasks()
+            w, h = self.root.winfo_width(), self.root.winfo_height()
+            if w > 200 and h > 200:
+                x, y = screen_middle(self.root, w, h, self.first_point())
+                self.root.geometry(f"+{x}+{y}")
+                buglog.debug("window place", f"first start: centered at {x},{y} ({w}x{h})")
+        except Exception:
+            buglog.caught()
 
     def saved_geometry(self):
         """"WxH+X+Y" from last time - only if its title bar is still on a screen (a monitor may be gone)."""
