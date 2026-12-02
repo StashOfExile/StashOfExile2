@@ -1,5 +1,5 @@
 """3.0.6: the one reader every helper that reads text from the game's picture calls - better reads in one place help
-every helper at once, and a misread never seen before is still handled.
+every helper immediately, and a misread never seen before is still handled.
 
   read_lines(picture, box, lines=..., kind=...)  the text in a part of the picture. When the caller knows where each
       line is (a card with fixed rows, a panel's title, the crystal counter), each line is cut out, enlarged and made

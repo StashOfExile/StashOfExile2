@@ -37,7 +37,7 @@ REMOVED = [
      ("When you click X", "Keep running in the tray"), ("X_ACTIONS",)),
     ("3.4.0", "the two tray switches on Settings › General › Window, Put away to the system tray (a minimize went to "
               "the tray, from the next start) and X closes the app (owner: one setting, When you click X - Close "
-              "the app | Keep running in the tray, at once); the migration x_action_340 keeps what X did; a "
+              "the app | Keep running in the tray, immediately); the migration x_action_340 keeps what X did; a "
               "minimize stays on the taskbar",
      ("Put away to the system tray", "X closes the app", "Off: X puts the app in the tray.",
       "Takes effect the next time the app starts.", "restart to minimize to the tray"),
@@ -267,7 +267,7 @@ REMOVED = [
     ("2.140.0", "the Temple Notepad (the card in the temple is Vaal Lens now: crystals, the board, notes in a fold)",
      ("Temple Notepad",), ()),
     ("2.135.1", "Reduce motion (Settings › Appearance › Motion) and the short fades it switched off - nothing fades now",
-     ("Reduce motion makes them appear at once",), ("fade_in", "reduce_motion_var", "on_reduce_motion",
+     ("Reduce motion makes them appear at the same time",), ("fade_in", "reduce_motion_var", "on_reduce_motion",
                                                      "windows_animations", "FADE_STEPS")),
     ("2.132.7", "the Regex key window (1-4 favorites per key, typed into the stash search one per press)",
      ("each press types the next one", "+ Add a favorite", "No favorites on this key yet"),

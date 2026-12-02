@@ -155,7 +155,7 @@ FEATURES = (
     # Rate Mods (owner, the Rate Mods redesign): the page's two views, the card's three facts, the Table's bar and the
     # tier groups (MIX B: "How much is each kind of roll worth?" - Top rolls, Middle rolls, Low rolls)
     "One at a Time",            # Rate Mods: one mod on a card, S A B C D F
-    "Table",                    # Rate Mods: many mods at once, ticked rows and Rate selected
+    "Table",                    # Rate Mods: many mods at the same time, ticked rows and Rate selected
     "Seen in listings",         # the middle asking price and how many listings the app saw with the mod
     "Players",                  # what most players rate the mod (the community's ratings) and how many votes
     "Your rating",              # your letter for the mod and what it counts as (High, Normal, Ignore)

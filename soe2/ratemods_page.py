@@ -9,7 +9,7 @@
     picture on the set rows and the card (only pictures already on this PC), each letter its own color strip
     (style.letter_color - always with its letter and its word), a progress line at the card's top right, and under
     the card Next up (the next 3) and Just rated (the last 5).
-  * Table: many mods at once - tick rows (drag across the boxes, as on the price check card) and Rate selected.
+  * Table: many mods at the same time - tick rows (drag across the boxes, as on the price check card) and Rate selected.
 Both are drawn on canvases (StratCanvas) - a few hundred items, light in the Drawer. The data side is ratemods.py.
 Also here: the (once, gentle) ask. GGG ToS: your own settings only; nothing touches the game."""
 import random
@@ -1227,7 +1227,7 @@ class RateModsPage:
 
     # ---------------------------------------------------------------- rating
     def _rm_apply(self, keys_list, grade):
-        """Rate these mods (each a list of rule keys): your price checks follow at once."""
+        """Rate these mods (each a list of rule keys): your price checks follow immediately."""
         done = self.rm_rated_keys = getattr(self, "rm_rated_keys", set())
         allk = []
         RM.note_rated(len(keys_list))                           # (saved with the ratings: "12 rated today")

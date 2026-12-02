@@ -196,7 +196,7 @@ class GoTo:
             self.app.root.bind_all("<ButtonPress>", self._outside, add="+")
             self._click_hooked = True
         self._shown = time.time()          # (round 7b: set BEFORE the first poll - the last opening's time made the
-        self._poll_focus()                 # second opening close itself at once)
+        self._poll_focus()                 # second opening close itself immediately)
         self.refresh()
         self._place()
         self._front()

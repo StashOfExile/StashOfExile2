@@ -96,7 +96,7 @@ def holds(w, u=None, h=None):
 
 def apply(w, click_through=None, u=None):
     """Set the window's style and its layered attributes together: layered, click-through on / off (None: as it is),
-    then its color key (if it has one) and opacity, both at once. -> True when they're in force (the color key read
+    then its color key (if it has one) and opacity, both at the same time. -> True when they're in force (the color key read
     back from Windows), False when Windows didn't keep the key, None when there's nothing to do here (not Windows,
     or the window isn't on screen yet)."""
     u = _lib(u)

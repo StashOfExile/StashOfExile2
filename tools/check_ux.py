@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENFORCE = {"orange", "beta"}
 NEEDS_PICK = re.compile(r"^(Remove|Delete|Edit|Rename|Duplicate|Move)( selected)?(…|\.\.\.)?$")   # (acts on a pick)
 WORD = re.compile(r"[A-Za-z0-9]")
-OFFLINE = "http://127.0.0.1:9"                          # (nothing listens there: every request fails at once)
+OFFLINE = "http://127.0.0.1:9"                          # (nothing listens there: every request fails immediately)
 
 
 def setup_home():

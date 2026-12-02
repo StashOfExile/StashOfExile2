@@ -324,7 +324,7 @@ class TemplePage:
 
     def _temple_steady(self, board, V, keep=1):
         """UI overhaul (feedback: the suggestions alternated between options confusingly): a tile read
-        as "unknown" keeps what it was. 3.0.6 audit: one read per Read Key press - each press's read counts at once
+        as "unknown" keeps what it was. 3.0.6 audit: one read per Read Key press - each press's read counts immediately
         (it took the most of the last 3 reads, from when the board was read on a timer: a card placed took 2 presses)."""
         hist = self.__dict__.setdefault("_tm_hist", {})
         for c in V.CELLS:
@@ -481,7 +481,7 @@ class TemplePage:
         return out
 
     def _temple_plan_steady(self, plan, board):
-        """3.0.6 audit: each press's plan shows at once (it waited for two reads in a row to agree - from the timed
+        """3.0.6 audit: each press's plan shows immediately (it waited for two reads in a row to agree - from the timed
         reads; with one read per press that took two presses)."""
         self._tm_plan_shown, self._tm_plan_next = (repr(plan), plan), None
         return plan

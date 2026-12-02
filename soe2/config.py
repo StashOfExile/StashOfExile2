@@ -270,7 +270,7 @@ def save_json(name, data):
     the app's log (buglog) instead of passing silently."""
     tmp = None
     try:
-        # 3.2.0, owner's report: two saves of one file at once shared one .tmp - "used by another process". Each
+        # 3.2.0, owner's report: two saves of one file at the same time shared one .tmp - "used by another process". Each
         # save writes its own; Windows' short holds on the file - antivirus, indexing - get three more tries
         tmp = f"{P(name)}.{os.getpid()}.{threading.get_ident()}.tmp"
         text = json.dumps(data)           # 2.25.1: dumps - one go, the fast C encoder - json.dump streams through

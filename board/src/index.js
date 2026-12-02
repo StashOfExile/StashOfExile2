@@ -3,7 +3,7 @@
 // No logins: the first time a player posts, votes or reports, the app joins with a display name (POST /auth/join) and
 // keeps the key it gets back. New accounts are limited per internet address per day (JOINS_PER_DAY) so votes can't be
 // stuffed. Posts (strats and one-liners in the standard layout - checked with schema.json, written by
-// tools/build_strats.py from the app's own rules) are live at once; enough reports hide one until an admin looks.
+// tools/build_strats.py from the app's own rules) are live immediately; enough reports hide one until an admin looks.
 // Admins (anyone who entered the ADMIN_KEY secret in the app) hide, delete, ban and promote - promoted posts join the
 // Official list.
 //
@@ -626,7 +626,7 @@ async function join(req, env) {
   return json({ token, user: { id, name: clean, admin: false, reviewer: false } }, 201);
 }
 
-// 2.86.1: a name the filter refuses becomes "Player-<id>"; its owner may pick a new one at once (no 7-day wait)
+// 2.86.1: a name the filter refuses becomes "Player-<id>"; its owner may pick a new one immediately (no 7-day wait)
 async function resetName(env, id) {
   const name = "Player-" + id.slice(1, 7);
   await env.DB.prepare("UPDATE users SET name = ?, renamed = 0, name_reset = 1 WHERE id = ?").bind(name, id).run();
@@ -1597,7 +1597,7 @@ async function eventSave(req, env, me, id = 0) {
       status = 'live', by_id = ?7, at = ?8 WHERE id = ?9`)
       .bind(e.kind, e.name, e.start, e.end, e.link, e.note, me.id, now(), id).run();
     if (!done?.meta?.changes) return fail(404, "no such event");
-    await uncache("/events");                         // this data centre shows it at once; others within 5 minutes
+    await uncache("/events");                         // this data centre shows it immediately; others within 5 minutes
     return json({ event: eventOut({ id, ...e }) });
   }
   const made = await env.DB.prepare(`INSERT INTO events (kind, name, start, end, link, note, status, by_id, at)
@@ -1701,7 +1701,7 @@ function steamDrafts(appid, items, nowSecs) {
 async function steamCheck(env, force = false) {
   const last = Number(await metaGet(env, "steam_at")) || 0;
   if (!force && now() - last < STEAM_EVERY) return { checked: false, added: 0 };
-  await metaSet(env, "steam_at", now());                // set first: two requests at once make one check
+  await metaSet(env, "steam_at", now());                // set first: two requests at the same time make one check
   let added = 0, read = 0;
   for (const [appid] of STEAM_APPS) {
     let items = [];
@@ -1883,7 +1883,7 @@ async function patchFeedSet(req, env, me) {
 // ------------------------------------------------------------------ 3.3.0 owner: data reports from Codex pages
 // POST /reports, no account: a page, the row's ref, what is wrong, a note. The same row and kind again adds one to
 // its count. GET /reports and POST /reports/:id are for admins: hide, fixed, dismiss, reopen. GET /reports/hidden is
-// for every app: the rows an admin hid, which the app leaves out at once.
+// for every app: the rows an admin hid, which the app leaves out immediately.
 const REPORT_PAGES = ["search", "ratemods", "maps", "library"];
 const REPORT_KINDS = ["wrong", "missing", "removed", "other"];
 const REPORT_ACTIONS = { hide: "hidden", fixed: "fixed", dismiss: "dismissed", reopen: "open" };

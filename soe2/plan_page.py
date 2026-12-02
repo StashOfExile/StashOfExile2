@@ -792,7 +792,7 @@ class GamePlanPage:
                 tk.Label(row, text=" · " + note, bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
             v.trace_add("write", lambda *a: self.gp_pokes_save())
             # 3.3.0 owner: a number over the limit stayed in the box until another box was clicked. Over the top
-            # it is cut at once; under the bottom, a moment after typing stops, so "45" can still be typed.
+            # it is cut immediately; under the bottom, a moment after typing stops, so "45" can still be typed.
             v.trace_add("write", lambda *a, k=key, var=v, w=sp: self._gp_limit_typed(k, var, w))
             self.gp_poke_vars[key] = v
         for head, keys in (("REMIND ME ABOUT", (("milestones", "Goals the game's log ticks off, like a level"),)),

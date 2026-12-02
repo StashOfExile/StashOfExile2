@@ -106,5 +106,5 @@ def set_feed(url):
     from . import board
     ok, data = board.call("POST", "/admin/patchfeed", body={"url": url.strip()})
     if ok:
-        save_json(FILE, dict(cached(), at=0))                 # ask again at once
+        save_json(FILE, dict(cached(), at=0))                 # ask again immediately
     return ok, data

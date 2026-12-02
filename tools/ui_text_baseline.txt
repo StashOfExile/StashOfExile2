@@ -236,7 +236,7 @@ soe2/whatsnew.py	"changes the game's setting for you while the game is closed (o
 soe2/whatsnew.py	"checks couldn't match now goes along (numbers as #, the base type - never the item's name), so they can "
 soe2/whatsnew.py	"closed (thanks to NeverSink and Ryonnen)."
 soe2/whatsnew.py	"closes; the key's tags stay 12 seconds (was 30)."
-soe2/whatsnew.py	"game, or both at once (the app shows it without taking the keyboard from the game)."
+soe2/whatsnew.py	"game, or both at the same time (the app shows it without taking the keyboard from the game)."
 soe2/whatsnew.py	"haven't ranked, a small card asks how it was (Overlay › Options can switch that off)."
 soe2/whatsnew.py	"heights (Georgia) - this should stop it."
 soe2/whatsnew.py	"is our own version (see Settings > About)."

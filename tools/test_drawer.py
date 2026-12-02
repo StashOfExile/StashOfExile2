@@ -612,7 +612,7 @@ def a_T10(ctx):
         app._asking += 1                                  # (D5: another question is open when the app shows)
         app.app_show(focus=True, why="key")
         yield 2500
-        ctx.check(not calls, "never two questions at once")
+        ctx.check(not calls, "never two questions at the same time")
         app._asking -= 1                                  # (...answered: the held one comes next, not lost)
         yield from _until(lambda: calls, 6000)
         ctx.check(len(calls) == 1, f"after app_show it asks once ({calls}; wait={app._asks_wait} open={app.asks_open()} "
@@ -683,7 +683,7 @@ def a_T12(ctx):
     x, y, w, h = root.winfo_x(), root.winfo_y(), root.winfo_width(), root.winfo_height()
     root.geometry(f"{w + 300}x{h}+{x - 300}+{y}")             # (the user drags the inner edge)
     yield 900
-    ctx.check(abs(app.drawer_cfg()["share"] - (w + 300) / 2560.0) < 0.01, f"share in memory at once: {app.drawer_cfg()['share']}")
+    ctx.check(abs(app.drawer_cfg()["share"] - (w + 300) / 2560.0) < 0.01, f"share in memory immediately: {app.drawer_cfg()['share']}")
     yield 3500                                                # (past the debounce and the 2 s re-dock)
     ctx.check(abs(root.winfo_width() - (w + 300)) <= 8, f"width kept: {root.winfo_width()} vs {w + 300}")
     ctx.check(abs(SETTINGS["drawer"]["share"] - (w + 300) / 2560.0) < 0.01, "share saved")

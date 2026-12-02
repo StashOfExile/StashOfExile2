@@ -35,7 +35,7 @@ class SettingsPage:
 
     def build_pc_settings(self, section):
         """2.59.0: every price check setting in one place (it was spread over the Price checks toolbar, General, the
-        Stash tab row and Wealth). Changes save at once."""
+        Stash tab row and Wealth). Changes save immediately."""
         from .pricefmt import PRICE_UNITS
         P2 = C["panel2"]
         self.pc_vars()
@@ -779,10 +779,10 @@ class SettingsPage:
                 profiled("theme change", self.relook, P("slow_report.txt"), APP_VERSION)
             finally:                                             # a short rest after each swap (THEME_REST ms):
                 self.root.after(self.THEME_REST, self._theme_done)    # Windows finishes repainting first
-        if not wait:                                             # (code and tests: at once)
+        if not wait:                                             # (code and tests: immediately)
             return go()
         try:
-            self._paint_look_cards()                             # (the clicked card lights at once)
+            self._paint_look_cards()                             # (the clicked card lights immediately)
         except Exception:
             buglog.caught()
         self._theme_job = self.root.after(200, go)
@@ -930,7 +930,7 @@ class SettingsPage:
         # (2.135.1: no Motion section - nothing fades any more, so Reduce motion is gone)
 
     def on_ov_look(self, style=None, colors=None):
-        """2.101.0: Overlay › Appearance › Style - saved and shown at once."""
+        """2.101.0: Overlay › Appearance › Style - saved and shown immediately."""
         self.ov_look_set(style=style, colors=colors)
         self._ov_look_paint()
 

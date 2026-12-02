@@ -252,7 +252,7 @@ class StratNewPage:
             d["cat"] = value
         elif what == "mech":
             d["mechs"] = [m for m in d["mechs"] if m != value] + ([] if value in d["mechs"] else [value])
-        elif what == "bosses":                           # r74 owner: one boss at a time - you can't run them all at once
+        elif what == "bosses":                           # r74 owner: one boss at a time - you can't run them all at the same time
             d["bosses"] = [] if d["bosses"] == [value] else [value]
         elif what in ("maptype", "content"):
             d[what] = [t for t in d[what] if t != value] + ([] if value in d[what] else [value])

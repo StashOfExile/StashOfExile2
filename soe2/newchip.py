@@ -7,7 +7,7 @@ Beta feature shows NEW until it has been used, then its BETA as before (on a Hel
 its gray line, never a chip).
 
 Opening a place: the chip on its row stays while you are there (so you see what was new), the rail's chip goes at
-once; leave and the row's chip goes too. Using the feature clears both at once.
+once; leave and the row's chip goes too. Using the feature clears both at the same time.
 
 GGG ToS: looks only - nothing here touches the game."""
 import tkinter as tk

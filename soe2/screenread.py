@@ -9,7 +9,7 @@ performed once per manual key press." The owner's reading is the strictest one, 
                        a mouse button: a click is not a key press). One grant per physical press: a held key's
                        auto-repeat doesn't grant again - the key has to be let go (release) first.
   * capture(region, purpose) - one screenshot of the game window per grant, taken the first time it's asked for (the
-                       Read Key's dispatcher asks at once), and only within GRANT_SECS of the press. Every helper
+                       Read Key's dispatcher asks immediately), and only within GRANT_SECS of the press. Every helper
                        that applies (Ritual, Temple ...) cuts its part out of that same picture - it's never taken
                        twice; a slow helper may still cut from it until finish(). No grant, a press too old to take
                        its picture, or a second picture: None.
@@ -313,7 +313,7 @@ def _grab_linux(box):
         return Image.open(io.BytesIO(out.stdout)).convert("RGB") if out.returncode == 0 and out.stdout else None
     fd, tmp = tempfile.mkstemp(suffix=".png", dir=os.environ.get("XDG_RUNTIME_DIR") or None)
     os.close(fd)
-    try:                                            # (the whole screen to a private file, cut, file deleted at once)
+    try:                                            # (the whole screen to a private file, cut, file deleted immediately)
         args = ["spectacle", "-b", "-n", "-f", "-o", tmp] if tool == "spectacle" else ["gnome-screenshot", "-f", tmp]
         subprocess.run(args, capture_output=True, timeout=8)
         with Image.open(tmp) as im:

@@ -11,7 +11,7 @@ nothing here runs by itself, nothing else in the app touches the clipboard's API
                  the window thread reads the text once (App.clip_granted waits for it). No retry: a copy that wasn't
                  there yet - or another program holding the clipboard - says "The copy didn't land - press the key
                  again." Nothing is ever read twice for one press, and nothing without one.
-  * take_now(gid) - a chat command key's ONE read, at once: your text, so it can be put back after the paste.
+  * take_now(gid) - a chat command key's ONE read, immediately: your text, so it can be put back after the paste.
   * app_paste(widget, event) / app_paste_image(event) - Ctrl+V (or Shift+Insert) in one of the app's own boxes: a
                  key press in the app. Without a key event (a click, a menu) nothing is read: "" / None.
   * write_text / clear - putting text on the clipboard (a chat command, your text back) or emptying it just before
@@ -119,7 +119,7 @@ def take(gid, purpose=None, now=None):
 
 
 def take_now(gid, purpose="Chat command", now=None):
-    """A chat command key's one read, at once (your text, to put back after the command is pasted) -> text, '' or
+    """A chat command key's one read, immediately (your text, to put back after the command is pasted) -> text, '' or
     None (nothing may be read)."""
     now = time.time() if now is None else now
     key = _one(gid, "chat", now)
