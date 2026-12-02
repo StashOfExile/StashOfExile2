@@ -1175,6 +1175,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     buglog.caught()
                 if kw.get("parent") is None:
                     kw["parent"] = app.dlg_parent()
+                if fn.__module__ in ("tkinter.messagebox", "tkinter.filedialog"):   # 3.4.1: Windows' own boxes
+                    from .dlgcenter import call_centered
+                    return call_centered(fn, kw["parent"], *a, **kw)
                 return fn(*a, **kw)
             return call
         for mod, names in ((mb, ("askyesno", "askokcancel", "askyesnocancel", "askquestion", "askretrycancel",
