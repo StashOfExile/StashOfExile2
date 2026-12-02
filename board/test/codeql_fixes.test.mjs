@@ -19,6 +19,9 @@ assert.equal(patchText(null), "");
 const longLink = "https://www.pathofexile.com/forum/view-thread/1?" + "a".repeat(3000);
 assert.equal(patchText(longLink), longLink, "a long link is never cut short");
 const t1 = Date.now(); patchText("<a".repeat(50000) + ">"); assert.ok(Date.now() - t1 < 500, "odd input stays fast");
+const t2 = Date.now(); patchText("<".repeat(100000) + ">".repeat(100000)); assert.ok(Date.now() - t2 < 500, "deep nesting stays fast");
+assert.equal(patchText("a < b"), "a < b", "a lone < stays as text");
+assert.equal(patchText("<b>Hotfix</b> 1.0.0b"), "Hotfix 1.0.0b");
 const one = patchParse('<rss><item><title>Hotfix &amp;amp; 1.0.0b</title><link>/forum/view-thread/9</link></item></rss>');
 assert.equal(one[0].title, "Hotfix &amp; 1.0.0b");
 
