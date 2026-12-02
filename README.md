@@ -34,15 +34,24 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 - You can read every line before you run it.
 - AI-built: Claude writes all the code. The ideas are mine, my friends', and some inspiration from other projects.
 
-![Full window: the Dashboard](docs/screenshots/full-window.png)
+![The Dashboard](docs/screenshots/dashboard.png)
+*The Dashboard: prices, your league and what's new, at a glance.*
 
-| Game Search | Mod Lab |
+| | |
 |---|---|
-| ![Game Search](docs/screenshots/game-search.png) | ![Mod Lab](docs/screenshots/mod-lab.png) |
+| ![Price Checks](docs/screenshots/price-checks.png)<br>*Price Checks: an item's price from the trade site.* | ![The price check card over the game](docs/screenshots/price-check-overlay.png)<br>*The price check card, over the game.* |
+| ![Wealth](docs/screenshots/wealth.png)<br>*Wealth: what your stash is worth.* | ![Bulk Pricing](docs/screenshots/bulk-pricing.png)<br>*Bulk Pricing: many items priced in one go.* |
 
-| The Drawer | The Overlay |
+<details>
+<summary>More screenshots</summary>
+
+| | |
 |---|---|
-| ![The Drawer over the game](docs/screenshots/drawer.png) | ![The overlay in town](docs/screenshots/overlay.jpg) |
+| ![Map Profit](docs/screenshots/map-profit.png)<br>*Map Profit: what each map earned.* | ![Farming Strategies](docs/screenshots/farming-strategies.png)<br>*Farming Strategies: shared strats and their profit.* |
+| ![Leaderboards](docs/screenshots/leaderboards.png)<br>*Leaderboards: best times by community name.* | ![Game Search](docs/screenshots/game-search.png)<br>*Game Search: the game's own data, searchable.* |
+| ![The Drawer over the game](docs/screenshots/drawer.png)<br>*The Drawer: the app beside the game.* | ![Mod Lab](docs/screenshots/mod-lab.png)<br>*Mod Lab: how much each mod adds to a price.* |
+
+</details>
 
 *Screenshots use sample data over a real game screen.*
 
