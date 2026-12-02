@@ -25,6 +25,7 @@ from .overlaywin import CanvasText
 CHIPS = {"map": ("●", "IN MAP"), "paused": ("❚❚", "PAUSED"), "hideout": ("⌂", "HIDEOUT"), "town": ("⌂", "TOWN"),
          "idle": ("▶", "START SESSION"), "zone": ("●", "CAMPAIGN"), "other": ("●", "TRACKING")}
 CHIP_TIPS = {"paused": "Resume the session", "idle": "Start a session"}
+PROFIT_SHORT = "PROFIT ⓘ"                    # LAST MAP'S PROFIT, when the Bar is too narrow for the whole label
 BAR_VALUE = 10                         # The Bar's value text: the map's name, its timer, SESSION, LAST MAP'S PROFIT.
 PANEL_VALUE = 11                       # r92 owner: the Panel's too - the map's name is no bigger than SESSION beside it.
 MAP_MIN = 40                           # r92 owner: the map's name shortens to this before SESSION leaves the Bar
@@ -408,6 +409,7 @@ class OverlayA8:
         except Exception:
             buglog.caught()
         prof_w = max(fl.measure("LAST MAP'S PROFIT ⓘ"), fv.measure("+00.0 chaos")) if prof else 0
+        prof_sw = max(fl.measure(PROFIT_SHORT), fv.measure("+00.0 chaos")) if prof else 0     # (the short label)
         gap = u(16)                                          # a divider's slot
         show_map = ln.get("map", True) or ln.get("where", True)
         # 3.4.0 owner (the text ran past the dividers; SESSION went): the map part always has room for its label with
@@ -422,24 +424,28 @@ class OverlayA8:
         def need(labels):
             return max(pin_w + max(fl.measure(t) for t in labels), name_need) + u(2)
         full_need, short_need = need(MAP_LABELS_FULL), need(MAP_LABELS_SHORT)
-        self._a8_short_label = False
+        self._a8_short_label = self._a8_short_profit = False
         if right is None:
             room, map_need = max(map_w or u(240), full_need), full_need
         else:
             avail = right - x - u(6)
             wide, tight = u(16), u(SLOT_TIGHT)
-            plans = [(ses_w, prof_w, False, wide), (ses_w, prof_w, True, wide), (ses_w, prof_w, True, tight),
-                     (ses_w, 0, False, wide), (ses_w, 0, True, wide), (ses_w, 0, True, tight)]
+            # (a wider font than the theme's - the DejaVu a Linux PC falls back to - makes the long profit label the
+            # last thing to fit: it shortens to PROFIT before it leaves)
+            plans = [(ses_w, prof_w, False, wide, False), (ses_w, prof_w, True, wide, False),
+                     (ses_w, prof_w, True, tight, False), (ses_w, prof_sw, True, tight, True),
+                     (ses_w, 0, False, wide, False), (ses_w, 0, True, wide, False), (ses_w, 0, True, tight, False)]
             if ses_w:                                       # (too narrow for SESSION: its own window)
-                plans += [(0, prof_w, False, wide), (0, prof_w, True, tight), (0, 0, False, wide), (0, 0, True, tight)]
-            for s_w, p_w, short, gap in plans:
+                plans += [(0, prof_w, False, wide, False), (0, prof_w, True, tight, False),
+                          (0, prof_sw, True, tight, True), (0, 0, False, wide, False), (0, 0, True, tight, False)]
+            for s_w, p_w, short, gap, p_short in plans:
                 map_need = short_need if short else full_need
                 room = avail - (s_w + gap if s_w else 0) - (p_w + gap if p_w else 0)
                 if not show_map or room >= map_need:
                     break
             if ses_w and not s_w:
                 self._a8_ses_away = True
-            ses_w, prof_w, self._a8_short_label = s_w, p_w, short
+            ses_w, prof_w, self._a8_short_label, self._a8_short_profit = s_w, p_w, short, p_short
             room = min(room, max(u(210), map_need))         # (wide: the rest is space before the tools)
         if show_map and room >= map_need:
             px = x + self._a8_pin(cv, P, x, mid) + u(8)
@@ -465,7 +471,7 @@ class OverlayA8:
         if prof_w:
             sep(x + gap // 2)
             x += gap
-            lab = self._a8_label(cv, P, x, ly, "LAST MAP'S PROFIT ⓘ")
+            lab = self._a8_label(cv, P, x, ly, PROFIT_SHORT if self._a8_short_profit else "LAST MAP'S PROFIT ⓘ")
             t = self._lt_text(cv, P, x, vy, "", BAR_VALUE, P.get("accent") or P["big"], bold=True, key="profit")
             try:
                 self.mp_bar_bind(cv, t.item)

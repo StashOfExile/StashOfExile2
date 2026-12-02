@@ -64,10 +64,17 @@ class BarMapNameSize(unittest.TestCase):
 
     def test_340_profit_leaves_before_session(self):
         # (3.4.0 owner: SESSION had gone and LAST MAP'S PROFIT stayed - SESSION always stays)
-        sizes = self._bar(right=380)                       # (SESSION and the map part fit; the profit doesn't)
+        sizes = self._bar(right=340)                       # (SESSION and the map part fit; the profit doesn't)
         self.assertIn("session", sizes)
         self.assertIn("a8_place", sizes)
         self.assertNotIn("profit", sizes)
+
+    def test_341_profit_shortens_before_it_leaves(self):
+        # (3.4.1 owner: a wider fallback font made the profit leave on Linux - it shortens to PROFIT first)
+        sizes = self._bar(right=380)
+        self.assertIn("profit", sizes)
+        self.assertIn("session", sizes)
+        self.assertIn("a8_place", sizes)
 
     def test_340_profit_leaves_before_the_map_part(self):
         sizes = self._bar(right=320)
