@@ -9,6 +9,8 @@ part is read (Windows' text reader). Only while you're in your hideout (Client.t
 import difflib
 import re
 
+from .reader import _score                       # one fuzzy line match for every reader
+
 # rumor as the card words it -> the island (its name in the Map library)
 RUMOURS = [
     ("Fallen stars...", "Moor of Fallen Skies"),
@@ -58,21 +60,6 @@ def shape(text):
 
 _KEYS = [(squash(r), r, i) for r, i in RUMOURS]
 _SHAPES = {i: shape(r) for r, i in RUMOURS}
-
-
-def _score(s, k):
-    """How well line s holds rumor k: the whole line, or (2.113.0) its best stretch of about k's length - a rumor
-    read on one line with the "Island Rumors" heading above it ("islandrumourswarmbutrisky") didn't match."""
-    best = difflib.SequenceMatcher(None, s, k).ratio()
-    if len(s) > len(k) + 3:
-        for n in (len(k) - 2, len(k), len(k) + 2):
-            if n < 4:
-                continue
-            for a in range(0, len(s) - n + 1):
-                sc = difflib.SequenceMatcher(None, s[a:a + n], k).ratio()
-                if sc > best:
-                    best = sc
-    return best
 
 
 def match(line):
