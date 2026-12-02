@@ -41,24 +41,6 @@ CREATE TABLE IF NOT EXISTS reports (
   post_id INTEGER NOT NULL, user_id TEXT NOT NULL, reason TEXT, created INTEGER NOT NULL,
   PRIMARY KEY (post_id, user_id)
 );
--- 2.31.0: the community Mod book. Each install sends, at most once an hour, a summary of the listings its price
--- checks saw: per (base, mod) how many and their median price. Kept as a weighted mean of log prices, so one
--- install can't swing a price (its weight per batch is capped) and nothing about the listing or player is stored.
-CREATE TABLE IF NOT EXISTS mod_prices (
-  league TEXT NOT NULL, base TEXT NOT NULL, sid TEXT NOT NULL,
-  n INTEGER NOT NULL DEFAULT 0,       -- listings behind it
-  w REAL NOT NULL DEFAULT 0,          -- total weight
-  slog REAL NOT NULL DEFAULT 0,       -- sum of weight * ln(median)
-  batches INTEGER NOT NULL DEFAULT 0, -- how many summaries (roughly: how many players / hours)
-  updated INTEGER NOT NULL,
-  PRIMARY KEY (league, base, sid)
-);
-CREATE TABLE IF NOT EXISTS base_prices (
-  league TEXT NOT NULL, base TEXT NOT NULL,
-  n INTEGER NOT NULL DEFAULT 0, w REAL NOT NULL DEFAULT 0, slog REAL NOT NULL DEFAULT 0,
-  batches INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL,
-  PRIMARY KEY (league, base)
-);
 CREATE TABLE IF NOT EXISTS mod_votes (  -- a player's own Mod book rules (High / Normal / Ignore) count as their vote
   key TEXT NOT NULL, cid TEXT NOT NULL, value TEXT NOT NULL, updated INTEGER NOT NULL,
   PRIMARY KEY (key, cid)
@@ -138,12 +120,6 @@ CREATE TABLE IF NOT EXISTS lb_reports (
   PRIMARY KEY (lb_id, user_id)
 );
 
--- 2.132.0: gem prices pooled from players' own searches (runeshape / book gems) - the newest wins
-CREATE TABLE IF NOT EXISTS gem_prices (
-  league TEXT NOT NULL, kind TEXT NOT NULL, level INTEGER NOT NULL, name TEXT NOT NULL,
-  div REAL NOT NULL, n INTEGER NOT NULL DEFAULT 1, updated INTEGER NOT NULL,
-  PRIMARY KEY (league, kind, level, name)
-);
 
 -- 2.137.0: Error reports (opt-in, its own switch): one row per kind of error - where in the code, the error's type, the
 -- trade site's short answer - counted; app_error_installs counts installs (hashed id), kept 30 days. GET /errors is for
@@ -164,17 +140,6 @@ CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TE
   start INTEGER NOT NULL, end INTEGER NOT NULL DEFAULT 0, link TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'live', source TEXT NOT NULL DEFAULT '', by_id TEXT NOT NULL DEFAULT '',
   at INTEGER NOT NULL DEFAULT 0);
--- 3.3.0: pooled prices kept per install (a hashed install id), so the pool is the middle of many players and fades
--- with time. The older mod_prices, base_prices and gem_prices tables are read once into these, then left alone.
-CREATE TABLE IF NOT EXISTS mod_shares (league TEXT NOT NULL, base TEXT NOT NULL, sid TEXT NOT NULL, cid TEXT NOT NULL,
-  n INTEGER NOT NULL DEFAULT 0, w REAL NOT NULL DEFAULT 0, slog REAL NOT NULL DEFAULT 0, updated INTEGER NOT NULL,
-  PRIMARY KEY (league, base, sid, cid));
-CREATE TABLE IF NOT EXISTS base_shares (league TEXT NOT NULL, base TEXT NOT NULL, cid TEXT NOT NULL,
-  n INTEGER NOT NULL DEFAULT 0, w REAL NOT NULL DEFAULT 0, slog REAL NOT NULL DEFAULT 0, updated INTEGER NOT NULL,
-  PRIMARY KEY (league, base, cid));
-CREATE TABLE IF NOT EXISTS gem_shares (league TEXT NOT NULL, kind TEXT NOT NULL, level INTEGER NOT NULL,
-  name TEXT NOT NULL, cid TEXT NOT NULL, div REAL NOT NULL, updated INTEGER NOT NULL,
-  PRIMARY KEY (league, kind, level, name, cid));
 -- 3.3.0: data reports from Codex pages; admins review them, and hidden rows reach every app
 CREATE TABLE IF NOT EXISTS data_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, page TEXT NOT NULL, ref TEXT NOT NULL,
   kind TEXT NOT NULL, item TEXT NOT NULL DEFAULT '', line TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
@@ -184,3 +149,4 @@ CREATE TABLE IF NOT EXISTS data_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, p
 CREATE TABLE IF NOT EXISTS snapshots (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL);
 -- owner 2026-11-30: an install's own secret (sha256), so only that install can make the board forget it
 CREATE TABLE IF NOT EXISTS install_keys (cid TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL);
+-- 3.4.1 owner (compliance): no pooled prices from trade-site searches; the price tables are dropped (index.js MIGRATIONS).

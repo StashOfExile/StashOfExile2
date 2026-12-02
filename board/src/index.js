@@ -202,8 +202,6 @@ export function validateStrat(s) {
   if (s.sources !== undefined && (!Array.isArray(s.sources) || s.sources.length > 10 || !s.sources.every((x) => x && typeof x.url === "string" &&
     /^https?:\/\//.test(x.url) && x.url.length <= 300 && String(x.title ?? "").length <= 120)))
     out.push('sources must be a list of {"title", "url"} with http(s) links');
-  if (s.atlas_image !== undefined && !/^b:[0-9a-f]{32}$/.test(String(s.atlas_image)))  // 2.78.0: uploaded first
-    out.push('atlas_image must be "b:<id>" (upload the screenshot first)');
   const unknown = Object.keys(s).filter((k) => !RULES.order.includes(k));
   if (unknown.length) out.push("unknown field(s): " + unknown.sort().join(", "));
   return out;
@@ -325,9 +323,6 @@ async function housekeeping(env) {
     env.DB.prepare("DELETE FROM app_error_installs WHERE last < ?").bind(now() - 30 * 86400),     // 2.137.0
     env.DB.prepare("DELETE FROM usage_pings WHERE last < ?").bind(now() - 30 * 86400),            // was on every ping
     env.DB.prepare("DELETE FROM downloads WHERE day < date('now', ?)").bind(`-${DOWNLOAD_DAYS} days`),     // 3.3.0
-    env.DB.prepare("DELETE FROM mod_shares WHERE updated < ?").bind(now() - SHARE_FADE),                  // 3.3.0
-    env.DB.prepare("DELETE FROM base_shares WHERE updated < ?").bind(now() - SHARE_FADE),
-    env.DB.prepare("DELETE FROM gem_shares WHERE updated < ?").bind(now() - GEM_DAYS * 86400),
     env.DB.prepare("DELETE FROM data_reports WHERE status IN ('fixed', 'dismissed') AND done_at < ?").bind(now() - REPORT_KEEP),
     // 2.137.0: a flood of made-up errors can't fill the database - the newest 5,000 kinds stay
     env.DB.prepare("DELETE FROM app_errors WHERE sig NOT IN (SELECT sig FROM app_errors ORDER BY last DESC LIMIT 5000)"),
@@ -388,16 +383,6 @@ const MIGRATIONS = [
     kind TEXT NOT NULL, item TEXT NOT NULL DEFAULT '', line TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
     version TEXT NOT NULL DEFAULT '', n INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'open',
     at INTEGER NOT NULL, done_at INTEGER NOT NULL DEFAULT 0, UNIQUE (page, ref, kind))`,
-  // 3.3.0: pooled prices kept per install, so the pool is the middle of many players and moves with the market
-  `CREATE TABLE IF NOT EXISTS mod_shares (league TEXT NOT NULL, base TEXT NOT NULL, sid TEXT NOT NULL, cid TEXT NOT NULL,
-    n INTEGER NOT NULL DEFAULT 0, w REAL NOT NULL DEFAULT 0, slog REAL NOT NULL DEFAULT 0, updated INTEGER NOT NULL,
-    PRIMARY KEY (league, base, sid, cid))`,
-  `CREATE TABLE IF NOT EXISTS base_shares (league TEXT NOT NULL, base TEXT NOT NULL, cid TEXT NOT NULL,
-    n INTEGER NOT NULL DEFAULT 0, w REAL NOT NULL DEFAULT 0, slog REAL NOT NULL DEFAULT 0, updated INTEGER NOT NULL,
-    PRIMARY KEY (league, base, cid))`,
-  `CREATE TABLE IF NOT EXISTS gem_shares (league TEXT NOT NULL, kind TEXT NOT NULL, level INTEGER NOT NULL,
-    name TEXT NOT NULL, cid TEXT NOT NULL, div REAL NOT NULL, updated INTEGER NOT NULL,
-    PRIMARY KEY (league, kind, level, name, cid))`,
   // 3.3.0: the Calendar's events. Posted by admins only; a draft is one the board suggested and no admin approved yet
   `CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT NOT NULL,
     start INTEGER NOT NULL, end INTEGER NOT NULL DEFAULT 0, link TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
@@ -451,10 +436,6 @@ const MIGRATIONS = [
   "DROP TABLE IF EXISTS rep",
   "ALTER TABLE users DROP COLUMN rep_hidden",
   "ALTER TABLE users DROP COLUMN cid_link",
-  // 2.132.0: gem prices pooled (runeshape / book gems) - the latest price players' searches found, per league
-  `CREATE TABLE IF NOT EXISTS gem_prices (league TEXT NOT NULL, kind TEXT NOT NULL, level INTEGER NOT NULL,
-    name TEXT NOT NULL, div REAL NOT NULL, n INTEGER NOT NULL DEFAULT 1, updated INTEGER NOT NULL,
-    PRIMARY KEY (league, kind, level, name))`,
   // 2.137.0: Error reports (opt-in, its own switch) - one row per kind of error, counted; which installs saw it only
   // as a hashed install id (for "how many installs"), kept 30 days
   `CREATE TABLE IF NOT EXISTS app_errors (sig TEXT PRIMARY KEY, kind TEXT NOT NULL, place TEXT NOT NULL,
@@ -464,6 +445,18 @@ const MIGRATIONS = [
     PRIMARY KEY (sig, cid))`,
   // owner 2026-11-30: an install's own secret (hashed), so only that install can make the board forget it
   "CREATE TABLE IF NOT EXISTS install_keys (cid TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL)",
+  // 3.4.1 owner (compliance): no pooled prices from trade-site searches - the board would be redistributing a dataset
+  // built from GGG's website (Terms of Use 7.1, 7.6). The price tables go, with everything in them.
+  "DROP TABLE IF EXISTS mod_shares", "DROP TABLE IF EXISTS base_shares", "DROP TABLE IF EXISTS gem_shares",
+  "DROP TABLE IF EXISTS mod_prices", "DROP TABLE IF EXISTS base_prices", "DROP TABLE IF EXISTS gem_prices",
+  "DELETE FROM snapshots WHERE k LIKE '/mods/stats%' OR k LIKE '/gems%'",
+  // 3.4.1 owner (compliance): no strat pictures - a screenshot can show players' names and game art. Every stored
+  // picture goes, and no post or version names one any more.
+  "DELETE FROM images",
+  "UPDATE posts SET data = json_remove(data, '$.atlas_image') WHERE json_extract(data, '$.atlas_image') IS NOT NULL",
+  "UPDATE revisions SET data = json_remove(data, '$.atlas_image') WHERE json_extract(data, '$.atlas_image') IS NOT NULL",
+  "DELETE FROM snapshots WHERE k = '/official'",
+  "DELETE FROM meta WHERE k = 'patch_feed'",                    // 3.4.1: the forum address nothing reads any more
 ];
 async function migrate(env) {
   if (migrated) return;
@@ -471,27 +464,11 @@ async function migrate(env) {
     try { await env.DB.prepare(sql).run(); } catch (_e) { /* already there */ }
   }
   try { await imageKeys(env); } catch (_e) { /* next time */ }
-  try { await seedShares(env); } catch (_e) { /* next time */ }
   try { await lbMulti(env); } catch (_e) { /* next time (migrated stays false below) */ migrated = false; return; }
   migrated = true;
 }
 
-// 3.3.0, once: the pooled prices from before per-install shares become one share, so nothing learned is lost.
-// It counts as a single install and fades like any other.
-async function seedShares(env) {
-  if (await metaGet(env, "shares_seeded")) return;
-  await env.DB.batch([
-    env.DB.prepare(`INSERT OR IGNORE INTO mod_shares (league, base, sid, cid, n, w, slog, updated)
-      SELECT league, base, sid, 'earlier', n, MIN(w, ${SHARE_CAP}), slog * MIN(w, ${SHARE_CAP}) / w, updated
-      FROM mod_prices WHERE w > 0`),
-    env.DB.prepare(`INSERT OR IGNORE INTO base_shares (league, base, cid, n, w, slog, updated)
-      SELECT league, base, 'earlier', n, MIN(w, ${SHARE_CAP * 3}), slog * MIN(w, ${SHARE_CAP * 3}) / w, updated
-      FROM base_prices WHERE w > 0`),
-    env.DB.prepare(`INSERT OR IGNORE INTO gem_shares (league, kind, level, name, cid, div, updated)
-      SELECT league, kind, level, name, 'earlier', div, updated FROM gem_prices`),
-  ]);
-  await metaSet(env, "shares_seeded", now());
-}
+
 
 // 3.0.6, once: leaderboard times - up to 10 per account / board / key / league / class instead of one. SQLite can't drop a
 // UNIQUE constraint, so an old table (UNIQUE ... cls) is copied into a new one (UNIQUE ... cls, secs, at) in one
@@ -734,6 +711,7 @@ function prepare(kind, data, user, id) {
   const dirty = postProblem(data ?? {});
   if (dirty) return { probs: [dirty], dirty };
   const base = { ...data };
+  delete base.atlas_image;                        // 3.4.1 owner (compliance): a post never carries a picture
   if (kind === "strat") {
     base.author = user.name;
     base.id = `board-${id ?? "new"}`;
@@ -761,14 +739,6 @@ function prepare(kind, data, user, id) {
 const searchText = (d) => [d.name, d.summary, d.text, d.type, d.category, d.item, d.for, ...(d.tags ?? []), ...(d.steps ?? [])]
   .filter(Boolean).join(" ").toLowerCase();
 
-// a screenshot a post names must be the poster's own upload, or the one the post already had (2.85.0)
-async function imageOk(env, data, me, keep = null) {
-  const ref = data?.atlas_image;
-  if (!ref || ref === keep) return true;
-  const row = await env.DB.prepare("SELECT author_id FROM images WHERE key = ?").bind(String(ref).slice(2)).first();
-  return !!row && (row.author_id === me.id || me.admin);
-}
-
 async function createPost(req, env, me) {
   const body = await readBody(req);
   const kind = KINDS.includes(body.kind) ? body.kind : "strat";
@@ -776,7 +746,6 @@ async function createPost(req, env, me) {
   if (today.n >= Number(env.POSTS_PER_DAY || 10) && !me.admin) return fail(429, "That's enough posts for today - try again tomorrow.");
   const r = prepare(kind, body.data ?? {}, me, null);
   if (r.probs) return json({ error: r.dirty || "Not in the standard layout: " + r.probs[0], problems: r.probs }, 400);
-  if (!(await imageOk(env, r.data, me))) return fail(400, "That atlas screenshot belongs to another post - upload your own.");
   let basedOn = Number(body.based_on) || null;                     // 2.85.0: a copy credits the post it came from
   if (basedOn && !(await env.DB.prepare("SELECT 1 AS x FROM posts WHERE id = ?").bind(basedOn).first())) basedOn = null;
   const t = now();
@@ -837,7 +806,6 @@ async function updatePost(req, env, me, id) {
   const r = await prepareFor(env, row, body.data);
   if (r.probs) return json({ error: r.dirty || "Not in the standard layout: " + r.probs[0], problems: r.probs }, 400);
   const old = JSON.parse(row.data);
-  if (!(await imageOk(env, r.data, me, old.atlas_image))) return fail(400, "That atlas screenshot belongs to another post - upload your own.");
   await ensureFirstRevision(env, row);
   if (row.promoted && !me.admin) {                                 // an Official post: reviewers look first
     await env.DB.prepare("UPDATE revisions SET status = 'withdrawn', decided = ? WHERE post_id = ? AND author_id = ? AND status = 'pending'")
@@ -865,7 +833,6 @@ async function suggest(req, env, me, id) {
   const r = await prepareFor(env, row, body.data);
   if (r.probs) return json({ error: r.dirty || "Not in the standard layout: " + r.probs[0], problems: r.probs }, 400);
   const old = JSON.parse(row.data);
-  if (!(await imageOk(env, r.data, me, old.atlas_image))) return fail(400, "That atlas screenshot belongs to another post - upload your own.");
   if (JSON.stringify(r.data) === JSON.stringify(old)) return fail(400, "Nothing changed.");
   await ensureFirstRevision(env, row);
   const rid = await addRevision(env, row, me.id, r.data, "suggested", note);
@@ -1309,21 +1276,13 @@ async function lbForget(env, me) {
 
 // ------------------------------------------------------------------ 2.31.0: the community Mod book
 const BATCH_EVERY = 45 * 60;                 // one summary per install per 45 minutes at most (the app sends hourly)
-const MAX_PAIRS = 600, MAX_VOTES = 400, W_CAP = 10;
-// 3.3.0: each install holds one share of a pooled price. Its weight is capped at SHARE_CAP, and a share fades to
-// nothing over SHARE_FADE seconds unless the install keeps seeing that mod. The pool is the middle of the shares
-// (pooled below): it follows the market and many players. "batches" sent to the app counts the installs behind it.
-const SHARE_CAP = 30, SHARE_FADE = 28 * 86400, GEM_DAYS = 14;
-const fadeSql = (t) => `MAX(0.0, 1.0 - (${t} - updated) * 1.0 / ${SHARE_FADE})`;
-const SID = /^[a-z_]+\.[A-Za-z0-9_.]{1,80}$/, KEY = /^.{2,200}$/s, VOTE = ["high", "normal", "ignore"];
+const MAX_VOTES = 400;
+const KEY = /^.{2,200}$/s, VOTE = ["high", "normal", "ignore"];
 const MAP_RANKS = ["S", "A", "B", "C", "D", "Avoid"];
-const GEM_NAME = /^[a-z0-9' ,:-]{2,60}$/, GEM_KINDS = ["skill", "support", "spirit", "gem"];     // 2.132.0
-const okPrice = (m) => typeof m === "number" && isFinite(m) && m > 0.0005 && m < 100000;
 const ZONE_TEXT = /^[\p{L}\p{N} ',.\-]{1,80}$/u;
 const UNMATCHED_TEXT = /^[\p{L}\p{N}_ #%+\-.,'():/]{3,100}$/u, BASE_TEXT = /^[\p{L}\p{N} ',.\-]{1,60}$/u;
 const okText = (t, n = 80) => typeof t === "string" && t.length > 0 && t.length <= n;
 // 2.137.0: a base name is plain words (letters, digits, ' , . - and spaces; "pool:" in front for pooled rows)
-const okBase = (t) => okText(t) && /^[\p{L}\p{N} ',.\-]{1,75}$/u.test(String(t).replace(/^pool:/, ""));
 
 // owner 2026-11-30, Leave and delete my data, for what an install shared without an account. What it shared stays,
 // cut loose from it: the install id on its shares, campaign zones and unmatched mods becomes a new random one. Its
@@ -1341,10 +1300,10 @@ async function installLeave(req, env) {
   // an install that never sent its secret (older versions) proves it with this first one
   if (row && !sameText(row.key, kh)) return fail(403, "this install can't be confirmed");
   const gone = "gone-" + randomHex(8);
-  // d11 (owner 2026-11-30): what this install shared stays, with its id removed - prices, campaign zones, unrecognized mod
+  // d11 (owner 2026-11-30): what this install shared stays, with its id removed - campaign zones, unrecognized mod
   // lines, Mod Book ratings and map ranks. Its Count me ID and its error reports are deleted: an error report only
   // this install sent goes; one other installs sent too keeps their count, without this install.
-  const stmts = ["mod_shares", "base_shares", "gem_shares", "campaign_zones", "unmatched_mods", "mod_votes", "map_votes"]
+  const stmts = ["campaign_zones", "unmatched_mods", "mod_votes", "map_votes"]
     .map((t) => env.DB.prepare(`UPDATE OR IGNORE ${t} SET cid = ? WHERE cid = ?`).bind(gone, cid));
   stmts.push(env.DB.prepare(`DELETE FROM app_errors WHERE sig IN (SELECT sig FROM app_error_installs WHERE cid = ?1)
     AND sig NOT IN (SELECT sig FROM app_error_installs WHERE cid <> ?1)`).bind(cid));
@@ -1373,28 +1332,7 @@ async function modBatch(req, env) {
   // the install's secret, kept hashed from its first batch on: Leave needs it (a second one never replaces it)
   if (/^[a-f0-9]{64}$/.test(String(body.key || "")))
     stmts.push(env.DB.prepare("INSERT OR IGNORE INTO install_keys (cid, key, at) VALUES (?, ?, ?)").bind(cid, await sha256(String(body.key)), t));
-  let used = 0;
-  if (league) {
-    for (const p of (Array.isArray(body.prices) ? body.prices : []).slice(0, MAX_PAIRS)) {
-      if (!okBase(p?.base) || !SID.test(String(p?.sid)) || !okPrice(p?.med) || !(p?.n >= 1)) continue;
-      const w = Math.min(Number(p.n) || 1, W_CAP);
-      stmts.push(env.DB.prepare(`INSERT INTO mod_shares (league, base, sid, cid, n, w, slog, updated)
-        VALUES (?1, ?2, ?3, ?8, ?4, ?5, ?6, ?7) ON CONFLICT(league, base, sid, cid) DO UPDATE SET
-        n = MIN(n + ?4, 100000), w = MIN(${SHARE_CAP}.0, w * ${fadeSql("?7")} + ?5),
-        slog = (slog * ${fadeSql("?7")} + ?6) * MIN(1.0, ${SHARE_CAP}.0 / (w * ${fadeSql("?7")} + ?5)), updated = ?7`)
-        .bind(league, p.base, p.sid, Math.min(Math.floor(p.n), 500), w, w * Math.log(p.med), t, cid));
-      used++;
-    }
-    for (const b of (Array.isArray(body.bases) ? body.bases : []).slice(0, 100)) {
-      if (!okBase(b?.base) || !okPrice(b?.med) || !(b?.n >= 1)) continue;
-      const w = Math.min(Number(b.n) || 1, W_CAP * 3);
-      stmts.push(env.DB.prepare(`INSERT INTO base_shares (league, base, cid, n, w, slog, updated)
-        VALUES (?1, ?2, ?7, ?3, ?4, ?5, ?6) ON CONFLICT(league, base, cid) DO UPDATE SET
-        n = MIN(n + ?3, 100000), w = MIN(${SHARE_CAP * 3}.0, w * ${fadeSql("?6")} + ?4),
-        slog = (slog * ${fadeSql("?6")} + ?5) * MIN(1.0, ${SHARE_CAP * 3}.0 / (w * ${fadeSql("?6")} + ?4)), updated = ?6`)
-        .bind(league, b.base, Math.min(Math.floor(b.n), 2000), w, w * Math.log(b.med), t, cid));
-    }
-  }
+  // 3.4.1 owner (compliance): prices, bases and gem prices from trade-site searches are no longer taken
   for (const v of (Array.isArray(body.maps) ? body.maps : []).slice(0, MAX_VOTES)) {   // 2.32.0: map ranks
     const name = String(v?.name ?? "").trim();
     if (!name || name.length > 80) continue;
@@ -1418,19 +1356,6 @@ async function modBatch(req, env) {
     stmts.push(env.DB.prepare(`INSERT INTO unmatched_mods (text, cid, base, updated) VALUES (?1, ?2, ?3, ?4)
       ON CONFLICT(text, cid) DO UPDATE SET base = ?3, updated = ?4`).bind(text, cid, base, t));
   }
-  // 2.132.0 (feedback: "people are gonna get rate limited hard"): gem prices from players' own searches; a book's
-  // gems are then priced from here instead of the trade site. 3.3.0: each install's newest price is kept, and the
-  // pool is the middle of them
-  if (league) {
-    for (const g of (Array.isArray(body.gems) ? body.gems : []).slice(0, 200)) {
-      const name = String(g?.name ?? "").trim().toLowerCase(), kind = String(g?.kind ?? "");
-      const level = Math.floor(Number(g?.level) || 0);
-      if (!GEM_NAME.test(name) || !GEM_KINDS.includes(kind) || level < 0 || level > 40 || !okPrice(g?.div)) continue;
-      stmts.push(env.DB.prepare(`INSERT INTO gem_shares (league, kind, level, name, cid, div, updated)
-        VALUES (?1, ?2, ?3, ?4, ?7, ?5, ?6) ON CONFLICT(league, kind, level, name, cid) DO UPDATE SET div = ?5,
-        updated = ?6`).bind(league, kind, level, name, g.div, t, cid));
-    }
-  }
   let votes = 0;
   for (const v of (Array.isArray(body.votes) ? body.votes : []).slice(0, MAX_VOTES)) {
     if (!KEY.test(String(v?.key ?? ""))) continue;
@@ -1441,76 +1366,14 @@ async function modBatch(req, env) {
     votes++;
   }
   await env.DB.batch(stmts);
-  return json({ ok: true, prices: used, votes });
+  return json({ ok: true, prices: 0, votes });
 }
 
-// 2.132.0: every gem price found in the last two weeks for a league (small: one row a gem and level)
-async function gemPrices(url, env) {
-  const league = String(url.searchParams.get("league") || "").slice(0, 60);
-  const rows = await env.DB.prepare(`SELECT kind, level, name, div, updated FROM gem_shares WHERE league = ?
-    AND updated > ? ORDER BY kind, level, name`).bind(league, now() - GEM_DAYS * 86400).all();
-  return json({ league, gems: middleGems(rows.results) });
-}
-// 3.3.0: each install's share is one voice. A price is the weighted middle of the installs' own prices in log
-// terms, each weighted by its share as it fades: a few loud or old shares cannot pull it far from the rest.
-function pooled(rows, keyOf, t) {
-  const by = new Map();
-  for (const r of rows) {
-    const f = Math.max(0, 1 - (t - r.updated) / SHARE_FADE), w = r.w * f;
-    if (!(w > 0) || !(r.w > 0)) continue;
-    const k = keyOf(r);
-    if (!by.has(k)) by.set(k, { first: r, vals: [], n: 0 });
-    const g = by.get(k);
-    g.vals.push([r.slog / r.w, w]);
-    g.n += r.n;
-  }
-  for (const g of by.values()) {
-    g.vals.sort((a, b) => a[0] - b[0]);
-    const half = g.vals.reduce((sum, v) => sum + v[1], 0) / 2;
-    let run = 0;
-    g.mid = g.vals[g.vals.length - 1][0];
-    for (const [v, w] of g.vals) { run += w; if (run >= half) { g.mid = v; break; } }
-    g.installs = g.vals.length;
-  }
-  return by;
-}
-// one row a gem and level: the middle of the installs' prices, the newest time, and how many installs
-function middleGems(rows) {
-  const by = new Map();
-  for (const r of rows) {
-    const k = `${r.kind}|${r.level}|${r.name}`;
-    if (!by.has(k)) by.set(k, { kind: r.kind, level: r.level, name: r.name, divs: [], updated: 0 });
-    const g = by.get(k);
-    g.divs.push(r.div);
-    g.updated = Math.max(g.updated, r.updated);
-  }
-  return [...by.values()].map((g) => {
-    const d = g.divs.sort((a, b) => a - b), m = d.length >> 1;
-    const mid = d.length % 2 ? d[m] : (d[m - 1] + d[m]) / 2;
-    return [g.kind, g.level, g.name, Math.round(mid * 10000) / 10000, g.updated, d.length];
-  });
-}
-
+// 3.4.1 owner (compliance): no pooled prices any more - only how many installs share, for Settings › About
 async function modStats(url, env) {
   const league = String(url.searchParams.get("league") || "").slice(0, 60);
-  const t = now();
-  const bases = await env.DB.prepare(`SELECT base, n, w, slog, updated FROM base_shares WHERE league = ?1
-    AND updated > ?2`).bind(league, t - SHARE_FADE).all();
-  // 2.133.0: "pool:" rows (gear, uniques, fallback searches) are kept for later study, not sent to every install
-  const rows = await env.DB.prepare(`SELECT base, sid, n, w, slog, updated FROM mod_shares WHERE league = ?1
-    AND updated > ?2 AND base NOT LIKE 'pool:%'`).bind(league, t - SHARE_FADE).all();
-  const typical = {};
-  for (const [base, g] of pooled(bases.results, (r) => r.base, t)) typical[base] = g.mid;
-  const out = [];
-  for (const [, g] of pooled(rows.results, (r) => `${r.base}\u0000${r.sid}`, t)) {
-    if (g.n < 3) continue;
-    const base = typical[g.first.base];
-    out.push([g.first.base, g.first.sid, g.n, Math.round(Math.exp(g.mid) * 1000) / 1000,
-      base === undefined ? null : Math.round(Math.exp(g.mid - base) * 100) / 100, g.installs]);
-  }
-  // 2.133.0: installs that sent a summary in the last 7 days (Community data sharing on) - a count, nothing else
   const active = (await env.DB.prepare("SELECT COUNT(*) AS n FROM contributors WHERE last >= ?").bind(now() - 7 * 86400).first()).n;
-  return json({ league, stats: out, players: (await env.DB.prepare("SELECT COUNT(*) AS n FROM contributors").first()).n, active });
+  return json({ league, stats: [], players: (await env.DB.prepare("SELECT COUNT(*) AS n FROM contributors").first()).n, active });
 }
 
 // UI overhaul: the usage count. The app sends a random id made on that PC (not an account, name or address);
@@ -2056,40 +1919,6 @@ async function bugReport(req, env) {
 }
 
 // ------------------------------------------------------------------ 2.78.0: atlas screenshots for strats
-// POST /images {data: base64 JPEG} (joined users; IMAGES_PER_DAY each) -> {id}; GET /images/<id> -> the JPEG.
-const MAX_IMAGE = 320 * 1024;
-async function postImage(req, env, me) {
-  const text = await req.text();
-  if (text.length > MAX_IMAGE * 1.4 + 100) return fail(413, "That picture is too big.");
-  const body = JSON.parse(text || "{}");
-  let bytes;
-  try {
-    bytes = Uint8Array.from(atob(String(body.data || "")), (c) => c.charCodeAt(0));
-  } catch (_e) {
-    return fail(400, "bad picture");
-  }
-  if (bytes.length < 100 || bytes.length > MAX_IMAGE || bytes[0] !== 0xff || bytes[1] !== 0xd8) return fail(400, "Send a JPEG of 320 KB or less.");
-  const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM images WHERE author_id = ? AND created > ?").bind(me.id, now() - DAY).first();
-  if (today.n >= Number(env.IMAGES_PER_DAY || 20) && !me.admin) return fail(429, "That's enough pictures for today - try again tomorrow.");
-  const key = randomHex(16);                         // 2.89.3: an unguessable key, not a counting number
-  await env.DB.prepare("INSERT INTO images (author_id, data, created, key) VALUES (?, ?, ?, ?)").bind(me.id, bytes, now(), key).run();
-  return json({ id: key }, 201);
-}
-
-// 2.89.3: a picture is only handed out while a post people can see uses it (or to its uploader / reviewers);
-// a deleted or hidden post's picture is gone, and nothing caches it for long
-async function getImage(env, me, key) {
-  const row = await env.DB.prepare("SELECT data, author_id FROM images WHERE key = ?").bind(key).first();
-  if (!row) return fail(404, "not found");
-  const ref = `"b:${key}"`;
-  const shown = await env.DB.prepare("SELECT 1 AS x FROM posts WHERE hidden = 0 AND instr(data, ?) > 0 LIMIT 1").bind(ref).first();
-  const own = me && (me.id === row.author_id || canReview(me));
-  if (!shown && !own) return fail(404, "not found");
-  return new Response(new Uint8Array(row.data), { headers: { "content-type": "image/jpeg",
-    "cache-control": "private, max-age=3600" } });
-}
-
-
 // ------------------------------------------------------------------ 3.3.0 poe.ninja economy, through the board
 // poe.ninja's API page asks desktop apps to call it through their own server, with a User-Agent that names them,
 // and to keep to its cache headers. Every app asks here; the board asks poe.ninja at most once per NINJA_TTL per
@@ -2111,6 +1940,10 @@ function ninjaUpstream(url) {
 }
 
 async function ninjaProxy(req, url, ctx) {
+  // 3.4.1 owner (compliance): only the app's own requests - poe.ninja asks apps not to replicate its site, so the
+  // board is never a public copy. The app sends X-SOE2; apps before 3.4.1 are known by their User-Agent.
+  if (req.headers.get("X-SOE2") !== "1" && !/^StashOfExile2\//.test(req.headers.get("User-Agent") || ""))
+    return fail(403, "for StashOfExile2 only");
   const up = ninjaUpstream(url);
   if (!up) return fail(404, "not found");
   const cache = caches.default;
@@ -2158,8 +1991,7 @@ export default {
       if (path === "/install/leave" && req.method === "POST") return installLeave(req, env);   // owner 2026-11-30
       if (path === "/mods/stats") { const k = `/mods/stats?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
         return cached(k, 600, () => snapshot(env, k, 3600, () => modStats(url, env))); }
-      if (path === "/gems") { const k = `/gems?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
-        return cached(k, 600, () => snapshot(env, k, 3600, () => gemPrices(url, env))); }
+      if (path === "/gems") return json({ league: String(url.searchParams.get("league") || "").slice(0, 60), gems: [] });   // 3.4.1
       if (path === "/mods/ratings") return cached("/mods/ratings", 600, () => snapshot(env, "/mods/ratings", 3600, () => modRatings(env)));
       if (path === "/mods/unmatched") return unmatchedMods(env);
       if (path === "/maps/ratings") return cached("/maps/ratings", 600, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
@@ -2172,8 +2004,6 @@ export default {
       if (path === "/errors" && req.method === "POST") return errorBatch(req, env);       // 2.137.0
 
       const me = await who(req, env);
-      const im = /^\/images\/([0-9a-f]{32})$/.exec(path);
-      if (im && req.method === "GET") return getImage(env, me, im[1]);
       if (path === "/me" && req.method === "GET") {
         if (!me) return fail(401, "sign in first");
         const why = canReview(me) ? null : await reviewerCheck(env, me);
@@ -2212,7 +2042,8 @@ export default {
       if (path === "/review" && req.method === "GET") return reviewQueue(env, me);
       if (me.banned) return fail(403, "This account can't post on the board.");
       if (path === "/posts" && req.method === "POST") return createPost(req, env, me);
-      if (path === "/images" && req.method === "POST") return postImage(req, env, me);
+      // 3.4.1 owner (compliance): strat pictures are no longer posted or shown
+      if (path === "/images" && req.method === "POST") return fail(410, "Strat pictures can't be posted any more. Post the strat without its screenshot.");
       if (m && !m[2] && req.method === "PUT") return updatePost(req, env, me, Number(m[1]));
       if (m && !m[2] && req.method === "DELETE") return deletePost(env, me, Number(m[1]));
       if (m && m[2] === "vote" && req.method === "POST") return vote(req, env, me, Number(m[1]));

@@ -35,7 +35,6 @@ const cidRaw = "c".repeat(32), key = "b".repeat(64), uid = "d".repeat(32), other
 const cid = await sha256(cidRaw), oc = await sha256(other);
 raw.exec(`INSERT INTO install_keys VALUES ('${cid}', '${await sha256(key)}', 1)`);
 for (const c of [cid, oc]) {
-  raw.exec(`INSERT INTO mod_shares VALUES ('L', 'B', 's1', '${c}', 1, 1, 0, 1)`);
   raw.exec(`INSERT INTO mod_votes VALUES ('m1', '${c}', 'high', 1)`);
   raw.exec(`INSERT INTO map_votes VALUES ('Map', '${c}', 'S', 1)`);
   raw.exec(`INSERT INTO contributors VALUES ('${c}', 1, 1)`);
@@ -48,13 +47,11 @@ assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM mod_votes WHERE cid = ?").ge
 assert.equal((await leave({ cid: cidRaw })).status, 400, "no secret: refused");
 assert.equal((await leave({ cid: cidRaw, key, usage_id: uid })).status, 200);
 const n = (sql, ...a) => raw.prepare(sql).get(...a).n;
-assert.equal(n("SELECT COUNT(*) AS n FROM mod_shares WHERE cid = ?", cid), 0, "the install id is gone from its shares");
-assert.equal(n("SELECT COUNT(*) AS n FROM mod_shares WHERE cid LIKE 'gone-%'"), 1, "the share itself stays");
-for (const t of ["mod_votes", "map_votes", "contributors", "install_keys"])
+assert.equal(n("SELECT COUNT(*) AS n FROM mod_votes WHERE cid LIKE 'gone-%'"), 1, "the rating itself stays");
+for (const t of ["map_votes", "contributors", "install_keys"])
   assert.equal(n(`SELECT COUNT(*) AS n FROM ${t} WHERE cid = ?`, cid), 0, `${t}: deleted`);
 assert.equal(n("SELECT COUNT(*) AS n FROM usage_pings"), 0, "the usage ping: deleted");
 assert.equal(n("SELECT COUNT(*) AS n FROM mod_votes WHERE cid = ?", oc), 1, "another install is untouched");
-assert.equal(n("SELECT COUNT(*) AS n FROM mod_shares WHERE cid = ?", oc), 1);
 left = 99;
 assert.equal((await leave({ cid: other, key })).status, 429, "rate limited per address");
 console.log("leave: ok");

@@ -39,9 +39,6 @@ function seed(raw) {
   const q = (s) => raw.exec(s);
   q(`INSERT INTO install_keys (cid, key, at) VALUES ('${cA}', '${sha(KEY)}', 1)`);
   for (const c of [cA, cB]) {
-    q(`INSERT INTO mod_shares VALUES ('L', 'Ring', 's1', '${c}', 1, 1, 0, 1)`);
-    q(`INSERT INTO base_shares VALUES ('L', 'Ring', '${c}', 1, 1, 0, 1)`);
-    q(`INSERT INTO gem_shares VALUES ('L', 'skill', 20, 'Gem', '${c}', 1.5, 1)`);
     q(`INSERT INTO campaign_zones VALUES ('Act 1', 'Zone', '${c}', '', 3, 1)`);
     q(`INSERT INTO unmatched_mods VALUES ('+# to Foo', '${c}', 'Ring', 1)`);
     q(`INSERT INTO mod_votes VALUES ('m1', '${c}', 'high', 1)`);
@@ -66,7 +63,7 @@ function seed(raw) {
      ('uV', 'map', 'Map', 'L', 70, 1, 1)`);
 }
 
-const CID_TABLES = ["mod_shares", "base_shares", "gem_shares", "campaign_zones", "unmatched_mods", "mod_votes",
+const CID_TABLES = ["campaign_zones", "unmatched_mods", "mod_votes",
   "map_votes", "contributors", "install_keys", "app_error_installs"];
 function snap(raw) {
   const n = (sql, ...a) => raw.prepare(sql).get(...a).n;
@@ -104,7 +101,7 @@ for (const [label, acct, all] of cases) out[label] = await run(acct, all);
 // The Leave lines (d11): what stays and what goes.
 for (const [label, acct, all] of cases) {
   const [b, a] = out[label];
-  for (const t of ["mod_shares", "base_shares", "gem_shares", "campaign_zones", "unmatched_mods", "mod_votes", "map_votes"]) {
+  for (const t of ["campaign_zones", "unmatched_mods", "mod_votes", "map_votes"]) {
     assert.equal(a[t][0], 0, `${label}: ${t} no longer carries the install id`);
     assert.equal(a[t][1], b[t][0], `${label}: ${t} stays`);
   }
