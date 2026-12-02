@@ -5,6 +5,7 @@ Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launche
 import collections
 import csv
 import json
+import math
 import os
 import queue
 import random
@@ -20,6 +21,7 @@ from tkinter import filedialog
 from tkinter import messagebox
 from tkinter import ttk
 from . import buglog
+from . import ratewatch
 from .settings_page import SettingsPage      # 2.117.0: split out of this file
 from .config import (
     DATA_UPDATED, APP_DIR, APP_TITLE, APP_VERSION, pretty_version, DATA_DIR, load_json, MIGRATED, MODBOOK, MODBOOK_NOTE, P,
@@ -29,7 +31,7 @@ from . import clipread
 from . import packcheck
 from .util import _amt, _num, mmss
 from .inplace import set_cfg, tv_sync
-from .net import _STATUS_HOOK, fmt_stamp, LIMITER, per_text
+from .net import _STATUS_HOOK, fmt_stamp, LIMITER, per_text, rate_blocked_text
 from .updates import clean_env, cleanup_update, download_asset, FROZEN, latest_release, pick_asset, REPO, is_newer
 from .rates import RATES
 from .mods import (
@@ -2183,12 +2185,16 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return lbl
 
     def ev_rate_stop(self, msg):
-        """3.0.7: the trade site said 429 - the searches stopped (paused); Resume or a new Search goes on."""
-        self.status_text, self.status_until = msg, time.time() + 30
+        """3.0.7: the trade site said 429 - the searches stopped (paused); a new Search after the wait goes on. The
+        limit line counts the wait down (update_limit_ui)."""
+        self.status_text, self.status_until = rate_blocked_text() or msg, time.time() + 30
         self.toggle_pause(set_to=True)
         self.engine.rate_stopped = True
 
     def toggle_pause(self, set_to=None):
+        if set_to is None and self.engine.paused and rate_blocked_text():    # rate limited: Resume waits too
+            self.status_text, self.status_until = rate_blocked_text(), time.time() + 8
+            return
         self.engine.paused = (not self.engine.paused) if set_to is None else set_to
         if not self.engine.paused:
             self.engine.rate_stopped = False
@@ -2212,26 +2218,29 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def update_limit_ui(self):
         st = LIMITER.state()
         waiting = sum(1 for r in self.records.values() if r["state"] in ("queued", "pricing"))
-        if self.engine.paused:
-            txt, bg, fg = "⏸  Paused - items you copy still queue up. Press Resume to continue.", C["panel2"], C["muted"]
-        elif st["blocked"] > 0:
-            txt = (f"⏳  The trade site asked us to slow down - try again in {mmss(st['blocked'])}.  "
-                   + (f"{waiting} item{'s' if waiting != 1 else ''} queued - press Resume or Search again then."
-                      if waiting else "You can keep copying items; they'll queue up."))
+        warn_look = ("#2e2514", C["good"])
+        if st["blocked"] > 0:
+            # rate limited: the wait counts down here; nothing is searched until the person presses Search again
+            txt = ratewatch.blocked_text(mmss(math.ceil(st["blocked"]))) + "\n" + ratewatch.RL_WHY
             bg, fg = "#3a1a16", C["red"]
+        elif getattr(self.engine, "rate_stopped", False):
+            txt, (bg, fg) = ratewatch.RL_READY, warn_look
+        elif self.engine.paused:
+            txt, bg, fg = "⏸  Paused - items you copy still queue up. Press Resume to continue.", C["panel2"], C["muted"]
         elif st["wait"] > 20:
             txt = (f"⏳  Staying under the trade site's limits - next check in {mmss(st['wait'])} ({st['why']}).  "
                    + (f"{waiting} queued." if waiting else ""))
-            bg, fg = "#2e2514", C["good"]
+            bg, fg = warn_look
         else:
-            txt = ""
+            near = LIMITER.watch.notice(time.time())    # at 80% of a window the site reported: once per window
+            txt, (bg, fg) = (ratewatch.near_text(near) if near else ""), warn_look
         for ban, before in [(self.banner, self.checks_area)] + list(getattr(self, "limit_banners", [])):
             try:                                   # 2.103.3 (feedback): Price Checks and Favorites show it too
                 if txt:
                     ban.config(text=txt, bg=bg, fg=fg)
-                    if not ban.winfo_ismapped():
+                    if not ban.winfo_manager():
                         ban.pack(fill="x", padx=8, pady=(0, 4), before=before)
-                elif ban.winfo_ismapped():
+                elif ban.winfo_manager():            # (not winfo_ismapped: a page that isn't open drops its line too)
                     ban.pack_forget()
             except tk.TclError:
                 pass
@@ -3785,6 +3794,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 buglog.caught()
 
     def reprice(self, rids):
+        said = rate_blocked_text()
+        if said:                                                 # rate limited: nothing is sent or queued - the
+            self.status_text, self.status_until = said, time.time() + 8      # press comes again after the wait
+            return
         if getattr(self.engine, "rate_stopped", False):          # a Search after a 429 is the press that goes on
             self.engine.rate_stopped = False
             self.toggle_pause(set_to=False)
