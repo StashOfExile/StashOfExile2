@@ -3373,7 +3373,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.update_total_soon()                             # 2.25.1: once per burst of prices, not per price
         self.dirty = True
         if rec["state"] == "done":
-            if rec.get("src") == "pc" and SETTINGS.get("pc_sound", True):     # 3.3.0 owner: a single price check
+            # 3.4.1 owner (the sound played twice): once per search - a later "priced" for the same search, a re-show
+            # or the end of the queue never plays it again
+            if rec.get("src") == "pc" and SETTINGS.get("pc_sound", True) and rec.get("sounded") != rec.get("gen", 0):
+                rec["sounded"] = rec.get("gen", 0)
                 from . import sound
                 sound.play(self.root)
             self.done_times.append(time.time())
@@ -4562,7 +4565,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.flash_window()
         if SETTINGS["popups"] and any(self.pops_for(r) for r in recs):
             self.toast.show("✔ All items checked", lines, C["green"], 15)
-        if SETTINGS["sound"]:
+        if SETTINGS["sound"] and not all(r.get("src") == "pc" for r in recs):   # (a price check had its own sound)
             try:
                 self.play_done_sound()
             except Exception:
