@@ -808,11 +808,17 @@ class DrawerHost:
                 if getattr(self, "_drawer_prof", None) is None:
                     import collections
                     seen = collections.Counter()           # which parts still change size while you drag
+                    sizes = {}
 
                     def count(e):
+                        # 3.4.1 owner (".!deskwindow23.!frame changed size 122 times"): that line added up every
+                        # Configure of every part under it, moves and same-size ones too. Now each part by its own
+                        # path, and only when its size really changed - a part listed many times is a real loop.
                         try:
-                            parts = str(e.widget).split(".")
-                            seen[".".join(parts[:4])] += 1
+                            k, wh = str(e.widget), (e.width, e.height)
+                            if sizes.get(k) != wh:
+                                sizes[k] = wh
+                                seen[k] += 1
                         except Exception:
                             pass
                     self._drawer_cfg_count = (seen, self.root.bind_all("<Configure>", count, add="+"))
@@ -835,6 +841,8 @@ class DrawerHost:
             tot = sum(v[2] for v in st.stats.values())      # (the time spent in the app's own Python)
             out.write(f"Drawer drag: {secs:.2f} s, {n[0]} resize events, app's own Python {tot:.2f} s "
                       f"({tot / secs * 100 if secs else 0:.0f}% - the rest is Tk drawing and Windows)\n"
+                      "(engine.py take, if listed, is the network thread waiting for work, "
+                      "not the drag.)\n"
                       f"page open: {getattr(getattr(self, 'shell', None), 'active', '?')}\n\n")
             seen, fid = getattr(self, "_drawer_cfg_count", (None, None))
             self._drawer_cfg_count = (None, None)
@@ -846,7 +854,7 @@ class DrawerHost:
                 except Exception:
                     buglog.caught()
             if seen:
-                out.write(f"Parts that changed size while dragging: {sum(seen.values())}\n")
+                out.write(f"Size changes while dragging: {sum(seen.values())} in {len(seen)} parts, the most:\n")
                 for k, v in seen.most_common(25):
                     out.write(f"  {v:6d}  {k}\n")
             sh = getattr(self, "shell", None)
@@ -1226,7 +1234,8 @@ class DrawerTabs(tk.Canvas):
         self.app, self.key, self.hover, self.hits = app, key, None, []
         TH.self_painted(self)
         TH.subscribe(lambda t: self.paint(), owner=self)
-        self.bind("<Configure>", lambda e: self.paint())
+        from .style import fit                          # 3.4.1: drawn once the size settles
+        fit(self, self.paint, min_delta=1, delay=40, both=True, draw_first=True)
         self.bind("<Motion>", self._motion)
         self.bind("<Leave>", lambda e: self._set_hover(None))
         self.bind("<Button-1>", self._click)

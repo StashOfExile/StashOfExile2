@@ -218,7 +218,8 @@ def paint_texture(canvas, seed=7, calm=False):
         if img is not None:
             canvas.create_image(0, 0, image=img, anchor="nw", tags="tex")
             canvas.tag_lower("tex")
-    canvas.bind("<Configure>", draw, add="+")
+    from .style import fit                              # 3.4.1: drawn once the size settles
+    fit(canvas, draw, min_delta=1, delay=40, both=True, draw_first=True)
     draw()
 
 

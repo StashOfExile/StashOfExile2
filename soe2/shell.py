@@ -40,6 +40,7 @@ EMBED = PAGES
 # 2.131.0 (plan: Settings as a window over the app): these open over the page you're on - it stays under a dim
 # layer; Esc, × or a click on the dim layer closes them and you're back where you were
 OVER = ("settings",)
+DRAG_POLL_MS = 60                # 3.4.1: while a resize drag holds the mouse, how often its release is checked
 
 
 def monitor_of(win):
@@ -1251,17 +1252,49 @@ class Shell:
                 self.root.after_cancel(job)
             except tk.TclError:
                 pass
+        if self._drag_held():
+            # 3.4.1 owner (Measure resizing: "page fixed" is 3-6x faster than "normal"): on Windows one step of a
+            # drag takes longer than 40 ms, so the wait above ran out between steps and every step laid the page out.
+            # While a mouse button is down (the Drawer's or the window's edge being dragged) the open pages keep their
+            # size; they are laid out once, when it is let go.
+            self._fit_job = self.root.after(DRAG_POLL_MS, self._drag_poll)
+            return
         self._fit_job = self.root.after(40, self._pages_fit)
+
+    def _drag_held(self):
+        f = getattr(self.app, "_drawer_mouse_down", None)
+        try:
+            return bool(f and f())
+        except Exception:
+            return False
+
+    def _drag_poll(self):
+        self._fit_job = None
+        if self._drag_held():
+            self._fit_job = self.root.after(DRAG_POLL_MS, self._drag_poll)
+            return
+        self._pages_fit()
 
     def _pages_fit(self):
         self._fit_job = None
         if getattr(self, "_fit_hold", False):            # (resizetest: a page held at its size on purpose)
             return
-        for w in list(self.windows.values()):
+        # 3.4.1: Settings fills the area over the page you were on - that page is laid out when it shows again
+        # (after_change, focus), not under Settings on every size change
+        over = any(k in OVER and w.state_ == "open" and getattr(w, "_shown", False) for k, w in self.windows.items())
+        for k, w in list(self.windows.items()):
+            if over and EMBED and k not in OVER:
+                w._fit_stale = w.state_ == "open"
+                continue
+            w._fit_stale = False
             try:
                 w.reposition()
             except Exception:
                 buglog.caught()
+
+    def _fit_stale_soon(self):
+        if any(getattr(w, "_fit_stale", False) for w in self.windows.values()):
+            self._pages_fit_soon()
 
     def _follow(self):
         self._follow_job = None
@@ -1985,6 +2018,8 @@ class Shell:
         if not win or win.state_ != "open":
             return
         self.zorder = [k for k in getattr(self, "zorder", []) if k != key] + [key]
+        if getattr(win, "_fit_stale", False):
+            self._pages_fit_soon()
         if EMBED:
             self._stack()                                   # (Settings stays over the page under it)
         else:
@@ -2061,6 +2096,7 @@ class Shell:
         self.focus(key)
 
     def after_change(self, key):
+        self._fit_stale_soon()                                    # (a page that was under Settings: its size now)
         if self.active == key:
             self.active = None
             order = getattr(self, "zorder", [])

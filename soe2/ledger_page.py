@@ -300,10 +300,11 @@ class LedgerPage:
         crow.pack(fill="both", expand=True, pady=(4, 0))
         self.fl_money = tk.Canvas(crow, height=110, bg=P2, highlightthickness=1, highlightbackground=C["line"])
         self.fl_money.pack(side="left", fill="both", expand=True)
-        self.fl_money.bind("<Configure>", lambda e: self.fl_draw_money())
+        from .style import fit                          # 3.4.1: drawn once the size settles
+        fit(self.fl_money, self.fl_draw_money, min_delta=1, delay=40, both=True, draw_first=True)
         self.fl_chart = tk.Canvas(crow, height=110, bg=P2, highlightthickness=1, highlightbackground=C["line"])
         self.fl_chart.pack(side="left", fill="both", expand=True, padx=(8, 0))
-        self.fl_chart.bind("<Configure>", lambda e: self.fl_draw_chart())
+        fit(self.fl_chart, self.fl_draw_chart, min_delta=1, delay=40, both=True, draw_first=True)
         # ---- the sheet
         bar = tk.Frame(main, bg=P1)
         bar.pack(fill="x", pady=(8, 4))

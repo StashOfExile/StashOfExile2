@@ -600,17 +600,24 @@ def responsive(root):
         buglog.caught()
 
 
-def fit(widget, fn, min_delta=12, delay=150):
+def fit(widget, fn, min_delta=12, delay=150, both=False, draw_first=False):
     """Call fn() again (debounced) whenever widget's width changes by min_delta or more - for anything drawn to a
-    width (a canvas card, a chart, a list of cards). The first size it gets doesn't count (it was drawn for it)."""
-    st = {"w": 0, "after": None}
+    width (a canvas card, a chart, a list of cards). The first size it gets doesn't count (it was drawn for it).
+    3.4.1: both=True - a change of height counts too (a drawing that fills its box); draw_first=True - the first
+    size draws it immediately (nothing drew it before), later ones wait for the size to settle."""
+    st = {"w": 0, "h": 0, "after": None}
 
     def cfg(e):
-        if abs(e.width - st["w"]) < min_delta:
+        if abs(e.width - st["w"]) < min_delta and not (both and abs(e.height - st["h"]) >= min_delta):
             return
         first = not st["w"]
-        st["w"] = e.width
+        st["w"], st["h"] = e.width, e.height
         if first:
+            if draw_first:
+                try:
+                    fn()
+                except Exception:
+                    buglog.caught()
             return
         if st["after"] is not None:
             try:
