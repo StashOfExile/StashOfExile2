@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
 const code = src.slice(src.indexOf("// patch notes: start"), src.indexOf("// patch notes: end"));
-const { patchText, patchParse } = new Function(code + "; return { patchText, patchParse };")();
+const { patchText } = new Function(code + "; return { patchText };")();
 
 assert.equal(patchText("A &amp;lt;b&amp;gt; c"), "A &lt;b&gt; c", "&amp; is decoded last");
 assert.equal(patchText("Fish &amp; Chips"), "Fish & Chips");
@@ -22,8 +22,6 @@ const t1 = Date.now(); patchText("<a".repeat(50000) + ">"); assert.ok(Date.now()
 const t2 = Date.now(); patchText("<".repeat(100000) + ">".repeat(100000)); assert.ok(Date.now() - t2 < 500, "deep nesting stays fast");
 assert.equal(patchText("a < b"), "a < b", "a lone < stays as text");
 assert.equal(patchText("<b>Hotfix</b> 1.0.0b"), "Hotfix 1.0.0b");
-const one = patchParse('<rss><item><title>Hotfix &amp;amp; 1.0.0b</title><link>/forum/view-thread/9</link></item></rss>');
-assert.equal(one[0].title, "Hotfix &amp; 1.0.0b");
 
 const line = src.split("\n").find((l) => l.startsWith("const slug = "));
 const slug = new Function(line.replace("const slug = ", "return "))();

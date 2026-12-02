@@ -1,42 +1,59 @@
 """3.3.0 owner: the game's item window stayed up after a price check, as if Alt were still held. The copy lets go
-of Alt, and Alt is let go again shortly after, only while the game is in front."""
+of Alt once more at the end of its burst. 3.4.1 (outside audits, owner): every key of the press goes in that one
+burst - nothing is sent after a wait, and tools/check_tos.py fails on a key sent after a sleep in a thread."""
+import ast
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 from soe2 import overlay as O  # noqa: E402
 
-ALT, CTRL, C = 0x12, 0x11, 0x43
+ALT, LALT, CTRL, C = 0x12, 0xA4, 0x11, 0x43
 
 
 class Copy(unittest.TestCase):
+    def sent(self):
+        out = []
+        O.send_copy(sender=out.extend)
+        return out
+
     def test_copy_ends_with_every_key_up(self):
-        sent = []
-        O.send_copy(sender=sent.extend)
         down = set()
-        for vk, _ch, up in sent:
+        for vk, _ch, up in self.sent():
             down.discard(vk) if up else down.add(vk)
         self.assertEqual(down, set())
-        self.assertIn((C, None, False), sent)
+        self.assertIn((C, None, False), self.sent())
 
-    def test_release_alt_only_lets_go(self):
-        sent = []
-        O.release_alt(sender=sent.extend)
-        self.assertEqual(sent, [(ALT, None, True)])
+    def test_alt_is_let_go_again_in_the_same_burst(self):
+        s = self.sent()
+        self.assertEqual(s[-2:], [(ALT, None, True), (LALT, None, True)])
 
-    def test_alt_is_let_go_again_soon_after(self):
-        self.assertTrue(O.ALT_AGAIN)
-        self.assertEqual(list(O.ALT_AGAIN), sorted(O.ALT_AGAIN))
-        self.assertLessEqual(max(O.ALT_AGAIN), 0.5)
+    def test_nothing_waits_to_send(self):
+        self.assertFalse(hasattr(O, "ALT_AGAIN"))
+        self.assertFalse(hasattr(O, "release_alt"))
 
-    def test_the_key_only_goes_to_the_game(self):
-        import inspect
-        from soe2 import utilities_page as U
-        src = inspect.getsource(U)
-        body = src[src.index("for at in ALT_AGAIN"):src.index("threading.Thread(target=go")]
-        self.assertLess(body.index("game_active(title)"), body.index("release_alt()"))
-        self.assertIn("if front:", body)
+
+class Checker(unittest.TestCase):
+    def find(self, src):
+        import check_tos as CT
+        return CT.thread_senders([("x.py", ast.parse(src))])
+
+    def test_flags_a_key_after_a_sleep_in_a_thread(self):
+        src = ("import threading, time\n"
+               "def go():\n    send_copy()\n    time.sleep(0.1)\n    send_copy()\n"
+               "threading.Thread(target=go).start()\n")
+        self.assertEqual(len(self.find(src)), 1)
+
+    def test_one_burst_in_a_thread_is_fine(self):
+        src = "import threading\ndef go():\n    send_copy()\nthreading.Thread(target=go).start()\n"
+        self.assertEqual(self.find(src), [])
+
+    def test_the_app_passes(self):
+        import check_tos as CT
+        self.assertEqual([b for b in CT.check() if "after a sleep" in b], [])
 
 
 if __name__ == "__main__":

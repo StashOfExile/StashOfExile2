@@ -7,7 +7,7 @@ GGG's rule for tools: *"Reading from the screen or clipboard may only be perform
 - **Your screen: only on the Read Key.** **Ctrl+Shift+R** as the app comes (Settings › Keybinds). One picture of the game window; every helper that applies where you are reads its part, then it's dropped. Clear the key and nothing reads the screen.
 - **Your clipboard: only on a copy key.** The price check key (Ctrl+D), Ctrl+Alt+C for Bulk Pricing: one read, 0.2 s after the press. A chat command key reads it once, to put your text back. Ctrl+V in one of the app's boxes. Nothing watches the clipboard.
 - **The game's log (Client.txt)** is followed all the time: where you are, Breach warnings, whispers.
-- **Never** the game's memory, files or network traffic. The game client is never changed.
+- **Never** the game's memory or network traffic, and never a change to game files. The app only reads the game's log, Client.txt. The game client is never changed.
 - **Never a macro.** After your key press the app does at most one thing in the game: the game's own item copy, or one chat command. The mouse is never moved or clicked for you.
 - The trade site is searched only for what you started, well inside its limits, with a User-Agent that says who is asking. Rates come from poe.ninja.
 - **No game art ships with the app.** Item pictures load from poe.ninja and the trade site when needed and stay only on your PC.

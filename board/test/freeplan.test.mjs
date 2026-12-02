@@ -140,7 +140,7 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
   const route = cut("async fetch(req, env, ctx)", "async scheduled(");
   assert.ok(!/metaGet|metaSet|steamCheck|patchCheck|saleCheck/.test(route), "the request path asks meta and Steam nothing itself");
   const hourly = src.slice(src.indexOf("async scheduled("));
-  for (const f of ["migrate", "housekeeping", "patchCheck", "steamCheck", "saleCheck"]) assert.ok(hourly.includes(`${f}(env)`), `hourly: ${f}`);
+  for (const f of ["migrate", "housekeeping", "steamCheck", "saleCheck"]) assert.ok(hourly.includes(`${f}(env)`), `hourly: ${f}`);
 
   // the download count: the day's rows are read once per version in an isolate; every download is still counted
   const { raw, env, log } = fresh();

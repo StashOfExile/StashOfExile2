@@ -1,4 +1,4 @@
-"""Patch Notes come from the board, which reads GGG's forum; the app keeps the last list."""
+"""Patch Notes come from the board (3.4.1: from the Steam news feed only); the app keeps the last list."""
 import unittest
 from unittest import mock
 

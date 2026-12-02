@@ -55,11 +55,14 @@ also ask for this notice, word for word, and a User-Agent that says how to reach
    reading or changing its network traffic. The game's own files are never opened, read or written: Filter in the
    Ritual window only shows the line to change in poe2_production_Config.ini, copies it and opens the folder in
    Explorer (tools/check_tos.py enforces it). Client.txt is the one game file the app reads.
+   In short: The app never touches the game's memory or network traffic, and never changes game files. It only reads the game's log, Client.txt.
 3b. **Every trade search comes from a press.** Opening a page, typing, changing a league, rating a mod and starting the
    app search nothing: Farming Strategies shows "Cost not checked yet" until you press Check cost; items still queued at
    shutdown come back as Not priced; a league change says "Prices are from <old league>" with Re-price all; a rating
    change marks items Rating changed with Re-price N items. After a 429 the app stops, says how long to wait and never
    tries again by itself. The one automatic request is the trade site's data lists at the start (once, cached).
+   Price checks use the trade site's own search, the same way other price checkers do. GGG hasn't approved this or any other tool. The app reads the site's rate-limit headers, waits before a limit and stays well under it; after a
+   429 it stops, says how long to wait, and searches again only when you press Search.
 4. **The app's only input to the game:** after *your* key press, one game action - the game's own item copy
    (Ctrl+Alt+C), one chat command (pasted, one Enter), or one Regex key's search pasted where you clicked (Ctrl+V,
    no Enter - the stash search box). The mouse is never moved or clicked for you.

@@ -264,7 +264,7 @@ class UtilitiesPage:
     def pc_hotkey(self, vk, ctrl, alt, shift):
         """2.83.1: the price check key (Ctrl+D) in game -> the game's own Ctrl+Alt+C once (one key press, one item
         copied, with its mod tiers); the copy goes to Price Checks, not Bulk Pricing."""
-        from .overlay import parse_key, game_active, send_copy, release_alt, ALT_AGAIN, POE_TITLE
+        from .overlay import parse_key, game_active, send_copy, POE_TITLE
         from .pricecheck_page import pc_key_is_copy
         from . import features as FEAT
         if not FEAT.on("price"):                           # 2.131.0: Price checking is off - the key is the game's
@@ -292,14 +292,6 @@ class UtilitiesPage:
             clipread.clear()                               # (so the one read finds this copy, or nothing)
             send_copy()
             self.clip_granted(gid)
-            was = 0.0
-            for at in ALT_AGAIN:                           # 3.3.0 owner: the game's item window stayed up
-                time.sleep(at - was)
-                was = at
-                front = game_active(title)
-                buglog.debug("price check keys", f"{at}s after the copy, game in front: {front}")
-                if front:                                  # only ever to the game
-                    release_alt()
         threading.Thread(target=go, daemon=True).start()
         return True
 

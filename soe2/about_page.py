@@ -218,8 +218,10 @@ class AboutPage:
                 "stays open source too.",
                 "It reads the game's log file (Client.txt), and your clipboard or screen only once per key press - "
                 "a copy key in the game, or your Read Key: Ctrl+Shift+R, or a key you pick that the game doesn't use. "
-                "Never on a timer or a click; each read shows for a second. Never the game's memory, and it "
-                "respects the trade site's limits. One key press = one action.",
+                "Never on a timer or a click; each read shows for a second. It respects the trade site's limits. "
+                "One key press = one action.",
+                "The app never touches the game's memory or network traffic, and never changes game files. "
+                "It only reads the game's log, Client.txt.",
                 "Prices come from the official trade site and poe.ninja.",
                 "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."):
             tk.Label(box, text=line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,

@@ -23,6 +23,7 @@ base rule for the whole program:
   - screenread.grant / clipread.grant called from anything but the key watcher (KEY_WATCHER below)
   - a function that reads the clipboard (clipread take / take_now / app_paste) and puts itself back on a timer
   - a key sender (SendInput, send_copy, type_chat ...) reachable from a timer (.after, after_idle, threading.Timer)
+  - a key sender called after a sleep in a thread (3.4.1 owner, outside audits: a wait in a thread is a timer too)
 GGG's developer guidelines (https://www.pathofexile.com/developer/docs/index#guidelines):
   - the game's own files: nothing opens, reads or writes poe2_production_Config.ini (or anything in the game's folder
     in Documents, My Games); only soe2/ritual_filter.py names it, to show words and open the folder. Client.txt in the
@@ -229,6 +230,63 @@ def timer_senders(trees):
     return bad
 
 
+SLEEPS = {"sleep"}
+
+
+def _sender_names(trees):
+    """Function names that (in the end) send keys - SEND_NAMES and everything that calls one."""
+    fn = (ast.FunctionDef, ast.AsyncFunctionDef)
+    tops = []
+    for _rel, tree in trees:
+        for n in tree.body:
+            if isinstance(n, fn):
+                tops.append(n)
+            elif isinstance(n, ast.ClassDef):
+                tops += [m for m in n.body if isinstance(m, fn)]
+    senders, changed = set(SEND_NAMES), True
+    while changed:
+        changed = False
+        for d in tops:
+            if d.name not in senders and (_called(d) | {r for r in _refs(d) if r in SEND_NAMES}) & senders:
+                senders.add(d.name)
+                changed = True
+    return senders
+
+
+def thread_senders(trees):
+    """A key sender called after a sleep in a function that runs as a thread: [(file, line, what)]. One press may
+    send its keys in one burst; a wait in a thread before more keys is a timer (3.4.1 owner, outside audits)."""
+    senders = _sender_names(trees)
+    bad = []
+    for rel, tree in trees:
+        local = {}
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                local.setdefault(n.name, []).append(n)
+        targets = set()
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call):
+                f = n.func
+                name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+                if name == "Thread":
+                    for k in n.keywords:
+                        if k.arg == "target":
+                            targets |= {r for r in _refs(k.value)}
+        for t in targets:
+            for d in local.get(t, []):
+                calls = sorted(((c.lineno, c.col_offset, c) for c in ast.walk(d) if isinstance(c, ast.Call)), key=lambda t: t[:2])
+                slept = None
+                for ln, _col, c in calls:
+                    f = c.func
+                    name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+                    if name in SLEEPS:
+                        slept = slept or ln
+                    elif slept and name in senders:
+                        bad.append((rel, ln, f"a key sender ({name}) runs after a sleep (line {slept}) in a thread "
+                                             f"({d.name}): send every key of a press in one burst"))
+    return bad
+
+
 LISTENER_FILE = os.path.join("soe2", "utilities_page.py")
 LISTENER_OK = re.compile(r"CAPTURING|0x4B|pc_hotkey|pc_close_hotkey|rx_key_hit|poe2db_key|ninja_key|tracker_on_key|"
                          r"overlay\.on_key|drawer_hotkey|drawer_esc_hotkey")
@@ -404,6 +462,7 @@ def check():
         if rel in (SCREEN_FILE, CLIP_FILE) and tree is not None:
             bad += screenread_rules(tree, rel)
     bad += [f"{rel}:{ln}: {what}" for rel, ln, what in timer_senders(trees)]
+    bad += [f"{rel}:{ln}: {what}" for rel, ln, what in thread_senders(trees)]
     bad += [f"{rel}:{ln}: {what}" for rel, ln, what in grant_callers(trees)]
     bad += [f"{rel}:{ln}: {what}" for rel, ln, what in timer_readers(trees)]
     bad += [f"{rel}:{ln}: {what}" for rel, ln, what in key_blocking(trees, srcs)]
