@@ -225,7 +225,8 @@ class AboutPage:
             tk.Label(box, text=line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
                      font=("Segoe UI", 9)).pack(fill="x", pady=(4, 0))
         more = tk.Label(box, text="More about this project ›", bg=P2, fg=C["blue"], anchor="w", cursor="hand2",
-                        font=("Segoe UI", 9, "bold"), takefocus=1)
+                        font=("Segoe UI", 9, "bold"), takefocus=1,
+                        highlightthickness=1, highlightbackground=P2, highlightcolor=C["blue"])
         more.pack(anchor="w", pady=(4, 0))
         for ev in ("<Button-1>", "<Return>", "<space>"):        # (a keyboard user opens it too)
             more.bind(ev, lambda e: open_link("https://github.com/StashOfExile/StashOfExile2#about-this-project"))

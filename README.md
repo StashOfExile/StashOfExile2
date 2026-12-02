@@ -12,7 +12,7 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-4b5563?style=flat-square)](LICENSE)
 [![Discord](https://img.shields.io/badge/discord-join-5865f2?logo=discord&logoColor=white&style=flat-square)](https://discord.gg/8dwn9kaGNr)
 [![Last commit](https://img.shields.io/github/last-commit/StashOfExile/StashOfExile2?color=4b5563&style=flat-square)](https://github.com/StashOfExile/StashOfExile2/commits)
-![Installs sharing data](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fsoe2-board.stashofexile2.workers.dev%2Fmods%2Fstats&query=%24.players&label=installs%20sharing%20data&color=2f6f3e&style=flat-square)
+![Installs sharing data](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fsoe2-board.stashofexile2.workers.dev%2Fmods%2Fstats&query=%24.players&label=installs%20sharing%20data&color=2f6f3e&style=flat-square&cacheSeconds=21600)
 
 </div>
 

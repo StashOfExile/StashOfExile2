@@ -18,7 +18,7 @@ Cloudflare runs the community server and handles every request, your IP address 
 ## What you can turn on
 Each switch is off until you tick it, in Setup or in Settings › Privacy & community. Untick a box and the app stops sending it immediately, including anything waiting to be sent.
 
-- **Community data sharing.** About once an hour it sends the community server the prices your searches find on the trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, and unrecognized mod lines. If you have a community name, it also sends your best times, with class, level and deaths, shown under your community name. Each send carries a random install ID, made on your PC. It never sends your account name or your character's name, your wealth, or your items or stash. You get updated prices and map ranks whether or not you share. From 3.4.0 on, your install also sends a random secret with its first send; the server keeps it scrambled, so only your install can ask it to forget you. An install that shared only before 3.4.0 sends it with Leave.
+- **Community data sharing.** About once an hour it sends the community server the prices your searches find on the trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, and unrecognized mod lines. If you have a community name, it also sends your best times, with class, level and deaths, shown under your community name. Each send carries a random install ID, made on your PC. It never sends your account name or your character's name, your wealth, or your items or stash. You get updated prices and map ranks whether or not you share. From 3.4.0 on, your install also sends a random secret with its first send; the server keeps it scrambled, so only your install can ask it to forget you. An install that shared only before 3.4.0 has no secret yet: its first Leave request sets one.
 - **Leaderboard times.** Your best times show under your community name, with your class, level, deaths and league, and the day but not the time. Leaderboards › Share my times turns them off on their own.
 - **Strats you post** on Farming Strategies are public under your community name, with any picture you add. Check a picture before you post it: it shows whatever was on your screen.
 - **Count me as a user.** While the app runs, it sends this PC's random ID every 10 minutes, so the Dashboard can show how many people use the app. It is the same ID each time, and a different ID from the install ID above. The server keeps it hashed with the time it was last seen, and deletes it after 30 days without a ping. It never sends your account name or your character's name.
@@ -31,7 +31,7 @@ Each switch is off until you tick it, in Setup or in Settings › Privacy & comm
 
 A bug report with Add the app's log ticked also adds parts of `hang_report.txt` and `slow_report.txt`, as described above.
 
-The app's other logs stay on your PC and are never sent: `error_log.txt`, `update_log.txt`, `verify_log.txt`, `market_log.txt`, `currency_log.txt`, `favours_log.txt`, `remnant_log.txt`, `unmatched_mods.txt` and `unpriced_items.txt`.
+The app's other logs stay on your PC and are never sent: `error_log.txt`, `update_log.txt`, `verify_log.txt`, `market_log.txt`, `currency_log.txt`, `favours_log.txt`, `remnant_log.txt` and `unpriced_items.txt`. `unmatched_mods.txt` stays on your PC too; with Community data sharing on, its unrecognized mod lines are sent as described above.
 
 ## Leave and delete my data
 Settings › Privacy & community › Leave and delete my data, with or without a community account. One "Are you sure?" shows what will happen. It can't be undone.
@@ -49,7 +49,7 @@ After Leave, this PC makes new IDs, so nothing it sends later links back to you.
 - Leaderboard times: your 10 fastest per board, until you choose Leave.
 - Count me ID: 30 days after its last ping. Which install sent an error report: 30 days. The newest 5,000 kinds of error are kept.
 - Sign-in for a community account: a scrambled token, for 180 days or until you sign out or choose Leave.
-- Report a Problem: until an admin handles it, then 180 days.
+- Report a Problem: until an admin marks it fixed or dismissed, then 180 days.
 - The scrambled IP copy: until the day ends (UTC), then deleted the next day.
 
 ## Questions and deletion requests
