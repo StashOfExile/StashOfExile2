@@ -1051,7 +1051,7 @@ class DrawerHost:
             self._drawer_away_now("click")
 
     # ---------------------------------------------------------------- the tab on the screen edge (3.4.1 owner)
-    TAB_W, TAB_H = 26, 64
+    TAB_W, TAB_H = 22, 96              # r112 owner: a tab on the edge, tall enough to read as one
 
     def drawer_tab_where(self):
         """-> (x, y, arrow) for the tab, or None: no tab (Full window, no game window). Away: on the game's edge on
@@ -1089,34 +1089,68 @@ class DrawerHost:
         if getattr(tab, "_at", None) == where and getattr(tab, "wanted", False):
             return                                        # (nothing moved: nothing to do)
         tab._at = where
-        tab.cv.itemconfigure("arrow", text=arrow)
+        right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
+        self._drawer_tab_paint(tab, arrow, right)
         tab.geometry(f"{self.TAB_W}x{self.TAB_H}+{x}+{y}")
         tab.show()
 
     def _drawer_tab_build(self):
-        """A small window, never focused, never reading anything: a click is the Drawer key."""
+        """A small window, never focused, never reading anything: a click is the Drawer key. r112 owner: no
+        overlay frame (it looked like a floating icon) - drawn here as a tab, in the app theme's colors."""
         from .overlaywin import OverlayWindow
-        from .style import C, TagTip
+        from .style import TagTip
         w = OverlayWindow(self.root, "Drawer", "", (0, 0, self.TAB_W, self.TAB_H), lockable=False, titlebar=False,
-                          resizable=False, no_activate=True, follow_game=False, locked=True)
+                          resizable=False, no_activate=True, follow_game=False, locked=True, app_colours=True,
+                          opacity=255)
         w.withdraw()
+        w.configure(highlightthickness=0)                 # (no overlay outline: the tab draws its own edges)
         cv = w.canvas_body()
-        cv.configure(width=self.TAB_W, height=self.TAB_H, bg=C["panel"], cursor="hand2")
+        cv.configure(width=self.TAB_W, height=self.TAB_H, highlightthickness=0, bd=0, cursor="hand2")
         w.cv = cv
-        try:
-            from PIL import ImageTk
-            from . import winsys
-            im = winsys.app_icon_image()
-            if im is not None:
-                w._icon = ImageTk.PhotoImage(im.resize((18, 18)))
-                cv.create_image(self.TAB_W // 2, 16, image=w._icon, tags=("tab",))
-        except Exception:
-            buglog.caught()
-        cv.create_text(self.TAB_W // 2, self.TAB_H - 18, text="‹", fill=C["text"], font=("Segoe UI", 16, "bold"),
-                       tags=("arrow", "tab"))
         cv.bind("<ButtonRelease-1>", lambda e: self.ev_drawer("key"))
+        cv.bind("<Enter>", lambda e: self._drawer_tab_paint(w, None, None, hover=True))
+        cv.bind("<Leave>", lambda e: self._drawer_tab_paint(w, None, None, hover=False))
         TagTip(cv, "tab", "Show or hide the Drawer.")
         return w
+
+    def _drawer_tab_paint(self, tab, arrow, right, hover=None):
+        """The tab, drawn: the app panel's color, a border on the three free sides and none on the side it is
+        attached to (the Drawer, or the screen's edge), so it reads as part of the app; an accent stripe on the
+        free edge and an accent chevron, so it stands out over the game. Colors from Settings › Appearance (C),
+        read each time it is painted, so a theme change shows on the next place or hover."""
+        from .style import C
+        cv = tab.cv
+        arrow = arrow if arrow is not None else getattr(tab, "_arrow", "‹")
+        right = right if right is not None else getattr(tab, "_right", True)
+        hover = hover if hover is not None else getattr(tab, "_hover", False)
+        tab._arrow, tab._right, tab._hover = arrow, right, hover
+        w, h = self.TAB_W, self.TAB_H
+        panel = C.get("panel2" if hover else "panel", C["bg"])
+        line, accent = C.get("line", C["muted"]), C["accent"]
+        cv.delete("all")
+        cv.configure(bg=panel)
+        todo = [tab]                                      # (no overlay frame round it: one surface)
+        while todo:
+            wdg = todo.pop()
+            todo.extend(wdg.winfo_children())
+            try:
+                wdg.configure(bg=panel)
+                if isinstance(wdg, tk.Frame):
+                    wdg.pack_configure(padx=0, pady=0) if wdg.winfo_manager() == "pack" else None
+            except tk.TclError:
+                pass
+        # right: attached on its right (to the Drawer or the screen's right edge), free on the left
+        fx = 0 if right else w - 1                        # the free edge
+        ax = w - 1 if right else 0                        # the attached edge
+        sgn = 1 if right else -1
+        cv.create_rectangle(0, 0, w, h, fill=panel, outline="", tags=("tab",))
+        for x0, y0, x1, y1 in ((ax, 0, fx, 0), (ax, h - 1, fx, h - 1), (fx, 0, fx, h)):   # (three free sides)
+            cv.create_line(x0, y0, x1, y1, fill=line, tags=("tab",))
+        cv.create_line(fx + sgn * 3, 10, fx + sgn * 3, h - 10, fill=accent, width=3, tags=("tab",))
+        cv.create_text(w // 2 + sgn, h // 2, text=arrow, fill=accent, font=("Segoe UI", 15, "bold"), tags=("tab",))
+        for y in (h // 2 - 22, h // 2 + 22):              # (two grip dots above and below: a handle, not an icon)
+            cv.create_oval(w // 2 - 2 + sgn, y - 2, w // 2 + 2 + sgn, y + 2, fill=C.get("muted", line), outline="",
+                           tags=("tab",))
 
     # ---------------------------------------------------------------- keys
     def ev_drawer(self, what):

@@ -66,3 +66,35 @@ class Where(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Look(unittest.TestCase):
+    """r112 owner: the tab looked like a floating icon. It is one themed surface, open on the side it attaches to."""
+
+    def test_attached_and_themed(self):
+        import tkinter as tk
+        from soe2 import style as S, themes as TH
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        root.withdraw()
+        for theme in (TH.DEFAULT, "catppuccin_latte"):
+            S.apply_look(theme, root)
+            for right in (True, False):
+                with self.subTest(theme=theme, right=right):
+                    a = App(St(side="right" if right else "left"))
+                    a.root = root
+                    w = a._drawer_tab_build()
+                    a._drawer_tab_paint(w, "‹", right)
+                    root.update_idletasks()
+                    self.assertEqual(int(w.cget("highlightthickness")), 0, "no overlay outline")
+                    self.assertEqual(w.cv.cget("bg"), S.C["panel"], "the theme's panel color")
+                    ax = PAGE.TAB_W - 1 if right else 0
+                    lines = [w.cv.coords(i) for i in w.cv.find_all() if w.cv.type(i) == "line"
+                             and w.cv.itemcget(i, "fill") == S.C["line"]]
+                    self.assertFalse([c for c in lines if c[0] == ax and c[2] == ax], "open where it attaches")
+                    accent = [i for i in w.cv.find_all() if w.cv.itemcget(i, "fill") == S.C["accent"]]
+                    self.assertGreaterEqual(len(accent), 2, "accent stripe and chevron")
+                    w.destroy()
