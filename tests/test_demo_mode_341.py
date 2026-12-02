@@ -57,3 +57,30 @@ class Demo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Freshen(unittest.TestCase):
+    def test_dates_move_to_now_and_whats_new_is_seen(self):
+        import json
+        import tempfile
+        import time
+        from soe2 import __version__, demo
+        d = tempfile.mkdtemp(prefix="soe2-demo-test-")
+        made = time.time() - 10 * 86400
+        with open(os.path.join(d, "pack.json"), "w") as f:
+            json.dump({"made": made}, f)
+        with open(os.path.join(d, "settings.json"), "w") as f:
+            json.dump({"league": "Standard"}, f)
+        with open(os.path.join(d, "wealth.json"), "w") as f:
+            json.dump({"snapshots": [{"ts": made, "total": 5}], "holdings": {"Divine Orb": {"qty": 3, "ts": made}}}, f)
+        with open(os.path.join(d, "map_profit.jsonl"), "w") as f:
+            f.write(json.dumps({"t": made, "div": 0.1}) + "\n")
+        demo.freshen(d)
+        w = json.load(open(os.path.join(d, "wealth.json")))
+        self.assertAlmostEqual(w["snapshots"][0]["ts"], time.time(), delta=5)
+        self.assertEqual(w["snapshots"][0]["total"], 5)
+        self.assertEqual(w["holdings"]["Divine Orb"]["qty"], 3)
+        run = json.loads(open(os.path.join(d, "map_profit.jsonl")).readline())
+        self.assertAlmostEqual(run["t"], time.time(), delta=5)
+        s = json.load(open(os.path.join(d, "settings.json")))
+        self.assertEqual((s["seen_version"], s["whatsnew_lead"]), (__version__, __version__))

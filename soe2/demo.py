@@ -34,7 +34,47 @@ def data_dir(app_dir):
         return None
     d = tempfile.mkdtemp(prefix="StashOfExile2-demo-")
     shutil.copytree(src, d, dirs_exist_ok=True)
+    try:
+        freshen(d)
+    except (OSError, ValueError):
+        pass                                           # (old dates still show; nothing else depends on it)
     return d
+
+
+TIME_KEYS = {"ts", "t", "at", "time", "start", "end", "priced_at", "last_sync"}
+
+
+def _shift(x, by):
+    if isinstance(x, dict):
+        return {k: (v + by if k in TIME_KEYS and isinstance(v, (int, float)) and v > 1.5e9 else _shift(v, by))
+                for k, v in x.items()}
+    if isinstance(x, list):
+        return [_shift(v, by) for v in x]
+    return x
+
+
+def freshen(d):
+    """The pack's dates move to now: every time field moves by (now - when the pack was made), so the history
+    ends today. The app's version is marked seen, so no welcome card covers the shot."""
+    import time
+    with open(os.path.join(d, "pack.json"), encoding="utf-8") as f:
+        made = float(json.load(f)["made"])
+    by = int(time.time() - made)
+    for name in os.listdir(d):
+        p = os.path.join(d, name)
+        if name.endswith(".jsonl"):
+            with open(p, encoding="utf-8") as f:
+                rows = [_shift(json.loads(line), by) for line in f if line.strip()]
+            with open(p, "w", encoding="utf-8") as f:
+                f.writelines(json.dumps(r) + "\n" for r in rows)
+        elif name.endswith(".json") and name != "pack.json":
+            with open(p, encoding="utf-8") as f:
+                data = _shift(json.load(f), by)
+            if name == "settings.json":
+                from . import __version__
+                data["seen_version"] = data["whatsnew_lead"] = __version__
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(data, f)
 
 
 def load_routes(app_dir):
@@ -75,7 +115,12 @@ def install(app_dir):
     load_routes(app_dir)
 
     def request(self, method, url, *a, **kw):
-        r = answer(method, str(url))
+        params = kw.get("params") if "params" in kw else (a[0] if a else None)
+        try:                                           # (the query is part of what a route matches)
+            full = requests.Request(method, str(url), params=params).prepare().url
+        except Exception:
+            full = str(url)
+        r = answer(method, full)
         if r is None:
             raise requests.ConnectionError(f"Demo mode: offline ({method} {url})")
         return r
