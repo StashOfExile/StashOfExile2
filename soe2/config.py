@@ -67,7 +67,15 @@ def chosen_data_dir():
     return None
 
 
-DATA_DIR = chosen_data_dir() or DEFAULT_DATA_DIR
+# 3.4.1 owner: demo mode (--demo) uses a fresh copy of the demo pack and never reads or writes the real data folder
+from . import demo as _demo
+DEMO_DIR = _demo.data_dir(APP_DIR) if _demo.ON else None
+if _demo.ON and DEMO_DIR:
+    _demo.install(APP_DIR)
+if _demo.ON and not DEMO_DIR:                  # (no pack: an empty folder, still never the real one; the launcher stops)
+    import tempfile as _tf
+    DEMO_DIR = _tf.mkdtemp(prefix="StashOfExile2-demo-")
+DATA_DIR = DEMO_DIR if _demo.ON else (chosen_data_dir() or DEFAULT_DATA_DIR)
 
 
 def move_data(new_dir):
