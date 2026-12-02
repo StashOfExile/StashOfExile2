@@ -2736,6 +2736,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if where is None:                                    # nothing, or not an item: say why, from the text alone
             why = gamedata.copy_problem(text) or self.CLIP_MISSED     # (empty, another language, not an item)
             self.status_text, self.status_until = why, time.time() + 8
+            if why == gamedata.COPY_NOT_ENGLISH:             # 3.4.1 owner: said over the game too, not only here
+                self.lang_card(gamedata.COPY_NOT_ENGLISH, "")
             clipread.say(gid, "nothing - " + why)
             return None
         clipread.say(gid, where)
@@ -3241,6 +3243,34 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.on_ui(done, r)
         threading.Thread(target=go, daemon=True).start()
 
+    # 3.4.1 owner: a game or a Windows text reader that isn't in English is said over the game, once per start each
+    OCR_EN_TITLE = "Screen reading needs Windows' English text reader."
+    OCR_EN_STEPS = ("Settings › Time & language › Language & region › Add a language › English (United States) › "
+                    "Install. Then restart the app.")
+
+    def lang_card(self, title, sub):
+        shown = self.__dict__.setdefault("_lang_cards", set())
+        if title in shown:
+            return None
+        shown.add(title)
+        try:
+            from . import alertcard
+            from .alerts_page import game_rect
+            return alertcard.show(self.root, title, sub, color="#e0a040", mark="!", secs=20, game=game_rect(),
+                                  tag="Language", rank=3)
+        except Exception:
+            buglog.caught()
+            return None
+
+    def lang_check(self):
+        """(poll loop) A text reader was made without English: the steps to add it, once."""
+        try:
+            from . import remnant as RM
+            if RM.NOT_ENGLISH[0]:
+                self.lang_card(self.OCR_EN_TITLE, self.OCR_EN_STEPS)
+        except Exception:
+            buglog.caught()
+
     def poll_events(self):
         """Issue #313: Quit from the tray (ev_tray) and the updater close the app from inside this loop. Once the
         window is gone (_closing) nothing more runs here: the status steps drew on destroyed widgets and each logged
@@ -3268,6 +3298,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 self.save_session(background=True)           # 2.25.1: written off the window thread
         finally:
             if not getattr(self, "_closing", False):
+                self.lang_check()
                 self.root.after(100, self.poll_events)
 
     def ev_status(self, s):
