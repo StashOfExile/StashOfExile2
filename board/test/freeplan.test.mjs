@@ -212,7 +212,8 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
     assert.ok(at >= 0, `${path} is answered before who()`);
     return anon.slice(at, anon.indexOf("\n      if (path", at + 1));
   };
-  for (const path of ["/mods/stats", "/mods/ratings", "/maps/ratings", "/gems", "/events", "/official"]) {
+  assert.match(line("/gems"), /gems: \[\] \}\)/, "/gems: answers empty (3.4.1: no pooled prices)");
+  for (const path of ["/mods/stats", "/mods/ratings", "/maps/ratings", "/events", "/official"]) {
     const l = line(path);
     assert.match(l, /return cached\([^,]+, CACHE_SECS, \(\) =>/, `${path}: kept 10 minutes`);
     const maker = l.slice(l.indexOf("CACHE_SECS"));
@@ -220,10 +221,10 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
   }
   assert.match(line("/usage/count"), /return usageCount\(env\)/);
   assert.match(cut("async function usageCount(", "async function usageCountNow"), /cached\("\/usage\/count", CACHE_SECS,/);
-  for (const f of ["modStats(url, env)", "gemPrices(url, env)", "modRatings(env)", "mapRatings(env)", "eventList(env)", "official(env)", "usageCountNow(env)"])
+  for (const f of ["modStats(url, env)", "modRatings(env)", "mapRatings(env)", "eventList(env)", "official(env)", "usageCountNow(env)"])
     assert.ok(src.includes(`async function ${f}`), `${f} takes no request`);
-  // the league is the only part of the address those two read, and it is in the key
-  for (const f of ["async function modStats", "async function gemPrices"]) {
+  // the league is the only part of the address it reads, and it is in the key
+  for (const f of ["async function modStats"]) {
     const body = src.slice(src.indexOf(f), src.indexOf("\n}\n", src.indexOf(f)));
     assert.deepEqual([...body.matchAll(/searchParams\.get\("(\w+)"\)/g)].map((m) => m[1]), ["league"], f);
   }
