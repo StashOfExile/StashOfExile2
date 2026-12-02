@@ -42,6 +42,10 @@ DEFAULT_RULES = {   # used until the first response tells us the real numbers (v
 
 
 COOLDOWN_AFTER_PENALTY = 1800  # after a 429, stay extra careful for 30 minutes (2.123.1: was 15)
+# 3.4.1 (GGG developer guidelines, 12 Nov 2026: "Any HTTP 4xx response counts as invalid", 401, 403 and 429 too, and
+# too many in a short period restricts access): BAD_4XX_MAX refused requests within BAD_4XX_WINDOW seconds pause
+# every trade site request for BAD_4XX_PAUSE seconds, like a 429 - never a retry.
+BAD_4XX_MAX, BAD_4XX_WINDOW, BAD_4XX_PAUSE = 3, 60, 60
 
 
 def per_text(p):
@@ -81,6 +85,7 @@ class Limiter:
         self.seen_rules = {}
         self.watch = ratewatch.Watch()               # what the site last reported: the warning before a limit
         self.recent = collections.deque(maxlen=40)   # last requests with what the server said - dumped on a 429
+        self.bad_4xx = collections.deque(maxlen=BAD_4XX_MAX)   # 3.4.1: when the last refused (4xx) requests came
         self.saved_at = 0.0
         self.last_penalty = 0.0
         self.started = time.time()
@@ -248,6 +253,17 @@ class Limiter:
             self.last_penalty = now
         self._save(force=True)
 
+    def refused(self, now=None):
+        """3.4.1: a 4xx answer (not 429, which penalized() handles). -> seconds to pause (0: go on)."""
+        now = time.time() if now is None else now
+        with self.lock:
+            self.bad_4xx.append(now)
+            if len(self.bad_4xx) >= BAD_4XX_MAX and now - self.bad_4xx[0] <= BAD_4XX_WINDOW:
+                self.blocked_until = max(self.blocked_until, now + BAD_4XX_PAUSE)
+                self.bad_4xx.clear()
+                return BAD_4XX_PAUSE
+        return 0
+
     def usage(self, cls):
         """[(hits in window, max, period)] for every rule of this kind of request."""
         now = time.time()
@@ -323,6 +339,13 @@ def call(method, url, **kw):
         msg = f"{SLOW_DOWN} - try again in {retry} s"
         STATUS(msg)
         raise RateLimited(msg)
+    if 400 <= r.status_code < 500:                  # 3.4.1: refused requests in a row pause, like a 429
+        pause = LIMITER.refused()
+        if pause:
+            rl_log(f"{BAD_4XX_MAX} refused requests within {BAD_4XX_WINDOW} s: paused {pause} s")
+            msg = f"{SLOW_DOWN} - try again in {pause} s"
+            STATUS(msg)
+            raise RateLimited(msg)
     if r.status_code >= 400:
         note = f"{r.status_code} for {method} {url}  | server said: {r.text[:200].strip()!r}"
         try:

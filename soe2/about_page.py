@@ -48,12 +48,8 @@ CREDITS = (
     ("Krakenbul and the Prohibited Library Discord", "Path of Exile 2 weighting data: each mod's chance in Make an "
                                                      "Item, and the crafting sheets from the Discord's members.",
      "https://discord.gg/FyH8MEvSPz"),
-    ("Sidekick (Sidekick-Poe)", "game rules. None of its code is used.", "https://github.com/Sidekick-Poe/Sidekick"),
     ("hypr-exiled (gfsd3v)", "the idea for the Trade Whisper Watcher - ours is built from scratch, none of its code "
                              "is used.", "https://github.com/gfsd3v/hypr-exiled"),
-    ("poe2pricer (saxe78)", "the idea for Favours prices - finding the Ritual window by a piece of its own art and its "
-                            "rewards by their pictures. Ours is written from scratch; none of its code is used.",
-     "https://github.com/saxe78/poe2pricer"),
     ("gruvbox by Pavel Pertsev (morhetz)", "the colors of the Gruvbox Dark and Gruvbox Light themes (MIT)",
      "https://github.com/morhetz/gruvbox"),
     ("Catppuccin by the Catppuccin team", "the colors of the Catppuccin Mocha and Catppuccin Latte themes (MIT)",

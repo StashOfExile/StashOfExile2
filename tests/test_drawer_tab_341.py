@@ -74,6 +74,20 @@ class Where(unittest.TestCase):
 
 
 
+class OnMonitor(unittest.TestCase):
+    """r112 owner (3 monitors): the Drawer stays wholly on the game's monitor."""
+    def test_a_rect_past_the_right_edge_comes_back(self):
+        self.assertEqual(D.on_monitor((2000, 0, 760, 1440), (0, 0, 2560, 1440)), (1800, 0, 760, 1440))
+
+    def test_a_middle_monitor(self):
+        mon = (2560, 0, 4480, 1080)                       # (a 1920 x 1080 monitor right of a 2560 one)
+        x, y, w, h = D.on_monitor((4000, 0, 760, 1300), mon)
+        self.assertTrue(2560 <= x and x + w <= 4480 and h <= 1080)
+
+    def test_left_side(self):
+        self.assertEqual(D.on_monitor((-100, 0, 760, 1000), (0, 0, 1920, 1080), "left"), (0, 0, 760, 1000))
+
+
 class Slide(unittest.TestCase):
     """r112 owner: one click on the tab slides the Drawer open from the screen's edge, one click slides it shut."""
     def run_slide(self, opening, side="right"):
@@ -83,22 +97,32 @@ class Slide(unittest.TestCase):
             pass
         a = A(St(side=side, visible=D.SHOWN))
         a._drawer_rect_now, a._drawer_side_now = (1800, 0, 760, 1440), side
-        a.drawer_ad = type("Ad", (), {"place": lambda self_, r: placed.append(r[0])})()
+        a.drawer_ad = type("Ad", (), {"place": lambda self_, r: placed.append(r)})()
         a.root = type("R", (), {"after": lambda self_, ms, fn: fn()})()
         a._drawer_slide(opening, lambda: done.append(1))
         return placed, done
 
     def test_opens_from_the_edge_to_its_place(self):
         placed, done = self.run_slide(True)
-        self.assertEqual(placed[0], 2560)                     # (just past the right edge)
-        self.assertEqual(placed[-1], 1800)
-        self.assertEqual(placed, sorted(placed, reverse=True), "it only moves one way")
+        self.assertEqual(placed[-1], (1800, 0, 760, 1440))
+        self.assertTrue(all(x + w == 2560 for x, _y, w, _h in placed), "the screen-edge side never moves")
+        widths = [w for _x, _y, w, _h in placed]
+        self.assertEqual(widths, sorted(widths), "it only grows")
         self.assertEqual(done, [1])
 
     def test_shuts_toward_the_edge(self):
         placed, _done = self.run_slide(False)
-        self.assertEqual(placed[-1], 2560)
-        self.assertEqual(placed, sorted(placed))
+        self.assertTrue(all(x + w == 2560 for x, _y, w, _h in placed))
+        self.assertLess(placed[-1][2], 760)
+
+    def test_left_side_keeps_its_left_edge(self):
+        placed, _done = self.run_slide(True, side="left")
+        self.assertTrue(all(x == 1800 for x, _y, _w, _h in placed))
+
+    def test_never_past_the_slide_rect(self):
+        for opening in (True, False):
+            placed, _ = self.run_slide(opening)
+            self.assertTrue(all(1800 <= x and x + w <= 2560 for x, _y, w, _h in placed), "never onto another monitor")
 
     def test_a_click_on_the_tab_shuts_an_open_drawer(self):
         calls = []

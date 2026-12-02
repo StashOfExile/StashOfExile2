@@ -1242,14 +1242,15 @@ class PriceCheckPage:
         elif st == "error":
             reason = rec.get("label") or "The trade site didn't answer."
             low = reason.lower()
-            hint = ("Too many filters for one search: untick a few mods." if "complex" in low else
-                    "Pick a league in Settings." if "league" in low else "Wait a moment and try again.")
+            code = rec.get("err_code")                   # 3.4.1 (GGG guidelines): the error code, never its message
+            hint = ("Too many filters for one search: untick a few mods." if code == 2 else
+                    "Pick a league in Settings." if code == 1 else "Wait a moment and try again.")
             ns.big.config(text="✕ Couldn't search", fg=C["red"])
             why = f"{reason}. {hint}" if not reason.endswith(".") else f"{reason} {hint}"
             if reason.startswith(SLOW_DOWN):             # rate limited: what it means; the limit line has the wait
                 ns.big.config(text=RL_WORD)
                 why = RL_WHY
-            fewer = "complex" in low and on > 1
+            fewer = code == 2 and on > 1
         else:
             ns.big.config(text="… Searching" if st == "pricing" else "… Waiting in line",   # (3.3.0: fits the price box)
                           fg=C["muted"])
@@ -2082,13 +2083,13 @@ class PriceCheckPage:
                              ("Couldn't search" if st == "error" else "Waiting in line…"))
             if st == "error" and v is getattr(self, "favv", None):     # (Price Checks: the verdict strip says it)
                 why = rec.get("label") or "The trade site didn't answer."
-                low = why.lower()
-                tip = ("Too many filters for one search: untick a few mods." if "complex" in low else
-                       "Pick a league in Settings." if "league" in low else "Wait a moment and try again.")
+                code = rec.get("err_code")             # 3.4.1 (GGG guidelines): the error code, never its message
+                tip = ("Too many filters for one search: untick a few mods." if code == 2 else
+                       "Pick a league in Settings." if code == 1 else "Wait a moment and try again.")
                 if why.startswith(SLOW_DOWN):                          # rate limited: what it means
                     why, tip = RL_WHY, ""
                 self.pc_why_box(v, rec, RL_WORD if why == RL_WHY else "Couldn't search", f"{why}\n{tip}".strip(),
-                                fewer="complex" in low and len(self.pc_ticked(rec)) > 1)
+                                fewer=code == 2 and len(self.pc_ticked(rec)) > 1)
             return
         entries, total, n = self.pc_entries(rec)
         self.pcv_entries(v, entries, total, n, rec=rec)

@@ -352,8 +352,17 @@ class DrawerHost:
             free = self.drawer_free_rect()
             if free:
                 return free
-        return D.drawer_rect(g, None if g else self.drawer_work_area(), side or st.side, c["share"],
-                             cap=not c.get("share_set"), tall=c.get("tall"))
+        r = D.drawer_rect(g, None if g else self.drawer_work_area(), side or st.side, c["share"],
+                          cap=not c.get("share_set"), tall=c.get("tall"))
+        if r and g:                                       # r112 owner (3 monitors): never past the game's monitor
+            try:
+                from .style import monitor_rect
+                with D.root_dpi(self.drawer_ad.hwnd()):
+                    mon = monitor_rect(self.root, g[0] + g[2] // 2, g[1] + g[3] // 2, full=True)
+                r = D.on_monitor(r, mon, side or st.side)
+            except Exception:
+                buglog.caught()
+        return r
 
     def drawer_free_rect(self):
         """The place and size you gave the Drawer while the game was closed, if it is still on a monitor."""
@@ -1085,6 +1094,13 @@ class DrawerHost:
         else:
             x = gx + gw - self.TAB_W if right else gx
             arrow = "‹" if right else "›"
+            try:                                          # (on the game's own monitor, never past its edge)
+                from .style import monitor_rect
+                with D.root_dpi(self.drawer_ad.hwnd()):
+                    ml, _mt, mr, _mb = monitor_rect(self.root, gx + gw // 2, gy + gh // 2, full=True)
+                x = max(ml, min(x, mr - self.TAB_W))
+            except Exception:
+                pass
         return int(x), y, arrow
 
     def drawer_tab_place(self):
@@ -1110,24 +1126,27 @@ class DrawerHost:
     SLIDE_STEPS, SLIDE_MS = 7, 16                  # about a ninth of a second
 
     def _drawer_slide(self, opening, done=None):
-        """r112 owner: a click on the tab slides the Drawer in from the screen's edge, or out to it. Only the app's
-        own window moves (no key, no read); the tab moves with it (<Configure>). done() runs once it is out."""
+        """r112 owner: a click on the tab slides the Drawer open from the game monitor's edge, or shut toward it. Only
+        the app's own window changes (no key, no read); the tab moves with it (<Configure>). The edge stays put and
+        the width grows or shrinks, so no part of it ever crosses onto another monitor (3 monitors: it used to
+        slide through the next one). done() runs once it is shut."""
         rect = getattr(self, "_drawer_rect_now", None)
         if not rect:
             return done() if done else None
         x, y, w, h = rect
         right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
-        off = x + w if right else x - w                  # (just past the screen's edge)
+        least = min(w, 40)                               # (a sliver at the edge, never zero wide)
         frames = [i / self.SLIDE_STEPS for i in range(1, self.SLIDE_STEPS + 1)]
 
-        def at(t):
+        def geo(t):
             t = 1 - (1 - t) ** 3                         # (eases in at the end)
-            return int(off + (x - off) * t) if opening else int(x + (off - x) * t)
+            ww = int(least + (w - least) * (t if opening else 1 - t))
+            return (x + w - ww if right else x), y, ww, h     # (the screen-edge side never moves)
 
         def step(i=0):
             try:
                 if i < len(frames):
-                    self.drawer_ad.place((at(frames[i]), y, w, h))
+                    self.drawer_ad.place(geo(frames[i]))
                     self.root.after(self.SLIDE_MS, lambda: step(i + 1))
                     return
             except tk.TclError:
@@ -1136,7 +1155,7 @@ class DrawerHost:
                 done()
         if opening:
             try:
-                self.drawer_ad.place((off, y, w, h))
+                self.drawer_ad.place(geo(0))
             except tk.TclError:
                 pass
         step()

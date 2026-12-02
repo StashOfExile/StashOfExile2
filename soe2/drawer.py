@@ -104,6 +104,19 @@ def drawer_rect(game=None, work=None, side="right", share=SHARE, cap=True, tall=
     return x, ay, w, h
 
 
+def on_monitor(rect, mon, side="right"):
+    """r112 owner (3 monitors): the Drawer's rect kept wholly on one monitor (left, top, right, bottom), against
+    that monitor's edge on its side when it would cross it - never onto the next monitor."""
+    x, y, w, h = (int(v) for v in rect)
+    left, top, right, bottom = (int(v) for v in mon)
+    w, h = min(w, right - left), min(h, bottom - top)
+    if side != "left":
+        x = min(x, right - w)
+    x = max(left, min(x, right - w))
+    y = max(top, min(y, bottom - h))
+    return x, y, w, h
+
+
 def other_side(side):
     return "left" if side == "right" else "right"
 

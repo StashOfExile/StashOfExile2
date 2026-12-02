@@ -3400,13 +3400,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             rec = self.records[rid]
             said = re.search(r"server said: '(.*)'", msg)
             if said:                                          # 1.42: show the trade site's own reason, not the URL
+                code = None
                 try:
-                    said_txt = json.loads(said.group(1)).get("error", {}).get("message") or said.group(1)
+                    err = json.loads(said.group(1)).get("error", {})
+                    said_txt, code = err.get("message") or said.group(1), err.get("code")
                 except Exception:
                     said_txt = said.group(1)
                 msg = f"the trade site refused the search: {said_txt}"
-                if "complex" in str(said_txt).lower():     # 3.3.1: the site's own text asked to log in
+                # 3.4.1 (GGG developer guidelines: "use the code rather than the message"): code 2 is an invalid
+                # query - too many filters, most often (3.3.1); the message is only shown, never read
+                if code == 2:
                     msg = "Too many filters for one search: untick a few mods."
+                rec["err_code"] = code
             rec.update(state="error", label=msg[:160])
             if rid == getattr(self, "lib_rid", None):
                 self.lib_price_show()

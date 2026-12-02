@@ -14,7 +14,8 @@ extraction tools on their website (7.6); reverse engineering (7.9). Clause 22: n
 API's limits.
 
 GGG's [API policies and third-party requirements](https://www.pathofexile.com/developer/docs#policy) (checked
-15 Nov 2026) add, for tools that use the screen, the clipboard or the game's logs:
+2 Dec 2026, after GGG's 12 Nov 2026 rewording of the macro and overlay rules) add, for tools that use the screen,
+the clipboard or the game's logs (Client.txt included):
 
 > "You may only read this information as long as the user is aware of what you are doing with that data."
 >
@@ -26,6 +27,21 @@ Never read game memory, never interact with the game's files. Their [guidelines]
 also ask for this notice, word for word, and a User-Agent that says how to reach us:
 
 > This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
+Breaking these rules "can lead to account termination for the developer and their users", so every one is kept.
+The same guidelines (12 Nov 2026 wording) also say, and the app does:
+
+- **Refused requests count.** Every 4xx answer (401, 403 and 429 too) counts as invalid, and too many in a short time
+  restrict access. A 429 stops searches for its Retry-After; three refused requests within a minute pause every trade
+  site request for a minute, the same way (soe2/net.py). Nothing is retried by itself.
+- **The error code, not the message.** A refused search is judged by GGG's error code (2: invalid query, 1: not
+  found); the message is only shown, never read for a decision.
+- **No keys or credentials in the code or the app download.** The app has none: no account, no login, no token. The
+  community board's own secrets live only in Cloudflare's settings.
+- **No commercial use of GGG's IP.** The app is free: no ads, no paid features, no donation links.
+- **Documented resources.** GGG documents a public Currency Exchange history (web.poecdn.com/api/currency-exchange)
+  and passive tree exports on GitHub. The app uses neither today: currency values come from poe.ninja, and it doesn't
+  use passive tree data.
 
 ## The check (every feature must pass all of these)
 
