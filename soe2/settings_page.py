@@ -914,11 +914,12 @@ class SettingsPage:
                                                                          self.on_ov_look(style=st)), self.ov_preview)
         self.ov_style_pick.pack(anchor="w")
         # 2.56.1: ONE opacity for everything over the game (it was one slider each)
-        row = section("Opacity", "How see-through the overlay is: 100% is solid, lower lets the game show through, text and "
-                                 "all. 24% is the lowest. Over a busy spot, 95-100% reads best.")
-        v = tk.IntVar(value=self.ov_opacity_get("session"))
+        from .overlaywin import OPACITY_MIN             # 3.4.1 owner (r114): solid enough to read over any scene
+        row = section("Opacity", f"How see-through the overlay is: 100% is solid, and {round(OPACITY_MIN * 100 / 255)}% "
+                                 "is the lowest, so the game never shows through the text.")
+        v = tk.IntVar(value=max(OPACITY_MIN, self.ov_opacity_get("session")))
         self.ov_op_vars = {"all": v}
-        ttk.Scale(row, from_=60, to=255, variable=v, orient="horizontal", length=260,
+        ttk.Scale(row, from_=OPACITY_MIN, to=255, variable=v, orient="horizontal", length=260,
                   command=lambda _v: self.on_ov_opacity()).pack(side="left")
         pct = tk.Label(row, text=f"{round(v.get() * 100 / 255)}%", bg=P2, fg=C["muted"], font=(MONO, 9), width=5,
                        anchor="e")

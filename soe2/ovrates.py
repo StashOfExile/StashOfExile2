@@ -1,6 +1,5 @@
 """2.91.0: Exchange rates over the game - a small window in the overlay's own look with the rates of the currencies
-you pick, in your order: how many of each per Divine Orb for cheap ones, or how many divines each is worth for dear
-ones. Pick currencies, in Overlay settings or the window's empty state, opens the picker; unlocked, drag a row's ⋮⋮
+you pick, in your order, as "how many : how many div" (418 : 1 div, 1 : 1.98 div). Pick currencies, in Overlay settings or the window's empty state, opens the picker; unlocked, drag a row's ⋮⋮
 grip to change the order (ovrates_pick.py). Off until
 you turn it on (Overlay › On the Overlay); drag it where you like (the overlay's lock locks it too). The numbers
 are the Exchange rates table the app already keeps (poe.ninja, once an hour) - nothing extra is fetched.
@@ -40,16 +39,20 @@ REFRESH_MS = 60 * 1000
 SHORT = {"divine": "div", "exalted": "ex", "chaos": "chaos"}
 
 
+def _num(v):
+    return f"{v:,.0f}" if v >= 10 else f"{v:.2f}"
+
+
 def rate_text(v, base=1.0, unit="div"):
-    """A worth in divines -> the overlay's words in the currency you show rates in (base: its worth in divines):
-    cheap items "N : 1 div", dear ones "N div each"."""
+    """A worth in divines -> the overlay's words in the currency you show rates in (base: its worth in divines).
+    3.4.1 owner (r114: "418 : 1 div" beside "1.98 div each"): one format, "how many : how many div" - cheap items
+    "418 : 1 div", dear ones "1 : 1.98 div"."""
     if not v or v <= 0 or not base or base <= 0:
         return "no rate yet"
     v = v / base
     if v < 1:
-        per = 1 / v
-        return f"{per:,.0f} : 1 {unit}" if per >= 10 else f"{per:.2f} : 1 {unit}"
-    return f"{v:,.0f} {unit} each" if v >= 10 else f"{v:.2f} {unit} each"
+        return f"{_num(1 / v)} : 1 {unit}"
+    return f"1 : {_num(v)} {unit}"
 
 
 def rate_rows(table, ids, names=None, against="divine"):
@@ -275,9 +278,12 @@ class OverlayRates:
             for cid, name, txt in rows:
                 row = tk.Frame(body, bg=P["bg"])
                 row.pack(fill="x")
-                if unlocked:                              # unlocked: drag a row's grip to change the order
-                    g = tk.Label(row, text=GRIP, bg=P["bg"], fg=P["muted"], font=(font, self.ov_font(9)), padx=2)
-                    g.pack(side="left", padx=(0, 8))
+                # unlocked: drag a row's grip to change the order. Locked, the grip's place stays (blank), so a
+                # lock never changes the window's width (3.4.1 owner, r114)
+                g = tk.Label(row, text=GRIP, bg=P["bg"], fg=P["muted"] if unlocked else P["bg"],
+                             font=(font, self.ov_font(9)), padx=2)
+                g.pack(side="left", padx=(0, 8))
+                if unlocked:
                     grips.append(g)
                     drag_rows.append((cid, row, g))
                 a = tk.Label(row, text=name, bg=P["bg"], fg=P["text"], font=(font, self.ov_font(10)), anchor="w")

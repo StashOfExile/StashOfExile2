@@ -212,7 +212,7 @@ class Halves(Base):
         a, f, cv = build_half(self.root, "psionic", "tools")
         for tag in ("mg_notes", "mg_calc", "mg_regex", "mg_rates", "mg_app", "mg_lock", "mg_cog"):
             self.assertTrue(cv.find_withtag(tag), tag)
-            self.assertIn("<Enter>", cv.tag_bind(tag), tag + " has a tooltip")
+            self.assertIn(tag, getattr(cv, "_ov_zones", {}), tag + " has a tooltip")      # (r114: shown near it too)
         rows = {tag: cv.bbox(tag)[1] for tag in ("mg_notes", "mg_app", "mg_cog")}
         self.assertLess(rows["mg_notes"], rows["mg_app"], "tools on row 1, App ▸ on row 2")
         self.assertEqual(a.tk_ov_clock.text, "9:50 PM")

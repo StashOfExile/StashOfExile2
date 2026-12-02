@@ -37,6 +37,23 @@ SES_OWN_TIP = "Shows the Session timer in its own window over the game, not on t
 LONGEST_CHIP = "● TRACKING"           # (a running session's longest; START SESSION has the bar to itself)
 
 
+_LONGEST = {}
+
+
+def longest_map(font):
+    """How wide the longest map name the app knows is, in this font (measured once per font)."""
+    key = id(font)
+    if key not in _LONGEST:
+        try:
+            from .maplib import library
+            names = list(library()) or ["The Patriarch Halls"]
+        except Exception:
+            buglog.caught()
+            names = ["The Patriarch Halls"]
+        _LONGEST[key] = max(font.measure(n) for n in names)
+    return _LONGEST[key]
+
+
 def chip_key(session, camp=False):
     """The chip's state from the session: idle (none running), paused, campaign, or where you are."""
     if session is None or getattr(session, "ended", None) is not None:
@@ -446,7 +463,9 @@ class OverlayA8:
             if ses_w and not s_w:
                 self._a8_ses_away = True
             ses_w, prof_w, self._a8_short_label, self._a8_short_profit = s_w, p_w, short, p_short
-            room = min(room, max(u(210), map_need))         # (wide: the rest is space before the tools)
+            # (wide: the rest is space before the tools - 3.4.1 owner, r114: room for the longest map name, so
+            # "The Patriarch Halls" is never cut while the Bar has room)
+            room = min(room, max(u(210), map_need, pin_w + longest_map(fv) + u(10) + tw + u(2)))
         if show_map and room >= map_need:
             px = x + self._a8_pin(cv, P, x, mid) + u(8)
             self._a8_label(cv, P, px, ly, "THIS MAP", key="a8_label")
