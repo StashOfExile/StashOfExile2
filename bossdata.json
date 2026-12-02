@@ -1076,14 +1076,18 @@
    ]
   },
   "Lightless Void": {
-   "bosses": [],
+   "bosses": [
+    "Tasgul, Swallower of Light"
+   ],
    "kind": "Pinnacle",
    "ids": [
     "Abyss_Boss1"
    ]
   },
   "Dark Domain": {
-   "bosses": [],
+   "bosses": [
+    "Vandroth, Blackblooded Enslaver"
+   ],
    "kind": "Pinnacle",
    "ids": [
     "Abyss_Boss2"
