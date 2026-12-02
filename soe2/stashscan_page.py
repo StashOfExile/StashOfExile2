@@ -18,6 +18,25 @@ from .stashlayouts import ORDER, TABS, tab_title
 from .style import C
 
 
+def gone_rows(ss):
+    """3.4.1 owner (net worth didn't go down after losing everything): a slot on a tab that was read, now empty, of
+    an item Wealth still counts -> (tab, name, 0). Shown in the check window as 0; Save takes it off Wealth. A slot
+    whose number couldn't be read is never one of them."""
+    from .wealth import WEALTH
+    out, seen = [], set()
+    for tab in ORDER:
+        if tab not in ss["got"]:
+            continue                                  # (not read this time: left as it was)
+        found = {n for n, _q in ss["got"][tab]} | set(ss["unread"].get(tab, []))
+        for name, _box in TABS[tab]["slots"]:
+            if name not in found and name not in seen and WEALTH.holding(name) > 0:
+                found_elsewhere = any(name in {n for n, _q in ss["got"].get(t, [])} for t in ss["got"])
+                if not found_elsewhere:
+                    out.append((tab, name, 0))
+                    seen.add(name)
+    return out
+
+
 def _cls(name):
     if name.startswith("Omen of"):
         return "Omen"
@@ -309,7 +328,7 @@ class StashScanPage:
 
     # ---------------------------------------------------------------- check before saving
     def stash_scan_review(self, ss):
-        rows = [(tab, n, q) for tab in ORDER for n, q in ss["got"].get(tab, [])]
+        rows = [(tab, n, q) for tab in ORDER for n, q in ss["got"].get(tab, [])] + gone_rows(ss)
         unread = [(tab, n) for tab in ORDER for n in ss["unread"].get(tab, [])]
         par = self.dlg_parent()
         dlg = tk.Toplevel(par)
@@ -384,7 +403,7 @@ class StashScanPage:
                     continue                             # (never named: left out)
                 if iid in wild_rows:
                     SR.learn_icon(name, wild_rows[iid])  # next time it's known by its picture
-                if q.isdigit() and int(q) > 0:
+                if q.isdigit():                          # (0: gone from the tab - Save takes it off Wealth)
                     got.append((name, int(q)))
             dlg.destroy()
             self.stash_scan_save(got)
