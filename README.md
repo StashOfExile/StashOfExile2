@@ -46,7 +46,9 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 *Screenshots use sample data over a real game screen.*
 
-## Safe to use with the game
+## Built to follow the game's rules
+
+We do everything we can to stay within Grinding Gear Games' rules for third-party tools. We can't guarantee how GGG treats any third-party tool, so use it at your own risk.
 
 - One key press is one action. Nothing plays the game for you.
 - The app reads your screen or clipboard once per key press, and never by itself.
@@ -115,7 +117,7 @@ Ideas come from me, from friends, and some from existing projects. Borrowed idea
 
 It's 100% free and open source. The only cost was my Claude subscription, so nothing is gatekept.
 
-You're in control: most features, and all data sharing, can be turned on or off. A few features depend on each other, and the app tells you when that's the case.
+You're in control: most features, and all optional data sharing, can be turned on or off. A few features depend on each other, and the app tells you when that's the case.
 
 This was nothing more than a fun project to make the game easier for myself and my friends. It won't be perfect. Feedback and suggestions are welcome on [Discord](https://discord.gg/8dwn9kaGNr).
 

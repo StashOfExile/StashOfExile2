@@ -18,7 +18,7 @@ Cloudflare runs the community server and handles every request, your IP address 
 ## What you can turn on
 Each switch is off until you tick it, in Setup or in Settings › Privacy & community. Untick a box and the app stops sending it immediately, including anything waiting to be sent.
 
-- **Community data sharing.** About once an hour it sends the community server the prices your searches find on the trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, and unrecognized mod lines. If you have a community name, it also sends your best times, with class, level and deaths, shown under your community name. Each send carries a random install ID, made on your PC. It never sends your account name or your character's name, your wealth, or your items or stash. You get updated prices and map ranks whether or not you share. Your install also sends a random secret once; the server keeps it scrambled, so only your install can ask it to forget you.
+- **Community data sharing.** About once an hour it sends the community server the prices your searches find on the trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, and unrecognized mod lines. If you have a community name, it also sends your best times, with class, level and deaths, shown under your community name. Each send carries a random install ID, made on your PC. It never sends your account name or your character's name, your wealth, or your items or stash. You get updated prices and map ranks whether or not you share. From 3.4.0 on, your install also sends a random secret with its first send; the server keeps it scrambled, so only your install can ask it to forget you. An install that shared only before 3.4.0 sends it with Leave.
 - **Leaderboard times.** Your best times show under your community name, with your class, level, deaths and league, and the day but not the time. Leaderboards › Share my times turns them off on their own.
 - **Strats you post** on Farming Strategies are public under your community name, with any picture you add. Check a picture before you post it: it shows whatever was on your screen.
 - **Count me as a user.** While the app runs, it sends this PC's random ID every 10 minutes, so the Dashboard can show how many people use the app. It is the same ID each time, and a different ID from the install ID above. The server keeps it hashed with the time it was last seen, and deletes it after 30 days without a ping. It never sends your account name or your character's name.
@@ -29,7 +29,9 @@ Each switch is off until you tick it, in Setup or in Settings › Privacy & comm
 ## Logs on your PC
 `app_log.txt` and `crash_report.txt` stay on your PC unless you add them to a bug report. They leave out your account name, character names and folder paths.
 
-The app's other logs also stay on your PC and are never sent: `hang_report.txt`, `slow_report.txt`, `error_log.txt`, `update_log.txt`, `verify_log.txt`, `market_log.txt`, `currency_log.txt`, `favours_log.txt`, `remnant_log.txt`, `unmatched_mods.txt` and `unpriced_items.txt`.
+A bug report with Add the app's log ticked also adds parts of `hang_report.txt` and `slow_report.txt`, as described above.
+
+The app's other logs stay on your PC and are never sent: `error_log.txt`, `update_log.txt`, `verify_log.txt`, `market_log.txt`, `currency_log.txt`, `favours_log.txt`, `remnant_log.txt`, `unmatched_mods.txt` and `unpriced_items.txt`.
 
 ## Leave and delete my data
 Settings › Privacy & community › Leave and delete my data, with or without a community account. One "Are you sure?" shows what will happen. It can't be undone.
@@ -57,6 +59,8 @@ Write to stashofexile@gmail.com. Leave and delete my data in the app does the sa
 Stash of Exile 2 is free software under the AGPL-3.0 license. It is provided as-is, with no warranty of any kind. Use it at your own risk.
 
 Nothing on this page or in the app is legal advice.
+
+Using third-party tools with Path of Exile 2 is at your own risk.
 
 What you post on the community server is public. Posts can be removed.
 

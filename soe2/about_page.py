@@ -213,7 +213,7 @@ class AboutPage:
                 "AI-built: Claude writes all the code. I'm not a programmer; I'm an ideas person.",
                 "The ideas are mine, my friends', and some come from other projects.",
                 "It began as a way to price-check tablets in bulk, and it kept growing.",
-                "It's free and open source. Most features, and all data sharing, can be turned on or off.",
+                "It's free and open source. Most features, and all optional data sharing, can be turned on or off.",
                 "Anyone may use it, change it and share it under the AGPL-3.0 license - and anything made from it "
                 "stays open source too.",
                 "It reads the game's log file (Client.txt), and your clipboard or screen only once per key press - "
@@ -225,9 +225,10 @@ class AboutPage:
             tk.Label(box, text=line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
                      font=("Segoe UI", 9)).pack(fill="x", pady=(4, 0))
         more = tk.Label(box, text="More about this project ›", bg=P2, fg=C["blue"], anchor="w", cursor="hand2",
-                        font=("Segoe UI", 9, "bold"))
+                        font=("Segoe UI", 9, "bold"), takefocus=1)
         more.pack(anchor="w", pady=(4, 0))
-        more.bind("<Button-1>", lambda e: open_link("https://github.com/StashOfExile/StashOfExile2#about-this-project"))
+        for ev in ("<Button-1>", "<Return>", "<space>"):        # (a keyboard user opens it too)
+            more.bind(ev, lambda e: open_link("https://github.com/StashOfExile/StashOfExile2#about-this-project"))
         # 2.98.3 (feedback): credit where it's due - each with a link to its developers' GitHub page
         box = tk.Frame(wrap, bg=P2, padx=16, pady=8, highlightthickness=1, highlightbackground=C["line"])
         box.pack(fill="x", pady=(0, 8))
