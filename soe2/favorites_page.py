@@ -908,7 +908,7 @@ class FavoritesPage:
 
     def fav_show(self, first=False, card_only=False):
         """Draw the selected favorite (first: it was just picked - search it if it hasn't been this session).
-        2.103.3 (feedback: every action flickered): the card is built out of sight and swapped in at once, and
+        2.103.3 (feedback: every action flickered): the card is built out of sight and swapped in immediately, and
         card_only keeps the listings as they are."""
         v = getattr(self, "favv", None)
         if v is None:

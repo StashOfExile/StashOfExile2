@@ -1241,9 +1241,9 @@ class Shell:
 
     def _pages_fit_soon(self, _e=None):
         """3.0.6 (dragging the Drawer lagged everywhere but Dashboard - find what Dashboard does
-        right): Dashboard is one drawing whose size follows the window at once and whose contents are drawn again
+        right): Dashboard is one drawing whose size follows the window immediately and whose contents are drawn again
         40 ms after the size stops changing (dashboard_page.later). Every page now does the same: the main area
-        follows the window at once (cheap), and the open pages - hundreds of parts each, every one a window of its
+        follows the window immediately (cheap), and the open pages - hundreds of parts each, every one a window of its
         own on Windows - are laid out once, 40 ms after the size stops changing, not on every step of a drag."""
         job = getattr(self, "_fit_job", None)
         if job is not None:
@@ -2181,7 +2181,7 @@ class Shell:
 
     def _compact_now(self, e=None):
         """The sidebar's rail or full width for the window's width - 3.0.6 (Price Checks feedback: the listings jumped
-        1-2 s after a resize): at once on a resize, not only on the 2 s tick."""
+        1-2 s after a resize): immediately on a resize, not only on the 2 s tick."""
         if e is not None and e.widget is not self.root:
             return
         if getattr(self, "sidebar", None) is None:

@@ -406,7 +406,7 @@ def skin_inner(host, P, parch, edge, body_bg):
 class OverlayWindow(tk.Toplevel):
     keeps_round = True                              # 3.3.0: the overlay keeps its own corners in every theme
     def set_opacity(self, opacity):
-        """2.43.0: Overlay › Appearance: applied at once."""
+        """2.43.0: Overlay › Appearance: applied immediately."""
         try:
             self.attributes("-alpha", max(0.15, min(1.0, int(opacity) / 255)))
             from . import layered

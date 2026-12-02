@@ -327,7 +327,7 @@ def test_clipboard():
     ok(CR.take(g3, now=T + 10.4) is None and len(reads) == n + 1, "no retry: the press is used up")
     for vk in (0x01, 0x02, 0x04, 0x05, 0x06):
         ok(not CR.grant("Mouse", hold=vk, now=T + 20), f"a mouse button (vk {vk}) never grants a clipboard read")
-    # chat command key: one read at once, to put your clipboard back
+    # chat command key: one read immediately, to put your clipboard back
     reads, lines, said = setup_clip("my text")
     gc = CR.grant("F1", hold=0x70, kind="chat", now=T)
     ok(CR.due(gc, now=T) is None and CR.take(gc, now=T + 0.3) is None, "a chat key's grant isn't a copy read")

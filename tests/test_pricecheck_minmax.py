@@ -347,7 +347,7 @@ class Widening(unittest.TestCase):
 
     def test_stops_offering_with_enough(self):
         for text in (self.items["normal_helmet_exceptional"], MAGIC_CROWN):
-            qs, rec, _h = priced(G.parse_gear(text), at=0)             # enough at once: nothing to broaden
+            qs, rec, _h = priced(G.parse_gear(text), at=0)             # enough immediately: nothing to broaden
             self.assertEqual(len(qs), 1)
             self.assertIsNone(broaden_offer(rec))
             self.assertEqual(search_word(rec), "Search again")

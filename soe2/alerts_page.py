@@ -779,7 +779,7 @@ class AlertsPage:
         r = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
         Wd = self.ov_px(420)
         cards = [c for c in getattr(self, "ww_cards", []) if c.winfo_exists()]
-        while len(cards) >= 3:                                   # at most 3 at once - the oldest goes
+        while len(cards) >= 3:                                   # at most 3 at a time - the oldest goes
             old = cards.pop(0)
             try:
                 old.destroy()

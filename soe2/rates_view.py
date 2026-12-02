@@ -127,7 +127,7 @@ def exchange_rows():
 class Icons:
     """Small currency pictures: from the art cache, else fetched in the background by ONE worker, one at a time;
     on_ready() runs (on the window's thread, at most once a second) once new ones arrive. 3.0.3: it was a thread and
-    a timer per picture - hundreds at once froze the app; after a few failures in a row (no internet, a blocked
+    a timer per picture - hundreds immediately froze the app; after a few failures in a row (no internet, a blocked
     certificate) it stops asking until the app restarts, and the items' names stand in (3.1: no pictures ship)."""
 
     GIVE_UP = 5                                  # failures in a row before the downloads stop

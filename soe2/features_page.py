@@ -66,7 +66,7 @@ class FeaturesPage:
     # ---------------------------------------------------------------- the switches (Settings and Setup)
     def features_rows(self, parent, bg, live=False, keys=None, wrap=520, cols=1, gap=8):
         """Each app feature: a switch, its name, what it does and its key; then the Beta cluster. live=True: a change
-        applies at once (Settings); else the caller applies them (Setup). keys: only these (Setup asks about the
+        applies immediately (Settings); else the caller applies them (Setup). keys: only these (Setup asks about the
         Overlay on its own screen). -> {key: BooleanVar}. The overlay's helpers aren't here - each one's switch is
         its row in Overlay › Helpers. cols / gap: Setup's compact layout on a short screen (two columns, less space
         under each row)."""

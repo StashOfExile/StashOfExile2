@@ -44,7 +44,7 @@ class GemSearches(unittest.TestCase):
         h = host()
         got = [h.remnant_gem_value("skill", 20, f"Gem {i}", "L") for i in range(8)]
         self.assertEqual(sum(1 for v in got if v == (None, True)), h.GEM_BUDGET, "the first ones are looked up")
-        self.assertTrue(all(v == (None, False) for v in got[h.GEM_BUDGET:]), "the rest: no price at once")
+        self.assertTrue(all(v == (None, False) for v in got[h.GEM_BUDGET:]), "the rest: no price immediately")
         with mock.patch.object(G, "run_search", self.run_search):
             h._remnant_gem_fetch()
         self.assertEqual(len(self.searches), h.GEM_BUDGET)

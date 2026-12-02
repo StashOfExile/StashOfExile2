@@ -2,7 +2,7 @@
 
 A report is sent to the community board with no account: the page, the row's ref, what is wrong and a note. Admins
 see every open report and can hide the row, mark it fixed, or dismiss it. Rows an admin hid are downloaded by every
-app and left out of Game Search and Mod Lab at once, with no update.
+app and left out of Game Search and Mod Lab immediately, with no update.
 
   send(page, ref, kind, item, line, note)  -> (ok, why)
   pull()                                     -> the hidden rows, saved in data_hidden.json, or None
@@ -17,7 +17,7 @@ KINDS = (("wrong", "Wrong: a number or wording is not what the game says"),
          ("removed", "No longer in the game"),
          ("other", "Something else"))
 KIND_WORD = {"wrong": "Wrong", "missing": "Missing", "removed": "Not in game", "other": "Other"}
-HIDE_WORKS = ("search", "ratemods")             # where Hide leaves the row out at once; elsewhere it waits for an update
+HIDE_WORKS = ("search", "ratemods")             # where Hide leaves the row out immediately; elsewhere it waits for an update
 NOTE_MAX, LINE_MAX, ITEM_MAX, REF_MAX = 500, 300, 120, 300
 _hidden = None
 

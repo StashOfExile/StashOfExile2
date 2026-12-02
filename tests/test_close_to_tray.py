@@ -1,5 +1,5 @@
 """3.4.0 owner: the window's X keeps the app running in the tray; Quit, the updater and Close to system tray OFF still
-close it fully. One tray setting, an ON | OFF switch applied at once; the old two migrate. Go to Hideout starts on F5 for new
+close it fully. One tray setting, an ON | OFF switch applied immediately; the old two migrate. Go to Hideout starts on F5 for new
 installs only."""
 import inspect
 import os
@@ -74,7 +74,7 @@ class X(unittest.TestCase):
         self.assertEqual([f[1] for f in spec], ["Close to system tray"])
         self.assertEqual(spec[0][2], "switch")              # owner: an ON | OFF switch, not a dropdown
         self.assertEqual(spec[0][3], ("close", "tray"))     # (OFF value, ON value): the x_action values stay
-        self.assertEqual(spec[0][6], "")                    # owner: no "Applies at once" after it
+        self.assertEqual(spec[0][6], "")                    # owner: no "Applies immediately" after it
 
     def test_the_name(self):
         from soe2 import names

@@ -134,7 +134,7 @@ class OverlayParts:
         from .maplib import set_rank
         set_rank([name], rank)
         from .tracker_page import TrackerPage
-        TrackerPage._ov_cache = None                         # (the overlay shows it at once)
+        TrackerPage._ov_cache = None                         # (the overlay shows it immediately)
         self.maprank_close()
         self._say(f"{name}: ranked {rank}.", 4)
         try:
@@ -231,7 +231,7 @@ class OverlayParts:
 
     @staticmethod
     def _gb_strays(main):
-        """Any set of lines still on the window that isn't the one in use comes off (never two at once)."""
+        """Any set of lines still on the window that isn't the one in use comes off (never two at the same time)."""
         try:
             for c in main.body.winfo_children():
                 if getattr(c, "_goalbar", False):

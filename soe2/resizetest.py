@@ -62,7 +62,7 @@ def _dpi(root):
 
 def _steps(root, w0, h0, each=None):
     """STEPS resizes (wider, narrower, ...) -> (median ms, worst ms) for one step drawn on the screen. each(): run
-    after every resize (the page laid out at once)."""
+    after every resize (the page laid out immediately)."""
     times = []
     for i in range(STEPS):
         w = w0 + (24 if i % 2 == 0 else 0) + (i // 2) * 2

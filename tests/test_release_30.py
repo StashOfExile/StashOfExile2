@@ -3,7 +3,7 @@
   * 3.0.0 in both places; the title is the tagline, not TEST BUILD.
   * What's new 3.0.0 leads with "Why 3.0" and "How helpers work now"; it shows to everyone once - after updating
     (from 2.142.2) and on a first start (lead_due until settings' "whatsnew_lead" says it was seen).
-  * The NEW chip: on while a feature is new; opening its place clears its rail chip at once and its row's chip once
+  * The NEW chip: on while a feature is new; opening its place clears its rail chip immediately and its row's chip once
     you leave; using it clears both; it's remembered in settings ("new_seen"). One name in names.py.
 
     python3.12 -m unittest discover -s tests        (or tests/runall.sh)"""

@@ -186,7 +186,7 @@ class DrawerHost:
                                                         "key brings it back.", "Drawer"))
 
     def drawer_setup_pick(self, shape):
-        """Setup's last screen: Done with Drawer -> the app is the Drawer at once (shown, with a toast); Full window
+        """Setup's last screen: Done with Drawer -> the app is the Drawer immediately (shown, with a toast); Full window
         -> it stays a Full window. Either way the shape is remembered."""
         st, k = self.drawer_st, self.drawer_key_label()
         c = self.drawer_cfg()
@@ -913,7 +913,7 @@ class DrawerHost:
             buglog.caught()
 
     def _drawer_note_width(self):
-        """The user's drag wins: a width that is 8 px or more away from the docked one becomes the share AT ONCE (in
+        """The user's drag wins: a width that is 8 px or more away from the docked one becomes the share IMMEDIATELY (in
         memory), so no re-dock - the 2 s timer or the debounce - can put the old width back. It's saved when the
         drag settles (_drawer_resized)."""
         try:

@@ -417,7 +417,7 @@ def icon_learn(base, url):
 
 
 def icons_learn(found):
-    """Many learned at once ({name: https URL}, e.g. poe.ninja's uniques): icons.json is written once, and only
+    """Many learned at the same time ({name: https URL}, e.g. poe.ninja's uniques): icons.json is written once, and only
     when something changed."""
     ic = icons()
     new = {k: v for k, v in (found or {}).items() if k and str(v or "").startswith("https://") and ic.get(k) != v}
@@ -1546,7 +1546,7 @@ class PriceCheckPage:
         def layout_cfg(e):
             if layout(e.width, check=True):
                 if getattr(self, "_pc_wide", None) is None:
-                    layout(e.width)                      # (the first time: at once - nothing is drawn yet)
+                    layout(e.width)                      # (the first time: immediately - nothing is drawn yet)
                 else:
                     later("layout")
         if side is not None:
@@ -1618,7 +1618,7 @@ class PriceCheckPage:
                     guard.flipped()
                     cv.yview_moveto(0)
                 elif not need and sb.winfo_ismapped() and not getattr(cv, "_sb_later", None):
-                    def again():                         # (held after a few quick flips: looked at once more when
+                    def again():                         # (held after a few quick flips: looked again when
                         cv._sb_later = None              # the hold is over - it fits now, so it goes)
                         fit()
                     cv._sb_later = cv.after(2100, again)

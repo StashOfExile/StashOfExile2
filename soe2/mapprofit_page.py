@@ -650,7 +650,7 @@ class MapProfitPage:
         except Exception:
             buglog.caught()
         # 3.0.6 (someone done running still needs the last map's profit, without opening another map): the map you
-        # just read your inventory after shows at once - it
+        # just read your inventory after shows immediately - it
         # still adds a second visit (a town trip) and is written down when you start another map or after a while
         e = self.mp_so_far() or getattr(self, "mp_last", None)
         if e is None:

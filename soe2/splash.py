@@ -1,7 +1,7 @@
 """The start-up screen (2.0.0): the app's chest with a glow, its name and version, and what is being loaded.
 
 It never adds waiting time: it closes as soon as the app is ready (at most a few seconds while the trade site's mod list
-loads), a click closes it at once, and Settings > Appearance can turn it off. It doesn't take the keyboard from the game.
+loads), a click closes it immediately, and Settings > Appearance can turn it off. It doesn't take the keyboard from the game.
 """
 import base64
 import io

@@ -355,7 +355,7 @@ class RemnantPage:
     GEM_FILE = "remnant_gems.json"
     # 2.132.0 (feedback: a fallback system for when few people run
     # expedition): a gem's price comes from, in turn - your own search (a day), the board's pooled one (a day), then
-    # either one up to GEM_KEEP old (shown at once, searched again when the trade site has room). Searches go highest
+    # either one up to GEM_KEEP old (shown immediately, searched again when the trade site has room). Searches go highest
     # level first (the gems worth the most); prices you find go up with your hourly community batch (if you share).
     GEM_KEEP = 14 * 86400
 

@@ -62,7 +62,7 @@ VERSION HISTORY
          for a mod rated by roll; League Plan's pokes are Reminders; an old page name still finds its page.
        - Report a bug can add the screen setup, shown word for word before Send. A Read Key press that misses the
          inventory logs what it saw; the title is looked for along the whole top of the game and learned again when
-         it stops matching. Saves of one file at once no longer clash. Bug reports 291, 292 and 293.
+         it stops matching. Saves of one file at the same time no longer clash. Bug reports 291, 292 and 293.
   3.1.0
        - Made to follow GGG's third-party policy: trade searches only from a press (Check cost, Re-price buttons, one
          try after a 429); no stash tab reading and no account name; the Ritual filter is instructions only; no
@@ -330,7 +330,7 @@ VERSION HISTORY
          Switch: Helpers › Temple › Temple Notepad (on by default); Temple Helper off = no notepad.
   2.135.1
        - Motion (feedback: reduce motion by default and remove its toggle from Settings > Appearance): tooltips, toasts
-         and windows over the game appear at once for everyone. The fade
+         and windows over the game appear immediately for everyone. The fade
          (motion.fade_in), Settings › Appearance › Motion and its switch are gone; migrations drop "reduce_motion".
        - Regex (feedback: regex needs the breach tree mods, the Genesis Tree prefix / suffix and Otherworldly mods, and
          the alloy / Thrud-type item mods): gear gets the mods that never roll on their own -
@@ -485,7 +485,7 @@ VERSION HISTORY
          board, but another system is needed on top): your searches' prices go up with the
          community batch ("gems": league, kind, level, name, price) and the board pools them (gem_prices, GET /gems,
          newest wins, two weeks); a book's gem is priced from your own (a day), then the board's (a day), then either
-         up to GEM_KEEP (two weeks) old - shown at once, searched again when the budget has room; searches go highest
+         up to GEM_KEEP (two weeks) old - shown at the same time, searched again when the budget has room; searches go highest
          level first.
        - Full release: NOTES["2.132.0"]["rollup"] - the card since 2.125.8 (the last full release), as things work now.
   2.131.6
@@ -1833,7 +1833,7 @@ VERSION HISTORY
        the overlay's lock (it kept the lock it was built with). poe.ninja (by rasmuskl) credited in the README and
        Settings › About.
   2.96.0
-       Help rate mods (ratemods.py, ratemods_page.py). Your ratings tune your own price checks at once; with Community
+       Help rate mods (ratemods.py, ratemods_page.py). Your ratings tune your own price checks immediately; with Community
        data sharing on they're your vote too (rep when they match everyone's, with Count my mod ratings on).
        - ▲ / ▼ beside each mod on Price Checks ("did it matter?"): ▲ = High, ▼ = Ignore, again = cleared - for every
          item like it. Gear gets its own rules per item class ("gear:<class>:<mod>"), so a helmet's ▲ doesn't touch
@@ -2016,7 +2016,7 @@ VERSION HISTORY
        hook every 5 minutes (keys_refresh). A live hook that saw no Ctrl+Alt+C still ignores other tools' copies.
        Price Checks / Favorites: a tick, a Min / Max reset or a filter change on the card no longer searches by itself
        - app.card_changed marks the item and the button reads "Search • filters changed"; Bulk Pricing still prices
-       again at once. A tick keeps the card's scroll position.
+       again immediately. A tick keeps the card's scroll position.
        Trade links: a long link that holds the bare search (no "query" around it) reads.
   2.88.1
        Bulk Pricing stalled (feedback: Ctrl+Alt+C did not work for bulk pricing): 2.87.0's "Price Checks go
@@ -2410,7 +2410,7 @@ VERSION HISTORY
        Mechanic Helper's (bar_chips). Options › On the overlay: League Focus and Focus line, and ON THE BAR -
        Mechanic Helper switches, Focus switch, Notes ▾ (bar_cfg) - a feature off the bar keeps working.
   2.72.2
-       Notes: right-click on a note's tab opens a menu (it used to close the tab at once): Rename (right on the tab -
+       Notes: right-click on a note's tab opens a menu (it used to close the tab immediately): Rename (right on the tab -
        Enter keeps it, Esc cancels; double-click does the same), New note, Duplicate, Move left / right, Copy its
        text, Clear its text, Reopen a closed note (the last 5 closed or cleared ones with text, notes_closed), Close.
   2.72.1
@@ -2723,7 +2723,7 @@ VERSION HISTORY
        "Thinking at most" / "Clicks at most"; still "this level or easier", said in a tooltip); column "Thoughts/click".
        Profit leaves the Session timer (feedback: it clashed with the Farm Ledger - money in ONE place): no Profit /
        Profit per hour tiles, overlay line, Options box (PROFIT_HOW, ask_count count-first), Wealth snapshot at Start,
-       or profit columns in Past sessions and the sessions CSV. Stop ends at once. A line + "Open Farm Ledger" button
+       or profit columns in Past sessions and the sessions CSV. Stop ends immediately. A line + "Open Farm Ledger" button
        (tracker_open_ledger). Old sessions keep their saved profit in sessions.json; it's just not shown. test_v2540.
   2.53.0
        Price checks: a click on a row (Manual Add or a stash tab's list) shows the item's box - the same one Insights
@@ -2821,7 +2821,7 @@ VERSION HISTORY
        parchment in a dark leather binding, ink text, a serif title (overlaywin LOOKS / pal(); Classic dark kept as a
        choice). Session timer, Notes and the Helpers bar - now "Mechanic Helper" (on = filled green diamond, off =
        hollow red). Settings > Appearance > Over the game: the look, an opacity slider each (timer, helper - new
-       cfg hopacity - and Notes), applied at once; still moved by the title bar and locked with its lock.
+       cfg hopacity - and Notes), applied immediately; still moved by the title bar and locked with its lock.
        Remnant: hovering a reward put the game's tooltip over the book, the next read found fewer rewards and their
        tags vanished under the mouse. Now tags only come or update while the book is open (remnant_keep); the book
        closing clears them. The runeshape tips were placed from where the tags were on screen - nowhere yet on the
@@ -2886,7 +2886,7 @@ VERSION HISTORY
   2.39.0
        In-game clock: the Session timer shows the time and date (shell.clock_text - your 12 / 24-hour setting), small,
        on the session time's row so the timer needs no extra line. Settings > Appearance > Clock: "Also show it on the
-       Session timer (in game)" (tracker cfg "clock", on by default); changing 12 / 24-hour updates it at once.
+       Session timer (in game)" (tracker cfg "clock", on by default); changing 12 / 24-hour updates it immediately.
        Fix: the Helpers bar (2.38.0) could be off the screen - first placed right under the timer, which often sits
        at the bottom of the screen. Now under it if it fits, else above it; any saved place off the screen (a
        monitor unplugged, another resolution) is pulled back on (tracker_page._helpers_on_screen, monitor_rect).
@@ -2999,7 +2999,7 @@ VERSION HISTORY
        D1, deployed by .github/workflows/board.yml). No login
        (Discord OAuth was dropped: its app rules were too much): the first post / vote / report asks for a display
        name, POST /auth/join returns a key (board_session.json); JOINS_PER_DAY (5) new accounts per hashed IP per
-       day stop vote stuffing. Posts (strats + one-liners) are live at once, checked against the same layout
+       day stop vote stuffing. Posts (strats + one-liners) are live immediately, checked against the same layout
        (board/src/schema.json, written by build_strats.py); upvotes (one per player); reports (3 distinct = hidden
        until an admin looks); admins (entered the ADMIN_KEY secret: 👤 > Become admin) hide / un-hide / delete /
        ban / promote; promoted posts come from
@@ -3174,7 +3174,7 @@ VERSION HISTORY
            (tools/build_default_rules.py); BUNDLED_DATA bumped so everyone gets them. Your own rules still win.
   2.19.0
        (1) Copy marker: after Ctrl+Alt+C a gold ring shows for 10 s where the mouse was (soe2/copymark.py), so you
-           can see which items you've copied. Up to 30 at once. Display only - a click-through, see-through window
+           can see which items you've copied. Up to 30 at a time. Display only - a click-through, see-through window
            like the Delirium alert; sends nothing to the game, reads nothing from it (mouse position from Tk).
            Settings > General > Copy marker (on by default). Triggered from the key watcher's combo_time, checked
            on every clipboard poll (app.copy_mark_check).
@@ -3227,7 +3227,7 @@ VERSION HISTORY
   2.14.1
        (1) The Ritual watcher never reported anything in the released exe: a windowed exe's helper process has no
            stdin / stdout until it opens them from the OS handles (delirium_runner._reopen_std, which the Delirium
-           helper always did). Without it the helper read "end of input" and quit at once. Tests ran it as plain
+           helper always did). Without it the helper read "end of input" and quit immediately. Tests ran it as plain
            Python, where stdin / stdout exist, so they didn't catch it.
        (2) The helper keeps a small log (data folder / ritual / ritual_log.txt): game size, where it looks, readings,
            and once a minute how well the icon matched when it found nothing.
@@ -3517,7 +3517,7 @@ VERSION HISTORY
            "Always on top" no longer touches the desktop's windows or the note / timer.
   2.0 beta 16
        (1) Hotkeys are chosen by pressing them (style.KeyCapture): click the box, press the key with any Ctrl / Alt /
-           Shift. Saved at once (Settings > Hotkeys, Chat commands, Notes, Session tracker), so the "Save keys"
+           Shift. Saved immediately (Settings > Hotkeys, Chat commands, Notes, Session tracker), so the "Save keys"
            buttons are gone. Esc keeps the old key; Backspace, Delete or right-click clears it. While a box waits
            for a key the app's own hotkeys stand still, so pressing F6 there sets F6 instead of showing the note.
            Keys are stored as readable text (F3, Ctrl+Shift+H); old AutoHotkey-style ones (^h) still work.
@@ -3803,7 +3803,7 @@ VERSION HISTORY
        reads the items 10 at a time, and values them with poe.ninja (currency, essences, omens, runes, soul cores, uncut
        gems, uniques...). Rares need your own price: double-click one. Each sync adds a point to the history chart.
        (1) It shares this app's rate limiter and background worker, at a LOWER priority than item pricing: copy an item
-           mid-sync and it is priced first. Nothing ever runs two requests at once.
+           mid-sync and it is priced first. Nothing ever runs two requests at the same time.
        (2) A tab with more than 100 items (the most one search returns) is searched again in slices: category, then
            sub-category, rarity and item level. Big tabs take a while at the safe pace; the page shows progress, and
            Stop keeps the last complete data.

@@ -864,7 +864,7 @@ class Win32(TkOnly):
         set_foreground(hwnd)
 
     def disable_transitions(self):
-        """No minimize / restore animation (DWMWA_TRANSITIONS_FORCEDISABLED): put away and shown at once. A runtime
+        """No minimize / restore animation (DWMWA_TRANSITIONS_FORCEDISABLED): put away and shown immediately. A runtime
         attribute of this window - nothing is saved."""
         h = self.hwnd()
         if not h:

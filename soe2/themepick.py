@@ -1,7 +1,7 @@
 """2.118.0 (feedback: theme previews should work like the overlay style previews): Settings › Appearance ›
 Theme - the themes as a list of names (Dark, Light) beside a big live preview of the app in the theme under the mouse,
 with its one-line description. Hovering previews without changing anything; a click (or Enter / Space) picks it and
-the whole app changes at once, as the cards did. (The first-start page keeps the small cards.)
+the whole app changes immediately, as the cards did. (The first-start page keeps the small cards.)
 
 The preview is drawn from the pack itself with the app's own parts - its title bar (themes.bar_into), the nav and its
 selected-page marker (sidebar.draw_marker), a section bar, the flat buttons (themes.flat_spec), list rows, the meter -

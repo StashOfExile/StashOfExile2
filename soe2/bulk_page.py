@@ -354,7 +354,7 @@ class BulkPage:
         self.tree.tag_configure("even", background=P1)
         self.tree.tag_configure("odd", background=C["odd"])
         self.tree.bind("<<TreeviewSelect>>", self._on_select_soon)
-        self.tree.bind("<<TreeviewSelect>>", lambda e: self.update_mark_buttons(), add="+")   # 2.103.1: lit at once
+        self.tree.bind("<<TreeviewSelect>>", lambda e: self.update_mark_buttons(), add="+")   # 2.103.1: lit immediately
         self.tree.bind("<Double-1>", lambda e: self.open_trade())
         self.tree.bind("<ButtonRelease-1>", self.bk_click_copy, add="+")   # 3.4.0: auto copy on your click only
         self.tree.bind("<Button-1>", lambda e: self.bk_filters_toggle(False), add="+")
@@ -646,7 +646,7 @@ class BulkPage:
         """The picked item as Price Checks shows one: the price card, the item card with every filter, the cheapest
         listings, Advanced; Search again | Trade Site | ☆ Favorite at the bottom. UI rule 22: the same item with
         the same card (a new price, its search starting) paints the price card and the listings only; another card is
-        built beside the old one and swapped in at once, keeping the scroll for the same item."""
+        built beside the old one and swapped in immediately, keeping the scroll for the same item."""
         if rec is not None and rec.get("src") == "pc":          # 2.80.0: the card on Price Checks
             return self.pc_show(rec)
         if rec is not None and rec.get("src") == "fav":         # 2.84.0: the card on Favorites

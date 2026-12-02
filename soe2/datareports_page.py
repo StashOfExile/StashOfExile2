@@ -2,7 +2,7 @@
 
 Every Codex page header has Report a Problem: it reports the row picked on that page. Rows also have it on their
 right-click menu. Admins get a Reports link in the same header, with how many wait. Hide leaves the row out of Game
-Search and Mod Lab for every user at once; on Map Library and Under the Hood a fix comes with the next update."""
+Search and Mod Lab for every user immediately; on Map Library and Under the Hood a fix comes with the next update."""
 import tkinter as tk
 from tkinter import ttk
 
@@ -200,7 +200,7 @@ class DataReportsPage:
         dlg.configure(bg=P2, padx=16, pady=12)
         dlg.transient(self.root)
         dlg.bind("<Escape>", lambda e: dlg.destroy())
-        tk.Label(dlg, text="Hide leaves the row out for every user at once, on Game Search and Mod Lab. On Map Library "
+        tk.Label(dlg, text="Hide leaves the row out for every user immediately, on Game Search and Mod Lab. On Map Library "
                            "and Under the Hood, fix it in the next update and mark it Fixed.", bg=P2, fg=C["muted"],
                  justify="left", wraplength=760).pack(anchor="w", pady=(0, 8))
         cols = (("page", "Page", 110), ("item", "Item", 150), ("line", "Line", 260), ("kind", "What", 90),

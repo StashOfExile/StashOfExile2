@@ -339,7 +339,7 @@ def _star_room(cv):
 from .names import CARD_SECTIONS                 # noqa: E402  (the item card's section names)
 
 
-# 3.4.0 owner: Settings › General › Window - one tray setting, applied at once (on_x reads it on each X)
+# 3.4.0 owner: Settings › General › Window - one tray setting, applied immediately (on_x reads it on each X)
 X_SWITCH = ("close", "tray")   # 3.4.0 owner: Close to system tray - x_action for OFF, then for ON
 
 
@@ -911,7 +911,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             t.tag_bind("foldbtn", "<Button-1>", lambda _e: self.wn_toggle_small())
             t.tag_bind("foldbtn", "<Enter>", lambda _e: t.config(cursor="hand2"))
             t.tag_bind("foldbtn", "<Leave>", lambda _e: t.config(cursor="arrow"))
-            if not big:                                     # (nothing big: the small ones show at once)
+            if not big:                                     # (nothing big: the small ones show immediately)
                 self.wn_toggle_small()
         # (2.4.0: "Coming next" is no longer shown here - the plan lives in ROADMAP.md)
         t.config(state="disabled")
@@ -3801,7 +3801,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def card_changed(self, rec):
         """2.88.2 (feedback): on Price Checks / Favorites a change on the card waits for Search; the card
-        says so. Bulk Pricing prices it again at once, as before."""
+        says so. Bulk Pricing prices it again immediately, as before."""
         if rec.get("src") in ("pc", "fav"):
             rec["changed"] = True
             self.dirty = True
@@ -4762,7 +4762,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.tree.move(iid, "", i)
 
     def _on_select_soon(self, _e=None):
-        """2.3.0: the selection changes once per row when many rows are deleted (or selected) at once, and each change
+        """2.3.0: the selection changes once per row when many rows are deleted (or selected) at the same time, and each change
         rebuilt the item panel - deleting 150 items took seconds. Now the panel is rebuilt once, when it settles."""
         if getattr(self, "_sel_job", None) is None:
             self._sel_job = self.root.after_idle(self._on_select_now)

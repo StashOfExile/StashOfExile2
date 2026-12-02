@@ -1045,7 +1045,7 @@ class PricePopup:
 
     def _pcpop_changed(self, rec):
         """3.0.6 (owner: the button kept saying Broaden after a value was typed): a box you changed is a filter change -
-        the orange button says Search at once (the card isn't drawn again, so the box keeps the keyboard)."""
+        the orange button says Search immediately (the card isn't drawn again, so the box keeps the keyboard)."""
         rec["changed"] = True
         self.dirty = True
         self._pcpop_notice()
@@ -1168,7 +1168,7 @@ class PricePopup:
     def _pcpop_drag_add(self, rec, cb, tl, on, apply, on_fg, off_fg, P):
         """3.0.6 (owner: tick boxes by holding the left button and dragging across them - every box on the card, not
         just the mods): a press flips this box; every box the mouse then crosses takes that same state. The boxes
-        are painted at once; the search changes once, on release. apply(on) changes the search (no redraw)."""
+        are painted immediately; the search changes once, on release. apply(on) changes the search (no redraw)."""
         t = {"cb": cb, "tl": tl, "on": on, "apply": apply, "fg": (on_fg, off_fg), "P": P}
         self.pp_ticks.append(t)
         for w in (cb, tl):

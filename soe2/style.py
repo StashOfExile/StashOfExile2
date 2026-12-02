@@ -327,7 +327,7 @@ def _switch_img(root, on, hover=False, disabled=False, w=68, h=24, gap=8):
 
 def switch_look(root, look):
     """drawer build: the switches' look - "onoff" (ON | OFF, the accent) or "seg" (the Drawer's ✓ On | Off). Every
-    switch in the app follows at once (the same ttk element, laid out again)."""
+    switch in the app follows immediately (the same ttk element, laid out again)."""
     if SWITCH_LOOK[0] == look:
         return
     SWITCH_LOOK[0] = look

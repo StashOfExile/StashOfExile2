@@ -719,7 +719,7 @@ class CampaignUI:
                 pass
 
     def camp_route_fill(self):
-        """Build the card: the tabs, the act list and all three pages at once (2.124.0, feedback: clicking Rewards
+        """Build the card: the tabs, the act list and all three pages at the same time (2.124.0, feedback: clicking Rewards
         made the window resize over and over) - a tab then only swaps the page shown, and the card keeps one size,
         the biggest page's."""
         body, P = self.camp_body, self.camp_P

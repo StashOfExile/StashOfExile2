@@ -46,7 +46,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = "/mnt/user-data/outputs/smoke"
 DATA = "/tmp/h2/.stashofexile2"
-OFFLINE = "http://127.0.0.1:9"                 # nothing listens there: every request fails at once (deterministic)
+OFFLINE = "http://127.0.0.1:9"                 # nothing listens there: every request fails immediately (deterministic)
 SCREEN = (1920, 1200)
 GEOM = (1600, 1000)
 SHAPE = "full"
