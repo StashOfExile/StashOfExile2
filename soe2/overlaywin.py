@@ -427,12 +427,24 @@ def grip_clear(cv):
     return moved
 
 
+OPACITY_MIN = 243       # 3.4.1 owner (r114): the game's own text never shows through an overlay (95% or more)
+
+
+def alpha(opacity):
+    """An opacity (0-255) -> the window's -alpha, never under OPACITY_MIN."""
+    try:
+        v = int(opacity)
+    except (TypeError, ValueError):
+        v = 255
+    return max(OPACITY_MIN, min(255, v)) / 255
+
+
 class OverlayWindow(tk.Toplevel):
     keeps_round = True                              # 3.3.0: the overlay keeps its own corners in every theme
     def set_opacity(self, opacity):
         """2.43.0: Overlay › Appearance: applied immediately."""
         try:
-            self.attributes("-alpha", max(0.15, min(1.0, int(opacity) / 255)))
+            self.attributes("-alpha", alpha(opacity))
             from . import layered
             layered.keep(self)                    # (its see-through color, if it has one, with the new opacity)
             for c in self.companions:             # (Round 18: the lines' own window, over the bar)
@@ -443,7 +455,7 @@ class OverlayWindow(tk.Toplevel):
     def __init__(self, root, title, icon, geo, *, opacity=230, locked=False, body_bg=BODY_BG, min_size=(140, 60),
                  on_close=None, on_lock=None, on_moved=None, drag_body=False, app_colours=False, lockable=True,
                  follow_game=False, no_activate=False, resizable=True, titlebar=True, resize_axes="xy", palette=None,
-                 extra=None, center_title=False):
+                 extra=None, center_title=False, place_rules=True):
         """geo = (x, y, w, h); w / h None = as big as the content. app_colours: the blue title bar of the app's own
         windows (for small pop-ups of the app) instead of the utility colors (things shown over the game).
         follow_game: only visible while the game (or the window itself) is in front; show() / hide() say whether you want it.
@@ -453,7 +465,9 @@ class OverlayWindow(tk.Toplevel):
         extra (2.121.1): more title bar buttons, [(icon, command, tooltip)], left of × (the price check card's gear:
         gearicon.GEAR is drawn, not written).
         center_title (3.4.0): the title centered in every style, with the buttons' width kept clear on both sides, so
-        the lock and × never cover it (the Session timer window)."""
+        the lock and × never cover it (the Session timer window).
+        place_rules (3.4.1, r114): snaps to screen edges and other overlays, stays on its screen edge when its content
+        changes size, never off the monitor (ovplace.py). False: the caller places it (the Drawer tab)."""
         parch = (skinned() or palette is not None) and not app_colours   # 2.43.0 / 2.47.0: a PoE2-style skin
         P = palette or pal()                              # 2.65.0: a layout may bring its own (the Bar)
         if parch:
@@ -466,9 +480,16 @@ class OverlayWindow(tk.Toplevel):
         self.overrideredirect(True)
         try:
             self.attributes("-topmost", True)
-            self.attributes("-alpha", max(0.15, min(1.0, int(opacity) / 255)))
+            self.attributes("-alpha", alpha(opacity))
         except Exception:
             buglog.caught()
+        self.place_rules = bool(place_rules)
+        if self.place_rules:
+            from . import ovplace
+            ovplace.register(self)
+            self._kept_edges = ovplace.edges_of(title)
+            self._last_size = None
+            self.bind("<Configure>", self._settle, add="+")
         x, y, w, h = geo
         if w is None or h is None:
             self.geometry(f"+{int(x)}+{int(y)}")
@@ -476,9 +497,11 @@ class OverlayWindow(tk.Toplevel):
             self.geometry(f"{max(min_size[0], int(w))}x{max(min_size[1], int(h))}+{int(x)}+{int(y)}")
         self.locked, self.min_size = bool(locked), min_size
         self.on_moved, self.on_lock, self.on_close = on_moved, on_lock, on_close
-        edge = 0 if self.locked else EDGE
+        # 3.4.1 owner (r114: locking Exchange Rates shrank it away from the screen edge): the same edge locked or
+        # unlocked, so a lock never changes the window's size - unlocked, the edge is where you resize it
+        edge = EDGE
         if parch:                                         # the binding / frame shows round the page, locked or not
-            edge = max(P["border"], 0 if self.locked else 1)
+            edge = max(P["border"], 1)
         inner = self.inner = skin_inner(self, P, parch, edge, body_bg)
         title_fg, btn_bg, btn_line, accent = (("#ffffff", "#22345a", "#5b77ad", C["accent"]) if app_colours else
                                               (P["head"], P["band"], P["band"], P["line"]) if parch else
@@ -880,11 +903,51 @@ class OverlayWindow(tk.Toplevel):
 
     def _move(self, e):
         if self._drag:
-            self.geometry(f"+{e.x_root - self._drag['x']}+{e.y_root - self._drag['y']}")
+            x, y = e.x_root - self._drag["x"], e.y_root - self._drag["y"]
+            if self.place_rules:
+                from . import ovplace
+                box = ovplace.monitor(self, e.x_root, e.y_root)
+                x, y, self._drag["edges"] = ovplace.snap(x, y, self.winfo_width(), self.winfo_height(), box,
+                                                         ovplace._others(self))
+            self.geometry(f"+{x}+{y}")
 
     def _moved(self, _e=None):
+        edges = self._drag.get("edges") if self._drag else None
         self._drag = {}
+        if edges is not None and self.place_rules:
+            from . import ovplace
+            self._kept_edges = tuple(edges)
+            ovplace.keep_edges(self._title, edges)
         self.report()
+
+    def _geo(self):
+        """(x, y, w, h) as Tk has it, shown or not."""
+        import re
+        m = re.match(r"(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)", self.geometry())
+        if not m:
+            return self.winfo_x(), self.winfo_y(), self.winfo_width(), self.winfo_height()
+        w, h, x, y = (int(v) for v in m.groups())
+        return x, y, w, h
+
+    def _settle(self, e=None):
+        """3.4.1 owner (r114): a new size keeps the window on the screen edges it was left on, and on its monitor."""
+        if e is not None and e.widget is not self:
+            return
+        try:
+            x, y, w, h = self._geo()
+            if w <= 1 or h <= 1 or (w, h) == self._last_size or getattr(self, "_drag", None):
+                return
+            self._last_size = (w, h)
+            from . import ovplace
+            box = ovplace.monitor(self, x + w // 2, y + h // 2)
+            nx, ny = ovplace.settle(x, y, w, h, box, self._kept_edges)
+            if (nx, ny) != (x, y):
+                self.geometry(f"+{nx}+{ny}")
+                self.after_idle(self.report)
+        except tk.TclError:
+            pass
+        except Exception:
+            buglog.caught()
 
     def report(self):
         if self.on_moved and self.winfo_ismapped() and self.winfo_width() > 1:
@@ -944,6 +1007,19 @@ class OverlayWindow(tk.Toplevel):
 
     def _resize_apply(self):
         geo = self._size.pop("next", None)
+        if geo and self.place_rules:                  # (r114: never resized past the monitor's edge)
+            import re
+            m = re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)", geo)
+            if m:
+                from . import ovplace
+                w, h, x, y = (int(v) for v in m.groups())
+                l, t, r, b = ovplace.monitor(self, x + w // 2, y + h // 2)
+                if x < l:
+                    w, x = w - (l - x), l
+                if y < t:
+                    h, y = h - (t - y), t
+                w, h = max(self.min_size[0], min(w, r - x)), max(self.min_size[1], min(h, b - y))
+                geo = f"{w}x{h}+{x}+{y}"
         if geo:
             try:
                 self.geometry(geo)

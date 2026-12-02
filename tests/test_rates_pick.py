@@ -48,7 +48,7 @@ class Pure(unittest.TestCase):
     def test_rows_follow_your_order(self):
         rows = OR.rate_rows(TABLE, ["mirror", "chaos", "nothing"])
         self.assertEqual([r[0] for r in rows], ["mirror", "chaos", "nothing"])
-        self.assertEqual(rows[0][2], "900 div each")
+        self.assertEqual(rows[0][2], "1 : 900 div")
         self.assertEqual(rows[1][2], "50 : 1 div")
         self.assertEqual(rows[2][2], "no rate yet")
 
@@ -86,6 +86,14 @@ class Tk(unittest.TestCase):
             setattr(a, fn, types.MethodType(getattr(OR.OverlayRates, fn), a))
         return a, body
 
+    def labels(self, w):
+        out = []
+        for c in w.winfo_children():
+            if isinstance(c, tk.Label):
+                out.append(c)
+            out += self.labels(c)
+        return out
+
     def texts(self, w):
         out = []
         for c in w.winfo_children():
@@ -106,7 +114,9 @@ class Tk(unittest.TestCase):
         a2, body2 = self.app(locked=True)
         with mock.patch.object(self.root, "after", lambda *x, **k: None):
             a2.ovr_fill()
-        self.assertEqual(self.texts(body2).count(PK.GRIP), 0, "locked: no grips")
+        shown = [c for c in self.labels(body2) if c.cget("text") == PK.GRIP and c.cget("fg") != c.cget("bg")]
+        self.assertEqual(shown, [], "locked: no grips shown (r114: their place stays blank, the width doesn't change)")
+        self.assertEqual(body.winfo_reqwidth(), body2.winfo_reqwidth(), "locking keeps the width")
 
     def test_empty_state_has_one_button(self):
         PK.set_picked([])
@@ -178,7 +188,7 @@ class Tk(unittest.TestCase):
         p.vs.set("Exalted Orb")
         p.pick_against()
         self.assertEqual(PK.against(), "exalted")
-        self.assertEqual(OR.rate_rows(TABLE, ["divine"], None, "exalted")[0][2], "100 ex each")
+        self.assertEqual(OR.rate_rows(TABLE, ["divine"], None, "exalted")[0][2], "1 : 100 ex")
 
     def test_first_use_once(self):
         SETTINGS["rates_ov"] = {"on": True}

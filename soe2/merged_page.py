@@ -866,14 +866,47 @@ class MergedOverlay:
     def ov_tip(self, cv, tag, text, hand=True):
         """A name / line on hover over the game (an icon-only control's tooltip), in the overlay's colors. text: a
         string, or a function giving it (worked out when the mouse comes)."""
-        def show(e=None):                       # (Tk can call a tag binding without its event while the
-            if e is None:                       # overlay is rebuilt under the mouse)
-                return
-            if hand:
-                cv.configure(cursor="hand2")
-            self.ov_tip_show(text() if callable(text) else text, e.x_root, e.y_root)
-        cv.tag_bind(tag, "<Enter>", show)
-        cv.tag_bind(tag, "<Leave>", lambda _e=None: (cv.configure(cursor=""), self.ov_tip_hide()))
+        # 3.4.1 owner (r114: the Bar's small icons showed no name): the tip shows anywhere within TIP_PAD pixels of
+        # the item, not only over the glyph's own pixels - one Motion handler per canvas finds the item under the mouse
+        zones = getattr(cv, "_ov_zones", None)
+        if zones is None:
+            zones = cv._ov_zones = {}
+            cv._ov_zone_on = None
+            cv.bind("<Motion>", lambda e: self._ov_zone_move(cv, e), add="+")
+            cv.bind("<Leave>", lambda _e=None: self._ov_zone_off(cv), add="+")
+        zones[tag] = (text, hand)
+
+    TIP_PAD = 6
+
+    def _ov_zone_move(self, cv, e):
+        hit = None
+        try:
+            for tag, (text, hand) in cv._ov_zones.items():
+                bb = cv.bbox(tag)
+                if bb and bb[0] - self.TIP_PAD <= e.x <= bb[2] + self.TIP_PAD and \
+                        bb[1] - self.TIP_PAD <= e.y <= bb[3] + self.TIP_PAD:
+                    hit = (tag, text, hand)
+                    break
+        except tk.TclError:
+            return
+        if hit is None:
+            self._ov_zone_off(cv)
+            return
+        if cv._ov_zone_on == hit[0]:
+            return
+        cv._ov_zone_on = hit[0]
+        cv.configure(cursor="hand2" if hit[2] else "")
+        text = hit[1]
+        self.ov_tip_show(text() if callable(text) else text, e.x_root, e.y_root)
+
+    def _ov_zone_off(self, cv):
+        if getattr(cv, "_ov_zone_on", None) is not None:
+            cv._ov_zone_on = None
+            try:
+                cv.configure(cursor="")
+            except tk.TclError:
+                pass
+            self.ov_tip_hide()
 
     def ov_tip_show(self, text, x, y):
         self.ov_tip_hide()
@@ -890,6 +923,11 @@ class MergedOverlay:
                  font=(P.get("body") or P.get("font") or "Segoe UI", 10)).pack()
         w.update_idletasks()
         w.geometry(f"+{int(x - w.winfo_reqwidth() // 2)}+{int(y - w.winfo_reqheight() - 14)}")
+        try:                                    # (over a full-screen game, like the alert card)
+            from .alerts_page import force_topmost
+            force_topmost(w)
+        except Exception:
+            buglog.caught()
 
     def ov_tip_hide(self, _e=None):
         w, self._ov_tip_win = getattr(self, "_ov_tip_win", None), None

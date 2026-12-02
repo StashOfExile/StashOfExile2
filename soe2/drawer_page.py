@@ -1147,6 +1147,7 @@ class DrawerHost:
         from .overlaywin import OverlayWindow
         from .style import TagTip
         w = OverlayWindow(self.root, "Drawer", "", (0, 0, self.TAB_W, self.TAB_H), lockable=False, titlebar=False,
+                          place_rules=False,
                           resizable=False, no_activate=True, follow_game=False, locked=True, app_colours=True,
                           opacity=255)
         w.withdraw()
