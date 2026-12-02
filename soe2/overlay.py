@@ -206,11 +206,17 @@ def send_copy(sender=None):
     """One-key copy (2.0 beta 15): press the game's own Ctrl+Alt+C once for you - one key press, one item copied (the
     same thing other price-check tools do). Nothing is clicked, moved or sent to the game's servers."""
     send = sender or _send_keys
-    # 3.3.0 owner: the game's item window stayed up after a price check, as if Alt were still held - so Alt and the
-    # left Alt key are let go once more at the end. 3.4.1 (outside audits): in the same burst, never after a wait.
     send([(0x10, None, True),                                                       # Shift up (it changes the copy)
           (0x11, None, False), (0x12, None, False), (0x43, None, False), (0x43, None, True),
-          (0x12, None, True), (0x11, None, True), (0x12, None, True), (0xA4, None, True)])
+          (0x12, None, True), (0x11, None, True)])
+
+
+def release_alt(sender=None):
+    """3.3.0 owner: after a price check the game's item window stayed up, as if Alt were still held. The game reads
+    keys once a frame, so it can miss the release inside the copy's quick burst. 3.4.1 (outside audits, owner): Alt
+    and the left Alt key are let go once more when YOU let go of your price check key - your key, never a timer.
+    Letting go of a key that is already up changes nothing."""
+    (sender or _send_keys)([(0x12, None, True), (0xA4, None, True)])
 
 
 CLIP_HOOK = [None]          # the app sets this: fn(text) -> "ignore this clipboard text for a moment"

@@ -164,6 +164,12 @@ class UtilitiesPage:
         clipread.release(vk)
         if vk == getattr(self, "pc_key_held", None):      # 3.3.2: the price check key is up
             self.pc_key_held = None
+            # 3.4.1 owner: your release of the price check key lets go of Alt once more (the game can miss the
+            # copy's own release). Your key's release, never a timer; its own thread, so the hook answers immediately
+            if getattr(self, "pc_alt_due", False):
+                self.pc_alt_due = False
+                from .overlay import release_alt
+                threading.Thread(target=release_alt, daemon=True).start()
         tm = getattr(self, "pc_timing", None)
         if tm is not None and vk == tm.vk and not tm.done:  # 3.3.2: only our own price check key's release
             tm.mark("up")
@@ -284,6 +290,7 @@ class UtilitiesPage:
         if not gid:
             return True                                    # (a held key's repeat: nothing more)
         self.pc_key_held = vk                              # 3.3.2: In the app waits for its release to show
+        self.pc_alt_due = True                             # 3.4.1: Alt is let go again on this key's release
         from .pricecheck_page import PcTiming              # (keyboard thread: no Tk here; the window thread
         self.pc_timing = PcTiming(time.time(), vk, gid)    # writes the line - clip_read_once)
 

@@ -456,6 +456,8 @@ class DrawerHost:
             fg = self.drawer_ad.show_quiet(rect, topmost)
         if shape == "full" and self._drawer_geom not in ("full", "max"):    # (a maximized Drawer stays maximized)
             self._drawer_full_rect(focus)
+        if why == "tab" and shape == "drawer" and rect:
+            self._drawer_slide(True)                # r112 owner: the tab slides it open
         try:
             self.apply_topmost()
             self.drawer_lift_dialogs()               # (its pop-ups stay over it)
@@ -661,6 +663,10 @@ class DrawerHost:
         if game:
             self.drawer_ad.give_back(game)
         self.drawer_strip_paint()
+        try:
+            self.drawer_tab_place()                    # (the tab goes back to the screen's edge immediately)
+        except Exception:
+            buglog.caught()
 
     # ---------------------------------------------------------------- the shape
     def drawer_full(self):
@@ -772,6 +778,10 @@ class DrawerHost:
         st = getattr(self, "drawer_st", None)
         if st is None:
             return
+        try:                                          # r112 owner: the tab is the Drawer's handle - it moves with it
+            self.drawer_tab_place()
+        except Exception:
+            buglog.caught()
         wm = self.drawer_wm_state()
         if wm == "zoomed" and st.as_drawer():
             return self._drawer_maximized()
@@ -1067,9 +1077,10 @@ class DrawerHost:
         right = (getattr(self, "_drawer_side_now", None) or st.side) != "left"
         y = int(gy + gh * 0.42 - self.TAB_H / 2)
         shown = st.visible == D.SHOWN and not self.drawer_is_away()
-        if shown:
-            x0, w = self.root.winfo_x(), self.root.winfo_width()
+        if shown:                                         # r112 owner: on the Drawer's outer edge, touching it -
+            x0, ry, w, rh = self.drawer_ad.outer_rect()   # its real rect, in the pixels the tab is placed in
             x = x0 - self.TAB_W if right else x0 + w
+            y = int(ry + rh * 0.42 - self.TAB_H / 2)
             arrow = "›" if right else "‹"
         else:
             x = gx + gw - self.TAB_W if right else gx
@@ -1091,8 +1102,44 @@ class DrawerHost:
         tab._at = where
         right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
         self._drawer_tab_paint(tab, arrow, right)
-        tab.geometry(f"{self.TAB_W}x{self.TAB_H}+{x}+{y}")
+        from .style import window_hwnd
+        with D.root_dpi(window_hwnd(self.root)):         # (the same pixels as the Drawer's rect above)
+            tab.geometry(f"{self.TAB_W}x{self.TAB_H}+{x}+{y}")
         tab.show()
+
+    SLIDE_STEPS, SLIDE_MS = 7, 16                  # about a ninth of a second
+
+    def _drawer_slide(self, opening, done=None):
+        """r112 owner: a click on the tab slides the Drawer in from the screen's edge, or out to it. Only the app's
+        own window moves (no key, no read); the tab moves with it (<Configure>). done() runs once it is out."""
+        rect = getattr(self, "_drawer_rect_now", None)
+        if not rect:
+            return done() if done else None
+        x, y, w, h = rect
+        right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
+        off = x + w if right else x - w                  # (just past the screen's edge)
+        frames = [i / self.SLIDE_STEPS for i in range(1, self.SLIDE_STEPS + 1)]
+
+        def at(t):
+            t = 1 - (1 - t) ** 3                         # (eases in at the end)
+            return int(off + (x - off) * t) if opening else int(x + (off - x) * t)
+
+        def step(i=0):
+            try:
+                if i < len(frames):
+                    self.drawer_ad.place((at(frames[i]), y, w, h))
+                    self.root.after(self.SLIDE_MS, lambda: step(i + 1))
+                    return
+            except tk.TclError:
+                pass
+            if done:
+                done()
+        if opening:
+            try:
+                self.drawer_ad.place((off, y, w, h))
+            except tk.TclError:
+                pass
+        step()
 
     def _drawer_tab_build(self):
         """A small window, never focused, never reading anything: a click is the Drawer key. r112 owner: no
@@ -1107,7 +1154,7 @@ class DrawerHost:
         cv = w.canvas_body()
         cv.configure(width=self.TAB_W, height=self.TAB_H, highlightthickness=0, bd=0, cursor="hand2")
         w.cv = cv
-        cv.bind("<ButtonRelease-1>", lambda e: self.ev_drawer("key"))
+        cv.bind("<ButtonRelease-1>", lambda e: self.ev_drawer("tab"))      # (a click slides it open or shut)
         cv.bind("<Enter>", lambda e: self._drawer_tab_paint(w, None, None, hover=True))
         cv.bind("<Leave>", lambda e: self._drawer_tab_paint(w, None, None, hover=False))
         TagTip(cv, "tab", "Show or hide the Drawer.")
@@ -1156,6 +1203,15 @@ class DrawerHost:
     def ev_drawer(self, what):
         """ui_q: ("drawer", "key" | "esc_game" | "app")."""
         st = self.drawer_st
+        if what == "tab":                                        # r112 owner: one click opens, one click shuts
+            if st.visible == D.SHOWN and not self.drawer_is_away() and st.as_drawer():
+                st.away()
+                return self._drawer_slide(False, lambda: self._drawer_away_now("tab"))
+            if self.drawer_is_away() and st.visible == D.SHOWN:
+                st.gone()
+            if st.visible == D.AWAY:
+                return self.app_show(focus=True, why="tab")
+            return self._drawer_do(st.key(app_front=self.drawer_app_front()), "tab")
         if what == "key":
             if self.drawer_is_away() and st.visible == D.SHOWN:
                 st.gone()

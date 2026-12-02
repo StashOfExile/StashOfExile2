@@ -349,9 +349,9 @@ class Keys(unittest.TestCase):
         OV.send_copy(sender=ev.extend)
         self.assertEqual(LK.xdotool_args(ev), [["xdotool", "keyup", "Shift_L", "keydown", "Control_L", "keydown",
                                                 "Alt_L", "keydown", "c", "sleep", "0.01", "keyup", "c", "keyup",
-                                                "Alt_L", "keyup", "Control_L", "keyup", "Alt_L"]])   # (3.4.1: Alt again)
+                                                "Alt_L", "keyup", "Control_L"]])
         self.assertEqual(LK.ydotool_args(ev), [["ydotool", "key", "42:0", "29:1", "56:1", "46:1", "46:0", "56:0",
-                                                "29:0", "56:0"]])
+                                                "29:0"]])
         typed = [(0x0D, None, False), (0x0D, None, True), (None, "h", False), (None, "h", True), (None, "i", False),
                  (None, "i", True), (0x0D, None, False), (0x0D, None, True)]
         enter = ["xdotool", "keydown", "Return", "sleep", "0.01", "keyup", "Return"]

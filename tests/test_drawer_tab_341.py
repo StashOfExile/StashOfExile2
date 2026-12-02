@@ -33,9 +33,14 @@ class Root:
         return 760
 
 
+class Ad:
+    def outer_rect(self):                                  # (the Drawer's real rect: x 1800, 760 wide)
+        return 1800, 0, 760, 1440
+
+
 class App(PAGE):
     def __init__(self, st):
-        self.drawer_st, self.root = st, Root()
+        self.drawer_st, self.root, self.drawer_ad = st, Root(), Ad()
 
     def drawer_is_away(self):
         return self.drawer_st.visible != D.SHOWN
@@ -59,9 +64,50 @@ class Where(unittest.TestCase):
         x, _y, arrow = self.at(St(visible=D.SHOWN))
         self.assertEqual((x, arrow), (1800 - PAGE.TAB_W, "›"))
 
+    def test_shown_touches_the_drawer_on_the_left_side_too(self):
+        x, _y, arrow = self.at(St(side="left", visible=D.SHOWN))
+        self.assertEqual((x, arrow), (1800 + 760, "‹"))
+
     def test_full_window_or_no_game_has_no_tab(self):
         self.assertIsNone(self.at(St(drawer=False)))
         self.assertIsNone(self.at(St(), game=None))
+
+
+
+class Slide(unittest.TestCase):
+    """r112 owner: one click on the tab slides the Drawer open from the screen's edge, one click slides it shut."""
+    def run_slide(self, opening, side="right"):
+        placed, done = [], []
+
+        class A(App):
+            pass
+        a = A(St(side=side, visible=D.SHOWN))
+        a._drawer_rect_now, a._drawer_side_now = (1800, 0, 760, 1440), side
+        a.drawer_ad = type("Ad", (), {"place": lambda self_, r: placed.append(r[0])})()
+        a.root = type("R", (), {"after": lambda self_, ms, fn: fn()})()
+        a._drawer_slide(opening, lambda: done.append(1))
+        return placed, done
+
+    def test_opens_from_the_edge_to_its_place(self):
+        placed, done = self.run_slide(True)
+        self.assertEqual(placed[0], 2560)                     # (just past the right edge)
+        self.assertEqual(placed[-1], 1800)
+        self.assertEqual(placed, sorted(placed, reverse=True), "it only moves one way")
+        self.assertEqual(done, [1])
+
+    def test_shuts_toward_the_edge(self):
+        placed, _done = self.run_slide(False)
+        self.assertEqual(placed[-1], 2560)
+        self.assertEqual(placed, sorted(placed))
+
+    def test_a_click_on_the_tab_shuts_an_open_drawer(self):
+        calls = []
+        a = App(St(visible=D.SHOWN))
+        a.drawer_st.away = lambda: calls.append("away")
+        a._drawer_slide = lambda opening, done=None: calls.append(("slide", opening))
+        a.drawer_is_away = lambda: False
+        a.ev_drawer("tab")
+        self.assertEqual(calls, ["away", ("slide", False)])
 
 
 if __name__ == "__main__":

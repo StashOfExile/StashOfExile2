@@ -1,6 +1,6 @@
-"""3.3.0 owner: the game's item window stayed up after a price check, as if Alt were still held. The copy lets go
-of Alt once more at the end of its burst. 3.4.1 (outside audits, owner): every key of the press goes in that one
-burst - nothing is sent after a wait, and tools/check_tos.py fails on a key sent after a sleep in a thread."""
+"""3.3.0 owner: the game's item window stayed up after a price check, as if Alt were still held. 3.4.1 (outside
+audits, owner): no key is sent after a wait; Alt is let go again when you release your price check key, and
+tools/check_tos.py fails on keys, a wait, then more keys in a thread."""
 import ast
 import os
 import sys
@@ -27,13 +27,36 @@ class Copy(unittest.TestCase):
         self.assertEqual(down, set())
         self.assertIn((C, None, False), self.sent())
 
-    def test_alt_is_let_go_again_in_the_same_burst(self):
-        s = self.sent()
-        self.assertEqual(s[-2:], [(ALT, None, True), (LALT, None, True)])
+    def test_release_alt_only_lets_go(self):
+        out = []
+        O.release_alt(sender=out.extend)
+        self.assertEqual(out, [(ALT, None, True), (LALT, None, True)])
 
-    def test_nothing_waits_to_send(self):
+    def test_alt_goes_on_your_key_release_not_a_timer(self):
+        """r117 (owner): the extra release in the copy's burst brought the stuck Alt back; it comes when you let go of
+        your price check key."""
+        import inspect
+        from soe2 import utilities_page as U
+        src = inspect.getsource(U.UtilitiesPage.on_any_key_up) if hasattr(U, "UtilitiesPage") else inspect.getsource(U)
+        self.assertIn("release_alt", src)
         self.assertFalse(hasattr(O, "ALT_AGAIN"))
-        self.assertFalse(hasattr(O, "release_alt"))
+
+
+class KeyUp(unittest.TestCase):
+    def test_release_of_your_key_lets_go_of_alt_once(self):
+        import types
+        from unittest import mock
+        from soe2 import utilities_page as U
+        started = []
+        app = types.SimpleNamespace(pc_key_held=0x44, pc_alt_due=True, pc_timing=None)
+        with mock.patch("soe2.clipread.release", lambda vk: None), mock.patch("soe2.screenread.release", lambda vk: None), \
+                mock.patch.object(U.threading, "Thread", lambda target, daemon: types.SimpleNamespace(
+                    start=lambda: started.append(target.__name__))):
+            U.UtilitiesPage.on_any_key_up(app, 0x41)          # another key: nothing
+            self.assertEqual(started, [])
+            U.UtilitiesPage.on_any_key_up(app, 0x44)          # your price check key: Alt is let go once
+            U.UtilitiesPage.on_any_key_up(app, 0x44)
+        self.assertEqual(started, ["release_alt"])
 
 
 class Checker(unittest.TestCase):
