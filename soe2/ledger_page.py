@@ -962,27 +962,15 @@ class LedgerPage:
             return "fill"
         if self.mm_need_login("upload a strat"):
             return None
-        data = {k: v for k, v in MM.tidy(st).items() if k not in ("id", "author")}
-        if not self.mm_atlas_check(data):                         # 2.89.3: a public picture - look first
-            return None
+        # 3.4.1 owner (compliance): a strat's picture never goes to the board - it stays on this PC
+        data = {k: v for k, v in MM.tidy(st).items() if k not in ("id", "author", "atlas_image")}
         from . import board as B
-        from . import stratimg
 
         def work():
-            if data.get("atlas_image", "").startswith("l:"):
-                ok, ref = stratimg.upload(data["atlas_image"])
-                if not ok:
-                    return False, f"The atlas screenshot didn't upload ({ref})."
-                data["atlas_image"] = ref
-                st["atlas_image"] = ref                          # (Mine keeps the board's copy too)
-                MM.save_mine([m for m in MM.mine() if m["id"] != st["id"]] + [MM.tidy(st)])
             return B.post("strat", data)
 
         def done(r):
             self.mm_board_result(r, f"Uploaded \"{st['name']}\" to the community strats.")
-            if str(st.get("atlas_image", "")).startswith("b:"):    # (uploaded once: the setup keeps the board's copy)
-                L.version(s)["atlas"]["image"] = st["atlas_image"]
-                self.fl_save()
             if r and r[0]:
                 self.fl_show_in_mm(st["id"])
         self._mm_bg(work, done)

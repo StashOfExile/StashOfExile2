@@ -51,9 +51,24 @@ class Checker(unittest.TestCase):
         src = "import threading\ndef go():\n    send_copy()\nthreading.Thread(target=go).start()\n"
         self.assertEqual(self.find(src), [])
 
+    def test_a_wait_before_the_one_burst_is_fine(self):          # (the Regex key: 0.05 s, then Ctrl+V)
+        src = ("import threading, time\ndef go():\n    time.sleep(0.05)\n    (None or _send_keys)([1])\n"
+               "threading.Thread(target=go).start()\n")
+        self.assertEqual(self.find(src), [])
+
+    def test_a_wait_after_the_one_burst_is_fine(self):           # (a chat command: then the clipboard goes back)
+        src = ("import threading\ndef go(sleep=None):\n    send = None or _send_keys\n    send([1])\n    sleep(0.15)\n"
+               "threading.Thread(target=go).start()\n")
+        self.assertEqual(self.find(src), [])
+
+    def test_a_key_in_a_loop_with_a_wait_fails(self):
+        src = ("import threading, time\ndef go():\n    for t in (1, 2):\n        time.sleep(t)\n        send_copy()\n"
+               "threading.Thread(target=go).start()\n")
+        self.assertTrue(self.find(src))
+
     def test_the_app_passes(self):
         import check_tos as CT
-        self.assertEqual([b for b in CT.check() if "after a sleep" in b], [])
+        self.assertEqual([b for b in CT.check() if "after a wait" in b or "loop with a wait" in b], [])
 
 
 if __name__ == "__main__":

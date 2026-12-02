@@ -23,7 +23,8 @@ base rule for the whole program:
   - screenread.grant / clipread.grant called from anything but the key watcher (KEY_WATCHER below)
   - a function that reads the clipboard (clipread take / take_now / app_paste) and puts itself back on a timer
   - a key sender (SendInput, send_copy, type_chat ...) reachable from a timer (.after, after_idle, threading.Timer)
-  - a key sender called after a sleep in a thread (3.4.1 owner, outside audits: a wait in a thread is a timer too)
+  - keys, then a wait, then more keys, in a thread (3.4.1 owner, outside audits: a second step after a wait is a
+    timer); one short wait before or after a press's one action is fine
 GGG's developer guidelines (https://www.pathofexile.com/developer/docs/index#guidelines):
   - the game's own files: nothing opens, reads or writes poe2_production_Config.ini (or anything in the game's folder
     in Documents, My Games); only soe2/ritual_filter.py names it, to show words and open the folder. Client.txt in the
@@ -254,36 +255,61 @@ def _sender_names(trees):
 
 
 def thread_senders(trees):
-    """A key sender called after a sleep in a function that runs as a thread: [(file, line, what)]. One press may
-    send its keys in one burst; a wait in a thread before more keys is a timer (3.4.1 owner, outside audits)."""
+    """A key sent as a second step after a wait, in a function that runs as a thread: [(file, line, what)].
+    3.4.1 owner (outside audits): a short wait before or after a press's one action is fine (the Regex key waits
+    0.05 s, then pastes in one burst; a chat command sends one burst, then waits before putting the clipboard back).
+    What fails: keys, then a wait, then more keys (the old "let go of Alt again" 0.08 s and 0.3 s later), or a wait
+    and a key in the same loop. Thread targets are found in every file (Thread(target=OV.paste_text) too)."""
     senders = _sender_names(trees)
-    bad = []
+    fn = (ast.FunctionDef, ast.AsyncFunctionDef)
+    defs = {}
     for rel, tree in trees:
-        local = {}
         for n in ast.walk(tree):
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                local.setdefault(n.name, []).append(n)
-        targets = set()
+            if isinstance(n, fn):
+                defs.setdefault(n.name, []).append((rel, n))
+    targets = set()
+    for _rel, tree in trees:
         for n in ast.walk(tree):
             if isinstance(n, ast.Call):
                 f = n.func
-                name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
-                if name == "Thread":
+                if (f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")) == "Thread":
                     for k in n.keywords:
                         if k.arg == "target":
-                            targets |= {r for r in _refs(k.value)}
-        for t in targets:
-            for d in local.get(t, []):
-                calls = sorted(((c.lineno, c.col_offset, c) for c in ast.walk(d) if isinstance(c, ast.Call)), key=lambda t: t[:2])
-                slept = None
-                for ln, _col, c in calls:
-                    f = c.func
-                    name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
-                    if name in SLEEPS:
-                        slept = slept or ln
-                    elif slept and name in senders:
-                        bad.append((rel, ln, f"a key sender ({name}) runs after a sleep (line {slept}) in a thread "
-                                             f"({d.name}): send every key of a press in one burst"))
+                            v = k.value
+                            targets.add(v.attr if isinstance(v, ast.Attribute) else getattr(v, "id", ""))
+
+    def kind(c, alias):
+        """'sleep', 'send' or None for one call."""
+        f = c.func
+        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+        if name in SLEEPS:
+            return "sleep"
+        if name in senders or name in alias or (_refs(f) & senders and not isinstance(f, (ast.Name, ast.Attribute))):
+            return "send"
+        return None
+
+    bad = []
+    for t in targets:
+        for rel, d in defs.get(t, []):
+            alias = {tg.id for a in ast.walk(d) if isinstance(a, ast.Assign) and _refs(a.value) & senders
+                     for tg in a.targets if isinstance(tg, ast.Name)}
+            for loop in (n for n in ast.walk(d) if isinstance(n, (ast.For, ast.While))):
+                ks = {kind(c, alias) for c in ast.walk(loop) if isinstance(c, ast.Call)}
+                if {"sleep", "send"} <= ks:
+                    bad.append((rel, loop.lineno, f"a key is sent in a loop with a wait, in a thread ({d.name}): send "
+                                                  f"every key of a press in one burst"))
+            calls = sorted(((c.lineno, c.col_offset, kind(c, alias)) for c in ast.walk(d) if isinstance(c, ast.Call)),
+                           key=lambda x: x[:2])
+            sent, waited = False, False
+            for ln, _col, k in calls:
+                if k == "send":
+                    if sent and waited:
+                        bad.append((rel, ln, f"a key is sent as a second step after a wait, in a thread ({d.name}): "
+                                             f"send every key of a press in one burst"))
+                        break
+                    sent = True
+                elif k == "sleep" and sent:
+                    waited = True
     return bad
 
 

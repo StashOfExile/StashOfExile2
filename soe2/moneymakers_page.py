@@ -694,25 +694,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
         return url
 
     # ---------------- 2.78.0: the atlas - the author's screenshot (click: see it big)
-    def mm_board_image(self, ref, s):
-        """A board image: kept on this PC after the first download (in the background; the panel redraws)."""
-        from . import stratimg
-        import os
-        p = os.path.join(stratimg.folder(), f"board_{ref[2:]}.jpg")
-        if os.path.isfile(p):
-            return p
-        busy = getattr(self, "_mm_img_busy", set())
-        if ref not in busy:
-            self._mm_img_busy = busy | {ref}
-
-            def done(path):
-                self._mm_img_busy = getattr(self, "_mm_img_busy", set()) - {ref}
-                cur = self.mm_current()
-                if path and cur and cur.get("atlas_image") == ref:
-                    self.mm_show_detail(cur)
-            self._mm_bg(lambda: stratimg.path_of(ref), done)
-        return None
-
     def mm_atlas_big(self, path):
         """The screenshot in its own window, as big as the screen allows."""
         try:
@@ -878,17 +859,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
         s = self.mm_current()
         if not s or s["origin"] != "mine" or not self.cm_need_sharing(self.mm_post) or self.mm_need_login("post"):
             return None
-        data = {k: v for k, v in MM.tidy(s).items() if k not in ("id", "author")}
-        if not self.mm_atlas_check(data):                         # 2.89.3: a public picture - look first
-            return None
+        # 3.4.1 owner (compliance): a strat's picture never goes to the board - it stays on this PC
+        data = {k: v for k, v in MM.tidy(s).items() if k not in ("id", "author", "atlas_image")}
 
-        def work():                                               # 2.78.0: the atlas screenshot goes up first
-            from . import stratimg
-            if str(data.get("atlas_image", "")).startswith("l:"):
-                ok, ref = stratimg.upload(data["atlas_image"])
-                if not ok:
-                    return False, f"The atlas screenshot didn't upload ({ref})."
-                data["atlas_image"] = ref
+        def work():
             meta = (SETTINGS.get("mm_meta") or {}).get(s["id"]) or {}
             if meta.get("post"):                               # 2.85.0: posted before - update it, no duplicate
                 res = self.mm_board_send(lambda x: B.update(meta["post"], x), data)
@@ -900,26 +874,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
                 save_json("settings.json", SETTINGS)
             return res
         self._mm_bg(work, lambda r: self.mm_board_result(r, f"Posted \"{s['name']}\" to the Community board."))
-
-    def mm_atlas_check(self, data):
-        """2.89.3: a screenshot becomes public. Before it goes up: check it shows no character, account or guild
-        names, chat or party. Yes = upload it, No = post without it, Cancel = stop. -> False when stopped."""
-        if not str(data.get("atlas_image", "")).startswith("l:"):
-            return True
-        from tkinter import messagebox
-        if hasattr(self, "mm_atlas_answer"):                      # (tests answer for you)
-            a = self.mm_atlas_answer
-        else:
-            a = messagebox.askyesnocancel(
-                "Your atlas screenshot will be public",
-                "Anyone can see it. Check it shows no character, account or guild names and no chat; crop it to the "
-                "atlas if it does.\n\nYes uploads it, No posts without it, Cancel stops.",
-                parent=self.root)
-        if a is None:
-            return False
-        if not a:
-            data.pop("atlas_image", None)
-        return True
 
     def mm_report(self):
         s = self.mm_current()
@@ -1714,11 +1668,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
         from . import crafthelper as CH
         kind = kind or getattr(self, "mm_ch_kind", "tablet")
         R.load()
-        pooled = CH._pooled()
         out = []
         for m in R.mods(kind):
             sid = MM.stat_id(m["line"])
-            r = CH.rating(kind, m, ttype, pooled)
+            r = CH.rating(kind, m, ttype)
             out.append((m, r[0] in CH.GOOD, r, sid))
         out.sort(key=lambda r: (CH._rank(r[2][0]), r[0]["text"]))
         return out
@@ -1857,7 +1810,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
 
 # d11 (owner, 2026-11-30): the Leave words, one place (the dialog, the Done message, Settings and PRIVACY.md agree).
 LEAVE_TITLE = "Leave and delete your data?"
-LEAVE_ALL_BOX = "Also delete everything I posted: strats, pictures and suggestions"
+LEAVE_ALL_BOX = "Also delete everything I posted: strats and suggestions"
 LEAVE_ALL_NOTE = "This also deletes your votes and reviews on strats."
 
 
@@ -1865,10 +1818,10 @@ def leave_lines(account):
     """The dialog's lines, with or without a community account (FINAL_LINES_V2 items 19 and 20)."""
     if account:
         out = ["Deleted: your name, leaderboard times, Count me ID and the error reports only your install sent.",
-               "Stay as 'Former member': your strats, pictures and suggestions."]
+               "Stay as 'Former member': your strats and suggestions."]
     else:
         out = ["Deleted: your Count me ID and the error reports only your install sent."]
-    return out + ["Stay, without your install ID: prices, Mod Book ratings, map ranks, campaign zones and unrecognized "
+    return out + ["Stay, without your install ID: Mod Book ratings, map ranks, campaign zones and unrecognized "
                   "mod lines.",
                   "This can't be undone."]
 

@@ -78,7 +78,7 @@ class Market:
                 cut = time.time() - self.KEEP_DAYS * 86400                                            # you fed stays
                 self.db.execute("DELETE FROM obs WHERE ts<?", (cut,))
                 self.db.execute("DELETE FROM listings WHERE seen<?", (cut,))
-                self.db.execute("DELETE FROM pool WHERE seen<?", (cut,))
+                self.db.execute("DELETE FROM pool")         # 3.4.1 (compliance): the Community pool is gone
                 self.db.execute("DELETE FROM lab WHERE seen<?", (time.time() - self.LAB_DAYS * 86400,))
                 self.db.execute("CREATE INDEX IF NOT EXISTS listings_bl ON listings(base, league)")
                 self.db.commit()
@@ -280,36 +280,6 @@ class Market:
             self.last_error = f"{type(ex).__name__}: {ex}"
             return 0
 
-    def pool(self, base, rows):
-        """2.133.0: listings for the Community pool only (base or unique name, divine price, stat ids). The Mod book,
-        Insights and the model never read this table; nothing is kept but what the hourly summary needs."""
-        if not self.db or not base or not rows:
-            return 0
-        try:
-            league, now, n = self.cur(), time.time(), 0
-            with self.lock:
-                for r in rows:
-                    if not r.get("id") or r.get("mods") is None or not r.get("price"):
-                        continue
-                    d = RATES.to_div(r["price"][0], r["price"][1], league)
-                    if d is None or d >= self.ABSURD_DIV:
-                        continue
-                    sids, given = set(), r.get("hsids") or []
-                    for i, (t, _nums) in enumerate(r["mods"]):
-                        sid = sid_for_line(t)
-                        if not sid and i < len(given) and given[i] in SIDTEXT:
-                            sid = given[i]
-                        if sid:
-                            sids.add(sid)
-                    n += self.db.execute("INSERT OR IGNORE INTO pool(id, base, seen, price_div, sids, league) "
-                                         "SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM listings WHERE id=?)",
-                                         (r["id"], str(base)[:80], now, d, json.dumps(sorted(sids)), league,
-                                          r["id"])).rowcount
-                self.db.commit()
-            return n
-        except Exception as e:
-            self.last_error = f"{type(e).__name__}: {e}"
-            return 0
 
     def _new_rec_stats(self):
         return {"listings": 0, "no_rate": 0, "currencies": set(), "no_id": 0, "no_mods": 0, "field_samples": [],
@@ -584,13 +554,6 @@ class Market:
             new.pop(sid, None)
         for sid, st in high.items():
             new[sid] = {"tier": "high", "lift": st["lift"], "n": st["n"], "from": None}
-        try:                                               # 2.31.0: what everyone's price checks pooled
-            from .communitymods import learned_highs
-            for sid, info in learned_highs(self.cur(), float(SETTINGS.get("good_div", 0.5)), HIGH_LIFT).items():
-                if sid not in decided and sid not in new:   # your own data for this league decides first
-                    new[sid] = info
-        except Exception:
-            buglog.caught()
         LEARNED.clear()                                    # in place: other modules hold this dict
         LEARNED.update(new)
         rebuild_community(self)

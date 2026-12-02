@@ -45,10 +45,6 @@ CREDITS = (
                            "Exile 2's own files.", "https://github.com/repoe-fork/repoe-fork"),
     ("poe.ninja (rasmuskl)", "the economy data: Exchange Rates, the rates window over the game, Remnant prices and "
                              "currency values.", "https://github.com/rasmuskl"),
-    ("Exiled Exchange 2 (Kvan7)", "general ideas, and the base types, mod wordings, trade-site stat ids and "
-                                  "pseudo-total rules in gamedata.json, from its data files under its MIT license; "
-                                  "and (2.113.0) the ideas of counting each seller once and keeping a mod's Min "
-                                  "within its tier - written our own way.", "https://github.com/Kvan7/Exiled-Exchange-2"),
     ("Krakenbul and the Prohibited Library Discord", "Path of Exile 2 weighting data: each mod's chance in Make an "
                                                      "Item, and the crafting sheets from the Discord's members.",
      "https://discord.gg/FyH8MEvSPz"),
@@ -100,7 +96,7 @@ CREDITS = (
 CREDIT_GROUPS = (
     ("Made with", ("Claude by Anthropic",)),
     ("Sound", ("Aeske",)),
-    ("Data sources", ("RePoE (repoe-fork)", "poe.ninja (rasmuskl)", "Exiled Exchange 2 (Kvan7)",
+    ("Data sources", ("RePoE (repoe-fork)", "poe.ninja (rasmuskl)",
                       "Krakenbul and the Prohibited Library Discord", "Path of Building PoE2 (PathOfBuildingCommunity)")),
     ("Ideas", ()),
     ("Themes", ("gruvbox by Pavel Pertsev (morhetz)", "Catppuccin by the Catppuccin team",

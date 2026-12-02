@@ -1,10 +1,9 @@
 """Atlas screenshots for strats (2.78.0): paste one (Ctrl+V) or pick a file in the Strat Tracker's Atlas step.
 
 A picture is shrunk to a small JPEG (at most 1600 px wide, about 300 KB) and kept in the data folder
-(strat_images/). A strat names it in "atlas_image": "l:<file>" on this PC; posting the strat to the community board
-uploads it first and it becomes "b:<id>" (the board keeps it; anyone's app downloads it once and keeps a copy).
+(strat_images/). A strat names it in "atlas_image": "l:<file>" on this PC. 3.4.1 owner (compliance): pictures never go
+to the community board and none come from it - a screenshot can show names and game art; posting leaves it out.
 Feedback: the screenshot idea is liked, with no planner link - keep immersion in one place."""
-import base64
 import io
 import os
 import re
@@ -82,43 +81,12 @@ def from_file(path):
         return None
 
 
-def path_of(ref, fetch=None):
-    """"l:<file>" / "b:<id>" -> a local file (a board image is downloaded once and kept). None when it can't be had."""
+def path_of(ref):
+    """"l:<file>" -> the local file, or None. (An old "b:<id>" from the board is never downloaded: None.)"""
     if not isinstance(ref, str):
         return None
     m = re.fullmatch(r"l:([A-Za-z0-9._-]{1,80})", ref)
     if m:
         p = os.path.join(folder(), m.group(1))
         return p if os.path.isfile(p) else None
-    m = re.fullmatch(r"b:([0-9a-f]{32})", ref)               # 2.89.3: an unguessable key
-    if not m:
-        return None
-    p = os.path.join(folder(), f"board_{m.group(1)}.jpg")
-    if os.path.isfile(p):
-        return p
-    from . import board as B
-    ok, data = (fetch or B.image)(m.group(1))
-    if not ok or not data:
-        return None
-    with open(p, "wb") as f:
-        f.write(data)
-    return p
-
-
-def upload(ref, call=None):
-    """A strat's "l:" image -> sent to the board. -> (True, "b:<id>") / (False, why). A "b:" one stays."""
-    if not isinstance(ref, str) or ref.startswith("b:"):
-        return True, ref
-    p = path_of(ref)
-    if not p:
-        return False, "the atlas screenshot is missing from this PC"
-    with open(p, "rb") as f:
-        data = f.read()
-    from . import board as B
-    ok, d = (call or B.call)("POST", "/images", body={"data": base64.b64encode(data).decode("ascii")})
-    if not ok:
-        return False, d
-    key = str(d.get("id") or "")
-    if not re.fullmatch(r"[0-9a-f]{32}", key):
-        return False, "the board didn't keep it"
-    return True, f"b:{key}"
+    return None

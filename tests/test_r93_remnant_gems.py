@@ -28,7 +28,7 @@ def host():
 class GemSearches(unittest.TestCase):
     def setUp(self):
         self.searches = []
-        for p in (mock.patch.object(CM, "community_gem", lambda *a: None),
+        for p in (
                   mock.patch.object(G, "gem_type", lambda n: n), mock.patch.object(G, "gem_search", lambda *a: {}),
                   mock.patch.object(G, "build_query", lambda *a: {}),
                   mock.patch.object(T, "fetch_prices", lambda q, i: [1.0]), mock.patch.object(T, "estimate", lambda p, l: 1.0),

@@ -1761,7 +1761,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return t
         promise = tk.Frame(box, bg=P2, highlightthickness=1, highlightbackground=C["green"], padx=8, pady=8)
         promise.pack(fill="x", pady=(8, 8))
-        rich(promise, "It's off until you turn it on, and you get everyone's prices and map ranks either way. "
+        rich(promise, "It's off until you turn it on, and you get everyone's ratings and map ranks either way. "
              "It is never sold or used for ads.", C["green"],
              P2).pack(fill="x")
         g = tk.Frame(box, bg=P2)
@@ -1952,26 +1952,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.ui_q.put(("cm_synced",))
 
     def ev_cm_synced(self):
-        MARKET.refresh_learned()                     # pooled prices + ratings join what the Mod book knows
+        MARKET.refresh_learned()                     # the shared ratings join what the Mod book knows
         try:
             self.refresh_all()
             self.refresh_rules()
         except Exception:
             buglog.caught()
-        self.cm_paint()
-
-    def cm_paint(self):
-        from . import communitymods as CM
-        chip = getattr(self, "cm_chip", None)
-        if chip is None:
-            return
-        n, mine = CM.stats_count(), CM.helped()
-        if not n and not mine:
-            chip.pack_forget()
-            return
-        chip.config(text=f"🌐 Community: {n:,} mod prices" + (f"  ·  you added {mine:,}" if mine else ""))
-        if not chip.winfo_manager():
-            chip.pack(side="right", padx=(0, 8))
 
     def cm_share_changed(self):
         self.cm_set_sharing(bool(self.cm_share_var.get()), say=False)

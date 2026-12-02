@@ -1037,6 +1037,4 @@ class Engine(StratCostJobs, threading.Thread):
         from .trade import current_opts
         if record and not current_opts():          # 2.4.1: a search narrowed by hand doesn't teach the Mod book
             MARKET.record(base, Market.filters_of(mods), name, total, kept, st["est"])
-        else:                                      # 2.133.0 (feedback: pool all items, gear included):
-            MARKET.pool(pool_base or base, rich)   # every other search's listings - gear, uniques, waystones, the
-        return st                                  # fallbacks - go to the Community pool only, never the Mod book
+        return st

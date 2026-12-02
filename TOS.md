@@ -55,6 +55,7 @@ also ask for this notice, word for word, and a User-Agent that says how to reach
    reading or changing its network traffic. The game's own files are never opened, read or written: Filter in the
    Ritual window only shows the line to change in poe2_production_Config.ini, copies it and opens the folder in
    Explorer (tools/check_tos.py enforces it). Client.txt is the one game file the app reads.
+   Item pictures load from the game's image server when a page shows them, and stay on your PC.
    In short: The app never touches the game's memory or network traffic, and never changes game files. It only reads the game's log, Client.txt.
 3b. **Every trade search comes from a press.** Opening a page, typing, changing a league, rating a mod and starting the
    app search nothing: Farming Strategies shows "Cost not checked yet" until you press Check cost; items still queued at

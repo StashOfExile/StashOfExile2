@@ -1260,8 +1260,7 @@ class StratViews:
         ref = s.get("atlas_image")
         if ref and getattr(self, "mm_folds", {}).get("author"):
             from . import stratimg
-            path = stratimg.path_of(ref) if ref.startswith("l:") else self.mm_board_image(ref, s) if \
-                ref.startswith("b:") else None
+            path = stratimg.path_of(ref)                    # (3.4.1: only a picture on this PC; none from the board)
             img = self.strat_thumb(path, min(320, int(x1 - x0 - 40)), 180) if path and hasattr(self, "strat_thumb") \
                 else None
             if img is not None:

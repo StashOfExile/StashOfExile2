@@ -409,14 +409,9 @@ class RemnantPage:
         fresh = hit is not None and now - hit[1] < self.GEM_FRESH
         if fresh and hit[0] is not None:
             return hit[0], False
-        from . import communitymods as CM
-        pooled = CM.community_gem(league, kind, level, name)           # (div, when) or None
-        if pooled and now - pooled[1] < self.GEM_FRESH:
-            return pooled[0], False
         if fresh:                                                       # (searched today: none listed)
             return None, False
-        old = max([x for x in (hit if hit and hit[0] is not None else None, pooled) if x], key=lambda x: x[1],
-                  default=None)
+        old = hit if hit and hit[0] is not None else None             # (3.4.1: never other players' pooled prices)
         pend = self.__dict__.setdefault("rm_gem_wait", [])
         if key not in pend and len(pend) >= self.GEM_BUDGET:       # r93: a press searches GEM_BUDGET gems at most
             self._gem_skip(key)

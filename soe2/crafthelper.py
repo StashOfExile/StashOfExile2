@@ -7,7 +7,7 @@ holds 250 characters, so it could never cover every keeper):
   1. you      - your Mod Book rating (S-D, or F = ignore)
   2. players  - the community board's votes (3+), High -> A, Ignore -> F, mixed -> C
   3. market   - how far tablets / jewels WITH the mod sell above that kind's middle price, across many listings
-                (the board's pooled prices, per base and league; else your own price checks). It only picks the
+                (your own price checks; 3.4.1: never pooled prices from other players). It only picks the
                 letter; no price is shown. A mod that makes no difference is D, whatever it rides on
                 (feedback: "monsters have #% increased effectiveness" showed 2 div - filler on good tablets).
   4. default  - the app's shipped defaults (default_rules.json), High -> A, Ignore -> F
@@ -222,27 +222,8 @@ def _letter(lift):
     return next((t for floor, t in LIFT_TIERS if lift >= floor), "D")
 
 
-def _market(kind, sid, ttype, pooled):
-    """The board's pooled prices: the best showing of this mod on bases of the type -> (letter, listings) or None."""
-    if not sid:
-        return None
-    best = None
-    for (base, s_), st in pooled.items():
-        if s_ != sid or not _is_kind(kind, base):
-            continue
-        if ttype not in ("All", "") and type_of(kind, base) not in (ttype, ""):
-            continue
-        lift, n = st.get("lift"), st.get("n", 0)
-        if lift is None or n < MARKET_MIN_N:
-            continue
-        if best is None or lift > best[0]:
-            best = (lift, n)
-    return (_letter(best[0]), best[1]) if best else None
-
-
-def rating(kind, mod, ttype="All", pooled=None):
+def rating(kind, mod, ttype="All"):
     """-> (letter or "-", source key, count) for one regex-data mod (its lines) - the most valuable of its lines."""
-    pooled = pooled if pooled is not None else _pooled()
     best = None
     for line in mod.get("lines") or [mod["line"]]:
         k = M.rule_key(kind, M.norm(line))
@@ -255,11 +236,10 @@ def rating(kind, mod, ttype="All", pooled=None):
             elif M.default_impact(k) == "ignore":            # the app's starting F list (gold found ...)
                 r = ("F", "default", 0)
             else:
-                mk = _market(kind, mod.get("sid") or _sid(line), ttype, pooled)
-                if not mk:                                  # your own price checks (every base of the kind)
-                    li = M.learned_info(k)
-                    if li and li.get("lift") is not None and (li.get("n") or 0) >= MARKET_MIN_N:
-                        mk = (_letter(li["lift"]), li["n"])
+                mk = None
+                li = M.learned_info(k)                      # your own price checks (every base of the kind)
+                if li and li.get("lift") is not None and (li.get("n") or 0) >= MARKET_MIN_N:
+                    mk = (_letter(li["lift"]), li["n"])
                 if mk:
                     r = (mk[0], "market", mk[1])
                 elif k in M.DEFAULT_RULES:                  # the app's shipped defaults (default_rules.json)
@@ -281,14 +261,6 @@ def _sid(line):
         return stat_id(line)
     except Exception:
         return None
-
-
-def _pooled():
-    from . import communitymods as CM
-    try:
-        return CM.pooled()
-    except Exception:
-        return {}
 
 
 def source_text(src, n):
@@ -481,9 +453,8 @@ def junk_sids(kind):
     out = set()
     try:
         R.load()
-        pooled = {}
         for m in R.mods(kind):
-            letter, src, _n = rating(kind, m, pooled=pooled)
+            letter, src, _n = rating(kind, m)
             if letter == "F" and src in ("you", "players", "default"):
                 for line in m.get("lines") or [m["line"]]:
                     out.add(m.get("sid") or _sid(line) or M.sid_for_line(line))
@@ -500,7 +471,7 @@ def junk_words(kind):
     try:
         R.load()
         for m in R.mods(kind):
-            if rating(kind, m, pooled={})[0] == "F":
+            if rating(kind, m)[0] == "F":
                 out |= {M.norm(x) for x in m.get("lines") or [m["line"]]}
     except Exception:
         buglog.caught()
