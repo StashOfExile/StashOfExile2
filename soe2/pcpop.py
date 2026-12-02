@@ -699,6 +699,8 @@ class PricePopup:
         else:
             price = {"pricing": "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
                      "done": "No listings matched these mods"}.get(st, "Waiting in line…")
+            if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited: as Full
+                price = rate_blocked_text() or RL_WORD
             basis = ""
         if st == "done":
             mine = self._pcpop_your_mods()
