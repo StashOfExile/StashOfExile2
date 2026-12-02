@@ -14,6 +14,9 @@ from . import mapprofit as MP
 from .config import P
 from .pricefmt import fmt_short
 
+# issue #313: a press before the pictures the rewards are named by have arrived says so (favours_note)
+NOTE_LOADING = "Item pictures still loading"
+NOTE_LOADING_SUB = "Press again in a minute"
 LEARN_SECS = 120               # a price check this soon after the last read teaches a reward's picture
 GRAB = (0.62, 0.80)            # the part of the game that is looked at (from its top-left): the window is there
 
@@ -61,6 +64,7 @@ class FavoursPage:
             fv_log("the Favours title isn't learned yet and no OCR text reader can find it")    # before any picture)
             return None
         try:
+            self.favours_prices_start()                   # (issue #313: no prices yet - asked for now, once)
             self.mp_art_fetch()                           # (3.1: poe.ninja's pictures into the art cache, once)
         except Exception:
             buglog.caught()
@@ -83,10 +87,12 @@ class FavoursPage:
                     fv_log(f"pictures: {e.__class__.__name__}: {e}")
             pic = SR.capture((gx, gy, gx + w, gy + h), "Favours prices")
             if pic is None:
+                fv_log("no picture of the game for this press")
                 return None
             img = np.ascontiguousarray(np.asarray(pic.convert("RGB"))[:, :, ::-1])     # (BGR, as the reader wants)
             win = FV.find_window(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), tpl, gh, gw)
             if win is None:
+                fv_log("no Favours window found: " + (FV.WHY[0] or "no title in the picture"))
                 return {"rows": []}
             grid = FV.grid_box(win)
             occ = FV.occupied(img, grid)
@@ -133,7 +139,7 @@ class FavoursPage:
             fv_log(f"window read: {len(occ)} cells hold items, {len(rows)} known ({len(tw)} as a copy of another) - "
                    + ", ".join(f"{x['name']} ({x['score']:.2f})" for x in rows[:16])
                    + (f"; not sure: {'; '.join(seen[:8])}" if seen else ""))
-            return {"rows": rows, "last": (time.time(), g, grid, img)}
+            return {"rows": rows, "last": (time.time(), g, grid, img), "unnamed": len(left)}
         work.found = lambda res: bool(res and "last" in res)        # (the read mark: the Favours window seen)
 
         def done(res):
@@ -145,7 +151,64 @@ class FavoursPage:
             self.ev_favours((gl, gt, gr - gl, gb - gt),
                             [dict(r, box=tuple(int(round(v * k)) for v, k in zip(r["box"], (kx, ky, kx, ky))))
                              for r in res["rows"]])
+            if res.get("last") and self.favours_loading(res.get("unnamed") or 0):
+                self.favours_note(NOTE_LOADING, NOTE_LOADING_SUB)      # issue #313: never without a word
         return "Favours prices", work, done
+
+    # ---------------------------------------------------------------- issue #313: the first press, pictures on their way
+    def favours_prices_start(self):
+        """No prices loaded yet (the pictures' addresses come with them): ask for them on a background thread, once
+        at a time, then for the pictures. No screen read: only downloads."""
+        from .config import SETTINGS
+        from .wealth import WPRICES
+        lg = SETTINGS.get("league") or ""
+        if getattr(WPRICES, "parts", None) or getattr(self, "_fv_prices_busy", False) or not lg:
+            return False
+        self._fv_prices_busy = True
+
+        def done(_r):
+            self._fv_prices_busy = False
+            self.fv_refs = None                           # (built again with what arrived)
+            self.mp_art_fetch()
+        try:
+            self.run_bg(lambda: WPRICES.ensure(lg), done)
+        except Exception:
+            self._fv_prices_busy = False
+            buglog.caught()
+        return True
+
+    def favours_loading(self, unnamed=1):
+        """True while what a reward is named and priced by is still on its way: the prices, or - with a reward this
+        press couldn't name - pictures the downloader still waits for."""
+        from .wealth import WPRICES
+        if getattr(self, "_fv_prices_busy", False):
+            return True
+        if not getattr(WPRICES, "parts", None):
+            return False                                  # (no prices and nothing asked: offline, not loading)
+        art = getattr(self, "_mp_art", None)
+        return bool(unnamed and art is not None and art.wait and art.misses < art.GIVE_UP)
+
+    def favours_note(self, title, sub=""):
+        """One card over the game and the same line in the status bar. -> the card, or None (no window)."""
+        fv_log("said: " + title)
+        try:
+            self._say(f"Favours prices: {title}", 12)
+        except Exception:
+            pass
+        if getattr(self, "root", None) is None:
+            return None
+        try:
+            old, self.fv_note_win = getattr(self, "fv_note_win", None), None
+            if old is not None and old.winfo_exists():
+                old.destroy()
+            from . import alertcard
+            from .alerts_page import game_rect
+            self.fv_note_win = alertcard.show(self.root, title, sub, color="#8ec5ff", mark="…", secs=8,
+                                              game=game_rect(), tag="Favours prices", rank=4)
+            return self.fv_note_win
+        except Exception:
+            buglog.caught()
+            return None
 
     # ---------------------------------------------------------------- the tags
     def ev_favours(self, g, rows):

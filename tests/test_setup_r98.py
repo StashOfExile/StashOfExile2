@@ -117,7 +117,8 @@ class KeepLeaderboardTimes(unittest.TestCase):
 
     def test_last_in_the_list(self):
         from soe2 import migrations
-        self.assertEqual(migrations.STEPS[-1][:3], ("lb_share_kept_340", "3.4.0", "settings"))
+        last = [s for s in migrations.STEPS if s[1] == "3.4.0"][-1]      # (3.4.1's steps come after it)
+        self.assertEqual(last[:3], ("lb_share_kept_340", "3.4.0", "settings"))
 
 
 def make_app(root):

@@ -327,6 +327,12 @@ def _topup_key_gone(S):
     S.pop("topup_key_2131", None)
 
 
+def _mapboss_key_gone_341(S):
+    """3.4.1 owner, decision d15: Map Boss is on the Read Key like every other helper. Its own key's setting goes
+    quietly; the helper's switch stays as you set it."""
+    S.pop("mapboss_key", None)
+
+
 def _no_stash_reading_307(S):
     """3.0.7 (GGG policy audit): reading a stash tab through the trade site (Bulk Pricing's Add from stash tab, Wealth's
     synced tabs) is gone, and the app keeps no account name. Deleted: the account name, every stash-tab price and
@@ -487,6 +493,7 @@ STEPS = (
     ("panel_own_place_340", "3.4.0", "settings", _panel_own_place_340, None),
     ("x_action_340", "3.4.0", "settings", _x_action_340, None),
     ("lb_share_kept_340", "3.4.0", "settings", _lb_share_kept_340, None),
+    ("mapboss_key_gone_341", "3.4.1", "settings", _mapboss_key_gone_341, None),
 )
 
 

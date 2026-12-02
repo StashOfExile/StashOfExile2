@@ -138,12 +138,40 @@ def place_grid(gray, x, y, s, reach=GRID_REACH):
     return x + best[1], y + best[2]
 
 
-def find_window(gray, tpl, game_h=None, game_w=None):
+GRID_AT = (409, 356)                       # the grid's top-left on the screen (1440p px; the window is left-anchored)
+GRID_MIN = 40.0                            # its cell borders score ~75 there; other screens stay under 25
+GRID_NEAR = 6                              # px each way (1440p) the grid may sit from GRID_AT
+
+
+def find_by_grid(gray, game_h):
+    """The Favours window by its grid of cells at its place on the screen -> find_window's (x, y, scale, score), or
+    None. Uses no text reader and no picture of the game."""
+    s = game_h / BASE_H
+    try:
+        gx, gy = place_grid(gray, GRID_AT[0] * s, GRID_AT[1] * s, s, reach=GRID_NEAR)
+        sc = _lattice(gray, gx, gy, CELL * s)
+    except Exception:
+        buglog.caught()
+        return None
+    if sc < GRID_MIN:
+        WHY[0] = (WHY[0] + "; " if WHY[0] else "") + \
+            f"no grid of cells at the window's place (score {sc:.0f}, needs {GRID_MIN:.0f})"
+        return None
+    return gx - GRID_DX * s, gy - GRID_DY * s, s, 1.0
+
+
+WHY = [""]                         # why the last find_window found no window (for favours_log)
+SEEN = [False, 0.0]                # the learned title matched in this run; when the word was last looked for
+
+
+def find_window(gray, tpl, game_h=None, game_w=None, relearn=True):
     """The game's picture (grayscale; its top-left part will do - give the whole game's size then) -> (x, y, scale,
     score): where the title's anchor is (grid_box() places the grid from it), or None. tpl: title_template() - the
     title learned on this PC, or "ocr": read the word and learn it now."""
     cv2, np = _cv()
     from . import gameart as GA
+    if relearn:
+        WHY[0] = ""
     h, w = game_h or gray.shape[0], game_w or gray.shape[1]
     s = h / BASE_H
     x0, y0 = int(w * TITLE_SEARCH[0]), int(h * TITLE_SEARCH[1])
@@ -152,9 +180,15 @@ def find_window(gray, tpl, game_h=None, game_w=None):
     if tpl is None or not area.size:
         return None
     if isinstance(tpl, str):                       # 3.1: not learned yet - OCR finds the word, its look is kept
+        # 3.4.1 owner (r107: "the text reader found no Favours title" on every press): the window sits at one place
+        # on the screen, so its grid of cells is looked for there first - no text reading needed.
+        win = find_by_grid(gray, h)
+        if win is not None:
+            return win
         from PIL import Image
         box = GA.find_word(Image.fromarray(np.ascontiguousarray(area)), TITLE_WORDS)
         if box is None:
+            WHY[0] = (WHY[0] + "; " if WHY[0] else "") + "the text reader found no Favours title"
             return None
         gx, gy = place_grid(gray, x0 + box[0] + OCR_GRID[0] * s, y0 + box[1] + OCR_GRID[1] * s, s)
         p = max(2, int(round(4 * s)))
@@ -171,7 +205,18 @@ def find_window(gray, tpl, game_h=None, game_w=None):
     r = cv2.matchTemplate(area, t, cv2.TM_CCOEFF_NORMED)
     _mn, mx, _l, loc = cv2.minMaxLoc(r)
     if mx < TITLE_MIN:
+        # 3.4.1 owner (r106: no tags, and nothing in favours_log since 13 Nov): a title learned from an older look of
+        # the game never matched again, and nothing ever replaced it - the helper read nothing, silently, for good.
+        # Now the same picture is read for the word, and what it finds replaces the learned title.
+        WHY[0] = f"the learned title matched {mx:.2f}, under {TITLE_MIN:.2f}"
+        # (no window open scores low too: the word is only looked for until the learned title has matched once in
+        # this run, and at most once a minute - a healthy title costs a press nothing)
+        import time
+        if learned and relearn and not SEEN[0] and time.time() - SEEN[1] > 60:
+            SEEN[1] = time.time()
+            return find_window(gray, "ocr", game_h, game_w, relearn=False)
         return None
+    SEEN[0] = True
     ex = GA.look_extra(TITLE_KEY) if learned else {}
     if "gdx" in ex:                                # (the grid, where it was from the learned title)
         gx, gy = loc[0] + x0 + ex["gdx"] * s, loc[1] + y0 + ex["gdy"] * s

@@ -425,6 +425,9 @@ def ocr_available():
 
 
 _ENGINE = [None]
+# 3.4.1 owner: True once a reader was made without English (Windows had no English text reader, so the app fell back to
+# the Windows language and reads the game's English text poorly). The app shows the steps to add English (app.py).
+NOT_ENGLISH = [False]
 
 # 2.128.1 (feedback: the tags should show in screenshots, screen share and streams, like the overlay): the tags and
 # the runeshape list are no longer left out of captures, so the watchers would see them - they paint over where
@@ -483,7 +486,10 @@ def _engine_new():
             return eng
     except Exception:
         buglog.caught()
-    return OcrEngine.try_create_from_user_profile_languages()
+    eng = OcrEngine.try_create_from_user_profile_languages()
+    if eng is not None:
+        NOT_ENGLISH[0] = True
+    return eng
 
 
 _OCR_LOCK = threading.Lock()

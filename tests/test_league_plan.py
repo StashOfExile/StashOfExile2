@@ -138,6 +138,21 @@ class Goals(Fresh):
         with mock.patch.object(F, "net_worth", lambda: (12.0, time.time())):
             self.assertEqual(F.check_goals(), [g])
 
+    def test_net_worth_is_what_wealth_shows_now(self):
+        """Issue #313: an amount typed or copied into Wealth writes no saved count - the goal reads the live worth."""
+        from soe2 import wealth as W
+        g = F.add_goal(kind="networth", target=10)
+        old = {"total": 1.0, "ts": 5.0, "league": SETTINGS.get("league")}
+        with mock.patch.object(W.WEALTH, "snapshots", [old]), \
+                mock.patch.object(W.WEALTH, "holdings", {"Divine Orb": {"qty": 12, "cls": "", "ts": 77.0}}):
+            with mock.patch.object(W, "worth_now", lambda: (12.0, 1, 1)):
+                self.assertEqual(F.net_worth(), (12.0, 77.0))
+                self.assertEqual(F.check_goals(), [g], "the goal ticks from the live worth, not the old count of 1")
+            with mock.patch.object(W, "worth_now", lambda: (0.0, 0, 1)):
+                self.assertEqual(F.net_worth(), (1.0, 5.0), "no price loaded yet: the last saved count")
+        with mock.patch.object(W.WEALTH, "snapshots", []), mock.patch.object(W, "worth_now", lambda: (0.0, 0, 0)):
+            self.assertEqual(F.net_worth(), (None, None))
+
     def test_div_an_hour_from_map_profit(self):
         g = F.add_goal(kind="divhour", target=3)
         from soe2 import mapprofit as MP

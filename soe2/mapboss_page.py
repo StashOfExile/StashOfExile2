@@ -1,4 +1,5 @@
-"""3.3.0 owner: Map Boss (BETA) - its switch, status line, Test, and its Read Key job (mapboss.py)."""
+"""3.3.0 owner: Map Boss (BETA) - its switch, status line, Test, and its Read Key job (mapboss.py).
+3.4.1 owner, decision d15: Map Boss is on the Read Key like every other helper - its own key (r72) is gone."""
 from . import buglog
 from . import mapboss as MB
 from .config import SETTINGS, save_json
@@ -21,8 +22,7 @@ class MapBossPage:
                 buglog.caught()
 
     def mb_status(self):
-        from .config import SETTINGS
-        return f"On - press {SETTINGS.get('mapboss_key') or 'its key'} in a map, or on a map on the Atlas."
+        return self.look_status(f"On - press {self.look_key_text()} in a map, or on a map on the Atlas.")
 
     def mb_area(self, kind, where):
         """(the game's log) Each area you enter: in a map, its id is kept for the Read Key."""
@@ -41,6 +41,7 @@ class MapBossPage:
 
             def work():
                 return got
+            work.reads_nothing = True                # (look_page.ev_look: no picture is taken for this alone)
         elif ctx.get("area") in ("hideout", "town") and ctx.get("ptr") is not None:
             from . import remnant as RM
             if getattr(self, "mb_ocr", None) is None:
@@ -62,8 +63,14 @@ class MapBossPage:
                 if box[2] <= box[0] or box[3] <= box[1]:
                     return None
                 cut = pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy))
+                # 3.4.1 owner: in your hideout or a town it reads only a tooltip under the mouse - no tooltip frame
+                # found, nothing is read (no text reading of the whole part round the mouse)
+                import numpy as np
+                tip = HP.find_tooltip(np.asarray(cut), gh)
+                if not tip:
+                    return None
                 try:
-                    lines = HP.read_lines(cut, gh, RM.ocr, want=lambda ls: any(BS.match_map(x) for x in ls))
+                    lines = [t for t, _b in RM.ocr(cut.crop(tip))]
                 except Exception:
                     lines = []
                 return MB.card_for_name(next((BS.match_map(x) for x in lines if BS.match_map(x)), None))
@@ -78,18 +85,6 @@ class MapBossPage:
             if res:
                 self.mb_card(*res)
         return (MB.NAME, work, done)
-
-    def ev_mapboss_key(self):
-        """(window thread) Map Boss's own key: in a map, its boss card; anywhere else, nothing."""
-        if self.look_area() == "map":
-            got = MB.card_for(getattr(self, "mb_area_id", None))
-            if got:
-                self.mb_card(*got)
-            else:
-                from . import screenread as SR
-                SR.nothing("Map Boss: no boss known for this map")
-            return
-        self.ev_look(only="Map Boss")                 # (hideout or town: the Atlas map under the mouse, one read)
 
     def mb_card(self, name, who, lines):
         from . import alertcard

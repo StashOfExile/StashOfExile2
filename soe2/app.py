@@ -435,7 +435,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         listkit.install(self)
         SETTINGS.setdefault("poe2db_key", "Ctrl+Shift+D")
         SETTINGS.setdefault("ninja_key", "Ctrl+Shift+N")         # 3.3.0 owner: opens poe.ninja
-        SETTINGS.setdefault("mapboss_key", "Ctrl+Shift+F")       # 3.3.0 owner r72: Map Boss's own key
         SETTINGS.setdefault("copy_marker", True)            # 2.19.0: a mark where you pressed Ctrl+Alt+C
         SETTINGS.setdefault("copy_marker_secs", 10)         # 2.24.0: how long it stays
         SETTINGS.setdefault("copy_marker_hold", False)      # 2.24.0: or until Esc is tapped twice (2.25.0)
@@ -2746,6 +2745,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if where is None:                                    # nothing, or not an item: say why, from the text alone
             why = gamedata.copy_problem(text) or self.CLIP_MISSED     # (empty, another language, not an item)
             self.status_text, self.status_until = why, time.time() + 8
+            if why == gamedata.COPY_NOT_ENGLISH:             # 3.4.1 owner: said over the game too, not only here
+                self.lang_card(gamedata.COPY_NOT_ENGLISH, "")
             clipread.say(gid, "nothing - " + why)
             return None
         clipread.say(gid, where)
@@ -3215,6 +3216,27 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def ev_call(self, fn, args):
         fn(*args)
 
+    def look_jobs(self, ctx):
+        """Issue #313, a windowed game: the helpers measure from the game's inside first. One that finds nothing looks
+        at the same picture measured from the window's outer frame, as before. Fullscreen, borderless and an armed
+        Scan stash: the helpers as they are."""
+        jobs = LookPage.look_jobs(self, ctx)
+        ss = getattr(self, "ss", None)
+        if not jobs or (ss and ss.get("armed")):
+            return jobs
+        try:
+            from . import screenread as SR
+            from .look_page import found
+            outer = SR.outer_ctx(ctx)
+            if not outer:
+                return jobs
+            both = SR.outer_first(jobs, LookPage.look_jobs(self, outer), found)
+            # (a job that reads nothing - Map Boss in a map, from the game's log - has nothing to measure: as it is)
+            return [j if getattr(j[1], "reads_nothing", False) else b for j, b in zip(jobs, both)]
+        except Exception:
+            buglog.caught()
+            return jobs
+
     def run_bg(self, work, done):
         """work() on a background thread, then done(result) on the window's thread. mm_sync (tests): both now.
         An error in work() goes to the app's log and done isn't called (as before)."""
@@ -3230,9 +3252,42 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.on_ui(done, r)
         threading.Thread(target=go, daemon=True).start()
 
+    # 3.4.1 owner: a game or a Windows text reader that isn't in English is said over the game, once per start each
+    OCR_EN_TITLE = "Screen reading needs Windows' English text reader."
+    OCR_EN_STEPS = ("Settings › Time & language › Language & region › Add a language › English (United States) › "
+                    "Install. Then restart the app.")
+
+    def lang_card(self, title, sub):
+        shown = self.__dict__.setdefault("_lang_cards", set())
+        if title in shown:
+            return None
+        shown.add(title)
+        try:
+            from . import alertcard
+            from .alerts_page import game_rect
+            return alertcard.show(self.root, title, sub, color="#e0a040", mark="!", secs=20, game=game_rect(),
+                                  tag="Language", rank=3)
+        except Exception:
+            buglog.caught()
+            return None
+
+    def lang_check(self):
+        """(poll loop) A text reader was made without English: the steps to add it, once."""
+        try:
+            from . import remnant as RM
+            if RM.NOT_ENGLISH[0]:
+                self.lang_card(self.OCR_EN_TITLE, self.OCR_EN_STEPS)
+        except Exception:
+            buglog.caught()
+
     def poll_events(self):
+        """Issue #313: Quit from the tray (ev_tray) and the updater close the app from inside this loop. Once the
+        window is gone (_closing) nothing more runs here: the status steps drew on destroyed widgets and each logged
+        a TclError, and the loop isn't scheduled again."""
         try:
             while True:
+                if getattr(self, "_closing", False):
+                    return
                 try:
                     ev = self.ui_q.get_nowait()
                 except queue.Empty:
@@ -3240,6 +3295,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 try:
                     getattr(self, "ev_" + ev[0])(*ev[1:])
                 except Exception:
+                    if getattr(self, "_closing", False):
+                        return
                     self.log_error("handling " + ev[0])
             for step in (self.copy_mark_check, self.update_status, self.update_limit_ui):   # (the copy mark: no read)
                 try:
@@ -3249,7 +3306,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if self.dirty and time.time() - self.last_save > 4:
                 self.save_session(background=True)           # 2.25.1: written off the window thread
         finally:
-            self.root.after(100, self.poll_events)
+            if not getattr(self, "_closing", False):
+                self.lang_check()
+                self.root.after(100, self.poll_events)
 
     def ev_status(self, s):
         self.status_text, self.status_until = s, time.time() + 8
@@ -6974,6 +7033,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         LIMITER._save(True)
         self.tray.hide_icon()
         buglog.record("debug", "app closed normally")
+        self._closing = True                         # (poll_events: the window is going - nothing more is drawn)
         self.root.destroy()
 
 

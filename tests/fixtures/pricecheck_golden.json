@@ -1392,7 +1392,7 @@
  },
  "non_english_item": {
   "advanced": false,
-  "copy_problem": "That copy is from a game that isn't in English - the price checker reads English copies only.",
+  "copy_problem": "Price Checks need the game in English.",
   "item_copy": false,
   "read": null,
   "route": "not an item",
