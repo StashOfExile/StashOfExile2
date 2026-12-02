@@ -44,4 +44,4 @@ After Leave, this PC makes new IDs, so nothing it sends later links back to you.
 - The scrambled IP copy: until the day ends (UTC), then deleted within the hour.
 
 ## Questions and deletion requests
-Write to stashofexile@gmail.com. Leave and delete my data in the app does the same at once.
+Write to stashofexile@gmail.com. Leave and delete my data in the app does the same immediately.
