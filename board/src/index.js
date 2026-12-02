@@ -1779,6 +1779,7 @@ function patchIsPoe2(title) {
 // One left-to-right pass, so even deeply nested tags cost linear time: each ">" drops everything back to its "<".
 // A "<" with no ">" after it stays as text.
 function stripTags(t) {
+  if (!t.includes("<")) return t;                  // (most titles, links and dates: no work, nothing built)
   const out = [], open = [];
   for (const ch of t) {
     if (ch === "<") { open.push(out.length); out.push(ch); }
