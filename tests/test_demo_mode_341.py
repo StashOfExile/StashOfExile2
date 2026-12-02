@@ -84,3 +84,20 @@ class Freshen(unittest.TestCase):
         self.assertAlmostEqual(run["t"], time.time(), delta=5)
         s = json.load(open(os.path.join(d, "settings.json")))
         self.assertEqual((s["seen_version"], s["whatsnew_lead"]), (__version__, __version__))
+
+
+class Answers(unittest.TestCase):
+    def test_times_and_turns(self):
+        import re
+        from soe2 import demo
+        old = list(demo.ROUTES)
+        try:
+            demo.ROUTES[:] = [("GET", re.compile("fetch"), 200, [b'{"n": 1}', b'{"n": 2}'], "application/json"),
+                              ("GET", re.compile("when"), 200, b'{"at": "@ago:60@"}', "application/json")]
+            demo.TURN.clear()
+            got = [demo.answer("GET", "https://x/fetch/a").json()["n"] for _ in range(3)]
+            self.assertEqual(got, [1, 2, 1])
+            self.assertRegex(demo.answer("GET", "https://x/when").json()["at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+            self.assertIsNone(demo.answer("GET", "https://x/other"))
+        finally:
+            demo.ROUTES[:] = old

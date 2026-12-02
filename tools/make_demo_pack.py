@@ -105,12 +105,86 @@ def lb_rows():
     return {"rows": rows}
 
 
+def trade_stats():
+    """The trade site's mod list, made from the game data the app ships (as the tests do), so mods resolve offline."""
+    from soe2 import gamedata as GD
+    groups = {}
+    for st in GD.load()["stats"]:
+        for grp, ids in (st.get("trade") or {}).items():
+            for i in ids[:1]:
+                groups.setdefault(grp, {})[i] = {"id": i, "text": st["ref"], "type": grp}
+    return {"result": [{"id": g, "label": g.title(), "entries": list(e.values())} for g, e in groups.items()]}
+
+
+RING_MODS = [["+95 to maximum Life", "+60 to maximum Mana", "+32% to Fire Resistance", "+22% to Lightning Resistance"],
+             ["+88 to maximum Life", "+38% to Fire Resistance", "+25% to Cold Resistance"],
+             ["+91 to maximum Life", "+57 to maximum Mana", "+29% to Lightning Resistance"],
+             ["+79 to maximum Life", "+34% to Fire Resistance", "+30% to Lightning Resistance", "+12% to Chaos Resistance"],
+             ["+97 to maximum Life", "+61 to maximum Mana", "+18% to Cold Resistance"]]
+# Three sets of asking prices, taken in turn, so items priced one after another differ.
+PRICE_SETS = [[(1, "divine"), (1, "divine"), (95, "exalted"), (2, "divine"), (2, "divine"), (120, "exalted"),
+               (3, "divine"), (3, "divine"), (4, "divine"), (5, "divine")],
+              [(18, "exalted"), (20, "exalted"), (22, "exalted"), (25, "exalted"), (25, "exalted"), (30, "exalted"),
+               (35, "exalted"), (40, "exalted"), (45, "exalted"), (50, "exalted")],
+              [(6, "divine"), (7, "divine"), (7, "divine"), (8, "divine"), (9, "divine"), (10, "divine"),
+               (12, "divine"), (12, "divine"), (15, "divine"), (18, "divine")]]
+
+
+def trade_fetch(prices, k=0):
+    """Ten made-up listings for a rare Sapphire Ring, cheapest first. Seller names are made up."""
+    out = []
+    for i, (amt, cur) in enumerate(prices):
+        out.append({"id": f"demo{k}{i:02d}", "listing": {
+            "indexed": f"@ago:{3600 * (i + 1) + 600 * i}@", "account": {"name": NAMES[i % len(NAMES)]},
+            "price": {"type": "~price", "amount": amt, "currency": cur}},
+            "item": {"name": ["Doom", "Storm", "Rune", "Pain", "Grim"][i % 5] + " " + ["Loop", "Band", "Coil"][i % 3],
+                     "typeLine": "Sapphire Ring", "baseType": "Sapphire Ring", "rarity": "Rare", "frameType": 2,
+                     "ilvl": 78 + i % 6, "identified": True, "implicitMods": ["+18% to Cold Resistance"],
+                     "explicitMods": RING_MODS[i % len(RING_MODS)]}})
+    return {"result": out}
+
+
+def trade_search(k=0):
+    return {"id": f"demoquery{k}", "complexity": 6, "result": [f"demo{k}{i:02d}" for i in range(10)], "total": 10}
+
+
+def strats():
+    """Five sample strats by made-up authors, as the board lists them."""
+    rows = [("Breach in T15 maps", "Breach", "Steady", 2, (8, 15), (6, 12)),
+            ("Ritual and Abyss, alch and go", "Ritual", "Chill", 1, (2, 5), (3, 7)),
+            ("Delirium splinters", "Delirium", "Busy", 3, (15, 25), (8, 18)),
+            ("Expedition logbooks", "Expedition", "Steady", 2, (5, 10), (4, 9)),
+            ("Abyss depths", "Abyss", "Frantic", 3, (10, 20), (9, 20))]
+    posts = []
+    for i, (name, typ, clicks, tpc, cost, prof) in enumerate(rows):
+        data = {"id": f"board-{i + 1}", "name": name, "author": NAMES[(i + 3) % len(NAMES)],
+                "updated": time.strftime("%Y-%m-%d", time.gmtime(NOW - i * DAY)), "patch": "0.4", "league": LEAGUE,
+                "category": "Mapping", "type": typ, "summary": f"Sample strat for demo mode: {typ} in maps.",
+                "thoughts_per_click": tpc, "clicks_per_hour": clicks, "tags": [typ, "Juiced maps"],
+                "waystone_tiers": {"min": 14, "max": 16}, "est_cost": {"amount": cost[0], "unit": "div"},
+                "est_profit": {"low": prof[0], "high": prof[1], "unit": "div"},
+                "steps": ["Run the map with the mechanic.", "Sell the loot."], "loot": ["Divine Orb", "Exalted Orb"]}
+        posts.append({"id": i + 1, "kind": "strat", "data": data, "score": 40 - i * 7, "created": NOW - i * DAY,
+                      "updated": NOW - i * DAY, "promoted": i == 0, "hidden": False, "author": {"name": data["author"]},
+                      "voted": False, "mine": False, "based_on": None, "pending": 0})
+    return {"posts": posts, "total": len(posts)}
+
+
 def routes():
     """Every web request demo mode answers; anything else fails as offline."""
     return [
         {"method": "GET", "url": r"soe2-board.*/lb\?(?!.*key=)", "file": "lb_keys.json"},
         {"method": "GET", "url": r"soe2-board.*/lb\?.*key=", "file": "lb_rows.json"},
         {"method": "GET", "url": r"raw\.githubusercontent\.com/.*/moneymakers\.json", "file": "moneymakers.json"},
+        {"method": "GET", "url": r"soe2-board.*/posts\?.*kind=one", "json": {"posts": [], "total": 0}},
+        {"method": "GET", "url": r"soe2-board.*/posts", "file": "posts.json"},
+        {"method": "GET", "url": r"pathofexile\.com/api/trade2/data/stats", "file": "trade_stats.json"},
+        {"method": "GET", "url": r"pathofexile\.com/api/trade2/data/leagues",
+         "json": {"result": [{"id": LEAGUE, "realm": "poe2", "text": LEAGUE}]}},
+        {"method": "POST", "url": r"pathofexile\.com/api/trade2/search/",
+         "files": [f"trade_search_{i}.json" for i in range(len(PRICE_SETS))]},
+        {"method": "GET", "url": r"pathofexile\.com/api/trade2/fetch/",
+         "files": [f"trade_fetch_{i}.json" for i in range(len(PRICE_SETS))]},
     ]
 
 
@@ -123,6 +197,11 @@ def main():
     write("net/lb_keys.json", lb_keys())
     write("net/lb_rows.json", lb_rows())
     write("net/routes.json", routes())
+    write("net/trade_stats.json", trade_stats())
+    for i, prices in enumerate(PRICE_SETS):
+        write(f"net/trade_search_{i}.json", trade_search(i))
+        write(f"net/trade_fetch_{i}.json", trade_fetch(prices, i))
+    write("net/posts.json", strats())
     import shutil
     shutil.copy(os.path.join(ROOT, "moneymakers.json"), os.path.join(OUT, "net", "moneymakers.json"))
     print("demo pack written:", OUT)

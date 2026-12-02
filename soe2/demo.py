@@ -88,7 +88,12 @@ def load_routes(app_dir):
     base = os.path.join(pack_dir(app_dir), "net")
     for r in spec:
         body = r.get("json")
-        if "file" in r:
+        if "files" in r:                               # (several answers, taken in turn: prices that differ)
+            data = []
+            for name in r["files"]:
+                with open(os.path.join(base, name), "rb") as f:
+                    data.append(f.read())
+        elif "file" in r:
             with open(os.path.join(base, r["file"]), "rb") as f:
                 data = f.read()
         else:
@@ -97,13 +102,29 @@ def load_routes(app_dir):
                        r.get("type", "application/json")))
 
 
+TURN = {}                                              # route -> answers given (routes with "files")
+_AGO = re.compile(rb"@ago:(\d+)@")
+
+
+def ago(data):
+    """@ago:3600@ in a canned answer -> that many seconds before now, as the trade site writes a time."""
+    if b"@ago:" not in data:
+        return data
+    import time
+    return _AGO.sub(lambda m: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - int(m.group(1))))
+                    .encode(), data)
+
+
 def answer(method, url):
     """-> a requests.Response from the pack, or None (no route: offline)."""
     import requests
-    for m, pat, status, data, ctype in ROUTES:
+    for i, (m, pat, status, data, ctype) in enumerate(ROUTES):
         if m in (method.upper(), "*") and pat.search(url):
+            if isinstance(data, list):
+                TURN[i] = TURN.get(i, -1) + 1
+                data = data[TURN[i] % len(data)]
             r = requests.models.Response()
-            r.status_code, r._content, r.url, r.encoding = status, data, url, "utf-8"
+            r.status_code, r._content, r.url, r.encoding = status, ago(data), url, "utf-8"
             r.headers = requests.structures.CaseInsensitiveDict({"Content-Type": ctype})
             return r
     return None
