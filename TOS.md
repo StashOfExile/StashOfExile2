@@ -1,4 +1,4 @@
-# GGG Terms of Service (ToS) safety check
+# GGG Terms of Service (ToS) rules check
 
 **Read this first, before any change, plan or release.** Every guide in this project (README, ROADMAP, the handovers,
 `strats/`, `board/`, `linux/`) starts with a short copy of this check and points here.

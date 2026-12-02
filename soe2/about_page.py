@@ -52,7 +52,7 @@ CREDITS = (
     ("Krakenbul and the Prohibited Library Discord", "Path of Exile 2 weighting data: each mod's chance in Make an "
                                                      "Item, and the crafting sheets from the Discord's members.",
      "https://discord.gg/FyH8MEvSPz"),
-    ("Sidekick (Sidekick-Poe)", "general ideas. None of its code is used.", "https://github.com/Sidekick-Poe/Sidekick"),
+    ("Sidekick (Sidekick-Poe)", "game rules. None of its code is used.", "https://github.com/Sidekick-Poe/Sidekick"),
     ("hypr-exiled (gfsd3v)", "the idea for the Trade Whisper Watcher - ours is built from scratch, none of its code "
                              "is used.", "https://github.com/gfsd3v/hypr-exiled"),
     ("poe2pricer (saxe78)", "the idea for Favours prices - finding the Ritual window by a piece of its own art and its "
@@ -210,8 +210,12 @@ class AboutPage:
         tk.Label(box, text="About this app", bg=P2, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
         for line in (
-                "Written with AI (Claude), and open about it. Anyone may use it, change it and share it under the "
-                "AGPL-3.0 license - and anything made from it stays open source too.",
+                "AI-built: Claude writes all the code. I'm not a programmer; I'm an ideas person.",
+                "The ideas are mine, my friends', and some come from other projects.",
+                "It began as a way to price-check tablets in bulk, and it kept growing.",
+                "It's free and open source. Most features, and all optional data sharing, can be turned on or off.",
+                "Anyone may use it, change it and share it under the AGPL-3.0 license - and anything made from it "
+                "stays open source too.",
                 "It reads the game's log file (Client.txt), and your clipboard or screen only once per key press - "
                 "a copy key in the game, or your Read Key: Ctrl+Shift+R, or a key you pick that the game doesn't use. "
                 "Never on a timer or a click; each read shows for a second. Never the game's memory, and it "
@@ -220,6 +224,12 @@ class AboutPage:
                 "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."):
             tk.Label(box, text=line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
                      font=("Segoe UI", 9)).pack(fill="x", pady=(4, 0))
+        more = tk.Label(box, text="More about this project ›", bg=P2, fg=C["blue"], anchor="w", cursor="hand2",
+                        font=("Segoe UI", 9, "bold"), takefocus=1,
+                        highlightthickness=1, highlightbackground=P2, highlightcolor=C["blue"])
+        more.pack(anchor="w", pady=(4, 0))
+        for ev in ("<Button-1>", "<Return>", "<space>"):        # (a keyboard user opens it too)
+            more.bind(ev, lambda e: open_link("https://github.com/StashOfExile/StashOfExile2#about-this-project"))
         # 2.98.3 (feedback): credit where it's due - each with a link to its developers' GitHub page
         box = tk.Frame(wrap, bg=P2, padx=16, pady=8, highlightthickness=1, highlightbackground=C["line"])
         box.pack(fill="x", pady=(0, 8))

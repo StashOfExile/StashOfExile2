@@ -1,6 +1,6 @@
 # StashOfExile2 on Linux
 
-> **GGG ToS safety check - read first.** One key press = one action, only when you press it · nothing acts in the game by itself (helpers only read and show) · never touch the game's memory, code or traffic · the mouse is never moved or clicked for you · it reads Client.txt, the trade site (within its limits) and poe.ninja, and your clipboard or screen only once per key press (the Read Key, a copy key). The same rules hold on Linux - see [TOS.md](../TOS.md).
+> **GGG ToS rules check - read first.** One key press = one action, only when you press it · nothing acts in the game by itself (helpers only read and show) · never touch the game's memory, code or traffic · the mouse is never moved or clicked for you · it reads Client.txt, the trade site (within its limits) and poe.ninja, and your clipboard or screen only once per key press (the Read Key, a copy key). The same rules hold on Linux - see [TOS.md](../TOS.md).
 
 The Linux build comes with every release, from the same code as the Windows app. **Tested setup: Arch + Hyprland** (Wayland, the game through Steam / Proton as an XWayland window) - a player builds every release there with `build_linux.sh` and plays with it daily. X11 desktops and other Wayland compositors work too, with the limits below.
 

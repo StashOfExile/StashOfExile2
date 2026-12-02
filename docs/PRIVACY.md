@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: 30 November 2026.
+Last updated: 1 December 2026.
 
 Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when. Nothing it sends is sold or used for ads.
 
@@ -11,20 +11,27 @@ Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when
 - **Item pictures**, from GGG's image server and RePoE's game art on GitHub, the first time a picture is shown.
 - **The StashOfExile2 community server** on Cloudflare, run by the app's developer. With no box ticked the app only downloads shared prices, Mod Book ratings, map ranks, events and patch notes from it. Downloads carry your app version and, for prices, your league. The server counts downloads per day by list and app version, nothing about who.
 
-The community server gets your IP address with each download and each send. It keeps no copy from downloads. For what you send, it keeps a scrambled (hashed) copy for one day to limit abuse, then deletes it.
+The community server gets your IP address with each download and each send. It keeps no copy from downloads. For what you send, it keeps a scrambled (hashed) copy until the day ends (UTC) to limit abuse, and deletes it the next day.
+
+Cloudflare runs the community server and handles every request, your IP address included, under its own privacy policy.
 
 ## What you can turn on
 Each switch is off until you tick it, in Setup or in Settings › Privacy & community. Untick a box and the app stops sending it immediately, including anything waiting to be sent.
 
-- **Community data sharing.** About once an hour it sends the community server the prices your searches find on the trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, and unrecognized mod lines. If you have a community name, it also sends your best times, with class, level and deaths, shown under your community name. Each send carries a random install ID, made on your PC. It never sends your account name or your character's name, your wealth, or your items or stash. You get updated prices and map ranks whether or not you share.
+- **Community data sharing.** About once an hour it sends the community server the prices your searches find on the trade site, your Mod Book ratings, your map ranks, campaign zones the built-in guide doesn't have yet, and unrecognized mod lines. If you have a community name, it also sends your best times, with class, level and deaths, shown under your community name. Each send carries a random install ID, made on your PC. It never sends your account name or your character's name, your wealth, or your items or stash. You get updated prices and map ranks whether or not you share. From 3.4.0 on, your install also sends a random secret with what it shares; the server keeps the first one scrambled, so only your install can ask it to forget you. For an install that shared only before 3.4.0, the server has no secret to check, so it accepts the first Leave request for that install ID.
 - **Leaderboard times.** Your best times show under your community name, with your class, level, deaths and league, and the day but not the time. Leaderboards › Share my times turns them off on their own.
 - **Strats you post** on Farming Strategies are public under your community name, with any picture you add. Check a picture before you post it: it shows whatever was on your screen.
 - **Count me as a user.** While the app runs, it sends this PC's random ID every 10 minutes, so the Dashboard can show how many people use the app. It is the same ID each time, and a different ID from the install ID above. The server keeps it hashed with the time it was last seen, and deletes it after 30 days without a ping. It never sends your account name or your character's name.
 - **Help improve Stash of Exile.** When something breaks, it sends an error report: where in the app, the type of error, how often, your app version, your Windows version or Linux, and the random install ID. For a trade site error it also sends the site's short error message, only when it is one of the site's fixed messages, like "Unknown stat provided", with the code of the stat it didn't know. Error reports never include your account name or your character's name, your items, or your chat messages.
-- **Report a bug and Suggest a feature** become public GitHub issues that anyone can read. You see every word before it is sent, and your account name, character names and Windows user name are taken out. A bug report always adds the app version, the Windows version, your screen class (like 1440p) and your league. With Add your screen setup ticked (it starts ticked), it also adds your screens' size, refresh rate, scaling and HDR; the game window's size, which screen it is on and whether it has a title bar or fills the screen; the language Windows uses to read text on your screen; and, if your last Read Key press missed your inventory, when it was and the words the app read there. With Add the app's log ticked (it starts ticked), it adds the last crash, freeze or slow report and the newest app log entries: only where in the app's code each happened and the type of error, never their messages, item text or chat.
+- **Report a Problem**, on Codex pages, sends the community server the page, the item, the line and your note, with your app version. It carries no install ID and no name.
+- **Report a bug and Suggest a feature** become public GitHub issues that anyone can read. You see every word before it is sent, and your account name, character names and Windows user name are taken out. A bug report always adds the app version, the Windows version, your screen class (like 1440p) and your league. With Add your screen setup ticked (it starts ticked), it also adds your screens' size, refresh rate, scaling and HDR; the game window's size, which screen it is on and whether it has a title bar or fills the screen; the language Windows uses to read text on your screen; and, if your last Read Key press missed your inventory, when it was and the words the app read there. With Add the app's log ticked (it starts ticked), it adds the last crash, freeze or slow report and the newest app log entries: only where in the app's code each happened and the type of error, never their messages, item text or chat. The report's title and link are also posted to the project's Discord.
 
 ## Logs on your PC
 `app_log.txt` and `crash_report.txt` stay on your PC unless you add them to a bug report. They leave out your account name, character names and folder paths.
+
+A bug report with Add the app's log ticked also adds parts of `hang_report.txt` and `slow_report.txt`, as described above.
+
+The app's other logs stay on your PC and are never sent: `error_log.txt`, `update_log.txt`, `verify_log.txt`, `market_log.txt`, `currency_log.txt`, `favours_log.txt`, `remnant_log.txt` and `unpriced_items.txt`. `unmatched_mods.txt` stays on your PC too; with Community data sharing on, its unrecognized mod lines are sent as described above.
 
 ## Leave and delete my data
 Settings › Privacy & community › Leave and delete my data, with or without a community account. One "Are you sure?" shows what will happen. It can't be undone.
@@ -41,7 +48,20 @@ After Leave, this PC makes new IDs, so nothing it sends later links back to you.
 - Campaign zones and unrecognized mod lines: with no end date; after Leave, without your install ID.
 - Leaderboard times: your 10 fastest per board, until you choose Leave.
 - Count me ID: 30 days after its last ping. Which install sent an error report: 30 days. The newest 5,000 kinds of error are kept.
-- The scrambled IP copy: until the day ends (UTC), then deleted within the hour.
+- Sign-in for a community account: a scrambled token, for 180 days or until you sign out or choose Leave.
+- Report a Problem: until an admin marks it fixed or dismissed, then 180 days. The same report sent again opens it again. A hidden report stays until an admin changes it.
+- The scrambled IP copy: until the day ends (UTC), then deleted the next day.
 
 ## Questions and deletion requests
 Write to stashofexile@gmail.com. Leave and delete my data in the app does the same immediately.
+
+## Terms
+Stash of Exile 2 is free software under the AGPL-3.0 license. It is provided as-is, with no warranty of any kind. Use it at your own risk.
+
+Nothing on this page or in the app is legal advice.
+
+Using third-party tools with Path of Exile 2 is at your own risk.
+
+What you post on the community server is public. Posts can be removed.
+
+These terms and this page can change; the date at the top shows the last change.
