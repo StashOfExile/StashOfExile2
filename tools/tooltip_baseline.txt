@@ -1,27 +1,2 @@
-soe2/ledger_page.py	Words in the note or the loot, or >1 / <0 for the profit per run
-soe2/mapprofit_page.py	Find a map, or every map an item dropped in. Type an item name, like Divine Orb.
-soe2/mapprofit_page.py	Hide every map from the list, or delete them - asks first, and offers a CSV
-soe2/moneymakers_page.py	Two mods whose listings ask clearly more together than the better mod alone (at least X listings with both, Xx or more), from the listings your own price checks fetched this league. The letter comes from how far above that kind's middle price they ask - no prices are shown. Hover a pair for how it was worked out. A checked item with a pair rated S or A counts both mods as good.
-soe2/moneymakers_page.py	Where a rating comes from, in this order: You is your Mod Book rating. Players is 3+ votes on the community board. Market is items with the mod selling clearly above that kind's middle price, across 12+ listings in this league. No prices are shown here, they change too fast. To know what an item is worth, press your price check key on it. Right-click a mod to rate it. Double-click to search the trade site for it.
-soe2/pcpop.py	What the item's sockets hold. Ctrl+C in game lists what each socketed rune, soul core or talisman does, not its name, and says nothing about a socketed jewel. Socketed effects can be swapped, so they aren't searched unless you tick one.
-soe2/plan_page.py	A reminder over the game, in town or your hideout, once a day for each item. How often and quiet hours are set in League Plan, Reminders.
-soe2/pricecheck_page.py	In the app: the Drawer, or your Full window, opens on Price Checks and the game keeps the keyboard. Ctrl+Shift+Space or Esc puts it away. Price check overlay: a card over the game with the price. The app stays put and Price Checks has it next time. Every check is kept in Recent.
-soe2/ratemods_page.py	Every roll takes the mod's letter. Pick a letter in a group to make that group differ
-soe2/ratemods_page.py	X. Click to change it on the card
-soe2/ratemods_page.py	X: click to change your letter
-soe2/ratemods_page.py	You rated it X: X. Click to change it
-soe2/regex_page.py	Click a mod to select it. Click again to remove it. In "I want", click its Value to type a number: 50 means at least 50, 50-80 means from 50 to 80, <80 means at most 80. "I don't want" leaves items with that mod out. ★ marks a mod that is valuable in your Mod Book, by your rules or learned from prices. Right-click a mod to rate it.
-soe2/search_page.py	The game's own data (X, X entries), searched on your PC. Click a result's wiki › to open its page on poe2wiki.net.
-soe2/settings_page.py	Keep your data somewhere else like a USB stick or the app's own folder for a portable copy. It's copied there and the old folder is kept.
-soe2/settings_page.py	Resizes the window step by step on four pages and times each step. It takes about 20 seconds, so don't touch it meanwhile. Writes resize_test_drawer.txt, or resize_test_full.txt in Full window, to your Data folder. It holds times only.
-soe2/stratnew.py	No waystone or tablet to copy? Pick one by hand: its tier or type, and its mods
-soe2/stratnew.py	X: hover it in game and press Ctrl+Alt+C - or click to pick by hand
-soe2/stratview.py	Click to fold
-soe2/stratview.py	The author's atlas. Click to see it big.
-soe2/stratview.py	X ×XX ~X div today on the trade site Click: copy its stash search, or open the Trade Site
-soe2/temple_page.py	On the board: each card's picture where it goes, numbered in order. A solid frame: where the card you picked goes. ✕: not there - it touches a reward room.
-soe2/topup_page.py	In your hideout or a town, open your inventory and press X. If you have fewer of an item than you keep, one card tells you. In inventory is how many your inventory held at that read, all stacks added up.
-soe2/tracker_page.py	Everything over the game, on or off. Off: nothing shows over the game; each helper keeps its own setting for when it's back on.
-soe2/wealth_page.py	Prices: what you hold now times how much each price changed this week - poe.ninja's 7-day line. Amounts: the rest of the change since your snapshot from about 7 days ago. Click an item for its week.
-soe2/wealth_page.py	Reads your Currency, Abyss, Delirium, Breach, Expedition, Ritual, Essence, Fragments and Socketables tabs from the screen. You check the numbers before they're saved. Only looks: no keys, no clicks; the picture is never saved.
-soe2/wealth_page.py	Stash worth now X − on X X. The two lines under it add up to this.
+soe2/moneymakers_page.py	Each rating comes from You, Players or Market, and you can right-click a mod to rate it.
+soe2/settings_page.py	Don't touch the window for about 20 seconds while it resizes and saves step times to your Data folder.

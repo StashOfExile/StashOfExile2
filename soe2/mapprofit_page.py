@@ -293,7 +293,7 @@ class MapProfitPage:
         dlg.mp_edited = False
         head = tk.Label(dlg, bg=C["panel2"], fg=C["text"], anchor="w", justify="left", font=("Segoe UI", 12, "bold"))
         head.pack(fill="x")
-        tk.Label(dlg, text="What this map gave you. Double-click a number to fix it. Delete drops "
+        tk.Label(dlg, text="What this map gave you. Double-click a number to fix it; Delete drops "
                            "a row.", bg=C["panel2"], fg=C["muted"], justify="left", anchor="w",
                  wraplength=520).pack(fill="x", pady=(2, 0))
         f = tk.Frame(dlg, bg=C["panel2"])
@@ -759,13 +759,13 @@ class MapProfitPage:
         tk.Label(bar, text="🔍", bg=P1, fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(0, 4))
         ent = ttk.Entry(bar, textvariable=self.mp_q, width=22)
         ent.pack(side="left")
-        Tooltip(ent, "Find a map, or every map an item dropped in. Type an item name, like Divine Orb.")
+        Tooltip(ent, "Type an item name to find the maps it dropped in.")
         self.mp_q.trace_add("write", lambda *_a: self.mp_list_refresh())
         self.mp_view = SegBar(bar, list(VIEWS), command=lambda v: self.mp_list_refresh(), size=10, pad=(12, 4))
         self.mp_view.pack(side="left", padx=(12, 0))
         self.mp_clear_btn = ttk.Button(bar, text="Clear all…", command=self.mp_clear_all)
         self.mp_clear_btn.pack(side="right")
-        Tooltip(self.mp_clear_btn, "Hide every map from the list, or delete them - asks first, and offers a CSV")
+        Tooltip(self.mp_clear_btn, "Hides or deletes every map in the list; asks first and offers a CSV.")
         # 2.138.0 (feedback: an Export CSV option on Map profit)
         self.mp_export_btn = ttk.Button(bar, text="Export CSV…", command=self.mp_export)
         self.mp_export_btn.pack(side="right", padx=(0, 8))

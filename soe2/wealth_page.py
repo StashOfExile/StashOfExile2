@@ -82,9 +82,8 @@ class WealthPage:
         self.w_scan_btn = ttk.Button(abar, text="Scan stash…", command=self.stash_scan_start,    # 2.102.0
                                      style="Primary.TButton")                                    # (2.135.0: the main one)
         self.w_scan_btn.pack(side="right", padx=(0, 8))
-        Tooltip(self.w_scan_btn, "Reads your Currency, Abyss, Delirium, Breach, Expedition, Ritual, Essence, "
-                                  "Fragments and Socketables tabs from the screen. You check the numbers before they're saved. Only "
-                                  "looks: no keys, no clicks; the picture is never saved.")
+        Tooltip(self.w_scan_btn, "Reads your currency-type stash tabs from the screen; you check the numbers "
+                                  "before saving.")
         self.w_msg = tk.Label(tab, text="", anchor="w", justify="left", bg=P1, fg=C["muted"], padx=12,
                               font=("Segoe UI", 10, "bold"))
         self.w_msg.pack(fill="x", pady=(4, 0))
@@ -158,8 +157,7 @@ class WealthPage:
         tk.Label(head2, text="Last 7 days", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
         mi = tk.Label(head2, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 10))
         mi.pack(side="right")
-        Tooltip(mi, "Prices: what you hold now times how much each price changed this week - poe.ninja's 7-day line. "
-                    "Amounts: the rest of the change since your snapshot from about 7 days ago. Click an item for its week.")
+        Tooltip(mi, "This week's change: prices times what you hold, plus the change in amounts.")
         self.w_mv = tk.Frame(c2, bg=P2)
         self.w_mv.pack(fill="both", expand=True, pady=(4, 0))
 
@@ -1152,8 +1150,8 @@ class WealthPage:
                           font=("Segoe UI", 16, "bold"), anchor="e")
             nl.pack(side="right")
             Tooltip(nl, f"Stash worth now {fmt_div(total_now)} − on "
-                        f"{datetime.fromtimestamp(wk['ts']).strftime('%b %d')} {fmt_div(wk['total'])}. "
-                        "The two lines under it add up to this.")
+                        f"{datetime.fromtimestamp(wk['ts']).strftime('%b %d')} {fmt_div(wk['total'])}, "
+                        "the sum of the two lines below.")
         up = prices >= 0
         line(("▲ From prices" if up else "▼ From prices") if abs(prices) >= 0.005 else "• Prices held",
              self._w_signed(prices),

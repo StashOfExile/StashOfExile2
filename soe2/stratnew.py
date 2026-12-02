@@ -1040,7 +1040,7 @@ class StratNewPage:
                 sub = "copy one in" if nxt else "empty"
                 if nxt:                                  # (nothing to copy: click it to pick by hand)
                     cv.acts[tag] = lambda w=which: self.mm_new_hand_open(w)
-                cv.tips[tag] = f"{kind}: hover it in game and press Ctrl+Alt+C - or click to pick by hand" if nxt else \
+                cv.tips[tag] = f"{kind}: hover it in game and press Ctrl+Alt+C, or pick it by hand." if nxt else \
                     "Only Cities have a 4th tablet slot" if which == MM.TABLETS_MAX - 1 else f"{kind}: empty"
             else:
                 b = TH.round_rect(cv, x, y, x + sz, y + sz, 6, fill=cv.c("surface_sunken"),
@@ -1073,8 +1073,8 @@ class StratNewPage:
         y += sz + 46
         full = d["way"] is not None and len(cards) >= MM.TABLETS_MAX
         _a, _b = cv.button(cx, y, "Pick by hand ▾", "nw_hand", lambda: self.mm_new_hand_menu("nw_hand"), h=32,
-                           enabled=not full, tip="No waystone or tablet to copy? Pick one by hand: its tier or type, "
-                                                 "and its mods" if not full else "Every slot is filled")
+                           enabled=not full, tip="Pick a waystone or tablet by hand: its tier or type, "
+                                                 "and its mods." if not full else "Every slot is filled")
         y += 44
         if d.get("city_auto") and "City" in d["maptype"]:
             g = cv.c("good")

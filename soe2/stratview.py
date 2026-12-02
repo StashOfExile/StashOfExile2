@@ -863,7 +863,7 @@ class StratViews:
                 ftag = f"fold_{title}"
                 tags = (ftag,)
                 cv.acts[ftag] = fold[1]
-                cv.tips[ftag] = "Click to fold" if fold[0] else "Click to open"
+                cv.tips[ftag] = "Folds this part." if fold[0] else "Opens this part."
                 cv.create_rectangle(x0 + 1, y + 1, x1 - 1, y + TH.BOX_HEAD, fill="", outline="", tags=tags)
                 cv.text(tx, mid, "▾" if fold[0] else "▸", ("Segoe UI", 10), fill=ink, anchor="w", tags=tags)
                 tx += 16
@@ -879,7 +879,7 @@ class StratViews:
             ftag = f"fold_{title}"                       # From the author shows its ▸ / ▾)
             tags = (ftag,)
             cv.acts[ftag] = fold[1]
-            cv.tips[ftag] = "Click to fold" if fold[0] else "Click to open"
+            cv.tips[ftag] = "Folds this part." if fold[0] else "Opens this part."
             if title == "From the author":
                 cv.text(tx, y + 28, "▾" if fold[0] else "▸", ("Segoe UI", 10), fill=cv.c("text_muted"), anchor="w",
                         tags=tags)
@@ -959,8 +959,8 @@ class StratViews:
                 p = prices.get(str(idx))
                 cv.tips[tag] = (f"{it.get('name') or sl['base']} ×{sl['count']}" +
                                 ("".join("\n★ " + km for km in it.get("key_mods") or [])) +
-                                (f"\n~{p:.2f} div today on the trade site" if p is not None else "\nno price checked yet") +
-                                "\nClick: copy its stash search, or open the Trade Site")
+                                (f", ~{p:.2f} div today on the trade site" if p is not None else ", no price checked yet") +
+                                "; copies its stash search.")
                 cv.acts[tag] = lambda it=it, tg=tag: self.mm_item_menu(it, tg)
             else:
                 cv.tips[tag] = f"{sl['word']}: {sl['sub']} - from the author's text"
@@ -1268,7 +1268,7 @@ class StratViews:
                 self.mm_atlas_img = img
                 cv.create_image(x0 + 20, y2 + 8, image=img, anchor="nw", tags=("atlas",))
                 cv.acts["atlas"] = lambda p=path: self.mm_atlas_big(p)
-                cv.tips["atlas"] = "The author's atlas. Click to see it big."
+                cv.tips["atlas"] = "The author's atlas; opens it big."
                 y2 += img.height() + 16
         return y2
 

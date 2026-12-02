@@ -796,8 +796,7 @@ class TemplePage:
         tip = tk.Label(hd, text=" ⓘ", bg=P["bg"], fg=P["muted"], font=(P["font"], self.ov_font(8)))
         tip.pack(side="left")
         from .style import Tooltip
-        Tooltip(tip, "On the board: each card's picture where it goes, numbered in order. A solid frame: where the "
-                     "card you picked goes. ✕: not there - it touches a reward room.")
+        Tooltip(tip, "Where each card goes, numbered in order; ✕ marks a square to avoid.")
         self.tm_plan_tip = tip
         self.tm_lens_box = tk.Frame(body, bg=P["bg"])
         self.tm_lens_box.pack(fill="x")

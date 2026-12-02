@@ -538,9 +538,8 @@ class SettingsPage:
         self.dev_unm_lbl.pack(side="left", padx=(8, 0))
         mr = ttk.Button(ur, text="Measure resizing", style="Quiet.TButton", command=self.measure_resizing)
         mr.pack(side="right")                            # 3.0.6: the Drawer drag's lag, measured on your PC
-        Tooltip(mr, "Resizes the window step by step on four pages and times each step. It takes about 20 seconds, "
-                    "so don't touch it meanwhile. Writes resize_test_drawer.txt, or resize_test_full.txt in Full window, "
-                    "to your Data folder. It holds times only.")
+        Tooltip(mr, "Don't touch the window for about 20 seconds while it resizes and saves step times to your Data "
+                    "folder.")
         self.dev_paint(save=False)
         row = section("Advanced", "Recent messages", "The last 20 messages the app showed you. They go away "
                                                      "by themselves, so they're kept here. Hover one to keep it up.")
@@ -551,8 +550,7 @@ class SettingsPage:
         ttk.Button(row, text="Open folder", command=lambda: self.open_path(DATA_DIR), style="Quiet.TButton").pack(side="left", padx=8)
         ch = ttk.Button(row, text="Change…", command=self.data_dir_change, style="Quiet.TButton")   # 2.131.0: portable
         ch.pack(side="left")
-        Tooltip(ch, "Keep your data somewhere else like a USB stick or the app's own folder for a portable copy. It's "
-                    "copied there and the old folder is kept.")
+        Tooltip(ch, "Moves your data to another folder, like a USB stick; the old folder is kept.")
         # 2.59.0: the game's log file. UI overhaul (owner): beside Data folder - both are where files live - and one line
         row = section("Advanced", "Game log", "The game's own log, Client.txt: the timer and the helpers read it.")
         self.set_anchors["game"] = row.master

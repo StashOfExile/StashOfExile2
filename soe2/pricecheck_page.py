@@ -856,9 +856,7 @@ class PriceCheckPage:
         self.pc_where.pack(side="left")
         tip = tk.Label(row, text="ⓘ", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
         tip.pack(side="left", padx=(8, 0))
-        Tooltip(tip, "In the app: the Drawer, or your Full window, opens on Price Checks and the game keeps the "
-                     "keyboard. Ctrl+Shift+Space or Esc puts it away. Price check overlay: a card over the game with "
-                     "the price. The app stays put and Price Checks has it next time. Every check is kept in Recent.")
+        Tooltip(tip, "Where the price shows: on Price Checks, or a card over the game.")
         self.pc_where_note = tk.Label(row, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9))
         self.pc_where_note.pack(side="left", padx=(8, 0))
         from . import gearicon                            # (UI overhaul: drawn - the ⚙ glyph looked like a flower)

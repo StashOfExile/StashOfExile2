@@ -625,8 +625,7 @@ class GamePlanPage:
         sw = ttk.Checkbutton(box, text="Tell me when an item drops under my price", variable=self.gp_stock_remind,
                              style="Card.TCheckbutton", command=self.gp_stock_remind_save)
         sw.pack(anchor="w", pady=(8, 0))
-        Tooltip(sw, "A reminder over the game, in town or your hideout, once a day for each item. "
-                    "How often and quiet hours are set in League Plan, Reminders.")
+        Tooltip(sw, "A card in town or your hideout, once a day per item.")
         form = self._gp_add_area(box, "ADD TO STOCKPILE")
         self.gp_s_name, self.gp_s_goal, self.gp_s_under = tk.StringVar(), tk.StringVar(), tk.StringVar()
         self.gp_s_cat, self.gp_s_pick = tk.StringVar(value="All"), tk.StringVar()

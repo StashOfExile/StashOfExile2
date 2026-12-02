@@ -2161,10 +2161,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if MARKET.has_data(old) and not MARKET.has_data(new):
                 carry = messagebox.askyesno(
                     "New league?",
-                    f"You switched from {old} to {new}.\n\nIs {new} a NEW league, a fresh start?\n\n"
-                    "Yes: prices start fresh, but the app keeps what it learned about which mods are valuable.\n"
-                    "No: prices start fresh as well, because they never mix between leagues. The old league's mod "
-                    "knowledge is NOT carried over.")
+                    f"You switched from {old} to {new}. Is {new} a new league?\n\n"
+                    "Yes keeps what the app learned about valuable mods. No starts that fresh too; prices always "
+                    "start fresh.")
             if carry:
                 n = MARKET.snapshot_league(old)
                 self.status_text, self.status_until = f"New league: kept {n} valuable mods from {old}; prices start fresh.", time.time() + 12
@@ -4055,9 +4054,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if t == TIER_F:
                 Tooltip(tb_, F_TIP)
         ttk.Button(tbar, text="Clear", command=lambda: self.tiers_selected(None), style="Quiet.TButton").pack(side="left", padx=(4, 0))
-        help_ = tk.Label(tab, text="S and A are High and always searched. B, C and D are Normal. F is Ignore and never searched. When no "
-                           "listing has all of an item's mods, D mods are left out first, then C. \"auto\" is the app's "
-                           "own rating until you rate it.", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9),
+        help_ = tk.Label(tab, text="S and A are always searched, F never. When no listing has every mod, D mods go first, then C.", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9),
                  anchor="w", justify="left", wraplength=900, padx=12)
         help_.pack(fill="x", pady=(8, 0))
         help_.bind("<Configure>", lambda e, l=help_: l.config(wraplength=max(300, e.width - 24)))
@@ -6070,8 +6067,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         nb.pack(side="right", anchor="n", padx=(8, 0))
         nb.bind("<Button-1>", lambda _e: self.pc_ask_answer(rec, m, key, None))
         Tooltip(nb, "Not on this item. Turn the asks off in Settings › Price checking.")
-        tk.Label(top, text="? Not rated yet - " + ("left out of the search. " if left_out else "a looser search can "
-                 "leave it out. ") + "How much does it matter for the price?", bg=P, fg=C["accent"],
+        tk.Label(top, text="? Not rated yet, " + ("so it's left out of the search: " if left_out else "so a looser "
+                 "search can leave it out: ") + "how much does it matter for the price?", bg=P, fg=C["accent"],
                  font=_f(cv, 9),
                  anchor="w", justify="left", wraplength=max(120, w - x - 100)).pack(side="left", fill="x", expand=True)
         row = tk.Frame(fr, bg=P)

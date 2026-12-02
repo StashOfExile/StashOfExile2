@@ -203,7 +203,7 @@ class RateModsPage:
         self.rm_seg = SegBar(top, list(VIEWS), value=self.rm_view, command=self.rm_view_pick, size=9, pad=(16, 4),
                              plain=True)
         self.rm_seg.pack(side="left")
-        Tooltip(self.rm_seg, "Two ways to rate the same mods: one card, or many rows together")
+        Tooltip(self.rm_seg, "Rate mods one card at a time, or many rows together.")
         self.rm_note = tk.Label(top, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="e")
         self.rm_note.pack(side="right")
         self.rm_body = tk.Frame(page, bg=P1)
@@ -978,7 +978,7 @@ class RateModsPage:
                     cv.tips[tag] = "Go to this mod"
                 else:
                     cv.acts[tag] = lambda r=r, tag=tag: self.rm_row_menu(r, *cv.at_root(tag))
-                    cv.tips[tag] = f"{RM.set_label(r.get('set') or '')}: click to change your letter"
+                    cv.tips[tag] = f"{RM.set_label(r.get('set') or '')}: changes your letter."
                 yy += 26
             bottoms.append(yy + 6)
             cv.tag_lower(cv.card(bx0, by0, bx0 + w, yy + 6, fill=cv.c("surface"), outline=cv.c("border"), r=10,
@@ -1142,7 +1142,7 @@ class RateModsPage:
             cv.card(cx - w / 2, y, cx + w / 2, y + 26, tag="same", fill=cv.c("surface_high"),
                     outline=cv.c("border_light"), r=12, lift=False)
             cv.text(cx, y + 13, "✓ " + SAME, F_SMALL, anchor="center", tags=("same",))
-            cv.tips["same"] = "Every roll takes the mod's letter. Pick a letter in a group to make that group differ"
+            cv.tips["same"] = "Every roll takes the mod's letter; pick one in a group to set it apart."
         else:
             self._rm_btn(cv, cx - w / 2, y, w, 26, SAME, "same", lambda: self.rm_same(key), font=F_SMALL, r=12,
                          tip="Every group takes the mod's letter again")
@@ -1657,8 +1657,8 @@ class RateModsPage:
         cv.text(px0 + 42, cy, RM.GRADE_WORD.get(cur, "not yet") if cur else "not yet", F_SMALL, anchor="w",
                 fill=cv.c("text") if cur else cv.c("text_muted"), tags=(ptag,))
         cv.acts[ptag] = lambda e=e, tag=ptag: self.rm_row_menu(e, *cv.at_root(tag))
-        cv.tips[ptag] = (f"You rated it {RM.grade_text(cur)}: {RM.MEANING[RM.GRADE_WORD[cur]]}. Click to change it"
-                         if cur else "Not rated yet. Click to rate it")
+        cv.tips[ptag] = (f"You rated it {RM.grade_text(cur)}: {RM.MEANING[RM.GRADE_WORD[cur]]}. Changes the rating."
+                         if cur else "Not rated yet. Rates it.")
         # By roll: "same", or the three groups' letters
         fx0, _fx1 = xs["by"]
         key = e["keys"][0] if len(e["keys"]) == 1 else None
@@ -1670,7 +1670,7 @@ class RateModsPage:
         if groups:
             cv.tips[ftag] = ("; ".join(f"{g['name']} {RM.group_range(g, key)}: "
                                        f"{RM.grade_text(g['grade'] or cur)}" for g in groups) +
-                             ". Click to change it on the card")
+                             ". Changes it on the card.")
             cv.acts[ftag] = lambda e=e: self.rm_open_card(e)
         else:
             cv.tips[ftag] = "This mod has no tiers here: every roll takes the mod's letter"
@@ -1810,8 +1810,8 @@ class RateModsPage:
         box = tk.Frame(w, bg=P2, padx=16, pady=16)
         box.pack(fill="both", expand=True)
         tk.Label(box, text="Help rate mods?", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
-        tk.Label(box, text="You pick the items you know best, then rate their mods one at a time. S is best and the price hangs "
-                           "on it. F is ignore. Rate as many or as few as you like. Done ends it.",
+        tk.Label(box, text="Pick the items you know best and rate their mods one at a time: S is best, F is ignore. "
+                           "Done ends it.",
                  bg=P2, fg=C["text"], wraplength=440, justify="left", anchor="w").pack(fill="x", pady=(8, 4))
         tk.Label(box, text="Your ratings tune your own price checks right away. With Community data sharing on, "
                            "they're your vote too.",

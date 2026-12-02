@@ -842,9 +842,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
         from tkinter import simpledialog
         if name is None:
             from .privacy import NAME_RULE                    # 2.131.1: a made-up name, never yours in game
-            name = simpledialog.askstring("Your community name", f"To {why}, pick a community name.\n\n{NAME_RULE}\n\n"
-                                          "It can change once every 7 days (2-24 letters or numbers). No password - "
-                                          "this PC keeps a key. More: Settings › Privacy & community.",
+            name = simpledialog.askstring("Your community name", f"To {why}, pick a community name of 2-24 letters or numbers.\n\n{NAME_RULE}\n\n"
+                                          "You can change it once every 7 days, and there's no password because "
+                                          "this PC keeps a key.",
                                           parent=self.root)
         if not name:
             return False
@@ -912,8 +912,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
         else:
             a = messagebox.askyesnocancel(
                 "Your atlas screenshot will be public",
-                "Anyone can see it. Check it shows NO character, account or guild names, no chat and no party - "
-                "crop it to the atlas if it does.\n\nYes: upload it.  No: post without it.  Cancel: stop.",
+                "Anyone can see it. Check it shows no character, account or guild names and no chat; crop it to the "
+                "atlas if it does.\n\nYes uploads it, No posts without it, Cancel stops.",
                 parent=self.root)
         if a is None:
             return False
@@ -1547,11 +1547,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         tk.Label(intro, text="Each mod's rating and where it came from. S is best, F is ignored.  ⓘ", bg=P1,
                  fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(side="left")
         Tooltip(intro.winfo_children()[0],
-                "Where a rating comes from, in this order: You is your Mod Book rating. Players is 3+ votes on the "
-                "community board. Market is items with the mod selling clearly above that kind's middle price, "
-                "across 12+ listings in this league. No prices are shown here, they change too fast. To know what "
-                "an item is worth, press your price check key on it. Right-click a mod to rate it. Double-click "
-                "to search the trade site for it.")
+                "Each rating comes from You, Players or Market, and you can right-click a mod to rate it.")
         # 2.125.6 (feedback: the pairs that sell together were crammed at the bottom): the mods and the pairs share the
         # height on a divider you drag (remembered)
         from .style import VSplitter
@@ -1581,11 +1577,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         tk.Label(ph, text="PAIRS THAT SELL TOGETHER", bg=P1, fg=C["steel"], font=("Segoe UI", 9, "bold")).pack(side="left")
         pi = tk.Label(ph, text="  Learned from your price checks.  ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9))
         pi.pack(side="left")
-        Tooltip(pi, "Two mods whose listings ask clearly more together than the better mod alone (at least "
-                    f"{CH.PAIR_MIN_N} listings with both, {CH.PAIR_GAIN:g}x or more), from the listings your own "
-                    "price checks fetched this league. The letter comes from how far above that kind's middle price "
-                    "they ask - no prices are shown. Hover a pair for how it was worked out. A checked item with a "
-                    "pair rated S or A counts both mods as good.")
+        Tooltip(pi, "Mod pairs that sell clearly above the better mod alone; hover a pair for details.")
         pbox = tk.Frame(low, bg=P1)
         pbox.pack(fill="both", expand=True)
         pcols = (("tier", "Rating", 56, "center"), ("mods", "Mods", 450, "w"), ("from", "From", 170, "w"))

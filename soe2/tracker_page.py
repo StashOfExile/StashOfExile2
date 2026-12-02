@@ -174,8 +174,7 @@ class TrackerPage:
         self.tk_ov_state = tk.Label(head, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self.tk_ov_state.pack(side="left", padx=(12, 0))
         from .style import Tooltip
-        Tooltip(sw, "Everything over the game, on or off. Off: nothing shows over the game; each helper keeps its own "
-                    "setting for when it's back on.")
+        Tooltip(sw, "Turns everything over the game on or off; helpers keep their settings.")
         self.tk_ov_master.trace_add("write", lambda *_: self._ovh_state_paint())
         self._ovh_state_paint()
 
@@ -374,8 +373,8 @@ class TrackerPage:
         bv.tag_configure("live", foreground=C["green"])
         bv.pack(fill="both", expand=True, pady=(4, 0))
         self.tk_board = bv
-        tk.Label(right, text="Your fastest runs of the map you pick on the left. Time is how long you were inside the map. "
-                             "Hideout visits in between don't count, and visits under 30 seconds aren't counted.",
+        tk.Label(right, text="Your fastest runs of the map you pick, timed inside the map. "
+                             "Hideout visits and visits under 30 seconds don't count.",
                  bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=320).pack(fill="x", pady=(4, 0))
         # ---- 2.7.0: maps per day
         dyo, day = chrome_section(page, "Maps per day, last 14 days", padx=8, pady=8)   # 2.69.0

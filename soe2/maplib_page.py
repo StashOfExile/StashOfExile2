@@ -95,9 +95,9 @@ class MapLibraryPage:
         self.ml_tv = tv
         self.ml_info = tk.Label(page, text="", bg=P1, fg=C["text"], font=("Segoe UI", 9, "bold"), anchor="w")
         self.ml_info.pack(fill="x", pady=(4, 0))
-        tk.Label(page, text="Rank maps from S, the best, to D, or ✖ Avoid. Use right-click, the buttons, or the keys S A B C D and X. "
-                            "With Community data sharing on, your ranks count toward the Community column, without your name. They stay even if you leave; your install's random ID is removed from them. Areas the game adds later "
-                            "are learned the first time you enter them and show in italics.", bg=P1, fg=C["muted"],
+        tk.Label(page, text="Rank maps from S to D, or ✖ Avoid, with right-click, the buttons or the keys S A B C D X. "
+                            "With Community data sharing on, your ranks count toward the Community column without "
+                            "your name; after Leave they stay without your install ID.", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9), anchor="w", justify="left", wraplength=760).pack(fill="x", pady=(4, 0))
         return page
 

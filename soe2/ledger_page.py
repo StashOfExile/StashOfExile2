@@ -315,7 +315,7 @@ class LedgerPage:
         fe = ttk.Entry(bar, textvariable=self.fl_filter, width=24)
         fe.pack(side="left")
         self.fl_filter.trace_add("write", lambda *a: self.fl_fill_sheet())
-        Tooltip(fe, "Words in the note or the loot, or >1 / <0 for the profit per run")
+        Tooltip(fe, "Search notes and loot, or type >1 or <0 for profit per run.")
         tk.Label(bar, text="Double-click a cell to change it · Ctrl+C copies rows", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="right")
         box = tk.Frame(main, bg=P1)
@@ -1022,9 +1022,9 @@ class LedgerPage:
         self.mm_page.pick(MM.TAB_STRATS, notify=False)
         self.mm_show_page()
         self.mm_show_mine(st["id"])
-        self.app_toast(f"\"{st['name']}\" is saved in Farming Strategies › Find, under From: Mine. Before it can go to the community "
-                       f"strats it needs: {', '.join(p.replace('missing ', '') for p in probs[:4])}. Fill those in, "
-                       "then press 📤 Post to Community.", "Upload a strat", secs=30)
+        self.app_toast(f"\"{st['name']}\" is saved in Farming Strategies › Find, under From: Mine. "
+                       f"To post it, fill in: {', '.join(p.replace('missing ', '') for p in probs[:4])}.",
+                       "Upload a strat", secs=30)
 
     def fl_all_strats(self):
         """2.85.0: every strat a setup can follow - the bundled and yours, plus Community and Official posts (tracking
@@ -1217,8 +1217,7 @@ class LedgerPage:
         p = d.get("pending")
         if p and p.get("setup") == s["id"]:
             if p.get("runs") and not messagebox.askyesno(
-                    "Stop counting", f"Unlogged runs: {p['runs']}. Stop counting anyway?\n"
-                                     "✎ Log loot now logs them first.", parent=self.dlg_parent()):
+                    "Stop counting", f"Unlogged runs: {p['runs']}. Stop counting anyway, or ✎ Log loot first?", parent=self.dlg_parent()):
                 return
             d["pending"] = None
         else:
