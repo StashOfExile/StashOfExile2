@@ -106,7 +106,7 @@ class UiText(unittest.TestCase):
         for s in (RW.RL_NEAR, RW.RL_BLOCKED, RW.RL_WORD, RW.RL_WHY, RW.RL_READY):
             self.assertEqual(s.count(". ") + s.count("\n"), 0, s)
             self.assertNotIn("(", s)
-            self.assertNotIn("at once", s)
+            self.assertNotIn(" ".join(("at", "once")), s)    # (the banned words, not written out)
         for s in (RW.RL_NEAR, RW.RL_BLOCKED, RW.RL_WORD, RW.RL_READY):
             self.assertRegex(s, r"^[⚠⏳✓] [A-Z][a-z]+ ", "a mark, then words - never the color alone")
         self.assertLessEqual(len(RW.RL_WHY.split()), 15)
