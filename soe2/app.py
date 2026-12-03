@@ -2150,10 +2150,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         old = SETTINGS.get("league")
         self.league_changed(self.league_var.get())
         new = SETTINGS.get("league")
-        # 3.0.7 (GGG policy): a league change searches nothing by itself - say where the prices are from, and offer
-        # Re-price all (a press)
+        # 3.0.7 (GGG policy): a league change searches nothing by itself - say where the prices are from.
+        # 3.4.1 owner: no button that searches every item; each item's Search again is one press for one item.
         if old and new and old != new and any(r.get("state") == "done" for r in self.records.values()):
-            self.notes_set("league", f"Prices are from {old}", "Re-price all", self.reprice_all)
+            self.notes_set("league", f"Prices are from {old}")
         elif old == new or not old:
             self.notes_set("league")
 
@@ -3887,10 +3887,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.update_row(rid)
             self.refresh_detail_if_selected(rid)
             self.engine.add(0 if pc else (2 if rec["resolved"] else 1), "price" if rec["resolved"] else "resolve", rid)
-
-    def reprice_all(self):
-        self.notes_set("league")
-        self.reprice([rid for rid, r in self.records.items() if r.get("mark", "new") == "new" and self.in_list(r)])
+        if getattr(self, "notes", {}).get("rating"):              # (one fewer Rating changed)
+            self.rating_note()
 
     # ---------------- 3.0.7: nothing searches by itself (GGG policy) - old prices get a note and a button
     def notes_banner(self, parent, before):
@@ -3949,17 +3947,14 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         ids = [rid for rid, r in self.records.items() if r.get("rating_changed")]
         if not ids:
             return self.notes_set("rating")
-        n = len(ids)
-        self.notes_set("rating", f"Rating changed on {n} item{'s' if n != 1 else ''}",
-                       f"Re-price {n} item{'s' if n != 1 else ''}",
-                       lambda: (self.notes_set("rating"),
-                                self.reprice([rid for rid, r in self.records.items() if r.get("rating_changed")])))
+        n = len(ids)                                     # 3.4.1 owner: no button for several items - one search
+        self.notes_set("rating", f"Rating changed on {n} item{'s' if n != 1 else ''}")      # is one press
 
     def on_listing_rules(self, _e=None):
         SETTINGS["status"], SETTINGS["age"] = self.status_var.get(), self.age_var.get()
         save_json("settings.json", SETTINGS)
         self.pc_rules_text()
-        self.status_text = "Search rules changed - new items use them now; press Re-price all to refresh the rest."
+        self.status_text = "Search rules changed. New items use them; Search again refreshes one."
         self.status_until = time.time() + 25
 
     # ---------------- saving the list between sessions
@@ -4024,7 +4019,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 self.records[int(r["id"])] = r
                 if r.get("state") in ("queued", "pricing"):      # was still waiting when the app closed:
                     r["state"] = "idle"                          # Not priced - nothing is searched at the start
-                    r.pop("held", None)                          # (Re-price, or Re-price all, searches it)
+                    r.pop("held", None)                          # (Re-price searches it)
             except Exception:
                 continue
         self.next_id = max([int(data.get("next_id", 1))] + [rid + 1 for rid in self.records])
@@ -4807,7 +4802,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 (f"⏫ Price next{n}", lambda: self.pricing_move(waiting, 0), bool(waiting)),
                 (f"⏬ Price last{n}", lambda: self.pricing_move(waiting, 90), bool(waiting)),
                 None,
-                (f"Re-price{n}", lambda: self.reprice(rids), bool(rids)),
+                ("Re-price", lambda: self.reprice(rids[:1]), len(rids) == 1),   # 3.4.1: one item per press
                 ("Copy name", lambda: self.copy_name(one, True), one is not None, "C"),
                 ("Trade Site", self.open_trade, bool(one and one.get("qid")), "O")]   # (2.105.0: no Mark ...)
 

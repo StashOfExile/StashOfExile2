@@ -200,7 +200,8 @@ def validate(s):
                         for k, lim in (("count", 1000), ("lasts", 100)))
                 and all(x.get(k) is None or (isinstance(x[k], list) and all(isinstance(m, str) for m in x[k]))
                         for k in ("key_mods", "mods"))                 # 3.0.6: mods = every line of the copy
-                and (x.get("rarity") is None or isinstance(x["rarity"], str)))
+                and (x.get("rarity") is None or isinstance(x["rarity"], str))
+                and (x.get("est") is None or div_value(x["est"]) is not None))      # 3.4.1: the author's price
     if it is not None and (not isinstance(it, list) or not all(_item_ok(x) for x in it)):
         out.append("items must be a list of {\"kind\", \"base\", \"count\", \"lasts\", \"key_mods\", \"mods\"}")
     lg = s.get("league")                      # 3.0.6: the league it was made in (none: from its game version)
@@ -452,7 +453,7 @@ _LABEL2KEY = {re.sub(r"\s*\(.*\)$", "", lab).lower(): k for k, lab in TXT_FIELDS
 _LABEL2KEY["est. profit per hour"] = "est_profit"           # (files written before 3.0.6)
 
 
-_NUM = r"-?\d+(?:\.\d+)?"
+_NUM = r"-?(?:\d+(?:\.\d+)?|\.\d+)"              # (3.4.1: ".5" too)
 _RANGE = re.compile(rf"^({_NUM})(?:(?:-|to|–)({_NUM}))?$")
 
 
@@ -460,7 +461,8 @@ def _num_range(text):
     """"5-10", "-3.2", "-3 - -1", "5 to 10" -> (low, high); "" -> None. 2.85.0: negative numbers work (a losing
     setup's profit) - "-3.2" used to fail."""
     t = str(text).replace(" ", "").replace(",", ".").lower()
-    for u in UNITS + ("divine", "divines", "exalted", "exalts", "chaos"):
+    for u in ("divineorbs", "divineorb", "exaltedorbs", "exaltedorb", "chaosorbs", "chaosorb") + UNITS + (
+            "divine", "divines", "exalted", "exalts", "chaos"):
         t = t.replace(u, "") if t.endswith(u) else t
     t = t.replace("/h", "").replace("/run", "")
     if not t:
@@ -843,6 +845,8 @@ def card_item(card):
     maxes = {k: v for k, v in (card.get("maxes") or {}).items() if k in ticked}
     if maxes:
         it["key_max"] = maxes                       # each ticked line's Max, kept on this PC only
+    if isinstance(card.get("est"), dict):
+        it["est"] = dict(card["est"])               # 3.4.1: the author's price for one
     return it
 
 
@@ -862,6 +866,8 @@ def item_card(it):
         out["unique"] = True
     if it.get("key_max"):
         out["maxes"] = dict(it["key_max"])
+    if isinstance(it.get("est"), dict):
+        out["est"] = dict(it["est"])
     return out
 
 
@@ -1148,14 +1154,13 @@ def _item_label(it):
 
 
 def run_cost(s, costs=None):
-    """What one map costs -> {"value", "sum", "how"} or None. The trade site's prices (the daily check) when an item has
-    one, as a sum: "0.2 + 3 × 0.1 ÷ 10 uses" (the same tablets at the same price together; how says what each part is:
-    "Waystone 0.2 + 3 Breach tablets 0.1 ÷ 10 uses, at today's prices."); else the author's estimate."""
-    c = (costs or {}).get(s.get("id")) or {}
-    prices = c.get("prices") or {}
+    """What one map costs, from the author's price for each item -> {"value", "sum", "how"} or None. 3.4.1 owner: the
+    app searches nothing for a strat; each waystone, tablet and fragment carries its author's price ("est"), summed as
+    "0.2 + 3 × 0.1 ÷ 10 uses" (a tablet's price is shared by its uses). Older strats: their one estimate (est_cost).
+    costs: unused, kept so older callers still work."""
     groups, total = [], 0.0                        # [(label, price, lasts, count)]
-    for i, it in enumerate(s.get("items") or []):
-        p = prices.get(str(i))
+    for it in s.get("items") or []:
+        p = div_value(it.get("est"))
         if p is None:
             continue
         n, lasts = max(1, int(it.get("count") or 1)), max(1, int(it.get("lasts") or 1))
@@ -1164,6 +1169,8 @@ def run_cost(s, costs=None):
         if lab == "tablet":
             mech = str(it.get("base") or "").replace(" Tablet", "").strip()
             lab = f"{mech} tablet" if mech and mech != "Tablet" else "tablet"
+        elif it.get("kind") == "fragment":
+            lab = str(it.get("base") or "fragment")
         g = next((g for g in groups if g[0] == lab and g[1] == p and g[2] == lasts), None)
         if g:
             g[3] += n
@@ -1176,17 +1183,34 @@ def run_cost(s, costs=None):
             short.append((f"{n} × " if n > 1 else "") + short_div(p) + per)
             word = lab if n == 1 else (lab + "s" if lab.endswith("tablet") or lab == "waystone" else lab)
             long_.append((f"{n} {word}" if n > 1 else word[:1].upper() + word[1:]) + f" {short_div(p)}" + per)
-        ago = max(0, time.time() - (c.get("at") or time.time()))
-        when = "today's prices" if ago < 86400 else f"prices from {int(ago // 86400)} days ago"
-        long_[0] = long_[0][:1].upper() + long_[0][1:]
-        return {"value": total, "sum": " + ".join(short),
-                "how": " + ".join(long_) + f", at {when} (the trade site's cheapest real offer of each)."}
+        return {"value": total, "sum": " + ".join(short), "how": " + ".join(long_) + ", the author's prices."}
     v = div_value(s.get("est_cost"))
     if v is None:
         return None
-    return {"value": v, "sum": "the author's estimate",
-            "how": "The author's estimate." + (" The items it lists are checked on the trade site once a day while "
-                                               "Farming Strategies is open." if s.get("items") else "")}
+    return {"value": v, "sum": "the author's estimate", "how": "The author's estimate."}
+
+
+# 3.4.1 owner: fragments for a strat (pinnacle keys, map fragments, Breachstones ...): the game's own lists
+FRAGMENT_KINDS = ("MapFragment", "PinnacleKey", "QuestItem", "VaultKey")
+
+
+def fragments():
+    """Every fragment a strat can list, A to Z (gamedata's currency of those kinds)."""
+    try:
+        from .gamedata import load
+        cur = load().get("currency") or {}
+    except Exception:
+        return ()
+    return tuple(sorted((k for k, v in cur.items() if isinstance(v, dict) and v.get("category") in FRAGMENT_KINDS),
+                        key=str.lower))
+
+
+def fragment_links(name, league):
+    """A fragment -> (stash search regex, trade site URL): by its name. Nothing is searched by the app."""
+    q = {"query": {"status": {"option": _status()}, "type": name}, "sort": {"price": "asc"}}
+    url = (f"https://www.pathofexile.com/trade2/search/poe2/{urllib.parse.quote(league or 'Standard')}?q="
+           + urllib.parse.quote(json.dumps(q, separators=(",", ":"))))
+    return f'"{name.lower()}"', url
 
 
 def run_profit(s):
@@ -1230,6 +1254,16 @@ def money_parse(text, single=False):
     if single and rng[0] == rng[1]:
         return {"amount": rng[0], "unit": unit}
     return {"low": rng[0], "high": rng[1], "unit": unit}
+
+
+def price_parse(text):
+    """3.4.1: an item's price as typed ("2", "0.5 div", "50 ex", "1-2 div") -> the layout's object, or None for
+    anything else (half-typed text is not an error)."""
+    try:
+        d = money_parse(text, single=True)
+    except (ValueError, TypeError):
+        return None
+    return d if d and all(v >= 0 for k, v in d.items() if k != "unit") else None
 
 
 def money_edit(d):
@@ -1290,6 +1324,8 @@ def to_text(s=None):
                     bits.append(f"{int(it['lasts'])} uses")
                 if it.get("rarity"):
                     bits.append(it["rarity"])
+                if money_edit(it.get("est")):                # 3.4.1: the author's price for one
+                    bits.append("price " + money_edit(it["est"]))
                 out.append("- " + " | ".join(bits))
                 keys = it.get("key_mods") or []
                 out += [f"[{'x' if m in keys else ' '}] {m}" for m in (it.get("mods") or keys)]
@@ -1399,14 +1435,19 @@ def from_text(text):
 def _txt_item(line):
     """"tablet | Breach Tablet | Grim Charter | ×4 | 10 uses | Rare" -> an item."""
     bits = [b.strip() for b in line.split("|")]
-    it = {"kind": bits[0].lower() if bits[0].lower() in ("tablet", "waystone", "other", "item") else "item",
+    it = {"kind": bits[0].lower() if bits[0].lower() in ("tablet", "waystone", "fragment", "other", "item") else "item",
           "base": bits[1] if len(bits) > 1 else bits[0]}
     if len(bits) > 2 and bits[2] and bits[2] != it["base"]:
         it["name"] = bits[2]
     for b in bits[3:]:
         n = re.match(r"^[×x]\s*(\d+)$", b) or re.match(r"^(\d+)\s*[×x]$", b)
         u = re.match(r"^(\d+)\s+uses?$", b, re.I)
-        if n:
+        pr = re.match(r"^price\s+(.+)$", b, re.I)
+        if pr:
+            est = price_parse(pr.group(1))
+            if est:
+                it["est"] = est
+        elif n:
             it["count"] = max(1, min(1000, int(n.group(1))))
         elif u:
             it["lasts"] = max(1, min(100, int(u.group(1))))
@@ -1691,6 +1732,8 @@ def to_csv(s=None):
         for f in _ITEM_FIELDS[:-1]:
             if it.get(f) not in (None, ""):
                 w.writerow(("item", f"{n}:{f}", it[f], ""))
+        if money_edit(it.get("est")):
+            w.writerow(("item", f"{n}:price", money_edit(it["est"]), ""))
         keys = it.get("key_mods") or []
         for m in it.get("mods") or keys:                     # 3.0.6: every line of the copy, in order
             w.writerow(("item", f"{n}:{'key_mod' if m in keys else 'mod'}", m, ""))
@@ -1764,6 +1807,8 @@ def from_csv(text):
                     it[f] = int(float(val))
                 except ValueError:
                     pass
+            elif f == "price" and price_parse(val):
+                it["est"] = price_parse(val)
             elif f in _ITEM_FIELDS:
                 it[f] = val
         elif sec == "ledger" and field in LEDGER_FIELDS:
@@ -1777,6 +1822,8 @@ def from_csv(text):
             it = dict(items[k])
             lines, every = it.pop("_lines", []), it.pop("_all", False)
             it["key_mods"] = it.get("key_mods", [])
+            if not it["key_mods"] and it.get("kind") == "fragment":
+                it.pop("key_mods")                           # (a fragment has no mods)
             if every:                                        # 3.0.6: the unticked lines too
                 it["mods"] = lines
             out.append(it)

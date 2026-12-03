@@ -24,7 +24,6 @@ from .trade import (FEW,
 from .searchopts_page import default_opts
 from .market import MARKET, Market
 from .pricefmt import confidence, fmt_div, fmt_price
-from .stratcost import StratCostJobs          # 2.46.0: what a strat costs today
 
 
 def spread_of(stages, league):
@@ -197,7 +196,7 @@ def _game_data_id(text):
 BUILTIN_LEAGUES = ("Standard", "Hardcore")      # 3.4.0 owner: when the trade site's list can't be had
 
 
-class Engine(StratCostJobs, threading.Thread):
+class Engine(threading.Thread):
     """One background thread does all network work. Lower priority number = sooner."""
 
     def __init__(self, records, ui_q):

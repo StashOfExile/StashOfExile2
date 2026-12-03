@@ -54,7 +54,7 @@ class SettingsPage:
                                                          used=(PC, BP, CARD))
         row = section("Price checking", "Listings to price from", "Which trade listings count. Older listings are often "
                                                                    "stale or from players who are gone. New items use a "
-                                                                   "change immediately; Re-price all refreshes the rest.")
+                                                                   "change immediately; Search again refreshes one.")
         tk.Label(row, text="Listings", **lab).pack(side="left", padx=(0, 8))
         combo(row, self.status_var, [l for l, _ in STATUS_OPTIONS], self.on_listing_rules, 22).pack(side="left")
         tk.Label(row, text="Listed within", **lab).pack(side="left", padx=(16, 8))
@@ -552,7 +552,8 @@ class SettingsPage:
         ch.pack(side="left")
         Tooltip(ch, "Moves your data to another folder, like a USB stick; the old folder is kept.")
         # 2.59.0: the game's log file. UI overhaul (owner): beside Data folder - both are where files live - and one line
-        row = section("Advanced", "Game log", "The game's own log, Client.txt: the timer and the helpers read it.")
+        row = section("Advanced", "Game log", "The app reads the game's log, Client.txt, for zone changes, whispers, "
+                                             "deaths and run times. It never changes the file.")
         self.set_anchors["game"] = row.master
         self.log_path_lbl = tk.Label(row, text="", bg=P2, fg=C["text"], anchor="w")
         self.log_path_lbl.pack(side="left")

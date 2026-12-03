@@ -10,6 +10,7 @@ import re
 import time
 import tkinter as tk
 from tkinter import ttk
+import webbrowser
 
 from . import buglog
 from . import themes as TH
@@ -761,8 +762,7 @@ class StratViews:
         """Per hour, Cost per map, Waystone, Atlas master - each says how its number came (ⓘ). A tile with nothing
         to say isn't drawn (no waystone, no master)."""
         ph = MM.per_hour(s, mine)
-        cost = MM.run_cost(s, self.mm_costs())
-        busy = s["id"] in getattr(self, "_mm_cost_busy", set())
+        cost = MM.run_cost(s)
         slots = MM.device_slots(s)
         way = next((x for x in slots if x["kind"] == "waystone"), None)
         master, picks = MM.master_of(s.get("masters"))
@@ -807,18 +807,13 @@ class StratViews:
                 cv.text(x0 + 20, ty + 86, line, f9, fill=cv.c("text_muted"), width=tw - 40)
             elif kind == "cost":
                 l_ = cv.text(x0 + 20, ty + 26, "COST PER MAP", lab, fill=cv.c("text_muted"), anchor="w")
-                how = cost["how"] if cost else "The trade site's price of what goes in your map device - checked " \
-                                               "only when you press Check cost."
+                how = cost["how"] if cost else "The author's prices for what goes in your map device."
                 cv.info(cv.bbox(l_)[2] + 6, ty + 26, f"{tag}_i", how)
                 cv.text(x0 + 20, ty + 42, f"{MM.short_div(cost['value'])} div" if cost else "—", num,
                         fill=cv.c("text_strong"), tags=(tag,))
                 cv.tips[tag] = how
-                line = cost["sum"] if cost else ("checking the trade site…" if busy else "Cost not checked yet")
+                line = cost["sum"] if cost else "No prices from the author"
                 cv.text(x0 + 20, ty + 86, cv.fit(line, f9, tw - 40), f9, fill=cv.c("text_muted"))
-                if s.get("items") and not busy:                # a search only when you press (GGG policy)
-                    cv.button(x0 + tw - 16, ty + 14, "Check cost", f"{tag}_check",
-                              lambda s=s: (self.mm_cost_check(True, s["id"]), self.mm_show_detail(s)),
-                              anchor="e", h=28, tip="Searches the trade site for what this strat's items cost now.")
             elif kind == "way":
                 cv.text(x0 + 20, ty + 26, "WAYSTONE", lab, fill=cv.c("text_muted"), anchor="w")
                 got = cv.icon(way["base"], x0 + 20, ty + 46, 36, tags=(tag,))
@@ -897,7 +892,8 @@ class StratViews:
         """In your map device: the waystone and tablet slots (their pictures, ×N, what they are), a free slot, the
         tablet mods that matter, and Copy regex / Trade Site ↗ for them."""
         slots = MM.device_slots(s)
-        if not slots:
+        frags = [it for it in s.get("items") or [] if it.get("kind") == "fragment"]
+        if not slots and not frags:
             return y
         card, yy = self._mm_box(cv, x0, x1, y, "In your map device")
         tabs = [it for it in s.get("items") or [] if it.get("kind") == "tablet"]
@@ -919,9 +915,7 @@ class StratViews:
         n_tabs = sum(sl["count"] for sl in slots if sl["kind"] == "tablet")
         cap = MM.DEVICE_TABLETS + (1 if "City" in (s.get("tags") or []) else 0)
         shown = slots + ([{"kind": "free"}] if n_tabs < max(cap, 4) else [])     # (a slot nothing is in yet)
-        c = (self.mm_costs() or {}).get(s.get("id")) or {}
-        prices = c.get("prices") or {}
-        for i, sl in enumerate(shown):
+        for i, sl in enumerate(shown if slots else []):
             if x + sz > x1 - 10:
                 x, yy = x0 + 30, yy + sz + 58
             tag = f"need{i}"
@@ -955,17 +949,14 @@ class StratViews:
                     tags=(tag,))
             it = sl.get("item")
             if it is not None:
-                idx = (s.get("items") or []).index(it)
-                p = prices.get(str(idx))
                 cv.tips[tag] = (f"{it.get('name') or sl['base']} ×{sl['count']}" +
-                                ("".join("\n★ " + km for km in it.get("key_mods") or [])) +
-                                (f", ~{p:.2f} div today on the trade site" if p is not None else ", no price checked yet") +
-                                "; copies its stash search.")
+                                ("".join("\n★ " + km for km in it.get("key_mods") or [])) + "; copies its stash search.")
                 cv.acts[tag] = lambda it=it, tg=tag: self.mm_item_menu(it, tg)
             else:
                 cv.tips[tag] = f"{sl['word']}: {sl['sub']} - from the author's text"
             x += sz + gap
-        yy += sz + 52
+        yy += (sz + 52) if slots else 0
+        yy = self._mm_price_rows(cv, s, x0 + 30, x1 - 20, yy)
         keys = list(dict.fromkeys(m for it in tabs for m in it.get("key_mods") or []))
         if keys:
             lab = cv.text(x0 + 20, yy + 10, "TABLET MODS THAT MATTER", ("Segoe UI", 9, "bold"), fill=cv.c("text_muted"),
@@ -980,6 +971,45 @@ class StratViews:
         yy += 8
         cv.coords(card, *_rr_points(x0, y, x1, yy, R))
         return yy
+
+    def _mm_price_rows(self, cv, s, x0, x1, y):
+        """3.4.1 owner: each waystone, tablet and fragment - how many a map uses, the author's price, Regex and Trade
+        site. The app searches nothing: Trade site opens the search in your browser."""
+        league = SETTINGS.get("league")
+        rows = [it for it in s.get("items") or [] if it.get("kind") in ("waystone", "tablet", "fragment")]
+        if not rows:
+            return y
+        f9, f10 = ("Segoe UI", 9), ("Segoe UI", 10)
+        cv.text(x0, y + 8, "PRICE EACH", ("Segoe UI", 9, "bold"), fill=cv.c("text_muted"), anchor="w")
+        y += 24
+        for i, it in enumerate(rows):
+            tag = f"pr{i}"
+            kind = it["kind"]
+            if kind == "fragment":
+                rx, url = MM.fragment_links(it["base"], league)
+            else:
+                rx = MM.item_regex([it])
+                url = MM.item_trade_link(league, it)
+            name = it.get("name") or it.get("base") or kind
+            n, lasts = max(1, int(it.get("count") or 1)), int(it.get("lasts") or 1)
+            sub = (f"{n} per map" if n > 1 or lasts <= 1 else "") + (f"{lasts} uses" if lasts > 1 else "")
+            got = cv.icon(name if kind == "fragment" or it.get("rarity") == "Unique" else it.get("base"), x0, y + 17,
+                          26, anchor="w", tags=(tag,))
+            tx = x0 + (34 if got is not None else 0)
+            bx, _ = cv.button(x1, y + 2, "Trade site ↗", f"{tag}_t", lambda u=url: webbrowser.open(u) if u else None,
+                              enabled=bool(url), anchor="e", h=30, tip="Opens its search on the trade site in your "
+                                                                       "browser.")
+            bx, _ = cv.button(bx - 8, y + 2, "Regex", f"{tag}_r", lambda r=rx, nm=name: self.mm_item_copy(r, nm),
+                              enabled=bool(rx), anchor="e", h=30,
+                              tip="Copies its stash search. In game: Ctrl+V in the stash search.")
+            p = MM.div_value(it.get("est"))
+            pt = cv.text(bx - 16, y + 17, f"{MM.short_div(p)} div" if p is not None else "—", f10,
+                         fill=cv.c("text_strong") if p is not None else cv.c("text_muted"), anchor="e")
+            room = max(40, cv.bbox(pt)[0] - tx - 12)
+            cv.text(tx, y + 9, cv.fit(name, f10, room), f10, fill=cv.c("text"), anchor="w", tags=(tag,))
+            cv.text(tx, y + 26, cv.fit(sub, f9, room), f9, fill=cv.c("text_muted"), anchor="w", tags=(tag,))
+            y += 40
+        return y + 8
 
     def _mm_steps_card(self, cv, s, mine, x0, x1, y):
         steps = s.get("steps") or []

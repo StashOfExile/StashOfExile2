@@ -1,6 +1,6 @@
 """Bulk Pricing (owner pick: mockup A in a wide window, C in the Drawer). Top to bottom: what the list is worth and how many items it has; the tabs
 (plain named lists: Tab 1, Tab 2, ＋ Tab - bulk_tabs.py); the toolbar - a search box first, Filters · n ▾, Columns ▾,
-then Re-price all and Pause; the list; the key bar. Items are added with Ctrl+Alt+C in game (Manually Add), to the tab
+then Pause; the list; the key bar. Items are added with Ctrl+Alt+C in game (Manually Add), to the tab
 shown.
 The picked item is shown as Price Checks shows one - the price card, the item card (Base and Properties, Mods,
 Augments, Item Flags), the cheapest listings, then Search again | Trade Site | ☆ Favorite - beside the list in a
@@ -74,7 +74,7 @@ class BulkPage:
         kbf.pack(fill="x", side="bottom")
         self.build_keybar(kbf)
         self._bk_summary(body)                          # worth · items (the tabs are under it: pc_tabblock)
-        self._bk_toolbar(body)                          # search, Filters · n ▾, Columns ▾ | Re-price all, Pause
+        self._bk_toolbar(body)                          # search, Filters · n ▾, Columns ▾ | Pause
         self.pc_tabblock = tk.Frame(body, bg=P1)        # the tabs' strip, over the toolbar
         self.pc_tabblock.pack(fill="x", padx=12, pady=(0, 8), before=self.bk_tb)
         self.view_var = tk.StringVar(value=SETTINGS["view"])
@@ -191,13 +191,10 @@ class BulkPage:
         self.cols_btn.pack(side="left")
         Tooltip(self.cols_btn, "The list's columns, its order, and Export CSV")
         self._bk_filters_build(body)
-        # right: Pause (far right), Re-price all
+        # right: Pause (3.4.1 owner: no Re-price all - one search is one press for one item)
         self.pause_btn = ttk.Button(tb, text="⏸ Pause", command=self.toggle_pause)
         self.pause_btn.pack(side="right", padx=(8, 0))
         Tooltip(self.pause_btn, "Pause the searches (F2). Items you copy still join the list.")
-        self.reprice_all_btn = ttk.Button(tb, text="↻ Re-price all", command=self.reprice_all)
-        self.reprice_all_btn.pack(side="right", padx=(8, 0))
-        Tooltip(self.reprice_all_btn, "Searches every item in this list again")
         flowify(tb)
 
     def _bk_filters_build(self, body):

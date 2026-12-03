@@ -495,12 +495,14 @@ class Page(unittest.TestCase):
     def test_save_edit_round_trip(self):
         a = self.app
         self.fill()
-        a.mm_costs()["_new1"] = {"prices": {"0": 0.2, "1": 0.3}, "at": time.time()}
-        a.mm_nd["cost_sid"], a.mm_nd["cost_items"] = "_new1", a.mm_new_items()
+        a.mm_new_price_box(a.mm_nd["way"]).var.set("0.2 div")       # 3.4.1: the author types each price
+        a.mm_new_price_box(a.mm_nd["cards"][0]).var.set("0.3")
+        a.mm_new_add_fragment("Breachstone")
+        a.mm_new_price_box(a.mm_nd["others"][-1]).var.set("1 div")
         cost, _busy = a.mm_new_cost()
-        self.assertAlmostEqual(cost["value"], 0.2 + 0.3 / 10)
-        self.assertEqual(cost["sum"], "0.2 + 0.3 ÷ 10 uses", "Cost per map, written out")
-        self.assertTrue(cost["how"].startswith("Waystone 0.2 + Breach tablet 0.3 ÷ 10 uses, at today's prices"))
+        self.assertAlmostEqual(cost["value"], 0.2 + 0.3 / 10 + 1)
+        self.assertEqual(cost["sum"], "0.2 + 0.3 ÷ 10 uses + 1.0", "Cost per map, written out")
+        self.assertTrue(cost["how"].startswith("Waystone 0.2 + Breach tablet 0.3 ÷ 10 uses + Breachstone 1.0"))
         self.pump()
         self.assertIn("nw_cost_i", a.mm_new_cv.tips)
         out = a.mm_new_save()
@@ -521,7 +523,9 @@ class Page(unittest.TestCase):
         self.assertEqual(s["loot"], ["Breach splinters", "Catalysts"])
         tab = next(i for i in s["items"] if i["kind"] == "tablet")
         self.assertEqual((tab["lasts"], tab["key_mods"], len(tab["mods"])), (10, [tab["mods"][0]], 3))
-        self.assertIn(s["id"], a.mm_costs(), "it starts with its Cost per map")
+        self.assertEqual(MM.div_value(tab["est"]), 0.3, "each item keeps its price")
+        frag = next(i for i in s["items"] if i["kind"] == "fragment")
+        self.assertEqual((frag["base"], frag["count"]), ("Breachstone", 1))
         self.assertTrue(a.mm_detail_on, "saved: opened, in Mine")
         self.pump()
         dv = a.mm_detail_cv
@@ -556,7 +560,7 @@ class Page(unittest.TestCase):
             self.assertEqual(a.mm_import(path), 1, ext)
             back = MM.mine()[0]
             for k in ("league", "masters", "items", "steps", "loot"):
-                self.assertEqual(back.get(k), s2.get(k), f"{ext}: {k}")
+                self.assertEqual(back.get(k), s2.get(k), f"{ext}: {k}\n{back.get(k)}\n{s2.get(k)}")
 
     def test_art_downloads_and_draws(self):
         """The owner saw no tablet / waystone pictures: the shipped art (the waystone's too) downloads once, is kept
@@ -722,9 +726,6 @@ class Page(unittest.TestCase):
         q = json.loads(unquote(m["url"].split("?q=", 1)[1]))
         self.assertEqual(q["query"]["stats"][0]["filters"], [{"id": "explicit.pack", "value": {"min": 12}}])
         self.assertTrue(a.mm_new_made("tablet")["regex"])
-        a.mm_costs()["_new1"] = {"prices": {"0": 0.3}, "at": time.time()}
-        a.mm_nd["cost_sid"], a.mm_nd["cost_items"] = "_new1", [i for i in a.mm_new_items()]
-        self.assertIn("by hand", a.mm_new_cost()[0]["how"], "the sum's tooltip says it")
         a.mm_nw["name"].var.set("By hand")
         a.mm_new_pick("mech", "Breach")
         a.mm_nw["steps"][0].var.set("Go.")
@@ -789,12 +790,9 @@ class Page(unittest.TestCase):
         cv.acts["nw_hand_done"]()
         c = a.mm_nd["cards"][0]
         self.assertEqual((c["name"], c["rarity"], c.get("unique")), (name, "Unique", True))
-        from soe2 import stratcost as SC
         m = a.mm_new_made("tablet")
         self.assertIn(name, unquote(m["url"]).replace("+", " "), "Made for you: by name")
         item = MM.card_item(c)
-        q, _a, _b = SC.query(item)
-        self.assertEqual(q["query"]["name"], name, "the Trade Site query: by name")
         slots = MM.device_slots({"items": [item]})
         self.assertTrue(any(s_.get("word") == name for s_ in slots), "its slot shows its name")
         txt = ("Item Class: Tablet\nRarity: Unique\n" + name + "\n" + names[name] + "\n--------\nUses Remaining: 3\n")

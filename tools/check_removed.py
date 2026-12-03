@@ -26,6 +26,17 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.1", "Bulk Pricing's Re-price all, the league note's and the Rating changed note's Re-price buttons, and "
+              "Re-price on several picked rows (owner: every trade search is one press for one item)",
+     ("Re-price all", "Searches every item in this list again"), ("reprice_all", "reprice_all_btn")),
+    ("3.4.1", "Favorites' Search every favorite in it (owner: one press, one item)",
+     ("Search every favorite in it",), ("fav_search_group",)),
+    ("3.4.1", "Farming Strategies' Check cost: the trade-site searches for a strat's items (stratcost.py, "
+              "strat_costs.json). A strat's cost is its author's price for each item; each item keeps Regex and "
+              "Trade site (owner, compliance)",
+     ("Check cost", "Cost not checked yet", "checking the trade site"),
+     ("mm_cost_check", "mm_new_cost_check", "strat_cost_start", "StratCostJobs", "ev_strat_cost", "mm_costs",
+      "_mm_cost_busy", "cost_sid", "cost_items")),
     ("3.4.1", "Map Boss's own key, Ctrl+Shift+F (owner, decision d15: Map Boss is on the Read Key like every other "
               "helper - one press, one picture, every helper checks it); the migration mapboss_key_gone_341 clears "
               "the saved key",

@@ -87,9 +87,7 @@ class FarmingStrategies(unittest.TestCase):
         for w in self.root.winfo_children():
             w.destroy()
         self.app = TF.make_app(self.root)
-        self.started = []
         self.app.engine = mock.Mock()
-        self.app.engine.strat_cost_start = lambda s, league: self.started.append(s["id"])
         self.body = tk.Frame(self.root)
         self.body.pack(fill="both", expand=True)
         self.app.build_money_window(self.body)
@@ -99,23 +97,28 @@ class FarmingStrategies(unittest.TestCase):
         SETTINGS["league"] = ""
 
     def test_opening_the_page_searches_nothing(self):
-        self.app._mm_costs = {}                           # (nothing checked today)
         self.app.mm_on_show()
         self.app.mm_on_show()
         self.root.update()
-        self.assertEqual(self.started, [], "no cost search from opening Farming Strategies")
         self.assertFalse(self.app.engine.add.called)
 
-    def test_check_cost_is_the_press(self):
-        self.app._mm_costs = {}
-        n = self.app.mm_cost_check(True, "breach-t15")
-        self.assertEqual((n, self.started), (1, ["breach-t15"]))
+    def test_farming_strategies_never_searches(self):
+        """3.4.1 owner: no Check cost - a strat's cost is its author's prices; the removed code is gone."""
+        self.assertFalse(hasattr(self.app, "mm_cost_check"), "gone")
+        self.assertFalse(hasattr(self.app.engine.__class__, "do_strat_cost"), "gone")
+        import importlib.util
+        self.assertIsNone(importlib.util.find_spec("soe2.stratcost"), "gone")
+        s = {"items": [{"kind": "waystone", "base": "Waystone (Tier 15)", "est": {"amount": 0.2, "unit": "div"}},
+                       {"kind": "tablet", "base": "Breach Tablet", "lasts": 10, "est": {"amount": 0.3, "unit": "div"}},
+                       {"kind": "fragment", "base": "Breachstone", "est": {"amount": 1, "unit": "div"}}]}
+        c = MM.run_cost(s)
+        self.assertAlmostEqual(c["value"], 0.2 + 0.03 + 1)
+        self.assertIn("the author's prices", c["how"])
 
     def test_new_strat_editor_has_no_typing_search(self):
-        self.assertFalse(hasattr(self.app, "_mm_new_cost_later"))
         self.app.mm_new_open() if hasattr(self.app, "mm_new_open") else None
         self.root.update()
-        self.assertEqual(self.started, [])
+        self.assertFalse(self.app.engine.add.called)
         cost, busy = self.app.mm_new_cost()
         self.assertEqual((cost, busy), (None, False))
 
@@ -179,12 +182,7 @@ class Session(unittest.TestCase):
             self.assertEqual(added, [], "no re-pricing for the new league")
             self.assertEqual(self.app.records[1]["state"], "done")
             self.assertIn("Prices are from Old League", self.app.notes["league"][0])
-            self.assertEqual(self.app.notes["league"][1], "Re-price all")
-            with mock.patch.object(self.app.engine, "add", lambda *a, **k: added.append(a)):
-                with mock.patch.object(self.app, "list_src", lambda: "manual"):
-                    self.app.notes["league"][2]()         # Re-price all
-            self.assertEqual(len(added), 1)
-            self.assertNotIn("league", self.app.notes)
+            self.assertIsNone(self.app.notes["league"][1], "3.4.1: no button that searches every item")
         finally:
             SETTINGS["league"] = old
             self.app.records.clear()
@@ -199,10 +197,10 @@ class Session(unittest.TestCase):
             self.assertEqual(added, [], "a rating changing searches nothing")
             self.assertEqual(self.app.price_status(self.app.records[1]), "↻ Rating changed")
             text, button, fn = self.app.notes["rating"]
-            self.assertEqual((text, button), ("Rating changed on 2 items", "Re-price 2 items"))
-            fn()
-        self.assertEqual(len(added), 2)
-        self.assertNotIn("rating", self.app.notes)
+            self.assertEqual((text, button), ("Rating changed on 2 items", None), "3.4.1: no button for several")
+            self.app.reprice([1])                         # one item's Search again: one press, one item
+        self.assertEqual(len(added), 1)
+        self.assertEqual(self.app.notes["rating"][0], "Rating changed on 1 item")
         self.assertFalse(self.app.records[1].get("rating_changed"))
         self.app.records.clear()
 

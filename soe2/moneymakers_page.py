@@ -584,12 +584,11 @@ class MoneyMakersPage(StratViews, StratNewPage):
         """The strats the search and filters show: the best for you first (the most an hour), then the rest in the
         Sort's order. An opened strat stays open (redrawn) while it is still in the list."""
         mine = self._mm_my_numbers_all()
-        costs = self.mm_costs()
         rows = []
         for s in self.mm_rows():
             m = mine.get(s["id"])
             rows.append({"key": s["id"] + "|" + s["origin"], "s": s, "mine": m, "ph": MM.per_hour(s, m),
-                         "cost": MM.run_cost(s, costs)})
+                         "cost": MM.run_cost(s)})
         if rows:
             best = max(rows, key=lambda r: r["ph"]["value"] if r["ph"] else float("-inf"))
             rows.remove(best)
@@ -743,9 +742,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if post.get("mine") and post.get("suggestions"):
             m.add_command(label=f"Suggestions waiting ({post['suggestions']})…", command=self.bm_inbox)
         m.add_command(label="Export…", command=self.mm_export)
-        if s.get("items"):                                         # 2.46.0
-            m.add_command(label="Check cost", command=lambda: (self.mm_cost_check(True, s["id"]),
-                                                                             self.mm_show_detail(s)))
         if s["origin"] == "mine" or post.get("mine"):
             m.add_separator()
             m.add_command(label="Edit", command=self.mm_edit)
@@ -1001,48 +997,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.leave_dialog = (w, everything, go)
         return w
 
-    def mm_costs(self):
-        if getattr(self, "_mm_costs", None) is None:
-            from .stratcost import costs
-            self._mm_costs = costs()
-        return self._mm_costs
-
-    def mm_cost_check(self, force=False, only=None):
-        """Queue a cost check - only from a Check cost press: one strat (only=its id), or the strats whose cost is
-        older than a day. Never from opening the page."""
-        from .stratcost import due
-        league = SETTINGS.get("league") or ""
-        if not league:
-            return 0
-        n = 0
-        for s in self.fl_all_strats():                         # 2.85.0: Community and Official too
-            if only and s["id"] != only:
-                continue
-            if s.get("items") and (force or due(s, self.mm_costs(), league)):
-                if s["id"] in getattr(self, "_mm_cost_busy", set()):
-                    continue
-                self._mm_cost_busy = getattr(self, "_mm_cost_busy", set()) | {s["id"]}
-                self.engine.strat_cost_start(s, league)
-                n += 1
-        return n
-
-    def ev_strat_cost(self, sid, i, price, info):
-        c = self.mm_costs().setdefault(sid, {})
-        c.setdefault("prices", {})[str(i)] = price
-        c.setdefault("info", {})[str(i)] = info
-
-    def ev_strat_cost_finished(self, sid, league):
-        from .stratcost import save_costs
-        c = self.mm_costs().setdefault(sid, {})
-        c.update(at=time.time(), league=league)
-        self._mm_cost_busy = getattr(self, "_mm_cost_busy", set()) - {sid}
-        if str(sid).startswith("_new"):                           # 3.0.6: New strat's copies (not saved yet)
-            if getattr(self, "mm_new_on", False):
-                self.mm_new_cv.later(10)
-            return
-        save_costs({k: v for k, v in self.mm_costs().items() if not str(k).startswith("_new")})
-        self.mm_fill()                                            # (Cost per run: the rows and the opened strat)
-
     def mm_on_show(self):
         sh = getattr(self, "shell", None)                     # 3.3.0 owner: the sidebar goes back to All strats
         if getattr(self, "mm_detail_on", False) and not getattr(sh, "_keep_open_item", False):
@@ -1051,7 +1005,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             self.mm_league.set(self.mm_league_default())          # (your league changed in Settings)
             self.mm_filters_changed()
         self.mm_check_live(force=False)
-        # (no cost search here: opening the page is not a request - Check cost is, GGG policy)
+        # (3.4.1 owner: nothing here searches the trade site - a strat's cost is its author's estimate)
         self.mm_account_paint()
         if B.configured() and not getattr(self, "_mm_official_asked", False):
             self._mm_official_asked = True

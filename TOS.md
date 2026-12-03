@@ -75,10 +75,11 @@ The same guidelines (12 Nov 2026 wording) also say, and the app does:
    Item pictures load when a page shows them, from the game's image server or from RePoE's copy of the game's
    pictures on GitHub, and stay on your PC.
    In short: The app never touches the game's memory or network traffic, and never changes game files. It only reads the game's log, Client.txt.
-3b. **Every trade search comes from a press.** Opening a page, typing, changing a league, rating a mod and starting the
-   app search nothing: Farming Strategies shows "Cost not checked yet" until you press Check cost; items still queued at
-   shutdown come back as Not priced; a league change says "Prices are from <old league>" with Re-price all; a rating
-   change marks items Rating changed with Re-price N items. After a 429 the app stops, says how long to wait and never
+3b. **Every trade search comes from one press for one item.** A price check key press, a copy into Bulk Pricing, or a
+   click on one item's Search again. No button searches several items. Opening a page, typing, changing a league,
+   rating a mod and starting the app search nothing: items still queued at shutdown come back as Not priced; a league
+   change says "Prices are from <old league>"; a rating change marks items Rating changed. Farming Strategies searches
+   nothing: a strat's cost is its author's estimate, and each item's Trade site button opens the search in your browser. After a 429 the app stops, says how long to wait and never
    tries again by itself. The one automatic request is the trade site's data lists at the start (once, cached).
    Price Checks use the trade site's own search, the same way other price checkers do. GGG hasn't approved this or any other tool. The app reads the site's rate-limit headers, waits before a limit and stays well under it; after a
    429 it stops, says how long to wait, and searches again only when you press Search.

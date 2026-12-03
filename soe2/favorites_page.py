@@ -513,8 +513,7 @@ class FavoritesPage:
         if len(gids) == 1 and not ids:
             acts += [("Rename group…", self.fav_rename, True, "F2"),
                      ("Move group up", lambda: self.fav_step(-1), True, "Alt+↑"),
-                     ("Move group down", lambda: self.fav_step(1), True, "Alt+↓"),
-                     ("Search every favorite in it", lambda: self.fav_search_group(gids[0]), True)]
+                     ("Move group down", lambda: self.fav_step(1), True, "Alt+↓")]
         acts += [None, ("New group…", self.fav_new_group, True)]   # (GGG policy: no Paste item - a click never reads)
         return acts
 
@@ -1020,15 +1019,6 @@ class FavoritesPage:
             rec["fav_searched"] = True
             return self.reprice([rec["id"]])
         self.fav_search_link(f)
-
-    def fav_search_group(self, gid):
-        for f in self.favs().in_group(gid):
-            if f.get("kind") == "item":
-                rec = self.fav_rec(f)
-                rec["fav_searched"] = True
-                self.reprice([rec["id"]])
-            else:
-                self.fav_search_link(f)
 
     @staticmethod
     def fav_status(f):

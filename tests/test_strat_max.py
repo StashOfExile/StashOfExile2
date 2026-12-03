@@ -1,5 +1,5 @@
-"""Farming Strategies: Max next to Min for tablets and waystones made by hand. The trade link, Made for you and Check
-cost send both limits the way Price Checks does; Min alone still works; Max stays on this PC, the board never gets it.
+"""Farming Strategies: Max next to Min for tablets and waystones made by hand. The trade link and Made for you
+send both limits the way Price Checks does; Min alone still works; Max stays on this PC, the board never gets it.
 
     python3.12 -m unittest tests.test_strat_max"""
 import json
@@ -13,7 +13,7 @@ HOME = tempfile.mkdtemp(prefix="soe2-test-")
 os.environ["HOME"] = os.environ["APPDATA"] = HOME
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from soe2 import moneymakers as MM, stratcost  # noqa: E402
+from soe2 import moneymakers as MM  # noqa: E402
 
 
 def q_of(url):
@@ -44,8 +44,6 @@ class Waystone(unittest.TestCase):
         vals = [v for k, v in flt.items() if k != "map_tier"]
         self.assertEqual(vals, [{"min": 30, "max": 60}])
         self.assertEqual(flt["map_tier"], {"min": 15, "max": 15})
-        q, _k, _w = stratcost.query(it)
-        self.assertIn({"min": 30, "max": 60}, q["query"]["filters"]["map_filters"]["filters"].values())
 
     def test_min_alone(self):
         c, _name = self.card("30", None)
@@ -78,8 +76,6 @@ class Tablet(unittest.TestCase):
             self.assertEqual(q["query"]["stats"][0]["filters"][0]["value"], {"min": 12, "max": 14})
             mfy = MM.made_for_you("tablet", [c], "Standard", sid_of=lambda line: "explicit.stat_rarity")
             self.assertEqual(q_of(mfy["url"])["query"]["stats"][0]["filters"][0]["value"], {"min": 12, "max": 14})
-            sq, _k, _w = stratcost.query(it)
-            self.assertEqual(sq["query"]["stats"][0]["filters"][0]["value"], {"min": 12, "max": 14})
         finally:
             MM.stat_id = old
 
@@ -91,8 +87,6 @@ class Tablet(unittest.TestCase):
         try:
             q = q_of(MM.item_trade_link("Standard", it))
             self.assertEqual(q["query"]["stats"][0]["filters"][0]["value"], {"min": 12})
-            sq, _k, _w = stratcost.query(it)
-            self.assertNotIn("value", sq["query"]["stats"][0]["filters"][0])   # Check cost as before
         finally:
             MM.stat_id = old
 
