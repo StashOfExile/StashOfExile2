@@ -196,6 +196,19 @@ def _game_data_id(text):
 BUILTIN_LEAGUES = ("Standard", "Hardcore")      # 3.4.0 owner: when the trade site's list can't be had
 
 
+def fetch_leagues():
+    """3.4.1: the trade site's league list, asked now (the league box was opened, its saved list over an hour old)
+    -> [league ids] or [] (one try; the saved list stays)."""
+    try:
+        data = call("GET", BASE + "/data/leagues")
+        ids = [l["id"] for l in data.get("result") or [] if l.get("id")]
+        if ids:
+            save_json("trade_leagues.json", data)
+        return ids
+    except Exception:
+        return []
+
+
 class Engine(threading.Thread):
     """One background thread does all network work. Lower priority number = sooner."""
 
@@ -818,7 +831,7 @@ class Engine(threading.Thread):
             it_one = base_steps[0][1]
         steps = [("what you ticked", must, opt, len(opt), values, it_one)]
         if item.get("waystone"):                                # (a waystone: its first step, your exact numbers)
-            steps = [tuple(waystone.plan(must, opt)[0][:5]) + (it_one,)]
+            steps = [tuple(waystone.first_search(must, opt)) + (it_one,)]
         for step_ in steps:
             name, must_s, opt_s, k, vals = step_[:5]
             it_ = step_[5] if len(step_) > 5 else item

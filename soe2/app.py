@@ -2163,13 +2163,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         old = SETTINGS.get("market_league") or SETTINGS.get("league")
         SETTINGS["league"] = new
         if old and old != new:
-            carry = False
-            if MARKET.has_data(old) and not MARKET.has_data(new):
-                carry = messagebox.askyesno(
-                    "New league?",
-                    f"You switched from {old} to {new}. Is {new} a new league?\n\n"
-                    "Yes keeps what the app learned about valuable mods. No starts that fresh too; prices always "
-                    "start fresh.")
+            # 3.4.1 owner (Finish Line 2: after Standard the league couldn't be changed at all): no question box -
+            # it could open behind the game or the Drawer and hold every later pick. A league the app has no data
+            # for keeps what was learned about valuable mods; prices always start fresh.
+            carry = MARKET.has_data(old) and not MARKET.has_data(new)
             if carry:
                 n = MARKET.snapshot_league(old)
                 self.status_text, self.status_until = f"New league: kept {n} valuable mods from {old}; prices start fresh.", time.time() + 12
@@ -3324,11 +3321,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def ev_leagues(self, leagues):
         if not leagues:
             self.status_text = "Couldn't load the league list - type your league name into the box."
-            self.league_box.configure(state="normal")
+            if getattr(self, "league_box", None) is not None:
+                self.league_box.configure(state="normal")
             return
         self.league_list = list(leagues)
-        self.league_box["values"] = leagues
-        for cb in list(getattr(self, "league_combos", [])):  # (Setup's box too, when it's open)
+        for cb in list(getattr(self, "league_combos", [])):  # (Settings' and Setup's boxes)
             try:
                 cb["values"] = leagues
             except tk.TclError:
@@ -3355,10 +3352,37 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         vals = vals or list(BUILTIN_LEAGUES)
         if not self.league_var.get():
             self.league_var.set(SETTINGS.get("league") or self.newest_league(vals))
-        cb = ttk.Combobox(parent, textvariable=self.league_var, state="readonly", width=width, values=vals)
+        cb = ttk.Combobox(parent, textvariable=self.league_var, state="readonly", width=width, values=vals,
+                          postcommand=lambda: self.league_list_refresh(cb))
         cb.bind("<<ComboboxSelected>>", self.on_league)
         self.league_combos = [c for c in getattr(self, "league_combos", []) if self._alive(c)] + [cb]
         return cb
+
+    LEAGUE_REFRESH_S = 3600
+
+    def league_list_refresh(self, cb=None):
+        """3.4.1 owner: a league that appears after the app started. Opening the league box (a click) asks the trade
+        site for its league list once, when the saved one is over an hour old; the box gets it when it comes. One
+        request per click at most, never on a timer."""
+        from .config import P as _P
+        try:
+            age = time.time() - os.path.getmtime(_P("trade_leagues.json"))
+        except OSError:
+            age = 1e9
+        if age < self.LEAGUE_REFRESH_S or getattr(self, "_league_asking", False):
+            return False
+        self._league_asking = True
+
+        def work():
+            from .engine import fetch_leagues
+            return fetch_leagues()
+
+        def done(got):
+            self._league_asking = False
+            if got:
+                self.ev_leagues(got)
+        self.run_bg(work, done)
+        return True
 
     @staticmethod
     def _alive(w):

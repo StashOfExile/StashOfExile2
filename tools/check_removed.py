@@ -26,6 +26,9 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.1", "the automatic search ladders: gear.ladder (all mods, then all but one, all but two) and waystone.plan "
+              "(your values, 90%, 75%, the starred only) - owner, compliance: one press, one search",
+     (), ("gear.ladder", "waystone.plan", "G.ladder(")),
     ("3.4.1", "the Expedition helper's gem prices: a trade search for each skill or support gem a Read Key press "
               "found (owner, compliance: one press, one search); gems show No price - check manually",
      ("Fetching price…",), ("_remnant_gem_fetch", "_gem_turn", "_gem_skip", "_gem_cache", "GEM_BUDGET", "GEM_FRESH",

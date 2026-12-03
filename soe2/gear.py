@@ -19,8 +19,8 @@ How a piece of gear is searched (the rules agreed in the roadmap doc):
 Priorities, per item (the side panel, same as tablets): ★ = must have (never dropped), ☑ = counts (may be dropped one
 or two at a time when too few listings are found), unticked = ignored. Totals start as ★.
 
-Search ladder: 1) everything  2) all but one of the ☑ mods  3) all but two. It stops as soon as one search finds
-enough listings. That is at most 3 searches per item, so the rate limit allows it."""
+3.4.1 owner (compliance): one press, one search - what's ticked. Too few listings: Broaden Search, one search per
+click."""
 import json
 import re
 import time
@@ -906,16 +906,6 @@ def run_search(league, query):
         MORE_IDS[res.get("id")] = list(res.get("result", [])[10:100])
         _search_cache[key] = (time.time(), hit)
     return hit
-
-
-def ladder(n_optional):
-    """[(step name, how many of the optional mods must match)] - at most 3 steps."""
-    steps = [("all mods", n_optional)]
-    if n_optional >= 2:
-        steps.append(("all but 1 of the ☑ mods", n_optional - 1))
-    if n_optional >= 4:
-        steps.append(("all but 2 of the ☑ mods", n_optional - 2))
-    return steps
 
 
 def summary(item):
