@@ -1,7 +1,7 @@
 """Wealth milestones (3.4.1 owner): the first time your stash passes 1,000, 5,000 and 10,000 divines, a one-time
 "STONKS!!!" card. A click anywhere or Esc closes it, it never comes back for that milestone, and it makes no sound.
 
-Passing several at once (a first count of 12,000 div) shows the highest and marks every one passed as seen."""
+Passing several together (a first count of 12,000 div) shows the highest and marks every one passed as seen."""
 import tkinter as tk
 
 from .config import SETTINGS, save_json

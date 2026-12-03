@@ -11,13 +11,11 @@ layout_text() writes what Windows says about each monitor (real pixels and the a
 data folder at start-up, so a layout problem can be checked against the real monitors. Read-only."""
 import json
 import sys
-import time
 
 from . import buglog
 
 UI_HWND = [0]
-_CACHE = {"at": 0.0, "key": None, "val": None}
-CACHE_S = 0.5
+_CACHE = {}                                   # (kept for older tests; nothing is cached)
 
 
 def set_ui_window(win):
@@ -44,10 +42,6 @@ def game_rect():
 def monitor(win=None, full=False, game=None):
     """(left, top, right, bottom) of the game's monitor in the app's pixels - its work area, or the whole screen
     (full). No game: the monitor the app window is on, else the main one. game: a rect already read."""
-    key = (bool(full), tuple(game) if game else None)
-    now = time.monotonic()
-    if _CACHE["key"] == key and now - _CACHE["at"] < CACHE_S and _CACHE["val"]:
-        return _CACHE["val"]
     from .style import monitor_rect
     g = game or game_rect()
     if g:
@@ -68,9 +62,8 @@ def monitor(win=None, full=False, game=None):
             ref = None
     try:
         val = monitor_rect(ref, pt[0], pt[1], full=full)
-    except Exception:                                    # (no window yet, not Windows)
-        val = (0, 0, 1920, 1080)
-    _CACHE.update(at=now, key=key, val=val)
+    except Exception:                                    # (no window yet, not Windows): the game's own box
+        val = (g[0], g[1], g[0] + g[2], g[1] + g[3]) if g else (0, 0, 1920, 1080)
     return val
 
 

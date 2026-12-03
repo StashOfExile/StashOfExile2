@@ -20,7 +20,7 @@ def mon_at(_root, x, _y, full=False):
 
 class Monitor(unittest.TestCase):
     def setUp(self):
-        G._CACHE.update(at=0.0, key=None, val=None)
+        G._CACHE.clear()
 
     def test_the_game_monitor(self):
         with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: (2560, 0, 1920, 1080)), \
@@ -65,7 +65,7 @@ class Win:
 
 class Overlays(unittest.TestCase):
     def setUp(self):
-        G._CACHE.update(at=0.0, key=None, val=None)
+        G._CACHE.clear()
 
     def follow(self, win, game):
         with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: game), \
