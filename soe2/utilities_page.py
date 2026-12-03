@@ -76,6 +76,10 @@ class UtilitiesPage:
             self.look_esc_on_key(vk, ctrl, alt, shift)  # (only heard: the game still gets Esc)
         except Exception:
             buglog.caught()
+        try:                                           # 3.4.1 owner: the Expedition tags go on your next key press or
+            self.remnant_on_input(vk)                  # click, 2 s after they showed (only heard; nothing is read)
+        except Exception:
+            buglog.caught()
         try:
             self.clip_on_key(vk, ctrl, alt, shift)     # your own Ctrl+C / Ctrl+Alt+C in the game: one clipboard read
         except Exception:
@@ -263,7 +267,7 @@ class UtilitiesPage:
         if keys is None:
             return
         try:
-            keys.set_mouse(waiting or self.mouse_hotkeys_used())
+            keys.set_mouse(waiting or self.mouse_hotkeys_used() or bool(getattr(self, "rm_mouse_want", False)))
         except Exception:
             buglog.caught()
 

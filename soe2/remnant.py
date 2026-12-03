@@ -180,6 +180,13 @@ def explicit_qty(text):
     return bool(QTY.search(_fix_qty(ONE_X.sub("1x", " ".join(str(text).split())))))
 
 
+def reward_rows(rows):
+    """3.4.1 owner (r121: "Nothing found here." on an open book, its rows read and priced): how many rows are reward
+    lines - an amount as the reader gives it ("1x", "lx", "1X"), or an item the app knows and priced."""
+    return sum(1 for r in rows if explicit_qty(str(r.get("text") or "")) or
+               (r.get("total") is not None and not r.get("unknown")))
+
+
 GEM_LINE = re.compile(r"^(Skill|Support|Spirit)(?:\s+Level\s+(\d+))?\s*:\s*(.{3,})$", re.I)
 # 2.130.4 (its log: 'Level 20: POWered by Verisium' - the word Skill hidden under the runeshapes): a level with no kind
 LEVEL_LINE = re.compile(r"^Level\s+(\d+)\s*:\s*(.{3,})$", re.I)

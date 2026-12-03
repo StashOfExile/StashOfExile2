@@ -178,6 +178,7 @@ class RemnantPage:
             except Exception:
                 buglog.caught()
             lines = RM.shift(raw, ar[0] - rect[0], ar[1] - rect[1])
+            RM.log("  read: " + " | ".join(str(t) for t, _b in lines)[:900])    # 3.4.1: what the reader returned
             self.rm_lines = (rect, lines, league)         # (kept to price again when a gem's price comes in)
             rows = self.remnant_price(lines, league)
             used = {r.get("text") for r in rows}
@@ -186,8 +187,12 @@ class RemnantPage:
                    f"{len(rows)} priced" + (f" ({rows[0]['name']} ...)" if rows else "")
                    + (f"; not used: {left[:6]}" if left else ""))
             if untitled:                              # 3.3.0 (owner: "nothing here" on an open book): the title's
-                qty = sum(1 for r in rows if RM.QTY.search(str(r.get("text") or "")))    # script font can defeat OCR,
-                if qty < RM.UNTITLED_ROWS:            # so a book is also known by its "2x Chaos Orb" reward lines
+                # script font can defeat OCR, so a book is also known by its "2x Chaos Orb" reward lines. 3.4.1 owner
+                # (r121: "Nothing found here." with the rows read and priced - its log: "8 lines, 7 priced", then
+                # "0 reward lines"): the amount is read as the reader gives it ("lx", "1X"), and rows the app knows
+                # by name count too
+                qty = RM.reward_rows(rows)
+                if qty < RM.UNTITLED_ROWS:
                     RM.log(f"parchment ({share:.0%}) but no book title, {qty} reward lines")
                     return []
                 RM.log(f"no title read, but {qty} reward lines: read as a book")
@@ -402,10 +407,14 @@ class RemnantPage:
             wins.append(w)                                     # (2.128.1: in captures, like the overlay)
 
         own = []
+        mids = []                                              # 3.4.1 owner (a tag shown twice): one tag a row
         for row in rows:
             x0, y0, x1, y1 = row["box"]
-            if row.get("could_be"):                             # 2.130.0: "Unique Ring": what it could be
-                txt, fg = "Could be: " + ", ".join(row["could_be"]), MUT
+            if any(abs((y0 + y1) / 2 - m) < max(6, (y1 - y0) / 2) for m in mids):
+                continue
+            mids.append((y0 + y1) / 2)
+            if row.get("could_be") is not None:                 # 3.4.1 owner: a "Unique ..." row - which unique
+                txt, fg = "varies", MUT                         # it is varies
             elif row.get("gem") and row["total"] is None:      # 3.4.1 owner: gems are never searched
                 txt, fg = self.GEM_MANUAL, MUT
             elif row["total"] is None:                         # (2.40.0: also a reward poe.ninja doesn't list)
@@ -426,8 +435,30 @@ class RemnantPage:
             self._remnant_tips(wins, rect, size, no_capture)
         self.rm_win = wins or None
         self.rm_auto_shown = False
+        self.rm_shown_at = time.time()                         # 3.4.1 owner: they go on your next key or click
+        if wins and not getattr(self, "rm_mouse_want", False):
+            self.rm_mouse_want = True                          # (clicks heard while tags show: the mouse buttons'
+            self._rm_mouse_update()                            # hook, never mouse moves)
         if secs and wins:                                      # (Auto's tags stay until the list closes)
             self.root.after(int(secs * 1000), lambda: getattr(self, "rm_win", None) is wins and self.remnant_hide())
+
+    TAGS_KEEP_S = 2.0
+
+    def remnant_on_input(self, vk):
+        """(The keyboard / mouse-button watcher's thread) a key press or a click: once the tags have shown for
+        TAGS_KEEP_S, they go. Mouse moves never come here. Nothing is read and nothing is sent to the game."""
+        if getattr(self, "rm_win", None) is None:
+            return False
+        if time.time() - getattr(self, "rm_shown_at", 0) < self.TAGS_KEEP_S:
+            return False
+        self.on_ui(self.remnant_hide)
+        return True
+
+    def _rm_mouse_update(self):
+        try:
+            self.update_mouse_watch()
+        except Exception:
+            buglog.caught()
 
     def _remnant_tips(self, wins, rect, size, no_capture):
         """2.40.0: "Runeshapes - community picks" next to the tags (right of the furthest one, at the book's top),
@@ -518,6 +549,9 @@ class RemnantPage:
     def remnant_hide(self):
         RM.OWN["remnant"] = []
         self.rm_auto_shown = False
+        if getattr(self, "rm_mouse_want", False):              # (no tags: the clicks aren't heard any more)
+            self.rm_mouse_want = False
+            self._rm_mouse_update()
         wins, self.rm_win = getattr(self, "rm_win", None), None
         for w in wins or ():
             try:
