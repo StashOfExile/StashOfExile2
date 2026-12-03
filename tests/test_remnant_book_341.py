@@ -31,6 +31,19 @@ class Book(unittest.TestCase):
     def test_other_parchment_is_not_a_book(self):
         self.assertLess(RM.reward_rows(rows("Ruweshape Cobbimüou", "Some page text")), RM.UNTITLED_ROWS)
 
+    def test_one_line_book_on_full_parchment(self):
+        # r122: "1x Divine Orb" and "1x Olroth's Saga" books, one reward line each
+        self.assertTrue(RM.is_book(rows("1x Divine Orb"), RM.SOLO_PARCHMENT + 0.1))
+        self.assertTrue(RM.is_book(rows("lx Olroth's Saga"), 0.8))
+
+    def test_one_line_on_little_parchment_is_not(self):
+        self.assertFalse(RM.is_book(rows("1x Divine Orb"), RM.SOLO_PARCHMENT - 0.2))
+        self.assertFalse(RM.is_book(rows("Some page text"), 0.9))
+
+    def test_no_two_row_minimum_left(self):
+        src = open(RP.__file__, encoding="utf-8").read()
+        self.assertNotIn("UNSURE_ROWS", src)
+
 
 class Clearing(unittest.TestCase):
     def host(self, age):

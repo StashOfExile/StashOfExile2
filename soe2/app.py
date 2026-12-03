@@ -225,6 +225,20 @@ def set_placement(hwnd, rect, zoomed, show=None):
     return bool(ctypes.windll.user32.SetWindowPlacement(hwnd, ctypes.byref(wp)))
 
 
+def frame_move(win, x, y):
+    """r123: on Windows, a window's frame top-left to x, y with SetWindowPos; size and order stay. Elsewhere
+    nothing: Tk's own geometry is enough there."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        hwnd = int(win.wm_frame(), 16)
+        flags = 0x0001 | 0x0004 | 0x0010                        # SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE
+        ctypes.windll.user32.SetWindowPos(hwnd, None, int(x), int(y), 0, 0, flags)
+    except Exception:
+        buglog.caught()
+
+
 def on_a_monitor(x, y):
     """2.123.6: is the point on one of the monitors? True / False on Windows; None elsewhere (can't tell). (The old
     test used the box around all monitors, which can't tell a gap between two monitors from a screen.)"""
@@ -406,8 +420,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.drawer_boot() == "drawer":                     # drawer build: the Drawer shape starts at its place
             self.drawer_place_start()
         else:
-            root.geometry(self.saved_geometry() or self.first_geometry())  # 2.23.1: where you left it last time
+            self._start_geo = self.saved_geometry() or self.first_geometry()
+            root.geometry(self._start_geo)                   # 2.23.1: where you left it last time
             root.minsize(1000, 560)
+        root._on_ready = self.start_place                    # r123: placed again as the window shows
         bind_own_configure(root, self._note_window)          # (3.0.6: the window only, not its parts)
         from .style import apply_look                   # 2.0.0: Settings > Appearance (the theme)
         apply_look(look_settings(), root)
@@ -866,6 +882,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             pass
         self._whatsnew = card
         self.whatsnew_follow()
+        card.bind("<Map>", self._whatsnew_mapped, add="+")
         inner = tk.Frame(card, bg=P1)
         inner.pack(fill="both", expand=True)
         # 2.111.0: the card follows the app theme (C tokens only); big changes are hero rows, the rest fold away
@@ -1042,6 +1059,27 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             gamemon.log_place("What's new", w, (x, y, ww, hh),
                               f"app window mapped {self.root.winfo_ismapped()} at {self.root.winfo_rootx()},"
                               f"{self.root.winfo_rooty()} {self.root.winfo_width()}x{self.root.winfo_height()}")
+
+    def _whatsnew_mapped(self, e):
+        """r123 owner: window_place_log.txt showed the card at 0,0 although it was placed in the middle. Once it is
+        on screen it is placed again, and the log says where Windows put it."""
+        w = getattr(self, "_whatsnew", None)
+        if w is None or e.widget is not w or getattr(w, "_placed_shown", False):
+            return
+        w._placed_shown = True
+
+        def again():
+            try:
+                if not w.winfo_exists():
+                    return
+                ww, hh, x, y = whatsnew_rect(self.root, getattr(self, "_wn_h", None))
+                w.geometry(f"{ww}x{hh}+{x}+{y}")
+                frame_move(w, x, y)
+                from . import gamemon
+                gamemon.log_place("What's new, shown", w, (x, y, ww, hh))
+            except tk.TclError:
+                pass
+        self.root.after(50, again)
 
     def keep_on_top(self):
         """The welcome / what's new card stays above the windows until you press Got it."""
@@ -6981,10 +7019,60 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             buglog.caught()
             return "{}x{}".format(w0, h0)
 
+    def start_place(self):
+        """r123 owner, from window_place_log.txt in r122: the window opened at Windows' own spot, 312,312, not where
+        it was placed, and was centered later with the Drawer's size. The Full window is put in its start place
+        once more as the start-up screen closes, while it is still see-through, so the first place it shows is
+        the right one. On Windows the place is set by SetWindowPos on the outer frame, which a window Tk mapped
+        before it was placed still obeys. -> None; the log line says what Windows gave."""
+        geo = getattr(self, "_start_geo", None)
+        if not geo or getattr(self, "drawer_eff", lambda: "full")() != "full" or self.root.state() != "normal":
+            return
+        from . import gamemon
+        try:
+            self.root.update_idletasks()
+            if getattr(self, "_first_placed", False):           # a first start: the middle, at its real size
+                ow, oh = self._outer_size()
+                x, y = gamemon.center(self.root, ow, oh)
+                w, h = self.root.winfo_width(), self.root.winfo_height()
+                what = "app window, first start, shown"
+            else:
+                m = re.match(r"^(\d+)x(\d+)\+(-?\d+)\+(-?\d+)$", geo)
+                if not m:
+                    return
+                w, h, x, y = (int(v) for v in m.groups())
+                what = "app window, last place, shown"
+            self._first_centered = True                      # first_center never runs later with another size
+            self.root.geometry(f"+{x}+{y}")
+            self._move_outer(x, y)
+            gamemon.log_place(what, self.root, (x, y, w, h))
+        except Exception:
+            buglog.caught()
+
+    def _outer_size(self):
+        """The window's size with its frame and title bar on Windows, else its inside."""
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        if sys.platform != "win32":
+            return w, h
+        try:
+            import ctypes
+            from ctypes import wintypes
+            r = wintypes.RECT()
+            if ctypes.windll.user32.GetWindowRect(self._hwnd(), ctypes.byref(r)):
+                return max(w, r.right - r.left), max(h, r.bottom - r.top)
+        except Exception:
+            buglog.caught()
+        return w, h
+
+    def _move_outer(self, x, y):
+        frame_move(self.root, x, y)
+
     def first_center(self, _e=None):
         """Once, when a first-placed window really shows: centered again with its real size (Windows can move a
         new window as it maps it, and the title bar adds to its size)."""
         if not getattr(self, "_first_placed", False) or getattr(self, "_first_centered", False):
+            return
+        if getattr(self, "drawer_eff", lambda: "full")() != "full":   # r123: the log showed the Drawer's size
             return
         self._first_centered = True
         try:
@@ -7170,6 +7258,12 @@ def _show_ready(root):
     if not HIDDEN[0]:
         return
     HIDDEN[0] = False
+    try:
+        fn = getattr(root, "_on_ready", None)
+        if fn is not None:
+            fn()
+    except Exception:
+        buglog.caught()
     try:
         root.attributes("-alpha", 1.0)
     except Exception:

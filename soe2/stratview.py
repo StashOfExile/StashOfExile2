@@ -84,7 +84,7 @@ class StratCanvas(tk.Canvas):
         if self._h <= self.winfo_height():
             return
         step = (-1 if e.num == 4 else 1) if getattr(e, "num", None) in (4, 5) else (-1 if e.delta > 0 else 1)
-        self.delete("tip")
+        self._tip_hide()
         self.yview_scroll(step * 3, "units")
 
     # ---- the mouse
@@ -109,7 +109,7 @@ class StratCanvas(tk.Canvas):
         for t in tags:
             self._light(t, True)
         self.configure(cursor="hand2" if any(t in self.acts for t in tags) else "")
-        self.delete("tip")
+        self._tip_hide()
         tip = next((self.tips[t] for t in tags if self.tips.get(t)), None)
         if tip and e is not None:
             self._tip(tip, self.canvasx(e.x), self.canvasy(e.y))
@@ -124,7 +124,7 @@ class StratCanvas(tk.Canvas):
     def _fire(self, table, e):
         fn = next((table[t] for t in self._tags_at(e) if t in table), None)
         if fn:
-            self.delete("tip")
+            self._tip_hide()
             try:
                 fn()
             except Exception:
@@ -146,19 +146,22 @@ class StratCanvas(tk.Canvas):
         return (int(self.winfo_rootx() + b[0] - self.canvasx(0)), int(self.winfo_rooty() + b[3] - self.canvasy(0)))
 
     def _tip(self, text, x, y):
-        t = TH.ST.theme
-        with TH.raw():
-            tid = self.create_text(0, 0, text=text, anchor="nw", font=("Segoe UI", 9), fill=t.c("text"), width=300,
-                                   tags="tip")
-            x0, y0, x1, y1 = self.bbox(tid)
-            w, h = x1 - x0 + 20, y1 - y0 + 14
-            x = min(max(8, x - w // 2), max(8, self.winfo_width() - w - 8))
-            top = self.canvasy(0)
-            y = y + 18 if y + 18 + h < top + self.winfo_height() else y - h - 12
-            TH.round_rect(self, x, y, x + w, y + h, 8, fill=t.c("surface_high"), outline=t.c("border_light"),
-                          tags="tip")
-            self.coords(tid, x + 10, y + 7)
-            self.tag_raise(tid)
+        """r122 owner: tips showed behind the Price each boxes. A tip is its own small window, so it shows over
+        the fields placed on the page; a canvas item always draws under them."""
+        from .style import Tooltip
+        tip = Tooltip.__new__(Tooltip)
+        tip.w, tip.text, tip.delay, tip.win, tip.job = self, text, 0, None, None
+        top = self.canvasy(0)
+        tip.at = (int(self.winfo_rootx() + x - self.canvasx(0) + 12), int(self.winfo_rooty() + y - top + 18))
+        self._tip_win = tip
+        tip.show()
+
+    def _tip_hide(self):
+        self.delete("tip")
+        tip = getattr(self, "_tip_win", None)
+        if tip is not None:
+            self._tip_win = None
+            tip.hide()
 
     # ---- drawing
     def _cfg(self, e):
@@ -185,6 +188,7 @@ class StratCanvas(tk.Canvas):
         except tk.TclError:
             return                                  # (gone with its page)
         keep = self.hover or ()
+        self._tip_hide()
         self.delete("all")
         self.acts, self.dbl, self.menus, self.tips, self.lifts = {}, {}, {}, {}, {}
         self.primaries = []

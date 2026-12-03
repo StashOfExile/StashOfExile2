@@ -453,7 +453,8 @@ class PricePopup:
 
         def wheel(e):
             d = -1 if (getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4) else 1
-            cv.yview_scroll(d * 3, "units")
+            if cv.yview() != (0.0, 1.0):                   # Tk moves a card shorter than its window past its top
+                cv.yview_scroll(d * 3, "units")
             return "break"
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             w.bind_class(WHEEL_TAG, ev, wheel)

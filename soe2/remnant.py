@@ -187,6 +187,13 @@ def reward_rows(rows):
                (r.get("total") is not None and not r.get("unknown")))
 
 
+def is_book(rows, share):
+    """r122 owner: two books with a single reward line were "Nothing found here.". Enough reward lines to stand in
+    for the title: two, or one when the parchment fills most of the area."""
+    qty = reward_rows(rows)
+    return qty >= UNTITLED_ROWS or (qty == 1 and share >= SOLO_PARCHMENT)
+
+
 GEM_LINE = re.compile(r"^(Skill|Support|Spirit)(?:\s+Level\s+(\d+))?\s*:\s*(.{3,})$", re.I)
 # 2.130.4 (its log: 'Level 20: POWered by Verisium' - the word Skill hidden under the runeshapes): a level with no kind
 LEVEL_LINE = re.compile(r"^Level\s+(\d+)\s*:\s*(.{3,})$", re.I)
@@ -335,6 +342,8 @@ def reread_lines(img, lines, names, ocr=None, most=REREAD_MOST):
 AREA = (0.02, 0.10, 0.53, 0.66)   # x0, y0, x1, y1 in game heights
 PARCHMENT = 0.35                  # share of the area that must look like the book's light parchment before reading
 UNTITLED_ROWS = 2                 # 3.3.0: reward lines ("1x Swift Alloy") that stand in for a title OCR can't read
+SOLO_PARCHMENT = 0.55             # r122 owner: "1x Divine Orb" alone was not read. A book with one reward line
+#                                   counts when the parchment fills most of the area, as an open book does
 TITLE_MIN = 0.65                  # 2.129.0: the "Runeshape Combinations" title's match (the book 1.0, other screens <0.45)
 TITLE_AREA = (0.05, 0.04, 0.55, 0.22)   # 2.129.1: where the title is looked for (game heights from the top-left) - its
 #                                         own place: a learned reading area may start inside the title (the log)
@@ -637,7 +646,3 @@ def selftest():
     except OcrUnavailable as e:
         return f"unavailable: {e}"
 
-
-# 2.98.6: a map where no full reward book was read yet - rewards a book must list before tags show (owner decision:
-# Map Content's Expedition mark is never read)
-UNSURE_ROWS = 2

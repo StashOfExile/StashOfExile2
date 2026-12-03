@@ -192,13 +192,13 @@ class RemnantPage:
                 # "0 reward lines"): the amount is read as the reader gives it ("lx", "1X"), and rows the app knows
                 # by name count too
                 qty = RM.reward_rows(rows)
-                if qty < RM.UNTITLED_ROWS:
+                if not RM.is_book(rows, share):
                     RM.log(f"parchment ({share:.0%}) but no book title, {qty} reward lines")
                     return []
                 RM.log(f"no title read, but {qty} reward lines: read as a book")
             if rows and unsure:
-                if len(rows) < RM.UNSURE_ROWS:        # a real book lists several rewards
-                    return []
+                # r122 owner: a one-line book counts too. The title or is_book above already proved it is a
+                # book; a 2-row minimum here dropped "1x Divine Orb" books
                 self.rm_map_exp = True
             return rows
         work.found = bool                                 # (the read mark: a book's rewards read)
