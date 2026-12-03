@@ -961,13 +961,20 @@ class SettingsPage:
         t = self.tracker_cfg()
         t["opacity"] = t["hopacity"] = v
         self.overlay.cfg["notes_opacity"] = v
-        for w in (getattr(self, "tk_overlay", None), getattr(self, "tk_helpers", None),
-                  getattr(self.overlay, "notes", None), getattr(self, "mg_win", None), getattr(self, "mg_win2", None)):
+        from .overlaywin import set_all_opacity           # 3.4.1 owner: every overlay window but the price check card
+        set_all_opacity(v)
+        for w in (getattr(self, "tk_overlay", None), getattr(self, "tk_helpers", None)):
             try:
                 if w is not None and w.winfo_exists():
                     w.set_opacity(v)
             except Exception:
                 buglog.caught()
+        q = getattr(self, "ov_quick_win", None)                # (Quick settings, while it's open)
+        try:
+            if q is not None and q.winfo_exists():
+                q.attributes("-alpha", v / 255)
+        except Exception:
+            pass
         job = getattr(self, "_ov_save_job", None)              # save once the slider stops
         if job:
             self.root.after_cancel(job)

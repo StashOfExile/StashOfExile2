@@ -7,6 +7,7 @@ lock button. Callers put their content in .body and get told when the window was
     tk.Text(w.body, ...).pack(fill="both", expand=True)
 """
 import sys
+import weakref
 import tkinter as tk
 
 from . import gearicon
@@ -429,6 +430,47 @@ def grip_clear(cv):
 
 OPACITY_MIN = 128       # 3.4.1 owner (r120): one slider fades the whole window, text too, from 100% to 50%
 OPACITY_DEFAULT = 242   # 95%
+# 3.4.1 owner (Finish Line 7): one opacity and one lock for every overlay window but the price check card
+CURRENT_OPACITY = [None]            # the slider's value (Overlay › Appearance), set by the app
+UNLOCKED = [False]                  # the one lock (🔒 on the Bar) is off
+OWN_LOOK = ("Price check", "Drawer", "How Wealth works")     # keep their own opacity and lock
+_ALL = weakref.WeakSet()
+
+
+def all_windows():
+    """Every open overlay window that follows the one opacity and the one lock."""
+    out = []
+    for w in list(_ALL):
+        try:
+            if w.winfo_exists() and getattr(w, "_title", "") not in OWN_LOOK:
+                out.append(w)
+        except tk.TclError:
+            continue
+    return out
+
+
+def set_all_opacity(v):
+    CURRENT_OPACITY[0] = int(v)
+    for w in all_windows():
+        try:
+            w.set_opacity(v)
+        except Exception:
+            buglog.caught()
+
+
+def set_all_unlocked(on):
+    """The one lock changed: every overlay window shows (or drops) the unlocked look."""
+    UNLOCKED[0] = bool(on)
+    for w in all_windows():
+        try:
+            if on:
+                w.locked = False
+                w.unlock_look(force=True)
+            else:
+                w.locked = True
+                w.lock_look()
+        except Exception:
+            buglog.caught()
 
 
 def alpha(opacity):
@@ -444,6 +486,7 @@ class OverlayWindow(tk.Toplevel):
     keeps_round = True                              # 3.3.0: the overlay keeps its own corners in every theme
     def set_opacity(self, opacity):
         """2.43.0: Overlay › Appearance: applied immediately."""
+        self.opacity_value = opacity
         try:
             self.attributes("-alpha", alpha(opacity))
             from . import layered
@@ -453,7 +496,7 @@ class OverlayWindow(tk.Toplevel):
         except Exception:
             buglog.caught()
 
-    def __init__(self, root, title, icon, geo, *, opacity=242, locked=False, body_bg=BODY_BG, min_size=(140, 60),
+    def __init__(self, root, title, icon, geo, *, opacity=None, locked=False, body_bg=BODY_BG, min_size=(140, 60),
                  on_close=None, on_lock=None, on_moved=None, drag_body=False, app_colours=False, lockable=True,
                  follow_game=False, no_activate=False, resizable=True, titlebar=True, resize_axes="xy", palette=None,
                  extra=None, center_title=False, place_rules=True):
@@ -469,6 +512,9 @@ class OverlayWindow(tk.Toplevel):
         the lock and × never cover it (the Session timer window).
         place_rules (3.4.1, r114): snaps to screen edges and other overlays, stays on its screen edge when its content
         changes size, never off the monitor (ovplace.py). False: the caller places it (the Drawer tab)."""
+        if opacity is None or title not in OWN_LOOK:     # 3.4.1 owner: the one opacity (but the price check card)
+            opacity = CURRENT_OPACITY[0] if CURRENT_OPACITY[0] is not None else (opacity or OPACITY_DEFAULT)
+        self.opacity_value = opacity
         parch = (skinned() or palette is not None) and not app_colours   # 2.43.0 / 2.47.0: a PoE2-style skin
         P = palette or pal()                              # 2.65.0: a layout may bring its own (the Bar)
         if parch:
@@ -504,6 +550,10 @@ class OverlayWindow(tk.Toplevel):
                       add="+")
         self.locked, self.min_size = bool(locked), min_size
         self.lockable = bool(lockable)
+        if title not in OWN_LOOK and place_rules:       # 3.4.1 owner: every overlay follows the one lock
+            _ALL.add(self)
+            if not lockable:
+                self.lockable, self.locked = True, not UNLOCKED[0]
         if self.lockable and not self.locked:             # 3.4.1 owner: unlocked - drag from anywhere, an outline
             self.after(150, self.unlock_look)
             self.bind("<Map>", lambda e: e.widget is self and self.after(160, self.unlock_look), add="+")
@@ -912,11 +962,46 @@ class OverlayWindow(tk.Toplevel):
     UNLOCK_LINE = "#e8862a"                           # the dashed outline of an unlocked window
     UNLOCK_FAINT = "#202020"                          # behind a see-through (hairline) window while unlocked
 
-    def unlock_look(self):
+    def lock_look(self):
+        """Locked again (the one lock): the outline goes, drags only where they were, see-through parts back."""
+        for c in getattr(self, "_outline_parts", None) or ():
+            try:
+                c.destroy()
+            except tk.TclError:
+                pass
+        self._outline_parts = None
+        tag = f"ovdrag{id(self)}"
+
+        def walk(w):
+            try:
+                tags = w.bindtags()
+                if tag in tags:
+                    w.bindtags(tuple(t for t in tags if t != tag))
+                for c in w.winfo_children():
+                    if not isinstance(c, tk.Toplevel):
+                        walk(c)
+            except tk.TclError:
+                pass
+        walk(self)
+        key = getattr(self, "_unlock_key", None)
+        if key and sys.platform == "win32":
+            try:
+                self._recolor(self, self.UNLOCK_FAINT, key)
+                self.attributes("-transparentcolor", key)
+            except tk.TclError:
+                pass
+        if sys.platform == "win32" and getattr(self, "click_through", False):
+            try:
+                from . import layered
+                layered.apply(self, click_through=True)
+            except Exception:
+                buglog.caught()
+
+    def unlock_look(self, force=False):
         """3.4.1 owner (r121): while unlocked, the whole window catches the mouse and drags - see-through parts too,
         with a faint background - inside a dashed outline. Locked windows are built again without any of this, so
         they are click-through where they were before. Moves the app's own window only; reads nothing."""
-        if self.locked or not self.lockable:
+        if (self.locked or not self.lockable) and not force:
             return
         try:
             if not self.winfo_exists():

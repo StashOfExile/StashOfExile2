@@ -63,6 +63,10 @@ class TrackerPage:
         cfg = SETTINGS.setdefault("tracker", {})
         for k, v in DEFAULTS.items():
             cfg.setdefault(k, copy.deepcopy(v))
+        from . import overlaywin as _ow                    # 3.4.1 owner: the one opacity and lock, for every window
+        if _ow.CURRENT_OPACITY[0] is None:
+            _ow.CURRENT_OPACITY[0] = max(_ow.OPACITY_MIN, int(cfg.get("opacity", _ow.OPACITY_DEFAULT)))
+            _ow.UNLOCKED[0] = not bool(cfg.get("mlocked"))
         for k, v in DEFAULTS["lines"].items():
             cfg["lines"].setdefault(k, v)
         if not cfg.get("ov_2701"):                   # 2.70.1: no Hide timer button any more - each part has its switch
@@ -832,6 +836,8 @@ class TrackerPage:
         Lock it in Options are the same switch."""
         cfg = self.tracker_cfg()
         cfg["mlocked"] = cfg["locked"] = bool(on)
+        from .overlaywin import set_all_unlocked            # 3.4.1 owner: every overlay window follows the one lock
+        set_all_unlocked(not on)
         self.overlay.cfg["notes_locked"] = bool(on)
         if getattr(self, "tk_lock", None) is not None and bool(self.tk_lock.get()) != bool(on):
             self.tk_lock.set(bool(on))

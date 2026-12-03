@@ -169,6 +169,9 @@ class OverlayQuick:
         w.overrideredirect(True)
         try:
             w.attributes("-topmost", True)
+            from .overlaywin import CURRENT_OPACITY, alpha   # 3.4.1 owner: the one opacity
+            if CURRENT_OPACITY[0] is not None:
+                w.attributes("-alpha", alpha(CURRENT_OPACITY[0]))
         except tk.TclError:
             pass
         self.ov_quick_win = w

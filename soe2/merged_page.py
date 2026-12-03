@@ -56,6 +56,18 @@ def hud_k(game_h):
     return max(0.6, min(3.0, (game_h or 1080) / 1080))
 
 
+def _canvases(w):
+    """Every canvas inside w (not in its own top windows)."""
+    out = []
+    for c in w.winfo_children():
+        if isinstance(c, tk.Toplevel):
+            continue
+        if isinstance(c, tk.Canvas):
+            out.append(c)
+        out += _canvases(c)
+    return out
+
+
 def set_click_through(w, on, _tries=0):
     """Windows: mouse clicks pass through the window to whatever is under it (WS_EX_TRANSPARENT on a layered window).
     GGG ToS: a window style of the app's own window - nothing is sent to the game.
@@ -501,7 +513,54 @@ class MergedOverlay:
             w.click_through = on
             set_click_through(w, on)
             capture_affinity(w, hide)
+            self.cog_hole(w, on)
         self._cap_hidden = hide
+
+    def cog_hole(self, w, on):
+        """3.4.1 owner (Finish Line 7): with click-through on, the ⚙ still opens Quick settings - a small window of
+        its own over it that takes the click (never the keyboard: no-activate). It follows the bar. Off: it goes."""
+        old = getattr(w, "_cog_hole", None)
+        if old is not None:
+            try:
+                old.destroy()
+            except tk.TclError:
+                pass
+            w._cog_hole = None
+        if not on:
+            return None
+        cv = next((c for c in _canvases(w) if c.find_withtag("mg_cog")), None)
+        if cv is None:
+            return None
+        hole = tk.Toplevel(w)
+        hole.overrideredirect(True)
+        try:
+            hole.attributes("-topmost", True)
+            hole.attributes("-alpha", 0.01)          # (all but invisible: the ⚙ under it shows, the click is ours)
+        except tk.TclError:
+            pass
+        hole.configure(cursor="hand2")
+        hole.bind("<Button-1>", lambda e: self.ov_quick_toggle(e))
+        hole.bind("<Button-3>", lambda e: self.ov_quick_toggle(e))
+        w._cog_hole = hole
+
+        def place(_e=None):
+            try:
+                b = cv.bbox("mg_cog")
+                if not b:
+                    return
+                x, y = cv.winfo_rootx() + b[0] - 3, cv.winfo_rooty() + b[1] - 3
+                hole.geometry(f"{b[2] - b[0] + 6}x{b[3] - b[1] + 6}+{x}+{y}")
+                hole.lift()
+            except tk.TclError:
+                pass
+        w.bind("<Configure>", place, add="+")
+        w.after(80, place)
+        try:
+            from .alertcard import no_focus
+            hole.after(100, lambda: no_focus(hole))
+        except Exception:
+            buglog.caught()
+        return hole
 
     def overlay_capture_sync(self):
         """2.88.3: a watcher started or stopped - put the bar in / out of captures to match."""
