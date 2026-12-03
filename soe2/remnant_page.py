@@ -192,7 +192,7 @@ class RemnantPage:
                 # "0 reward lines"): the amount is read as the reader gives it ("lx", "1X"), and rows the app knows
                 # by name count too
                 qty = RM.reward_rows(rows)
-                if not RM.is_book(rows, share):
+                if not RM.is_book(rows, share, lines):
                     RM.log(f"parchment ({share:.0%}) but no book title, {qty} reward lines")
                     return []
                 RM.log(f"no title read, but {qty} reward lines: read as a book")

@@ -513,6 +513,8 @@ def div_value(d):
     except Exception:
         per = None
     if per is None:
+        if unit not in ("ex", "chaos"):                         # r123: any currency; none without its rate
+            return None
         per = {"ex": 1 / 100, "chaos": 1 / 200}.get(unit, 1)      # (rough, until the rates are in)
     return v * per
 

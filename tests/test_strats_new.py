@@ -492,6 +492,27 @@ class Page(unittest.TestCase):
         self.assertEqual(seen[-1], (0x43, True, True, False))
         self.assertGreater(k.combo_time, 0, "a Ctrl+Alt+C")
 
+    def test_price_each_any_currency_no_mid_draw_refresh(self):
+        # r123 owner: every currency, typeable; typing made the page flicker; the label sits over the price boxes
+        import inspect
+        from unittest import mock
+        from soe2 import rates as RT, stratnew as SN
+        a = self.app
+        self.fill()
+        with mock.patch.object(RT.RATES, "names", {"gcp": "Gemcutter's Prism", "divine": "Divine Orb"}), \
+                mock.patch.object(RT.RATES, "value", lambda c: 0.01):
+            units = a.price_units()
+            self.assertEqual(units[:3], list(a.PRICE_UNITS))
+            self.assertIn(("gcp", "Gemcutter's Prism"), units)
+            box = a.mm_new_price_box(a.mm_nd["way"])
+            box.var.set("5")
+            box.unit.set("Gemcutter's Prism")
+            self.assertEqual(a.mm_nd["way"]["est"], {"amount": 5.0, "unit": "gcp"})
+            self.assertAlmostEqual(MM.div_value(a.mm_nd["way"]["est"]), 0.05)
+        src = inspect.getsource(SN.StratNewPage._nw_prices)
+        self.assertNotIn("update_idletasks", src)
+        self.assertGreater(a.price_box_width(box), 100)
+
     def test_save_edit_round_trip(self):
         a = self.app
         self.fill()

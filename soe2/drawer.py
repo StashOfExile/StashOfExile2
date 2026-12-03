@@ -750,6 +750,31 @@ class TkOnly:
         self.show_focused(None)
 
 
+def frame_margins(h):
+    """Windows: the invisible border around a window, (left, top, right, bottom) in pixels: its GetWindowRect less
+    the frame it draws, DWMWA_EXTENDED_FRAME_BOUNDS. (0, 0, 0, 0) where that can't be read."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        outer, drawn = wintypes.RECT(), wintypes.RECT()
+        if not _user32().GetWindowRect(h, ctypes.byref(outer)):
+            return 0, 0, 0, 0
+        if ctypes.windll.dwmapi.DwmGetWindowAttribute(ctypes.c_void_p(h), 9, ctypes.byref(drawn),
+                                                      ctypes.sizeof(drawn)) != 0:
+            return 0, 0, 0, 0
+        m = (drawn.left - outer.left, drawn.top - outer.top, outer.right - drawn.right, outer.bottom - drawn.bottom)
+        return tuple(v if 0 <= v <= 32 else 0 for v in m)
+    except Exception:
+        return 0, 0, 0, 0
+
+
+def grow_by_border(rect, margins):
+    """A rect for the window so that its drawn frame, inside the invisible border, fills `rect`."""
+    x, y, w, h = rect
+    ml, mt, mr, mb = margins
+    return x - ml, y - mt, w + ml + mr, h + mt + mb
+
+
 class Win32(TkOnly):
     """Windows: the field-tested calls ("Here", unminimize, overlaywin._win_style), each in the window's own DPI."""
     win = True
@@ -769,12 +794,14 @@ class Win32(TkOnly):
         _user32().SetWindowPos(h, None, x, y, w, hh, flags)
 
     def place(self, rect):
+        """r123 owner: the Drawer showed a small gap on its right and bottom. Windows counts an invisible resize
+        border in a window's rect, so the rect grows by that border and the drawn edge meets the screen's edge."""
         h = self.hwnd()
         if not h:
             return super().place(rect)
         try:
             with root_dpi(h):
-                self._pos(h, rect)
+                self._pos(h, grow_by_border(rect, frame_margins(h)))
         except Exception:
             super().place(rect)
 

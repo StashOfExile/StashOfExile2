@@ -21,8 +21,12 @@ class St:
     def __init__(self, drawer=True, side="right", visible=D.AWAY):
         self.side, self.visible, self._d = side, visible, drawer
 
-    def as_drawer(self):
-        return self._d
+    @property
+    def eff(self):
+        return "drawer" if self._d else "full"
+
+    def as_drawer(self):                                   # as drawer.State: shown and in the Drawer shape
+        return self._d and self.visible == D.SHOWN
 
 
 class Root:                                                # (Tk's own area of the Drawer: x 1800, 760 wide)
@@ -55,6 +59,9 @@ class App(PAGE):
 
     def drawer_is_away(self):
         return self.drawer_st.visible != D.SHOWN
+
+    def drawer_target(self):
+        return getattr(self, "want", None)
 
 
 class Where(unittest.TestCase):
@@ -101,6 +108,22 @@ class Where(unittest.TestCase):
             for side in ("right", "left"):
                 x, _y, _a = App(St(side=side)).drawer_tab_where()
                 self.assertTrue(2560 <= x <= 4480 - PAGE.TAB_W, (side, x))
+
+    def test_away_keeps_its_tab(self):
+        """r123 owner: once the Drawer was put away, no tab - as_drawer() is True only while it is shown."""
+        st = St()
+        self.assertFalse(st.as_drawer())
+        self.assertIsNotNone(self.at(st))
+
+    def test_shown_goes_where_the_drawer_belongs(self):
+        """r123 owner, the log: at start the Drawer sat at Windows' own spot, 156,156, and the tab followed it."""
+        app = App(St(visible=D.SHOWN))
+        app.root.winfo_rootx = lambda: 156
+        app.want = (1800, 0, 760, 1440)
+        with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: GAME), mock.patch.object(D, "GAME_CLOSED", [False]), \
+                mock.patch("soe2.gamemon.monitor", lambda *a, **k: (0, 0, 2560, 1440)):
+            x, _y, _a = app.drawer_tab_where()
+        self.assertEqual(x, 1800 - PAGE.TAB_W)
 
     def test_full_window_or_no_game_has_no_tab(self):
         self.assertIsNone(self.at(St(drawer=False)))
@@ -166,6 +189,13 @@ class Slide(unittest.TestCase):
         a.drawer_is_away = lambda: False
         a.ev_drawer("tab")
         self.assertEqual(calls, ["away", ("slide", False)])
+
+
+class Border(unittest.TestCase):
+    def test_rect_grows_by_the_invisible_border(self):
+        """r123 owner: a gap on the Drawer's right and bottom - Windows' invisible resize border."""
+        self.assertEqual(D.grow_by_border((1323, 0, 1237, 1440), (7, 0, 7, 7)), (1316, 0, 1251, 1447))
+        self.assertEqual(D.grow_by_border((1, 2, 3, 4), (0, 0, 0, 0)), (1, 2, 3, 4))
 
 
 if __name__ == "__main__":

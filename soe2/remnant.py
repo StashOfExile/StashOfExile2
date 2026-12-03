@@ -187,11 +187,26 @@ def reward_rows(rows):
                (r.get("total") is not None and not r.get("unknown")))
 
 
-def is_book(rows, share):
+BOOK_TITLE = "runeshape combinations"
+TITLE_LIKE = 0.6                  # r123 owner log: the script title reads as "Ruweshape Cobbimüou", 0.68 alike
+
+
+def title_text(lines):
+    """r123 owner, remnant_log.txt: one-line books showed 46-49% parchment, under SOLO_PARCHMENT, while the reader
+    returned the book's title in its own misspelt way every time. True when a read line is close enough to the title."""
+    from difflib import SequenceMatcher
+    for t, _b in lines or ():
+        t = str(t).strip().lower()
+        if 12 <= len(t) <= 30 and SequenceMatcher(None, t, BOOK_TITLE).ratio() >= TITLE_LIKE:
+            return True
+    return False
+
+
+def is_book(rows, share, lines=None):
     """r122 owner: two books with a single reward line were "Nothing found here.". Enough reward lines to stand in
-    for the title: two, or one when the parchment fills most of the area."""
+    for the title: two, or one when the parchment fills most of the area or the title's text was read."""
     qty = reward_rows(rows)
-    return qty >= UNTITLED_ROWS or (qty == 1 and share >= SOLO_PARCHMENT)
+    return qty >= UNTITLED_ROWS or (qty == 1 and (share >= SOLO_PARCHMENT or title_text(lines)))
 
 
 GEM_LINE = re.compile(r"^(Skill|Support|Spirit)(?:\s+Level\s+(\d+))?\s*:\s*(.{3,})$", re.I)

@@ -1084,7 +1084,7 @@ class DrawerHost:
         """-> (x, y, arrow) for the tab, or None: no tab (Full window, no game window). Away: on the game's edge on
         the Drawer's side. Shown: on the Drawer's inner edge. The arrow points the way a click moves the Drawer."""
         st = self.drawer_st
-        if not st.as_drawer() or D.GAME_CLOSED[0]:
+        if st.eff != "drawer" or D.GAME_CLOSED[0]:     # r123 owner: away, the tab stays; as_drawer() means shown
             return None
         from . import gamemon                             # 3.4.1 owner (monitors): every read in the app's pixels
         r = gamemon.game_rect()
@@ -1097,7 +1097,10 @@ class DrawerHost:
         ml, _mt, mr, _mb = gamemon.monitor(self.root, full=True, game=r)
         if shown:                                         # r112 owner: on the Drawer's outer edge, touching it.
             x0, ry, w, rh = self.drawer_inner_rect()      # 3.4.1 (a gap): its drawn edge, not Windows' invisible
-            x = x0 - self.TAB_W if right else x0 + w      # resize border
+            want = self.drawer_target()                   # resize border. r123 owner, the log: at start the
+            if want and abs(x0 - want[0]) > 40:          # Drawer sat at Windows' own spot for a moment and
+                x0, ry, w, rh = want                      # the tab followed it; the tab goes where it belongs
+            x = x0 - self.TAB_W if right else x0 + w
             y = int(ry + rh * 0.42 - self.TAB_H / 2)
             arrow = "›" if right else "‹"
         else:

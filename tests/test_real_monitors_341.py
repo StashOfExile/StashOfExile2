@@ -85,7 +85,7 @@ class Layout(unittest.TestCase):
         page = next(c for c in vars(DP).values() if isinstance(c, type) and hasattr(c, "drawer_tab_where"))
 
         class St:
-            side, visible = "right", D.AWAY
+            side, visible, eff = "right", D.AWAY, "drawer"
 
             def as_drawer(self):
                 return True

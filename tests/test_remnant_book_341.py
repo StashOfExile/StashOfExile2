@@ -40,6 +40,13 @@ class Book(unittest.TestCase):
         self.assertFalse(RM.is_book(rows("1x Divine Orb"), RM.SOLO_PARCHMENT - 0.2))
         self.assertFalse(RM.is_book(rows("Some page text"), 0.9))
 
+    def test_one_line_book_by_its_read_title(self):
+        # r123 log: 46% parchment, title read as "Ruweshape Cobbimüou"
+        lines = [("Ruweshape Cobbimüou", (0, 0, 1, 1)), ("lx Divine Orb", (0, 20, 1, 21))]
+        self.assertTrue(RM.is_book(rows("lx Divine Orb"), 0.46, lines))
+        self.assertFalse(RM.is_book(rows("lx Divine Orb"), 0.46, [("lx Divine Orb", (0, 0, 1, 1))]))
+        self.assertFalse(RM.title_text([("Rune of Consistency", (0, 0, 1, 1))]))
+
     def test_no_two_row_minimum_left(self):
         src = open(RP.__file__, encoding="utf-8").read()
         self.assertNotIn("UNSURE_ROWS", src)

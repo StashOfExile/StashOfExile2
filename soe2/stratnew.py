@@ -601,6 +601,33 @@ class StratNewPage:
     PRICE_UNITS = (("div", "Divine Orb"), ("ex", "Exalted Orb"), ("chaos", "Chaos Orb"))
     PRICE_MAX = 9999
 
+    def price_units(self):
+        """r123 owner: every currency poe.ninja lists, the three most used first -> [(unit, name)]. The three keep
+        their old units, div, ex and chaos; any other is its poe.ninja id."""
+        out = list(self.PRICE_UNITS)
+        try:
+            from .rates import RATES
+            more = {cid: str(n) for cid, n in (RATES.names or {}).items()
+                    if n and cid not in ("divine", "exalted", "chaos") and RATES.value(cid) is not None}
+        except Exception:
+            buglog.caught()
+            more = {}
+        out += sorted(more.items(), key=lambda kv: kv[1].lower())
+        return out
+
+    @staticmethod
+    def price_box_width(fr):
+        """The two boxes' width from their fonts and settings: asking Tk for it mid-draw makes the page flicker."""
+        import tkinter.font as tkfont
+        try:
+            f = tkfont.Font(font=fr.entry.cget("font"))
+            m = f.measure("0")
+            ew = int(fr.entry.cget("width")) * m + 2 * (7 + 1) + 4
+            pw = int(fr.pick.cget("width")) * m + 2 * (8 + 1)
+            return ew + 4 + pw
+        except (tk.TclError, AttributeError, ValueError):
+            return 190
+
     def mm_new_price_box(self, holder):
         """The price of one waystone, tablet or fragment: a number box (0 to 9999) and a currency box (r121 owner).
         Made once, kept while the item is there."""
@@ -613,8 +640,9 @@ class StratNewPage:
         fr = tk.Frame(cv, bg=cv["bg"])                   # r122: the page's own color, no box around the two
         amt = est.get("amount", est.get("low"))
         var = tk.StringVar(value=f"{amt:g}" if isinstance(amt, (int, float)) else "")
-        names = [n for _u, n in self.PRICE_UNITS]
-        unit = tk.StringVar(value=dict(self.PRICE_UNITS).get(est.get("unit", "div"), names[0]))
+        units = self.price_units()
+        names = [n for _u, n in units]
+        unit = tk.StringVar(value=dict(units).get(est.get("unit", "div"), names[0]))
 
         def ok(text):                                    # digits and one point, at most PRICE_MAX
             if text == "":
@@ -628,8 +656,8 @@ class StratNewPage:
         e = tk.Entry(fr, textvariable=var, width=6, justify="right", bd=7, insertbackground=C["text"],
                      validate="key", validatecommand=(cv.register(ok), "%P"), **look)
         e.pack(side="left", fill="y")
-        wide = max(len(n) for n in names) + 2            # every currency fits, so the box never changes width
-        pick = tk.Label(fr, textvariable=unit, width=wide, anchor="w", padx=8, cursor="hand2", takefocus=1, **look)
+        pick = tk.Label(fr, textvariable=unit, width=len(unit.get()) + 3, anchor="w", padx=8, cursor="hand2",
+                        takefocus=1, **look)
         pick.pack(side="left", padx=(4, 0), fill="y")
         arrow = tk.Label(pick, text="▾", bg=C["odd"], fg=C["muted"], font=F10, cursor="hand2")
         arrow.place(relx=1.0, rely=0.5, x=-8, anchor="e")
@@ -637,16 +665,34 @@ class StratNewPage:
         def drop(_e=None):
             from .style import menu_popup
             m = menu_theme(self.root)
-            for n in names:
+            every = self.price_units()
+            for i, (_u, n) in enumerate(every):
+                if i == len(self.PRICE_UNITS) and len(every) > i:
+                    m.add_separator()
                 m.add_radiobutton(label=n, value=n, variable=unit)
             menu_popup(m, pick.winfo_rootx(), pick.winfo_rooty() + pick.winfo_height())
+            return "break"
+
+        def jump(ev):
+            # r123 owner: every dropdown is typeable - a letter picks the next currency that starts with it
+            ch = (ev.char or "").lower()
+            if not ch.isalpha():
+                return None
+            every = [n for _u, n in self.price_units()]
+            cur = unit.get()
+            start = every.index(cur) + 1 if cur in every else 0
+            hit = next((n for n in every[start:] + every[:start] if n.lower().startswith(ch)), None)
+            if hit:
+                unit.set(hit)
             return "break"
         for wdg in (pick, arrow):
             wdg.bind("<Button-1>", drop)
         pick.bind("<Return>", drop)
         pick.bind("<space>", drop)
+        pick.bind("<Key>", jump, add="+")
         pick.bind("<FocusIn>", lambda _e: pick.config(highlightbackground=C["accent"]))
         pick.bind("<FocusOut>", lambda _e: pick.config(highlightbackground=C["line"]))
+        unit.trace_add("write", lambda *_a: pick.config(width=len(unit.get()) + 3))
 
         def typed(*_a, h=holder):
             try:
@@ -654,12 +700,12 @@ class StratNewPage:
             except ValueError:
                 h.pop("est", None)
                 return
-            u = next((k for k, n in self.PRICE_UNITS if n == unit.get()), "div")
+            u = next((k for k, n in self.price_units() if n == unit.get()), "div")
             h["est"] = {"amount": v, "unit": u}
             self._mm_new_typed()
         var.trace_add("write", typed)
         unit.trace_add("write", typed)
-        fr.var, fr.unit, fr.entry = var, unit, e
+        fr.var, fr.unit, fr.entry, fr.pick = var, unit, e, pick
         boxes[id(holder)] = (fr, holder)
         return fr
 
@@ -1196,7 +1242,7 @@ class StratNewPage:
         author's price, Regex and Trade site. + Fragment ▾ adds one. The app searches nothing."""
         rows = self.mm_new_price_rows()
         self.mm_new_prices_tidy([r[0] for r in rows])
-        self._nw_label(cv, x0, y + 8, "Price each", "What you pay for one. Cost per map adds them up.", "nw_price_i")
+        label_y, label_x = y + 8, None                   # r123 owner: the label sits over the price boxes
         y += 24
         for i, (h, kind, name, sub) in enumerate(rows):
             tag = f"nw_pr_{i}"
@@ -1213,10 +1259,10 @@ class StratNewPage:
                                   lambda r=rx, n=name: self.mm_item_copy(r, n), enabled=bool(rx), anchor="e", h=34,
                                   tip="Copies its stash search. In game: Ctrl+V in the stash search.")
             box = self.mm_new_price_box(h)
-            box.update_idletasks()
-            bw = box.winfo_reqwidth()                    # r122 owner: no empty space beside the currency
+            bw = self.price_box_width(box)               # r122 owner: no empty space beside the currency
             bx -= 8 + bw
             self._nw_place(cv, box, bx, y + 2, bw, 34)
+            label_x = bx if label_x is None else min(label_x, bx)
             room = max(40, bx - tx - 12)
             cv.text(tx, y + 11, cv.fit(name, F10, room), F10, fill=cv.c("text"), anchor="w", tags=(tag,))
             cv.text(tx, y + 29, cv.fit(sub, F9, room), F9, fill=cv.c("text_muted"), anchor="w", tags=(tag,))
@@ -1224,6 +1270,8 @@ class StratNewPage:
                 cv.menus[tag] = lambda X, Y, h=h: self._nw_fragment_menu(h, X, Y)
                 cv.tips[tag] = f"{name} - right-click: remove it"
             y += 46
+        self._nw_label(cv, x0 if label_x is None else label_x, label_y, "Price each",
+                       "What you pay for one. Cost per map adds them up.", "nw_price_i")
         cv.button(x0, y, "+ Fragment ▾", "nw_frag", lambda: self.mm_new_fragment_menu("nw_frag"), h=32,
                   tip="Adds a fragment the strat uses, such as a Breachstone or a pinnacle key.")
         return y + 44
