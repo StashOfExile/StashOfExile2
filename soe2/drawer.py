@@ -793,6 +793,7 @@ class Win32(TkOnly):
 
     def show_focused(self, rect):
         """Place it, then Tk's own deiconify / lift / focus_force (the "Here" path, pricecheck_page.py)."""
+        self.disable_transitions()                        # 3.4.1 owner: no restore animation across monitors
         h = self.hwnd()
         st = self.root.state()
         if st == "zoomed" and rect:                       # (the Drawer has one size: never maximized)
@@ -824,6 +825,7 @@ class Win32(TkOnly):
     def show_quiet(self, rect, topmost):
         """Shown without taking the keyboard: SW_SHOWNOACTIVATE (as unminimize), topmost with SWP_NOACTIVATE, and
         the keyboard handed back if anything took it. -> the window that had the keyboard."""
+        self.disable_transitions()                        # 3.4.1 owner: no restore animation across monitors
         h = self.hwnd()
         if not h:
             return super().show_quiet(rect, topmost)

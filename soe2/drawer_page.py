@@ -654,8 +654,9 @@ class DrawerHost:
         if game:
             self.drawer_ad.give_back(game)           # (while we still have the keyboard to give)
         try:
-            if D.PUT_AWAY == "withdraw":
-                if hasattr(self, "shell"):
+            self.drawer_ad.disable_transitions()       # 3.4.1 owner (3 monitors: it slid onto the others): no
+            if D.PUT_AWAY == "withdraw":                # minimize animation - it was only asked once, before the
+                if hasattr(self, "shell"):               # window had a handle
                     self.shell.hide_all()
                 self.drawer_ad.put_away("withdraw")
                 if not SETTINGS.get("drawer_withdraw_told"):
