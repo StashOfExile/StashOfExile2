@@ -8,6 +8,7 @@ import os
 import sys
 import contextlib
 import types
+import tkinter as tk
 import unittest
 from unittest import mock
 
@@ -151,50 +152,55 @@ class OnMonitor(unittest.TestCase):
         self.assertEqual(D.on_monitor((-100, 0, 760, 1000), (0, 0, 1920, 1080), "left"), (0, 0, 760, 1000))
 
 
-class Slide(unittest.TestCase):
-    """r112 owner: one click on the tab slides the Drawer open from the screen's edge, one click slides it shut."""
-    def run_slide(self, opening, side="right"):
-        placed, done = [], []
+class NoSlide(unittest.TestCase):
+    """r126 owner: open and shut flew across the next monitor. A slide asks for widths under DRAWER_MIN, which
+    Windows refuses: the window stays DRAWER_MIN wide while its left edge moves, so it crosses the edge."""
+    def test_a_narrow_frame_would_cross_the_edge(self):
+        right_edge, ww = 2560, 40
+        x = right_edge - ww
+        self.assertGreater(x + max(ww, D.DRAWER_MIN[0]), right_edge, "why there is no slide")
 
-        class A(App):
-            pass
-        a = A(St(side=side, visible=D.SHOWN))
-        a._drawer_rect_now, a._drawer_side_now = (1800, 0, 760, 1440), side
-        a.drawer_ad = type("Ad", (), {"place": lambda self_, r: placed.append(r)})()
-        a.root = type("R", (), {"after": lambda self_, ms, fn: fn()})()
-        a._drawer_slide(opening, lambda: done.append(1))
-        return placed, done
-
-    def test_opens_from_the_edge_to_its_place(self):
-        placed, done = self.run_slide(True)
-        self.assertEqual(placed[-1], (1800, 0, 760, 1440))
-        self.assertTrue(all(x + w == 2560 for x, _y, w, _h in placed), "the screen-edge side never moves")
-        widths = [w for _x, _y, w, _h in placed]
-        self.assertEqual(widths, sorted(widths), "it only grows")
-        self.assertEqual(done, [1])
-
-    def test_shuts_toward_the_edge(self):
-        placed, _done = self.run_slide(False)
-        self.assertTrue(all(x + w == 2560 for x, _y, w, _h in placed))
-        self.assertLess(placed[-1][2], 760)
-
-    def test_left_side_keeps_its_left_edge(self):
-        placed, _done = self.run_slide(True, side="left")
-        self.assertTrue(all(x == 1800 for x, _y, _w, _h in placed))
-
-    def test_never_past_the_slide_rect(self):
-        for opening in (True, False):
-            placed, _ = self.run_slide(opening)
-            self.assertTrue(all(1800 <= x and x + w <= 2560 for x, _y, w, _h in placed), "never onto another monitor")
-
-    def test_a_click_on_the_tab_shuts_an_open_drawer(self):
+    def test_a_click_on_the_tab_shuts_an_open_drawer_with_no_slide(self):
         calls = []
         a = App(St(visible=D.SHOWN))
         a.drawer_st.away = lambda: calls.append("away")
-        a._drawer_slide = lambda opening, done=None: calls.append(("slide", opening))
+        a._drawer_away_now = lambda why: calls.append(("away_now", why))
         a.drawer_is_away = lambda: False
         a.ev_drawer("tab")
-        self.assertEqual(calls, ["away", ("slide", False)])
+        self.assertEqual(calls, ["away", ("away_now", "tab")])
+        self.assertFalse(hasattr(PAGE, "_drawer_slide"))
+
+
+class InnerTab(unittest.TestCase):
+    def test_shown_the_tab_is_part_of_the_drawer(self):
+        """r126 owner: the tab detached on a fast drag. Shown, it is drawn inside the Drawer's own window."""
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        root.geometry("760x1000+0+0")
+        a = App(St(visible=D.SHOWN))
+        a.root = root
+        floating = []
+        a.drawer_tab = type("T", (), {"hide": lambda self_: floating.append("hidden")})()
+        with mock.patch("soe2.alerts_page.game_rect", lambda *k, **kw: GAME), mock.patch.object(D, "GAME_CLOSED", [False]), \
+                mock.patch("soe2.gamemon.monitor", lambda *k, **kw: (0, 0, 2560, 1440)), \
+                mock.patch.object(App, "drawer_inner_rect", lambda self_: (1800, 0, 760, 1440)):
+            a.drawer_tab_place()
+            root.update()
+            t = a._drawer_inner_tab
+            self.assertEqual(t.winfo_manager(), "place")
+            self.assertIs(t.master, root, "a child of the Drawer's window")
+            self.assertEqual(floating, ["hidden"])
+            a.drawer_st.visible = D.AWAY
+            a.drawer_tab = None
+            with mock.patch.object(App, "_drawer_tab_build", lambda self_: type("T", (), {
+                    "hide": lambda s: None, "geometry": lambda s, g: None, "show": lambda s: None})()), \
+                    mock.patch.object(App, "_drawer_tab_paint", lambda *k, **kw: None), \
+                    mock.patch("soe2.gamemon.log_place", lambda *k, **kw: None):
+                a.drawer_tab_place()
+            self.assertEqual(t.winfo_manager(), "", "put away: the tab on the screen's edge instead")
 
 
 class Border(unittest.TestCase):
