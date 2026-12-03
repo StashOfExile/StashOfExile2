@@ -6,6 +6,8 @@ out. Full window or no game: no tab.
     python3.12 -m unittest tests.test_drawer_tab_341"""
 import os
 import sys
+import contextlib
+import types
 import unittest
 from unittest import mock
 
@@ -115,15 +117,17 @@ class Where(unittest.TestCase):
         self.assertFalse(st.as_drawer())
         self.assertIsNotNone(self.at(st))
 
-    def test_shown_goes_where_the_drawer_belongs(self):
-        """r123 owner, the log: at start the Drawer sat at Windows' own spot, 156,156, and the tab followed it."""
+    def test_glued_to_the_drawer_never_on_another_monitor(self):
+        """r124 owner: the tab fell off while the Drawer was dragged; it follows the Drawer, and shows nowhere
+        while the Drawer is off the game's monitor."""
         app = App(St(visible=D.SHOWN))
-        app.root.winfo_rootx = lambda: 156
-        app.want = (1800, 0, 760, 1440)
+        app.root.winfo_rootx = lambda: 1500               # dragged wider: the tab follows its edge
         with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: GAME), mock.patch.object(D, "GAME_CLOSED", [False]), \
                 mock.patch("soe2.gamemon.monitor", lambda *a, **k: (0, 0, 2560, 1440)):
             x, _y, _a = app.drawer_tab_where()
-        self.assertEqual(x, 1800 - PAGE.TAB_W)
+            self.assertEqual(x, 1500 - PAGE.TAB_W)
+            app.root.winfo_rootx = lambda: 2600            # on the next monitor
+            self.assertIsNone(app.drawer_tab_where())
 
     def test_full_window_or_no_game_has_no_tab(self):
         self.assertIsNone(self.at(St(drawer=False)))
@@ -192,6 +196,24 @@ class Slide(unittest.TestCase):
 
 
 class Border(unittest.TestCase):
+    def test_placed_and_read_back_the_same(self):
+        """r124 owner: read back with the border, each re-dock grew the Drawer by it."""
+        class W(D.Win32):
+            def __init__(self):
+                self.root, self.hwnd_fn = types.SimpleNamespace(wm_geometry=lambda g: None), lambda: 1
+
+        rect = (1617, 0, 943, 1407)
+        got = {}
+        with mock.patch.object(D, "frame_margins", lambda h: (7, 0, 7, 7)), \
+                mock.patch.object(D, "root_dpi", lambda h: contextlib.nullcontext()), \
+                mock.patch.object(D.Win32, "_pos", lambda self, h, r, flags=0: got.update(r=r)):
+            W().place(rect)
+        self.assertEqual(got["r"], (1610, 0, 957, 1414))
+        o = got["r"]
+        with mock.patch.object(D, "frame_margins", lambda h: (7, 0, 7, 7)):
+            ml, mt, mr, mb = D.frame_margins(1)
+            self.assertEqual((o[0] + ml, o[1] + mt, o[2] - ml - mr, o[3] - mt - mb), rect)
+
     def test_rect_grows_by_the_invisible_border(self):
         """r123 owner: a gap on the Drawer's right and bottom - Windows' invisible resize border."""
         self.assertEqual(D.grow_by_border((1323, 0, 1237, 1440), (7, 0, 7, 7)), (1316, 0, 1251, 1447))

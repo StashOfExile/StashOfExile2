@@ -1097,9 +1097,8 @@ class DrawerHost:
         ml, _mt, mr, _mb = gamemon.monitor(self.root, full=True, game=r)
         if shown:                                         # r112 owner: on the Drawer's outer edge, touching it.
             x0, ry, w, rh = self.drawer_inner_rect()      # 3.4.1 (a gap): its drawn edge, not Windows' invisible
-            want = self.drawer_target()                   # resize border. r123 owner, the log: at start the
-            if want and abs(x0 - want[0]) > 40:          # Drawer sat at Windows' own spot for a moment and
-                x0, ry, w, rh = want                      # the tab followed it; the tab goes where it belongs
+            if not ml <= x0 + w // 2 < mr:                # resize border. r124 owner: the tab is glued to the
+                return None                               # Drawer, so it never shows on another monitor
             x = x0 - self.TAB_W if right else x0 + w
             y = int(ry + rh * 0.42 - self.TAB_H / 2)
             arrow = "›" if right else "‹"

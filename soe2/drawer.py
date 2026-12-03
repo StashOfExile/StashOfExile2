@@ -801,11 +801,24 @@ class Win32(TkOnly):
             return super().place(rect)
         try:
             with root_dpi(h):
-                self._pos(h, grow_by_border(rect, frame_margins(h)))
+                self._pos(h, self._grown(h, rect))
         except Exception:
             super().place(rect)
 
+    def _grown(self, h, rect):
+        """The rect for SetWindowPos, Windows' invisible border included; Tk is told the same spot, so a later
+        deiconify of a put-away Drawer never puts it back where Tk last had it. r124 owner, the log: shown at 78,78,
+        then moved: it flew across another monitor."""
+        g = grow_by_border(rect, frame_margins(h))
+        try:
+            self.root.wm_geometry(f"+{int(g[0])}+{int(g[1])}")
+        except Exception:
+            pass
+        return g
+
     def outer_rect(self):
+        """The Drawer as drawn, without Windows' invisible border: the same rect place() takes. r124 owner: read back
+        with the border, each re-dock grew it by the border, twice or three times, until the monitor stopped it."""
         h = self.hwnd()
         if not h:
             return super().outer_rect()
@@ -814,7 +827,8 @@ class Win32(TkOnly):
             r = wintypes.RECT()
             with root_dpi(h):
                 _user32().GetWindowRect(h, byref(r))
-            return r.left, r.top, r.right - r.left, r.bottom - r.top
+            ml, mt, mr, mb = frame_margins(h)
+            return r.left + ml, r.top + mt, r.right - r.left - ml - mr, r.bottom - r.top - mt - mb
         except Exception:
             return super().outer_rect()
 
@@ -829,10 +843,11 @@ class Win32(TkOnly):
         try:
             if rect and h:
                 with root_dpi(h):
+                    g = self._grown(h, rect)
                     if st in ("iconic", "withdrawn"):
-                        self._placement(h, rect, 7 if st == "iconic" else 0)   # SW_SHOWMINNOACTIVE / SW_HIDE: its
+                        self._placement(h, g, 7 if st == "iconic" else 0)      # SW_SHOWMINNOACTIVE / SW_HIDE: its
                     else:                                                       # normal rect, still put away
-                        self._pos(h, rect)
+                        self._pos(h, g)
         except Exception:
             pass
         if st in ("iconic", "withdrawn"):
@@ -840,7 +855,7 @@ class Win32(TkOnly):
         try:
             if rect and h:
                 with root_dpi(h):
-                    self._pos(h, rect)                    # (exact, whatever the restore did)
+                    self._pos(h, self._grown(h, rect))    # exact, whatever the restore did
         except Exception:
             pass
         self.root.lift()
@@ -867,9 +882,10 @@ class Win32(TkOnly):
                     u.ShowWindow(h, 7)                     # SW_SHOWMINNOACTIVE (from the tray)
                 if rect:
                     crumb("window placement")
-                    self._placement(h, rect, 4)            # SW_SHOWNOACTIVATE
+                    g = self._grown(h, rect)
+                    self._placement(h, g, 4)               # SW_SHOWNOACTIVATE
                     crumb("window position")
-                    self._pos(h, rect)
+                    self._pos(h, g)
                 elif u.IsIconic(h) or not u.IsWindowVisible(h):
                     crumb("show window")
                     u.ShowWindow(h, 4)                     # (as unminimize; D5: a Full window that's already

@@ -602,13 +602,14 @@ class StratNewPage:
     PRICE_MAX = 9999
 
     def price_units(self):
-        """r123 owner: every currency poe.ninja lists, the three most used first -> [(unit, name)]. The three keep
+        """r124 owner: the currency orbs poe.ninja lists, the three most used first -> [(unit, name)]. The three keep
         their old units, div, ex and chaos; any other is its poe.ninja id."""
         out = list(self.PRICE_UNITS)
         try:
             from .rates import RATES
             more = {cid: str(n) for cid, n in (RATES.names or {}).items()
-                    if n and cid not in ("divine", "exalted", "chaos") and RATES.value(cid) is not None}
+                    if n and re.search(r"\bOrbs?\b", str(n)) and cid not in ("divine", "exalted", "chaos")
+                    and RATES.value(cid) is not None}
         except Exception:
             buglog.caught()
             more = {}
@@ -656,8 +657,8 @@ class StratNewPage:
         e = tk.Entry(fr, textvariable=var, width=6, justify="right", bd=7, insertbackground=C["text"],
                      validate="key", validatecommand=(cv.register(ok), "%P"), **look)
         e.pack(side="left", fill="y")
-        pick = tk.Label(fr, textvariable=unit, width=len(unit.get()) + 3, anchor="w", padx=8, cursor="hand2",
-                        takefocus=1, **look)
+        wide = max(len(n) for n in names) + 3            # r124 owner: one width, never resized by the name
+        pick = tk.Label(fr, textvariable=unit, width=wide, anchor="w", padx=8, cursor="hand2", takefocus=1, **look)
         pick.pack(side="left", padx=(4, 0), fill="y")
         arrow = tk.Label(pick, text="▾", bg=C["odd"], fg=C["muted"], font=F10, cursor="hand2")
         arrow.place(relx=1.0, rely=0.5, x=-8, anchor="e")
@@ -692,7 +693,6 @@ class StratNewPage:
         pick.bind("<Key>", jump, add="+")
         pick.bind("<FocusIn>", lambda _e: pick.config(highlightbackground=C["accent"]))
         pick.bind("<FocusOut>", lambda _e: pick.config(highlightbackground=C["line"]))
-        unit.trace_add("write", lambda *_a: pick.config(width=len(unit.get()) + 3))
 
         def typed(*_a, h=holder):
             try:

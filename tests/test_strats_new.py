@@ -499,15 +499,19 @@ class Page(unittest.TestCase):
         from soe2 import rates as RT, stratnew as SN
         a = self.app
         self.fill()
-        with mock.patch.object(RT.RATES, "names", {"gcp": "Gemcutter's Prism", "divine": "Divine Orb"}), \
+        with mock.patch.object(RT.RATES, "names", {"gcp": "Gemcutter's Prism", "regal": "Regal Orb",
+                                                   "divine": "Divine Orb"}), \
                 mock.patch.object(RT.RATES, "value", lambda c: 0.01):
             units = a.price_units()
             self.assertEqual(units[:3], list(a.PRICE_UNITS))
-            self.assertIn(("gcp", "Gemcutter's Prism"), units)
+            self.assertIn(("regal", "Regal Orb"), units)
+            self.assertNotIn(("gcp", "Gemcutter's Prism"), units, "r124 owner: currency orbs only")
             box = a.mm_new_price_box(a.mm_nd["way"])
+            w0 = box.pick.cget("width")
             box.var.set("5")
-            box.unit.set("Gemcutter's Prism")
-            self.assertEqual(a.mm_nd["way"]["est"], {"amount": 5.0, "unit": "gcp"})
+            box.unit.set("Regal Orb")
+            self.assertEqual(box.pick.cget("width"), w0, "r124 owner: the box keeps its width")
+            self.assertEqual(a.mm_nd["way"]["est"], {"amount": 5.0, "unit": "regal"})
             self.assertAlmostEqual(MM.div_value(a.mm_nd["way"]["est"]), 0.05)
         src = inspect.getsource(SN.StratNewPage._nw_prices)
         self.assertNotIn("update_idletasks", src)
