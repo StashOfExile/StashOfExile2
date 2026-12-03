@@ -817,6 +817,8 @@ class Engine(threading.Thread):
         if base_steps:
             it_one = base_steps[0][1]
         steps = [("what you ticked", must, opt, len(opt), values, it_one)]
+        if item.get("waystone"):                                # (a waystone: its first step, your exact numbers)
+            steps = [tuple(waystone.plan(must, opt)[0][:5]) + (it_one,)]
         for step_ in steps:
             name, must_s, opt_s, k, vals = step_[:5]
             it_ = step_[5] if len(step_) > 5 else item

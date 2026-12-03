@@ -972,7 +972,7 @@ class OverlayWindow(tk.Toplevel):
         if old:
             for c in old:
                 try:
-                    c.lift()
+                    c.tk.call("raise", c._w)                  # (a Canvas's own lift() raises its items)
                 except tk.TclError:
                     pass
             return
@@ -995,7 +995,7 @@ class OverlayWindow(tk.Toplevel):
             c.bind("<ButtonPress-1>", self._press)
             c.bind("<B1-Motion>", self._move)
             c.bind("<ButtonRelease-1>", self._moved)
-            c.lift()
+            c.tk.call("raise", c._w)
             parts.append(c)
         self._outline_parts = parts
 

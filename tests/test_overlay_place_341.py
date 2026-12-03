@@ -88,8 +88,9 @@ class Windows(unittest.TestCase):
             b.destroy()
 
     def test_opacity_floor(self):
-        from soe2.overlaywin import OPACITY_MIN, alpha
-        self.assertGreaterEqual(OPACITY_MIN / 255, 0.95)
+        from soe2.overlaywin import OPACITY_DEFAULT, OPACITY_MIN, alpha
+        self.assertEqual(round(OPACITY_MIN * 100 / 255), 50, "r121 owner: 100% down to 50%")
+        self.assertEqual(round(OPACITY_DEFAULT * 100 / 255), 95, "95% by default")
         self.assertEqual(alpha(60), OPACITY_MIN / 255)
         self.assertEqual(alpha(255), 1.0)
 

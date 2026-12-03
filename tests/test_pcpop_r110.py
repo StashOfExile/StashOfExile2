@@ -194,11 +194,7 @@ class Grip(unittest.TestCase):
         w = OverlayWindow(root, "Price check", "⚖", (100, 100, 430, 600), opacity=255, locked=False,
                           palette=pal(), lockable=False)
         root.update()
-        c = w.bar
-        grip = c.bbox("ov_grip")
-        title = c.bbox("title_text") or [c.bbox(i) for i in c.find_withtag("title") if c.type(i) == "text"][0]
-        self.assertIsNotNone(grip)
-        self.assertGreater(title[0], grip[2], "the title starts after the grip ends")
+        self.assertFalse(w.bar.find_withtag("ov_grip"), "r121 owner: no grip - an unlocked window drags from anywhere")
 
 
 if __name__ == "__main__":
