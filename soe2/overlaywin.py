@@ -495,6 +495,10 @@ class OverlayWindow(tk.Toplevel):
             self.geometry(f"+{int(x)}+{int(y)}")
         else:
             self.geometry(f"{max(min_size[0], int(w))}x{max(min_size[1], int(h))}+{int(x)}+{int(y)}")
+        if self.place_rules:                              # 3.4.1 owner (monitors): on the game's monitor when shown
+            from . import ovplace as _op
+            self.bind("<Map>", lambda e: e.widget is self and self.after(30, lambda: _op.to_game_monitor(self)),
+                      add="+")
         self.locked, self.min_size = bool(locked), min_size
         self.on_moved, self.on_lock, self.on_close = on_moved, on_lock, on_close
         # 3.4.1 owner (r114: locking Exchange Rates shrank it away from the screen edge): the same edge locked or

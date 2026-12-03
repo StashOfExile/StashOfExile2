@@ -358,9 +358,9 @@ def whatsnew_rect(root, want_h=None):
     if mapped:
         ww, hh = min(660, rw - 20), min(want_h or 600, rh - 20)
         return ww, hh, root.winfo_rootx() + (rw - ww) // 2, root.winfo_rooty() + (rh - hh) // 2
-    from .style import screen_middle
+    from . import gamemon                                # 3.4.1 owner: the middle of the game's monitor
     ww, hh = 660, want_h or 600
-    x, y = screen_middle(root, ww, hh)
+    x, y = gamemon.center(root, ww, hh)
     return ww, hh, x, y
 
 
@@ -6938,14 +6938,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def first_geometry(self, size=None):
         """3.4.1 owner: the Full window's first place, with nothing saved - the middle of the game's monitor (else
         the main one), kept inside it. size: the window's real outer size, once it shows (first_center)."""
-        from .style import monitor_rect, screen_middle
+        from . import gamemon
         w0, h0 = size or self.FIRST_SIZE
         try:
             self.root.update_idletasks()
-            point = self.first_point()
-            x, y = screen_middle(self.root, w0, h0, point)
-            l, t, r, b = monitor_rect(self.root, x + 1, y + 1)
+            l, t, r, b = gamemon.monitor(self.root)          # 3.4.1 owner (monitors): the one shared answer
             w, h = min(w0, r - l), min(h0, b - t)
+            x, y = gamemon.center(self.root, w, h)
             self._first_placed = True
             return f"{w}x{h}+{x}+{y}"
         except Exception:
@@ -6959,11 +6958,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return
         self._first_centered = True
         try:
-            from .style import screen_middle
+            from . import gamemon
             self.root.update_idletasks()
             w, h = self.root.winfo_width(), self.root.winfo_height()
             if w > 200 and h > 200:
-                x, y = screen_middle(self.root, w, h, self.first_point())
+                x, y = gamemon.center(self.root, w, h)
                 self.root.geometry(f"+{x}+{y}")
                 buglog.debug("window place", f"first start: centered at {x},{y} ({w}x{h})")
         except Exception:
@@ -6984,6 +6983,21 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             on = not (x + w - 120 < dx or x + 120 > dx + dw or y < dy - 10 or y + 40 > dy + dh)
         if not on:
             return f"{min(w, dw)}x{min(h, dh)}"            # off every screen now: keep the size, let Windows place it
+        try:                                                     # 3.4.1 owner (monitors): the game is on another
+            from . import gamemon                                # monitor - the same spot on the game's
+            from .style import monitor_rect
+            g = gamemon.game_rect()
+            if g:
+                own = monitor_rect(self.root, x + w // 2, y + h // 2)
+                gl, gt, gr, gb = gamemon.monitor(self.root, game=g)
+                if tuple(own) != (gl, gt, gr, gb):
+                    w, h = min(w, gr - gl), min(h, gb - gt)
+                    x = gl + max(0, min(x - own[0], gr - gl - w))
+                    y = gt + max(0, min(y - own[1], gb - gt - h))
+                    self._moved_to_game = True                   # (Windows' own record would put it back)
+                    buglog.debug("window place", f"moved to the game's monitor: {x},{y}")
+        except Exception:
+            buglog.caught()
         return f"{w}x{h}+{x}+{y}"
 
     def save_window_place(self):
@@ -7033,7 +7047,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.drawer_eff() != "full":
             return                    # drawer build: only the Full window goes back to its own place (drawer_page)
         g = SETTINGS.get("main_window") or {}
-        if sys.platform == "win32" and g.get("wp") and not getattr(self, "_wp_done", False):
+        if sys.platform == "win32" and g.get("wp") and not getattr(self, "_wp_done", False) and \
+                not getattr(self, "_moved_to_game", False):
             try:
                 if not self.root.winfo_viewable() and tries < 60:
                     self.root.after(250, lambda: self.restore_zoom(tries + 1))
@@ -7155,6 +7170,14 @@ def main():
     except Exception:
         buglog.caught()
     root = tk.Tk(className="StashOfExile2")      # 2.10.0: window managers (Hyprland) see class "Stashofexile2"
+    try:                                         # 3.4.1 owner (monitors): every game / monitor read in this window's
+        from . import gamemon as _gm             # pixels, from any thread; the real layout in monitors.txt
+        root.update_idletasks()
+        _gm.set_ui_window(root)
+        from .config import P as _Pm
+        root.after(4000, lambda: (_gm.set_ui_window(root), _gm.write_layout(_Pm("monitors.txt"), root)))
+    except Exception:
+        buglog.caught()
     try:                                         # 3.3.0 owner: a fresh install showed Tk's feather while the start-up
         root._soe_icon = tk.PhotoImage(data="".join(ICON_B64.split()))     # screen ran: our icon before any window
         root.iconphoto(True, root._soe_icon)

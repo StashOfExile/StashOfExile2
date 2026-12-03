@@ -32,6 +32,41 @@ def monitor(win, x, y):
         return 0, 0, win.winfo_screenwidth(), win.winfo_screenheight()
 
 
+def to_game_monitor(win):
+    """3.4.1 owner (monitors: overlays didn't move with the game): a window left on another monitor than the game's
+    moves to the same spot on the game's monitor - the same share across and down, kept inside it. No game: stays.
+    -> True when it moved."""
+    try:
+        from .gamemon import game_rect, monitor as game_monitor
+        g = game_rect()
+        if not g or not win.winfo_exists():
+            return False
+        x, y, w, h = win._geo() if hasattr(win, "_geo") else (win.winfo_x(), win.winfo_y(), win.winfo_width(),
+                                                               win.winfo_height())
+        if w <= 1 or h <= 1:
+            return False
+        own = monitor(win, x + w // 2, y + h // 2)
+        game = game_monitor(win, full=True, game=g)
+        if tuple(own) == tuple(game):
+            return False
+        ol, ot, orr, ob = own
+        gl, gt, gr, gb = game
+        fx = (x - ol) / max(1, (orr - ol) - w)
+        fy = (y - ot) / max(1, (ob - ot) - h)
+        nx = gl + int(round(max(0.0, min(1.0, fx)) * max(0, (gr - gl) - w)))
+        ny = gt + int(round(max(0.0, min(1.0, fy)) * max(0, (gb - gt) - h)))
+        nx, ny = clamp(nx, ny, w, h, game)
+        win.geometry(f"+{nx}+{ny}")
+        if hasattr(win, "report"):
+            win.after_idle(win.report)
+        return True
+    except tk.TclError:
+        return False
+    except Exception:
+        buglog.caught()
+        return False
+
+
 def clamp(x, y, w, h, box):
     """(x, y) moved so a w x h window lies inside box; a window bigger than the box keeps its top left in it."""
     l, t, r, b = box

@@ -79,13 +79,17 @@ def force_topmost(win):
         buglog.caught()
 
 
-def game_rect(title="Path of Exile 2", dpi_hwnd=None):
-    """-> (left, top, width, height) of the game window, or None (then the main screen is used). dpi_hwnd (the
-    Drawer): read in that window's DPI awareness (drawer.root_dpi); other callers don't pass it."""
-    if dpi_hwnd:
+def game_rect(title="Path of Exile 2", dpi_hwnd=None, raw=False):
+    """-> (left, top, width, height) of the game window, or None (then the main screen is used). Read in the app
+    window's DPI awareness (3.4.1 owner, monitors: gamemon - from any thread, in the pixels the app's windows are
+    placed in); dpi_hwnd: in that window's. raw: in the calling thread's own (gamemon.layout's real pixels)."""
+    if not raw and sys.platform == "win32":
         from .drawer import root_dpi
-        with root_dpi(dpi_hwnd):
-            return game_rect(title)
+        from .gamemon import UI_HWND
+        hw = dpi_hwnd or UI_HWND[0]
+        if hw:
+            with root_dpi(hw):
+                return game_rect(title, raw=True)
     if sys.platform.startswith("linux"):
         from .linsys import game_rect as _gr
         return _gr(title)

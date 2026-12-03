@@ -1024,26 +1024,34 @@ def monitor_rect(root, x, y, full=False):
     taskbar. Popups are kept on THAT monitor; winfo_screenwidth() is only the main monitor, which pushed popups over
     to it when the app was on another one."""
     if sys.platform == "win32":
+        from .gamemon import ui_dpi                      # 3.4.1 owner (monitors): in the app's pixels, any thread
         try:
-            import ctypes
-            from ctypes import wintypes
-
-            class MONITORINFO(ctypes.Structure):
-                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
-                            ("dwFlags", wintypes.DWORD)]
-            u = ctypes.windll.user32
-            u.MonitorFromPoint.restype = ctypes.c_void_p
-            u.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
-            u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(MONITORINFO)]
-            h = u.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 2)        # MONITOR_DEFAULTTONEAREST
-            mi = MONITORINFO()
-            mi.cbSize = ctypes.sizeof(MONITORINFO)
-            if h and u.GetMonitorInfoW(h, ctypes.byref(mi)):
-                r = mi.rcMonitor if full else mi.rcWork     # 2.50.0: full = the whole screen (the game is
-                return r.left, r.top, r.right, r.bottom         # full screen: windows over it may sit on the taskbar)
+            with ui_dpi():
+                return _monitor_rect_win(x, y, full)
         except Exception:
             buglog.caught()
     return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight()
+
+
+def _monitor_rect_win(x, y, full=False):
+    """Windows: the monitor holding (x, y), in the calling thread's DPI awareness, or raises."""
+    import ctypes
+    from ctypes import wintypes
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                    ("dwFlags", wintypes.DWORD)]
+    u = ctypes.windll.user32
+    u.MonitorFromPoint.restype = ctypes.c_void_p
+    u.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+    u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(MONITORINFO)]
+    h = u.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 2)        # MONITOR_DEFAULTTONEAREST
+    mi = MONITORINFO()
+    mi.cbSize = ctypes.sizeof(MONITORINFO)
+    if not (h and u.GetMonitorInfoW(h, ctypes.byref(mi))):
+        raise OSError("no monitor")
+    r = mi.rcMonitor if full else mi.rcWork             # 2.50.0: full = the whole screen (the game is
+    return r.left, r.top, r.right, r.bottom             # full screen: windows over it may sit on the taskbar)
 
 
 def place_near(root, win, x, y):

@@ -25,12 +25,23 @@ class St:
         return self._d
 
 
-class Root:
+class Root:                                                # (Tk's own area of the Drawer: x 1800, 760 wide)
+    def update_idletasks(self):
+        pass
+
     def winfo_x(self):
         return 1800
 
+    winfo_rootx = winfo_x
+
+    def winfo_rooty(self):
+        return 0
+
     def winfo_width(self):
         return 760
+
+    def winfo_height(self):
+        return 1440
 
 
 class Ad:
@@ -48,7 +59,8 @@ class App(PAGE):
 
 class Where(unittest.TestCase):
     def at(self, st, game=GAME):
-        with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: game), mock.patch.object(D, "GAME_CLOSED", [False]):
+        with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: game), mock.patch.object(D, "GAME_CLOSED", [False]), \
+                mock.patch("soe2.gamemon.monitor", lambda *a, **k: (0, 0, 2560, 1440)):
             return App(st).drawer_tab_where()
 
     def test_away_on_the_right_edge(self):
@@ -65,8 +77,30 @@ class Where(unittest.TestCase):
         self.assertEqual((x, arrow), (1800 - PAGE.TAB_W, "›"))
 
     def test_shown_touches_the_drawer_on_the_left_side_too(self):
-        x, _y, arrow = self.at(St(side="left", visible=D.SHOWN))
-        self.assertEqual((x, arrow), (1800 + 760, "‹"))
+        app = App(St(side="left", visible=D.SHOWN))       # (a left Drawer: on the monitor's left edge)
+        app.root.winfo_rootx = lambda: 0
+        with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: GAME), mock.patch.object(D, "GAME_CLOSED", [False]), \
+                mock.patch("soe2.gamemon.monitor", lambda *a, **k: (0, 0, 2560, 1440)):
+            x, _y, arrow = app.drawer_tab_where()
+        self.assertEqual((x, arrow), (760, "‹"))
+
+    def test_shown_uses_the_drawn_edge_not_the_invisible_border(self):
+        """3.4.1 owner (a gap between the tab and the Drawer): Windows' rect has an invisible resize border."""
+        app = App(St(visible=D.SHOWN))
+        app.drawer_ad.outer_rect = lambda: (1793, 0, 774, 1447)
+        with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: GAME), mock.patch.object(D, "GAME_CLOSED", [False]), \
+                mock.patch("soe2.gamemon.monitor", lambda *a, **k: (0, 0, 2560, 1440)):
+            x, _y, _a = app.drawer_tab_where()
+        self.assertEqual(x + PAGE.TAB_W, 1800, "touching the drawn edge")
+
+    def test_never_past_the_game_monitor(self):
+        """Away on a middle monitor: the tab stays on the game's monitor."""
+        with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: (2560, 0, 1920, 1080)), \
+                mock.patch.object(D, "GAME_CLOSED", [False]), \
+                mock.patch("soe2.gamemon.monitor", lambda *a, **k: (2560, 0, 4480, 1080)):
+            for side in ("right", "left"):
+                x, _y, _a = App(St(side=side)).drawer_tab_where()
+                self.assertTrue(2560 <= x <= 4480 - PAGE.TAB_W, (side, x))
 
     def test_full_window_or_no_game_has_no_tab(self):
         self.assertIsNone(self.at(St(drawer=False)))

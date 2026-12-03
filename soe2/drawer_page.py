@@ -356,10 +356,8 @@ class DrawerHost:
                           cap=not c.get("share_set"), tall=c.get("tall"))
         if r and g:                                       # r112 owner (3 monitors): never past the game's monitor
             try:
-                from .style import monitor_rect
-                with D.root_dpi(self.drawer_ad.hwnd()):
-                    mon = monitor_rect(self.root, g[0] + g[2] // 2, g[1] + g[3] // 2, full=True)
-                r = D.on_monitor(r, mon, side or st.side)
+                from . import gamemon                    # 3.4.1 owner (monitors): the one shared answer
+                r = D.on_monitor(r, gamemon.monitor(self.root, full=True, game=g), side or st.side)
             except Exception:
                 buglog.caught()
         return r
@@ -1078,30 +1076,34 @@ class DrawerHost:
         st = self.drawer_st
         if not st.as_drawer() or D.GAME_CLOSED[0]:
             return None
-        from .alerts_page import game_rect
-        r = game_rect()
+        from . import gamemon                             # 3.4.1 owner (monitors): every read in the app's pixels
+        r = gamemon.game_rect()
         if not r:
             return None
         gx, gy, gw, gh = r
         right = (getattr(self, "_drawer_side_now", None) or st.side) != "left"
         y = int(gy + gh * 0.42 - self.TAB_H / 2)
         shown = st.visible == D.SHOWN and not self.drawer_is_away()
-        if shown:                                         # r112 owner: on the Drawer's outer edge, touching it -
-            x0, ry, w, rh = self.drawer_ad.outer_rect()   # its real rect, in the pixels the tab is placed in
-            x = x0 - self.TAB_W if right else x0 + w
+        ml, _mt, mr, _mb = gamemon.monitor(self.root, full=True, game=r)
+        if shown:                                         # r112 owner: on the Drawer's outer edge, touching it.
+            x0, ry, w, rh = self.drawer_inner_rect()      # 3.4.1 (a gap): its drawn edge, not Windows' invisible
+            x = x0 - self.TAB_W if right else x0 + w      # resize border
             y = int(ry + rh * 0.42 - self.TAB_H / 2)
             arrow = "›" if right else "‹"
         else:
             x = gx + gw - self.TAB_W if right else gx
             arrow = "‹" if right else "›"
-            try:                                          # (on the game's own monitor, never past its edge)
-                from .style import monitor_rect
-                with D.root_dpi(self.drawer_ad.hwnd()):
-                    ml, _mt, mr, _mb = monitor_rect(self.root, gx + gw // 2, gy + gh // 2, full=True)
-                x = max(ml, min(x, mr - self.TAB_W))
-            except Exception:
-                pass
+        x = max(ml, min(x, mr - self.TAB_W))              # (on the game's own monitor, never past its edge)
         return int(x), y, arrow
+
+    def drawer_inner_rect(self):
+        """(x, y, w, h) of the Drawer as drawn - Tk's own window area, in the pixels the tab is placed in."""
+        r = self.root
+        try:
+            r.update_idletasks()
+            return r.winfo_rootx(), r.winfo_rooty(), r.winfo_width(), r.winfo_height()
+        except tk.TclError:
+            return self.drawer_ad.outer_rect()
 
     def drawer_tab_place(self):
         where = self.drawer_tab_where()
@@ -1118,9 +1120,7 @@ class DrawerHost:
         tab._at = where
         right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
         self._drawer_tab_paint(tab, arrow, right)
-        from .style import window_hwnd
-        with D.root_dpi(window_hwnd(self.root)):         # (the same pixels as the Drawer's rect above)
-            tab.geometry(f"{self.TAB_W}x{self.TAB_H}+{x}+{y}")
+        tab.geometry(f"{self.TAB_W}x{self.TAB_H}+{x}+{y}")    # (Tk's pixels, as every rect above)
         tab.show()
 
     SLIDE_STEPS, SLIDE_MS = 7, 16                  # about a ninth of a second
