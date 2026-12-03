@@ -26,6 +26,8 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.1", "Settings › Advanced › Problems › Measure resizing (owner: it was a local test tool; resizetest.py)",
+     ("Measure resizing",), ("measure_resizing", "resizetest")),
     ("3.4.1", "Bulk Pricing's Re-price all, the league note's and the Rating changed note's Re-price buttons, and "
               "Re-price on several picked rows (owner: every trade search is one press for one item)",
      ("Re-price all", "Searches every item in this list again"), ("reprice_all", "reprice_all_btn")),

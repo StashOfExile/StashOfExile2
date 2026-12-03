@@ -15,10 +15,10 @@ SIZES = {"small": ("Small", 0.8), "medium": ("Medium", 1.0), "large": ("Large", 
 # 2.137.1 (feedback: the notification sat where it put the player at risk - move it elsewhere):
 # Top center by default - Center sat on your character (settings that had Center move once: migrations)
 DEFAULTS = {"where": "top", "size": "medium"}
-FADE = (0.25, 0.5, 0.75, 0.92, 1.0)
-# where the game's minimap ends, in parts of the game's height: at the top right, or at the top middle while the
-# stash and inventory are open (3.4.1 owner, r114: the card covered it there)
-MINIMAP_BOTTOM = 0.30        # the fade in, one step every 35 ms
+# the fade in, one step every 35 ms; 3.4.1 owner (r120): it ends partly see-through
+FADE = (0.2, 0.4, 0.6, 0.75, 0.85)
+# 3.4.1 owner (r120: "it sits in the middle of my screen"): Top center is the top edge of the game, in the middle
+TOP_GAP = 0.03
 
 
 def cfg():
@@ -108,8 +108,8 @@ def place(where, game, w, h):
     gx, gy, gw, gh = game
     if where == "bar":                                  # just above the overlay's bar, on the XP bar
         return gx + (gw - w) // 2, gy + int(gh * 0.86) - h
-    if where == "top":              # 3.4.1 owner (r114): under the minimap - with the stash and inventory open the
-        return gx + (gw - w) // 2, gy + int(gh * MINIMAP_BOTTOM)    # game moves it to the top middle
+    if where == "top":
+        return gx + (gw - w) // 2, gy + int(gh * TOP_GAP)
     if where == "topright":                             # left of the minimap
         return gx + int(gw * 0.80) - w, gy + int(gh * 0.07)
     return gx + (gw - w) // 2, gy + int(gh * 0.40) - h // 2

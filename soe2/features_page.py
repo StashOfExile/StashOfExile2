@@ -15,6 +15,7 @@ from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB, SHARE_TITLE as _CM_TIT
 
 SETUP_W = 780                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
+SETUP_UPDATES_LINE = "On: the app installs a new version by itself when it starts."
 
 
 def setup_title(on, total):
@@ -231,6 +232,8 @@ class FeaturesPage:
                           for _g, ks in self.HELPER_GROUPS for k in ks},
               "layout": self.merged_layout(),
               "shape": tk.StringVar(value=self.drawer_cfg().get("shape", "drawer")),
+              # 3.4.1 owner: automatic updates, asked on the same page as the window (Settings › General › Updates)
+              "updates": tk.StringVar(value="on" if SETTINGS.get("auto_update") else "off"),
               "compact": False, "scroll": False}
 
         def gap():
@@ -459,6 +462,17 @@ class FeaturesPage:
                                  if k else "Set a Drawer key in Settings › Keybinds to use the Drawer."),
                      bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=cw - 40).pack(
                 fill="x", pady=(gap(), 0))
+            up = tk.Frame(body, bg=P2)                       # 3.4.1 owner: the automatic updates card
+            up.pack(fill="x", pady=(gap() + 12, 0))
+            top_ = tk.Frame(up, bg=P2)
+            top_.pack(fill="x")
+            tk.Label(top_, text="Automatic updates", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold")).pack(
+                side="left", padx=(0, 12))
+            for val, name in (("on", "On"), ("off", "Off")):
+                ttk.Radiobutton(top_, text=name, value=val, variable=st["updates"], style="Card.TRadiobutton").pack(
+                    side="left", padx=(0, 12))
+            tk.Label(up, text=SETUP_UPDATES_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(2, 0))
             back.pack(side="right", padx=(0, 8), after=nxt)
             back.config(command=lambda: go(2 if st["overlay"].get() == "yes" else 1))
             nxt.config(text="Next", command=lambda: go(4))
@@ -559,6 +573,13 @@ class FeaturesPage:
                     except Exception:
                         buglog.caught()
             if how == "Done":                                    # the last page's answers (Skip leaves them unasked)
+                on = st["updates"].get() == "on"                 # (On installs by itself, which includes checking)
+                SETTINGS["auto_update"] = on
+                SETTINGS["auto_check_updates"] = on or bool(SETTINGS.get("auto_check_updates"))
+                save_json("settings.json", SETTINGS)
+                for var, val in (("auto_update_var", on), ("auto_check_var", SETTINGS["auto_check_updates"])):
+                    if getattr(self, var, None) is not None:
+                        getattr(self, var).set(val)
                 self.setup_share_apply(dict({k: v.get() for k, v in st["share"].items()}, name=st["name"].get().strip()))
             self.setup_log(how)
             self.features_close(w, answered=True)

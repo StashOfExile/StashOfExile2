@@ -825,7 +825,9 @@ def option_for(sid, text):
         want = norm(text)
         for st in gamedata.load().get("stats") or []:
             if sid in [i for ids in st["trade"].values() for i in ids]:
-                for mt in st.get("matchers") or []:
+                if re.search(r"#%|[+-]#", st.get("ref") or ""):
+                    return None             # 3.4.1 (Skysliver's "No Physical Damage" = -100%): a number's own wording,
+                for mt in st.get("matchers") or []:     # not a choice - searched by its value like any number
                     if mt.get("value") is not None and norm(mt.get("string", "")) == want:
                         if "#" in mt.get("string", ""):
                             continue                # 2.103.4 (feedback): "Has # Charm Slot" = 1 is the one-slot

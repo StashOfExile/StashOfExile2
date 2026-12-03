@@ -7,7 +7,8 @@ import re
 
 SEP = "--------"
 SKIP = {"Quality", "Requires", "Item Level", "Sockets", "Item Class", "Rarity"}
-_RANGE = re.compile(r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)")
+# "41-132", and 3.4.1 (Skysliver: "Rolls only the minimum or maximum"): "1 or 99" - half the hits each, the same average
+_RANGE = re.compile(r"(\d+(?:\.\d+)?)\s*(?:-|\bor\b)\s*(\d+(?:\.\d+)?)")
 ELEMENTS = ("Fire Damage", "Cold Damage", "Lightning Damage", "Elemental Damage")
 KEEP_KINDS = ("implicit", "enchant", "rune", "fractured", "desecrated", "crafted")
 KIND = {"Implicit": "implicit", "Enchant": "enchant", "Rune": "rune"}

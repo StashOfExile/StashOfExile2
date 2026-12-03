@@ -895,10 +895,26 @@ class WealthPage:
             facts.insert(0, f"{word} {delta.lstrip('+-')} {getattr(self, 'w_delta_since', '')}.")
         self.w_facts.config(text="  ".join(facts))
         self.wealth_tiles(rows, total, priced, delta, eq, last_count)
+        if rows:
+            self.wealth_stonks(total)
         self.wealth_side()
         self.wealth_moved()
         self.wealth_draw_chart()
         self.wealth_fill_items()
+
+    def wealth_stonks(self, total):
+        """3.4.1 owner: the first time the stash passes 1,000 / 5,000 / 10,000 div, the STONKS!!! card, once each."""
+        from . import stonks
+        m = stonks.due(total)
+        if m is None:
+            return None
+        stonks.mark(total)
+        try:
+            return stonks.show(self.root, m, over=self.root, colors={"bg": C["panel"], "text": C["text"],
+                                                                     "up": C["green"], "line": C["green"]})
+        except Exception:
+            buglog.caught()
+            return None
 
     def wealth_tiles(self, rows, total, priced, delta, eq, last_count):
         """UI overhaul: Stash worth, the change, the same in Exalted, and when you last counted - with how each was

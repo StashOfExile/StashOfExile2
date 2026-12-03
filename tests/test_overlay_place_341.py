@@ -3,7 +3,7 @@
 a. Locking never changes a window's size; windows snap to screen edges and to each other, stay on the screen edge
    they were left on when their content changes size, and never go off the monitor (soe2/ovplace.py, overlaywin).
 b. No overlay is see-through enough to read the game's text through it (overlaywin.OPACITY_MIN).
-c. The alert card sits under the minimap (alertcard.MINIMAP_BOTTOM).
+c. The alert card sits at the top center, partly see-through (r120 owner).
 d. The Bar has room for the longest map name; the Bar's small icons show their name near them, not only on the glyph.
 e. Exchange Rates uses one format.
 
@@ -127,11 +127,13 @@ class Windows(unittest.TestCase):
 
 
 class Places(unittest.TestCase):
-    def test_alert_card_under_the_minimap(self):
+    def test_alert_card_top_center(self):
         from soe2 import alertcard as A
-        for g in ((0, 0, 2560, 1440), (0, 0, 1920, 1080), (0, 0, 3440, 1440)):
-            _x, y = A.place("top", g, 400, 90)
-            self.assertGreaterEqual(y, int(g[3] * 0.26))      # the minimap ends about here, top middle or right
+        for g in ((0, 0, 2560, 1440), (0, 0, 1920, 1080), (100, 50, 3440, 1440)):
+            x, y = A.place("top", g, 400, 90)
+            self.assertEqual(x, g[0] + (g[2] - 400) // 2, "in the middle")
+            self.assertLess(y - g[1], int(g[3] * 0.06), "at the top, not in the middle of the screen")
+        self.assertLess(A.FADE[-1], 1.0, "partly see-through")
 
     def test_rates_one_format(self):
         from soe2.ovrates import rate_text

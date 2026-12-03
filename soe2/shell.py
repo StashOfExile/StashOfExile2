@@ -1277,7 +1277,7 @@ class Shell:
 
     def _pages_fit(self):
         self._fit_job = None
-        if getattr(self, "_fit_hold", False):            # (resizetest: a page held at its size on purpose)
+        if getattr(self, "_fit_hold", False):            # (a page held at its size on purpose)
             return
         # 3.4.1: Settings fills the area over the page you were on - that page is laid out when it shows again
         # (after_change, focus), not under Settings on every size change
