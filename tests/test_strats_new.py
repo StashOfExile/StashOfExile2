@@ -495,10 +495,10 @@ class Page(unittest.TestCase):
     def test_save_edit_round_trip(self):
         a = self.app
         self.fill()
-        a.mm_new_price_box(a.mm_nd["way"]).var.set("0.2 div")       # 3.4.1: the author types each price
+        a.mm_new_price_box(a.mm_nd["way"]).var.set("0.2")       # 3.4.1: the author types each price
         a.mm_new_price_box(a.mm_nd["cards"][0]).var.set("0.3")
         a.mm_new_add_fragment("Breachstone")
-        a.mm_new_price_box(a.mm_nd["others"][-1]).var.set("1 div")
+        a.mm_new_price_box(a.mm_nd["others"][-1]).var.set("1")
         cost, _busy = a.mm_new_cost()
         self.assertAlmostEqual(cost["value"], 0.2 + 0.3 / 10 + 1)
         self.assertEqual(cost["sum"], "0.2 + 0.3 ÷ 10 uses + 1.0", "Cost per map, written out")

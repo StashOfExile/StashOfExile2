@@ -1201,8 +1201,8 @@ def fragments():
         cur = load().get("currency") or {}
     except Exception:
         return ()
-    return tuple(sorted((k for k, v in cur.items() if isinstance(v, dict) and v.get("category") in FRAGMENT_KINDS),
-                        key=str.lower))
+    return tuple(sorted((k for k, v in cur.items() if isinstance(v, dict) and (
+        v.get("category") in FRAGMENT_KINDS or "Reliquary Key" in k)), key=str.lower))
 
 
 def fragment_links(name, league):

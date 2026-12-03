@@ -21,6 +21,7 @@ GGG policy: the copies come only through the app's one clipboard read per copy k
 import re
 import time
 import tkinter as tk
+from tkinter import ttk
 import webbrowser
 
 from . import buglog
@@ -598,23 +599,52 @@ class StratNewPage:
         """-> (run_cost dict or None, False) from the prices typed for the items as they are now."""
         return MM.run_cost({"items": self.mm_new_items()}), False
 
+    PRICE_UNITS = (("div", "Divine Orb"), ("ex", "Exalted Orb"), ("chaos", "Chaos Orb"))
+    PRICE_MAX = 9999
+
     def mm_new_price_box(self, holder):
-        """The price box of one waystone, tablet or fragment (made once, kept while the item is there)."""
+        """The price of one waystone, tablet or fragment: a number box (0 to 9999) and a currency box (r121 owner).
+        Made once, kept while the item is there."""
         boxes = self.mm_nw.setdefault("prices", {})
         got = boxes.get(id(holder))
         if got is not None and got[1] is holder:
             return got[0]
-        w = self._mm_new_entry(MM.money_edit(holder.get("est")), "e.g. 2 div", right=True)
+        cv = self.mm_new_cv
+        est = holder.get("est") if isinstance(holder.get("est"), dict) else {}
+        fr = tk.Frame(cv, bg=C["odd"])
+        amt = est.get("amount", est.get("low"))
+        var = tk.StringVar(value=f"{amt:g}" if isinstance(amt, (int, float)) else "")
+        names = [n for _u, n in self.PRICE_UNITS]
+        unit = tk.StringVar(value=dict(self.PRICE_UNITS).get(est.get("unit", "div"), names[0]))
 
-        def typed(*_a, w=w, h=holder):
-            v = MM.price_parse(w.var.get())
-            if v:
-                h["est"] = v
-            else:
+        def ok(text):                                    # (digits and one point, at most PRICE_MAX)
+            if text == "":
+                return True
+            try:
+                return text.count(".") <= 1 and 0 <= float(text) <= self.PRICE_MAX and len(text) <= 7
+            except ValueError:
+                return False
+        e = tk.Entry(fr, textvariable=var, width=7, justify="right", bd=6, bg=C["odd"], fg=C["text"],
+                     insertbackground=C["text"], relief="flat", highlightthickness=1, highlightbackground=C["line"],
+                     highlightcolor=C["accent"], validate="key", validatecommand=(cv.register(ok), "%P"))
+        e.pack(side="left", fill="y")
+        cb = ttk.Combobox(fr, textvariable=unit, values=names, state="readonly", width=12)
+        cb.pack(side="left", padx=(4, 0), fill="y")
+
+        def typed(*_a, h=holder):
+            try:
+                v = float(var.get())
+            except ValueError:
                 h.pop("est", None)
-        w.var.trace_add("write", typed)
-        boxes[id(holder)] = (w, holder)
-        return w
+                return
+            u = next((k for k, n in self.PRICE_UNITS if n == unit.get()), "div")
+            h["est"] = {"amount": v, "unit": u}
+            self._mm_new_typed()
+        var.trace_add("write", typed)
+        unit.trace_add("write", typed)
+        fr.var, fr.unit, fr.entry = var, unit, e
+        boxes[id(holder)] = (fr, holder)
+        return fr
 
     def mm_new_prices_tidy(self, holders):
         """Drop the price boxes of items that were removed."""
@@ -682,8 +712,16 @@ class StratNewPage:
         """+ Fragment ▾: every fragment, A to Z."""
         from .style import menu_popup
         m = menu_theme(self.root)
-        for name in MM.fragments():
+        names = MM.fragments()                           # r121 owner: Reliquary keys in their own group
+        keys = [n for n in names if "Reliquary Key" in n]
+        for name in [n for n in names if n not in keys]:
             m.add_command(label=name, command=lambda n=name: self.mm_new_add_fragment(n))
+        if keys:
+            sm = menu_theme(m)
+            for name in keys:
+                sm.add_command(label=name, command=lambda n=name: self.mm_new_add_fragment(n))
+            m.add_separator()
+            m.add_cascade(label="Reliquary keys", menu=sm)
         self.mm_last_menu = m
         if tag:
             x, y = self.mm_new_cv.at_root(tag)
@@ -1065,6 +1103,7 @@ class StratNewPage:
         self._nw_keys_line(cv, cx, y, "Hover a waystone or tablet in game, press",
                            ". It lands in the next slot - or pick by hand.", cr)
         y += 24
+        y = self._nw_prices(cv, d, cx, cr, y) + 4         # r121 owner: Price each above the waystone and tablets
         sz, gap = 74, 30 if cr - cx > 520 else 18
         next_free = len(cards)
         x = cx
@@ -1116,7 +1155,6 @@ class StratNewPage:
                            enabled=not full, tip="Pick a waystone or tablet by hand: its tier or type, "
                                                  "and its mods." if not full else "Every slot is filled")
         y += 44
-        y = self._nw_prices(cv, d, cx, cr, y)
         if d.get("city_auto") and "City" in d["maptype"]:
             g = cv.c("good")
             t1 = cv.text(cx, y + 8, f"✓ {MM.TABLETS_MAX} tablets: ", F9, fill=g, anchor="w")
@@ -1148,16 +1186,17 @@ class StratNewPage:
             got = cv.icon(name if kind == "fragment" else h.get("name") if h.get("unique") else h["base"], x0,
                           y + 19, 28, anchor="w", tags=(tag,))
             tx = x0 + (36 if got is not None else 0)
-            bx = x1
-            rx, url = self.mm_new_links(h, kind)
-            bx, _ = cv.button(bx, y + 2, "Trade site ↗", f"{tag}_t",
-                              lambda u=url: webbrowser.open(u) if u else None, enabled=bool(url), anchor="e", h=34,
-                              tip="Opens its search on the trade site in your browser.")
-            bx, _ = cv.button(bx - 8, y + 2, "Regex", f"{tag}_r",
-                              lambda r=rx, n=name: self.mm_item_copy(r, n), enabled=bool(rx), anchor="e", h=34,
-                              tip="Copies its stash search. In game: Ctrl+V in the stash search.")
-            bx -= 8 + 110
-            self._nw_place(cv, self.mm_new_price_box(h), bx, y + 2, 110, 34)
+            bx = x1 + 8
+            if kind != "fragment":                       # (r121 owner: fragments have no Regex or Trade site)
+                rx, url = self.mm_new_links(h, kind)
+                bx, _ = cv.button(x1, y + 2, "Trade site ↗", f"{tag}_t",
+                                  lambda u=url: webbrowser.open(u) if u else None, enabled=bool(url), anchor="e",
+                                  h=34, tip="Opens its search on the trade site in your browser.")
+                bx, _ = cv.button(bx - 8, y + 2, "Regex", f"{tag}_r",
+                                  lambda r=rx, n=name: self.mm_item_copy(r, n), enabled=bool(rx), anchor="e", h=34,
+                                  tip="Copies its stash search. In game: Ctrl+V in the stash search.")
+            bx -= 8 + 190
+            self._nw_place(cv, self.mm_new_price_box(h), bx, y + 2, 190, 34)
             room = max(40, bx - tx - 12)
             cv.text(tx, y + 11, cv.fit(name, F10, room), F10, fill=cv.c("text"), anchor="w", tags=(tag,))
             cv.text(tx, y + 29, cv.fit(sub, F9, room), F9, fill=cv.c("text_muted"), anchor="w", tags=(tag,))
