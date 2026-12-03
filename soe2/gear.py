@@ -528,7 +528,7 @@ def _parse_gear(text):
 
     totals = []
     q = g.get("quality") or 0
-    if cls in ARMOUR_CLASSES and not unique:
+    if cls in ARMOUR_CLASSES:                          # 3.4.1 owner: unique armour gets its defence totals too
         for key, (prop, name, feeders) in DEFENCES.items():
             val = g["props"].get(prop)
             if not val:
@@ -537,6 +537,9 @@ def _parse_gear(text):
             qtxt = f"at {max(20, q)}% quality" + ("" if q == max(20, q) else f" (yours is {q}%)")
             totals.append(_total(f"Total {name}", f"{name}: {round(at)}  ({qtxt})", at, f"equip:{key}",
                                  f"total {name} {qtxt}: the mods that add {name} are counted in it"))
+            if unique:                                 # (a unique: its box starts unticked - searched by its name)
+                totals[-1]["auto"] = "ignore"
+                continue
             for m in mods:
                 if m.get("ref") in feeders and m["kind"] in AFFIX_KINDS:
                     m["covered"] = f"counted in the total {name}"

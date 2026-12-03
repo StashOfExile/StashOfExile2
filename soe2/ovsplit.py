@@ -19,6 +19,7 @@ GGG ToS: the app's own windows only; nothing here reads or touches the game."""
 import tkinter as tk
 from tkinter import font as tkfont
 
+from .overlaywin import OPACITY_DEFAULT
 from . import buglog
 from .overlaywin import CanvasText, OverlayWindow
 
@@ -194,7 +195,7 @@ class SplitOverlay:
                 rr = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
                 cfg["sp_res"] = [int(rr[2]), int(rr[3])]
                 self.tracker_save()
-            w = OverlayWindow(self.root, "Session", "⏱", (0, 0, None, None), opacity=int(cfg.get("opacity", 225)),
+            w = OverlayWindow(self.root, "Session", "⏱", (0, 0, None, None), opacity=int(cfg.get("opacity", OPACITY_DEFAULT)),
                               locked=locked, min_size=(40, 16), on_close=self.merged_close,
                               on_lock=lambda on: self.overlay_lock(on), on_moved=moved, follow_game=True,
                               no_activate=True, resizable=False, titlebar=False, palette=P)

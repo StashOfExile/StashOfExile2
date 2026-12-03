@@ -8,6 +8,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter import ttk
+from .overlaywin import OPACITY_DEFAULT
 from . import buglog
 from .config import (
     AGE_OPTIONS, APP_VERSION, pretty_version, DATA_DIR, load_json, P,
@@ -911,9 +912,8 @@ class SettingsPage:
                                                                          self.on_ov_look(style=st)), self.ov_preview)
         self.ov_style_pick.pack(anchor="w")
         # 2.56.1: ONE opacity for everything over the game (it was one slider each)
-        from .overlaywin import OPACITY_MIN             # 3.4.1 owner (r114): solid enough to read over any scene
-        row = section("Opacity", f"How see-through the overlay is: 100% is solid, and {round(OPACITY_MIN * 100 / 255)}% "
-                                 "is the lowest, so the game never shows through the text.")
+        from .overlaywin import OPACITY_MIN             # 3.4.1 owner (r120): 100% to 50%, the whole window
+        row = section("Opacity", "How see-through the overlay windows are: 100% is solid.")
         v = tk.IntVar(value=max(OPACITY_MIN, self.ov_opacity_get("session")))
         self.ov_op_vars = {"all": v}
         ttk.Scale(row, from_=OPACITY_MIN, to=255, variable=v, orient="horizontal", length=260,
@@ -953,7 +953,7 @@ class SettingsPage:
 
     def ov_opacity_get(self, key="session"):
         """The opacity of the windows over the game (2.56.1: one for all; the timer's is the one kept)."""
-        return int(self.tracker_cfg().get("opacity", 225))
+        return int(self.tracker_cfg().get("opacity", OPACITY_DEFAULT))
 
     def on_ov_opacity(self, _key=None):
         v = int(float(self.ov_op_vars["all"].get()))

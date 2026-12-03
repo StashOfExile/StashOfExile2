@@ -76,7 +76,9 @@ The same guidelines (12 Nov 2026 wording) also say, and the app does:
    pictures on GitHub, and stay on your PC.
    In short: The app never touches the game's memory or network traffic, and never changes game files. It only reads the game's log, Client.txt.
 3b. **Every trade search comes from one press for one item.** A price check key press, a copy into Bulk Pricing, or a
-   click on one item's Search again. No button searches several items. Opening a page, typing, changing a league,
+   click on one item's Search again. Each press runs exactly one search with what's ticked; with too few listings
+   the card offers Broaden Search, one search per click. A refused search is shown, never retried. No button searches
+   several items, and the Expedition helper prices no gems. Opening a page, typing, changing a league,
    rating a mod and starting the app search nothing: items still queued at shutdown come back as Not priced; a league
    change says "Prices are from <old league>"; a rating change marks items Rating changed. Farming Strategies searches
    nothing: a strat's cost is its author's estimate, and each item's Trade site button opens the search in your browser. After a 429 the app stops, says how long to wait and never

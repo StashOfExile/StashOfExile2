@@ -427,7 +427,8 @@ def grip_clear(cv):
     return moved
 
 
-OPACITY_MIN = 243       # 3.4.1 owner (r114): the game's own text never shows through an overlay (95% or more)
+OPACITY_MIN = 128       # 3.4.1 owner (r120): one slider fades the whole window, text too, from 100% to 50%
+OPACITY_DEFAULT = 242   # 95%
 
 
 def alpha(opacity):
@@ -452,7 +453,7 @@ class OverlayWindow(tk.Toplevel):
         except Exception:
             buglog.caught()
 
-    def __init__(self, root, title, icon, geo, *, opacity=230, locked=False, body_bg=BODY_BG, min_size=(140, 60),
+    def __init__(self, root, title, icon, geo, *, opacity=242, locked=False, body_bg=BODY_BG, min_size=(140, 60),
                  on_close=None, on_lock=None, on_moved=None, drag_body=False, app_colours=False, lockable=True,
                  follow_game=False, no_activate=False, resizable=True, titlebar=True, resize_axes="xy", palette=None,
                  extra=None, center_title=False, place_rules=True):
@@ -500,6 +501,10 @@ class OverlayWindow(tk.Toplevel):
             self.bind("<Map>", lambda e: e.widget is self and self.after(30, lambda: _op.to_game_monitor(self)),
                       add="+")
         self.locked, self.min_size = bool(locked), min_size
+        self.lockable = bool(lockable)
+        if self.lockable and not self.locked:             # 3.4.1 owner: unlocked - drag from anywhere, an outline
+            self.after(150, self.unlock_look)
+            self.bind("<Map>", lambda e: e.widget is self and self.after(160, self.unlock_look), add="+")
         self.on_moved, self.on_lock, self.on_close = on_moved, on_lock, on_close
         # 3.4.1 owner (r114: locking Exchange Rates shrank it away from the screen edge): the same edge locked or
         # unlocked, so a lock never changes the window's size - unlocked, the edge is where you resize it
@@ -872,9 +877,9 @@ class OverlayWindow(tk.Toplevel):
     GRIP = "⠿"
 
     def grip(self, cv):
-        """3.4.1 owner: a ⠿ at the left edge while the overlay is unlocked, every style, so you can see it moves.
-        Locking rebuilds the overlay without it. It only moves the window - it reads nothing."""
-        if self.locked or cv.find_withtag("ov_grip"):
+        """3.4.1 owner (r121, unlock mockup approved): no ⠿ grip any more - an unlocked window is dragged from anywhere
+        and shows a dashed outline (unlock_look). Kept so older callers still work."""
+        if True:
             return
         P = self.P if isinstance(getattr(self, "P", None), dict) else {}
         col = P.get("muted") or P.get("text") or "#c8c8c8"
@@ -901,6 +906,98 @@ class OverlayWindow(tk.Toplevel):
             TagTip(cv, "ov_grip", "Drag to move the overlay.")
         except Exception:
             pass
+
+    UNLOCK_LINE = "#e8862a"                           # the dashed outline of an unlocked window
+    UNLOCK_FAINT = "#202020"                          # behind a see-through (hairline) window while unlocked
+
+    def unlock_look(self):
+        """3.4.1 owner (r121): while unlocked, the whole window catches the mouse and drags - see-through parts too,
+        with a faint background - inside a dashed outline. Locked windows are built again without any of this, so
+        they are click-through where they were before. Moves the app's own window only; reads nothing."""
+        if self.locked or not self.lockable:
+            return
+        try:
+            if not self.winfo_exists():
+                return
+            key = str(self.attributes("-transparentcolor") or "") if sys.platform == "win32" else ""
+            if key:                                       # (a see-through style: its empty space shows faintly)
+                self._unlock_key = key
+                self.attributes("-transparentcolor", "")
+                self._recolor(self, key, self.UNLOCK_FAINT)
+            if sys.platform == "win32":
+                from . import layered
+                layered.apply(self, click_through=False)
+            tag = f"ovdrag{id(self)}"
+
+            def walk(w):
+                if isinstance(w, tk.Toplevel) and w is not self:
+                    return
+                tags = w.bindtags()
+                if tag not in tags:
+                    w.bindtags((tag,) + tuple(tags))
+                for c in w.winfo_children():
+                    walk(c)
+            walk(self)
+            self.bind_class(tag, "<ButtonPress-1>", self._press, add="+")
+            self.bind_class(tag, "<B1-Motion>", self._move, add="+")
+            self.bind_class(tag, "<ButtonRelease-1>", self._moved, add="+")
+            self._outline()
+        except tk.TclError:
+            pass
+        except Exception:
+            buglog.caught()
+
+    def _recolor(self, w, old, new):
+        """Every part of w painted the see-through color gets the faint one (frames, labels, canvases)."""
+        try:
+            if str(w.cget("bg")).lower() == old.lower():
+                w.configure(bg=new)
+        except tk.TclError:
+            pass
+        if isinstance(w, tk.Canvas):
+            for it in w.find_all():
+                for opt in ("fill", "outline"):
+                    try:
+                        if str(w.itemcget(it, opt)).lower() == old.lower():
+                            w.itemconfigure(it, **{opt: new})
+                    except tk.TclError:
+                        pass
+        for c in w.winfo_children():
+            if not isinstance(c, tk.Toplevel):
+                self._recolor(c, old, new)
+
+    def _outline(self):
+        """Four dashed lines round the window, on top of its content."""
+        old = getattr(self, "_outline_parts", None)
+        if old:
+            for c in old:
+                try:
+                    c.lift()
+                except tk.TclError:
+                    pass
+            return
+        parts = []
+        for side, kw in (("n", dict(x=0, y=0, relwidth=1, height=2)), ("s", dict(x=0, rely=1, y=-2, relwidth=1, height=2)),
+                         ("w", dict(x=0, y=0, width=2, relheight=1)), ("e", dict(relx=1, x=-2, y=0, width=2, relheight=1))):
+            c = tk.Canvas(self, highlightthickness=0, bd=0, bg=self.UNLOCK_FAINT, cursor="fleur")
+            c.place(**kw)
+            horiz = side in ("n", "s")
+
+            def draw(_e=None, c=c, horiz=horiz):
+                try:
+                    c.delete("all")
+                    n = c.winfo_width() if horiz else c.winfo_height()
+                    c.create_line(*((0, 1, n, 1) if horiz else (1, 0, 1, n)), fill=self.UNLOCK_LINE, width=2,
+                                  dash=(6, 4))
+                except tk.TclError:
+                    pass
+            c.bind("<Configure>", draw)
+            c.bind("<ButtonPress-1>", self._press)
+            c.bind("<B1-Motion>", self._move)
+            c.bind("<ButtonRelease-1>", self._moved)
+            c.lift()
+            parts.append(c)
+        self._outline_parts = parts
 
     def _press(self, e):
         self._drag = {"x": e.x_root - self.winfo_x(), "y": e.y_root - self.winfo_y()}

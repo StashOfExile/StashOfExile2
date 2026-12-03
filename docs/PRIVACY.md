@@ -8,7 +8,7 @@ Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when
 - **The game's log file, Client.txt.** It reads it for zone changes, whispers, deaths and run times, which Map Profit, Leaderboards and the helpers use. It never changes the file, and the file never leaves your PC.
 
 ## What the app contacts
-- **GGG's trade site** (pathofexile.com), when you price an item, check a strat's cost or read an Expedition reward: the search, made of the item's mods, base and league. No account, no login.
+- **GGG's trade site** (pathofexile.com), when you price an item: one search per press, made of the item's mods, base and league. No account, no login.
 - **poe.ninja**, for prices on Exchange Rates, Wealth and the overlay: through the StashOfExile2 community server's copy, or directly when that copy doesn't answer.
 - **GitHub**, once a day for game data, at start-up for the update check, and when you install an update.
 - **Item pictures**, from GGG's image server and RePoE's game art on GitHub, the first time a picture is shown.

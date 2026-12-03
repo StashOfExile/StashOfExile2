@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 
+from .overlaywin import OPACITY_DEFAULT
 from . import buglog
 from .config import SETTINGS, save_json
 from .overlaywin import CanvasText, OverlayWindow, pal
@@ -536,7 +537,7 @@ class MergedOverlay:
         def moved(nx, ny, _ww, _hh):
             cfg.update(mx=nx, my=ny + getattr(self, "_gb_h", 0))     # (2.124.0: where the bar is, under the lines)
             self.tracker_save()
-        w = OverlayWindow(self.root, "Session", "⏱", (x, y, None, None), opacity=int(cfg.get("opacity", 225)),
+        w = OverlayWindow(self.root, "Session", "⏱", (x, y, None, None), opacity=int(cfg.get("opacity", OPACITY_DEFAULT)),
                           locked=bool(cfg.get("mlocked")), min_size=(120, 30), on_close=self.merged_close,
                           on_lock=lambda on: self.overlay_lock(on), on_moved=moved, follow_game=True,
                           no_activate=True, resizable=False, titlebar=False, palette=P)
@@ -1237,7 +1238,7 @@ class MergedOverlay:
                 r = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
                 cfg.setdefault("hud_res", {})[layout] = [int(r[2]), int(r[3])]       # 2.79.1: kept for this size
                 self.tracker_save()
-            w = OverlayWindow(self.root, "Session", "⏱", (x, y, ww, hh), opacity=int(cfg.get("opacity", 225)),
+            w = OverlayWindow(self.root, "Session", "⏱", (x, y, ww, hh), opacity=int(cfg.get("opacity", OPACITY_DEFAULT)),
                               locked=bool(cfg.get("mlocked")), min_size=(120, 24), on_close=self.merged_close,
                               on_lock=lambda on: self.overlay_lock(on), on_moved=moved, follow_game=True,
                               no_activate=True, resizable=False, titlebar=False, palette=P)

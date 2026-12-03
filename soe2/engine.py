@@ -641,18 +641,9 @@ class Engine(threading.Thread):
         groups = [g for g in groups if g["mods"]]
         suffixes = [g for g in groups if g["kind"] == "Suffix"]
         prefixes = sorted([g for g in groups if g["kind"] != "Suffix"], key=lambda g: (g["impact"] != "high", -worth(g)))
+        # 3.4.1 owner (compliance: one press, one search): exactly the ticked mods, one search. Too few listings:
+        # the card offers Broaden Search, one search per click - nothing is dropped or retried by itself
         plan = [("all mods", suffixes + prefixes)]
-        if item["class"] == "Tablet":                      # tablets: suffixes are always kept, prefixes rotate
-            if suffixes and len(prefixes) >= 2:
-                plan += [(f"suffixes + {short(p)}", suffixes + [p]) for p in prefixes[:2]]
-        else:                                              # jewels (and later rings...): drop ONE affix at a time
-            allg = suffixes + prefixes
-            if len(allg) >= 3:
-                from .mods import tier_key, tier_rank                  # 2.20.0: the lowest tier is left out first
-                from .mods import drop_rank                            # 3.0.6: a worse roll goes sooner
-                order = sorted(reversed(allg), key=lambda g: tuple(-x for x in min(
-                    drop_rank(tier_rank(tier_key(norm(m["text"]))), m) for m in g["mods"])))
-                plan += [(f"without {short(d)}", [g for g in allg if g is not d]) for d in order]
         vals = {m["sid"]: m["value"] for g in groups for m in g["mods"] if m.get("sid")}
         mem = MARKET.lower_bound(item["base"], vals, SETTINGS.get("memory_hours", 24) or 24)
         filt_all = Market.filters_of([m for g in plan[0][1] for m in g["mods"]])
@@ -669,57 +660,10 @@ class Engine(threading.Thread):
             total, ids, qid = search_ids(league, item["base"], fs + extra, None, flags)
             st = self._stage(item["base"], name, gs, total, ids, qid, hours, league, verify_tot)
             stages.append(st)
-            if len(stages) == 1 and st["n"] >= need:       # search 1 found enough listings: that's the price, skip the rest
-                break
         found = [s for s in stages if s["n"]]
         any_roll = False
         relaxed = None
-        if not found and len(plan[0][1]) >= 2:                  # 2.20.0: leave out the lowest-tier mods, then the next
-            from .mods import tier_key, tier_rank, TIER_ORDER
-            from .mods import drop_rank
-            for g in plan[0][1]:                                # (3.0.6: a roll of T4 or worse counts a letter lower)
-                ranks = [drop_rank(tier_rank(tier_key(norm(m["text"]))), m)[0] for m in g["mods"]]
-                g["tier_rank"] = min(ranks + ([1] if g["impact"] == "high" else []))
-            keep = list(plan[0][1])
-            for _ in range(2):                                  # at most 2 more searches (the trade site's limits)
-                low = max(g["tier_rank"] for g in keep)
-                left = [g for g in keep if g["tier_rank"] != low]
-                if not left or low <= 0:                        # never drop everything, never drop S
-                    break
-                dropped = [g for g in keep if g["tier_rank"] == low]
-                keep = left
-                fs = [_flt(m) for g in keep for m in g["mods"]]
-                self._turn(rec)
-                total, ids, qid = search_ids(league, item["base"], fs + extra, None, flags)
-                tname = TIER_ORDER[low] if low < len(TIER_ORDER) else "?"
-                st = self._stage(item["base"], f"without {tname}-tier: " + ", ".join(short(g) for g in dropped), keep,
-                                 total, ids, qid, hours, league, verify_tot, record=False)
-                stages.append(st)
-                relaxed = (relaxed or []) + [(tname, [short(g) for g in dropped])]
-                if st["n"]:
-                    found = [st]
-                    break
-            if not found:
-                relaxed = None
-        if not found:                                           # nothing at your rolls: once more with ANY value
-            fs = [_flt(m, with_roll=False) for g in plan[0][1] for m in g["mods"]]
-            self._turn(rec)
-            total, ids, qid = search_ids(league, item["base"], fs + extra, None, flags)
-            st = self._stage(item["base"], "any roll", plan[0][1], total, ids, qid, hours, league, verify_tot, record=False)
-            stages.append(st)
-            found = [st] if st["n"] else []
-            any_roll = bool(found)
         alone = None
-        if not found and len(plan[0][1]) >= 2:                  # 2.3.0: still nothing - the best mod on its own
-            best = sorted(plan[0][1], key=lambda g: (g["impact"] != "high", -worth(g)))[0]
-            fs = [_flt(m) for m in best["mods"]]
-            self._turn(rec)
-            total, ids, qid = search_ids(league, item["base"], fs + extra, None, flags)
-            st = self._stage(item["base"], f"only {short(best)}", [best], total, ids, qid, hours, league, verify_tot,
-                             record=False)
-            stages.append(st)
-            if st["n"]:
-                found, any_roll, alone = [st], True, short(best)
         used = [s for s in stages if s["weight"]]
         if not found:
             return dict(label="no listings carry these mods - not priced", total=0, prices=[], est=None,
@@ -865,30 +809,20 @@ class Engine(threading.Thread):
         check = [m for m in must if m.get("group") not in ("total", "pseudo") and m.get("option") is None]
         # (listings' mod lines are checked for these; 2.74.1: an option's own filter already makes sure)
         stages, verify_tot = [], {"bad": 0, "unverifiable": False}
-        if item.get("waystone"):
-            steps = waystone.plan(must, opt)
-        else:
-            steps = [(name, must, opt, k, values) for name, k in gear.ladder(len(opt))]
-        if rec.get("src") in self.URGENT and len(steps) > 1:     # 2.87.0: Price Checks search exactly what you ticked
-            steps = steps[:1]
-        base_steps = gear.base_ladder(item)                    # 2.99.0 (feedback: an Exceptional Druidic Crown -
-        base_o = current_opts()                                # ilvl 81, 29% quality - found nothing): white / blue
-        if base_steps:                                         # bases: exactly the card's boxes, one search (owner:
-            steps = [(name, must, opt, len(opt), values, it_) for name, it_ in base_steps]   # Broaden Search widens)
-            # (2.131.4, feedback: a Count search that did not require a count of 2 made the count not work): each ☑
-            # mod must match - it was "at least 0 of them")
+        # 3.4.1 owner (compliance: one press, one search): what's ticked, in one search - no ladder, no waystone
+        # plan steps, no base ladder. Too few listings: the card offers Broaden Search (one search per click)
+        it_one = item
+        base_o = current_opts()
+        base_steps = gear.base_ladder(item)
+        if base_steps:
+            it_one = base_steps[0][1]
+        steps = [("what you ticked", must, opt, len(opt), values, it_one)]
         for step_ in steps:
             name, must_s, opt_s, k, vals = step_[:5]
             it_ = step_[5] if len(step_) > 5 else item
             self._turn(rec)
             q = gear.build_query(it_, must_s, opt_s, k, vals)
-            try:
-                total, ids, qid = gear.run_search(league, q)
-            except RuntimeError as e:
-                if not str(e).startswith("400 "):
-                    raise
-                q = gear.build_query(it_, must_s, opt_s, k, vals, plain=True)   # refused: once more, the simplest form
-                total, ids, qid = gear.run_search(league, q)
+            total, ids, qid = gear.run_search(league, q)      # (3.4.1 owner: a refusal is shown, never retried)
             st = self._stage(item["base"], name, [{"mods": check}], total, ids, qid, hours, league, verify_tot,
                              record=False, pool_base=item.get("name") if item.get("rarity") == "Unique" else None)
             st["k"] = k
@@ -904,7 +838,7 @@ class Engine(threading.Thread):
             how = f"Searched as a {(rec.get('opts') or {})['rarity']} base, no mods"
         widened, broaden = gear.widen_state(item, base_o, default_opts(item), hours, not enough)   # owner: the card's
         # Widened line, and its Broaden Search (the ladder's next step - one search a click) while too few are found
-        if broaden is None and not enough and not base_steps and not item.get("waystone"):
+        if broaden is None and not enough and not base_steps:
             broaden = broaden_step(rec, must + opt)           # 3.0.6 (owner): every item - values looser, then a mod out
         if not widened and rec.get("loosen") and not base_steps:   # (the card says how far the values were loosened)
             widened = f"values {int(rec['loosen'])}% looser than your item's"

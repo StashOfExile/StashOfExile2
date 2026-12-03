@@ -26,7 +26,7 @@ DEFAULTS = {
     "chat_enabled": True, "notes_enabled": True, "hideout_key": "F5", "poe_title": POE_TITLE,
     "commands": [],                                  # [{"name", "key", "cmd"}], up to 8
     "notes_visible": True, "notes_locked": False, "notes_text": "Your notes here...", "notes_x": 50, "notes_y": 50, "notes_w": 300,
-    "notes_h": 220, "notes_bg": "1A1A2E", "notes_fg": "E2C97E", "notes_opacity": 215, "notes_font": 11,
+    "notes_h": 220, "notes_bg": "1A1A2E", "notes_fg": "E2C97E", "notes_opacity": 242, "notes_font": 11,
     "imported_ahk": False,
 }
 MAX_COMMANDS = 8
@@ -464,7 +464,7 @@ class Overlay:
         P = self.note_palette()
         w = OverlayWindow(self.root, "Notes", "📌",
                           (c["notes_x"], c["notes_y"], c["notes_w"], c["notes_h"]),
-                          opacity=int(c.get("notes_opacity", 215)), locked=bool(c.get("notes_locked")), body_bg=bg,
+                          opacity=int(c.get("notes_opacity", 242)), locked=bool(c.get("notes_locked")), body_bg=bg,
                           min_size=(NOTE_MIN_W, NOTE_MIN_H), on_close=self.hide_notes, on_lock=self.set_locked,
                           on_moved=moved, follow_game=True, palette=P)
         w.withdraw()                           # show_notes() shows it
