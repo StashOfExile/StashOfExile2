@@ -1087,14 +1087,20 @@ class DrawerHost:
         if st.eff != "drawer" or D.GAME_CLOSED[0]:     # r123 owner: away, the tab stays; as_drawer() means shown
             return None
         from . import gamemon                             # 3.4.1 owner (monitors): every read in the app's pixels
-        r = gamemon.game_rect()
+        held = getattr(self, "_tab_held", None)
+        if held and self._drawer_mouse_down():            # r125 owner, the tab lagged a drag: no window search
+            r, mon = held                                 # for each pixel, the game's rect from the press
+        else:
+            r = gamemon.game_rect()
+            mon = gamemon.monitor(self.root, full=True, game=r) if r else None
+            self._tab_held = (r, mon) if r else None
         if not r:
             return None
         gx, gy, gw, gh = r
         right = (getattr(self, "_drawer_side_now", None) or st.side) != "left"
         y = int(gy + gh * 0.42 - self.TAB_H / 2)
         shown = st.visible == D.SHOWN and not self.drawer_is_away()
-        ml, _mt, mr, _mb = gamemon.monitor(self.root, full=True, game=r)
+        ml, _mt, mr, _mb = mon
         if shown:                                         # r112 owner: on the Drawer's outer edge, touching it.
             x0, ry, w, rh = self.drawer_inner_rect()      # 3.4.1 (a gap): its drawn edge, not Windows' invisible
             if not ml <= x0 + w // 2 < mr:                # resize border. r124 owner: the tab is glued to the

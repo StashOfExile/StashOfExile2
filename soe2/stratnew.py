@@ -598,23 +598,13 @@ class StratNewPage:
         """-> (run_cost dict or None, False) from the prices typed for the items as they are now."""
         return MM.run_cost({"items": self.mm_new_items()}), False
 
-    PRICE_UNITS = (("div", "Divine Orb"), ("ex", "Exalted Orb"), ("chaos", "Chaos Orb"))
+    PRICE_UNITS = (("div", "Divine Orb"), ("chaos", "Chaos Orb"), ("ex", "Exalted Orb"), ("vaal", "Vaal Orb"),
+                   ("annul", "Orb of Annulment"))     # r125 owner: these five, in this order
     PRICE_MAX = 9999
 
     def price_units(self):
-        """r124 owner: the currency orbs poe.ninja lists, the three most used first -> [(unit, name)]. The three keep
-        their old units, div, ex and chaos; any other is its poe.ninja id."""
-        out = list(self.PRICE_UNITS)
-        try:
-            from .rates import RATES
-            more = {cid: str(n) for cid, n in (RATES.names or {}).items()
-                    if n and re.search(r"\bOrbs?\b", str(n)) and cid not in ("divine", "exalted", "chaos")
-                    and RATES.value(cid) is not None}
-        except Exception:
-            buglog.caught()
-            more = {}
-        out += sorted(more.items(), key=lambda kv: kv[1].lower())
-        return out
+        """-> [(unit, name)]: PRICE_UNITS. div, chaos and ex are the old units; vaal and annul are poe.ninja ids."""
+        return list(self.PRICE_UNITS)
 
     @staticmethod
     def price_box_width(fr):

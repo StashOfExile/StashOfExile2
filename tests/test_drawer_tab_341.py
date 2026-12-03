@@ -56,6 +56,8 @@ class Ad:
 
 
 class App(PAGE):
+    _drawer_btn = False                                    # no mouse button held
+
     def __init__(self, st):
         self.drawer_st, self.root, self.drawer_ad = st, Root(), Ad()
 

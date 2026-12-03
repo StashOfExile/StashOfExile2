@@ -921,6 +921,12 @@ class Win32(TkOnly):
     def give_back(self, hwnd):
         set_foreground(hwnd)
 
+    def put_away(self, how):
+        """r125 owner: put away, the Drawer flew halfway across the next monitor - Windows' minimize animation
+        toward its taskbar button. The animation is off before every put-away, not only after a show."""
+        self.disable_transitions()
+        super().put_away(how)
+
     def disable_transitions(self):
         """No minimize / restore animation (DWMWA_TRANSITIONS_FORCEDISABLED): put away and shown immediately. A runtime
         attribute of this window - nothing is saved."""

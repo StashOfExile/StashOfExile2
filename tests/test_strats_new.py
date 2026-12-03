@@ -492,29 +492,24 @@ class Page(unittest.TestCase):
         self.assertEqual(seen[-1], (0x43, True, True, False))
         self.assertGreater(k.combo_time, 0, "a Ctrl+Alt+C")
 
-    def test_price_each_any_currency_no_mid_draw_refresh(self):
-        # r123 owner: every currency, typeable; typing made the page flicker; the label sits over the price boxes
+    def test_price_each_five_orbs_no_mid_draw_refresh(self):
+        # r125 owner: Divine, Chaos, Exalted, Vaal Orb, Orb of Annulment; one width; typing made the page flicker
         import inspect
         from unittest import mock
         from soe2 import rates as RT, stratnew as SN
         a = self.app
         self.fill()
-        with mock.patch.object(RT.RATES, "names", {"gcp": "Gemcutter's Prism", "regal": "Regal Orb",
-                                                   "divine": "Divine Orb"}), \
-                mock.patch.object(RT.RATES, "value", lambda c: 0.01):
-            units = a.price_units()
-            self.assertEqual(units[:3], list(a.PRICE_UNITS))
-            self.assertIn(("regal", "Regal Orb"), units)
-            self.assertNotIn(("gcp", "Gemcutter's Prism"), units, "r124 owner: currency orbs only")
-            box = a.mm_new_price_box(a.mm_nd["way"])
-            w0 = box.pick.cget("width")
+        self.assertEqual([n for _u, n in a.price_units()],
+                         ["Divine Orb", "Chaos Orb", "Exalted Orb", "Vaal Orb", "Orb of Annulment"])
+        box = a.mm_new_price_box(a.mm_nd["way"])
+        w0 = box.pick.cget("width")
+        with mock.patch.object(RT.RATES, "value", lambda c: 0.01):
             box.var.set("5")
-            box.unit.set("Regal Orb")
-            self.assertEqual(box.pick.cget("width"), w0, "r124 owner: the box keeps its width")
-            self.assertEqual(a.mm_nd["way"]["est"], {"amount": 5.0, "unit": "regal"})
+            box.unit.set("Vaal Orb")
+            self.assertEqual(box.pick.cget("width"), w0)
+            self.assertEqual(a.mm_nd["way"]["est"], {"amount": 5.0, "unit": "vaal"})
             self.assertAlmostEqual(MM.div_value(a.mm_nd["way"]["est"]), 0.05)
-        src = inspect.getsource(SN.StratNewPage._nw_prices)
-        self.assertNotIn("update_idletasks", src)
+        self.assertNotIn("update_idletasks", inspect.getsource(SN.StratNewPage._nw_prices))
         self.assertGreater(a.price_box_width(box), 100)
 
     def test_save_edit_round_trip(self):
