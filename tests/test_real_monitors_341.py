@@ -119,3 +119,38 @@ class _Unmapped:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FollowTheGame(unittest.TestCase):
+    """3.4.1 owner: the game moved to another monitor - the overlays and the Full window follow, and it is logged."""
+    def test_overlays_follow_when_the_game_moves(self):
+        moved, logged = [], []
+
+        class W:
+            _title = "Notes"
+
+            def winfo_exists(self):
+                return True
+
+            def winfo_ismapped(self):
+                return True
+
+            def geometry(self, *a):
+                return "300x200+100+100"
+
+        class App:
+            root = None
+
+            def drawer_eff(self):
+                return "drawer"
+        w = W()
+        G._LAST["mon"] = None
+        with mock.patch("soe2.style.monitor_rect", mon_at), mock.patch.object(G, "log_place", lambda *a, **k: logged.append(a[0])), \
+                mock.patch.object(ovplace, "_WINS", {w}), \
+                mock.patch.object(ovplace, "to_game_monitor", lambda x: moved.append(x) or True):
+            with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: GAME_ON["main"]):
+                self.assertFalse(G.watch_game(App()), "the first look only notes the monitor")
+            with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: GAME_ON["right"]):
+                self.assertTrue(G.watch_game(App()))
+        self.assertEqual(moved, [w])
+        self.assertIn("the game moved monitor", logged)

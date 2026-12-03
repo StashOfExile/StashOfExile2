@@ -497,6 +497,8 @@ class OverlayWindow(tk.Toplevel):
         else:
             self.geometry(f"{max(min_size[0], int(w))}x{max(min_size[1], int(h))}+{int(x)}+{int(y)}")
         if self.place_rules:                              # 3.4.1 owner (monitors): on the game's monitor when shown
+            from . import gamemon as _gm
+            _gm.log_place(f"overlay {title}", self, geo)
             from . import ovplace as _op
             self.bind("<Map>", lambda e: e.widget is self and self.after(30, lambda: _op.to_game_monitor(self)),
                       add="+")

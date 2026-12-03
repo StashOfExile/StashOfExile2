@@ -1036,6 +1036,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return
         ww, hh, x, y = whatsnew_rect(self.root, getattr(self, "_wn_h", None))
         w.geometry(f"{ww}x{hh}+{x}+{y}")
+        if getattr(self, "_wn_logged", None) != (ww, hh, x, y):
+            self._wn_logged = (ww, hh, x, y)
+            from . import gamemon
+            gamemon.log_place("What's new", w, (x, y, ww, hh),
+                              f"app window mapped {self.root.winfo_ismapped()} at {self.root.winfo_rootx()},"
+                              f"{self.root.winfo_rooty()} {self.root.winfo_width()}x{self.root.winfo_height()}")
 
     def keep_on_top(self):
         """The welcome / what's new card stays above the windows until you press Got it."""
@@ -6988,6 +6994,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if w > 200 and h > 200:
                 x, y = gamemon.center(self.root, w, h)
                 self.root.geometry(f"+{x}+{y}")
+                gamemon.log_place("app window, first start", self.root, (x, y, w, h))
                 buglog.debug("window place", f"first start: centered at {x},{y} ({w}x{h})")
         except Exception:
             buglog.caught()
@@ -7020,6 +7027,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     y = gt + max(0, min(y - own[1], gb - gt - h))
                     self._moved_to_game = True                   # (Windows' own record would put it back)
                     buglog.debug("window place", f"moved to the game's monitor: {x},{y}")
+            gamemon.log_place("app window, last place" + (" moved to the game's monitor"
+                                                          if getattr(self, "_moved_to_game", False) else ""),
+                              self.root, (x, y, w, h))
         except Exception:
             buglog.caught()
         return f"{w}x{h}+{x}+{y}"

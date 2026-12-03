@@ -360,6 +360,13 @@ class DrawerHost:
                 r = D.on_monitor(r, gamemon.monitor(self.root, full=True, game=g), side or st.side)
             except Exception:
                 buglog.caught()
+        if r != getattr(self, "_drawer_logged", None):    # 3.4.1 owner: every new place in the placement log
+            self._drawer_logged = r
+            try:
+                from . import gamemon
+                gamemon.log_place("Drawer", self.root, r, f"side {side or st.side}, visible {st.visible}")
+            except Exception:
+                buglog.caught()
         return r
 
     def drawer_free_rect(self):
@@ -1034,6 +1041,8 @@ class DrawerHost:
             st = self.drawer_st
             if n % 3 == 1:
                 self.drawer_tab_place()
+                from . import gamemon                     # 3.4.1 owner: the game moved monitor - windows follow
+                gamemon.watch_game(self)
             if st.as_drawer():
                 self._drawer_click_away()
                 if n % max(1, D.REDOCK_MS // D.TICK_MS) == 0 and not self._drawer_mouse_down() \
@@ -1119,6 +1128,8 @@ class DrawerHost:
         if getattr(tab, "_at", None) == where and getattr(tab, "wanted", False):
             return                                        # (nothing moved: nothing to do)
         tab._at = where
+        from . import gamemon
+        gamemon.log_place("Drawer tab", tab, where, f"drawer {self.drawer_st.visible}")
         right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
         self._drawer_tab_paint(tab, arrow, right)
         tab.geometry(f"{self.TAB_W}x{self.TAB_H}+{x}+{y}")    # (Tk's pixels, as every rect above)

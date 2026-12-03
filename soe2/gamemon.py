@@ -147,3 +147,97 @@ def write_layout(path, win=None):
     except Exception:
         buglog.caught()
         return False
+
+
+# ---------------------------------------------------------------- 3.4.1 owner (Finish Lines 3-4): the placement log
+LOG_FILE = "window_place_log.txt"
+LOG_MAX = 400_000                                    # bytes kept (the oldest half goes when it is full)
+
+
+def _monitors_text():
+    try:
+        d = layout()
+        if not d:
+            return "monitors: (not Windows)"
+        return "monitors: " + "; ".join(f"{m['device'].split('.')[-1]}{' main' if m['main'] else ''} "
+                                        f"{m['rect']} work {m['work']} {m['scale']}%" for m in d["monitors_app"])
+    except Exception:
+        return "monitors: (unread)"
+
+
+def log_place(what, win=None, chosen=None, note=""):
+    """One line a placement: what was placed, the game's rect and monitor, every monitor, the position chosen, and
+    (0.4 s later) the position Windows gave it. Local file only; reads no picture."""
+    try:
+        import time as _t
+        from .config import P
+        g = game_rect()
+        line = (f"{_t.strftime('%Y-%m-%d %H:%M:%S')}  {what}: chosen {chosen}  game {g}  game monitor "
+                f"{monitor(win, True, game=g) if g else None}  {_monitors_text()}" + (f"  {note}" if note else ""))
+
+        def write(text):
+            p = P(LOG_FILE)
+            try:
+                import os
+                if os.path.exists(p) and os.path.getsize(p) > LOG_MAX:
+                    with open(p, encoding="utf-8", errors="replace") as f:
+                        keep = f.read()[-LOG_MAX // 2:]
+                    with open(p, "w", encoding="utf-8") as f:
+                        f.write(keep)
+            except OSError:
+                pass
+            with open(p, "a", encoding="utf-8") as f:
+                f.write(text + "\n")
+        if win is None:
+            write(line)
+            return
+
+        def after():
+            try:
+                got = (win.winfo_x(), win.winfo_y(), win.winfo_width(), win.winfo_height(), win.wm_state())
+            except Exception:
+                got = "(gone)"
+            write(line + f"  Windows gave {got}")
+        win.after(400, after)
+    except Exception:
+        buglog.caught()
+
+
+_LAST = {"mon": None}
+
+
+def watch_game(app):
+    """(The Drawer's tick, about once a second) the game moved to another monitor: the Full app window and every
+    overlay move to the same spot on it, and it is logged. Reads the game window's rect only - no picture."""
+    try:
+        g = game_rect()
+        if not g:
+            return False
+        mon = tuple(monitor(app.root, True, game=g))
+        last, _LAST["mon"] = _LAST["mon"], mon
+        if last is None or last == mon:
+            return False
+        log_place("the game moved monitor", None, mon, f"from {last}")
+        from . import ovplace
+        for w in list(ovplace._WINS):
+            try:
+                if w.winfo_exists() and w.winfo_ismapped() and ovplace.to_game_monitor(w):
+                    log_place(f"overlay {getattr(w, '_title', '?')} followed the game", w, w.geometry())
+            except Exception:
+                buglog.caught()
+        try:
+            if app.drawer_eff() == "full" and app.root.winfo_ismapped() and app.root.state() == "normal":
+                from .style import monitor_rect
+                x, y, w, h = app.root.winfo_x(), app.root.winfo_y(), app.root.winfo_width(), app.root.winfo_height()
+                own = monitor_rect(app.root, x + w // 2, y + h // 2, full=True)
+                if tuple(own) != mon:
+                    nx = mon[0] + max(0, min(x - own[0], mon[2] - mon[0] - w))
+                    ny = mon[1] + max(0, min(y - own[1], mon[3] - mon[1] - h))
+                    app.root.geometry(f"+{nx}+{ny}")
+                    log_place("app window followed the game", app.root, (nx, ny, w, h))
+        except Exception:
+            buglog.caught()
+        return True
+    except Exception:
+        buglog.caught()
+        return False
