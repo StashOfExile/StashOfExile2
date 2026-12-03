@@ -122,7 +122,7 @@ const APPROVALS = 2, REVIEWER_DAYS = 14, REPORTER_DAYS = 7, AWAY_DAYS = 30;
 const PER_DAY = { edit: 30, suggest: 10, report: 20, vote: 200, admin_key: 5, admin_key_ip: 20, review: 100 };
 const MAX_MONEY = 100000, MAX_LINES = 60, MAX_LINE = 500;
 const TEXT_MAX = { name: 80, summary: 300, patch: 20, regex: 250, author: 40, type: 60, category: 60 };
-const ITEM_KINDS = ["tablet", "waystone", "other", "item"];
+const ITEM_KINDS = ["tablet", "waystone", "fragment", "other", "item"];   // 3.4.1: fragments
 const LEDGER_FIELDS = ["runs", "minutes", "cost_per_run_div", "loot_per_run_div", "profit_per_run_div", "div_per_hour"];
 const TAG_OK = /^[A-Za-z0-9][A-Za-z0-9 '&+\-]{1,39}$/;     // a Content tag the shared file added after this deploy
 
@@ -173,9 +173,10 @@ export function validateStrat(s) {
       (x.key_mods === undefined || (Array.isArray(x.key_mods) && x.key_mods.length <= 12 && x.key_mods.every((m) => typeof m === "string" && m.length <= 200))) &&
       (x.mods === undefined || (Array.isArray(x.mods) && x.mods.length <= 20 && x.mods.every((m) => typeof m === "string" && m.length <= 200))) &&
       (x.rarity === undefined || (typeof x.rarity === "string" && x.rarity.length <= 20)) &&
-      Object.keys(x).every((k) => ["kind", "base", "name", "count", "lasts", "key_mods", "mods", "rarity"].includes(k));
+      (x.est === undefined || amountProblems(x.est).length === 0) &&       // 3.4.1: the author's price for one
+      Object.keys(x).every((k) => ["kind", "base", "name", "count", "lasts", "key_mods", "mods", "rarity", "est"].includes(k));
     if (!Array.isArray(it) || it.length > 30 || !it.every(okItem))
-      out.push('items must be up to 30 of {"kind", "base", "name", "count" 1-1000, "lasts" 1-100, "key_mods", "mods", "rarity"}');
+      out.push('items must be up to 30 of {"kind", "base", "name", "count" 1-1000, "lasts" 1-100, "key_mods", "mods", "rarity", "est"}');
   }
   // 3.0.6: the league it was made in, and its Atlas master (one, with up to RULES.master_picks of its choices)
   if (s.league !== undefined && !(typeof s.league === "string" && s.league.trim() && s.league.length <= 60))
