@@ -437,7 +437,7 @@ class CalendarPage:
         kv.columnconfigure(1, weight=1)
         rows = [("What", CD.label(ev), kind_color(ev["kind"])), ("Name", ev["name"], C["text"]),
                 ("Starts", CD.starts_line(ev), C["text"]), ("Ends", CD.ends_line(ev), C["text"]),
-                ("Posted by", ev.get("by") or "Official", C["text"])]
+                ("Posted by", ev.get("by") or "StashOfExile2", C["text"])]
         if ev.get("note"):
             rows.append(("Note", ev["note"], C["text"]))
         vals = []

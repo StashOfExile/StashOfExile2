@@ -762,7 +762,7 @@ class StratNewPage:
                 return None
             self.mm_new_close()
             if isinstance(res, dict) and res.get("pending"):
-                self._say("Saved - it's an Official strat, so the change goes live once 2 reviewers approve it "
+                self._say("Saved - it's a Built-in strat, so the change goes live once 2 reviewers approve it "
                           "(History shows it waiting).", 12)
             self.mm_board_fetch(keep=base.get("id", "") + "|board")
             return out

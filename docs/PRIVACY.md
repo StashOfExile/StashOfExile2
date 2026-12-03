@@ -1,8 +1,11 @@
 # Privacy
 
-Last updated: 1 December 2026.
+Last updated: 3 December 2026.
 
 Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when. Nothing it sends is sold or used for ads.
+
+## What the app reads on your PC
+- **The game's log file, Client.txt.** It reads it for zone changes, whispers, deaths and run times, which Map Profit, Leaderboards and the helpers use. It never changes the file, and the file never leaves your PC.
 
 ## What the app contacts
 - **GGG's trade site** (pathofexile.com), when you price an item, check a strat's cost or read an Expedition reward: the search, made of the item's mods, base and league. No account, no login.

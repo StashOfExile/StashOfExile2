@@ -852,9 +852,9 @@ class RegexPage:
                 "key": ("Key…", self.rx_fav_hotkey, "Put it on a Regex key: in game, the key types it in the "
                                                     "stash search"),
                 "post": ("Post", self.rx_fav_post, "Share one of yours on the Community board"),
-                "take": ("Add to Mine", self.rx_fav_take, "Keep a Community or Official one in your Favorites"),
-                "official": ("Make Official", self.rx_fav_official,
-                             "Admin: moves this favorite to the Official list, or takes it back off."),
+                "take": ("Add to Mine", self.rx_fav_take, "Keep a Community or Built-in one in your Favorites"),
+                "official": ("Make Built-in", self.rx_fav_official,
+                             "Admin: moves this favorite to the Built-in list, or takes it back off."),
                 "delete": ("Delete", lambda: self.rx_fav_delete(self.rx_fav_tv.selection()),
                            "Delete yours. Ctrl+Z undoes it.")},
             q_tip="Search names, searches and tags")
@@ -1040,7 +1040,7 @@ class RegexPage:
         """A shared one -> your Favorites (its name, search and builder picks)."""
         rows = self._rx_sel_rows()
         if len(rows) != 1 or rows[0]["_origin"] == "mine":
-            return self._say("Pick a Community or Official one.", 5)
+            return self._say("Pick a Community or Built-in one.", 5)
         r = rows[0]
         f = {"name": self._rx_unique(r["kind"], r["name"] or "Shared search"), "kind": r["kind"],
              "state": copy.deepcopy(r.get("state")) or {}, "added": time.time(), "tags": list(r.get("tags") or [])}

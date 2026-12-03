@@ -69,9 +69,9 @@ class FavoritesPage:
             "rename": ("Rename", self.fav_rename, "Rename one of yours"),
             "tags": ("Tags…", self.fav_tags, "Tag one of yours"),
             "post": ("Post", self.fav_post, "Share one of yours on the Community board"),
-            "take": ("Add to Mine", self.fav_take, "Keep a Community or Official one in your Favorites"),
-            "official": ("Make Official", self.fav_admin_official,
-                         "Admin: moves this favorite to the Official list, or takes it back off."),
+            "take": ("Add to Mine", self.fav_take, "Keep a Community or Built-in one in your Favorites"),
+            "official": ("Make Built-in", self.fav_admin_official,
+                         "Admin: moves this favorite to the Built-in list, or takes it back off."),
             "delete": ("Delete", lambda: self.fav_delete(self.fav_tv.selection()), "Delete yours. Ctrl+Z undoes it.")})
         tools.pack(fill="x")
         trade_icon(self.fav_tools["open"])
@@ -409,7 +409,7 @@ class FavoritesPage:
     def fav_admin_official(self):
         post = (self._fav_shared_one() or {}).get("_post")
         if not post:
-            return self.fav_say("Pick a Community or Official favorite.")
+            return self.fav_say("Pick a Community or Built-in favorite.")
         return self.share_admin("trade", post, "unpromote" if post.get("promoted") else "promote",
                                 self.fav_shared_fill)
 
@@ -434,7 +434,7 @@ class FavoritesPage:
         """A shared favorite -> yours (a trade-link favorite with its search)."""
         r = self._fav_shared_one()
         if not r:
-            return self.fav_say("Pick a Community or Official favorite.")
+            return self.fav_say("Pick a Community or Built-in favorite.")
         d = r["data"]
         info = {"league": SETTINGS.get("league") or "", "query": copy.deepcopy(d.get("query") or {}),
                 "sort": copy.deepcopy(d.get("sort") or {"price": "asc"})}

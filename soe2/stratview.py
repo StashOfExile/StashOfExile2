@@ -407,8 +407,8 @@ class StratViews:
                 head, body, btn, fn = ("No community strats yet", "Strats other players posted.",
                                        "↻ Refresh", self.mm_refresh)
             else:
-                head, body, btn, fn = ("The community board isn't set up yet", "Official strats come with the app.",
-                                       "Show Official strats", lambda: self.mm_view_set("Official"))
+                head, body, btn, fn = ("The community board isn't set up yet", "Built-in strats come with the app.",
+                                       "Show Built-in strats", lambda: self.mm_view_set("Built-in"))
         else:
             head, body, btn, fn = ("No strats yet", "Farming strats come from the shared list on GitHub.",
                                    "↻ Check for strats", self.mm_refresh)
@@ -504,7 +504,7 @@ class StratViews:
         """Where a row comes from, in a word (From: All mixes them - 3.0.6)."""
         post = s.get("_post") or {}
         return "Mine" if s.get("origin") == "mine" or post.get("mine") else \
-            "Official" if s.get("origin") in ("community", "example") or post.get("promoted") else "Community"
+            "Built-in" if s.get("origin") in ("community", "example") or post.get("promoted") else "Community"
 
     def _mm_row_narrow(self, cv, r, i, pad, y, W, vmax):
         s, ph, key = r["s"], r["ph"], r["key"]
@@ -602,7 +602,7 @@ class StratViews:
                 post = o.get("_post") or {}
                 by = post.get("author", {}).get("name") or o.get("author", "")
                 bits = ([f"by {by}"] if by else []) + ([f"▲ {post.get('score', 0)}"] if post else []) + \
-                    [{"community": "Official", "mine": "Mine", "board": "Community"}.get(o["origin"], "")] + \
+                    [{"community": "Built-in", "mine": "Mine", "board": "Community"}.get(o["origin"], "")] + \
                     (["⊘ HIDDEN"] if post.get("hidden") else [])
                 if k == sel:
                     bits = ["✓ Picked"] + bits

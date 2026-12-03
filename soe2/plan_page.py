@@ -459,7 +459,7 @@ class GamePlanPage:
             if not isinstance(x, dict) or not x.get("id") or not x.get("name") or x["id"] in seen:
                 continue
             seen.add(x["id"])
-            w = words.get(x.get("origin"), "Official")
+            w = words.get(x.get("origin"), "Built-in")
             rows.append((list(words.values()).index(w) if w in words.values() else 2, x["name"].lower(),
                          f"{x['name']}  ·  {w}", (x["id"], x["name"])))
         return {lab: hit for _o, _n, lab, hit in sorted(rows)}

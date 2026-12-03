@@ -20,8 +20,8 @@ from .stratnew import StratNewPage
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 
-ORIGIN = {"community": "Official", "mine": "Mine", "example": "Example", "board": "Community"}
-VIEWS = ("All", "Official", "Community", "Mine")             # 3.0.6: All by default (yours show with the rest)
+ORIGIN = {"community": "Built-in", "mine": "Mine", "example": "Example", "board": "Community"}
+VIEWS = ("All", "Built-in", "Community", "Mine")             # 3.0.6: All by default (yours show with the rest)
 CARD_SORT = {"Most profit per hour": ("profit", True), "Most upvoted": ("score", True),
              "Easiest first": ("thoughts_per_click", False), "Name, A to Z": ("name", False)}
 # 2.71.0: the Sort. 3.0.6 (the sort names were unclear): each choice says what it orders by,
@@ -757,7 +757,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             m.add_separator()
             m.add_command(label="Admin: " + ("Un-hide" if post.get("hidden") else "Hide"),
                           command=lambda: self.mm_admin("unhide" if post.get("hidden") else "hide"))
-            m.add_command(label="Admin: " + ("Remove from Official" if post.get("promoted") else "Promote to Official"),
+            m.add_command(label="Admin: " + ("Remove from Built-in" if post.get("promoted") else "Promote to Built-in"),
                           command=lambda: self.mm_admin("unpromote" if post.get("promoted") else "promote"))
             m.add_command(label="Admin: Delete", command=lambda: self.mm_admin("delete"))
             m.add_command(label=f"Admin: Ban {post.get('author', {}).get('name', '')}",
@@ -783,7 +783,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if ok and isinstance(d, dict):
             self.mm_official = d
             save_json("board_official.json", d)
-            if self.mm_view.get() in ("Official", "All"):
+            if self.mm_view.get() in ("Built-in", "All"):
                 self.mm_reload()
             self.mm_one_fill()
 
@@ -1229,7 +1229,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         post = lambda o: o.get("_post") or {}                                   # noqa: E731
         if view == "All":                                                      # 3.0.6: every tip, once
             pool = [o for o in items if o["origin"] == "mine"] + [o for o in items if o["origin"] != "mine"]
-        elif view == "Official":
+        elif view == "Built-in":
             pool = [o for o in items if o["origin"] == "board" and post(o).get("promoted")] + \
                    [o for o in items if o["origin"] == "community"]
         elif view == "Community":
@@ -1410,7 +1410,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if post and me.get("admin"):
             m.add_separator()
             for label, act in (("Un-hide" if post.get("hidden") else "Hide", "unhide" if post.get("hidden") else "hide"),
-                               ("Remove from Official" if post.get("promoted") else "Promote to Official",
+                               ("Remove from Built-in" if post.get("promoted") else "Promote to Built-in",
                                 "unpromote" if post.get("promoted") else "promote")):
                 m.add_command(label="Admin: " + label, command=lambda a=act: self._mm_bg(
                     lambda: B.admin(post["id"], a), lambda r: (self.mm_board_result(r, f"Done: {a}."),

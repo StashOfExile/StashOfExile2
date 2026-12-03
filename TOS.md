@@ -71,6 +71,7 @@ The same guidelines (12 Nov 2026 wording) also say, and the app does:
    reading or changing its network traffic. The game's own files are never opened, read or written: Filter in the
    Ritual window only shows the line to change in poe2_production_Config.ini, copies it and opens the folder in
    Explorer (tools/check_tos.py enforces it). Client.txt is the one game file the app reads.
+   The app reads the game's log file, Client.txt, for zone changes, whispers, deaths and run times, which Map Profit, Leaderboards and the helpers use. It never changes the file, and the file never leaves your PC.
    Item pictures load when a page shows them, from the game's image server or from RePoE's copy of the game's
    pictures on GitHub, and stay on your PC.
    In short: The app never touches the game's memory or network traffic, and never changes game files. It only reads the game's log, Client.txt.

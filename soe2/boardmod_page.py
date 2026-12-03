@@ -287,7 +287,7 @@ class BoardModPage:
             if not ok:
                 return self.app_toast(d, "Community")
             st = d.get("status")
-            self._say({"live": "Done - it's live now.", "pending": "Done - it waits for 2 reviewers (it's an Official "
+            self._say({"live": "Done - it's live now.", "pending": "Done - it waits for 2 reviewers (it's a Built-in "
                        "post).", "declined": "Declined."}.get(st, "Done."), 8)
             if hasattr(self, "mm_board_fetch"):
                 self.mm_board_fetch()
