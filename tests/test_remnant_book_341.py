@@ -47,6 +47,14 @@ class Book(unittest.TestCase):
         self.assertFalse(RM.is_book(rows("lx Divine Orb"), 0.46, [("lx Divine Orb", (0, 0, 1, 1))]))
         self.assertFalse(RM.title_text([("Rune of Consistency", (0, 0, 1, 1))]))
 
+    def test_uniques_only_book_by_its_read_title(self):
+        # r128 log: "Ruweshape Cobbimüou | Unique Ring | Unique Belt | Unique Amulet", 54% parchment
+        lines = [("Ruweshape Cobbimüou", (0, 0, 1, 1)), ("Unique Ring", (0, 20, 1, 21))]
+        r = rows("Unique Ring", "Unique Belt", "Unique Amulet")
+        self.assertTrue(r)
+        self.assertTrue(RM.is_book(r, 0.54, lines))
+        self.assertFalse(RM.is_book(r, 0.54, [("Unique Ring", (0, 0, 1, 1))]))
+
     def test_no_two_row_minimum_left(self):
         src = open(RP.__file__, encoding="utf-8").read()
         self.assertNotIn("UNSURE_ROWS", src)

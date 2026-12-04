@@ -111,6 +111,7 @@ class ImagePick(tk.Frame):
             self.pop = tk.Toplevel(self, bg=C["accent"])
             self.pop.withdraw()
             self.pop.overrideredirect(True)
+            self.pop._app_popup = True           # r128 owner: in the Drawer the list opened behind its topmost dialog
             body = tk.Frame(self.pop, bg=C["panel"])
             body.pack(fill="both", expand=True, padx=1, pady=1)
             self.cv = tk.Canvas(body, bg=C["panel"], highlightthickness=0, width=300, height=ROW * SHOW)

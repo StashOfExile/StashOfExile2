@@ -203,10 +203,12 @@ def title_text(lines):
 
 
 def is_book(rows, share, lines=None):
-    """r122 owner: two books with a single reward line were "Nothing found here.". Enough reward lines to stand in
-    for the title: two, or one when the parchment fills most of the area or the title's text was read."""
+    """r122 owner: two books with a single reward line were "Nothing found here.". A book: its title's text was read
+    and it has a row, or enough reward lines stand in for the title: two, or one on a page of parchment."""
     qty = reward_rows(rows)
-    return qty >= UNTITLED_ROWS or (qty == 1 and (share >= SOLO_PARCHMENT or title_text(lines)))
+    if rows and title_text(lines):                # r128 owner: a book of only Unique Ring / Belt / Amulet rows has no
+        return True                               # amount on any line; its read title proves it is a book
+    return qty >= UNTITLED_ROWS or (qty == 1 and share >= SOLO_PARCHMENT)
 
 
 GEM_LINE = re.compile(r"^(Skill|Support|Spirit)(?:\s+Level\s+(\d+))?\s*:\s*(.{3,})$", re.I)
