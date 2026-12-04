@@ -962,10 +962,8 @@ class Engine(threading.Thread):
         mods = [m for g in gs for m in g["mods"]]
         rich = fetch_rich(qid, ids, hours) if total > 0 else []
         rich = collapse_sellers(rich)                 # 2.113.0 (core): one row per seller, their cheapest
-        more_at = 0
-        if len(rich) < MIN_SELLERS and total > len(ids) and more_ids(qid):
-            rich = collapse_sellers(rich + fetch_rich(qid, more_ids(qid), hours))   # too few sellers: the next 10
-            more_at = len(more_ids(qid))
+        more_at = 0                                   # r130 owner: one button, one action - the next 10 listings
+        #                                               load only from Show 10 more, never by themselves
         lab = getattr(MARKET, "lab", None)            # 3.0.6: the owner's Mod Lab copy (off unless modlab_record)
         if lab is not None:
             lab(rich)
