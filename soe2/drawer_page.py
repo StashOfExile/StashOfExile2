@@ -1069,8 +1069,8 @@ class DrawerHost:
         try:
             if self.root.grab_current() is not None:
                 return
-        except tk.TclError:
-            return
+        except (tk.TclError, KeyError):                  # KeyError: an open dropdown list holds the grab, and
+            return                                       # Python has no widget object for that Tcl-made list
         ours, game = D.fg_state(self.drawer_title())
         if st.fg(ours, game):
             self._drawer_away_now("click")
