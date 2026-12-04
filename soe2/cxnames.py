@@ -1,8 +1,8 @@
 """Currency Exchange item names (cxnames.json, from RePoE's export of the game files) and the flip check's arithmetic.
 
 2.92.0: what is left of the Arbitrage tab (exchange_page.py). Arbitrage read Grinding Gear Games' hourly Currency
-Exchange history from an address outside their documented API; it was removed as deprecated - GGG's terms for that
-data are unclear. Nothing here makes a request."""
+Exchange history and was removed: the app shows no flip routes or arbitrage. GGG lists that history as a public
+API, web.poecdn.com/api/currency-exchange, checked 4 Dec 2026. Nothing here makes a request."""
 import os
 
 HUB_NAMES = {"divine": "Divine Orb", "exalted": "Exalted Orb", "chaos": "Chaos Orb"}

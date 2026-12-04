@@ -1,6 +1,7 @@
 """Exchange rates > Exchange Helper: Compare a currency - pick one and see what one of it is worth in every other
 currency, worked out from the poe.ninja rates the app already has. No requests and no routes: a price list
 in another currency."""
+import math
 import tkinter as tk
 from tkinter import ttk
 
@@ -17,7 +18,11 @@ def _n(x):
         return f"{x:,.0f}"
     if x >= 1:
         return f"{x:,.2f}".rstrip("0").rstrip(".")
-    return f"{x:.3g}"
+    if x <= 0:
+        return "0"
+    # r130 owner: 2.77e-05 read as nothing - small amounts in full, three significant figures: 0.0000277
+    places = min(12, 2 - math.floor(math.log10(x)))
+    return f"{x:.{places}f}".rstrip("0").rstrip(".")
 
 
 class ExchangePage:
@@ -39,6 +44,8 @@ class ExchangePage:
         self.cmp_box.bind("<KeyRelease>", lambda e: self.cmp_filter(), add="+")
         self.cmp_box.bind("<Button-1>", lambda e: self.cmp_box.configure(values=self.cmp_names()), add="+")
         self.cmp_box.bind("<<ComboboxSelected>>", lambda e: self.cmp_draw(), add="+")
+        from .ui.typeahead import make_typeable
+        make_typeable(self.cmp_box)                            # r130 owner: letters jump in the open list too
         tk.Label(row, text="is worth", bg=P2, fg=C["text"]).pack(side="left")
         self.cmp_note = tk.Label(cm, text="", bg=P2, fg=C["muted"], anchor="w", justify="left")
         self.cmp_note.pack(fill="x", pady=(8, 0))
