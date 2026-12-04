@@ -27,13 +27,26 @@ class OneId(unittest.TestCase):
         self.assertTrue(all(i.startswith("explicit.") for i in ids))
         self.assertFalse(any(g["type"] == "count" for g in groups))
 
-    def test_own_fractured_mod_still_listed_either_way(self):
+    def test_own_fractured_mod_one_id(self):
         m = mod(7)
         m["flags"] = {"fractured"}
         q = G.build_query({"search": {}}, [m], [], 0, {id(m): {"min": 10}})
         groups = q["query"]["stats"] if "query" in q else q["stats"]
         ids = sorted(f["id"] for g in groups for f in g["filters"])
-        self.assertEqual(ids, ["explicit.stat_7", "fractured.stat_7"])
+        self.assertEqual(ids, ["explicit.stat_7"])
+
+    def test_r131_gloves_five_mods_no_count_groups(self):
+        flags = [set(), set(), {"fractured"}, {"desecrated"}, {"crafted"}]
+        mods = []
+        for n, f in enumerate(flags):
+            m = mod(n)
+            m["ids"].append(f"crafted.stat_{n}")
+            m["flags"] = f
+            mods.append(m)
+        q = G.build_query({"search": {}}, mods, [], 0, {id(m): {"min": 10} for m in mods})
+        groups = q["query"]["stats"] if "query" in q else q["stats"]
+        self.assertEqual([g["type"] for g in groups], ["and"])
+        self.assertEqual(len(groups[0]["filters"]), 5)
 
     def test_fractured_only_tick_keeps_its_id(self):
         m = {"sid": "fractured.stat_8", "ids": ["fractured.stat_8"], "flags": {"fractured"}}

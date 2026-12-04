@@ -2014,29 +2014,15 @@
         "value": {
          "min": 54
         }
-       }
-      ],
-      "type": "and"
-     },
-     {
-      "filters": [
+       },
        {
         "id": "explicit.stat_3299347043",
         "value": {
          "min": 108
         }
-       },
-       {
-        "id": "fractured.stat_3299347043",
-        "value": {
-         "min": 108
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {

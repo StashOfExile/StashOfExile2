@@ -805,10 +805,9 @@ def _stat_filter(m, value):
 
 def _ids(m, plain):
     ids = m.get("search_ids") or m.get("ids") or [m["sid"]]
-    if plain:                                   # the simplest form: the plain explicit id, and for the item's own
-        own = set(m.get("flags") or ())         # fractured / desecrated / crafted mod its own source id too, so
-        main = [i for i in ids if not i.split(".")[0] in ("fractured", "desecrated", "crafted")][:1] or ids[:1]
-        ids = main + [i for i in ids if i.split(".")[0] in own and i not in main][:1]    # it is still listed either way
+    if plain:                                   # r131 owner: the plain explicit id only, the form that priced a
+        # 5-mod rare before 3.4.1; a second id per mod made the trade site refuse it as too complex
+        ids = [i for i in ids if not i.split(".")[0] in ("fractured", "desecrated", "crafted")][:1] or ids[:1]
     return [search_sid(m, i) for i in ids]
 
 
@@ -849,7 +848,7 @@ def build_query(item, must, optional, count_min, values, plain=False):
             continue
         ids = _ids(m, True)                                  # r128 owner, option A: each mod by its main id only - a
         if len(ids) > 1:                                     # 5-mod rare with every id was "Query is too complex" and
-            # nothing retries it now. Two ids only for the item's own fractured / desecrated / crafted mod.
+            # nothing retries it now.
             query["stats"].append({"type": "count", "value": {"min": 1}, "filters": [_stat_filter({"sid": i}, v) for i in ids]})
         else:                                                # (2.105.0: its own id - "fractured only" too)
             and_f.append(dict(_stat_filter(m, v), id=ids[0]))
