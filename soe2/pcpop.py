@@ -94,6 +94,23 @@ def ink(c, bg):
         return c
 
 
+# r135 owner: a search that finds nothing says the Listed window it looked in ("No listings found in the past 3 days")
+PAST = {"1hour": "the past hour", "3hours": "the past 3 hours", "12hours": "the past 12 hours", "1day": "the past day",
+        "3days": "the past 3 days", "1week": "the past week", "2weeks": "the past 2 weeks", "1month": "the past month",
+        "2months": "the past 2 months"}
+
+
+def listed_now(rec):
+    """This item's Listed choice (the trade site's value): its own, else the one Settings' Listed within gives."""
+    from .trade import listed_default
+    return (rec.get("opts") or {}).get("listed") or listed_default()
+
+
+def none_found(rec):
+    when = PAST.get(listed_now(rec))
+    return f"No listings found in {when}" if when else "No listings found"
+
+
 WHEEL_TAG = "SoePcPopWheel"
 
 
@@ -594,7 +611,7 @@ class PricePopup:
                 fill="x", padx=8, pady=(0, 8))
         else:
             msg = {"pricing": "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
-                   "done": "No listings matched these mods"}.get(st, "Waiting in line…")
+                   "done": none_found(rec)}.get(st, "Waiting in line…")
             if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited: the page's text
                 msg = rate_blocked_text() or RL_WORD
             tk.Label(box, text=msg, bg=box["bg"], fg=C["red"] if st == "error" else P["text"], font=(body, 11),
@@ -625,6 +642,8 @@ class PricePopup:
             self._pcpop_socketed(inner, P, rec, it, runes, body, head)
         if mods:
             self._pcpop_mods_searched(inner, P, rec, mods, body, head)
+        if it.get("rarity") != "Currency":
+            self._pcpop_listed(inner, P, rec, body)
 
         # the cheapest listings - a summary each; click opens the whole item (no seller names)
         if st == "done":
@@ -731,7 +750,7 @@ class PricePopup:
             price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}"
         else:
             price = {"pricing": "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
-                     "done": "No listings matched these mods"}.get(st, "Waiting in line…")
+                     "done": none_found(rec)}.get(st, "Waiting in line…")
             if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited: as Full
                 price = rate_blocked_text() or RL_WORD
             basis = ""
@@ -788,6 +807,26 @@ class PricePopup:
             self._pcpop_props(slot, P, rec, it, P.get("body") or P["font"], P.get("hfont") or P["font"])
         if mods:
             self._pcpop_mods_searched(slot, P, rec, mods, P.get("body") or P["font"], P.get("hfont") or P["font"])
+        if it.get("rarity") != "Currency":
+            self._pcpop_listed(slot, P, rec, P.get("body") or P["font"])
+
+    def _pcpop_listed(self, inner, P, rec, body):
+        """Listed: the trade site's own choices, as on the app's card (r135 owner: on the overlay too). A pick
+        marks the card changed; Search again runs it."""
+        from .trade import LISTED_CHOICES
+        row = tk.Frame(inner, bg=P["bg"])
+        row.pack(fill="x", padx=16, pady=(8, 2))
+        tk.Label(row, text="Listed", bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="left")
+        names = [n for n, _v in LISTED_CHOICES]
+        var = tk.StringVar(value=next((n for n, v in LISTED_CHOICES if v == listed_now(rec)), names[0]))
+        cb = ttk.Combobox(row, textvariable=var, values=names, state="readonly", width=18, font=(body, 9))
+        cb.pack(side="right")
+
+        def pick(_e=None):
+            self.search_opt_set(rec, "listed", dict(LISTED_CHOICES)[var.get()], redraw=False)
+            self._pcpop_changed(rec)
+        cb.bind("<<ComboboxSelected>>", pick)
+        self.pp_listed = var
 
     def _pcpop_socketed(self, inner, P, rec, it, runes, body, head):
         """2.125.5 (feedback: the card did not show the slots or what is in them): what's in the item's sockets - the

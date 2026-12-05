@@ -333,6 +333,13 @@ def _mapboss_key_gone_341(S):
     S.pop("mapboss_key", None)
 
 
+def _card_layout_341(S):
+    """3.4.1 owner, 4 Dec: the price check card's Card layout (frame v3) is the default. Compact was the default
+    before, so a saved Compact moves to Card once; Compact and Full stay to pick."""
+    if S.get("pc_card_layout") == "compact":
+        S["pc_card_layout"] = "card"
+
+
 def _no_stash_reading_307(S):
     """3.0.7 (GGG policy audit): reading a stash tab through the trade site (Bulk Pricing's Add from stash tab, Wealth's
     synced tabs) is gone, and the app keeps no account name. Deleted: the account name, every stash-tab price and
@@ -494,6 +501,7 @@ STEPS = (
     ("x_action_340", "3.4.0", "settings", _x_action_340, None),
     ("lb_share_kept_340", "3.4.0", "settings", _lb_share_kept_340, None),
     ("mapboss_key_gone_341", "3.4.1", "settings", _mapboss_key_gone_341, None),
+    ("card_layout_341", "3.4.1", "settings", _card_layout_341, None),
 )
 
 

@@ -162,6 +162,26 @@ class CardFrame(Card):
         p.card_rarity_pick(rec, dict(RARITY_CHOICES)["Magic"])
         self.assertEqual((rec.get("opts") or {}).get("rarity"), "magic")
 
+    def test_listed_on_the_card_and_no_results_says_when(self):
+        """r135 owner: no Listed choice on the overlay, and nothing found didn't say it looked only 3 days back."""
+        from soe2 import pcpop as PC
+        p, rec, _t = self.card("rare_ring")
+        self.assertTrue(p.pp_listed.get().startswith("Up to"))
+        rec["opts"] = {"listed": "3days"}
+        self.assertEqual(PC.none_found(rec), "No listings found in the past 3 days")
+        rec["opts"] = {"listed": "any"}
+        self.assertEqual(PC.none_found(rec), "No listings found")
+        rec.pop("opts")
+
+    def test_saved_compact_moves_to_card_once(self):
+        from soe2 import migrations as MG
+        S = {"pc_card_layout": "compact"}
+        MG._card_layout_341(S)
+        self.assertEqual(S["pc_card_layout"], "card")
+        S = {"pc_card_layout": "full"}
+        MG._card_layout_341(S)
+        self.assertEqual(S["pc_card_layout"], "full")
+
     def test_price_is_small(self):
         p, _rec, _t = self.card("rare_ring")
         size = abs(int(str(p.pp_card.refs["price"].cget("font")).split()[-2 if "bold" in str(
