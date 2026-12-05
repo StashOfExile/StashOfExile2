@@ -136,9 +136,9 @@ class CardFrame(Card):
         p, rec, _t = self.card("rare_ring")
         cv = p.pp_card
         self.assertIsNotNone(cv)
-        for k in ("pic", "price", "basis", "searched", "mods_slot"):
+        for k in ("pic", "price", "basis", "mods_slot"):
             self.assertIn(k, cv.refs, k)
-        self.assertIn("mods searched", cv.refs["searched"].cget("text"))
+        self.assertNotIn("searched", cv.refs, "r138 owner: the name plate holds the name alone")
         frame = cv.frame
         t = next(t for t in p.pp_ticks if "mod" in t)
         p._pcpop_drag_start(t)
@@ -156,6 +156,10 @@ class CardFrame(Card):
         p.pcpop_show(rec)
         self.root.update()
         self.addCleanup(lambda: p.pp_win is not None and p.pcpop_close())
+        self.assertEqual(p.pp_props, {}, "r138 owner: folded every time, bases too")
+        p.pp_props_open = rec["id"]
+        p.pcpop_fill(rec)
+        self.root.update()
         self.assertIn("ilvl", p.pp_props, "Item level with Min / Max")
         self.assertEqual(p.pp_rarity.get(), "Normal")
         from soe2.trade import RARITY_CHOICES
@@ -168,7 +172,7 @@ class CardFrame(Card):
         p, rec, _t = self.card("rare_ring")
         self.assertTrue(p.pp_listed.get().startswith("Up to"))
         rec["opts"] = {"listed": "3days"}
-        self.assertEqual(PC.none_found(rec), "No listings found in the past 3 days")
+        self.assertEqual(PC.none_found(rec), "No recent listings found")
         rec["opts"] = {"listed": "any"}
         self.assertEqual(PC.none_found(rec), "No listings found")
         rec.pop("opts")
@@ -215,10 +219,15 @@ class CardFrame(Card):
         """r136 owner: A rare's Properties start folded."""
         p, rec, _t = self.card("rare_ring")
         self.assertEqual(p.pp_props, {}, "folded: no rows")
-        p.pp_props_open = True
+        p.pp_props_open = rec["id"]
         p.pcpop_fill(rec)
         self.root.update()
         self.assertIn("ilvl", p.pp_props)
+        rec2 = dict(rec, id=rec["id"] + 100)
+        p.records[rec2["id"]] = rec2
+        p.pcpop_fill(rec2)
+        self.root.update()
+        self.assertEqual(p.pp_props, {}, "r138 owner: folded again on the next item")
         p.pp_props_open = None
 
     def test_price_is_small(self):

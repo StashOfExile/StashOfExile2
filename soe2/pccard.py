@@ -398,7 +398,7 @@ class CardView:
             self.refs["rows"].append(refs)
 
     # ------------------------------------------------------------------ the Card layout (owner, 4 Dec: frame v3)
-    def _plate(self, parent, sunken=False, pady=(0, 8)):
+    def _plate(self, parent, sunken=False, pady=(0, 4)):
         """A square panel inside the card frame: one thin line around it, nothing rounded."""
         P = self.P
         p = tk.Frame(parent, bg=P.get("field", P["bg"]) if sunken else P["bg"], highlightthickness=1,
@@ -414,14 +414,11 @@ class CardView:
                          highlightcolor=P["line"], bd=0)
         frame.pack(fill="x", padx=8, pady=(8, 0))
         box = tk.Frame(frame, bg=frame["bg"])
-        box.pack(fill="x", padx=8, pady=8)
+        box.pack(fill="x", padx=4, pady=4)
 
-        name = self._plate(box)
+        name = self._plate(box)                          # (r138 owner: the name alone - the count was cut off)
         self._lab(name, item.get("name") or "Item", fg=self.col(item.get("rarity_col") or P["text"]), size=13,
-                  head=True, side="left", padx=8, pady=4)
-        self.refs["searched_fmt"] = lambda it: self._searched(it).replace("searched", "mods searched")
-        self.refs["searched"] = self._lab(name, self.refs["searched_fmt"](item), fg=P["muted"], size=9,
-                                          side="right", padx=8)
+                  head=True, fill="x", padx=8, pady=4, wrap=40)
 
         win = self._plate(box, sunken=True)
         pic = tk.Label(win, bg=win["bg"], bd=0, highlightthickness=1, highlightbackground=P["line"])
@@ -430,10 +427,10 @@ class CardView:
             pic.image = item["pic"]
         else:
             pic.configure(width=8, height=4)               # (text units: about a 64 px square until it loads)
-        pic.pack(side="left", padx=8, pady=8)
+        pic.pack(side="left", padx=8, pady=4)
         self.refs["pic"] = pic
         col = tk.Frame(win, bg=win["bg"])
-        col.pack(side="left", fill="x", expand=True, pady=8)
+        col.pack(side="left", fill="x", expand=True, pady=4)
         msg = item.get("msg")
         self.refs["price"] = self._lab(col, item.get("price") or "", fg=P["text"], size=10 if msg else 12,
                                        bold=not msg, wrap=None if not msg else PIC + 64, fill="x")
@@ -452,45 +449,54 @@ class CardView:
             self._listing_items(lp, listings)
 
     def _listing_items(self, f, listings):
-        """Each listing as the trade site shows it: the name in its rarity color and the price, the base and when,
-        the item's lines, then its mods in the game's order with their tiers, ✓ on the ones your item has."""
+        """Each listing as the trade site shows an item (r138 owner, its page for reference): the name centered in a
+        band in its rarity color, the item's lines centered, a line, its mods centered with their tiers, ✓ on the ones
+        your item has, then the price and when. Drawn by us, no game art."""
         from .pricecheck_page import RARITY_COL
         P = self.P
+        band = P.get("band", P["bg"])
         hd = tk.Frame(f, bg=f["bg"])
-        hd.pack(fill="x", padx=12, pady=(8, 2))
+        hd.pack(fill="x", padx=12, pady=(4, 2))
         self._lab(hd, "Similar Listings", fg=P["head"], size=12, bold=True, head=True, side="left")
         self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
+        mid = dict(anchor="center", justify="center", fill="x")
         for l_ in listings:
             refs = {}
-            tk.Frame(f, bg=P["line"], height=1).pack(fill="x", padx=12, pady=(4, 0))
-            card = tk.Frame(f, bg=f["bg"])
-            card.pack(fill="x", padx=12, pady=(4, 2))
-            name = l_.get("name") or l_.get("base") or ""
+            card = tk.Frame(f, bg=f["bg"], highlightthickness=1, highlightbackground=P["line"], bd=0)
+            card.pack(fill="x", padx=8, pady=(4, 0))
             rcol = self.col(C.get(RARITY_COL.get(l_.get("rarity"), ""), P["text"]))
-            self._lab(card, name, fg=rcol, size=11, head=True, fill="x", wrap=24)
-            sub = tk.Frame(card, bg=f["bg"])
-            sub.pack(fill="x")
-            refs["when"] = self._lab(sub, l_.get("when") or "", fg=P["muted"], size=9, side="right", padx=(8, 0))
-            refs["price"] = self._lab(sub, l_["price"], fg=P["big"], size=11, bold=True, side="right")
-            if l_.get("name") and l_.get("base") and l_["base"] != l_["name"]:
-                self._lab(sub, l_["base"], fg=rcol, size=10, head=True, side="left")
+            top = tk.Frame(card, bg=band)
+            top.pack(fill="x")
+            name = l_.get("name") or l_.get("base") or ""
+            self._lab(top, name, fg=rcol, size=11, head=True, wrap=40, pady=(2, 0), **mid)
+            if l_.get("name") and l_.get("base") and l_["base"] not in l_["name"]:    # (a magic name holds its base)
+                self._lab(top, l_["base"], fg=rcol, size=10, head=True, wrap=40, **mid)
+            tk.Frame(top, bg=top["bg"], height=2).pack(fill="x")
+            body = tk.Frame(card, bg=f["bg"])
+            body.pack(fill="x", padx=8, pady=(4, 0))
             for line in l_.get("props") or []:
-                self._lab(card, line, fg=P["muted"], size=9, fill="x", wrap=48)
+                self._lab(body, line, fg=P["muted"], size=9, wrap=48, **mid)
             mods = l_.get("mods") or []
             if mods:
-                tk.Frame(card, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
-                rows = tk.Frame(card, bg=f["bg"])
-                rows.pack(fill="x")
-                rows.columnconfigure(1, weight=1)
-                for i, mod in enumerate(mods):
+                tk.Frame(body, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
+                for mod in mods:
                     text, hit, kind, tier_ = (tuple(mod) + ("explicit", ""))[:4]
-                    tk.Label(rows, text=tier_, bg=f["bg"], fg=P["muted"], font=(self.body, 8), width=3,
-                             anchor="w").grid(row=i, column=0, sticky="nw")
-                    lb = self._lab(rows, ("✓ " if hit else "") + self._mod_text({"text": text, "kind": kind}),
-                                   fg=self.mod_col(kind), size=9, place=False, wrap=72)
-                    lb.grid(row=i, column=1, sticky="ew")
+                    row = tk.Frame(body, bg=f["bg"])
+                    row.pack(fill="x")
+                    inner = tk.Frame(row, bg=f["bg"])
+                    inner.pack(anchor="center")
+                    if tier_:
+                        tk.Label(inner, text=tier_, bg=f["bg"], fg=P["muted"], font=(self.body, 8)).pack(
+                            side="left", padx=(0, 4))
+                    lb = self._lab(inner, ("✓ " if hit else "") + self._mod_text({"text": text, "kind": kind}),
+                                   fg=self.mod_col(kind), size=9, side="left", wrap=96, justify="center")
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
-            self._flags(card, l_, fill="x")
+            self._flags(body, l_, anchor="center")
+            tk.Frame(body, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
+            foot = tk.Frame(body, bg=f["bg"])
+            foot.pack(anchor="center", pady=(0, 4))
+            refs["price"] = self._lab(foot, l_["price"], fg=P["big"], size=10, bold=True, side="left")
+            refs["when"] = self._lab(foot, l_.get("when") or "", fg=P["muted"], size=9, side="left", padx=(8, 0))
             self.refs["rows"].append(refs)
 
     def _flip(self, i):

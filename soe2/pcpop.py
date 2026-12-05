@@ -94,7 +94,7 @@ def ink(c, bg):
         return c
 
 
-# r135 owner: a search that finds nothing says the Listed window it looked in ("No listings found in the past 3 days")
+# r135 owner: a search that finds nothing says it looked at recent listings only, unless Listed is Any Time
 PAST = {"1hour": "the past hour", "3hours": "the past 3 hours", "12hours": "the past 12 hours", "1day": "the past day",
         "3days": "the past 3 days", "1week": "the past week", "2weeks": "the past 2 weeks", "1month": "the past month",
         "2months": "the past 2 months"}
@@ -107,8 +107,8 @@ def listed_now(rec):
 
 
 def none_found(rec):
-    when = PAST.get(listed_now(rec))
-    return f"No listings found in {when}" if when else "No listings found"
+    """r138 owner: "No recent listings found" while Listed looks back a while; Any Time: "No listings found"."""
+    return "No recent listings found" if PAST.get(listed_now(rec)) else "No listings found"
 
 
 WHEEL_TAG = "SoePcPopWheel"
@@ -1076,11 +1076,10 @@ class PricePopup:
         hr = tk.Frame(inner, bg=P["bg"])
         hr.pack(fill="x", padx=16, pady=(12, 2))
         if fold:                                         # r136 owner: folded until opened - the listings come first.
-            from .trade import as_base                   # A white or blue base starts open: its search is these.
-            opened = getattr(self, "pp_props_open", None)
-            opened = (it.get("rarity") in ("Normal", "Magic") or as_base(rec)) if opened is None else opened
+            # r138 owner: folded every time a new item shows; a click opens it for this item only
+            opened = getattr(self, "pp_props_open", None) == rec.get("id")
             n = sum(1 for k in ("ilvl", "quality", "sockets") if cur.get(k)) + (cur.get("base") == "same")
-            arrow = tk.Label(hr, text=("▾ " if opened else "▸ ") + "PROPERTIES", bg=P["bg"], fg=P["head"],
+            arrow = tk.Label(hr, text=("▾ " if opened else "▸ ") + "ITEM PROPERTIES", bg=P["bg"], fg=P["head"],
                              font=(head, 9, "bold"), cursor="hand2")
             arrow.pack(side="left")
             if not opened:
@@ -1088,7 +1087,7 @@ class PricePopup:
                                                                                             padx=(8, 0))
 
             def flip(_e=None, now=opened):
-                self.pp_props_open = not now
+                self.pp_props_open = None if now else rec.get("id")
                 self.pcpop_fill(rec)
             arrow.bind("<Button-1>", flip)
             if not opened:
