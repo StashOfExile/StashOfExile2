@@ -70,6 +70,12 @@ def ov_key(mod):
     return f"{kind.lower()}:{k}" if kind in ("Rune", "Implicit", "Enchant") else k
 
 
+def cultivated(rec):
+    """A unique whose copy marks a mod "{ Vaal Unique Modifier }": corruption changed it, so few others match it."""
+    it = (rec or {}).get("item") or {}
+    return it.get("rarity") == "Unique" and any("vaal" in (m.get("header") or ()) for m in it.get("mods") or [])
+
+
 def mod_impact(rec, mod):
     """What this mod counts for on THIS item: your tick/star on the item first, else the global rule."""
     ov = (rec.get("ov") or {}).get(ov_key(mod))
@@ -77,6 +83,8 @@ def mod_impact(rec, mod):
         return ov
     if as_base(rec):                        # Item rarity Normal / Magic on a rare: its mods would find nothing
         return "ignore"
+    if cultivated(rec) and mod.get("kind") not in ("Total", "Rune") and mod.get("sid"):
+        return "normal"                     # r140 owner: a unique with Vaal-changed mods is searched by all its mods
     if mod.get("covered"):                  # gear (1.41): already counted in a total, or an implicit / rune - 3.3.0
         return "ignore"                     # owner: before a By roll letter too (the total is what's searched)
     rg = mod.get("roll_grade")              # owner: By roll in Rate Mods - this roll's group has its own letter
@@ -585,9 +593,12 @@ CLUSTER = 2.5    # with enough listings: the cheapest ones within this factor of
 
 def _real(conv):
     """Sorted prices in divines, price-fixers left out: a listing under a fifth of the next one up (1 chaos before
-    2 divine). Why not the middle: with 2, 5, 45 and 850 the middle throws out the real offers at 2 and 5."""
+    2 divine). Why not the middle: with 2, 5, 45 and 850 the middle throws out the real offers at 2 and 5.
+    r140 owner (a junk crossbow priced 50 div from listings at 5 exalted and 50 div): a cheap listing is a
+    price-fixer only when the two above it agree on a price - one dear listing is a seller asking too much, and the
+    cheap one is the real offer."""
     conv = sorted(conv)
-    while len(conv) >= 2 and conv[0] < conv[1] / 5:
+    while len(conv) >= 3 and conv[0] < conv[1] / 5 and conv[2] <= conv[1] * CLUSTER:
         conv = conv[1:]
     return conv
 

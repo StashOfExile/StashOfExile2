@@ -179,6 +179,42 @@ class CardFrame(Card):
         self.assertEqual(PC.none_found(rec), "No listings found")
         rec.pop("opts")
 
+    def test_r140_price_in_the_header_and_first_listing_open(self):
+        import tkinter as tk
+        from soe2 import pccard
+        f = tk.Frame(self.root)
+        cv = pccard.CardView(f, self._P())
+        item = {"id": 41, "name": "Gale Grip", "price": "≈ 1 div", "basis": "", "type_line": "", "type_meta": "",
+                "mods": [], "flags": ()}
+        row = {"amt": "2", "cur": "Divine Orb", "price": "2 Divine Orb", "when": "1 h ago", "match": 0, "of": 0,
+               "stats": "", "flags": (), "name": "A", "base": "Gloves", "rarity": "Rare", "props": ["Quality: +1%"],
+               "mods": [("+1 to Strength", False, "explicit", "S9")]}
+        cv.show(item, [row, dict(row, name="B", props=["Quality: +2%"])], "card")
+        texts = [w.cget("text") for w in self._labels(cv.frame)]
+        self.assertLess(texts.index("≈ 1 div"), texts.index("Gale Grip") + 2, "the price is in the name plate")
+        self.assertIn("Quality: +1%", texts)
+        self.assertNotIn("Quality: +2%", texts, "only the first listing is open")
+        self.assertEqual(texts.count("2"), 2, "the number, big, its currency beside it")
+
+    def test_r140_near_limit_and_wait(self):
+        from unittest import mock
+        from soe2 import pcpop as PC
+        from soe2.net import LIMITER
+        with mock.patch.object(LIMITER, "own_use", lambda cls="search": (10, 12)):
+            self.assertIn("10 of 12", PC.near_limit_text())
+        with mock.patch.object(LIMITER, "own_use", lambda cls="search": (3, 12)):
+            self.assertEqual(PC.near_limit_text(), "")
+        with mock.patch.object(LIMITER, "state", lambda: {"wait": 37}):
+            self.assertEqual(PC.waiting_text(), "Waiting in line… 37 s")
+
+    def test_r140_vaal_unique_searches_every_mod(self):
+        from soe2 import trade as T
+        mods = [{"text": "a", "kind": "Explicit", "sid": "explicit.stat_1", "covered": "uniques are searched by name"},
+                {"text": "b", "kind": "Explicit", "sid": "explicit.stat_2", "header": ["vaal"], "covered": "x"},
+                {"text": "c", "kind": "Rune", "sid": "rune.stat_3", "covered": "socketed rune"}]
+        rec = {"item": {"rarity": "Unique", "gear": True, "mods": mods}, "ov": {}}
+        self.assertEqual([T.mod_impact(rec, m) for m in mods], ["normal", "normal", "ignore"])
+
     def test_saved_compact_moves_to_card_once(self):
         from soe2 import migrations as MG
         S = {"pc_card_layout": "compact"}

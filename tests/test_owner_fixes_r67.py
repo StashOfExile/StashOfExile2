@@ -215,6 +215,12 @@ class FewListingsPrice(unittest.TestCase):
         self.assertEqual(self.est(0.01, 2, 2.2), 2)
         self.assertAlmostEqual(self.est(0.01, 2, 2.1, 2.2, 2.5), 2.15)
 
+    def test_r140_one_dear_listing_is_not_the_price(self):
+        """r140 owner: a junk crossbow priced 50 div from listings at 5 exalted and 50 div."""
+        self.assertEqual(self.est(0.03, 50), 0.03)
+        self.assertEqual(self.est(0.03, 50, 900), 0.03, "the two above don't agree: the cheap one is real")
+        self.assertEqual(self.est(0.03, 50, 55), 50, "the two above agree: the cheap one is a price-fixer")
+
     def test_enough_listings_cheapest_cluster(self):
         self.assertEqual(self.est(2, 5, 45, 850, 900), 3.5)
         self.assertEqual(self.est(10, 11, 12, 13, 14), 12)

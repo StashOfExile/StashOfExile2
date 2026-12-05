@@ -106,6 +106,27 @@ def listed_now(rec):
     return (rec.get("opts") or {}).get("listed") or listed_default()
 
 
+def waiting_text():
+    """r140 owner: "Waiting in line…" with how long, when the app holds a search back to stay under the limits."""
+    from .net import LIMITER
+    try:
+        wait = int(LIMITER.state().get("wait") or 0)
+    except Exception:
+        wait = 0
+    return f"Waiting in line… {wait} s" if wait >= 2 else "Waiting in line…"
+
+
+def near_limit_text():
+    """The rate limit warning, before the app has to hold searches back: RL_NEAR at 2 or fewer searches left."""
+    from .net import LIMITER
+    from .ratewatch import RL_NEAR
+    try:
+        used, cap = LIMITER.own_use("search")
+    except Exception:
+        return ""
+    return RL_NEAR.format(used=used, max=cap, window="5 minutes") if cap and used >= cap - 2 else ""
+
+
 def none_found(rec):
     """r138 owner: "No recent listings found" while Listed looks back a while; Any Time: "No listings found"."""
     return "No recent listings found" if PAST.get(listed_now(rec)) else "No listings found"
@@ -423,10 +444,12 @@ class PricePopup:
             buglog.caught()
 
     def _pcs_all(self):
+        """r140 owner: it opened Price Checks - the app's show put its last page back over Settings. Settings is the
+        page asked for, and Price checking is picked once the app is up."""
         self.pcpop_settings_close()
         try:
-            self.app_show(focus=True, why="pcpop")
-            self.settings_open("Price checking", "pc_single")
+            self.app_show("settings", focus=True, why="pcpop")
+            self.root.after(300, lambda: self.settings_open("Price checking", "pc_single"))
         except Exception:
             from . import buglog
             buglog.caught()
@@ -610,8 +633,8 @@ class PricePopup:
             tk.Label(box, text=sub, bg=box["bg"], fg=P["muted"], font=(body, 9), anchor="w").pack(
                 fill="x", padx=8, pady=(0, 8))
         else:
-            msg = {"pricing": "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
-                   "done": none_found(rec)}.get(st, "Waiting in line…")
+            msg = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
+                   "done": none_found(rec)}.get(st, waiting_text())
             if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited: the page's text
                 msg = rate_blocked_text() or RL_WORD
             tk.Label(box, text=msg, bg=box["bg"], fg=C["red"] if st == "error" else P["text"], font=(body, 11),
@@ -749,8 +772,8 @@ class PricePopup:
             _e, total, n = self.pc_entries(rec)
             price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}"
         else:
-            price = {"pricing": "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
-                     "done": none_found(rec)}.get(st, "Waiting in line…")
+            price = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
+                     "done": none_found(rec)}.get(st, waiting_text())
             if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited: as Full
                 price = rate_blocked_text() or RL_WORD
             basis = ""
@@ -759,8 +782,12 @@ class PricePopup:
             for e in self.pc_entries(rec)[0]:
                 f = listing_facts(e)
                 amt, cur = f["price"] if f.get("price") else (None, None)
-                listings.append(feed.listing(f, mine, len(mine or ()), f"{amt:g} {cur_label(cur)}" if amt is not None
-                                             else "?", ago(f["ts"]) if f.get("ts") else ""))
+                row = feed.listing(f, mine, len(mine or ()), f"{amt:g} {cur_label(cur)}" if amt is not None
+                                   else "?", ago(f["ts"]) if f.get("ts") else "")
+                if amt is not None:                          # r140 owner: the number and the currency's picture
+                    from .listingcard import cur_icon
+                    row.update(amt=f"{amt:g}", cur=cur_label(cur), cur_img=cur_icon(self, cur, 1.2))
+                listings.append(row)
         layout = card_layout()
         rcol = pic = None
         if layout == "card":                               # owner, 4 Dec: the name in its rarity color, the picture
@@ -769,6 +796,9 @@ class PricePopup:
             if SETTINGS.get("pc_art", True) and hasattr(self, "pc_art"):
                 pic = self.pc_art(art_url(it.get("name") if str(it.get("rarity") or "").lower() == "unique"
                                           else it.get("base")), px=pccard.PIC)
+        warn = near_limit_text()                         # r140 owner: a warning before the limit, not after
+        if warn:
+            basis = f"{basis}\n{warn}" if basis else warn
         item = feed.item(rec, mods, ticked, price, basis, own_flags(rec), rcol, pic)
         item["msg"] = not basis
         item["id"] = (rec.get("id"), st, len(listings))     # (a new state or more listings: built again)
@@ -801,7 +831,7 @@ class PricePopup:
         self.pp_wraps, self.pp_wraps_mod, self.pp_ticks, self.pp_boxes = [], [], [], {}
         it = rec.get("item") or {}
         s_ = it.get("search") or {}
-        if it.get("gear") and s_.get("rarity") != "unique" and it.get("rarity") != "Currency":
+        if it.get("gear") and it.get("rarity") != "Currency":    # r140 owner: uniques too
             # r134 owner: a white or blue base had no Item rarity, Base type or Item level on the overlay, only in
             # the app - its search is those, so Compact and Card draw them too, as Full does
             self._pcpop_props(slot, P, rec, it, P.get("body") or P["font"], P.get("hfont") or P["font"], fold=True)

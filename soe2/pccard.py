@@ -416,9 +416,13 @@ class CardView:
         box = tk.Frame(frame, bg=frame["bg"])
         box.pack(fill="x", padx=4, pady=4)
 
+        msg = item.get("msg")
         name = self._plate(box)                          # (r138 owner: the name alone - the count was cut off)
+        if not msg:                                      # r140 owner: the price in the header, where the eye lands
+            self.refs["price"] = self._lab(name, item.get("price") or "", fg=P["big"], size=15, bold=True,
+                                           side="right", padx=8, pady=4)
         self._lab(name, item.get("name") or "Item", fg=self.col(item.get("rarity_col") or P["text"]), size=13,
-                  head=True, fill="x", padx=8, pady=4, wrap=40)
+                  head=True, side="left", fill="x", expand=True, padx=8, pady=4, wrap=170 if not msg else 40)
 
         win = self._plate(box, sunken=True)
         pic = tk.Label(win, bg=win["bg"], bd=0, highlightthickness=1, highlightbackground=P["line"])
@@ -431,9 +435,9 @@ class CardView:
         self.refs["pic"] = pic
         col = tk.Frame(win, bg=win["bg"])
         col.pack(side="left", fill="x", expand=True, pady=4)
-        msg = item.get("msg")
-        self.refs["price"] = self._lab(col, item.get("price") or "", fg=P["text"], size=10 if msg else 12,
-                                       bold=not msg, wrap=None if not msg else PIC + 64, fill="x")
+        if msg:                                          # (searching, waiting, nothing found: said here)
+            self.refs["price"] = self._lab(col, item.get("price") or "", fg=P["text"], size=10, wrap=PIC + 64,
+                                           fill="x")
         self.refs["basis"] = self._lab(col, item.get("basis") or "", fg=P["muted"], size=9, fill="x")
 
         tl = self._plate(box)
@@ -449,9 +453,9 @@ class CardView:
             self._listing_items(lp, listings)
 
     def _listing_items(self, f, listings):
-        """Each listing as the trade site shows an item (r138 owner, its page for reference): the name centered in a
-        band in its rarity color, the item's lines centered, a line, its mods centered with their tiers, ✓ on the ones
-        your item has, then the price and when. Drawn by us, no game art."""
+        """Each listing as the trade site shows an item, the price first (r140 owner): the price, big, with its
+        currency's picture, and when; the name in its rarity color under it. Only the first listing is open; a click
+        opens or closes one: its lines, then its mods centered with their tiers, ✓ on the ones your item has."""
         from .pricecheck_page import RARITY_COL
         P = self.P
         band = P.get("band", P["bg"])
@@ -460,20 +464,38 @@ class CardView:
         self._lab(hd, "Similar Listings", fg=P["head"], size=12, bold=True, head=True, side="left")
         self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
         mid = dict(anchor="center", justify="center", fill="x")
-        for l_ in listings:
+        for i, l_ in enumerate(listings):
             refs = {}
+            opened = i in self.open
             card = tk.Frame(f, bg=f["bg"], highlightthickness=1, highlightbackground=P["line"], bd=0)
             card.pack(fill="x", padx=8, pady=(4, 0))
             rcol = self.col(C.get(RARITY_COL.get(l_.get("rarity"), ""), P["text"]))
-            top = tk.Frame(card, bg=band)
+            top = tk.Frame(card, bg=band, cursor="hand2")
             top.pack(fill="x")
+            row = tk.Frame(top, bg=band)
+            row.pack(fill="x", padx=8, pady=(4, 0))
+            self._lab(row, "▾" if opened else "▸", fg=P["muted"], size=9, side="left", padx=(0, 8))
+            refs["amt" if l_.get("amt") else "price"] = self._lab(row, l_.get("amt") or l_["price"], fg=P["big"],
+                                                                   size=14, bold=True, side="left")
+            img = l_.get("cur_img")
+            if img is not None:
+                pic = tk.Label(row, image=img, bg=band, bd=0)
+                pic.image = img
+                pic.pack(side="left", padx=(4, 0))
+            elif l_.get("cur"):
+                self._lab(row, l_["cur"], fg=P["text"], size=10, side="left", padx=(4, 0))
+            refs["when"] = self._lab(row, l_.get("when") or "", fg=P["muted"], size=9, side="right")
             name = l_.get("name") or l_.get("base") or ""
-            self._lab(top, name, fg=rcol, size=11, head=True, wrap=40, pady=(2, 0), **mid)
-            if l_.get("name") and l_.get("base") and l_["base"] not in l_["name"]:    # (a magic name holds its base)
-                self._lab(top, l_["base"], fg=rcol, size=10, head=True, wrap=40, **mid)
-            tk.Frame(top, bg=top["bg"], height=2).pack(fill="x")
+            self._lab(top, name, fg=rcol, size=10, head=True, wrap=40, padx=8, pady=(0, 4), fill="x")
+            for w in (top, row, *row.winfo_children(), *top.winfo_children()):
+                w.bind("<Button-1>", lambda _e, i=i: self._flip(i))
+            if not opened:
+                self.refs["rows"].append(refs)
+                continue
             body = tk.Frame(card, bg=f["bg"])
             body.pack(fill="x", padx=8, pady=(4, 0))
+            if l_.get("name") and l_.get("base") and l_["base"] not in l_["name"]:    # (a magic name holds its base)
+                self._lab(body, l_["base"], fg=rcol, size=10, head=True, wrap=40, **mid)
             for line in l_.get("props") or []:
                 self._lab(body, line, fg=P["muted"], size=9, wrap=48, **mid)
             mods = l_.get("mods") or []
@@ -481,9 +503,9 @@ class CardView:
                 tk.Frame(body, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
                 for mod in mods:
                     text, hit, kind, tier_ = (tuple(mod) + ("explicit", ""))[:4]
-                    row = tk.Frame(body, bg=f["bg"])
-                    row.pack(fill="x")
-                    inner = tk.Frame(row, bg=f["bg"])
+                    mrow = tk.Frame(body, bg=f["bg"])
+                    mrow.pack(fill="x")
+                    inner = tk.Frame(mrow, bg=f["bg"])
                     inner.pack(anchor="center")
                     if tier_:
                         tk.Label(inner, text=tier_, bg=f["bg"], fg=P["muted"], font=(self.body, 8)).pack(
@@ -492,11 +514,7 @@ class CardView:
                                    fg=self.mod_col(kind), size=9, side="left", wrap=96, justify="center")
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
             self._flags(body, l_, anchor="center")
-            tk.Frame(body, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
-            foot = tk.Frame(body, bg=f["bg"])
-            foot.pack(anchor="center", pady=(0, 4))
-            refs["price"] = self._lab(foot, l_["price"], fg=P["big"], size=10, bold=True, side="left")
-            refs["when"] = self._lab(foot, l_.get("when") or "", fg=P["muted"], size=9, side="left", padx=(8, 0))
+            tk.Frame(body, bg=f["bg"], height=4).pack(fill="x")
             self.refs["rows"].append(refs)
 
     def _flip(self, i):

@@ -270,6 +270,13 @@ class Limiter:
         with self.lock:
             return [(len(self._window(cls, per, now)), mx, per) for mx, per, _ in self.rules[cls]]
 
+    def own_use(self, cls="search"):
+        """(searches sent in the last 5 minutes, the most the app allows itself there now) - r140 owner: the card
+        warns before the app has to hold a search back."""
+        now = time.time()
+        with self.lock:
+            return len(self._window(cls, 300, now)), self._pace(cls)["cap300"]
+
     def usage_ratio(self, cls="search"):
         return max((h / mx for h, mx, _ in self.usage(cls)), default=0)
 
