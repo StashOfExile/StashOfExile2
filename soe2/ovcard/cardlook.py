@@ -170,10 +170,11 @@ class CardLook:
                     inner.pack(anchor="center")
                     if tier_:
                         tk.Label(inner, text=tier_, bg=body["bg"], fg=T.MUTED, font=(self.body, -11)).pack(
-                            side="left", padx=(0, 4))
+                            side="left", anchor="n", pady=(2, 0), padx=(0, 4))     # level with a wrapped mod's line 1
                     ink = T.MOD if kind in ("explicit", "implicit", "crafted") else self.mod_col(kind)
                     lb = self._px(inner, ("✓ " if hit else "") + text, T.BODY_PX, ink, side="left", wrap=96,
                                   justify="center")
+                    lb.pack_configure(anchor="n")
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
         if l_.get("flags"):
             self._sep(body)

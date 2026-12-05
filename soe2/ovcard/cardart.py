@@ -52,6 +52,19 @@ def combo_style(root):
     return name
 
 
+def combo_list(cb, font):
+    """The dropdown's open list in the same colors: control fill, light text, the price gold when picked."""
+    try:
+        pd = cb.tk.eval(f"ttk::combobox::PopdownWindow {cb}")
+        cb.tk.call(f"{pd}.f.l", "configure", "-background", T.BG_CONTROL, "-foreground", T.TEXT,
+                   "-selectbackground", T.DIVIDER, "-selectforeground", T.PRICE_NUM, "-font", (font, -T.BODY_PX),
+                   "-borderwidth", 0, "-highlightthickness", 0)
+        cb.tk.call(f"{pd}.f", "configure", "-borderwidth", 1, "-relief", "solid")
+        cb.tk.call(pd, "configure", "-background", T.CONTROL_LINE)
+    except tk.TclError:
+        buglog.caught()
+
+
 def fill(kind):
     return KINDS[kind][0]
 
