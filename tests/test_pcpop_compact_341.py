@@ -57,8 +57,9 @@ class Feed(unittest.TestCase):
              "parts": [("Evasion Rating", "254", True), ("Corrupted", "", False)], "flags": ["corrupted"]}
         row = F.listing(f, None, 0, "2 divine", "4 h ago")
         self.assertEqual(row["stats"], "Evasion Rating 254")
-        self.assertEqual([m[0] for m in row["mods"]], ["+95 to maximum Life", "+18% to Cold Resistance"])
-        self.assertEqual(row["mods"][1][2], "implicit")
+        self.assertEqual([m[0] for m in row["mods"]], ["+18% to Cold Resistance", "+95 to maximum Life"],
+                         "the game's order: implicits first")
+        self.assertEqual(row["mods"][0][2], "implicit")
         self.assertEqual((row["price"], row["when"], row["flags"]), ("2 divine", "4 h ago", ("corrupted",)))
 
     def test_type_line(self):
@@ -324,3 +325,27 @@ class CardLookSizes(unittest.TestCase):
         S = {"pc_pop_geo_341": [10, 20, 430, 600]}
         MG._pc_height_341(S)
         self.assertEqual(S["pc_pop_geo_341"], [10, 20, 430, 0], "place and width stay, the height goes")
+
+
+class OneStyle(unittest.TestCase):
+    """Owner, 5 Dec: your mods show their tiers; every dropdown comes from one helper."""
+    def test_affix_tier(self):
+        self.assertEqual(pcpop.affix_tier({"kind": "Prefix", "tier": 1}), "P1")
+        self.assertEqual(pcpop.affix_tier({"kind": "Suffix", "tier": "3"}), "S3")
+        self.assertEqual(pcpop.affix_tier({"kind": "Implicit"}), "")
+
+    def test_one_dropdown_helper(self):
+        import inspect
+        src = inspect.getsource(pcpop)
+        self.assertEqual(src.count("ttk.Combobox("), 1, "every dropdown in the card window is made by _pcpop_combo")
+
+
+class ListingOrder(unittest.TestCase):
+    def test_prefixes_then_suffixes(self):
+        """Owner, 5 Dec: the overlay's listings in the game's order, as the app shows them."""
+        f = {"mods": [("", "Grants 1 additional Skill Slot", "implicit"), ("P1", "Adds 30 to 50 Cold", "explicit"),
+                      ("S1", "+16% to all Elemental Resistances", "explicit"), ("P1", "Adds 1 to 99 Lightning",
+                                                                                  "desecrated"),
+                      ("S0", "9% increased Attack Speed", "crafted")]}
+        tiers = [m[3] for m in F.listing(f, None, 0, "1 div", "")["mods"]]
+        self.assertEqual(tiers, ["", "P1", "P1", "S1", "S0"])

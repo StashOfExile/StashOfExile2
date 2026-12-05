@@ -19,10 +19,6 @@ def split_price(text):
     return (head, tail) if head and tail in UNITS else (str(text), "")
 
 
-def short_name(name, most=30):
-    return name if len(name) <= most else name[:most - 1].rstrip() + "…"
-
-
 class CardLook:
     def _px(self, parent, text, px, fg, head=False, bold=False, **pk):
         """A label sized in pixels, as the design system gives sizes."""
@@ -42,9 +38,10 @@ class CardLook:
             self.refs["price_unit"] = self._px(top, unit, T.PRICE_PX, T.PRICE_UNIT, bold=True, side="right")
             self.refs["price"] = self._px(top, num, T.PRICE_PX, T.PRICE_NUM, bold=True, side="right",
                                           padx=(8, 4))
-        name = item.get("name") or "Item"
-        self._px(top, short_name(name), T.NAME_PX if len(name) <= 24 else T.NAME_PX_LONG,
-                 self.col(item.get("rarity_col") or P["text"]), bold=True, side="left")
+        name = item.get("name") or "Item"                  # owner, 5 Dec: wraps at a word, never cut mid-word
+        self._px(top, name, T.NAME_PX if len(name) <= 24 else T.NAME_PX_LONG,
+                 self.col(item.get("rarity_col") or P["text"]), bold=True, side="left", fill="x", expand=True,
+                 wrap=170 if not msg else 40)
 
         strip = tk.Frame(box, bg=box["bg"])                # the picture, the basis, the currency
         strip.pack(fill="x", pady=(2, 0))

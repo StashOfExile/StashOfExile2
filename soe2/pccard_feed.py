@@ -116,7 +116,8 @@ def item(rec, mods, ticked, price, basis, flags, rarity_col=None, pic=None):
 
 def listing(f, mine, n_mine, price_text, when):
     """One listing (pricecheck_page.listing_facts) as a card row. mine: your mods for youritem.mark_mods, or None."""
-    rows = [m for m in f.get("mods") or [] if m[2] != "rune"]
+    from .listingcard import game_order
+    rows = game_order([m for m in f.get("mods") or [] if m[2] != "rune"])     # owner, 5 Dec: prefixes, then suffixes
     if mine:
         from .youritem import mark_mods
         marked, _miss, shared = mark_mods(rows, mine)

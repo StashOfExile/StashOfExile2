@@ -55,6 +55,17 @@ KIND_COL = {"Implicit": "implicit", "Rune": "rune", "Enchant": "enchant", "Prefi
 W0, H0 = 430, 600                 # the first size (then yours)
 
 
+ROW_RESERVE = 224                 # px a mod row keeps for its tick, tier, Min and Max and the window's edges
+
+
+def affix_tier(m):
+    """Your mod's tier as the trade site writes it: P1 for a prefix, S2 for a suffix; "" for the rest."""
+    t = m.get("tier")
+    if t in (None, "") or not str(t).isdigit():
+        return ""
+    return {"Prefix": "P", "Suffix": "S"}.get(m.get("kind") or "", "T") + str(t)
+
+
 def fz(P, n, head=False, tick=False):
     """A font size for the card: the overlay style's points, or in the Card look the locked pixel sizes
     (ovcard/tokens.py, owner 5 Dec: 15 px text, 11 px section headers)."""
@@ -569,6 +580,11 @@ class PricePopup:
                 lbl.configure(wraplength=max(160, width - 40))
             except tk.TclError:
                 pass
+        for lbl in getattr(self, "pp_wraps_row", []):          # (your mod rows: tick, tier and Min / Max beside them)
+            try:
+                lbl.configure(wraplength=max(140, width - ROW_RESERVE))
+            except tk.TclError:
+                pass
         for lbl in getattr(self, "pp_wraps_mod", []):          # (a listing's mod rows: tier, ✓ and tag beside them)
             try:
                 lbl.configure(wraplength=max(140, width - 150))
@@ -627,7 +643,7 @@ class PricePopup:
             self._pp_refocus = self._pcpop_box_focused()
         for c in inner.winfo_children():
             c.destroy()
-        self.pp_wraps = []
+        self.pp_wraps, self.pp_wraps_row = [], []
         self.pp_wraps_mod = []
         self.pp_ticks = []                                   # every box on the card - for drag-to-tick
         self.pp_boxes = {}
@@ -735,6 +751,7 @@ class PricePopup:
         """MODS SEARCHED: a tick per mod (drag across ticks to set many), Min / Max where the mod has a value, the
         mod's color. Both layouts draw it (3.4.1 owner: Compact had lost the drag and the boxes)."""
         from .trade import mod_impact
+        self.pp_wraps_row = []
         hr = tk.Frame(inner, bg=P["bg"])
         hr.pack(fill="x", padx=16, pady=(12, 2))
         tk.Label(hr, text=hd(P, "MODS SEARCHED"), bg=P["bg"], fg=P["head"], font=(head, fz(P, 9, head=True), "bold")).pack(side="left")
@@ -772,6 +789,9 @@ class PricePopup:
                 col = P["mod_ink"]                        # owner, 5 Dec: one mod color in the Card look
             word = KIND_WORD.get(m.get("kind") or "")
             shown = m.get("shown") or m["text"]
+            if P.get("look") == "card":                   # owner, 5 Dec: your mods' tiers, as the listings show
+                tk.Label(row, text=affix_tier(m), bg=P["bg"], fg=P.get("tier", P["head"]), width=3, anchor="w",
+                         font=(body, fz(P, 9), "bold")).pack(side="left", anchor="n", padx=(4, 0))
             tl = tk.Label(row, text=f"{word} · {shown}" if word else shown, bg=P["bg"],
                           fg=ink(col, P["bg"]) if on or not can else P["muted"],
                           font=(body, fz(P, 10)), anchor="w", justify="left", cursor="hand2" if can else "")
@@ -779,7 +799,13 @@ class PricePopup:
             if can and self._card_has_vals(rec, m):
                 vb = self._pcpop_vals(row, P, rec, m, on)
             tl.pack(side="left", fill="x", expand=True, padx=(4, 0))
-            self.pp_wraps.append(tl)
+            # owner, 5 Dec: the text wraps in the room left after the tick, tier and Min / Max - never clipped
+            self.pp_wraps_row = getattr(self, "pp_wraps_row", [])
+            self.pp_wraps_row.append(tl)
+            try:
+                tl.configure(wraplength=max(140, self.pp_cv.winfo_width() - ROW_RESERVE))
+            except (tk.TclError, AttributeError):
+                pass
             if can:
                 t = self._pcpop_drag_add(rec, cb, tl, on, lambda to, mm=m: self.toggle_mod(rec, mm, to),
                                          ink(col, P["bg"]), P["muted"], P)
@@ -887,6 +913,7 @@ class PricePopup:
         for c in slot.winfo_children():
             c.destroy()
         self.pp_wraps, self.pp_wraps_mod, self.pp_ticks, self.pp_boxes = [], [], [], {}
+        self.pp_wraps_row = []
         it = rec.get("item") or {}
         s_ = it.get("search") or {}
         if it.get("gear") and it.get("rarity") != "Currency":    # r140 owner: uniques too
@@ -898,6 +925,16 @@ class PricePopup:
         if it.get("rarity") != "Currency":
             self._pcpop_listed(slot, P, rec, P.get("body") or P["font"])
 
+    def _pcpop_combo(self, parent, P, var, names, width, body):
+        """Every dropdown in the card window: one place, one style (owner, 5 Dec - no native dropdowns)."""
+        cb = ttk.Combobox(parent, textvariable=var, values=names, state="readonly", width=width,
+                          font=(body, fz(P, 9)))
+        if P.get("look") == "card":
+            from .ovcard.cardart import combo_style, combo_list
+            cb.configure(style=combo_style(self.root))
+            combo_list(cb, body)
+        return cb
+
     def _pcpop_listed(self, inner, P, rec, body):
         """Listed: the trade site's own choices, as on the app's card (r135 owner: on the overlay too). A pick
         marks the card changed; Search again runs it."""
@@ -907,11 +944,7 @@ class PricePopup:
         tk.Label(row, text="Listed", bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9))).pack(side="left")
         names = [n for n, _v in LISTED_CHOICES]
         var = tk.StringVar(value=next((n for n, v in LISTED_CHOICES if v == listed_now(rec)), names[0]))
-        cb = ttk.Combobox(row, textvariable=var, values=names, state="readonly", width=18, font=(body, fz(P, 9)))
-        if P.get("look") == "card":                       # owner, 5 Dec: the design system's control colors
-            from .ovcard.cardart import combo_style, combo_list
-            cb.configure(style=combo_style(self.root))
-            combo_list(cb, body)
+        cb = self._pcpop_combo(row, P, var, names, 18, body)
         cb.pack(side="right")
 
         def pick(_e=None):
@@ -1216,11 +1249,7 @@ class PricePopup:
             tk.Label(rr, text="Item rarity", bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9))).pack(side="left")
             names = [n for n, _v in RARITY_CHOICES]
             var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur.get("rarity")), names[0]))
-            cb = ttk.Combobox(rr, textvariable=var, values=names, state="readonly", width=16, font=(body, fz(P, 9)))
-            if P.get("look") == "card":                   # owner, 5 Dec: every dropdown in the window the same
-                from .ovcard.cardart import combo_style, combo_list
-                cb.configure(style=combo_style(self.root))
-                combo_list(cb, body)
+            cb = self._pcpop_combo(rr, P, var, names, 16, body)
             cb.pack(side="right")
 
             def pick(_e=None, v=var):

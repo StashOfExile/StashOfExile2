@@ -34,7 +34,7 @@ def palette(P):
                 hfont=head, look="card", divider=T.DIVIDER, mod_ink=T.MOD, unit=T.PRICE_UNIT,
                 primary_bg=T.PRIMARY[0], primary_line=T.PRIMARY[1], primary_fg=T.PRIMARY[2],
                 off_bg=T.SECONDARY[0], btn_line=T.SECONDARY[1], btn_fg=T.SECONDARY[2], btn_px=T.BUTTON_PX,
-                corrupted=T.CORRUPTED)
+                corrupted=T.CORRUPTED, tier=T.TIER)
 
 
 def combo_style(root):
