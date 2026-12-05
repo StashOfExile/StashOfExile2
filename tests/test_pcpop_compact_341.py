@@ -244,7 +244,7 @@ class CardFrame(Card):
                         texts.index(tracked("Similar Listings")))
         for want in ("Sirenscale Gloves", "Quality: +20%", "S9", "✓ +1 to Strength", "P5"):
             self.assertIn(want, texts)
-        self.assertNotIn("Gale Grip", texts, "r141 owner: no name in the listings, to save room")
+        self.assertEqual(texts.count("Gale Grip"), 1, "r141 owner: no name on the rows; owner 5 Dec: the open one shows it in its title band")
         self.assertLess(texts.index("✓ +1 to Strength"), texts.index("+9 to maximum Mana"), "the game's order")
 
     def test_r141_listing_table_and_game_sections(self):

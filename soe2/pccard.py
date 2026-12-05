@@ -322,13 +322,13 @@ class CardView(CardLook):
             flags.add("corrupted")
         if not flags:
             return
-        pk.pop("anchor", None)
         pk.pop("justify", None)
+        font = pk.pop("font", None) or (self.body, 9)       # (the Card look's open listing: its sans)
         row = tk.Frame(parent, bg=parent["bg"])
         row.pack(**pk)
         self.refs.setdefault("flag_words", [])
         for word, col, bold in flag_words(flags, self.P):
-            lb = tk.Label(row, text=word, bg=parent["bg"], fg=col, font=(self.body, 9, "bold" if bold else "normal"))
+            lb = tk.Label(row, text=word, bg=parent["bg"], fg=col, font=tuple(font) + ("bold" if bold else "normal",))
             lb.pack(side="left", padx=(0, 8))
             self.refs["flag_words"].append(lb)
 

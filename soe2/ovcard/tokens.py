@@ -27,8 +27,22 @@ HEIGHT_PART = 0.8           # the window's first height: 80% of the monitor's he
 BUTTON_PX = 28
 PRIMARY = ("#4a2314", "#8f4a2b", "#e8d8c3")     # Search again: fill, border, text
 SECONDARY = ("#18181c", "#4a4235", "#d6cfc2")   # Trade Site, Open in app
+# the open listing (owner, 5 Dec): a title band, then layers a step apart, split by crisp 1 px lines
+WELL_TITLE_BG = "#211f24"
+WELL_BLOCK_BG = ("#1a191d", "#141417", "#1a191d")   # properties and requirements, mods, flags
+WELL_RULE = "#34302a"
+SANS_PX = 14                # its text: a clean sans
+SANS_TEXT = "#e4ddd0"
+SANS_MUTED = "#b8b2a6"
+TIER = "#c8ad78"            # P1, S1: the section header gold, bold
 HAIR = " "             # wide tracking: Tk has no letter spacing, so a hair space between letters
 
 
 def tracked(text):
     return HAIR.join(text.upper())
+
+
+def sans():
+    """Segoe UI on Windows; a crisp sans that Linux has everywhere."""
+    import sys
+    return "Segoe UI" if sys.platform == "win32" else "DejaVu Sans"

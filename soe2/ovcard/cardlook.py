@@ -132,53 +132,76 @@ class CardLook:
             r += 1
             self.refs["rows"].append(refs)
             if opened:
-                well = Panel(tbl, "well", pad=(8, 4))
+                well = Panel(tbl, "well", pad=(0, 0))
                 well.grid(row=r, column=0, columnspan=8, sticky="ew", pady=(2, 4))
                 self._game_body(well.body, l_)
                 r += 1
 
     def _game_body(self, body, l_):
-        """One listing as the game's item text, centered: its lines, then requirements, enchants, implicits, the
-        mods and the flags, a hairline between each section as the game draws one (r141 owner)."""
+        """One listing as the game's item text, centered (owner, 5 Dec): the name in its own title band, then
+        layers a surface step apart with a crisp line between - the base, properties and requirements; the mods,
+        enchants and implicits first; the flags. Text in a clean sans; the title in Cinzel."""
         from ..pricecheck_page import RARITY_COL
         P = self.P
-        mid = dict(anchor="center", justify="center", fill="x")
+        sans = T.sans()
         rcol = self.col(C.get(RARITY_COL.get(l_.get("rarity"), ""), P["text"]))
         mods = [(tuple(m) + ("explicit", ""))[:4] for m in l_.get("mods") or []]
-        top = ([("base", l_["base"])] if l_.get("base") else []) + [("prop", x) for x in l_.get("props") or []]
-        sections = [top,
-                    [("prop", l_["req"])] if l_.get("req") else [],
-                    [("mod", m) for m in mods if m[2] == "enchant"],
-                    [("mod", m) for m in mods if m[2] == "implicit"],
-                    [("mod", m) for m in mods if m[2] not in ("enchant", "implicit")]]
-        first = True
-        for sec in sections:
-            if not sec:
-                continue
-            if not first:
-                self._sep(body)
-            first = False
-            for what, v in sec:
-                if what == "base":
-                    self._px(body, v, T.BODY_PX + 1, rcol, wrap=40, **mid)
-                elif what == "prop":
-                    self._px(body, v, T.BODY_PX, T.MUTED, wrap=48, **mid)
-                else:
-                    text, hit, kind, tier_ = v
-                    inner = tk.Frame(tk.Frame(body, bg=body["bg"]), bg=body["bg"])
-                    inner.master.pack(fill="x", pady=T.ROW_PAD // 2)
-                    inner.pack(anchor="center")
+        name, base = l_.get("name") or "", l_.get("base") or ""
+
+        def line(parent, text, fg, px=T.SANS_PX, bold=False):
+            return tk.Label(parent, text=text, bg=parent["bg"], fg=fg, font=(sans, -px) + (("bold",) if bold else ()),
+                            justify="center", anchor="center", wraplength=max(160, (self._width or 400) - 96))
+
+        def block(bg, top_rule=True):
+            if top_rule:
+                tk.Frame(body, bg=T.WELL_RULE, height=1).pack(fill="x")
+            b = tk.Frame(body, bg=bg)
+            b.pack(fill="x")
+            if top_rule:
+                tk.Frame(b, bg=bg, height=4).pack(fill="x")
+            return b
+
+        title = block(T.WELL_TITLE_BG, top_rule=False)
+        tk.Label(title, text=name or base, bg=title["bg"], fg=rcol, font=(self.head, -T.NAME_PX_LONG)).pack(
+            fill="x", pady=4)
+        props = [base] if name and base and base not in name else []
+        props += list(l_.get("props") or [])
+        if props or l_.get("req"):
+            blk = block(T.WELL_BLOCK_BG[0])
+            for x in props:
+                line(blk, x, T.SANS_TEXT if x == base else T.SANS_MUTED).pack(fill="x")
+            if l_.get("req"):
+                if props:
+                    tk.Frame(blk, bg=T.DIVIDER, height=1).pack(fill="x", padx=24, pady=2)
+                line(blk, l_["req"], T.SANS_MUTED).pack(fill="x")
+            tk.Frame(blk, bg=blk["bg"], height=4).pack(fill="x")
+        groups = [[m for m in mods if m[2] == "enchant"], [m for m in mods if m[2] == "implicit"],
+                  [m for m in mods if m[2] not in ("enchant", "implicit")]]
+        if any(groups):
+            blk = block(T.WELL_BLOCK_BG[1])
+            first = True
+            for g in groups:
+                if not g:
+                    continue
+                if not first:
+                    tk.Frame(blk, bg=T.DIVIDER, height=1).pack(fill="x", padx=24, pady=2)
+                first = False
+                for text, hit, kind, tier_ in g:
+                    row = tk.Frame(tk.Frame(blk, bg=blk["bg"]), bg=blk["bg"])
+                    row.master.pack(fill="x", pady=1)
+                    row.pack(anchor="center")
                     if tier_:
-                        tk.Label(inner, text=tier_, bg=body["bg"], fg=T.MUTED, font=(self.body, -11)).pack(
-                            side="left", anchor="n", pady=(2, 0), padx=(0, 4))     # level with a wrapped mod's line 1
+                        tk.Label(row, text=tier_, bg=blk["bg"], fg=T.TIER, font=(sans, -12, "bold")).pack(
+                            side="left", anchor="n", pady=(1, 0), padx=(0, 8))
                     ink = T.MOD if kind in ("explicit", "implicit", "crafted") else self.mod_col(kind)
-                    lb = self._px(inner, ("✓ " if hit else "") + text, T.BODY_PX, ink, side="left", wrap=96,
-                                  justify="center")
-                    lb.pack_configure(anchor="n")
+                    lb = line(row, ("✓ " if hit else "") + text, ink)
+                    lb.pack(side="left", anchor="n")
+                    self._wraps.append((lb, 96))
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
+            tk.Frame(blk, bg=blk["bg"], height=4).pack(fill="x")
         if l_.get("flags"):
-            self._sep(body)
-            self._flags(body, l_, anchor="center")
+            blk = block(T.WELL_BLOCK_BG[2])
+            self._flags(blk, l_, anchor="center", pady=4, font=(sans, -T.SANS_PX))
 
     def _sep(self, body):
         tk.Frame(body, bg=T.DIVIDER, height=1).pack(fill="x", padx=24, pady=4)
