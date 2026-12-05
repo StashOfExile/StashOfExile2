@@ -182,8 +182,37 @@ class CardFrame(Card):
         MG._card_layout_341(S)
         self.assertEqual(S["pc_card_layout"], "full")
 
-    def test_rare_listings_first_properties_folded(self):
-        """r136 owner: the eye goes price, listings, then your item. A rare's Properties start folded."""
+    def test_listings_below_as_trade_site_items(self):
+        """r137 owner: the listings stay below your item, each drawn as the trade site draws it - its name, base,
+        lines, then its mods in the game's order with their tiers."""
+        import tkinter as tk
+        from soe2 import pccard
+        f = tk.Frame(self.root)
+        cv = pccard.CardView(f, self._P())
+        item = {"id": 9, "name": "Bramble Hand", "price": "≈ 1 div", "basis": "", "type_line": "Rare", "type_meta": "",
+                "mods": [{"text": "+1 to Strength", "kind": "explicit", "on": True, "tier": "T1"}], "flags": ()}
+        lst = [{"price": "2 Divine Orb", "when": "1 h ago", "match": 1, "of": 1, "stats": "", "flags": (),
+                "name": "Gale Grip", "base": "Sirenscale Gloves", "rarity": "Rare", "props": ["Quality: +20%"],
+                "mods": [("+1 to Strength", True, "explicit", "S9"), ("+9 to maximum Mana", False, "explicit", "P5")]}]
+        cv.show(item, lst, "card")
+        texts = [w.cget("text") for w in self._labels(cv.frame)]
+        self.assertLess(texts.index("MODS SEARCHED") if "MODS SEARCHED" in texts else 0, texts.index("Similar Listings"))
+        for want in ("Gale Grip", "Sirenscale Gloves", "Quality: +20%", "S9", "✓ +1 to Strength", "P5"):
+            self.assertIn(want, texts)
+        self.assertLess(texts.index("✓ +1 to Strength"), texts.index("+9 to maximum Mana"), "the game's order")
+
+    def _P(self):
+        from soe2.overlaywin import theme_palette
+        return dict(theme_palette())
+
+    def _labels(self, w):
+        out = [w] if isinstance(w, __import__("tkinter").Label) else []
+        for c in w.winfo_children():
+            out += self._labels(c)
+        return out
+
+    def test_rare_properties_folded(self):
+        """r136 owner: A rare's Properties start folded."""
         p, rec, _t = self.card("rare_ring")
         self.assertEqual(p.pp_props, {}, "folded: no rows")
         p.pp_props_open = True

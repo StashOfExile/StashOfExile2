@@ -123,10 +123,12 @@ def listing(f, mine, n_mine, price_text, when):
     else:
         marked, shared = [(t, x, k) for t, x, k in rows], 0
     mods = []
-    for _tier, text, kind in marked:
+    for tier_, text, kind in marked:
         hit = text.startswith("✓ ")
         # (3.4.1 owner: a fractured, desecrated or crafted mod keeps its color - "explicit" here lost it)
-        mods.append((text[2:] if hit else text, hit, kind if kind in KEEP_KINDS else "explicit"))
+        mods.append((text[2:] if hit else text, hit, kind if kind in KEEP_KINDS else "explicit", tier_ or ""))
     stats = " · ".join(f"{n} {v}" for n, v, *_r in (f.get("parts") or []) if v)
+    # r137 owner: the Card layout draws each listing as the trade site does - the item, its lines, its mods in order
     return {"price": price_text, "when": when, "match": shared, "of": n_mine, "stats": stats, "mods": mods,
-            "flags": tuple(f.get("flags") or ())}
+            "flags": tuple(f.get("flags") or ()), "name": f.get("name") or "", "base": f.get("base") or "",
+            "rarity": f.get("rarity") or "", "props": list(f.get("props") or []), "req": f.get("req") or ""}

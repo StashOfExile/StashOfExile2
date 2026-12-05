@@ -443,14 +443,55 @@ class CardView:
         self._lab(tl, item.get("type_line") or "", fg=P["text"], size=10, head=True, side="left", padx=8, pady=4)
         self._lab(tl, item.get("type_meta") or "", fg=P["muted"], size=9, side="right", padx=8)
 
-        # r136 owner: the eye goes price, then the listings, then your item - the listings come first and weigh more
-        if listings:
-            lp = self._plate(box)
-            self._listings(lp, listings, "card", title="Similar Listings", gap=4)
-            tk.Frame(lp, bg=lp["bg"], height=4).pack(fill="x")
-
-        mods = self._plate(box, pady=(0, 0))
+        mods = self._plate(box, pady=(0, 8) if listings else (0, 0))
         self._mods(mods, item, "card")
+
+        # r137 owner: the listings below your item, each drawn as the trade site draws an item
+        if listings:
+            lp = self._plate(box, pady=(0, 0))
+            self._listing_items(lp, listings)
+
+    def _listing_items(self, f, listings):
+        """Each listing as the trade site shows it: the name in its rarity color and the price, the base and when,
+        the item's lines, then its mods in the game's order with their tiers, ✓ on the ones your item has."""
+        from .pricecheck_page import RARITY_COL
+        P = self.P
+        hd = tk.Frame(f, bg=f["bg"])
+        hd.pack(fill="x", padx=12, pady=(8, 2))
+        self._lab(hd, "Similar Listings", fg=P["head"], size=12, bold=True, head=True, side="left")
+        self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
+        for l_ in listings:
+            refs = {}
+            tk.Frame(f, bg=P["line"], height=1).pack(fill="x", padx=12, pady=(4, 0))
+            card = tk.Frame(f, bg=f["bg"])
+            card.pack(fill="x", padx=12, pady=(4, 2))
+            name = l_.get("name") or l_.get("base") or ""
+            rcol = self.col(C.get(RARITY_COL.get(l_.get("rarity"), ""), P["text"]))
+            self._lab(card, name, fg=rcol, size=11, head=True, fill="x", wrap=24)
+            sub = tk.Frame(card, bg=f["bg"])
+            sub.pack(fill="x")
+            refs["when"] = self._lab(sub, l_.get("when") or "", fg=P["muted"], size=9, side="right", padx=(8, 0))
+            refs["price"] = self._lab(sub, l_["price"], fg=P["big"], size=11, bold=True, side="right")
+            if l_.get("name") and l_.get("base") and l_["base"] != l_["name"]:
+                self._lab(sub, l_["base"], fg=rcol, size=10, head=True, side="left")
+            for line in l_.get("props") or []:
+                self._lab(card, line, fg=P["muted"], size=9, fill="x", wrap=48)
+            mods = l_.get("mods") or []
+            if mods:
+                tk.Frame(card, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
+                rows = tk.Frame(card, bg=f["bg"])
+                rows.pack(fill="x")
+                rows.columnconfigure(1, weight=1)
+                for i, mod in enumerate(mods):
+                    text, hit, kind, tier_ = (tuple(mod) + ("explicit", ""))[:4]
+                    tk.Label(rows, text=tier_, bg=f["bg"], fg=P["muted"], font=(self.body, 8), width=3,
+                             anchor="w").grid(row=i, column=0, sticky="nw")
+                    lb = self._lab(rows, ("✓ " if hit else "") + self._mod_text({"text": text, "kind": kind}),
+                                   fg=self.mod_col(kind), size=9, place=False, wrap=72)
+                    lb.grid(row=i, column=1, sticky="ew")
+                    self.refs.setdefault("listing_mods", []).append((lb, kind))
+            self._flags(card, l_, fill="x")
+            self.refs["rows"].append(refs)
 
     def _flip(self, i):
         (self.open.discard if i in self.open else self.open.add)(i)
