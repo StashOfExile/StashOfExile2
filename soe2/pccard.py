@@ -356,8 +356,7 @@ class CardView:
             return
         hd = tk.Frame(f, bg=f["bg"])
         hd.pack(fill="x", padx=12, pady=(gap, 4))
-        self._lab(hd, title, fg=P["head"], size=9 if title.isupper() else 10, bold=title.isupper(), head=True,
-                  side="left")
+        self._lab(hd, title, fg=P["head"], size=9 if title.isupper() else 12, bold=True, head=True, side="left")
         self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
         for i, l_ in enumerate(listings):
             refs = {}
@@ -371,7 +370,8 @@ class CardView:
             if layout in OPENS:
                 parts.append(self._lab(top, "▾" if opened else "▸", fg=P["muted"], size=9, side="left",
                                        padx=(0, 4)))
-            refs["price"] = self._lab(top, l_["price"], fg=P["big"], size=10, bold=True, side="left")
+            refs["price"] = self._lab(top, l_["price"], fg=P["big"], size=11 if layout == "card" else 10, bold=True,
+                                      side="left")
             refs["when"] = self._lab(top, l_["when"], fg=P["muted"], size=9, side="right")
             self._lab(top, f"✓ {l_['match']} of {l_['of']}", fg=self.col(C["green"]), size=9, side="right",
                       padx=(0, 8))
@@ -443,13 +443,14 @@ class CardView:
         self._lab(tl, item.get("type_line") or "", fg=P["text"], size=10, head=True, side="left", padx=8, pady=4)
         self._lab(tl, item.get("type_meta") or "", fg=P["muted"], size=9, side="right", padx=8)
 
-        mods = self._plate(box)
-        self._mods(mods, item, "card")
-
+        # r136 owner: the eye goes price, then the listings, then your item - the listings come first and weigh more
         if listings:
-            lp = self._plate(box, pady=(0, 0))
-            self._listings(lp, listings, "card", title="Similar Listings", gap=6)
+            lp = self._plate(box)
+            self._listings(lp, listings, "card", title="Similar Listings", gap=4)
             tk.Frame(lp, bg=lp["bg"], height=4).pack(fill="x")
+
+        mods = self._plate(box, pady=(0, 0))
+        self._mods(mods, item, "card")
 
     def _flip(self, i):
         (self.open.discard if i in self.open else self.open.add)(i)

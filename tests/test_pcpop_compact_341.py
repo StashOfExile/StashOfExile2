@@ -182,6 +182,16 @@ class CardFrame(Card):
         MG._card_layout_341(S)
         self.assertEqual(S["pc_card_layout"], "full")
 
+    def test_rare_listings_first_properties_folded(self):
+        """r136 owner: the eye goes price, listings, then your item. A rare's Properties start folded."""
+        p, rec, _t = self.card("rare_ring")
+        self.assertEqual(p.pp_props, {}, "folded: no rows")
+        p.pp_props_open = True
+        p.pcpop_fill(rec)
+        self.root.update()
+        self.assertIn("ilvl", p.pp_props)
+        p.pp_props_open = None
+
     def test_price_is_small(self):
         p, _rec, _t = self.card("rare_ring")
         size = abs(int(str(p.pp_card.refs["price"].cget("font")).split()[-2 if "bold" in str(

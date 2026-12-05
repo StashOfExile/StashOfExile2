@@ -804,7 +804,7 @@ class PricePopup:
         if it.get("gear") and s_.get("rarity") != "unique" and it.get("rarity") != "Currency":
             # r134 owner: a white or blue base had no Item rarity, Base type or Item level on the overlay, only in
             # the app - its search is those, so Compact and Card draw them too, as Full does
-            self._pcpop_props(slot, P, rec, it, P.get("body") or P["font"], P.get("hfont") or P["font"])
+            self._pcpop_props(slot, P, rec, it, P.get("body") or P["font"], P.get("hfont") or P["font"], fold=True)
         if mods:
             self._pcpop_mods_searched(slot, P, rec, mods, P.get("body") or P["font"], P.get("hfont") or P["font"])
         if it.get("rarity") != "Currency":
@@ -1061,7 +1061,7 @@ class PricePopup:
                     self._pcpop_wrap(self.pp_inner.winfo_width())
                 more.bind("<Button-1>", flip)
 
-    def _pcpop_props(self, inner, P, rec, it, body, head):
+    def _pcpop_props(self, inner, P, rec, it, body, head, fold=False):
         """PROPERTIES: [✓] Base type (unticked = any base of its kind), [✓] Item level / Quality / Sockets with
         Min / Max - the same rec["opts"] the app's card changes (search_opt_set); Enter searches again."""
         from .searchopts_page import default_opts
@@ -1075,7 +1075,27 @@ class PricePopup:
             rows.append(("sockets", f"Sockets: {it['sockets']}" + socket_words(it), it["sockets"]))
         hr = tk.Frame(inner, bg=P["bg"])
         hr.pack(fill="x", padx=16, pady=(12, 2))
-        tk.Label(hr, text="PROPERTIES", bg=P["bg"], fg=P["head"], font=(head, 9, "bold")).pack(side="left")
+        if fold:                                         # r136 owner: folded until opened - the listings come first.
+            from .trade import as_base                   # A white or blue base starts open: its search is these.
+            opened = getattr(self, "pp_props_open", None)
+            opened = (it.get("rarity") in ("Normal", "Magic") or as_base(rec)) if opened is None else opened
+            n = sum(1 for k in ("ilvl", "quality", "sockets") if cur.get(k)) + (cur.get("base") == "same")
+            arrow = tk.Label(hr, text=("▾ " if opened else "▸ ") + "PROPERTIES", bg=P["bg"], fg=P["head"],
+                             font=(head, 9, "bold"), cursor="hand2")
+            arrow.pack(side="left")
+            if not opened:
+                tk.Label(hr, text=f"{n} set", bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="left",
+                                                                                            padx=(8, 0))
+
+            def flip(_e=None, now=opened):
+                self.pp_props_open = not now
+                self.pcpop_fill(rec)
+            arrow.bind("<Button-1>", flip)
+            if not opened:
+                self.pp_props = {}
+                return
+        else:
+            tk.Label(hr, text="PROPERTIES", bg=P["bg"], fg=P["head"], font=(head, 9, "bold")).pack(side="left")
         if rows:
             tk.Label(hr, text="Min      Max", bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="right")
 
