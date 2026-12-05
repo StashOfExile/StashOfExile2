@@ -64,6 +64,15 @@ class OneId(unittest.TestCase):
         ands = [f["id"] for g in groups if g["type"] == "and" for f in g["filters"]]
         self.assertEqual(ands, ["explicit.stat_4"])
 
+    def test_r139_number_in_the_wording_is_not_the_roll(self):
+        """r139 owner (Rathpith Globe): "3% ... per 100 maximum Mana" was read as 51.5, the average of 3 and 100."""
+        ref = "Non-Channelling Skills have #% increased Spell Critical Hit Chance per 100 maximum Mana"
+        self.assertEqual(G.template_value(ref, "Non-Channelling Skills have 3% increased Spell Critical Hit Chance "
+                                               "per 100 maximum Mana"), 3.0)
+        self.assertIsNone(G.template_value("+# to maximum Life", "+67(60-100) to maximum Life"), "one number: as is")
+        self.assertEqual(G.template_value("Adds # to # Lightning Damage", "Adds 1 to 20 Lightning Damage"), None)
+        self.assertIsNone(G.template_value("#% increased Damage per 100 maximum Mana", "something else 3 100"))
+
     def test_fractured_only_tick_keeps_its_id(self):
         m = {"sid": "fractured.stat_8", "ids": ["fractured.stat_8"], "flags": {"fractured"}}
         self.assertEqual(G._ids(m, True)[0].split(".")[0], "fractured")

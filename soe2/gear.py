@@ -388,6 +388,28 @@ def parse_gear(text):
     return it
 
 
+_NUM = r"(-?\d+(?:\.\d+)?)"
+_RANGE_TXT = re.compile(r"\(-?\d+(?:\.\d+)?-+-?\d+(?:\.\d+)?\)")
+
+
+def template_value(ref, text):
+    """The mod's own number(s) by its wording: only where the stat's wording has a #. None when the wording has a
+    number of its own fewer times than the text (nothing to tell apart) or doesn't fit. "Non-Channelling Spells deal
+    6% increased Damage per 100 maximum Mana" with "... #% ... per 100 ..." -> 6, not the average of 6 and 100."""
+    ref = str(ref or "")
+    if "#" not in ref:
+        return None
+    t = _RANGE_TXT.sub("", text or "").replace("+", "").strip()
+    if len(re.findall(r"\d+(?:\.\d+)?", t)) <= ref.count("#"):
+        return None
+    pat = re.escape(ref.replace("+", "").strip()).replace(r"\#", _NUM)
+    m = re.fullmatch(pat, t, flags=re.I)
+    if not m:
+        return None
+    vals = [float(x) for x in m.groups()]
+    return sum(vals) / len(vals)
+
+
 def _parse_gear(text):
     g = gamedata.read_item(text)
     gi = gem_item(g, text)                                   # 2.130.0: skill / support / spirit gems
@@ -414,6 +436,10 @@ def _parse_gear(text):
         clean = gamedata._WRANGE.sub("", clean)            # 2.74.1: "Legacy of Gold (Amethyst-Topaz)"
         v, lo, hi = read_numbers(strip_markup(clean))
         stat, neg = gamedata.stat_for(gm["text"])
+        if stat and v is not None:                           # r139 owner (Rathpith Globe): "per 100 maximum Mana" -
+            tv = template_value(stat.get("ref"), strip_markup(clean))   # the 100 is wording, not the roll
+            if tv is not None:
+                v = tv
         if neg and v is not None:
             v = -v
             if lo is not None and hi is not None:
