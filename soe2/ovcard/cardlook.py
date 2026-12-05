@@ -126,7 +126,7 @@ class CardLook:
             refs["when"] = cells[-1]
             for c, w in enumerate(cells):
                 w.grid(row=r, column=c, sticky="nsew" if c == 4 else ("e" if c in (1, 5, 6, 7) else "w"),
-                       padx=(12 if c in (6, 7) else 0, 4 if c in (0, 1, 2) else 0))
+                       padx=(12 if c in (6, 7) else 0, 4 if c in (0, 1, 2) else 0), pady=T.ROW_PAD)
                 w.configure(cursor="hand2")
                 w.bind("<Button-1>", lambda _e, i=i: self._flip(i))
             r += 1
@@ -166,7 +166,7 @@ class CardLook:
                 else:
                     text, hit, kind, tier_ = v
                     inner = tk.Frame(tk.Frame(body, bg=body["bg"]), bg=body["bg"])
-                    inner.master.pack(fill="x")
+                    inner.master.pack(fill="x", pady=T.ROW_PAD // 2)
                     inner.pack(anchor="center")
                     if tier_:
                         tk.Label(inner, text=tier_, bg=body["bg"], fg=T.MUTED, font=(self.body, -11)).pack(

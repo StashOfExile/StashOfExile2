@@ -298,8 +298,26 @@ class CardFrame(Card):
         p, _rec, _t = self.card("rare_ring")
         size = abs(int(str(p.pp_card.refs["price"].cget("font")).split()[-2 if "bold" in str(
             p.pp_card.refs["price"].cget("font")) else -1]))
-        self.assertIn(size, (13, 18), "owner, 5 Dec: 18 px price, 13 px when it says searching")
+        self.assertIn(size, (15, 18), "owner, 5 Dec: 18 px price, 15 px when it says searching")
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CardLookSizes(unittest.TestCase):
+    """Owner, 5 Dec: 15 px text, brighter muted labels, the first height 80% of the monitor."""
+    def test_tokens(self):
+        from soe2.ovcard import tokens as T
+        self.assertEqual((T.BODY_PX, T.MUTED, T.HEIGHT_PART), (15, "#a8a298", 0.8))
+
+    def test_card_sizes_only_in_the_card_look(self):
+        self.assertEqual(pcpop.fz({}, 10), 10)
+        self.assertEqual(pcpop.fz({"look": "card"}, 10), -15)
+        self.assertEqual(pcpop.fz({"look": "card"}, 9, head=True), -11)
+
+    def test_saved_height_reset_once(self):
+        from soe2 import migrations as MG
+        S = {"pc_pop_geo_341": [10, 20, 430, 600]}
+        MG._pc_height_341(S)
+        self.assertEqual(S["pc_pop_geo_341"], [10, 20, 430, 0], "place and width stay, the height goes")
