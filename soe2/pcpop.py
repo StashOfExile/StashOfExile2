@@ -1397,6 +1397,10 @@ class PricePopup:
         """3.0.6 (owner: tick boxes by holding the left button and dragging across them - every box on the card, not
         just the mods): a press flips this box; every box the mouse then crosses takes that same state. The boxes
         are painted immediately; the search changes once, on release. apply(on) changes the search (no redraw)."""
+        # r138 owner: hovering a mod changed its color - the card's ticks and texts keep their own colors
+        for w in (cb, tl):
+            if w is not None:
+                w._keep_fg = True
         t = {"cb": cb, "tl": tl, "on": on, "apply": apply, "fg": (on_fg, off_fg), "P": P}
         self.pp_ticks.append(t)
         for w in (cb, tl):

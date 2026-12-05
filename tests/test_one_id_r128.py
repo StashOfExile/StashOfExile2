@@ -48,6 +48,22 @@ class OneId(unittest.TestCase):
         self.assertEqual([g["type"] for g in groups], ["and"])
         self.assertEqual(len(groups[0]["filters"]), 5)
 
+    def test_r138_twice_listed_wording_is_a_count_of_one(self):
+        """r138 owner: "# to Spirit" is on the trade site under two explicit ids; one alone found nothing. Both go
+        in as a count of 1, the way the owner's working search on the site has it; its fractured id stays out."""
+        sp = {"sid": "explicit.stat_3981240776", "ids": ["explicit.stat_3981240776", "explicit.stat_2704225257",
+                                                         "fractured.stat_3981240776"]}
+        other = mod(4)
+        q = G.build_query({"search": {}}, [sp, other], [], 0, {id(sp): {"min": 50}, id(other): {"min": 3}})
+        groups = q["query"]["stats"] if "query" in q else q["stats"]
+        count = [g for g in groups if g["type"] == "count"]
+        self.assertEqual(len(count), 1)
+        self.assertEqual(sorted(f["id"] for f in count[0]["filters"]),
+                         ["explicit.stat_2704225257", "explicit.stat_3981240776"])
+        self.assertEqual(count[0]["value"], {"min": 1})
+        ands = [f["id"] for g in groups if g["type"] == "and" for f in g["filters"]]
+        self.assertEqual(ands, ["explicit.stat_4"])
+
     def test_fractured_only_tick_keeps_its_id(self):
         m = {"sid": "fractured.stat_8", "ids": ["fractured.stat_8"], "flags": {"fractured"}}
         self.assertEqual(G._ids(m, True)[0].split(".")[0], "fractured")

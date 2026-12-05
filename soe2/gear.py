@@ -806,8 +806,11 @@ def _stat_filter(m, value):
 def _ids(m, plain):
     ids = m.get("search_ids") or m.get("ids") or [m["sid"]]
     if plain:                                   # r131 owner: the plain explicit id only, the form that priced a
-        # 5-mod rare before 3.4.1; a second id per mod made the trade site refuse it as too complex
-        ids = [i for i in ids if not i.split(".")[0] in ("fractured", "desecrated", "crafted")][:1] or ids[:1]
+        # 5-mod rare before 3.4.1; a second id per mod made the trade site refuse it as too complex.
+        # r138 owner: but a wording the trade site lists twice ("# to Spirit": two explicit ids) keeps both, as a
+        # count of 1 - an item may carry either, and one id alone found nothing
+        plain_ = [i for i in ids if not i.split(".")[0] in ("fractured", "desecrated", "crafted")] or ids[:1]
+        ids = [i for i in plain_ if i.split(".")[0] == plain_[0].split(".")[0]]
     return [search_sid(m, i) for i in ids]
 
 

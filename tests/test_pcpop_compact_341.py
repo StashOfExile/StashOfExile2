@@ -139,6 +139,8 @@ class CardFrame(Card):
         for k in ("pic", "price", "basis", "mods_slot"):
             self.assertIn(k, cv.refs, k)
         self.assertNotIn("searched", cv.refs, "r138 owner: the name plate holds the name alone")
+        self.assertTrue(all(getattr(t["tl"], "_keep_fg", False) for t in p.pp_ticks if t.get("tl") is not None),
+                        "r138 owner: a mod keeps its color under the mouse")
         frame = cv.frame
         t = next(t for t in p.pp_ticks if "mod" in t)
         p._pcpop_drag_start(t)
