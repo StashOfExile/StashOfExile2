@@ -453,69 +453,100 @@ class CardView:
             self._listing_items(lp, listings)
 
     def _listing_items(self, f, listings):
-        """Each listing as the trade site shows an item, the price first (r140 owner): the price, big, with its
-        currency's picture, and when; the name in its rarity color under it. Only the first listing is open; a click
-        opens or closes one: its lines, then its mods centered with their tiers, ✓ on the ones your item has."""
-        from .pricecheck_page import RARITY_COL
+        """r141 owner: the listings as a table, one row each - the price, big, with its currency's picture, the item
+        level, the quality and when; no name, to save room. A click opens a row: the item as the game draws it, a
+        line between each of the game's sections. Only the first row is open to start."""
         P = self.P
-        band = P.get("band", P["bg"])
         hd = tk.Frame(f, bg=f["bg"])
         hd.pack(fill="x", padx=12, pady=(4, 2))
         self._lab(hd, "Similar Listings", fg=P["head"], size=12, bold=True, head=True, side="left")
         self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
-        mid = dict(anchor="center", justify="center", fill="x")
+        tbl = tk.Frame(f, bg=f["bg"])
+        tbl.pack(fill="x", padx=8, pady=(0, 4))
+        tbl.columnconfigure(1, weight=1)
+        for c, word in ((1, "Price"), (2, "iLvl"), (3, "Quality"), (4, "Listed")):
+            tk.Label(tbl, text=word, bg=tbl["bg"], fg=P["muted"], font=(self.body, 9),
+                     anchor="w" if c == 1 else "e").grid(row=0, column=c, sticky="ew", padx=(0, 8), pady=(0, 2))
+        r = 1
         for i, l_ in enumerate(listings):
-            refs = {}
-            opened = i in self.open
-            card = tk.Frame(f, bg=f["bg"], highlightthickness=1, highlightbackground=P["line"], bd=0)
-            card.pack(fill="x", padx=8, pady=(4, 0))
-            rcol = self.col(C.get(RARITY_COL.get(l_.get("rarity"), ""), P["text"]))
-            top = tk.Frame(card, bg=band, cursor="hand2")
-            top.pack(fill="x")
-            row = tk.Frame(top, bg=band)
-            row.pack(fill="x", padx=8, pady=(4, 0))
-            self._lab(row, "▾" if opened else "▸", fg=P["muted"], size=9, side="left", padx=(0, 8))
-            refs["amt" if l_.get("amt") else "price"] = self._lab(row, l_.get("amt") or l_["price"], fg=P["big"],
-                                                                   size=14, bold=True, side="left")
+            tk.Frame(tbl, bg=P["line"], height=1).grid(row=r, column=0, columnspan=5, sticky="ew")
+            r += 1
+            refs, opened = {}, i in self.open
+            band = P.get("band", P["bg"]) if opened else tbl["bg"]
+            cells = [tk.Label(tbl, text="▾" if opened else "▸", bg=band, fg=P["muted"], font=(self.body, 9))]
+            pc = tk.Frame(tbl, bg=band)
+            refs["amt" if l_.get("amt") else "price"] = self._lab(pc, l_.get("amt") or l_["price"], fg=P["big"],
+                                                                   size=12, bold=True, side="left")
             img = l_.get("cur_img")
             if img is not None:
-                pic = tk.Label(row, image=img, bg=band, bd=0)
+                pic = tk.Label(pc, image=img, bg=band, bd=0)
                 pic.image = img
                 pic.pack(side="left", padx=(4, 0))
             elif l_.get("cur"):
-                self._lab(row, l_["cur"], fg=P["text"], size=10, side="left", padx=(4, 0))
-            refs["when"] = self._lab(row, l_.get("when") or "", fg=P["muted"], size=9, side="right")
-            name = l_.get("name") or l_.get("base") or ""
-            self._lab(top, name, fg=rcol, size=10, head=True, wrap=40, padx=8, pady=(0, 4), fill="x")
-            for w in (top, row, *row.winfo_children(), *top.winfo_children()):
+                self._lab(pc, l_["cur"], fg=P["text"], size=10, side="left", padx=(4, 0))
+            cells.append(pc)
+            for key, txt in (("ilvl", l_.get("ilvl") or "—"), ("quality", l_.get("quality") or "—"),
+                             ("when", l_.get("when") or "")):
+                lb = tk.Label(tbl, text=str(txt), bg=band, fg=P["text"] if key != "when" else P["muted"],
+                              font=(self.body, 9), anchor="e")
+                if key == "when":
+                    refs["when"] = lb
+                cells.append(lb)
+            for c, w in enumerate(cells):
+                w.grid(row=r, column=c, sticky="nsew", padx=(4 if c == 0 else 0, 8), ipady=2)
+            for w in (*cells, *pc.winfo_children()):
+                w.configure(cursor="hand2")
                 w.bind("<Button-1>", lambda _e, i=i: self._flip(i))
-            if not opened:
-                self.refs["rows"].append(refs)
+            r += 1
+            self.refs["rows"].append(refs)
+            if opened:
+                body = tk.Frame(tbl, bg=f["bg"], highlightthickness=1, highlightbackground=P["line"], bd=0)
+                body.grid(row=r, column=0, columnspan=5, sticky="ew", pady=(0, 4))
+                self._game_body(body, l_)
+                r += 1
+
+    def _game_body(self, body, l_):
+        """One listing as the game's item text: its lines, then requirements, enchants, implicits, the mods and the
+        flags, a line between each section as the game draws one (r141 owner)."""
+        from .pricecheck_page import RARITY_COL
+        P = self.P
+        mid = dict(anchor="center", justify="center", fill="x")
+        rcol = self.col(C.get(RARITY_COL.get(l_.get("rarity"), ""), P["text"]))
+        mods = [(tuple(m) + ("explicit", ""))[:4] for m in l_.get("mods") or []]
+        top = ([("base", l_["base"])] if l_.get("base") else []) + [("prop", x) for x in l_.get("props") or []]
+        sections = [top,
+                    [("prop", l_["req"])] if l_.get("req") else [],
+                    [("mod", m) for m in mods if m[2] == "enchant"],
+                    [("mod", m) for m in mods if m[2] == "implicit"],
+                    [("mod", m) for m in mods if m[2] not in ("enchant", "implicit")]]
+        first = True
+        for sec in sections:
+            if not sec:
                 continue
-            body = tk.Frame(card, bg=f["bg"])
-            body.pack(fill="x", padx=8, pady=(4, 0))
-            if l_.get("name") and l_.get("base") and l_["base"] not in l_["name"]:    # (a magic name holds its base)
-                self._lab(body, l_["base"], fg=rcol, size=10, head=True, wrap=40, **mid)
-            for line in l_.get("props") or []:
-                self._lab(body, line, fg=P["muted"], size=9, wrap=48, **mid)
-            mods = l_.get("mods") or []
-            if mods:
+            if not first:
                 tk.Frame(body, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
-                for mod in mods:
-                    text, hit, kind, tier_ = (tuple(mod) + ("explicit", ""))[:4]
-                    mrow = tk.Frame(body, bg=f["bg"])
-                    mrow.pack(fill="x")
-                    inner = tk.Frame(mrow, bg=f["bg"])
+            first = False
+            for what, v in sec:
+                if what == "base":
+                    self._lab(body, v, fg=rcol, size=10, head=True, wrap=40, **mid)
+                elif what == "prop":
+                    self._lab(body, v, fg=P["muted"], size=9, wrap=48, **mid)
+                else:
+                    text, hit, kind, tier_ = v
+                    inner = tk.Frame(tk.Frame(body, bg=body["bg"]), bg=body["bg"])
+                    inner.master.pack(fill="x")
                     inner.pack(anchor="center")
                     if tier_:
-                        tk.Label(inner, text=tier_, bg=f["bg"], fg=P["muted"], font=(self.body, 8)).pack(
+                        tk.Label(inner, text=tier_, bg=body["bg"], fg=P["muted"], font=(self.body, 8)).pack(
                             side="left", padx=(0, 4))
-                    lb = self._lab(inner, ("✓ " if hit else "") + self._mod_text({"text": text, "kind": kind}),
-                                   fg=self.mod_col(kind), size=9, side="left", wrap=96, justify="center")
+                    lb = self._lab(inner, ("✓ " if hit else "") + text, fg=self.mod_col(kind), size=9,
+                                   side="left", wrap=96, justify="center")
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
+        flags = set(l_.get("flags") or ())
+        if flags:
+            tk.Frame(body, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
             self._flags(body, l_, anchor="center")
-            tk.Frame(body, bg=f["bg"], height=4).pack(fill="x")
-            self.refs["rows"].append(refs)
+        tk.Frame(body, bg=body["bg"], height=4).pack(fill="x")
 
     def _flip(self, i):
         (self.open.discard if i in self.open else self.open.add)(i)

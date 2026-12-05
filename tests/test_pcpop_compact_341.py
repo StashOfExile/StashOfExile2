@@ -239,9 +239,32 @@ class CardFrame(Card):
         cv.show(item, lst, "card")
         texts = [w.cget("text") for w in self._labels(cv.frame)]
         self.assertLess(texts.index("MODS SEARCHED") if "MODS SEARCHED" in texts else 0, texts.index("Similar Listings"))
-        for want in ("Gale Grip", "Sirenscale Gloves", "Quality: +20%", "S9", "✓ +1 to Strength", "P5"):
+        for want in ("Sirenscale Gloves", "Quality: +20%", "S9", "✓ +1 to Strength", "P5"):
             self.assertIn(want, texts)
+        self.assertNotIn("Gale Grip", texts, "r141 owner: no name in the listings, to save room")
         self.assertLess(texts.index("✓ +1 to Strength"), texts.index("+9 to maximum Mana"), "the game's order")
+
+    def test_r141_listing_table_and_game_sections(self):
+        """r141 owner: listings as rows - price, item level, quality, when - and an open one drawn with a line
+        between each of the game's sections: lines, requirements, enchant, implicits, mods."""
+        import tkinter as tk
+        from soe2 import pccard
+        f = tk.Frame(self.root)
+        cv = pccard.CardView(f, self._P())
+        item = {"id": 9, "name": "X", "price": "1", "basis": "", "type_line": "", "type_meta": "", "mods": [],
+                "flags": ()}
+        row = {"price": "3 Divine Orb", "when": "2 h ago", "flags": (), "base": "Absent Amulet", "rarity": "Unique",
+               "props": ["Amulet"], "req": "Requires: Level 60", "ilvl": 82, "quality": "+20%",
+               "mods": [("-1 Prefix Modifier allowed", False, "implicit", ""), ("Allocates Paragon", False,
+                        "enchant", ""), ("+50 to Spirit", True, "explicit", "P1")]}
+        cv.show(item, [row, dict(row, price="4 Divine Orb", ilvl=79)], "card")
+        texts = [w.cget("text") for w in self._labels(cv.frame)]
+        for want in ("Price", "iLvl", "Quality", "Listed", "82", "79", "+20%", "Requires: Level 60"):
+            self.assertIn(want, texts)
+        order = [texts.index(t) for t in ("Amulet", "Requires: Level 60", "Allocates Paragon",
+                                          "-1 Prefix Modifier allowed", "✓ +50 to Spirit")]
+        self.assertEqual(order, sorted(order), "the game's section order")
+        self.assertEqual(texts.count("Absent Amulet"), 1, "only the first listing is open")
 
     def _P(self):
         from soe2.overlaywin import theme_palette
