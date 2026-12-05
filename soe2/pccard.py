@@ -19,7 +19,8 @@ import tkinter as tk
 
 from .style import MOD_COL, C
 
-LAYOUTS = (("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
+LAYOUTS = (("card", "Card"), ("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
+OPENS = ("compact", "card")      # layouts whose listings open one at a time
 # A mod's kind as a word before its text - the words the overlay and the app's card use. Owner 1 Dec: Fractured,
 # Desecrated and Crafted mods show by their color alone; a Crafted mod has "C" where its tier would be.
 KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Rune"}
@@ -62,6 +63,7 @@ def first_size(widget, width=430):
     """(w, h) for a card nobody has sized yet: 80% of the screen's height."""
     return width, max(260, int(widget.winfo_screenheight() * SCREEN_PART))
 SETTLE_MS = 120
+PIC = 64                         # the item picture in the Card layout's window
 
 
 def _ink(c, bg):
@@ -96,7 +98,7 @@ class CardView:
         """Draw this item. Same item, layout and open rows as last time: texts change in place."""
         if item.get("id") != self._item_id:            # (a new item: its cheapest listing starts open)
             self._item_id, self.open = item.get("id"), {0}
-        key = (item.get("id"), layout, tuple(sorted(self.open)) if layout == "compact" else ())
+        key = (item.get("id"), layout, tuple(sorted(self.open)) if layout in OPENS else ())
         if key != self.key:
             self.build(item, listings, layout)
             self.key = key
@@ -172,10 +174,13 @@ class CardView:
         self._wraps, self._flows, self.refs = [], [], {"mods": [], "rows": []}
         f = tk.Frame(self.parent, bg=P["bg"])
         self.frame = f
-        getattr(self, "_head_" + layout)(f, item)
-        self._mods(f, item, layout)
-        self._price(f, item)
-        self._listings(f, listings, layout)
+        if layout == "card":
+            self._card(f, item, listings)
+        else:
+            getattr(self, "_head_" + layout)(f, item)
+            self._mods(f, item, layout)
+            self._price(f, item)
+            self._listings(f, listings, layout)
         tk.Frame(f, bg=P["bg"], height=8).pack(fill="x")
         if self._width:                                # (the width it settled at: wrap before showing)
             for lbl, margin in self._wraps:
@@ -188,10 +193,14 @@ class CardView:
         r = self.refs
         r["price"].configure(text=item.get("price") or "")
         r["basis"].configure(text=item.get("basis") or "")
+        pic = r.get("pic")
+        if pic is not None and item.get("pic") is not None and str(pic.cget("image")) != str(item["pic"]):
+            pic.configure(image=item["pic"], width=PIC, height=PIC)    # (the picture arrived after the build)
+            pic.image = item["pic"]
         for (box, lbl), m in zip(r["mods"], item.get("mods") or []):
             self._paint_mod(box, lbl, m)
         if r.get("searched") is not None:
-            r["searched"].configure(text=self._searched(item))
+            r["searched"].configure(text=r.get("searched_fmt", self._searched)(item))
         for labels, l_ in zip(r["rows"], listings):
             for name, lbl in labels.items():
                 v = l_.get(name)
@@ -341,39 +350,40 @@ class CardView:
                                            side="left", padx=8, pady=8)
         self.refs["basis"] = self._lab(b, item.get("basis") or "", fg=P["muted"], size=9, side="right", padx=8)
 
-    def _listings(self, f, listings, layout):
+    def _listings(self, f, listings, layout, title="SIMILAR LISTINGS", gap=16):
         P = self.P
         if not listings:
             return
-        hd = tk.Frame(f, bg=P["bg"])
-        hd.pack(fill="x", padx=12, pady=(16, 4))
-        self._lab(hd, "SIMILAR LISTINGS", fg=P["head"], size=9, bold=True, head=True, side="left")
+        hd = tk.Frame(f, bg=f["bg"])
+        hd.pack(fill="x", padx=12, pady=(gap, 4))
+        self._lab(hd, title, fg=P["head"], size=9 if title.isupper() else 10, bold=title.isupper(), head=True,
+                  side="left")
         self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
         for i, l_ in enumerate(listings):
             refs = {}
             tk.Frame(f, bg=P["line"], height=1).pack(fill="x", padx=12)
             row = tk.Frame(f, bg=P["bg"])
             row.pack(fill="x", padx=12)
-            opened = layout != "compact" or i in self.open
-            top = tk.Frame(row, bg=P["bg"], cursor="hand2" if layout == "compact" else "")
+            opened = layout not in OPENS or i in self.open
+            top = tk.Frame(row, bg=P["bg"], cursor="hand2" if layout in OPENS else "")
             top.pack(fill="x", pady=4)
             parts = []
-            if layout == "compact":
+            if layout in OPENS:
                 parts.append(self._lab(top, "▾" if opened else "▸", fg=P["muted"], size=9, side="left",
                                        padx=(0, 4)))
             refs["price"] = self._lab(top, l_["price"], fg=P["big"], size=10, bold=True, side="left")
             refs["when"] = self._lab(top, l_["when"], fg=P["muted"], size=9, side="right")
             self._lab(top, f"✓ {l_['match']} of {l_['of']}", fg=self.col(C["green"]), size=9, side="right",
                       padx=(0, 8))
-            if layout == "compact":
+            if layout in OPENS:
                 for w in (top, *top.winfo_children()):
                     w.bind("<Button-1>", lambda _e, i=i: self._flip(i))
             if opened:
                 body = tk.Frame(row, bg=P["bg"])
-                body.pack(fill="x", padx=(16 if layout == "compact" else 0, 0), pady=(0, 4))
+                body.pack(fill="x", padx=(16 if layout in OPENS else 0, 0), pady=(0, 4))
                 c = layout == "game"
                 al = dict(anchor="center" if c else "w", justify="center" if c else "left")
-                if layout == "compact":
+                if layout in OPENS:
                     self._chips(body, [t for t in str(l_["stats"]).split(" · ") if t], P["text"], margin=64)
                 else:
                     refs["stats"] = self._lab(body, l_["stats"], fg=P["text"], size=9, wrap=48, fill="x", **al)
@@ -386,6 +396,60 @@ class CardView:
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
                 self._flags(body, l_, fill="x", **al)
             self.refs["rows"].append(refs)
+
+    # ------------------------------------------------------------------ the Card layout (owner, 4 Dec: frame v3)
+    def _plate(self, parent, sunken=False, pady=(0, 8)):
+        """A square panel inside the card frame: one thin line around it, nothing rounded."""
+        P = self.P
+        p = tk.Frame(parent, bg=P.get("field", P["bg"]) if sunken else P["bg"], highlightthickness=1,
+                     highlightbackground=P["line"], highlightcolor=P["line"], bd=0)
+        p.pack(fill="x", pady=pady)
+        return p
+
+    def _card(self, f, item, listings):
+        """Name plate, the picture beside a small price, the type line, the mods, the listings: each a plate inside
+        one frame. The price stays small (owner, 4 Dec: the listings are what a player reads)."""
+        P = self.P
+        frame = tk.Frame(f, bg=P.get("band", P["bg"]), highlightthickness=1, highlightbackground=P["line"],
+                         highlightcolor=P["line"], bd=0)
+        frame.pack(fill="x", padx=8, pady=(8, 0))
+        box = tk.Frame(frame, bg=frame["bg"])
+        box.pack(fill="x", padx=8, pady=8)
+
+        name = self._plate(box)
+        self._lab(name, item.get("name") or "Item", fg=self.col(item.get("rarity_col") or P["text"]), size=13,
+                  head=True, side="left", padx=8, pady=4)
+        self.refs["searched_fmt"] = lambda it: self._searched(it).replace("searched", "mods searched")
+        self.refs["searched"] = self._lab(name, self.refs["searched_fmt"](item), fg=P["muted"], size=9,
+                                          side="right", padx=8)
+
+        win = self._plate(box, sunken=True)
+        pic = tk.Label(win, bg=win["bg"], bd=0, highlightthickness=1, highlightbackground=P["line"])
+        if item.get("pic") is not None:
+            pic.configure(image=item["pic"], width=PIC, height=PIC)
+            pic.image = item["pic"]
+        else:
+            pic.configure(width=8, height=4)               # (text units: about a 64 px square until it loads)
+        pic.pack(side="left", padx=8, pady=8)
+        self.refs["pic"] = pic
+        col = tk.Frame(win, bg=win["bg"])
+        col.pack(side="left", fill="x", expand=True, pady=8)
+        msg = item.get("msg")
+        self.refs["price"] = self._lab(col, item.get("price") or "", fg=P["text"], size=10 if msg else 12,
+                                       bold=not msg, wrap=None if not msg else PIC + 64, fill="x")
+        self.refs["basis"] = self._lab(col, item.get("basis") or "", fg=P["muted"], size=9, fill="x")
+
+        tl = self._plate(box)
+        self._lab(tl, item.get("type_line") or "", fg=P["text"], size=10, head=True, side="left", padx=8, pady=4)
+        self._lab(tl, item.get("type_meta") or "", fg=P["muted"], size=9, side="right", padx=8)
+
+        mods = self._plate(box)
+        self._mods(mods, item, "card")
+
+        if listings:
+            lp = self._plate(box, pady=(0, 0))
+            self._listings(lp, listings, "card", title="Similar Listings", gap=6)
+            tk.Frame(lp, bg=lp["bg"], height=4).pack(fill="x")
 
     def _flip(self, i):
         (self.open.discard if i in self.open else self.open.add)(i)

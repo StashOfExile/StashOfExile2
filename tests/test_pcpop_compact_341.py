@@ -61,14 +61,24 @@ class Feed(unittest.TestCase):
         self.assertEqual(row["mods"][1][2], "implicit")
         self.assertEqual((row["price"], row["when"], row["flags"]), ("2 divine", "4 h ago", ("corrupted",)))
 
+    def test_type_line(self):
+        it = {"rarity": "Rare", "class": "Rings", "name": "Doom Grasp", "base": "Sapphire Ring", "ilvl": 82,
+              "quality": 20}
+        self.assertEqual(F.type_line(it), ("Rare — Sapphire Ring", "iLvl 82 · Q 20%"))
+        self.assertEqual(F.type_line({"rarity": "Normal", "class": "Gloves", "base": "Sirenscale Gloves"})[0],
+                         "Normal — Gloves")
+
     def test_tier_word(self):
         self.assertEqual((F.tier(3), F.tier("C"), F.tier(None)), ("T3", "C", ""))
 
-    def test_default_is_compact(self):
+    def test_default_is_card(self):
+        """Owner, 4 Dec: card frame v3 is the default; Compact and Full stay to pick."""
         old = SETTINGS.pop("pc_card_layout", None)
         try:
-            self.assertEqual(pcpop.card_layout(), "compact")
+            self.assertEqual(pcpop.card_layout(), "card")
             SETTINGS["pc_card_layout"] = "nonsense"
+            self.assertEqual(pcpop.card_layout(), "card")
+            SETTINGS["pc_card_layout"] = "compact"
             self.assertEqual(pcpop.card_layout(), "compact")
         finally:
             SETTINGS.pop("pc_card_layout", None)
@@ -110,6 +120,53 @@ class Card(TY.Typing):
         p._pcpop_layout_pick("compact")
         self.root.update()
         self.assertIsNotNone(p.pp_card)
+
+
+class CardFrame(Card):
+    """Owner, 4 Dec: the Card layout, frame v3 - plates in one frame, a small price, the listings beneath."""
+    test_compact_card_and_a_tick_in_place = None
+    test_switch_to_full_and_back = None
+
+    def setUp(self):
+        self._old = SETTINGS.get("pc_card_layout")
+        SETTINGS["pc_card_layout"] = "card"
+        self.addCleanup(lambda: SETTINGS.__setitem__("pc_card_layout", self._old or "full"))
+
+    def test_card_plates_and_a_tick_in_place(self):
+        p, rec, _t = self.card("rare_ring")
+        cv = p.pp_card
+        self.assertIsNotNone(cv)
+        for k in ("pic", "price", "basis", "searched", "mods_slot"):
+            self.assertIn(k, cv.refs, k)
+        self.assertIn("mods searched", cv.refs["searched"].cget("text"))
+        frame = cv.frame
+        t = next(t for t in p.pp_ticks if "mod" in t)
+        p._pcpop_drag_start(t)
+        p._pcpop_drag_end(rec)
+        self.root.update()
+        self.assertIs(p.pp_card.frame, frame, "a tick keeps the card: no rebuild")
+
+    def test_base_has_rarity_and_item_level(self):
+        """r134 owner: a white or blue base on the overlay had no Item rarity and no Item level to change."""
+        import types
+        from soe2.app import App
+        rec = TY.rec_of("normal_body_armour_base")
+        p = TY.Pop(self.root, rec)
+        p.card_rarity_pick = types.MethodType(App.card_rarity_pick, p)
+        p.pcpop_show(rec)
+        self.root.update()
+        self.addCleanup(lambda: p.pp_win is not None and p.pcpop_close())
+        self.assertIn("ilvl", p.pp_props, "Item level with Min / Max")
+        self.assertEqual(p.pp_rarity.get(), "Normal")
+        from soe2.trade import RARITY_CHOICES
+        p.card_rarity_pick(rec, dict(RARITY_CHOICES)["Magic"])
+        self.assertEqual((rec.get("opts") or {}).get("rarity"), "magic")
+
+    def test_price_is_small(self):
+        p, _rec, _t = self.card("rare_ring")
+        size = abs(int(str(p.pp_card.refs["price"].cget("font")).split()[-2 if "bold" in str(
+            p.pp_card.refs["price"].cget("font")) else -1]))
+        self.assertLessEqual(size, 12, "owner, 4 Dec: the price is a glance, not a headline")
 
 
 if __name__ == "__main__":

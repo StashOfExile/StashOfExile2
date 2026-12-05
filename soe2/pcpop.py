@@ -64,13 +64,13 @@ def centered_geo(r, part=0.8, width=None):
 
 
 LAYOUT_KEY = "pc_card_layout"
-LAYOUT_NAMES = (("compact", "Compact"), ("full", "Full"))
+LAYOUT_NAMES = (("card", "Card"), ("compact", "Compact"), ("full", "Full"))
 
 
 def card_layout():
-    """3.4.1: "compact" (the owner's r105 pick, the default) or "full" (the card as it was)."""
-    v = SETTINGS.get(LAYOUT_KEY, "compact")
-    return v if v in dict(LAYOUT_NAMES) else "compact"
+    """"card" (owner, 4 Dec: card frame v3, the default), "compact" (the r105 pick) or "full" (the card as it was)."""
+    v = SETTINGS.get(LAYOUT_KEY, "card")
+    return v if v in dict(LAYOUT_NAMES) else "card"
 
 
 def pop_on():
@@ -527,7 +527,7 @@ class PricePopup:
         P = self.pp_P
         inner = self.pp_inner
         top = self.pp_cv.yview()[0] if inner.winfo_children() else 0.0
-        if card_layout() == "compact":                     # 3.4.1 owner (r105): the card lab's Compact card
+        if card_layout() in ("compact", "card"):          # 3.4.1 owner (r105): the card lab's Compact card
             self._pcpop_fill_compact(rec, P, inner)
             self._pcpop_buttons(rec, top)
             return
@@ -742,7 +742,15 @@ class PricePopup:
                 amt, cur = f["price"] if f.get("price") else (None, None)
                 listings.append(feed.listing(f, mine, len(mine or ()), f"{amt:g} {cur_label(cur)}" if amt is not None
                                              else "?", ago(f["ts"]) if f.get("ts") else ""))
-        item = feed.item(rec, mods, ticked, price, basis, own_flags(rec))
+        layout = card_layout()
+        rcol = pic = None
+        if layout == "card":                               # owner, 4 Dec: the name in its rarity color, the picture
+            from .pricecheck_page import RARITY_COL, art_url
+            rcol = C.get(RARITY_COL.get(it.get("rarity"), ""))
+            if SETTINGS.get("pc_art", True) and hasattr(self, "pc_art"):
+                pic = self.pc_art(art_url(it.get("name") if str(it.get("rarity") or "").lower() == "unique"
+                                          else it.get("base")), px=pccard.PIC)
+        item = feed.item(rec, mods, ticked, price, basis, own_flags(rec), rcol, pic)
         item["msg"] = not basis
         item["id"] = (rec.get("id"), st, len(listings))     # (a new state or more listings: built again)
         self._pp_compact = (rec, mods)                       # (what the card's callbacks act on: this fill's item)
@@ -759,7 +767,7 @@ class PricePopup:
                                                                                                 *self._pp_compact))
             cv.resized(self.pp_cv.winfo_width(), lambda _w: None)
         built = cv.key
-        cv.show(item, listings, "compact")
+        cv.show(item, listings, layout)
         slot = cv.refs.get("mods_slot")
         if slot is not None and cv.key == built:           # (not built just now: the rows show this fill's ticks)
             self._pcpop_compact_mods(slot, rec, mods)
@@ -772,6 +780,12 @@ class PricePopup:
         for c in slot.winfo_children():
             c.destroy()
         self.pp_wraps, self.pp_wraps_mod, self.pp_ticks, self.pp_boxes = [], [], [], {}
+        it = rec.get("item") or {}
+        s_ = it.get("search") or {}
+        if it.get("gear") and s_.get("rarity") != "unique" and it.get("rarity") != "Currency":
+            # r134 owner: a white or blue base had no Item rarity, Base type or Item level on the overlay, only in
+            # the app - its search is those, so Compact and Card draw them too, as Full does
+            self._pcpop_props(slot, P, rec, it, P.get("body") or P["font"], P.get("hfont") or P["font"])
         if mods:
             self._pcpop_mods_searched(slot, P, rec, mods, P.get("body") or P["font"], P.get("hfont") or P["font"])
 
@@ -1041,6 +1055,23 @@ class PricePopup:
         def changed():
             rec["changed"] = True
             self.dirty = True
+
+        if hasattr(self, "card_rarity_pick"):           # r134 owner: Item rarity on the overlay too, the app's choices
+            from .trade import RARITY_CHOICES
+            rr = tk.Frame(inner, bg=P["bg"])
+            rr.pack(fill="x", padx=16, pady=(0, 2))
+            tk.Label(rr, text="Item rarity", bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="left")
+            names = [n for n, _v in RARITY_CHOICES]
+            var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur.get("rarity")), names[0]))
+            cb = ttk.Combobox(rr, textvariable=var, values=names, state="readonly", width=16, font=(body, 9))
+            cb.pack(side="right")
+
+            def pick(_e=None, v=var):
+                self.card_rarity_pick(rec, dict(RARITY_CHOICES)[v.get()])
+                rec["changed"] = True
+                self.pcpop_fill(rec)
+            cb.bind("<<ComboboxSelected>>", pick)
+            self.pp_rarity = var
 
         same = cur.get("base") == "same"
         tick_row(same, f"Base type: {it['base']}" if same else f"Any {it.get('class') or 'base'}",

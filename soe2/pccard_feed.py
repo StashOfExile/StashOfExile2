@@ -92,10 +92,23 @@ def tier(t):
     return f"T{t}" if str(t or "").isdigit() else str(t or "")
 
 
-def item(rec, mods, ticked, price, basis, flags):
-    """The card's item dict. mods: the record's mods shown (no runes); ticked: ids of the searched ones."""
+def type_line(it):
+    """The Card layout's type bar: ("Rare Gloves - Sirenscale Gloves", "iLvl 82 · Q 30%")."""
+    kind = it.get("rarity") or ""               # (the class is plural, "Rings": the base names the item instead)
+    base = it.get("base") if it.get("name") and it.get("base") and it.get("base") != it.get("name") else \
+        it.get("class") or ""
+    meta = [f"iLvl {it['ilvl']}" if it.get("ilvl") else "", f"Q {it['quality']}%" if it.get("quality") else ""]
+    return " — ".join(x for x in (kind, base) if x), " · ".join(x for x in meta if x)
+
+
+def item(rec, mods, ticked, price, basis, flags, rarity_col=None, pic=None):
+    """The card's item dict. mods: the record's mods shown (no runes); ticked: ids of the searched ones.
+    rarity_col: the name's color; pic: the item's picture (a PhotoImage) for the Card layout, or None."""
     it = rec.get("item") or {}
+    tl, meta = type_line(it)
     return {"id": rec.get("id"), "top": top_line(it), "head": head(rec.get("raw"), it), "mod_count": len(mods),
+            "name": it.get("name") or it.get("base") or "Item", "rarity_col": rarity_col, "pic": pic,
+            "type_line": tl, "type_meta": meta,
             "mods": [{"text": m.get("shown") or m.get("text") or "", "kind": mod_kind(m), "on": id(m) in ticked,
                       "tier": tier(m.get("tier"))} for m in mods],
             "flags": tuple(sorted(flags or ())), "price": price, "basis": basis}
