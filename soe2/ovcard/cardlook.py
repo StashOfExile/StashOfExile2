@@ -47,7 +47,7 @@ class CardLook:
                  self.col(item.get("rarity_col") or P["text"]), head=True, side="left")
 
         strip = tk.Frame(box, bg=box["bg"])                # the picture, the basis, the currency
-        strip.pack(fill="x", pady=(4, 0))
+        strip.pack(fill="x", pady=(2, 0))
         pic = tk.Label(strip, bg=T.BG_CONTROL, bd=0, highlightthickness=1, highlightbackground=T.CONTROL_LINE)
         if item.get("pic") is not None:
             pic.configure(image=item["pic"], width=T.ICON_PX, height=T.ICON_PX)
@@ -68,7 +68,7 @@ class CardLook:
         self.refs["basis"] = self._px(col, item.get("basis") or "", T.BODY_PX, P["text"], fill="x")
 
         meta = tk.Frame(box, bg=box["bg"])                 # rarity and base, iLvl and quality
-        meta.pack(fill="x", pady=(4, 0))
+        meta.pack(fill="x", pady=(2, 0))
         self._px(meta, item.get("type_line") or "", T.BODY_PX, P["text"], side="left")
         self._px(meta, item.get("type_meta") or "", T.BODY_PX, T.MUTED, side="right")
 
@@ -158,12 +158,12 @@ class CardLook:
             b = tk.Frame(body, bg=bg)
             b.pack(fill="x")
             if top_rule:
-                tk.Frame(b, bg=bg, height=4).pack(fill="x")
+                tk.Frame(b, bg=bg, height=2).pack(fill="x")
             return b
 
         title = block(T.WELL_TITLE_BG, top_rule=False)
         tk.Label(title, text=name or base, bg=title["bg"], fg=rcol, font=(self.head, -T.NAME_PX_LONG)).pack(
-            fill="x", pady=4)
+            fill="x", pady=2)
         props = [base] if name and base and base not in name else []
         props += list(l_.get("props") or [])
         if props or l_.get("req"):
@@ -174,7 +174,7 @@ class CardLook:
                 if props:
                     tk.Frame(blk, bg=T.DIVIDER, height=1).pack(fill="x", padx=24, pady=2)
                 line(blk, l_["req"], T.SANS_MUTED).pack(fill="x")
-            tk.Frame(blk, bg=blk["bg"], height=4).pack(fill="x")
+            tk.Frame(blk, bg=blk["bg"], height=2).pack(fill="x")
         groups = [[m for m in mods if m[2] == "enchant"], [m for m in mods if m[2] == "implicit"],
                   [m for m in mods if m[2] not in ("enchant", "implicit")]]
         if any(groups):
@@ -186,16 +186,16 @@ class CardLook:
                 if not first:
                     tk.Frame(blk, bg=T.DIVIDER, height=1).pack(fill="x", padx=24, pady=2)
                 first = False
-                for text, hit, kind, tier_ in g:
-                    row = tk.Frame(tk.Frame(blk, bg=blk["bg"]), bg=blk["bg"])
-                    row.master.pack(fill="x", pady=1)
-                    row.pack(anchor="center")
-                    if tier_:
-                        tk.Label(row, text=tier_, bg=blk["bg"], fg=T.TIER, font=(sans, -12, "bold")).pack(
-                            side="left", anchor="n", pady=(1, 0), padx=(0, 8))
+                grid = tk.Frame(blk, bg=blk["bg"])     # owner, 5 Dec: tiers in a column, mods left-aligned
+                grid.pack(fill="x", padx=12)
+                grid.columnconfigure(1, weight=1)
+                for r_, (text, hit, kind, tier_) in enumerate(g):
+                    tk.Label(grid, text=tier_ or "", bg=blk["bg"], fg=T.TIER, font=(sans, -12, "bold"), width=3,
+                             anchor="w").grid(row=r_, column=0, sticky="nw", pady=(2, 1))
                     ink = T.MOD if kind in ("explicit", "implicit", "crafted") else self.mod_col(kind)
-                    lb = line(row, ("✓ " if hit else "") + text, ink)
-                    lb.pack(side="left", anchor="n")
+                    lb = line(grid, ("✓ " if hit else "") + text, ink)
+                    lb.configure(anchor="w", justify="left")
+                    lb.grid(row=r_, column=1, sticky="w", pady=1)
                     self._wraps.append((lb, 96))
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
             tk.Frame(blk, bg=blk["bg"], height=4).pack(fill="x")

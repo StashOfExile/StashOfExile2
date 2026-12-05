@@ -252,13 +252,9 @@ class PricePopup:
                 from .ovcard.cardart import palette as card_palette
                 from . import fonts
                 P = card_palette(P)
-                for name in ("EB Garamond", "Cinzel"):        # (a font that didn't load goes in the log)
-                    fonts.in_use(self.root, name)
+                fonts.in_use(self.root, "Cinzel")              # (a font that didn't load goes in the log)
 
             def moved(x, y, ww, hh):
-                old = SETTINGS.get(self.GEO_KEY)
-                if hh == getattr(self, "_pp_fit_h", None) and isinstance(old, list) and len(old) == 4:
-                    hh = old[3]                            # (shrunk to fit its content: your height stays saved)
                 SETTINGS[self.GEO_KEY] = [int(x), int(y), int(ww), int(hh)]
                 save_json("settings.json", SETTINGS)
             w = OverlayWindow(self.root, "Price check", "⚖", self.pcpop_geo(), opacity=255, locked=False,
@@ -884,25 +880,6 @@ class PricePopup:
         slot = cv.refs.get("mods_slot")
         if slot is not None and cv.key == built:           # (not built just now: the rows show this fill's ticks)
             self._pcpop_compact_mods(slot, rec, mods)
-        if layout == "card":
-            self.root.after_idle(self._pcpop_fit)
-
-    def _pcpop_fit(self):
-        """Owner, 5 Dec: the Card look's window as tall as its content, up to the height you gave it; the
-        rest scrolls. No empty gap above the buttons when only one or two listings come back."""
-        w, cv = getattr(self, "pp_win", None), getattr(self, "pp_cv", None)
-        if w is None or cv is None:
-            return
-        try:
-            w.update_idletasks()
-            saved = self.pcpop_geo()[3]
-            chrome = w.winfo_height() - cv.winfo_height()
-            want = min(saved, max(260, self.pp_inner.winfo_reqheight() + chrome))
-            if abs(want - w.winfo_height()) > 2:
-                self._pp_fit_h = want
-                w.geometry(f"{w.winfo_width()}x{want}")
-        except tk.TclError:
-            pass
 
     def _pcpop_compact_mods(self, slot, rec, mods):
         """Compact's MODS SEARCHED, drawn by the same rows as Full's (owner, 3.4.1: drag and Min / Max)."""
