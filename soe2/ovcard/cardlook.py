@@ -1,49 +1,76 @@
-"""The Card layout of the price check card, drawn in cardart's panels (owner, 5 Dec: compare.png).
+"""The Card layout of the price check card, in the design system the owner locked on 5 Dec (tokens.py).
 
-Order, top to bottom: the name plate with the price, the picture well with what the price is based on, the type
-line, the mods searched, a riveted rule, then Similar Listings as tiles: the first open, its item drawn with a line
-between each of the game's sections. Mixed into pccard.CardView, which owns refs, wraps and update()."""
+Inside one square frame with corner brackets: the name and price on one line; a strip with the item's picture,
+what the price is based on and the price's currency; the rarity and base with iLvl and quality; the mods
+searched; Similar Listings as rows in fixed columns. Sections are split by 1 px hairlines; an open listing alone
+has a thin frame. Mixed into pccard.CardView, which owns refs, wraps and update()."""
 import tkinter as tk
 
 from ..style import C
-from .cardart import Panel, rule
+from . import tokens as T
+from .cardart import Panel
 
-PIC = 64
+UNITS = ("div", "exalted", "chaos")
+
+
+def split_price(text):
+    """"≈ 7662 div" -> ("≈ 7662", "div"): the number and the currency word drawn apart."""
+    head, _sp, tail = str(text).rpartition(" ")
+    return (head, tail) if head and tail in UNITS else (str(text), "")
+
+
+def short_name(name, most=30):
+    return name if len(name) <= most else name[:most - 1].rstrip() + "…"
 
 
 class CardLook:
+    def _px(self, parent, text, px, fg, head=False, bold=False, **pk):
+        """A label sized in pixels, as the design system gives sizes."""
+        return self._lab(parent, text, fg=fg, size=-px, head=head, bold=bold, **pk)
+
     def _card(self, f, item, listings):
-        """Owner, 5 Dec: one gold frame round the card; inside it one header and flat dark dividers, no boxes."""
         P = self.P
-        frame = Panel(f, "frame", pad=(8, 8), mid=P["bg"])
+        frame = Panel(f, "frame", pad=(8, 8))
         frame.pack(fill="x", padx=4, pady=(4, 0))
         box = frame.body
         msg = item.get("msg")
 
-        head = tk.Frame(box, bg=box["bg"])                # the picture, the name, what it is, the price
-        head.pack(fill="x")
-        pic = tk.Label(head, bg=P.get("field", box["bg"]), bd=0, highlightthickness=1,
-                       highlightbackground=P["line"])
+        top = tk.Frame(box, bg=box["bg"])                  # the name and the price, one line
+        top.pack(fill="x")
+        if not msg:
+            num, unit = split_price(item.get("price") or "")
+            self.refs["price_unit"] = self._px(top, unit, T.PRICE_PX, T.PRICE_UNIT, bold=True, side="right")
+            self.refs["price"] = self._px(top, num, T.PRICE_PX, T.PRICE_NUM, head=True, bold=True, side="right",
+                                          padx=(8, 4))
+        name = item.get("name") or "Item"
+        self._px(top, short_name(name), T.NAME_PX if len(name) <= 24 else T.NAME_PX_LONG,
+                 self.col(item.get("rarity_col") or P["text"]), head=True, side="left")
+
+        strip = tk.Frame(box, bg=box["bg"])                # the picture, the basis, the currency
+        strip.pack(fill="x", pady=(4, 0))
+        pic = tk.Label(strip, bg=T.BG_CONTROL, bd=0, highlightthickness=1, highlightbackground=T.CONTROL_LINE)
         if item.get("pic") is not None:
-            pic.configure(image=item["pic"], width=PIC, height=PIC)
+            pic.configure(image=item["pic"], width=T.ICON_PX, height=T.ICON_PX)
             pic.image = item["pic"]
         else:
-            pic.configure(width=8, height=4)               # about a 64 px square until the picture loads
-        pic.pack(side="left", anchor="n", padx=(0, 8))
+            pic.configure(width=5, height=2)               # about 44 px until the picture loads
+        pic.pack(side="left", padx=(0, 8))
         self.refs["pic"] = pic
-        if not msg:                                      # r140 owner: the price in the header, where the eye lands
-            self.refs["price"] = self._lab(head, item.get("price") or "", fg=P["big"], size=18, side="right",
-                                           anchor="e", padx=(8, 0))
-        col = tk.Frame(head, bg=head["bg"])
+        cur = item.get("cur_img")
+        if cur is not None:
+            cl = tk.Label(strip, image=cur, bg=strip["bg"], bd=0)
+            cl.image = cur
+            cl.pack(side="right")
+        col = tk.Frame(strip, bg=strip["bg"])
         col.pack(side="left", fill="x", expand=True)
-        name = item.get("name") or "Item"
-        self._lab(col, name, fg=self.col(item.get("rarity_col") or P["text"]), size=16 if len(name) <= 22 else 12,
-                  head=True, fill="x", wrap=200 if not msg else 96)
-        kind = " · ".join(x for x in (item.get("type_line"), item.get("type_meta")) if x)
-        self._lab(col, kind, fg=P["muted"], size=10, fill="x", wrap=200)
         if msg:                                          # searching, waiting or nothing found: said here
-            self.refs["price"] = self._lab(col, item.get("price") or "", fg=P["text"], size=10, wrap=96, fill="x")
-        self.refs["basis"] = self._lab(col, item.get("basis") or "", fg=P["muted"], size=9, fill="x")
+            self.refs["price"] = self._px(col, item.get("price") or "", T.BODY_PX, P["text"], wrap=96, fill="x")
+        self.refs["basis"] = self._px(col, item.get("basis") or "", T.BODY_PX, P["text"], fill="x")
+
+        meta = tk.Frame(box, bg=box["bg"])                 # rarity and base, iLvl and quality
+        meta.pack(fill="x", pady=(4, 0))
+        self._px(meta, item.get("type_line") or "", T.BODY_PX, P["text"], side="left")
+        self._px(meta, item.get("type_meta") or "", T.BODY_PX, T.MUTED, side="right")
 
         self._divider(box)
         self._mods(box, item, "card")
@@ -52,78 +79,67 @@ class CardLook:
             self._listing_items(box, listings)
 
     def _divider(self, parent, **grid):
-        d = tk.Frame(parent, bg=self.P.get("divider", self.P["line"]), height=1)
+        d = tk.Frame(parent, bg=T.DIVIDER, height=1)
         if grid:
             d.grid(sticky="ew", **grid)
         else:
             d.pack(fill="x", pady=4)
         return d
 
-    def _rule_fit(self, lbl, width, rivets=False):
-        if width > 8 and getattr(lbl, "_rule_w", 0) != width:
-            lbl._rule_w = width
-            ph = rule(lbl, width, rivets, under=lbl["bg"])
-            lbl.configure(image=ph)
-            lbl.image = ph
-
     def _listing_items(self, f, listings):
-        """r141 owner: one row per listing in strict columns - Price with its currency's picture, iLvl, Quality,
-        Listed; no name. A click opens a row: the item as the game draws it, in a gold frame. The first starts
-        open. Owner, 5 Dec: rows split by flat dividers, not boxes."""
+        """One row per listing in fixed columns: the arrow, amount, currency picture and name at the left; iLvl and
+        quality right of center; when it was listed at the right. No name. A click opens a row: the item as the
+        game draws it, in a thin frame. The first starts open."""
         P = self.P
         hd = tk.Frame(f, bg=f["bg"])
         hd.pack(fill="x", pady=(0, 2))
-        self._lab(hd, "Similar Listings", fg=P["head"], size=12, head=True, side="left")
-        self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
+        self._px(hd, T.tracked("Similar Listings"), T.HEAD_PX, T.HEAD, head=True, side="left")
+        self._px(hd, "cheapest first", T.BODY_PX, T.MUTED, side="right")
         tbl = tk.Frame(f, bg=f["bg"])
         tbl.pack(fill="x")
-        tbl.columnconfigure(3, weight=1)
-        for c, word in ((1, "Price"), (4, "iLvl"), (5, "Quality"), (6, "Listed")):
-            tk.Label(tbl, text=word, bg=tbl["bg"], fg=P["muted"], font=(self.body, 9),
-                     anchor="w" if c == 1 else "e").grid(row=0, column=c, columnspan=2 if c == 1 else 1,
-                                                         sticky="ew", padx=(0 if c == 1 else 12, 0))
-        r = 1
+        tbl.columnconfigure(4, weight=1)
+        body = (self.body, -T.BODY_PX)
+        r = 0
         for i, l_ in enumerate(listings):
             refs, opened = {}, i in self.open
-            self._divider(tbl, row=r, column=0, columnspan=7, pady=2)
-            r += 1
+            if i:
+                self._divider(tbl, row=r, column=0, columnspan=8, pady=1)
+                r += 1
             bg = tbl["bg"]
-            cells = [tk.Label(tbl, text="▾" if opened else "▸", bg=bg, fg=P["muted"], font=(self.body, 9))]
-            amt = tk.Label(tbl, text=l_.get("amt") or l_["price"], bg=bg, fg=P["text"], font=(self.body, 12, "bold"),
+            amt = tk.Label(tbl, text=l_.get("amt") or l_["price"], bg=bg, fg=P["text"], font=body + ("bold",),
                            anchor="e")
             refs["amt" if l_.get("amt") else "price"] = amt
-            cells.append(amt)
             img = l_.get("cur_img")
-            cur = tk.Label(tbl, bg=bg, bd=0, fg=P["text"], font=(self.body, 10),
-                           text="" if img is not None else (l_.get("cur") or ""))
+            pic = tk.Label(tbl, bg=bg, bd=0)
             if img is not None:
-                cur.configure(image=img)
-                cur.image = img
-            cells.append(cur)
-            cells.append(tk.Frame(tbl, bg=bg))
-            for key, txt, fg in (("ilvl", l_.get("ilvl") or "", P["muted"]),
-                                 ("quality", l_.get("quality") or "", self.mod_col("explicit")),
-                                 ("when", l_.get("when") or "", P["muted"])):
-                lb = tk.Label(tbl, text=str(txt), bg=bg, fg=fg, font=(self.body, 10), anchor="e")
-                if key == "when":
-                    refs["when"] = lb
-                cells.append(lb)
+                pic.configure(image=img)
+                pic.image = img
+            q = str(l_.get("quality") or "").lstrip("+")
+            cells = [tk.Label(tbl, text="▾" if opened else "▸", bg=bg, fg=T.MUTED, font=(self.body, -10)), amt, pic,
+                     tk.Label(tbl, text=l_.get("cur") or "" if l_.get("amt") else "", bg=bg, fg=P["text"],
+                              font=body, anchor="w"),
+                     tk.Frame(tbl, bg=bg),
+                     tk.Label(tbl, text=f"iLvl {l_['ilvl']}" if l_.get("ilvl") else "", bg=bg, fg=T.MUTED,
+                              font=body, anchor="e"),
+                     tk.Label(tbl, text=f"Q {q}" if q else "", bg=bg, fg=T.MUTED, font=body, anchor="e"),
+                     tk.Label(tbl, text=l_.get("when") or "", bg=bg, fg=T.MUTED, font=body, anchor="e")]
+            refs["when"] = cells[-1]
             for c, w in enumerate(cells):
-                w.grid(row=r, column=c, sticky="nsew" if c == 3 else ("w" if c in (0, 2) else "e"),
-                       padx=(0 if c < 4 else 12, 4 if c in (0, 1) else 0))
+                w.grid(row=r, column=c, sticky="nsew" if c == 4 else ("e" if c in (1, 5, 6, 7) else "w"),
+                       padx=(12 if c in (6, 7) else 0, 4 if c in (0, 1, 2) else 0))
                 w.configure(cursor="hand2")
                 w.bind("<Button-1>", lambda _e, i=i: self._flip(i))
             r += 1
             self.refs["rows"].append(refs)
             if opened:
-                well = Panel(tbl, "well", pad=(4, 4))
-                well.grid(row=r, column=0, columnspan=7, sticky="ew", pady=(2, 4))
+                well = Panel(tbl, "well", pad=(8, 4))
+                well.grid(row=r, column=0, columnspan=8, sticky="ew", pady=(2, 4))
                 self._game_body(well.body, l_)
                 r += 1
 
     def _game_body(self, body, l_):
-        """One listing as the game's item text: its lines, then requirements, enchants, implicits, the mods and the
-        flags, a line between each section as the game draws one (r141 owner)."""
+        """One listing as the game's item text, centered: its lines, then requirements, enchants, implicits, the
+        mods and the flags, a hairline between each section as the game draws one (r141 owner)."""
         from ..pricecheck_page import RARITY_COL
         P = self.P
         mid = dict(anchor="center", justify="center", fill="x")
@@ -144,25 +160,24 @@ class CardLook:
             first = False
             for what, v in sec:
                 if what == "base":
-                    self._lab(body, v, fg=rcol, size=12, head=True, wrap=40, **mid)
+                    self._px(body, v, T.BODY_PX + 1, rcol, wrap=40, **mid)
                 elif what == "prop":
-                    self._lab(body, v, fg=P["muted"], size=10, wrap=48, **mid)
+                    self._px(body, v, T.BODY_PX, T.MUTED, wrap=48, **mid)
                 else:
                     text, hit, kind, tier_ = v
                     inner = tk.Frame(tk.Frame(body, bg=body["bg"]), bg=body["bg"])
                     inner.master.pack(fill="x")
                     inner.pack(anchor="center")
                     if tier_:
-                        tk.Label(inner, text=tier_, bg=body["bg"], fg=P["muted"], font=(self.body, 9)).pack(
+                        tk.Label(inner, text=tier_, bg=body["bg"], fg=T.MUTED, font=(self.body, -11)).pack(
                             side="left", padx=(0, 4))
-                    lb = self._lab(inner, ("✓ " if hit else "") + text, fg=self.mod_col(kind), size=10,
-                                   side="left", wrap=96, justify="center")
+                    ink = T.MOD if kind in ("explicit", "implicit", "crafted") else self.mod_col(kind)
+                    lb = self._px(inner, ("✓ " if hit else "") + text, T.BODY_PX, ink, side="left", wrap=96,
+                                  justify="center")
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
         if l_.get("flags"):
             self._sep(body)
             self._flags(body, l_, anchor="center")
 
     def _sep(self, body):
-        r = tk.Label(body, bg=body["bg"], bd=0)
-        r.pack(fill="x", padx=24, pady=4)
-        r.bind("<Configure>", lambda e, r=r: self._rule_fit(r, e.width), add="+")
+        tk.Frame(body, bg=T.DIVIDER, height=1).pack(fill="x", padx=24, pady=4)

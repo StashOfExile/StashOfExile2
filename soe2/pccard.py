@@ -18,7 +18,7 @@ Item and listing data are plain dicts (see SAMPLES in tools/card_lab.py), so the
 import tkinter as tk
 
 from .style import MOD_COL, C
-from .ovcard.cardlook import CardLook
+from .ovcard.cardlook import CardLook, split_price
 
 LAYOUTS = (("card", "Card"), ("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
 OPENS = ("compact", "card")      # layouts whose listings open one at a time
@@ -37,7 +37,7 @@ def flag_words(flags, P):
         if key not in (flags or ()):
             continue
         if key in ("corrupted", "twice_corrupted"):
-            out.append((word, _ink(C["red"], P["bg"]), True))
+            out.append((word, P.get("corrupted") or _ink(C["red"], P["bg"]), True))
         elif key in MOD_COL:
             out.append((word, _ink(MOD_COL[key], P["bg"]), False))
         else:
@@ -64,7 +64,7 @@ def first_size(widget, width=430):
     """(w, h) for a card nobody has sized yet: 80% of the screen's height."""
     return width, max(260, int(widget.winfo_screenheight() * SCREEN_PART))
 SETTLE_MS = 120
-PIC = 64                         # the item picture in the Card layout's window
+PIC = 44                         # the item picture in the Card layout: owner, 5 Dec, 44 px
 
 
 def _ink(c, bg):
@@ -192,7 +192,12 @@ class CardView(CardLook):
 
     def update(self, item, listings):
         r = self.refs
-        r["price"].configure(text=item.get("price") or "")
+        if "price_unit" in r:                          # the Card look: the number and its currency apart
+            num, unit = split_price(item.get("price") or "")
+            r["price"].configure(text=num)
+            r["price_unit"].configure(text=unit)
+        else:
+            r["price"].configure(text=item.get("price") or "")
         r["basis"].configure(text=item.get("basis") or "")
         pic = r.get("pic")
         if pic is not None and item.get("pic") is not None and str(pic.cget("image")) != str(item["pic"]):

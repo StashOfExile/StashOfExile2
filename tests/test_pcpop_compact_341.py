@@ -191,7 +191,8 @@ class CardFrame(Card):
                "mods": [("+1 to Strength", False, "explicit", "S9")]}
         cv.show(item, [row, dict(row, name="B", props=["Quality: +2%"])], "card")
         texts = [w.cget("text") for w in self._labels(cv.frame)]
-        self.assertLess(texts.index("≈ 1 div"), texts.index("Gale Grip") + 2, "the price is in the name plate")
+        self.assertLess(texts.index("≈ 1"), texts.index("Gale Grip"), "the price is on the name's line")
+        self.assertIn("div", texts, "owner, 5 Dec: the currency word drawn apart")
         self.assertIn("Quality: +1%", texts)
         self.assertNotIn("Quality: +2%", texts, "only the first listing is open")
         self.assertEqual(texts.count("2"), 2, "the number, big, its currency beside it")
@@ -238,7 +239,9 @@ class CardFrame(Card):
                 "mods": [("+1 to Strength", True, "explicit", "S9"), ("+9 to maximum Mana", False, "explicit", "P5")]}]
         cv.show(item, lst, "card")
         texts = [w.cget("text") for w in self._labels(cv.frame)]
-        self.assertLess(texts.index("MODS SEARCHED") if "MODS SEARCHED" in texts else 0, texts.index("Similar Listings"))
+        from soe2.ovcard.tokens import tracked
+        self.assertLess(texts.index("MODS SEARCHED") if "MODS SEARCHED" in texts else 0,
+                        texts.index(tracked("Similar Listings")))
         for want in ("Sirenscale Gloves", "Quality: +20%", "S9", "✓ +1 to Strength", "P5"):
             self.assertIn(want, texts)
         self.assertNotIn("Gale Grip", texts, "r141 owner: no name in the listings, to save room")
@@ -259,7 +262,7 @@ class CardFrame(Card):
                         "enchant", ""), ("+50 to Spirit", True, "explicit", "P1")]}
         cv.show(item, [row, dict(row, price="4 Divine Orb", ilvl=79)], "card")
         texts = [w.cget("text") for w in self._labels(cv.frame)]
-        for want in ("Price", "iLvl", "Quality", "Listed", "82", "79", "+20%", "Requires: Level 60"):
+        for want in ("iLvl 82", "iLvl 79", "Q 20%", "Requires: Level 60"):
             self.assertIn(want, texts)
         order = [texts.index(t) for t in ("Amulet", "Requires: Level 60", "Allocates Paragon",
                                           "-1 Prefix Modifier allowed", "✓ +50 to Spirit")]
@@ -295,7 +298,7 @@ class CardFrame(Card):
         p, _rec, _t = self.card("rare_ring")
         size = abs(int(str(p.pp_card.refs["price"].cget("font")).split()[-2 if "bold" in str(
             p.pp_card.refs["price"].cget("font")) else -1]))
-        self.assertLessEqual(size, 12, "owner, 4 Dec: the price is a glance, not a headline")
+        self.assertIn(size, (13, 18), "owner, 5 Dec: 18 px price, 13 px when it says searching")
 
 
 if __name__ == "__main__":

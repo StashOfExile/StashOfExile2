@@ -8,6 +8,7 @@ No game art: every line here is drawn by this file."""
 import tkinter as tk
 
 from .. import buglog
+from . import tokens as T
 
 S = 2                                     # drawn at twice the size, then scaled down: smooth cut corners
 SHADOW = 4                                # px of drop shadow right and below a raised panel
@@ -15,25 +16,40 @@ EDGE = 3                                  # px of bevel inside the panel's outli
 K = (0, 0, 0)
 BRZ, BRZ_HI, BRZ_LO = (104, 90, 66), (128, 110, 80), (52, 44, 32)
 # (kind: middle color, cut corner px, raised, notch dots)
-GOLD_LINE, GOLD = (112, 92, 54), (196, 160, 92)
-GOLD_KINDS = ("frame", "well")           # owner, 5 Dec: the thin gold frame and corner ticks on these alone
-KINDS = {"frame": ("#121214", 0, False, False), "raised": ("#1c1b1d", 5, True, True),
+GOLD_KINDS = {"frame": (T.FRAME_LINE, T.FRAME_TICK), "well": (T.WELL_LINE, None)}   # owner, 5 Dec: the only frames
+KINDS = {"frame": (T.BG_PANEL, 0, False, False), "raised": ("#1c1b1d", 5, True, True),
          "plate": ("#252326", 5, True, True), "sunken": ("#111112", 2, False, False),
-         "tile": ("#222225", 6, True, False), "well": ("#101011", 0, False, False),
+         "tile": ("#222225", 6, True, False), "well": (T.BG_PANEL, 0, False, False),
          "strip": ("#2a2827", 4, True, False)}
 _CACHE = {}
 
 
 def palette(P):
-    """The Card layout's colors and type over the overlay style's: neutral dark panels, bronze lines, cream
-    text, gold price, the bundled EB Garamond. The other layouts keep the overlay style."""
+    """The Card layout's colors and type over the overlay style's (owner, 5 Dec: the locked design system in
+    tokens.py). The other layouts keep the overlay style."""
     from .. import fonts
-    serif = fonts.family("EB Garamond")
-    return dict(P, bg="#161618", band="#1c1b1d", field="#0f0f10", box="#161618", head="#d9c7a4",
-                text="#ece4d3", sub="#ece4d3", muted="#a59b8a", line="#3a342b", leather="#3a342b",
-                cell_bg="#161618", cell_line="#2a2621", big="#e7c27c", accent="#c79a52", font=serif, hfont=serif,
-                body=serif, look="card", divider="#26231f", primary_bg="#7c3417", primary_fg="#f1e6d2",
-                primary_line="#b0592c")
+    body, head = fonts.family(T.BODY_FONT), fonts.family(T.NAME_FONT)
+    return dict(P, bg=T.BG_PANEL, bg_base=T.BG_BASE, band=T.BG_PANEL, field=T.BG_CONTROL, box=T.BG_PANEL,
+                head=T.HEAD, text=T.TEXT, sub=T.TEXT, muted=T.MUTED, line=T.CONTROL_LINE, leather=T.CONTROL_LINE,
+                cell_bg=T.BG_PANEL, cell_line=T.DIVIDER, big=T.PRICE_NUM, accent=T.HEAD, font=body, body=body,
+                hfont=head, look="card", divider=T.DIVIDER, mod_ink=T.MOD, unit=T.PRICE_UNIT,
+                primary_bg=T.PRIMARY[0], primary_line=T.PRIMARY[1], primary_fg=T.PRIMARY[2],
+                off_bg=T.SECONDARY[0], btn_line=T.SECONDARY[1], btn_fg=T.SECONDARY[2], btn_px=T.BUTTON_PX,
+                corrupted=T.CORRUPTED)
+
+
+def combo_style(root):
+    """A dropdown in the design system's control colors: its fill, its 1 px border, light text."""
+    from tkinter import ttk
+    name = "CardLook.TCombobox"
+    st = ttk.Style(root)
+    st.configure(name, fieldbackground=T.BG_CONTROL, background=T.BG_CONTROL, foreground=T.TEXT,
+                 bordercolor=T.CONTROL_LINE, lightcolor=T.CONTROL_LINE, darkcolor=T.CONTROL_LINE,
+                 arrowcolor=T.HEAD, selectbackground=T.BG_CONTROL, selectforeground=T.TEXT)
+    st.map(name, fieldbackground=[("readonly", T.BG_CONTROL)], foreground=[("readonly", T.TEXT)],
+           selectbackground=[("readonly", T.BG_CONTROL)], selectforeground=[("readonly", T.TEXT)],
+           background=[("readonly", T.BG_CONTROL), ("active", T.BG_CONTROL)])
+    return name
 
 
 def fill(kind):
@@ -65,14 +81,14 @@ def picture(w, h, kind, under, mid=None):
         ImageDraw.Draw(layer).polygon(_chamfer(x0 + sh, y0 + sh, x1 + sh, y1 + sh, c), fill=(0, 0, 0, 190))
         img.alpha_composite(layer.filter(ImageFilter.GaussianBlur(3 * S)))
     d = ImageDraw.Draw(img)
-    if kind in GOLD_KINDS:
-        d.rectangle((x0, y0, x1, y1), fill=_rgb(mid) + (255,), outline=K, width=S)
-        d.rectangle((x0 + S, y0 + S, x1 - S, y1 - S), outline=GOLD_LINE, width=S)
-        n, o = 8 * S, 3 * S
-        for px, py, sx, sy in ((x0 + o, y0 + o, 1, 1), (x1 - o, y0 + o, -1, 1), (x0 + o, y1 - o, 1, -1),
-                               (x1 - o, y1 - o, -1, -1)):
-            d.line((px, py, px + sx * n, py), fill=GOLD, width=S)
-            d.line((px, py, px, py + sy * n), fill=GOLD, width=S)
+    if kind in GOLD_KINDS:                          # 1 px, square, no shadow; small sharp brackets on the frame
+        line, tick = GOLD_KINDS[kind]
+        d.rectangle((x0, y0, x1, y1), fill=_rgb(mid) + (255,), outline=_rgb(line), width=S)
+        if tick:
+            n = 7 * S
+            for px, py, sx, sy in ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)):
+                d.line((px, py, px + sx * n, py), fill=_rgb(tick), width=2 * S)
+                d.line((px, py, px, py + sy * n), fill=_rgb(tick), width=2 * S)
         return img.resize((w, h), Image.LANCZOS)
     d.polygon(_chamfer(x0, y0, x1, y1, c), fill=_rgb(mid) + (255,), outline=K)
     pts = _chamfer(x0 + S, y0 + S, x1 - S, y1 - S, max(0, c - S // 2))

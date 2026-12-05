@@ -475,18 +475,19 @@ class PricePopup:
         from . import soft                       # rule 24: thin and round, in the overlay style's colors
         soft.scrollbar_style(self.root, st, name, soft.rgb(self.root, P["muted"]), ns="pcpop",
                              strong=soft.rgb(self.root, P["accent"]))
-        foot = tk.Frame(w.body, bg=P["bg"])
+        base = P.get("bg_base", P["bg"])                   # owner, 5 Dec: the Card look's window color
+        foot = tk.Frame(w.body, bg=base)
         foot.pack(fill="x", side="bottom", padx=8, pady=8)
         self.pp_foot = foot
-        tk.Frame(w.body, bg=P["line"], height=1).pack(fill="x", side="bottom")
-        box = tk.Frame(w.body, bg=P["bg"])
+        tk.Frame(w.body, bg=P.get("divider", P["line"]), height=1).pack(fill="x", side="bottom")
+        box = tk.Frame(w.body, bg=base)
         box.pack(fill="both", expand=True)
-        cv = tk.Canvas(box, bg=P["bg"], highlightthickness=0, bd=0)
+        cv = tk.Canvas(box, bg=base, highlightthickness=0, bd=0)
         sb = ttk.Scrollbar(box, orient="vertical", command=cv.yview, style=name)
         cv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
         cv.pack(side="left", fill="both", expand=True)
-        inner = tk.Frame(cv, bg=P["bg"])
+        inner = tk.Frame(cv, bg=base)
         win = cv.create_window((0, 0), window=inner, anchor="nw")
         cv.bind("<Configure>", lambda e: (cv.itemconfigure(win, width=e.width), self._pcpop_wrap(e.width)))
         def tag_all(wdg):
@@ -728,6 +729,8 @@ class PricePopup:
                 col = MOD_COL["desecrated"]
             elif "crafted" in flags:
                 col = MOD_COL["crafted"]
+            if P.get("mod_ink") and not flags & {"fractured", "desecrated"} and m.get("kind") != "Enchant":
+                col = P["mod_ink"]                        # owner, 5 Dec: one mod color in the Card look
             word = KIND_WORD.get(m.get("kind") or "")
             shown = m.get("shown") or m["text"]
             tl = tk.Label(row, text=f"{word} · {shown}" if word else shown, bg=P["bg"],
@@ -812,6 +815,11 @@ class PricePopup:
             basis = f"{basis}\n{warn}" if basis else warn
         item = feed.item(rec, mods, ticked, price, basis, own_flags(rec), rcol, pic)
         item["msg"] = not basis
+        if layout == "card" and not item["msg"]:              # owner, 5 Dec: the price's currency at the right
+            from .listingcard import cur_icon
+            unit = str(price).split()[-1] if price else ""
+            cur = {"div": "divine", "exalted": "exalted", "chaos": "chaos"}.get(unit)
+            item["cur_img"] = cur_icon(self, cur, 2.0) if cur else None
         item["id"] = (rec.get("id"), st, len(listings))     # (a new state or more listings: built again)
         self._pp_compact = (rec, mods)                       # (what the card's callbacks act on: this fill's item)
         cv = getattr(self, "pp_card", None)
@@ -861,6 +869,9 @@ class PricePopup:
         names = [n for n, _v in LISTED_CHOICES]
         var = tk.StringVar(value=next((n for n, v in LISTED_CHOICES if v == listed_now(rec)), names[0]))
         cb = ttk.Combobox(row, textvariable=var, values=names, state="readonly", width=18, font=(body, 9))
+        if P.get("look") == "card":                       # owner, 5 Dec: the design system's control colors
+            from .ovcard.cardart import combo_style
+            cb.configure(style=combo_style(self.root))
         cb.pack(side="right")
 
         def pick(_e=None):
@@ -912,9 +923,10 @@ class PricePopup:
         elif primary:
             bg, fg, line = P["accent"], P.get("on_fg") if P.get("skin") and P.get("on_bg") == P["accent"] else P["bg"], P["accent"]
         else:
-            bg, fg, line = P.get("off_bg", P["bg"]), P["text"], P["line"]
+            bg, fg, line = P.get("off_bg", P["bg"]), P.get("btn_fg", P["text"]), P.get("btn_line", P["line"])
+        size = -13 if P.get("btn_px") else 10              # owner, 5 Dec: 28 px buttons, 13 px text
         b = tk.Label(self.pp_foot, text=text, bg=bg, fg=fg, padx=12, pady=4, highlightthickness=1,
-                     highlightbackground=line, font=(P.get("body") or P["font"], 10, "bold" if primary else "normal"),
+                     highlightbackground=line, font=(P.get("body") or P["font"], size, "bold" if primary else "normal"),
                      cursor="hand2" if enabled else "")
         if enabled:
             b.bind("<Button-1>", lambda _e: cmd())
