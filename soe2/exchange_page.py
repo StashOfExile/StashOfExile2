@@ -39,14 +39,9 @@ class ExchangePage:
         row.pack(fill="x")
         tk.Label(row, text="1", bg=P2, fg=C["text"]).pack(side="left")
         self.cmp_pick = tk.StringVar(value="")
-        self.cmp_box = ttk.Combobox(row, textvariable=self.cmp_pick, values=self.cmp_names(), width=30)
+        from .imagepick import ImagePick                       # r131 owner: the list opens as you type
+        self.cmp_box = ImagePick(row, self.cmp_names, None, textvariable=self.cmp_pick, width=30, bg=P2)
         self.cmp_box.pack(side="left", padx=8)
-        self.cmp_box.bind("<KeyRelease>", lambda e: self.cmp_filter(), add="+")
-        self.cmp_box.bind("<Button-1>", lambda e: self.cmp_filter(), add="+")    # r130: keep what was typed
-        self.cmp_box.bind("<Return>", lambda e: self.cmp_pick_typed(), add="+")
-        self.cmp_box.bind("<<ComboboxSelected>>", lambda e: self.cmp_draw(), add="+")
-        from .ui.typeahead import make_typeable
-        make_typeable(self.cmp_box)                            # r130 owner: letters jump in the open list too
         tk.Label(row, text="is worth", bg=P2, fg=C["text"]).pack(side="left")
         self.cmp_note = tk.Label(cm, text="", bg=P2, fg=C["muted"], anchor="w", justify="left")
         self.cmp_note.pack(fill="x", pady=(8, 0))
@@ -105,23 +100,6 @@ class ExchangePage:
                 seen.add(names[c].lower())
                 out.append(names[c])
         return out
-
-    def cmp_filter(self):
-        """Typing narrows the list to the names that hold what you typed."""
-        t = self.cmp_pick.get().strip().lower()
-        allv = self.cmp_names()
-        self.cmp_box.configure(values=[n for n in allv if t in n.lower()] if t else allv)
-
-    def cmp_pick_typed(self):
-        """Enter in the box: the first name that starts with what was typed, else the first that holds it."""
-        t = self.cmp_pick.get().strip().lower()
-        allv = self.cmp_names()
-        hit = next((n for n in allv if n.lower().startswith(t)), None) or next((n for n in allv if t in n.lower()), None)
-        if not t or hit is None:
-            return
-        self.cmp_pick.set(hit)
-        self.cmp_box.configure(values=allv)
-        self.cmp_draw()
 
     def cmp_draw(self):
         tv = getattr(self, "cmp_tv", None)

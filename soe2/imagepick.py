@@ -21,12 +21,16 @@ class ImagePick(tk.Frame):
     def __init__(self, master, names, icon, textvariable=None, width=26, on_pick=None, bg=None):
         bg = bg or C["panel2"]
         super().__init__(master, bg=bg)
-        self.names, self.icon, self.on_pick = list(names), icon, on_pick
+        self.icon, self.on_pick = icon, on_pick       # icon None: a plain list with no pictures
+        self._names = names if callable(names) else (lambda v=list(names): v)    # a callable: read on every open
         self.var = textvariable or tk.StringVar()
         self.shown, self.sel, self.top, self.pop = [], 0, 0, None
         self._imgs = {}
-        ttk.Style(self).configure("Pick.TCombobox", padding=(PAD_LEFT, 4, 4, 4))     # room for the picture
-        self.entry = ttk.Combobox(self, textvariable=self.var, width=width, style="Pick.TCombobox")
+        style = "TCombobox"
+        if icon is not None:
+            style = "Pick.TCombobox"
+            ttk.Style(self).configure(style, padding=(PAD_LEFT, 4, 4, 4))     # room for the picture
+        self.entry = ttk.Combobox(self, textvariable=self.var, width=width, style=style)
         self.entry.pack(fill="x", expand=True)
         self.pic = tk.Label(self.entry, bd=0, highlightthickness=0)
         self.pic.place(x=6, rely=0.5, anchor="w")
@@ -43,6 +47,14 @@ class ImagePick(tk.Frame):
         self._paint_pic()
 
     # ------------------------------------------------------------ the field
+    @property
+    def names(self):
+        return list(self._names())
+
+    @names.setter
+    def names(self, value):
+        self._names = (lambda v=list(value): v)
+
     def get(self):
         return self.var.get()
 
@@ -55,6 +67,8 @@ class ImagePick(tk.Frame):
         return next((n for n in self.names if n.lower() == t), None)
 
     def _picture(self, name):
+        if self.icon is None:
+            return None
         img = self._imgs.get(name)
         if img is None:
             img = self.icon(name)
@@ -96,10 +110,11 @@ class ImagePick(tk.Frame):
     # ------------------------------------------------------------ the list
     def _match(self):
         t = self.var.get().strip().lower()
+        names = self.names
         if not t:
-            return list(self.names)
-        first = [n for n in self.names if n.lower().startswith(t)]
-        rest = [n for n in self.names if t in n.lower() and n not in first]
+            return names
+        first = [n for n in names if n.lower().startswith(t)]
+        rest = [n for n in names if t in n.lower() and n not in first]
         return first + rest
 
     def toggle(self):
