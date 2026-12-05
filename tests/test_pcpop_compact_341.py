@@ -309,12 +309,15 @@ class CardLookSizes(unittest.TestCase):
     """Owner, 5 Dec: Segoe UI 14 px text, brighter muted labels, the height 80% of the monitor."""
     def test_tokens(self):
         from soe2.ovcard import tokens as T
-        self.assertEqual((T.BODY_PX, T.MUTED, T.HEIGHT_PART, T.NAME_FONT), (14, "#a8a298", 0.8, "Cinzel"))
+        self.assertEqual((T.BODY_PX, T.MUTED, T.HEIGHT_PART), (14, "#a8a298", 0.8))
+        from soe2.ovcard.cardart import palette
+        P = palette({})
+        self.assertEqual(P["font"], P["hfont"], "owner, 5 Dec: one font in the whole window")
 
     def test_card_sizes_only_in_the_card_look(self):
         self.assertEqual(pcpop.fz({}, 10), 10)
         self.assertEqual(pcpop.fz({"look": "card"}, 10), -14)
-        self.assertEqual(pcpop.fz({"look": "card"}, 9, head=True), -11)
+        self.assertEqual(pcpop.fz({"look": "card"}, 9, head=True), -12)
 
     def test_saved_height_reset_once(self):
         from soe2 import migrations as MG

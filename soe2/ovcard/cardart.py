@@ -27,8 +27,7 @@ _CACHE = {}
 def palette(P):
     """The Card layout's colors and type over the overlay style's (owner, 5 Dec: the locked design system in
     tokens.py). The other layouts keep the overlay style."""
-    from .. import fonts
-    body, head = T.sans(), fonts.family(T.NAME_FONT)
+    body = head = T.sans()                         # owner, 5 Dec: one font for the whole window
     return dict(P, bg=T.BG_PANEL, bg_base=T.BG_BASE, band=T.BG_PANEL, field=T.BG_CONTROL, box=T.BG_PANEL,
                 head=T.HEAD, text=T.TEXT, sub=T.TEXT, muted=T.MUTED, line=T.CONTROL_LINE, leather=T.CONTROL_LINE,
                 cell_bg=T.BG_PANEL, cell_line=T.DIVIDER, big=T.PRICE_NUM, accent=T.HEAD, font=body, body=body,

@@ -250,9 +250,7 @@ class PricePopup:
             P = pal()
             if card_layout() == "card":                   # owner, 5 Dec: the Card layout has its own look
                 from .ovcard.cardart import palette as card_palette
-                from . import fonts
                 P = card_palette(P)
-                fonts.in_use(self.root, "Cinzel")              # (a font that didn't load goes in the log)
 
             def moved(x, y, ww, hh):
                 SETTINGS[self.GEO_KEY] = [int(x), int(y), int(ww), int(hh)]
@@ -1219,6 +1217,10 @@ class PricePopup:
             names = [n for n, _v in RARITY_CHOICES]
             var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur.get("rarity")), names[0]))
             cb = ttk.Combobox(rr, textvariable=var, values=names, state="readonly", width=16, font=(body, fz(P, 9)))
+            if P.get("look") == "card":                   # owner, 5 Dec: every dropdown in the window the same
+                from .ovcard.cardart import combo_style, combo_list
+                cb.configure(style=combo_style(self.root))
+                combo_list(cb, body)
             cb.pack(side="right")
 
             def pick(_e=None, v=var):

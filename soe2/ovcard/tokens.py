@@ -10,9 +10,9 @@ FRAME_TICK = "#9c804e"      # its corner brackets
 DIVIDER = "#262529"         # every section inside: a 1 px hairline
 WELL_LINE = "#5c4b30"       # an open listing's thin frame
 
-NAME_FONT = "Cinzel"        # the name and section headers; all other text is the sans below: owner, 5 Dec
-NAME_PX, NAME_PX_LONG = 16, 15
-PRICE_PX, HEAD_PX, BODY_PX = 18, 11, 14         # body: Segoe UI 14 px, owner 5 Dec - the serif was hard to read
+NAME_FONT = "Cinzel"        # no longer used in the card: owner, 5 Dec - one font, Segoe UI, everywhere in the window
+NAME_PX, NAME_PX_LONG = 17, 15
+PRICE_PX, HEAD_PX, BODY_PX = 18, 12, 14         # body: Segoe UI 14 px, owner 5 Dec - the serif was hard to read
 PRICE_NUM, PRICE_UNIT = "#e2c07d", "#58b4c4"
 HEAD = "#c8ad78"            # section headers, uppercase
 MOD = "#7aa6da"             # crafted, implicit and explicit mods
@@ -39,7 +39,8 @@ HAIR = " "             # wide tracking: Tk has no letter spacing, so a hair sp
 
 
 def tracked(text):
-    return HAIR.join(text.upper())
+    """A section header: uppercase, in the one font."""
+    return text.upper()
 
 
 def sans():

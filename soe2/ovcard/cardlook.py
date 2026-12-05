@@ -40,11 +40,11 @@ class CardLook:
         if not msg:
             num, unit = split_price(item.get("price") or "")
             self.refs["price_unit"] = self._px(top, unit, T.PRICE_PX, T.PRICE_UNIT, bold=True, side="right")
-            self.refs["price"] = self._px(top, num, T.PRICE_PX, T.PRICE_NUM, head=True, bold=True, side="right",
+            self.refs["price"] = self._px(top, num, T.PRICE_PX, T.PRICE_NUM, bold=True, side="right",
                                           padx=(8, 4))
         name = item.get("name") or "Item"
         self._px(top, short_name(name), T.NAME_PX if len(name) <= 24 else T.NAME_PX_LONG,
-                 self.col(item.get("rarity_col") or P["text"]), head=True, side="left")
+                 self.col(item.get("rarity_col") or P["text"]), bold=True, side="left")
 
         strip = tk.Frame(box, bg=box["bg"])                # the picture, the basis, the currency
         strip.pack(fill="x", pady=(2, 0))
@@ -93,7 +93,7 @@ class CardLook:
         P = self.P
         hd = tk.Frame(f, bg=f["bg"])
         hd.pack(fill="x", pady=(0, 2))
-        self._px(hd, T.tracked("Similar Listings"), T.HEAD_PX, T.HEAD, head=True, side="left")
+        self._px(hd, T.tracked("Similar Listings"), T.HEAD_PX, T.HEAD, bold=True, side="left")
         self._px(hd, "cheapest first", T.BODY_PX, T.MUTED, side="right")
         tbl = tk.Frame(f, bg=f["bg"])
         tbl.pack(fill="x")
@@ -162,7 +162,7 @@ class CardLook:
             return b
 
         title = block(T.WELL_TITLE_BG, top_rule=False)
-        tk.Label(title, text=name or base, bg=title["bg"], fg=rcol, font=(self.head, -T.NAME_PX_LONG)).pack(
+        tk.Label(title, text=name or base, bg=title["bg"], fg=rcol, font=(self.body, -T.NAME_PX_LONG, "bold")).pack(
             fill="x", pady=2)
         props = [base] if name and base and base not in name else []
         props += list(l_.get("props") or [])
