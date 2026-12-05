@@ -205,8 +205,13 @@ class FewListingsPrice(unittest.TestCase):
     def tearDown(self):
         self.t.RATES.to_div = self._to
 
-    def est(self, *v):
-        return self.t.estimate([(x, "divine") for x in v], "L")
+    def est(self, *v, instant=False):
+        return self.t.estimate([(x, "divine") for x in v], "L", instant=instant)
+
+    def test_r140_instant_buyout_keeps_the_cheap_one(self):
+        """r140 owner: an Instant Buyout listing can't be a fake price - it sells at that price."""
+        self.assertEqual(self.est(0.03, 50, 55, instant=True), 0.03)
+        self.assertEqual(self.est(0.01, 2, 2.2, instant=True), 0.01)
 
     def test_few_far_apart_is_the_cheapest(self):
         self.assertEqual(self.est(2, 5, 45, 850), 2)

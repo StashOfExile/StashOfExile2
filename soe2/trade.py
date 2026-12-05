@@ -603,15 +603,27 @@ def _real(conv):
     return conv
 
 
-def estimate(prices, league):
+def instant_only():
+    """True when this search takes Instant Buyout listings only, the item's own Status choice first."""
+    st = (current_opts() or {}).get("status")
+    if st not in dict((v, k) for k, v in STATUS_CHOICES):
+        st = listing_rules()[0]
+    return st == "securable"
+
+
+def estimate(prices, league, instant=None):
     """The price, in divines, from the cheapest 5 listings (None if currencies can't be converted).
     3.3.0 owner (a 2-exalt Doom Cloak priced 25 div from listings at 2, 5, 45 and 850): the middle of a few listings
     far apart is no price. Price-fixers out first (_real); under FEW listings: the cheapest real one, because the
-    listings that match beat your item on what was searched; otherwise the middle of the cheapest cluster."""
+    listings that match beat your item on what was searched; otherwise the middle of the cheapest cluster.
+    Instant Buyout searches keep every listing: only In Person listings can be priced to fool."""
     conv = [d for d in (RATES.to_div(a, c, league) for a, c in prices[:5]) if d is not None]
     if not conv:
         return None
-    kept = _real(conv)
+    if instant is None:
+        instant = instant_only()
+    # r140 owner: an Instant Buyout listing sells at its price, so no cheap one is a price-fixer
+    kept = sorted(conv) if instant else _real(conv)
     if len(conv) < FEW:
         return kept[0]
     near = [d for d in kept if d <= kept[0] * CLUSTER]
