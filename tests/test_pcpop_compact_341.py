@@ -245,7 +245,7 @@ class CardFrame(Card):
         self.assertLess(texts.index("✓ +1 to Strength"), texts.index("+9 to maximum Mana"), "the game's order")
 
     def test_r141_listing_table_and_game_sections(self):
-        """r141 owner: listings as tiles - price, item level, quality, when - and an open one drawn with a line
+        """r141 owner: listings as rows in columns - price, item level, quality, when - and an open one drawn with a line
         between each of the game's sections: lines, requirements, enchant, implicits, mods."""
         import tkinter as tk
         from soe2 import pccard
@@ -259,7 +259,7 @@ class CardFrame(Card):
                         "enchant", ""), ("+50 to Spirit", True, "explicit", "P1")]}
         cv.show(item, [row, dict(row, price="4 Divine Orb", ilvl=79)], "card")
         texts = [w.cget("text") for w in self._labels(cv.frame)]
-        for want in ("iLvl 82", "iLvl 79", "+20%", "Requires: Level 60"):
+        for want in ("Price", "iLvl", "Quality", "Listed", "82", "79", "+20%", "Requires: Level 60"):
             self.assertIn(want, texts)
         order = [texts.index(t) for t in ("Amulet", "Requires: Level 60", "Allocates Paragon",
                                           "-1 Prefix Modifier allowed", "✓ +50 to Spirit")]

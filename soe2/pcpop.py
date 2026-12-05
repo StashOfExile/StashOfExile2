@@ -907,6 +907,8 @@ class PricePopup:
         P = self.pp_P
         if not enabled:
             bg, fg, line = P["bg"], P["muted"], P["line"]
+        elif primary and P.get("primary_bg"):              # owner, 5 Dec: the Card look's dark ember button
+            bg, fg, line = P["primary_bg"], P["primary_fg"], P["primary_line"]
         elif primary:
             bg, fg, line = P["accent"], P.get("on_fg") if P.get("skin") and P.get("on_bg") == P["accent"] else P["bg"], P["accent"]
         else:

@@ -15,9 +15,11 @@ EDGE = 3                                  # px of bevel inside the panel's outli
 K = (0, 0, 0)
 BRZ, BRZ_HI, BRZ_LO = (104, 90, 66), (128, 110, 80), (52, 44, 32)
 # (kind: middle color, cut corner px, raised, notch dots)
+GOLD_LINE, GOLD = (112, 92, 54), (196, 160, 92)
+GOLD_KINDS = ("frame", "well")           # owner, 5 Dec: the thin gold frame and corner ticks on these alone
 KINDS = {"frame": ("#121214", 0, False, False), "raised": ("#1c1b1d", 5, True, True),
          "plate": ("#252326", 5, True, True), "sunken": ("#111112", 2, False, False),
-         "tile": ("#222225", 6, True, False), "well": ("#101011", 4, False, False),
+         "tile": ("#222225", 6, True, False), "well": ("#101011", 0, False, False),
          "strip": ("#2a2827", 4, True, False)}
 _CACHE = {}
 
@@ -30,7 +32,8 @@ def palette(P):
     return dict(P, bg="#161618", band="#1c1b1d", field="#0f0f10", box="#161618", head="#d9c7a4",
                 text="#ece4d3", sub="#ece4d3", muted="#a59b8a", line="#3a342b", leather="#3a342b",
                 cell_bg="#161618", cell_line="#2a2621", big="#e7c27c", accent="#c79a52", font=serif, hfont=serif,
-                body=serif, look="card")
+                body=serif, look="card", divider="#26231f", primary_bg="#7c3417", primary_fg="#f1e6d2",
+                primary_line="#b0592c")
 
 
 def fill(kind):
@@ -62,6 +65,15 @@ def picture(w, h, kind, under, mid=None):
         ImageDraw.Draw(layer).polygon(_chamfer(x0 + sh, y0 + sh, x1 + sh, y1 + sh, c), fill=(0, 0, 0, 190))
         img.alpha_composite(layer.filter(ImageFilter.GaussianBlur(3 * S)))
     d = ImageDraw.Draw(img)
+    if kind in GOLD_KINDS:
+        d.rectangle((x0, y0, x1, y1), fill=_rgb(mid) + (255,), outline=K, width=S)
+        d.rectangle((x0 + S, y0 + S, x1 - S, y1 - S), outline=GOLD_LINE, width=S)
+        n, o = 8 * S, 3 * S
+        for px, py, sx, sy in ((x0 + o, y0 + o, 1, 1), (x1 - o, y0 + o, -1, 1), (x0 + o, y1 - o, 1, -1),
+                               (x1 - o, y1 - o, -1, -1)):
+            d.line((px, py, px + sx * n, py), fill=GOLD, width=S)
+            d.line((px, py, px, py + sy * n), fill=GOLD, width=S)
+        return img.resize((w, h), Image.LANCZOS)
     d.polygon(_chamfer(x0, y0, x1, y1, c), fill=_rgb(mid) + (255,), outline=K)
     pts = _chamfer(x0 + S, y0 + S, x1 - S, y1 - S, max(0, c - S // 2))
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -76,8 +88,6 @@ def picture(w, h, kind, under, mid=None):
     if notch and c:
         for px, py in ((x0 + c, y0), (x1 - c, y0), (x0 + c, y1), (x1 - c, y1)):
             d.ellipse((px - 1.5 * S, py - 1.5 * S, px + 1.5 * S, py + 1.5 * S), fill=BRZ_HI)
-    if kind == "frame":                               # the card's frame: a second hairline inside
-        d.rectangle((x0 + 4 * S, y0 + 4 * S, x1 - 4 * S, y1 - 4 * S), outline=BRZ_LO, width=S)
     return img.resize((w, h), Image.LANCZOS)
 
 
