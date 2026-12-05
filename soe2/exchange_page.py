@@ -40,7 +40,9 @@ class ExchangePage:
         tk.Label(row, text="1", bg=P2, fg=C["text"]).pack(side="left")
         self.cmp_pick = tk.StringVar(value="")
         from .imagepick import ImagePick                       # r131 owner: the list opens as you type
-        self.cmp_box = ImagePick(row, self.cmp_names, None, textvariable=self.cmp_pick, width=30, bg=P2)
+        from .rates_view import LocalIcons                     # r132 owner: the currency pictures in the list, from
+        pics = LocalIcons(self.root, size=24)                  # the art cache Exchange Rates already fills
+        self.cmp_box = ImagePick(row, self.cmp_names, pics.get, textvariable=self.cmp_pick, width=30, bg=P2)
         self.cmp_box.pack(side="left", padx=8)
         tk.Label(row, text="is worth", bg=P2, fg=C["text"]).pack(side="left")
         self.cmp_note = tk.Label(cm, text="", bg=P2, fg=C["muted"], anchor="w", justify="left")

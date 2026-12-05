@@ -35,6 +35,7 @@ class OpensAsYouType(unittest.TestCase):
             self.skipTest("no display")
         self.addCleanup(self.root.destroy)
         self.p = Page()
+        self.p.root = self.root
         f = tk.Frame(self.root)
         f.pack()
         with mock.patch("soe2.exchange_page.ttk.Treeview"), mock.patch("soe2.exchange_page.ttk.Scrollbar"):
@@ -69,6 +70,11 @@ class OpensAsYouType(unittest.TestCase):
     def test_contains_match_too(self):
         self.type("annul")
         self.assertEqual(self.box.shown, ["Orb of Annulment"])
+
+    def test_the_list_asks_for_currency_pictures(self):
+        """r132 owner: the list lost its currency pictures. It asks the art cache for each name."""
+        self.assertIsNotNone(self.box.icon)
+        self.assertEqual(self.box.icon.__self__.__class__.__name__, "LocalIcons")
 
 
 class ClickAway(unittest.TestCase):

@@ -172,6 +172,24 @@ class NoSlide(unittest.TestCase):
 
 
 class InnerTab(unittest.TestCase):
+    def test_gutter_goes_before_the_sidebar(self):
+        """r132 owner: the tab covered Wealth and Regex. Its gutter is packed before the sidebar."""
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        sidebar = tk.Frame(root, width=90, height=400)
+        sidebar.pack(side="left", fill="y")
+        a = App(St(visible=D.SHOWN))
+        a.root = root
+        a.shell = type("S", (), {"sidebar": sidebar})()
+        with mock.patch.object(App, "_drawer_tab_paint", lambda *k, **kw: None):
+            a._drawer_inner_tab_show("›")
+        root.update()
+        self.assertEqual(root.pack_slaves()[0], a._drawer_inner_gutter)
+        self.assertLess(a._drawer_inner_gutter.winfo_x() + a.TAB_W, sidebar.winfo_x() + 1)
+
     def test_shown_the_tab_is_part_of_the_drawer(self):
         """r126 owner: the tab detached on a fast drag. Shown, it is drawn inside the Drawer's own window."""
         try:
@@ -189,9 +207,10 @@ class InnerTab(unittest.TestCase):
                 mock.patch.object(App, "drawer_inner_rect", lambda self_: (1800, 0, 760, 1440)):
             a.drawer_tab_place()
             root.update()
-            t = a._drawer_inner_tab
-            self.assertEqual(t.winfo_manager(), "place")
+            t, g = a._drawer_inner_tab, a._drawer_inner_gutter
             self.assertIs(t.master, root, "a child of the Drawer's window")
+            self.assertEqual(g.winfo_manager(), "pack", "r132: in a gutter of its own, over no page or sidebar")
+            self.assertEqual(int(g.cget("width")), a.TAB_W)
             self.assertEqual(floating, ["hidden"])
             a.drawer_st.visible = D.AWAY
             a.drawer_tab = None
@@ -200,7 +219,7 @@ class InnerTab(unittest.TestCase):
                     mock.patch.object(App, "_drawer_tab_paint", lambda *k, **kw: None), \
                     mock.patch("soe2.gamemon.log_place", lambda *k, **kw: None):
                 a.drawer_tab_place()
-            self.assertEqual(t.winfo_manager(), "", "put away: the tab on the screen's edge instead")
+            self.assertEqual(g.winfo_manager(), "", "put away: the tab on the screen's edge instead")
 
 
 class Border(unittest.TestCase):

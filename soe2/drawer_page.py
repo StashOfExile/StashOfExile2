@@ -1169,16 +1169,26 @@ class DrawerHost:
         if getattr(t, "_shown_as", None) != (arrow, right):
             t._shown_as = (arrow, right)
             self._drawer_tab_paint(t, arrow, right)       # attached to the Drawer, free on its edge
-        if right:
-            t.place(x=0, rely=0.42, anchor="w")
-        else:
-            t.place(relx=1.0, rely=0.42, anchor="e")
+        # r132 owner: placed over the window it covered the sidebar's Wealth and Regex. It gets a gutter of its own:
+        # a strip packed beside the sidebar, so the pages move aside and nothing sits under the tab.
+        g = getattr(self, "_drawer_inner_gutter", None)
+        if g is None:
+            from .style import C
+            g = self._drawer_inner_gutter = tk.Frame(self.root, width=self.TAB_W, bd=0, highlightthickness=0,
+                                                     bg=C["bg"])
+            t.place(in_=g, x=0, rely=0.42, anchor="w")
+        side = "left" if right else "right"
+        if g.winfo_manager() != "pack" or getattr(g, "_side", None) != side:
+            g._side = side
+            sidebar = getattr(getattr(self, "shell", None), "sidebar", None)
+            first = sidebar if right and sidebar is not None and sidebar.winfo_manager() == "pack" else None
+            g.pack(side=side, fill="y", **({"before": first} if first is not None else {}))
         t.lift()
 
     def _drawer_inner_tab_hide(self):
-        t = getattr(self, "_drawer_inner_tab", None)
-        if t is not None and t.winfo_manager():
-            t.place_forget()
+        g = getattr(self, "_drawer_inner_gutter", None)
+        if g is not None and g.winfo_manager():
+            g.pack_forget()
 
     def _drawer_tab_build(self):
         """A small window, never focused, never reading anything: a click is the Drawer key. r112 owner: no
