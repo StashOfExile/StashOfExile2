@@ -209,6 +209,9 @@ class PricePopup:
                 w = None
         if w is None:
             P = pal()
+            if card_layout() == "card":                   # owner, 5 Dec: the Card layout has its own look
+                from .ovcard.cardart import palette as card_palette
+                P = card_palette(P)
 
             def moved(x, y, ww, hh):
                 SETTINGS[self.GEO_KEY] = [int(x), int(y), int(ww), int(hh)]
@@ -411,12 +414,20 @@ class PricePopup:
         w.bind("<FocusOut>", lambda _e: self.root.after(150, self._pcs_focus_gone))
 
     def _pcpop_layout_pick(self, key):
-        if key == card_layout():
+        old = card_layout()
+        if key == old:
             return
         SETTINGS[LAYOUT_KEY] = key
         save_json("settings.json", SETTINGS)
         self.pp_card = None
         rec = self.records.get(getattr(self, "pp_rid", None))
+        if ("card" in (key, old)) and getattr(self, "pp_win", None) is not None:
+            # the Card layout has its own colors: the window is made again in them
+            self.pcpop_settings_close()
+            self.pcpop_close()
+            if rec is not None:
+                self.pcpop_show(rec)
+            return
         if rec is not None and getattr(self, "pp_win", None) is not None:
             self.pcpop_fill(rec)
 

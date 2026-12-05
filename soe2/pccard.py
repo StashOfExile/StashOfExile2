@@ -18,6 +18,7 @@ Item and listing data are plain dicts (see SAMPLES in tools/card_lab.py), so the
 import tkinter as tk
 
 from .style import MOD_COL, C
+from .ovcard.cardlook import CardLook
 
 LAYOUTS = (("card", "Card"), ("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
 OPENS = ("compact", "card")      # layouts whose listings open one at a time
@@ -74,7 +75,7 @@ def _ink(c, bg):
         return c
 
 
-class CardView:
+class CardView(CardLook):
     """The card's content in a parent frame (the frame inside a scrolling canvas). P: the overlay palette."""
 
     def __init__(self, parent, P, on_toggle=None, on_settled=None, mods_slot=None):
@@ -396,157 +397,6 @@ class CardView:
                     self.refs.setdefault("listing_mods", []).append((lb, kind))
                 self._flags(body, l_, fill="x", **al)
             self.refs["rows"].append(refs)
-
-    # ------------------------------------------------------------------ the Card layout (owner, 4 Dec: frame v3)
-    def _plate(self, parent, sunken=False, pady=(0, 4)):
-        """A square panel inside the card frame: one thin line around it, nothing rounded."""
-        P = self.P
-        p = tk.Frame(parent, bg=P.get("field", P["bg"]) if sunken else P["bg"], highlightthickness=1,
-                     highlightbackground=P["line"], highlightcolor=P["line"], bd=0)
-        p.pack(fill="x", pady=pady)
-        return p
-
-    def _card(self, f, item, listings):
-        """Name plate, the picture beside a small price, the type line, the mods, the listings: each a plate inside
-        one frame. The price stays small (owner, 4 Dec: the listings are what a player reads)."""
-        P = self.P
-        frame = tk.Frame(f, bg=P.get("band", P["bg"]), highlightthickness=1, highlightbackground=P["line"],
-                         highlightcolor=P["line"], bd=0)
-        frame.pack(fill="x", padx=8, pady=(8, 0))
-        box = tk.Frame(frame, bg=frame["bg"])
-        box.pack(fill="x", padx=4, pady=4)
-
-        msg = item.get("msg")
-        name = self._plate(box)                          # (r138 owner: the name alone - the count was cut off)
-        if not msg:                                      # r140 owner: the price in the header, where the eye lands
-            self.refs["price"] = self._lab(name, item.get("price") or "", fg=P["big"], size=15, bold=True,
-                                           side="right", padx=8, pady=4)
-        self._lab(name, item.get("name") or "Item", fg=self.col(item.get("rarity_col") or P["text"]), size=13,
-                  head=True, side="left", fill="x", expand=True, padx=8, pady=4, wrap=170 if not msg else 40)
-
-        win = self._plate(box, sunken=True)
-        pic = tk.Label(win, bg=win["bg"], bd=0, highlightthickness=1, highlightbackground=P["line"])
-        if item.get("pic") is not None:
-            pic.configure(image=item["pic"], width=PIC, height=PIC)
-            pic.image = item["pic"]
-        else:
-            pic.configure(width=8, height=4)               # (text units: about a 64 px square until it loads)
-        pic.pack(side="left", padx=8, pady=4)
-        self.refs["pic"] = pic
-        col = tk.Frame(win, bg=win["bg"])
-        col.pack(side="left", fill="x", expand=True, pady=4)
-        if msg:                                          # (searching, waiting, nothing found: said here)
-            self.refs["price"] = self._lab(col, item.get("price") or "", fg=P["text"], size=10, wrap=PIC + 64,
-                                           fill="x")
-        self.refs["basis"] = self._lab(col, item.get("basis") or "", fg=P["muted"], size=9, fill="x")
-
-        tl = self._plate(box)
-        self._lab(tl, item.get("type_line") or "", fg=P["text"], size=10, head=True, side="left", padx=8, pady=4)
-        self._lab(tl, item.get("type_meta") or "", fg=P["muted"], size=9, side="right", padx=8)
-
-        mods = self._plate(box, pady=(0, 8) if listings else (0, 0))
-        self._mods(mods, item, "card")
-
-        # r137 owner: the listings below your item, each drawn as the trade site draws an item
-        if listings:
-            lp = self._plate(box, pady=(0, 0))
-            self._listing_items(lp, listings)
-
-    def _listing_items(self, f, listings):
-        """r141 owner: the listings as a table, one row each - the price, big, with its currency's picture, the item
-        level, the quality and when; no name, to save room. A click opens a row: the item as the game draws it, a
-        line between each of the game's sections. Only the first row is open to start."""
-        P = self.P
-        hd = tk.Frame(f, bg=f["bg"])
-        hd.pack(fill="x", padx=12, pady=(4, 2))
-        self._lab(hd, "Similar Listings", fg=P["head"], size=12, bold=True, head=True, side="left")
-        self._lab(hd, "cheapest first", fg=P["muted"], size=9, side="right")
-        tbl = tk.Frame(f, bg=f["bg"])
-        tbl.pack(fill="x", padx=8, pady=(0, 4))
-        tbl.columnconfigure(1, weight=1)
-        for c, word in ((1, "Price"), (2, "iLvl"), (3, "Quality"), (4, "Listed")):
-            tk.Label(tbl, text=word, bg=tbl["bg"], fg=P["muted"], font=(self.body, 9),
-                     anchor="w" if c == 1 else "e").grid(row=0, column=c, sticky="ew", padx=(0, 8), pady=(0, 2))
-        r = 1
-        for i, l_ in enumerate(listings):
-            tk.Frame(tbl, bg=P["line"], height=1).grid(row=r, column=0, columnspan=5, sticky="ew")
-            r += 1
-            refs, opened = {}, i in self.open
-            band = P.get("band", P["bg"]) if opened else tbl["bg"]
-            cells = [tk.Label(tbl, text="▾" if opened else "▸", bg=band, fg=P["muted"], font=(self.body, 9))]
-            pc = tk.Frame(tbl, bg=band)
-            refs["amt" if l_.get("amt") else "price"] = self._lab(pc, l_.get("amt") or l_["price"], fg=P["big"],
-                                                                   size=12, bold=True, side="left")
-            img = l_.get("cur_img")
-            if img is not None:
-                pic = tk.Label(pc, image=img, bg=band, bd=0)
-                pic.image = img
-                pic.pack(side="left", padx=(4, 0))
-            elif l_.get("cur"):
-                self._lab(pc, l_["cur"], fg=P["text"], size=10, side="left", padx=(4, 0))
-            cells.append(pc)
-            for key, txt in (("ilvl", l_.get("ilvl") or "—"), ("quality", l_.get("quality") or "—"),
-                             ("when", l_.get("when") or "")):
-                lb = tk.Label(tbl, text=str(txt), bg=band, fg=P["text"] if key != "when" else P["muted"],
-                              font=(self.body, 9), anchor="e")
-                if key == "when":
-                    refs["when"] = lb
-                cells.append(lb)
-            for c, w in enumerate(cells):
-                w.grid(row=r, column=c, sticky="nsew", padx=(4 if c == 0 else 0, 8), ipady=2)
-            for w in (*cells, *pc.winfo_children()):
-                w.configure(cursor="hand2")
-                w.bind("<Button-1>", lambda _e, i=i: self._flip(i))
-            r += 1
-            self.refs["rows"].append(refs)
-            if opened:
-                body = tk.Frame(tbl, bg=f["bg"], highlightthickness=1, highlightbackground=P["line"], bd=0)
-                body.grid(row=r, column=0, columnspan=5, sticky="ew", pady=(0, 4))
-                self._game_body(body, l_)
-                r += 1
-
-    def _game_body(self, body, l_):
-        """One listing as the game's item text: its lines, then requirements, enchants, implicits, the mods and the
-        flags, a line between each section as the game draws one (r141 owner)."""
-        from .pricecheck_page import RARITY_COL
-        P = self.P
-        mid = dict(anchor="center", justify="center", fill="x")
-        rcol = self.col(C.get(RARITY_COL.get(l_.get("rarity"), ""), P["text"]))
-        mods = [(tuple(m) + ("explicit", ""))[:4] for m in l_.get("mods") or []]
-        top = ([("base", l_["base"])] if l_.get("base") else []) + [("prop", x) for x in l_.get("props") or []]
-        sections = [top,
-                    [("prop", l_["req"])] if l_.get("req") else [],
-                    [("mod", m) for m in mods if m[2] == "enchant"],
-                    [("mod", m) for m in mods if m[2] == "implicit"],
-                    [("mod", m) for m in mods if m[2] not in ("enchant", "implicit")]]
-        first = True
-        for sec in sections:
-            if not sec:
-                continue
-            if not first:
-                tk.Frame(body, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
-            first = False
-            for what, v in sec:
-                if what == "base":
-                    self._lab(body, v, fg=rcol, size=10, head=True, wrap=40, **mid)
-                elif what == "prop":
-                    self._lab(body, v, fg=P["muted"], size=9, wrap=48, **mid)
-                else:
-                    text, hit, kind, tier_ = v
-                    inner = tk.Frame(tk.Frame(body, bg=body["bg"]), bg=body["bg"])
-                    inner.master.pack(fill="x")
-                    inner.pack(anchor="center")
-                    if tier_:
-                        tk.Label(inner, text=tier_, bg=body["bg"], fg=P["muted"], font=(self.body, 8)).pack(
-                            side="left", padx=(0, 4))
-                    lb = self._lab(inner, ("✓ " if hit else "") + text, fg=self.mod_col(kind), size=9,
-                                   side="left", wrap=96, justify="center")
-                    self.refs.setdefault("listing_mods", []).append((lb, kind))
-        flags = set(l_.get("flags") or ())
-        if flags:
-            tk.Frame(body, bg=P["line"], height=1).pack(fill="x", padx=24, pady=4)
-            self._flags(body, l_, anchor="center")
-        tk.Frame(body, bg=body["bg"], height=4).pack(fill="x")
 
     def _flip(self, i):
         (self.open.discard if i in self.open else self.open.add)(i)
