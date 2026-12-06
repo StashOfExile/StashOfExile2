@@ -1323,9 +1323,9 @@
   },
   "Doryani's Triumph": {
    "resist": {
-    "Fire": "0%",
+    "Fire": "45%",
     "Cold": "0%",
-    "Lightning": "0%",
+    "Lightning": "45%",
     "Chaos": "0%"
    },
    "immune": [
@@ -2020,7 +2020,7 @@
   "Vorana, Last to Fall": {
    "resist": {
     "Fire": "0%",
-    "Cold": "0%",
+    "Cold": "45%",
     "Lightning": "0%",
     "Chaos": "0%"
    },
@@ -2462,5 +2462,5 @@
    "from": "lines in a Client.txt, 6 Dec 2026"
   }
  },
- "info_note": "Resistances are each boss's own row on its poe2db page, read 6 Dec 2026; not the Spectre or Tame Beast rows."
+ "info_note": "Resistances are each boss's own row (shield icon) on its poe2db page, for the version fought in maps, read 6 Dec 2026; not the Spectre or Tame Beast rows. Checked every version of all 101 bosses."
 }

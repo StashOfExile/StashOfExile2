@@ -35,7 +35,7 @@ def card_for_name(name):
         inf = BS.info(b)
         bits = []
         if inf.get("resist"):
-            bits.append(" · ".join(f"{k} {v}" for k, v in inf["resist"].items()))
+            bits.append("Resistances: " + " · ".join(f"{k} {v}" for k, v in inf["resist"].items()))   # owner, 6 Dec
         if inf.get("immune"):
             bits.append(", ".join(inf["immune"]))
         if inf.get("damage"):
