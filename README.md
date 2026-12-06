@@ -31,7 +31,7 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 - No logins, no passwords, no bullshit.
 - No tiers, subscriptions, paywalls, no nonsense. Just a free app packed with features.
-- You're in control: most features, and all optional data sharing, can be turned on or off. A few features depend on each other, and the app should tell you when that's the case.
+- You're in control: most features, and all optional data sharing, can be turned on or off. Helpers rely on the Overlay.
 - You can read every line before you run it.
 
 <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="860" alt="The Dashboard"></a><br>
@@ -42,7 +42,7 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 | | | |
 |---|---|---|
-| <a href="docs/screenshots/price-checks.png"><img src="docs/screenshots/price-checks.png" width="260" alt="Price Checks"></a><br><sub>Price Checks: an item's price from the trade site.</sub> | <a href="docs/screenshots/price-check-overlay.png"><img src="docs/screenshots/price-check-overlay.png" width="260" alt="The price check card over the game"></a><br><sub>The price check card, over the game.</sub> | <a href="docs/screenshots/wealth.png"><img src="docs/screenshots/wealth.png" width="260" alt="Wealth"></a><br><sub>Wealth: what your stash is worth.</sub> |
+| <a href="docs/screenshots/price-checks.png"><img src="docs/screenshots/price-checks.png" width="260" alt="Price Checks"></a><br><sub>Price Checks: an item's price from the trade site.</sub> | <a href="docs/screenshots/price-check-overlay.png"><img src="docs/screenshots/price-check-overlay.png" width="260" alt="The price check card on the Overlay"></a><br><sub>The price check card on the Overlay.</sub> | <a href="docs/screenshots/wealth.png"><img src="docs/screenshots/wealth.png" width="260" alt="Wealth"></a><br><sub>Wealth: what your stash is worth.</sub> |
 | <a href="docs/screenshots/map-profit.png"><img src="docs/screenshots/map-profit.png" width="260" alt="Map Profit"></a><br><sub>Map Profit: what each map earned.</sub> | <a href="docs/screenshots/farming-strategies.png"><img src="docs/screenshots/farming-strategies.png" width="260" alt="Farming Strategies"></a><br><sub>Farming Strategies: shared strats and their profit.</sub> | <a href="docs/screenshots/leaderboards.png"><img src="docs/screenshots/leaderboards.png" width="260" alt="Leaderboards"></a><br><sub>Leaderboards: best times by community name.</sub> |
 
 </details>
@@ -89,7 +89,7 @@ Every read and its trigger: [docs/THIRD_PARTY_POLICY.md](docs/THIRD_PARTY_POLICY
 - Map Library
 
 **Overlay**
-- Price Checks, rates, notes and helpers over the game
+- Price Checks, rates, notes and helpers on the Overlay
 
 ## Install
 
