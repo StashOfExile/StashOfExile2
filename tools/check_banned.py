@@ -15,12 +15,9 @@ TEXT = (".py", ".md", ".txt", ".js", ".mjs", ".json", ".toml", ".yml", ".yaml", 
 
 
 def names(path):
-    out = []
-    for ln in open(path, encoding="utf-8"):
-        ln = ln.strip()
-        if ln and not ln.startswith("#"):
-            out.append(ln.lower())
-    return out
+    """utf-8-sig: a list saved on Windows with a BOM still reads its first name. strip() drops CRLF line ends."""
+    with open(path, encoding="utf-8-sig") as f:
+        return [ln.strip().lower() for ln in f if ln.strip() and not ln.strip().startswith("#")]
 
 
 def files():
