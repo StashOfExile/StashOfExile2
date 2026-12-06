@@ -93,7 +93,7 @@ class MapBossPage:
                     name = MB.name_from_flavour([t for t, _b in read])
                 if not name:
                     SR._log(MB.miss_line(read, band_read))  # r153: what Windows' reader saw, for the next round
-                return MB.card_for_name(name)
+                return MB.card_for_name(name, any_map=ctx.get("area") != "map")
         else:
             return None
 
@@ -111,11 +111,13 @@ class MapBossPage:
     def mb_card(self, name, who, lines):
         from . import alertcard
         from .alerts_page import game_rect
-        if len(who) > 1:                                 # 6 Dec r150: each boss heads its own lines - no names twice
+        if not who:                                      # r156: a map with no boss of ours - its name and ranks
+            title, sub = name, "\n".join(lines)
+        elif len(who) > 1:                               # 6 Dec r150: each boss heads its own lines - no names twice
             title, sub = name, "\n".join(lines) if lines else "\n".join(who)
         else:
             title, sub = who[0], name + ("\n" + "\n".join(lines) if lines else "")
-        return alertcard.show(self.root, title, sub, color="#e0574a", mark="☠", secs=12, game=game_rect(),
+        return alertcard.show(self.root, title, sub, color="#e0574a", mark="☠" if who else "◆", secs=12, game=game_rect(),
                               tag=MB.NAME, rank=4, elements=True)
 
     def mb_test(self):

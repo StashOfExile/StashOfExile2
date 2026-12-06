@@ -62,7 +62,7 @@ class AtlasTitle(unittest.TestCase):
     """r150: only the panel's title names the map; a mod line saying "Range" isn't Ravine."""
     def test_title_only(self):
         from soe2 import mapboss as MB
-        self.assertIsNone(MB.name_from_tooltip(["GRAZED PRAIRIE", "BIOME: OCEAN", "RANGE"]))
+        self.assertEqual(MB.name_from_tooltip(["GRAZED PRAIRIE", "BIOME: OCEAN", "RANGE"]), "Grazed Prairie")   # r156: named, no boss
         self.assertEqual(MB.name_from_tooltip(["- STRONGHOLD ~", "BIOME: OCEAN"]), "Stronghold")
         self.assertIsNone(MB.name_from_tooltip(["BIOME: OCEAN", "MONSTER LEVEL: 79", "RAVINE"]))
 
@@ -79,7 +79,12 @@ class AtlasNames(unittest.TestCase):
         self.assertEqual(MB.name_from_tooltip(["ESTAZUNTI\u2019S VAULT", "BIOME: MOUNTAIN"]), "Sealed Vault")
         self.assertEqual(MB.name_from_tooltip(["oe.", "STRONGHOLD", "BIOME: OCEAN"]), "Stronghold")
         self.assertIsNone(MB.name_from_tooltip(["MERCHANTS AND PIRATES ALIKE NEED A SAFE PORT TO"]))   # not Port
-        self.assertIsNone(MB.name_from_tooltip(["GRAZED PRAIRIE", "BIOME: OCEAN", "RANGE"]))
+        self.assertEqual(MB.name_from_tooltip(["GRAZED PRAIRIE", "BIOME: OCEAN", "RANGE"]), "Grazed Prairie")
+        self.assertIsNone(MB.card_for_name("Grazed Prairie"))                       # in a map: no card
+        got = MB.card_for_name("Grazed Prairie", any_map=True)                      # r156, the Atlas: its name
+        self.assertEqual((got[0], got[1]), ("Grazed Prairie", []))
+        self.assertEqual(MB.name_from_tooltip(["THE EZOMYTE MEGALITHS", "BIOME: GRASS"]), "The Ezomyte Megaliths")
+        self.assertEqual(MB.name_from_tooltip(["HIVE FORTRESS", "BIOME: BREACH STRONGHOLD"]), "Hive Fortress")
 
     def test_windows_reader_spellings(self):
         """r153: Bastille and Burial Bog got no card on the owner's PC: "Biome" is matched loosely, and with no

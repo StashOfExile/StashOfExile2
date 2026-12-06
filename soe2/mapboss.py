@@ -22,13 +22,28 @@ def card_for(area_id):
     return card_for_name(pretty_area(area_id))
 
 
-def card_for_name(name):
-    """A map's name (the log's, or read off the Atlas) -> (map name, [bosses], info lines) or None."""
+def rank_line(name):
+    """r156 owner: the map's Map Library ranks on its card - yours and the community's - or ""."""
+    try:
+        from . import maplib as ML
+        mine, com = ML.ranks().get(name), (ML.community().get(name) or {}).get("rank")
+    except Exception:
+        return ""
+    bits = ([f"Your rank {mine}"] if mine else []) + ([f"Community {com}"] if com else [])
+    return " · ".join(bits)
+
+
+def card_for_name(name, any_map=False):
+    """A map's name (the log's, or read off the Atlas) -> (map name, [bosses], info lines) or None.
+    any_map (r156, the Atlas): a known map with no boss of ours still gets a card with its ranks."""
     if not name:
         return None
     from . import bosses as BS
     who = BS.bosses_for(name)
+    rl = rank_line(name)
     if not who:
+        if any_map and name.lower() in _areas():
+            return name, [], [rl] if rl else []
         return None
     lines = []
     for b in who:
@@ -44,11 +59,11 @@ def card_for_name(name):
         if bits:
             lines.append((b, "\n".join(bits)))
     if len(who) == 1:
-        return name, who, [t for _b, t in lines]
+        return name, who, [t for _b, t in lines] + ([rl] if rl else [])
     same = {}                                            # 6 Dec r151: bosses with the same stats share one block
     for b, t in lines:
         same.setdefault(t, []).append(b)
-    return name, who, [" · ".join(bs) + "\n" + t for t, bs in same.items()]
+    return name, who, [" · ".join(bs) + "\n" + t for t, bs in same.items()] + ([rl] if rl else [])
 
 
 ALIASES = {"estazunti's vault": "Sealed Vault"}   # owner, 6 Dec: the Atlas names Sealed Vault this way
@@ -57,7 +72,7 @@ ALIASES = {"estazunti's vault": "Sealed Vault"}   # owner, 6 Dec: the Atlas name
 def name_from_tooltip(lines):
     """An Atlas node's panel, read -> the map's name, or None. Only the title counts: the line right above
     "Biome:" (6 Dec r150: a mod line, "...Explosive Placement Range", read as Ravine; r152: "...a safe port to"
-    read as Port). No Biome line, no guess. A known map with no boss of ours: None, no card."""
+    read as Port). No Biome line, no guess. A known map with no boss of ours: its name, r156."""
     import difflib
     import re
     from . import bosses as BS
@@ -78,7 +93,7 @@ def name_from_tooltip(lines):
         if hit:
             return names.get(hit, hit)
         if clean in known:
-            return None                                   # (an Expedition map and the like: no boss)
+            return known[clean]                           # r156: no boss of ours, the card still names it
     return None
 
 
