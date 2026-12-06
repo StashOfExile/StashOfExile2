@@ -43,3 +43,24 @@ HANDOVER*.md
 NEW_CHAT_START_HERE.md
 ROADMAP_UIOVERHAUL.md
 build_soe2.bat
+
+# Local-only files, never in git
+relay/
+Relay/
+private/
+Private/
+archive/
+Archive/
+Audits/
+audits/
+*audit*
+*Audit*
+*AUDIT*
+*security*
+*Security*
+*SECURITY*
+*vuln*
+*Vuln*
+*VULN*
+*pentest*
+!/SECURITY.md

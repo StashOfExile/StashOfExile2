@@ -30,6 +30,8 @@ jobs:
           python tools/check_screenread.py
       - name: No currency-seller or banned sites
         run: python tools/check_rmt.py
+      - name: Local-only files stay out of git
+        run: python tools/check_local_only.py
       - name: Version agrees everywhere
         run: python tools/check_version.py
       - name: Design tokens (text sizes, spacing)
