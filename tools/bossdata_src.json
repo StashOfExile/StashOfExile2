@@ -1114,7 +1114,7 @@
    "ids": [
     "Delirium_HungerBoss"
    ],
-   "no_boss": true
+   "no_boss": "Delirium area with no boss: reaching the end drops amulets (owner, 6 Dec)"
   },
   "Tomb of the Fallen Knight": {
    "bosses": [
