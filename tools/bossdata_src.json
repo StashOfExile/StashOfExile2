@@ -1,0 +1,2455 @@
+{
+ "note": "Edit this file, then run tools/build_bossdata.py. Every boss's stats carry their source.",
+ "game": "0.5",
+ "maps": {
+  "Alpine Ridge": {
+   "bosses": [
+    "Ignatia, the Flame-Sworn",
+    "Gelida, the Frost-Tongue"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapAlpineRidge"
+   ]
+  },
+  "Arid Plains": {
+   "bosses": [
+    "Akthi, the Final Sting",
+    "Anundr, the Sandworm"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapAridPlains"
+   ]
+  },
+  "Augury": {
+   "bosses": [
+    "Gressor-Kul, the Apex"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapAugury"
+   ]
+  },
+  "Azmerian Ranges": {
+   "bosses": [
+    "Morwyn, the Kinslayer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapAzmerianRanges"
+   ]
+  },
+  "Backwash": {
+   "bosses": [
+    "Yaota, the Loathsome"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBackwash"
+   ]
+  },
+  "Bastille": {
+   "bosses": [
+    "Veynar, the Frostbane"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBastille"
+   ]
+  },
+  "Bazaar": {
+   "bosses": [
+    "Viper Napuatzi"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBazaar"
+   ]
+  },
+  "Bloodwood": {
+   "bosses": [
+    "Gorian, the Moving Earth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBloodwood"
+   ]
+  },
+  "Blooming Field": {
+   "bosses": [
+    "The Black Crow"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBloomingField"
+   ]
+  },
+  "Bluff": {
+   "bosses": [
+    "Gressor-Kul, the Apex"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapBluff"
+   ]
+  },
+  "Burial Bog": {
+   "bosses": [
+    "Grudgelash, Vile Thorn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapBurialBog"
+   ]
+  },
+  "Caer Tarth": {
+   "bosses": [
+    "The Bodach"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_Ritual"
+   ]
+  },
+  "Caldera": {
+   "bosses": [
+    "The Ravenous Fang"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCaldera"
+   ]
+  },
+  "Canyon": {
+   "bosses": [
+    "Morvak, the Infernal"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCanyon"
+   ]
+  },
+  "Castaway": {
+   "bosses": [
+    "Torrek of the Drowned Fleet"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapUniqueCastaway"
+   ]
+  },
+  "Cenotes": {
+   "bosses": [
+    "Bahlak, the Sky Seer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCenotes"
+   ]
+  },
+  "Channel": {
+   "bosses": [
+    "Hask, the Fallen Son"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapChannel"
+   ]
+  },
+  "Chasm": {
+   "bosses": [
+    "Diamora, Song of Death"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapChasm"
+   ]
+  },
+  "Cliffside": {
+   "bosses": [
+    "Brakkus, the Juggernaut"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCliffside"
+   ]
+  },
+  "Confluence": {
+   "bosses": [
+    "Manassa, the Serpent Queen"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSevenWaters"
+   ]
+  },
+  "Creek": {
+   "bosses": [
+    "Tierney, the Hateful"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCreek"
+   ]
+  },
+  "Crimson Shores": {
+   "bosses": [
+    "Volkhar, the Emberborn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCrimsonShores"
+   ]
+  },
+  "Crux of Nothingness": {
+   "bosses": [
+    "The King in the Mists"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "RitualLeagueBoss"
+   ]
+  },
+  "Crypt": {
+   "bosses": [
+    "Meltwax, Mockery of Faith"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCrypt"
+   ]
+  },
+  "Decay": {
+   "bosses": [
+    "The Fungus Behemoth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapDecay"
+   ]
+  },
+  "Deforestation": {
+   "bosses": [
+    "Morwyn, the Kinslayer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapDeforestation"
+   ]
+  },
+  "Derelict Mansion": {
+   "bosses": [
+    "Varloch, the Ashen Lord",
+    "Avelyne, the Withered Rose"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapDerelictMansion"
+   ]
+  },
+  "Deserted": {
+   "bosses": [
+    "Lord of the Pit"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapDeserted"
+   ]
+  },
+  "Digsite": {
+   "bosses": [
+    "Aurelian, the Grand Adjudicator"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapExcavation"
+   ]
+  },
+  "Eastern Enigma Chamber": {
+   "bosses": [
+    "Doryani, Royal Thaumaturge",
+    "Doryani's Triumph"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapUberBoss_StoneCitadel_Quest"
+   ]
+  },
+  "Eastern Gateway": {
+   "bosses": [
+    "Precursor Refiner"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapUniqueReactor_03"
+   ]
+  },
+  "Epitaph": {
+   "bosses": [
+    "Saphira, The Dread Consort"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapEpitaph"
+   ]
+  },
+  "Flotsam": {
+   "bosses": [
+    "Malgor, the Nautilord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapFlotsam"
+   ]
+  },
+  "Forge": {
+   "bosses": [
+    "Vastweld, the Colossal Guardian"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapForge"
+   ]
+  },
+  "Fortress": {
+   "bosses": [
+    "Pirasha, the Forgotten Prisoner"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapFortress"
+   ]
+  },
+  "Frozen Falls": {
+   "bosses": [
+    "Thraeven, Wing of Winter"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapFrozenFalls"
+   ]
+  },
+  "Greenhouse": {
+   "bosses": [
+    "Rootgrasp, the Hateful Forest"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapGreenhouse"
+   ]
+  },
+  "Grimhaven": {
+   "bosses": [
+    "Saphira, The Dread Consort"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapGrimhaven"
+   ]
+  },
+  "Headland": {
+   "bosses": [
+    "Hask, the Fallen Son"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapHeadland"
+   ]
+  },
+  "Hidden Grotto": {
+   "bosses": [
+    "Zar Wali, the Bone Tyrant"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapHiddenGrotto"
+   ]
+  },
+  "Hive": {
+   "bosses": [
+    "The Fungus Behemoth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapHive"
+   ]
+  },
+  "Hive Colony": {
+   "bosses": [
+    "It That Was Tul",
+    "It That Was Esh"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "ChayulaLeague_TowerBoss"
+   ]
+  },
+  "Ice Cave": {
+   "bosses": [
+    "The Frostborn Fiend"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapIceCave"
+   ]
+  },
+  "Kalguuran Tomb": {
+   "bosses": [
+    "Olroth, Origin of the Fall"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "ExpeditionLeagueBoss"
+   ]
+  },
+  "Lofty Summit": {
+   "bosses": [
+    "Oloton, the Remorseless"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapLoftySummit"
+   ]
+  },
+  "Lost Towers": {
+   "bosses": [
+    "Chetza, the Feathered Plague"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapLostTowers"
+   ]
+  },
+  "Marrow": {
+   "bosses": [
+    "Zar Wali, the Bone Tyrant"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMarrow"
+   ]
+  },
+  "Mesa": {
+   "bosses": [
+    "Karash, The Dune Dweller"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapMesa"
+   ]
+  },
+  "Mineshaft": {
+   "bosses": [
+    "Vorrik, The Infernal Engineer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMineshaft"
+   ]
+  },
+  "Mire": {
+   "bosses": [
+    "Riona, Winter's Cackle"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMire"
+   ]
+  },
+  "Molten Vault": {
+   "bosses": [
+    "Gulzal, the Living Furnace"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapVaalFoundry"
+   ]
+  },
+  "Mortuary": {
+   "bosses": [
+    "Micata, the Remade"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMortuary"
+   ]
+  },
+  "Mournful Cliffside": {
+   "bosses": [
+    "Vorana, Last to Fall"
+   ],
+   "kind": "League area",
+   "ids": [
+    "ExpeditionSubArea_VoranaBoss"
+   ]
+  },
+  "Necropolis": {
+   "bosses": [
+    "Tycho, the Black Praetor"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapNecropolis"
+   ]
+  },
+  "Oasis": {
+   "bosses": [
+    "Ishtaroth, the Perennial"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapOasis"
+   ]
+  },
+  "Obscure Island": {
+   "bosses": [
+    "Olroth, Origin of the Fall"
+   ],
+   "kind": "League area",
+   "ids": [
+    "ExpeditionSubArea_OlrothBoss"
+   ]
+  },
+  "Orbala's Crossing": {
+   "bosses": [
+    "Serath, the Scaled One"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapOrbalasCrossing"
+   ]
+  },
+  "Ornate Chambers": {
+   "bosses": [
+    "Serath, the Scaled One"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapOrnateChambers"
+   ]
+  },
+  "Overgrown": {
+   "bosses": [
+    "Tetzcatl, the Blazing Guardian"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapOvergrown"
+   ]
+  },
+  "Penitentiary": {
+   "bosses": [
+    "Incarnation of Death"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPenitentiary"
+   ]
+  },
+  "Pit": {
+   "bosses": [
+    "Brakkus, the Juggernaut"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPit"
+   ]
+  },
+  "Plantation": {
+   "bosses": [
+    "Varloch, the Ashen Lord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPlantation"
+   ]
+  },
+  "Port": {
+   "bosses": [
+    "Malgor, the Nautilord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPort"
+   ]
+  },
+  "Precipice": {
+   "bosses": [
+    "Morvak, the Infernal"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapPrecipice"
+   ]
+  },
+  "Precursor Tower": {
+   "bosses": [
+    "Precursor Displacer",
+    "Precursor Extractor",
+    "Karash, The Dune Dweller"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapPrecursorTower",
+    "MapPrecursorTowerDesert",
+    "MapPrecursorTowerForest",
+    "MapPrecursorTowerGrass",
+    "MapPrecursorTowerMountain",
+    "MapPrecursorTowerSwamp",
+    "MapUniqueInitialTower"
+   ]
+  },
+  "Ravine": {
+   "bosses": [
+    "Tetzcatl, the Blazing Guardian"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRavine"
+   ]
+  },
+  "Razed Fields": {
+   "bosses": [
+    "Elvara, the Savage Flame",
+    "Rael, the Frost Hand"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRazedFields"
+   ]
+  },
+  "Reservoir": {
+   "bosses": [
+    "Grudgelash, Vile Thorn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapReservoir"
+   ]
+  },
+  "Riverhold": {
+   "bosses": [
+    "Thariel, the Umbral Wraith"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRiverhold"
+   ]
+  },
+  "Riverside": {
+   "bosses": [
+    "Zekoa, the Headcrusher"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRiverside"
+   ]
+  },
+  "Rockpools": {
+   "bosses": [
+    "Brughor, the Insatiable"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRockpools"
+   ]
+  },
+  "Rugosa": {
+   "bosses": [
+    "Syvora, Daughter of the Deep"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRugosa"
+   ]
+  },
+  "Ruins of Kingsmarch": {
+   "bosses": [
+    "The Aberration"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_FallenStar"
+   ]
+  },
+  "Rupture": {
+   "bosses": [
+    "Zekoa, the Headcrusher"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRupture"
+   ]
+  },
+  "Rustbowl": {
+   "bosses": [
+    "Gozen, Rebellious Rustlord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapRustbowl"
+   ]
+  },
+  "Sacred Reservoir": {
+   "bosses": [
+    "Zahmir, the Blade Sovereign"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapCavernCity"
+   ]
+  },
+  "Sanctuary": {
+   "bosses": [
+    "Pirasha, the Forgotten Prisoner"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSanctuary"
+   ]
+  },
+  "Sandspit": {
+   "bosses": [
+    "The Sandstrider"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSandspit"
+   ]
+  },
+  "Savannah": {
+   "bosses": [
+    "Caedron, the Hyena Lord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSavanna"
+   ]
+  },
+  "Sealed Vault": {
+   "bosses": [
+    "Ytzara, Blood Oracle",
+    "Maztli, Flesh-Shaper"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapVaalVault"
+   ]
+  },
+  "Secluded Temple": {
+   "bosses": [
+    "Uhtred, the Stardrinker"
+   ],
+   "kind": "League area",
+   "ids": [
+    "ExpeditionSubArea_UhtredBoss"
+   ]
+  },
+  "Seepage": {
+   "bosses": [
+    "The Fungus Behemoth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSeepage"
+   ]
+  },
+  "Sinkhole": {
+   "bosses": [
+    "Yama The White"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSinkhole"
+   ]
+  },
+  "Sinking Spire": {
+   "bosses": [
+    "Stormgore, the Guardian"
+   ],
+   "kind": "Tower",
+   "ids": [
+    "MapSwampTower"
+   ]
+  },
+  "Sinter Rift": {
+   "bosses": [
+    "Brughor, the Insatiable"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSinterRift"
+   ]
+  },
+  "Slash": {
+   "bosses": [
+    "The Black Crow"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSlash"
+   ]
+  },
+  "Slick": {
+   "bosses": [
+    "Vorrik, The Infernal Engineer"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSlick"
+   ]
+  },
+  "Snowfall": {
+   "bosses": [
+    "Thariel, the Umbral Wraith"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSnowfall"
+   ]
+  },
+  "Spider Woods": {
+   "bosses": [
+    "Rootgrasp, the Hateful Forest"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSpiderWoods"
+   ]
+  },
+  "Sprawling Jungle": {
+   "bosses": [
+    "Medved, the Fallen Seer"
+   ],
+   "kind": "League area",
+   "ids": [
+    "ExpeditionSubArea_MedvedBoss"
+   ]
+  },
+  "Spring": {
+   "bosses": [
+    "Manassa, the Serpent Queen"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSpring_"
+   ]
+  },
+  "Steaming Springs": {
+   "bosses": [
+    "Manassa, the Serpent Queen"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSteamingSprings"
+   ]
+  },
+  "Steppe": {
+   "bosses": [
+    "Gozen, Rebellious Rustlord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSteppe"
+   ]
+  },
+  "Stronghold": {
+   "bosses": [
+    "The Shackled Horror"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapStronghold"
+   ]
+  },
+  "Sulphuric Caverns": {
+   "bosses": [
+    "The Bone Colossus",
+    "Lord of the Pit"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSulphuricCaverns"
+   ]
+  },
+  "Sump": {
+   "bosses": [
+    "Brakka, the Withered Crone"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSump"
+   ]
+  },
+  "Sun Temple": {
+   "bosses": [
+    "Tonqui, Seer of the Sun"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSunTemple"
+   ]
+  },
+  "Swarm": {
+   "bosses": [
+    "Volkhar, the Emberborn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapSwarm"
+   ]
+  },
+  "The Assembly": {
+   "bosses": [
+    "Tetzcatl, the Blazing Guardian"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapVaalFactory"
+   ]
+  },
+  "The Burning Monolith": {
+   "bosses": [
+    "The Arbiter of Ash"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_Monolith"
+   ]
+  },
+  "The Copper Citadel": {
+   "bosses": [
+    "Jamanra, the Abomination"
+   ],
+   "kind": "Citadel",
+   "ids": [
+    "MapUberBoss_CopperCitadel",
+    "MapUberBoss_CopperCitadel_Quest"
+   ]
+  },
+  "The Iron Citadel": {
+   "bosses": [
+    "Count Geonor",
+    "Geonor, the Putrid Wolf"
+   ],
+   "kind": "Citadel",
+   "ids": [
+    "MapUberBoss_IronCitadel"
+   ]
+  },
+  "The Jade Isles": {
+   "bosses": [
+    "Manoki, the Chosen",
+    "Manoki, the Fevered",
+    "Manoki, the Defiled"
+   ],
+   "kind": "Citadel",
+   "ids": [
+    "MapUberBoss_JadeCitadel"
+   ]
+  },
+  "The Matriarch Halls": {
+   "bosses": [
+    "Phya, Sentinel of the Cradle"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapMothersoul_Female",
+    "MapMothersoul_Female_Quest"
+   ]
+  },
+  "The Origin Tower": {
+   "bosses": [
+    "The Arbiter of Divinity"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_Divinity"
+   ]
+  },
+  "The Patriarch Halls": {
+   "bosses": [
+    "Phyx, Sentinel of the Spark"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapMothersoul_Male",
+    "MapMothersoul_Male_Quest"
+   ]
+  },
+  "The Stone Citadel": {
+   "bosses": [
+    "Doryani, Royal Thaumaturge",
+    "Doryani's Triumph"
+   ],
+   "kind": "Citadel",
+   "ids": [
+    "MapUberBoss_StoneCitadel"
+   ]
+  },
+  "The Well of Souls": {
+   "bosses": [
+    "Vessel of Kulemak"
+   ],
+   "kind": "League area",
+   "ids": [
+    "Abyss_Hub",
+    "Abyss_Pinnacle"
+   ]
+  },
+  "The Withered Willow": {
+   "bosses": [
+    "The Raven Trickster"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "MapUberBoss_Delirium"
+   ]
+  },
+  "Trenches": {
+   "bosses": [
+    "Gorian, the Moving Earth"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapTrenches"
+   ]
+  },
+  "Vaal City": {
+   "bosses": [
+    "Viper Napuatzi"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapVaalCity"
+   ]
+  },
+  "Wayward Isle": {
+   "bosses": [
+    "Lord of the Pit"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapWaywardIsle"
+   ]
+  },
+  "Western Enigma Chamber": {
+   "bosses": [
+    "Count Geonor",
+    "Geonor, the Putrid Wolf"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapUberBoss_IronCitadel_Quest"
+   ]
+  },
+  "Western Gateway": {
+   "bosses": [
+    "Precursor Separator"
+   ],
+   "kind": "Unique map",
+   "ids": [
+    "MapUniqueReactor_01"
+   ]
+  },
+  "Wetlands": {
+   "bosses": [
+    "Caedron, the Hyena Lord"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapWetlands"
+   ]
+  },
+  "Willow": {
+   "bosses": [
+    "Connal, the Tormented"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapWillow"
+   ]
+  },
+  "Woodland": {
+   "bosses": [
+    "Murtagh, the Engorged",
+    "Colm, the Rancorous"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapWoodland"
+   ]
+  },
+  "Lightless Void": {
+   "bosses": [
+    "Tasgul, Swallower of Light"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "Abyss_Boss1"
+   ]
+  },
+  "Dark Domain": {
+   "bosses": [
+    "Vandroth, Blackblooded Enslaver"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "Abyss_Boss2"
+   ]
+  },
+  "Twisted Domain": {
+   "bosses": [
+    "Xesht, We That Are One"
+   ],
+   "kind": "Pinnacle",
+   "ids": [
+    "BreachDomain_01"
+   ]
+  },
+  "Loathsome Mire": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "Delirium_HungerBoss"
+   ],
+   "no_boss": true
+  },
+  "Tomb of the Fallen Knight": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "ExpeditionSubArea_BlackKnightBoss"
+   ]
+  },
+  "Simulacrum of Delusion": {
+   "bosses": [],
+   "kind": "Pinnacle",
+   "ids": [
+    "Delirium_Act1Town"
+   ]
+  },
+  "Arroyo": {
+   "bosses": [
+    "Akthi, the Final Sting",
+    "Anundr, the Sandworm"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapArroyo"
+   ],
+   "by_game_data": true
+  },
+  "Geode": {
+   "bosses": [
+    "Volkhar, the Emberborn"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapGeode"
+   ],
+   "by_game_data": true
+  },
+  "Terrace": {
+   "bosses": [
+    "Aurelian, the Grand Adjudicator"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapTerrace"
+   ],
+   "by_game_data": true
+  },
+  "Atziri's Temple": {
+   "bosses": [
+    "Atziri"
+   ],
+   "kind": "Map",
+   "ids": [
+    "IncursionTemple"
+   ]
+  }
+ },
+ "info": {
+  "Brakka, the Withered Crone": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "immune": [
+    "Cannot be Frozen",
+    "Cannot be Stunned",
+    "Cannot be Electrocuted"
+   ],
+   "damage": [
+    "Physical",
+    "Fire"
+   ],
+   "source": "https://poe2db.tw/us/Brakka%2C_the_Withered_Crone"
+  },
+  "Akthi, the Final Sting": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "-15%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Akthi%2C_the_Final_Sting"
+  },
+  "Anundr, the Sandworm": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Anundr%2C_the_Sandworm"
+  },
+  "Atziri": {
+   "resist": {
+    "Fire": "15%",
+    "Cold": "15%",
+    "Lightning": "15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Atziri%2C_the_Red_Queen"
+  },
+  "Aurelian, the Grand Adjudicator": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "90%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Aurelian%2C_the_Grand_Adjudicator"
+  },
+  "Avelyne, the Withered Rose": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Avelyne%2C_the_Withered_Rose"
+  },
+  "Bahlak, the Sky Seer": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "0%",
+    "Lightning": "90%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Bahlak%2C_the_Sky_Seer"
+  },
+  "Brakkus, the Juggernaut": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Brakkus%2C_the_Juggernaut"
+  },
+  "Brughor, the Insatiable": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "immune": [
+    "Cannot be Stunned"
+   ],
+   "source": "https://poe2db.tw/us/Brughor%2C_the_Insatiable"
+  },
+  "Caedron, the Hyena Lord": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Caedron%2C_the_Hyena_Lord"
+  },
+  "Chetza, the Feathered Plague": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Chetza%2C_the_Feathered_Plague"
+  },
+  "Colm, the Rancorous": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Colm%2C_the_Rancorous"
+  },
+  "Connal, the Tormented": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Connal%2C_the_Tormented"
+  },
+  "Count Geonor": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Count_Geonor"
+  },
+  "Diamora, Song of Death": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "90%",
+    "Lightning": "-15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Diamora%2C_Song_of_Death"
+  },
+  "Doryani's Triumph": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "immune": [
+    "Cannot be Knocked Back"
+   ],
+   "source": "https://poe2db.tw/us/Doryani%27s_Triumph"
+  },
+  "Doryani, Royal Thaumaturge": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Doryani%2C_Royal_Thaumaturge"
+  },
+  "Elvara, the Savage Flame": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Elvara%2C_the_Savage_Flame"
+  },
+  "Gelida, the Frost-Tongue": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Gelida%2C_the_Frost-Tongue"
+  },
+  "Geonor, the Putrid Wolf": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Geonor%2C_the_Putrid_Wolf"
+  },
+  "Gorian, the Moving Earth": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "immune": [
+    "Cannot be Knocked Back"
+   ],
+   "source": "https://poe2db.tw/us/Gorian%2C_the_Moving_Earth"
+  },
+  "Gozen, Rebellious Rustlord": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "-15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Gozen%2C_Rebellious_Rustlord"
+  },
+  "Gressor-Kul, the Apex": {
+   "resist": {
+    "Fire": "15%",
+    "Cold": "15%",
+    "Lightning": "15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Gressor-Kul%2C_the_Apex"
+  },
+  "Grudgelash, Vile Thorn": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Grudgelash%2C_Vile_Thorn"
+  },
+  "Gulzal, the Living Furnace": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "immune": [
+    "Cannot be Knocked Back"
+   ],
+   "source": "https://poe2db.tw/us/Gulzal%2C_the_Living_Furnace_"
+  },
+  "Hask, the Fallen Son": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Hask%2C_the_Fallen_Son"
+  },
+  "Ignatia, the Flame-Sworn": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Ignatia%2C_the_Flame-Sworn"
+  },
+  "Incarnation of Death": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Incarnation_of_Death"
+  },
+  "Ishtaroth, the Perennial": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Ishtaroth%2C_the_Perennial"
+  },
+  "It That Was Esh": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/It_That_Was_Esh"
+  },
+  "It That Was Tul": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/It_That_Was_Tul"
+  },
+  "Jamanra, the Abomination": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "-15%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Jamanra%2C_the_Abomination"
+  },
+  "Karash, The Dune Dweller": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "-15%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Karash%2C_The_Dune_Dweller"
+  },
+  "Lord of the Pit": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Lord_of_the_Pit"
+  },
+  "Malgor, the Nautilord": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Malgor%2C_the_Nautilord"
+  },
+  "Manassa, the Serpent Queen": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Manassa%2C_the_Serpent_Queen"
+  },
+  "Manoki, the Chosen": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Manoki%2C_the_Chosen"
+  },
+  "Manoki, the Defiled": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Manoki%2C_the_Defiled"
+  },
+  "Manoki, the Fevered": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Manoki%2C_the_Fevered"
+  },
+  "Maztli, Flesh-Shaper": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Maztli%2C_Flesh-Shaper"
+  },
+  "Medved, the Fallen Seer": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Medved%2C_the_Fallen_Seer"
+  },
+  "Meltwax, Mockery of Faith": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Meltwax%2C_Mockery_of_Faith"
+  },
+  "Micata, the Remade": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "90%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Micata%2C_the_Remade"
+  },
+  "Morvak, the Infernal": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Morvak%2C_the_Infernal"
+  },
+  "Morwyn, the Kinslayer": {
+   "resist": {
+    "Fire": "15%",
+    "Cold": "15%",
+    "Lightning": "15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Morwyn%2C_the_Kinslayer"
+  },
+  "Murtagh, the Engorged": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Murtagh%2C_the_Engorged"
+  },
+  "Oloton, the Remorseless": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Oloton%2C_the_Remorseless"
+  },
+  "Olroth, Origin of the Fall": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Olroth%2C_Origin_of_the_Fall"
+  },
+  "Phya, Sentinel of the Cradle": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Phya%2C_Sentinel_of_the_Cradle"
+  },
+  "Phyx, Sentinel of the Spark": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Phyx%2C_Sentinel_of_the_Spark"
+  },
+  "Pirasha, the Forgotten Prisoner": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Pirasha%2C_the_Forgotten_Prisoner"
+  },
+  "Precursor Displacer": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Precursor_Displacer"
+  },
+  "Precursor Extractor": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Precursor_Extractor"
+  },
+  "Precursor Refiner": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Precursor_Refiner"
+  },
+  "Precursor Separator": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Precursor_Separator"
+  },
+  "Rael, the Frost Hand": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Rael%2C_the_Frost_Hand"
+  },
+  "Riona, Winter's Cackle": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Riona%2C_Winter%27s_Cackle"
+  },
+  "Rootgrasp, the Hateful Forest": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Rootgrasp%2C_the_Hateful_Forest"
+  },
+  "Saphira, The Dread Consort": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Saphira%2C_The_Dread_Consort"
+  },
+  "Serath, the Scaled One": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Serath%2C_the_Scaled_One"
+  },
+  "Stormgore, the Guardian": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "-15%",
+    "Lightning": "90%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Stormgore%2C_the_Guardian"
+  },
+  "Syvora, Daughter of the Deep": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "90%",
+    "Lightning": "-15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Syvora%2C_Daughter_of_the_Deep"
+  },
+  "Tasgul, Swallower of Light": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "-15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Tasgul%2C_Swallower_of_Light"
+  },
+  "Tetzcatl, the Blazing Guardian": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "45%",
+    "Lightning": "-15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Tetzcatl%2C_the_Blazing_Guardian"
+  },
+  "Thariel, the Umbral Wraith": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "0%",
+    "Lightning": "90%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Thariel%2C_the_Umbral_Wraith"
+  },
+  "The Aberration": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "immune": [
+    "Cannot be Knocked Back"
+   ],
+   "source": "https://poe2db.tw/us/The_Aberration"
+  },
+  "The Arbiter of Ash": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "-15%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Arbiter_of_Ash"
+  },
+  "The Arbiter of Divinity": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "0%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Arbiter_of_Divinity"
+  },
+  "The Black Crow": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Black_Crow"
+  },
+  "The Bodach": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Bodach"
+  },
+  "The Bone Colossus": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Bone_Colossus"
+  },
+  "The Frostborn Fiend": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Frostborn_Fiend"
+  },
+  "The Fungus Behemoth": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Fungus_Behemoth"
+  },
+  "The King in the Mists": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "60%"
+   },
+   "source": "https://poe2db.tw/us/The_King_in_the_Mists"
+  },
+  "The Raven Trickster": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Raven_Trickster"
+  },
+  "The Ravenous Fang": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "90%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Ravenous_Fang"
+  },
+  "The Sandstrider": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "90%",
+    "Lightning": "-15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Sandstrider"
+  },
+  "The Shackled Horror": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Shackled_Horror"
+  },
+  "Thraeven, Wing of Winter": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "0%",
+    "Lightning": "90%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Thraeven%2C_Wing_of_Winter"
+  },
+  "Tierney, the Hateful": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Tierney%2C_the_Hateful"
+  },
+  "Tonqui, Seer of the Sun": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-30%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Tonqui%2C_Seer_of_the_Sun"
+  },
+  "Torrek of the Drowned Fleet": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Torrek_of_the_Drowned_Fleet"
+  },
+  "Tycho, the Black Praetor": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Tycho%2C_the_Black_Praetor"
+  },
+  "Uhtred, the Stardrinker": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Uhtred%2C_the_Stardrinker"
+  },
+  "Vandroth, Blackblooded Enslaver": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Vandroth%2C_Blackblooded_Enslaver"
+  },
+  "Varloch, the Ashen Lord": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Varloch%2C_the_Ashen_Lord"
+  },
+  "Vastweld, the Colossal Guardian": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-30%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Vastweld%2C_the_Colossal_Guardian"
+  },
+  "Vessel of Kulemak": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Vessel_of_Kulemak"
+  },
+  "Veynar, the Frostbane": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "90%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Veynar%2C_the_Frostbane"
+  },
+  "Viper Napuatzi": {
+   "resist": {
+    "Fire": "15%",
+    "Cold": "15%",
+    "Lightning": "15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Viper_Napuatzi"
+  },
+  "Volkhar, the Emberborn": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-30%",
+    "Lightning": "45%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Volkhar%2C_the_Emberborn"
+  },
+  "Vorana, Last to Fall": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Vorana%2C_Last_to_Fall"
+  },
+  "Vorrik, The Infernal Engineer": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "-30%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Vorrik%2C_The_Infernal_Engineer"
+  },
+  "Xesht, We That Are One": {
+   "resist": {
+    "Fire": "15%",
+    "Cold": "15%",
+    "Lightning": "15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Xesht%2C_We_That_Are_One"
+  },
+  "Yama The White": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Yama_The_White"
+  },
+  "Yaota, the Loathsome": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Yaota%2C_the_Loathsome"
+  },
+  "Ytzara, Blood Oracle": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Ytzara%2C_Blood_Oracle"
+  },
+  "Zahmir, the Blade Sovereign": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Zahmir%2C_the_Blade_Sovereign"
+  },
+  "Zar Wali, the Bone Tyrant": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Zar_Wali%2C_the_Bone_Tyrant"
+  },
+  "Zekoa, the Headcrusher": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Zekoa%2C_the_Headcrusher"
+  }
+ },
+ "speakers": {
+  "Atziri": {
+   "ids": [
+    "Metadata/Monsters/LeagueIncursionNew/AtziriBossPhaseOne",
+    "Metadata/Monsters/LeagueIncursionNew/AtziriBossPhaseTwo______",
+    "Metadata/NPC/League/Incursion/AtziriHuman"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Aurelian, the Grand Adjudicator": {
+   "ids": [
+    "Metadata/Monsters/TwilightOrder/TwilightOrderOverlord"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Avelyne, the Withered Rose": {
+   "ids": [
+    "Metadata/Monsters/WifeMonster/VampireQueenBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Brakka, the Withered Crone": {
+   "ids": [
+    "Metadata/Monsters/IgnagdukBogWitch"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Brughor, the Insatiable": {
+   "ids": [
+    "Metadata/Monsters/Goblins/GoblinGiantBoss/GoblinGiantBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Colm, the Rancorous": {
+   "ids": [
+    "Metadata/Monsters/SwollenMiller/SwollenMillerBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Connal, the Tormented": {
+   "ids": [
+    "Metadata/Monsters/BitterGuy/BitterGuyBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Count Geonor": {
+   "ids": [
+    "Metadata/Monsters/Baron/BaronHumanForm"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Diamora, Song of Death": {
+   "ids": [
+    "Metadata/Monsters/SirenMonster/SirenBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Elvara, the Savage Flame": {
+   "ids": [
+    "Metadata/Monsters/IgnagdukBogWitch/IgnagdukBogWitchHagBattleMap"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Gelida, the Frost-Tongue": {
+   "ids": [
+    "Metadata/Monsters/Hags/UrchinHagBossHagBattleMap"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Geonor, the Putrid Wolf": {
+   "ids": [
+    "Metadata/Monsters/Baron/BaronCorruptWolfForm"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Gozen, Rebellious Rustlord": {
+   "ids": [
+    "Metadata/Monsters/Four_Act1/RustKing"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Gulzal, the Living Furnace": {
+   "ids": [
+    "Metadata/Monsters/VaalForgeMaster/VaalForgemaster"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Hask, the Fallen Son": {
+   "ids": [
+    "Metadata/Monsters/ForsakenSon/ForsakenSon"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Ignatia, the Flame-Sworn": {
+   "ids": [
+    "Metadata/Monsters/IgnagdukBogWitch/IgnagdukBogWitchHagBattleMap"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Incarnation of Death": {
+   "ids": [
+    "Metadata/Monsters/GuillotineExecutioner/GuillotineExecutioner"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Ishtaroth, the Perennial": {
+   "ids": [
+    "Metadata/Monsters/PerennialKing/PerennialKingHumanMAP"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "It That Was Esh": {
+   "ids": [
+    "Metadata/Monsters/BreachBossHandMage/HandMage"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "It That Was Tul": {
+   "ids": [
+    "Metadata/Monsters/BreachBossFallenKnight/FallenKnight"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Jamanra, the Abomination": {
+   "ids": [
+    "Metadata/Monsters/PerennialKingStage2/PerennialKing"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Lord of the Pit": {
+   "ids": [
+    "Metadata/Monsters/BoneCultists/BoneCultists_Necromancer/BoneCultists_NecromancerBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Malgor, the Nautilord": {
+   "ids": [
+    "Metadata/Monsters/Pirates/CaptainRoth"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Manassa, the Serpent Queen": {
+   "ids": [
+    "Metadata/Monsters/SerpentClanMonster/SerpentClanCasterBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Manoki, the Chosen": {
+   "ids": [
+    "Metadata/NPC/Four_Act4/KaruiWarshipCaptain_bossfight"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Manoki, the Defiled": {
+   "ids": [
+    "Metadata/NPC/Four_Act4/KaruiWarshipCaptain_bossfight"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Manoki, the Fevered": {
+   "ids": [
+    "Metadata/NPC/Four_Act4/KaruiWarshipCaptain_bossfight"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Maztli, Flesh-Shaper": {
+   "ids": [
+    "Metadata/Monsters/VaalMonsters/Living/BloodPriests/VaalBloodPriestBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Morwyn, the Kinslayer": {
+   "ids": [
+    "Metadata/Monsters/VaalMonsters/ViperNapuatzi/ViperNapuatziAzmeri"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Murtagh, the Engorged": {
+   "ids": [
+    "Metadata/Monsters/SwollenMiller/SwollenMillerBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Oloton, the Remorseless": {
+   "ids": [
+    "Metadata/NPC/Four_Act3/BlackJawBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Olroth, Origin of the Fall": {
+   "ids": [
+    "Metadata/Monsters/LeagueExpedition/Olroth",
+    "Metadata/Monsters/LeagueExpeditionNew/Olroth/Olroth"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Pirasha, the Forgotten Prisoner": {
+   "ids": [
+    "Metadata/Monsters/Balbala/Balbala"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Rael, the Frost Hand": {
+   "ids": [
+    "Metadata/Monsters/Hags/UrchinHagBossHagBattleMap"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Riona, Winter's Cackle": {
+   "ids": [
+    "Metadata/Monsters/Hags/UrchinHagBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Saphira, The Dread Consort": {
+   "ids": [
+    "Metadata/Monsters/WifeMonster/WifeMonster"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Serath, the Scaled One": {
+   "ids": [
+    "Metadata/Monsters/Pirates/CaptainSandstorm"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Syvora, Daughter of the Deep": {
+   "ids": [
+    "Metadata/Monsters/SirenMonster/SirenBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Thariel, the Umbral Wraith": {
+   "ids": [
+    "Metadata/Monsters/LeagueExpedition/ReaperBoss/EzomyteReaperBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "The Arbiter of Ash": {
+   "ids": [
+    "Metadata/Monsters/AtlasBosses/DemonClawBoss/DemonClawBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "The Arbiter of Divinity": {
+   "ids": [
+    "Metadata/Monsters/AtlasBosses/ArbiterOfDivinityBoss/ArbiterOfDivinityBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "The Bodach": {
+   "ids": [
+    "Metadata/Monsters/RitualWendigo/RitualWendigoBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "The King in the Mists": {
+   "ids": [
+    "Metadata/Monsters/VoodooKing/VoodooKingBoss2",
+    "Metadata/Monsters/VoodooKing/VoodooKingBoss3"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "The Shackled Horror": {
+   "ids": [
+    "Metadata/Monsters/PrisonerMonsterBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Tierney, the Hateful": {
+   "ids": [
+    "Metadata/Monsters/SwollenMiller/SwollenMillerBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Tonqui, Seer of the Sun": {
+   "ids": [
+    "Metadata/Monsters/VaalSunWorshipper/VaalSunWorshipperBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Torrek of the Drowned Fleet": {
+   "ids": [
+    "Metadata/Monsters/Pirates/CaptainRoth"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Tycho, the Black Praetor": {
+   "ids": [
+    "Metadata/Monsters/HusbandMonster/HusbandMonster"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Varloch, the Ashen Lord": {
+   "ids": [
+    "Metadata/Monsters/HusbandMonster/BloodKnightBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Veynar, the Frostbane": {
+   "ids": [
+    "Metadata/Monsters/ForsakenSon/FrozenOneBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Viper Napuatzi": {
+   "ids": [
+    "Metadata/Monsters/VaalMonsters/ViperNapuatzi/ViperNapuatzi"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Vorana, Last to Fall": {
+   "ids": [
+    "Metadata/Monsters/LeagueExpedition/ReaperBoss/ReaperBoss_"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Vorrik, The Infernal Engineer": {
+   "ids": [
+    "Metadata/Monsters/RudjaDreadEngineer/RudjaDreadEngineer"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Xesht, We That Are One": {
+   "ids": [
+    "Metadata/Monsters/Breach/BreachOverseerBoss/ItThatReturned"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Yama The White": {
+   "ids": [
+    "Metadata/Monsters/YamaBoss/YamaBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Yaota, the Loathsome": {
+   "ids": [
+    "Metadata/Monsters/QueenOfFilth/QueenofFilfthBoss_"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Ytzara, Blood Oracle": {
+   "ids": [
+    "Metadata/Monsters/VaalMonsters/Living/BloodPriests/VaalBloodPriestessBoss"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  },
+  "Zahmir, the Blade Sovereign": {
+   "ids": [
+    "Metadata/Monsters/FaridunOlroth/FaridunOlroth_"
+   ],
+   "from": "lines in a Client.txt, 6 Dec 2026"
+  }
+ },
+ "info_note": "Resistances are each boss's own row on its poe2db page, read 6 Dec 2026; not the Spectre or Tame Beast rows."
+}
