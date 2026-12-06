@@ -160,10 +160,8 @@ class LeaderboardPage:
         self.list_register("leaderboards", bv, multi=False)
         self.list_register("leaderboards", kv, multi=False)
         self.lb_tv = bv
-        tk.Label(right, text="Times are self-reported. They come from the game's log, Client.txt, like the Session timer. "
-                             "A map's time is time inside it. A campaign act's time is its split, without time away. "
-                             "The board refuses impossible times, and reports, reviewers and admins hide "
-                             "the rest. Your community name shows, never your account or character.",
+        tk.Label(right, text="Times come from the game's log, Client.txt, and show under your community name. "
+                             "The board refuses impossible times; reports and reviewers hide the rest.",
                  bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=760).pack(
             fill="x", pady=(8, 0))
         self.lb_rows = {}                                     # (filled when the page is opened: on_show)

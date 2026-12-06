@@ -51,3 +51,17 @@ def load():
 def family(name):
     """The family to ask Tk for: the bundled one when loaded, else the fallback."""
     return name if load() else FALLBACK.get(name, SERIF)
+
+
+def in_use(root, name):
+    """The family Tk really draws for name: the bundled one, or what Windows or fontconfig put in its place.
+    Owner, 5 Dec: the Card look must not fall back to a thin stand-in without the log saying so."""
+    try:
+        import tkinter.font as tkfont
+        got = tkfont.Font(root=root, family=family(name), size=-15).actual().get("family", "")
+    except Exception:
+        return ""
+    if got.lower() != name.lower():
+        from . import buglog
+        buglog.record("error", "Card fonts", f"{name} is drawn as {got or 'an unknown font'}")
+    return got

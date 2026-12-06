@@ -61,8 +61,7 @@ class SearchPage:
                  bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
         info = tk.Label(help_row, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
         info.pack(side="left", padx=(8, 0))
-        Tooltip(info, f"The game's own data ({d['version']}, {len(d['rows']):,} entries), searched on your PC. Click a "
-                      "result's wiki › to open its page on poe2wiki.net.")
+        Tooltip(info, "The game's own data, searched on this PC.")
         from . import gamesnap as _snap                     # r75 owner: which league and patch the data is from
         stamp = _snap.newest_label()
         if stamp:

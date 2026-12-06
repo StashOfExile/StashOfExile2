@@ -19,15 +19,15 @@ from soe2.chrome import split_note
 class Lines(unittest.TestCase):
     def test_community_data_sharing(self):
         self.assertEqual(CM.SHARE_LINE, (
-            "About once an hour, sends the StashOfExile2 community server your prices from trade site searches, Mod "
+            "About once an hour, sends the StashOfExile2 community server your Mod "
             "Book ratings, map ranks, campaign zones missing from the built-in guide, and unrecognized mod lines. With "
             "a community name and Leaderboard times on, it also sends your best times, with class, level and deaths. "
             "Each send carries a random install ID, never your name, character or account. Turn it off any time in "
             "Settings › Privacy & community."))
         self.assertEqual(CM.SHARE_TITLE,
-                         "Share prices, ratings, map ranks, new zones and unrecognized mod lines with the community?")
+                         "Share ratings, map ranks, new zones and unrecognized mod lines with the community?")
         self.assertEqual(CM.SHORT, (
-            "Prices, ratings, map ranks, new zones, unrecognized mod lines and, with a community name and Leaderboard "
+            "Ratings, map ranks, new zones, unrecognized mod lines and, with a community name and Leaderboard "
             "times on, best times, about once an hour, with a random install ID. Never your name, character or "
             "account."))
 

@@ -81,7 +81,7 @@ class Toolbar(unittest.TestCase):
         h, _box, _v, btns = self.make(["main", "official", "delete"], admin=True)
         h.share_tool_greys(btns, {}, {"id": 1, "promoted": 1})
         self.assertTrue(btns["official"].winfo_manager())
-        self.assertEqual(btns["official"].cget("text"), "Remove from Official")
+        self.assertEqual(btns["official"].cget("text"), "Remove from Built-in")
 
     def test_views_are_the_same_three(self):
         _h, _box, view, _b = self.make(["main"])
@@ -109,7 +109,7 @@ class MenuOrder(unittest.TestCase):
     def test_lines_are_sorted_into_the_one_order(self):
         f = lambda: None  # noqa: E731
         acts = [("⚑ Report…", f), ("Delete it all", f), ("Rename…", f, True, "F2"), None, ("Search now", f, True, "Enter"),
-                ("Admin: Make Official", f), ("Trade Site", f), ("Move up", f), ("📤 Post to Community", f),
+                ("Admin: Make Built-in", f), ("Trade Site", f), ("Move up", f), ("📤 Post to Community", f),
                 ("Copy trade link", f), ("Tags…", f), ("Add to Mine", f), ("Remove", f), ("New group…", f)]
         b = listkit.menu_blocks(acts)
         names = {k: [a[0] for a in v] for k, v in b.items()}
@@ -117,7 +117,7 @@ class MenuOrder(unittest.TestCase):
         self.assertEqual(names["edit"], ["Rename…", "Move up", "Tags…", "New group…"])
         self.assertEqual(names["share"], ["⚑ Report…", "📤 Post to Community", "Add to Mine"])
         self.assertEqual(names["remove"], ["Delete it all", "Remove"])
-        self.assertEqual(names["admin"], ["Admin: Make Official"])
+        self.assertEqual(names["admin"], ["Admin: Make Built-in"])
 
     def test_the_menu_is_built_in_that_order(self):
         src = inspect.getsource(listkit.list_menu)

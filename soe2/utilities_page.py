@@ -76,6 +76,10 @@ class UtilitiesPage:
             self.look_esc_on_key(vk, ctrl, alt, shift)  # (only heard: the game still gets Esc)
         except Exception:
             buglog.caught()
+        try:                                           # 3.4.1 owner: the Expedition tags go on your next key press or
+            self.remnant_on_input(vk)                  # click, 2 s after they showed (only heard; nothing is read)
+        except Exception:
+            buglog.caught()
         try:
             self.clip_on_key(vk, ctrl, alt, shift)     # your own Ctrl+C / Ctrl+Alt+C in the game: one clipboard read
         except Exception:
@@ -126,15 +130,6 @@ class UtilitiesPage:
                         return True
             except Exception:
                 buglog.caught()
-        try:                                           # 3.3.0 owner r72: Map Boss's own key - the card from the
-            k = parse_key(SETTINGS.get("mapboss_key") or "")     # log alone, nothing read from the screen
-            if k and k == (vk, ctrl, alt, shift) and getattr(self, "mb_on", lambda: False)():
-                from .overlay import game_active, POE_TITLE
-                if game_active((getattr(self, "overlay", None) and self.overlay.cfg.get("poe_title")) or POE_TITLE):
-                    self.ui_q.put(("mapboss_key",))
-                    return True
-        except Exception:
-            buglog.caught()
         try:
             if self.tracker_on_key(vk, ctrl, alt, shift):
                 return True
@@ -173,6 +168,12 @@ class UtilitiesPage:
         clipread.release(vk)
         if vk == getattr(self, "pc_key_held", None):      # 3.3.2: the price check key is up
             self.pc_key_held = None
+            # 3.4.1 owner: your release of the price check key lets go of Alt once more (the game can miss the
+            # copy's own release). Your key's release, never a timer; its own thread, so the hook answers immediately
+            if getattr(self, "pc_alt_due", False):
+                self.pc_alt_due = False
+                from .overlay import release_alt
+                threading.Thread(target=release_alt, daemon=True).start()
         tm = getattr(self, "pc_timing", None)
         if tm is not None and vk == tm.vk and not tm.done:  # 3.3.2: only our own price check key's release
             tm.mark("up")
@@ -266,14 +267,14 @@ class UtilitiesPage:
         if keys is None:
             return
         try:
-            keys.set_mouse(waiting or self.mouse_hotkeys_used())
+            keys.set_mouse(waiting or self.mouse_hotkeys_used() or bool(getattr(self, "rm_mouse_want", False)))
         except Exception:
             buglog.caught()
 
     def pc_hotkey(self, vk, ctrl, alt, shift):
         """2.83.1: the price check key (Ctrl+D) in game -> the game's own Ctrl+Alt+C once (one key press, one item
         copied, with its mod tiers); the copy goes to Price Checks, not Bulk Pricing."""
-        from .overlay import parse_key, game_active, send_copy, release_alt, ALT_AGAIN, POE_TITLE
+        from .overlay import parse_key, game_active, send_copy, POE_TITLE
         from .pricecheck_page import pc_key_is_copy
         from . import features as FEAT
         if not FEAT.on("price"):                           # 2.131.0: Price checking is off - the key is the game's
@@ -293,6 +294,7 @@ class UtilitiesPage:
         if not gid:
             return True                                    # (a held key's repeat: nothing more)
         self.pc_key_held = vk                              # 3.3.2: In the app waits for its release to show
+        self.pc_alt_due = True                             # 3.4.1: Alt is let go again on this key's release
         from .pricecheck_page import PcTiming              # (keyboard thread: no Tk here; the window thread
         self.pc_timing = PcTiming(time.time(), vk, gid)    # writes the line - clip_read_once)
 
@@ -301,14 +303,6 @@ class UtilitiesPage:
             clipread.clear()                               # (so the one read finds this copy, or nothing)
             send_copy()
             self.clip_granted(gid)
-            was = 0.0
-            for at in ALT_AGAIN:                           # 3.3.0 owner: the game's item window stayed up
-                time.sleep(at - was)
-                was = at
-                front = game_active(title)
-                buglog.debug("price check keys", f"{at}s after the copy, game in front: {front}")
-                if front:                                  # only ever to the game
-                    release_alt()
         threading.Thread(target=go, daemon=True).start()
         return True
 

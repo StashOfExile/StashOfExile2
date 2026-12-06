@@ -40,10 +40,9 @@ class FeedPage:
         top.pack(fill="x")
         tk.Label(top, text="Teach the Mod Book a price", bg=P1, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
-        tk.Label(top, text="Know what an item is worth - an expensive tablet you saw sell, one the trade site hardly "
-                           "shows? Ctrl+Alt+C it in game, or paste it in the box with Ctrl+V, type its price if you know it, and Feed it. "
-                           "With a price it joins the listings the Mod Book learns from, like a sale; the numbers "
-                           "below show what changed. No price? Tick the mods that matter and they're rated High.",
+        tk.Label(top, text="Ctrl+Alt+C an item in game, or paste it here, then type its price if you know it and Feed it. "
+                           "With a price it joins what the Mod Book learns from; without one, the mods you tick are "
+                           "rated High.",
                  bg=P1, fg=C["muted"], font=("Segoe UI", 9), wraplength=720, justify="left", anchor="w").pack(fill="x")
         body = tk.Frame(tab, bg=P1, padx=12)
         body.pack(fill="both", expand=True)

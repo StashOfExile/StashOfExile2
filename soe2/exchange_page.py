@@ -1,6 +1,7 @@
 """Exchange rates > Exchange Helper: Compare a currency - pick one and see what one of it is worth in every other
 currency, worked out from the poe.ninja rates the app already has. No requests and no routes: a price list
 in another currency."""
+import math
 import tkinter as tk
 from tkinter import ttk
 
@@ -17,7 +18,11 @@ def _n(x):
         return f"{x:,.0f}"
     if x >= 1:
         return f"{x:,.2f}".rstrip("0").rstrip(".")
-    return f"{x:.3g}"
+    if x <= 0:
+        return "0"
+    # r130 owner: 2.77e-05 read as nothing - small amounts in full, three significant figures: 0.0000277
+    places = min(12, 2 - math.floor(math.log10(x)))
+    return f"{x:.{places}f}".rstrip("0").rstrip(".")
 
 
 class ExchangePage:
@@ -34,11 +39,11 @@ class ExchangePage:
         row.pack(fill="x")
         tk.Label(row, text="1", bg=P2, fg=C["text"]).pack(side="left")
         self.cmp_pick = tk.StringVar(value="")
-        self.cmp_box = ttk.Combobox(row, textvariable=self.cmp_pick, values=self.cmp_names(), width=30)
+        from .imagepick import ImagePick                       # r131 owner: the list opens as you type
+        from .rates_view import LocalIcons                     # r132 owner: the currency pictures in the list, from
+        pics = LocalIcons(self.root, size=24)                  # the art cache Exchange Rates already fills
+        self.cmp_box = ImagePick(row, self.cmp_names, pics.get, textvariable=self.cmp_pick, width=30, bg=P2)
         self.cmp_box.pack(side="left", padx=8)
-        self.cmp_box.bind("<KeyRelease>", lambda e: self.cmp_filter(), add="+")
-        self.cmp_box.bind("<Button-1>", lambda e: self.cmp_box.configure(values=self.cmp_names()), add="+")
-        self.cmp_box.bind("<<ComboboxSelected>>", lambda e: self.cmp_draw(), add="+")
         tk.Label(row, text="is worth", bg=P2, fg=C["text"]).pack(side="left")
         self.cmp_note = tk.Label(cm, text="", bg=P2, fg=C["muted"], anchor="w", justify="left")
         self.cmp_note.pack(fill="x", pady=(8, 0))
@@ -97,12 +102,6 @@ class ExchangePage:
                 seen.add(names[c].lower())
                 out.append(names[c])
         return out
-
-    def cmp_filter(self):
-        """Typing narrows the list to the names that hold what you typed."""
-        t = self.cmp_pick.get().strip().lower()
-        allv = self.cmp_names()
-        self.cmp_box.configure(values=[n for n in allv if t in n.lower()] if t else allv)
 
     def cmp_draw(self):
         tv = getattr(self, "cmp_tv", None)

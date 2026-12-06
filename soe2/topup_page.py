@@ -470,9 +470,8 @@ class TopUpPage:
         tk.Label(top, text="Your items", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold")).pack(side="left")
         tip = tk.Label(top, text="ⓘ", bg=P2, fg=C["muted"], cursor="question_arrow")
         tip.pack(side="left", padx=8)
-        Tooltip(tip, f"In your hideout or a town, open your inventory and press {self.look_key_text()}. If you "
-                     "have fewer of an item than you keep, one card tells you. In inventory is how many your "
-                     "inventory held at that read, all stacks added up.")
+        Tooltip(tip, f"Open your inventory in hideout or town and press {self.look_key_text()}; a card shows "
+                     "what's low.")
         tk.Label(inner, text="Keep at least this many of each in your inventory.", bg=P2, fg=C["muted"],
                  anchor="w").pack(fill="x", pady=(2, 8))
         # 2.131.2: the share below Keep a reminder waits for, like the price checks' "10% below"

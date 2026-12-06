@@ -300,10 +300,11 @@ class LedgerPage:
         crow.pack(fill="both", expand=True, pady=(4, 0))
         self.fl_money = tk.Canvas(crow, height=110, bg=P2, highlightthickness=1, highlightbackground=C["line"])
         self.fl_money.pack(side="left", fill="both", expand=True)
-        self.fl_money.bind("<Configure>", lambda e: self.fl_draw_money())
+        from .style import fit                          # 3.4.1: drawn once the size settles
+        fit(self.fl_money, self.fl_draw_money, min_delta=1, delay=40, both=True, draw_first=True)
         self.fl_chart = tk.Canvas(crow, height=110, bg=P2, highlightthickness=1, highlightbackground=C["line"])
         self.fl_chart.pack(side="left", fill="both", expand=True, padx=(8, 0))
-        self.fl_chart.bind("<Configure>", lambda e: self.fl_draw_chart())
+        fit(self.fl_chart, self.fl_draw_chart, min_delta=1, delay=40, both=True, draw_first=True)
         # ---- the sheet
         bar = tk.Frame(main, bg=P1)
         bar.pack(fill="x", pady=(8, 4))
@@ -314,7 +315,7 @@ class LedgerPage:
         fe = ttk.Entry(bar, textvariable=self.fl_filter, width=24)
         fe.pack(side="left")
         self.fl_filter.trace_add("write", lambda *a: self.fl_fill_sheet())
-        Tooltip(fe, "Words in the note or the loot, or >1 / <0 for the profit per run")
+        Tooltip(fe, "Search notes and loot, or type >1 or <0 for profit per run.")
         tk.Label(bar, text="Double-click a cell to change it · Ctrl+C copies rows", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="right")
         box = tk.Frame(main, bg=P1)
@@ -961,27 +962,15 @@ class LedgerPage:
             return "fill"
         if self.mm_need_login("upload a strat"):
             return None
-        data = {k: v for k, v in MM.tidy(st).items() if k not in ("id", "author")}
-        if not self.mm_atlas_check(data):                         # 2.89.3: a public picture - look first
-            return None
+        # 3.4.1 owner (compliance): a strat's picture never goes to the board - it stays on this PC
+        data = {k: v for k, v in MM.tidy(st).items() if k not in ("id", "author", "atlas_image")}
         from . import board as B
-        from . import stratimg
 
         def work():
-            if data.get("atlas_image", "").startswith("l:"):
-                ok, ref = stratimg.upload(data["atlas_image"])
-                if not ok:
-                    return False, f"The atlas screenshot didn't upload ({ref})."
-                data["atlas_image"] = ref
-                st["atlas_image"] = ref                          # (Mine keeps the board's copy too)
-                MM.save_mine([m for m in MM.mine() if m["id"] != st["id"]] + [MM.tidy(st)])
             return B.post("strat", data)
 
         def done(r):
             self.mm_board_result(r, f"Uploaded \"{st['name']}\" to the community strats.")
-            if str(st.get("atlas_image", "")).startswith("b:"):    # (uploaded once: the setup keeps the board's copy)
-                L.version(s)["atlas"]["image"] = st["atlas_image"]
-                self.fl_save()
             if r and r[0]:
                 self.fl_show_in_mm(st["id"])
         self._mm_bg(work, done)
@@ -1021,9 +1010,9 @@ class LedgerPage:
         self.mm_page.pick(MM.TAB_STRATS, notify=False)
         self.mm_show_page()
         self.mm_show_mine(st["id"])
-        self.app_toast(f"\"{st['name']}\" is saved in Farming Strategies › Find, under From: Mine. Before it can go to the community "
-                       f"strats it needs: {', '.join(p.replace('missing ', '') for p in probs[:4])}. Fill those in, "
-                       "then press 📤 Post to Community.", "Upload a strat", secs=30)
+        self.app_toast(f"\"{st['name']}\" is saved in Farming Strategies › Find, under From: Mine. "
+                       f"To post it, fill in: {', '.join(p.replace('missing ', '') for p in probs[:4])}.",
+                       "Upload a strat", secs=30)
 
     def fl_all_strats(self):
         """2.85.0: every strat a setup can follow - the bundled and yours, plus Community and Official posts (tracking
@@ -1216,8 +1205,7 @@ class LedgerPage:
         p = d.get("pending")
         if p and p.get("setup") == s["id"]:
             if p.get("runs") and not messagebox.askyesno(
-                    "Stop counting", f"Unlogged runs: {p['runs']}. Stop counting anyway?\n"
-                                     "✎ Log loot now logs them first.", parent=self.dlg_parent()):
+                    "Stop counting", f"Unlogged runs: {p['runs']}. Stop counting anyway, or ✎ Log loot first?", parent=self.dlg_parent()):
                 return
             d["pending"] = None
         else:

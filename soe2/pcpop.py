@@ -28,9 +28,11 @@ Works the same on Windows and Linux / Hyprland (an OverlayWindow: topmost, follo
 import tkinter as tk
 from tkinter import ttk
 
-from . import gearicon
+from . import buglog, gearicon
 from .config import SETTINGS, save_json
 from .style import C, MOD_COL, trade_icon
+from .net import SLOW_DOWN, rate_blocked_text
+from .ratewatch import RL_WORD
 
 def ilvl_matters(it):
     """Round 18: does a listing's item level matter for this item (gear, jewels, bases)? Not for waystones (their
@@ -51,6 +53,68 @@ KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}   # (
 KIND_COL = {"Implicit": "implicit", "Rune": "rune", "Enchant": "enchant", "Prefix": "explicit", "Suffix": "explicit",
             "Total": "pseudo"}
 W0, H0 = 430, 600                 # the first size (then yours)
+
+
+ROW_RESERVE = 224                 # px a mod row keeps for its tick, tier, Min and Max and the window's edges
+
+
+def affix_tier(m):
+    """Your mod's tier as the trade site writes it: P1 for a prefix, S2 for a suffix, C for a crafted mod (owner,
+    6 Dec: as the app shows it); "" for the rest."""
+    sid = str(m.get("sid") or "")
+    if sid.startswith("crafted.") or "crafted" in (m.get("flags") or ()):
+        return "C"
+    t = m.get("tier")
+    if t in (None, "") or not str(t).isdigit():
+        return ""
+    return {"Prefix": "P", "Suffix": "S"}.get(m.get("kind") or "", "T") + str(t)
+
+
+def fz(P, n, head=False, tick=False):
+    """A font size for the card: the overlay style's points, or in the Card look the locked pixel sizes
+    (ovcard/tokens.py, owner 5 Dec: 15 px text, 11 px section headers)."""
+    if P.get("look") != "card":
+        return n
+    from .ovcard import tokens as T
+    if head:
+        return -T.HEAD_PX
+    if tick:
+        return -(T.BODY_PX + 1)
+    return -T.BODY_PX if n >= 10 else -(T.BODY_PX - 1)
+
+
+def rp(P):
+    """Space above and below a row: more in the Card look, so lines don't crowd (owner, 5 Dec)."""
+    if P.get("look") != "card":
+        return 0
+    from .ovcard.tokens import ROW_PAD
+    return ROW_PAD // 2 + 1
+
+
+def hd(P, text):
+    """A section header's text: in the Card look spaced wide, as the design system asks."""
+    if P.get("look") != "card":
+        return text
+    from .ovcard.tokens import tracked
+    return tracked(text)
+
+
+def centered_geo(r, part=0.8, width=None):
+    """(x, y, w, h): the card centered on r = (x, y, w, h), part of its height tall (owner: 80%)."""
+    gx, gy, gw, gh = r
+    w = int(width or W0)
+    h = max(260, int(gh * part))
+    return int(gx + (gw - w) / 2), int(gy + (gh - h) / 2), w, h
+
+
+LAYOUT_KEY = "pc_card_layout"
+LAYOUT_NAMES = (("card", "Card"), ("compact", "Compact"), ("full", "Full"))
+
+
+def card_layout():
+    """"card" (owner, 4 Dec: card frame v3, the default), "compact" (the r105 pick) or "full" (the card as it was)."""
+    v = SETTINGS.get(LAYOUT_KEY, "card")
+    return v if v in dict(LAYOUT_NAMES) else "card"
 
 
 def pop_on():
@@ -74,6 +138,44 @@ def ink(c, bg):
         return c
 
 
+# r135 owner: a search that finds nothing says it looked at recent listings only, unless Listed is Any Time
+PAST = {"1hour": "the past hour", "3hours": "the past 3 hours", "12hours": "the past 12 hours", "1day": "the past day",
+        "3days": "the past 3 days", "1week": "the past week", "2weeks": "the past 2 weeks", "1month": "the past month",
+        "2months": "the past 2 months"}
+
+
+def listed_now(rec):
+    """This item's Listed choice (the trade site's value): its own, else the one Settings' Listed within gives."""
+    from .trade import listed_default
+    return (rec.get("opts") or {}).get("listed") or listed_default()
+
+
+def waiting_text():
+    """r140 owner: "Waiting in line…" with how long, when the app holds a search back to stay under the limits."""
+    from .net import LIMITER
+    try:
+        wait = int(LIMITER.state().get("wait") or 0)
+    except Exception:
+        wait = 0
+    return f"Waiting in line… {wait} s" if wait >= 2 else "Waiting in line…"
+
+
+def near_limit_text():
+    """The rate limit warning, before the app has to hold searches back: RL_NEAR at 2 or fewer searches left."""
+    from .net import LIMITER
+    from .ratewatch import RL_NEAR
+    try:
+        used, cap = LIMITER.own_use("search")
+    except Exception:
+        return ""
+    return RL_NEAR.format(used=used, max=cap, window="5 minutes") if cap and used >= cap - 2 else ""
+
+
+def none_found(rec):
+    """r138 owner: "No recent listings found" while Listed looks back a while; Any Time: "No listings found"."""
+    return "No recent listings found" if PAST.get(listed_now(rec)) else "No listings found"
+
+
 WHEEL_TAG = "SoePcPopWheel"
 
 
@@ -81,9 +183,13 @@ class PricePopup:
     """Mixin on the App."""
 
     # ---------------------------------------------------------------- the window
+    GEO_KEY = "pc_pop_geo_341"           # 3.4.1: a new key, so a size saved by an older build is not used
+
     def pcpop_geo(self):
-        g = SETTINGS.get("pc_pop_geo")
-        if isinstance(g, (list, tuple)) and len(g) == 4:
+        """Where the card opens. Owner, 3.4.1: 80% of the game's (else the screen's) height, centered on it, until
+        you move or resize the card; then where you left it."""
+        g = SETTINGS.get(self.GEO_KEY)
+        if isinstance(g, (list, tuple)) and len(g) == 4 and int(g[3]) > 0:
             return tuple(int(v) for v in g)
         try:
             from .alerts_page import game_rect
@@ -92,8 +198,17 @@ class PricePopup:
             r = None
         if not r:
             r = (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
-        gx, gy, gw, gh = r
-        return gx + gw - W0 - 48, gy + int(gh * 0.12), W0, H0       # right of the middle, clear of the bar
+        geo = centered_geo(r)
+        try:                                              # owner, 5 Dec: 80% of the monitor's height, not the game's
+            from .ovplace import monitor
+            l_, t_, r_, b_ = monitor(self.root, r[0] + r[2] // 2, r[1] + r[3] // 2)
+            h = max(260, int((b_ - t_) * 0.8))
+            geo = (geo[0], t_ + (b_ - t_ - h) // 2, geo[2], h)
+        except Exception:
+            buglog.caught()
+        if isinstance(g, (list, tuple)) and len(g) == 4:  # (its height reset once: your place and width stay)
+            geo = (int(g[0]), int(g[1]), int(g[2]), geo[3])
+        return geo
 
     def pcpop_close(self):
         self.pcpop_settings_close()
@@ -148,9 +263,12 @@ class PricePopup:
                 w = None
         if w is None:
             P = pal()
+            if card_layout() == "card":                   # owner, 5 Dec: the Card layout has its own look
+                from .ovcard.cardart import palette as card_palette
+                P = card_palette(P)
 
             def moved(x, y, ww, hh):
-                SETTINGS["pc_pop_geo"] = [int(x), int(y), int(ww), int(hh)]
+                SETTINGS[self.GEO_KEY] = [int(x), int(y), int(ww), int(hh)]
                 save_json("settings.json", SETTINGS)
             w = OverlayWindow(self.root, "Price check", "⚖", self.pcpop_geo(), opacity=255, locked=False,
                               min_size=(320, 260), on_close=self.pcpop_close, on_moved=moved, follow_game=True,
@@ -298,6 +416,16 @@ class PricePopup:
             c.pack(side="left", padx=(0, 8))
             c.bind("<Button-1>", lambda _e, n=name: (self._pc_where_pick(n), self.pcpop_settings_show()))
             self.pcs_chips[name] = c
+        tk.Label(body, text="Layout", bg=P1, fg=Q["text"], font=(F, 10), anchor="w").pack(fill="x")
+        lay = tk.Frame(body, bg=P1)                          # 3.4.1 owner: Compact, or the card as it was
+        lay.pack(fill="x", pady=(4, 8))
+        for key, word in LAYOUT_NAMES:
+            on = key == card_layout()
+            c = tk.Label(lay, text=("✓ " if on else "") + word, bg=Q["field"] if on else P1,
+                         fg=Q["text"] if on else Q["muted"], font=(F, 10, "bold" if on else "normal"), padx=8, pady=4,
+                         cursor="hand2", highlightthickness=1, highlightbackground=Q["accent"] if on else Q["line"])
+            c.pack(side="left", padx=(0, 8))
+            c.bind("<Button-1>", lambda _e, k_=key: (self._pcpop_layout_pick(k_), self.pcpop_settings_show()))
         k = SETTINGS.get("pc_close_key", "Esc")
         r = tk.Frame(body, bg=P1)
         r.pack(fill="x")
@@ -339,6 +467,24 @@ class PricePopup:
             pass
         w.bind("<FocusOut>", lambda _e: self.root.after(150, self._pcs_focus_gone))
 
+    def _pcpop_layout_pick(self, key):
+        old = card_layout()
+        if key == old:
+            return
+        SETTINGS[LAYOUT_KEY] = key
+        save_json("settings.json", SETTINGS)
+        self.pp_card = None
+        rec = self.records.get(getattr(self, "pp_rid", None))
+        if ("card" in (key, old)) and getattr(self, "pp_win", None) is not None:
+            # the Card layout has its own colors: the window is made again in them
+            self.pcpop_settings_close()
+            self.pcpop_close()
+            if rec is not None:
+                self.pcpop_show(rec)
+            return
+        if rec is not None and getattr(self, "pp_win", None) is not None:
+            self.pcpop_fill(rec)
+
     def _pcs_focus_gone(self):
         w = getattr(self, "pcs_win", None)
         if w is None:
@@ -363,10 +509,12 @@ class PricePopup:
             buglog.caught()
 
     def _pcs_all(self):
+        """r140 owner: it opened Price Checks - the app's show put its last page back over Settings. Settings is the
+        page asked for, and Price checking is picked once the app is up."""
         self.pcpop_settings_close()
         try:
-            self.app_show(focus=True, why="pcpop")
-            self.settings_open("Price checking", "pc_single")
+            self.app_show("settings", focus=True, why="pcpop")
+            self.root.after(300, lambda: self.settings_open("Price checking", "pc_single"))
         except Exception:
             from . import buglog
             buglog.caught()
@@ -381,18 +529,19 @@ class PricePopup:
         from . import soft                       # rule 24: thin and round, in the overlay style's colors
         soft.scrollbar_style(self.root, st, name, soft.rgb(self.root, P["muted"]), ns="pcpop",
                              strong=soft.rgb(self.root, P["accent"]))
-        foot = tk.Frame(w.body, bg=P["bg"])
+        base = P.get("bg_base", P["bg"])                   # owner, 5 Dec: the Card look's window color
+        foot = tk.Frame(w.body, bg=base)
         foot.pack(fill="x", side="bottom", padx=8, pady=8)
         self.pp_foot = foot
-        tk.Frame(w.body, bg=P["line"], height=1).pack(fill="x", side="bottom")
-        box = tk.Frame(w.body, bg=P["bg"])
+        tk.Frame(w.body, bg=P.get("divider", P["line"]), height=1).pack(fill="x", side="bottom")
+        box = tk.Frame(w.body, bg=base)
         box.pack(fill="both", expand=True)
-        cv = tk.Canvas(box, bg=P["bg"], highlightthickness=0, bd=0)
+        cv = tk.Canvas(box, bg=base, highlightthickness=0, bd=0)
         sb = ttk.Scrollbar(box, orient="vertical", command=cv.yview, style=name)
         cv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
         cv.pack(side="left", fill="both", expand=True)
-        inner = tk.Frame(cv, bg=P["bg"])
+        inner = tk.Frame(cv, bg=base)
         win = cv.create_window((0, 0), window=inner, anchor="nw")
         cv.bind("<Configure>", lambda e: (cv.itemconfigure(win, width=e.width), self._pcpop_wrap(e.width)))
         def tag_all(wdg):
@@ -410,7 +559,8 @@ class PricePopup:
 
         def wheel(e):
             d = -1 if (getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4) else 1
-            cv.yview_scroll(d * 3, "units")
+            if cv.yview() != (0.0, 1.0):                   # Tk moves a card shorter than its window past its top
+                cv.yview_scroll(d * 3, "units")
             return "break"
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             w.bind_class(WHEEL_TAG, ev, wheel)
@@ -426,9 +576,17 @@ class PricePopup:
             return False
 
     def _pcpop_wrap(self, width):
+        card = getattr(self, "pp_card", None)
+        if card is not None:                                 # (Compact: rewraps once the resize stops)
+            card.resized(width, lambda _w: None)
         for lbl in getattr(self, "pp_wraps", []):
             try:
                 lbl.configure(wraplength=max(160, width - 40))
+            except tk.TclError:
+                pass
+        for lbl in getattr(self, "pp_wraps_row", []):          # (your mod rows: tick, tier and Min / Max beside them)
+            try:
+                lbl.configure(wraplength=max(140, width - ROW_RESERVE))
             except tk.TclError:
                 pass
         for lbl in getattr(self, "pp_wraps_mod", []):          # (a listing's mod rows: tier, ✓ and tag beside them)
@@ -474,17 +632,22 @@ class PricePopup:
                 buglog.caught()
 
     def pcpop_fill(self, rec):
-        from .pricecheck_page import RARITY_COL, cur_label, flag_text, listing_facts, own_flags, widened_line
+        from .pricecheck_page import RARITY_COL, cur_label, listing_facts, own_flags, widened_line
         from .pricefmt import fmt_div
-        from .trade import ago, mod_impact
+        from .trade import ago
         P = self.pp_P
         inner = self.pp_inner
         top = self.pp_cv.yview()[0] if inner.winfo_children() else 0.0
+        if card_layout() in ("compact", "card"):          # 3.4.1 owner (r105): the card lab's Compact card
+            self._pcpop_fill_compact(rec, P, inner)
+            self._pcpop_buttons(rec, top)
+            return
+        self.pp_card = None
         if getattr(self, "_pp_refocus", None) is None:     # 3.0.1: a box you're in keeps the keyboard after a redraw
             self._pp_refocus = self._pcpop_box_focused()
         for c in inner.winfo_children():
             c.destroy()
-        self.pp_wraps = []
+        self.pp_wraps, self.pp_wraps_row = [], []
         self.pp_wraps_mod = []
         self.pp_ticks = []                                   # every box on the card - for drag-to-tick
         self.pp_boxes = {}
@@ -512,15 +675,24 @@ class PricePopup:
                 f"quality {it['quality']}%" if it.get("quality") else ""]
         lab(inner, " · ".join(x for x in info if x), fg=P["muted"], size=9, **pad)
         flags = own_flags(rec)
-        if flags:                                            # Corrupted, Mirrored, Fractured ... (a mark + a word)
-            lab(inner, flag_text(flags), fg=ink(C["red"] if "corrupted" in flags else P["text"], P["bg"]), size=9,
-                bold=True, **pad)
+        if flags:                                            # Corrupted, Mirrored, Fractured ... each in its color
+            from .pccard import flag_words
+            fr = tk.Frame(inner, bg=P["bg"])
+            fr.pack(fill="x", **pad)
+            self.pp_flag_words = []
+            for word, col, bold in flag_words(flags, P):
+                lb = tk.Label(fr, text=word, bg=P["bg"], fg=col, font=(body, 9, "bold" if bold else "normal"))
+                lb.pack(side="left", padx=(0, 8))
+                self.pp_flag_words.append(lb)
         del name
 
         # the price
         st = rec.get("state")
-        box = tk.Frame(inner, bg=P.get("field", P["bg"]), highlightthickness=1, highlightbackground=P["line"])
+        from .pccard import price_box_colors
+        fill, edge = price_box_colors(P)                     # 3.4.1 owner: the price stands out
+        box = tk.Frame(inner, bg=fill, highlightthickness=2, highlightbackground=edge, highlightcolor=edge)
         box.pack(fill="x", padx=16, pady=(8, 0))
+        self.pp_price_box = box
         if st == "done" and rec.get("est") is not None:
             tk.Label(box, text="≈ " + fmt_div(rec["est"]), bg=box["bg"], fg=P["big"], font=(head, 18, "bold"),
                      anchor="w").pack(fill="x", padx=8, pady=(8, 0))
@@ -529,11 +701,13 @@ class PricePopup:
                 str(rec.get("conf") or "").lower(), "")
             sub = f"from the {min(n, 5) or n} cheapest of {total} listing{'s' if total != 1 else ''}" + \
                 (f" · {conf}" if conf else "")
-            tk.Label(box, text=sub, bg=box["bg"], fg=P["muted"], font=(body, 9), anchor="w").pack(
+            tk.Label(box, text=sub, bg=box["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w").pack(
                 fill="x", padx=8, pady=(0, 8))
         else:
-            msg = {"pricing": "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
-                   "done": "No listings matched these mods"}.get(st, "Waiting in line…")
+            msg = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
+                   "done": none_found(rec)}.get(st, waiting_text())
+            if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited: the page's text
+                msg = rate_blocked_text() or RL_WORD
             tk.Label(box, text=msg, bg=box["bg"], fg=C["red"] if st == "error" else P["text"], font=(body, 11),
                      anchor="w", justify="left", wraplength=360).pack(fill="x", padx=8, pady=8)
         slot = tk.Frame(inner, bg=P["bg"])                  # 3.0.6: a slot, so a tick can show it in place
@@ -561,53 +735,9 @@ class PricePopup:
         if runes or "J" in (it.get("socket_types") or ""):
             self._pcpop_socketed(inner, P, rec, it, runes, body, head)
         if mods:
-            hr = tk.Frame(inner, bg=P["bg"])
-            hr.pack(fill="x", padx=16, pady=(12, 2))
-            tk.Label(hr, text="MODS SEARCHED", bg=P["bg"], fg=P["head"], font=(head, 9, "bold")).pack(side="left")
-            if any(m.get("sid") and self._card_has_vals(rec, m) for m in mods):
-                tk.Label(hr, text="Min      Max", bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="right")
-            ticked = {id(m) for m in self.pc_ticked(rec)}
-            if not ticked:
-                ticked = {id(m) for m in mods if m.get("sid") and mod_impact(rec, m) != "ignore"}
-            first_kinds = ("Implicit", "Enchant")
-            for i, m in enumerate(mods):
-                prev = mods[i - 1].get("kind") if i else None
-                if i and prev in first_kinds and m.get("kind") not in first_kinds:
-                    # 3.0.6 (owner: implicits need a clear indicator): a line between the item's implicits and
-                    # its other mods, as in game - and each one says what it is ("Implicit · ...")
-                    tk.Frame(inner, bg=P.get("line") or P["muted"], height=1).pack(fill="x", padx=16, pady=4)
-                row = tk.Frame(inner, bg=P["bg"])
-                row.pack(fill="x", padx=16)
-                on = id(m) in ticked
-                can = bool(m.get("sid"))
-                cb = tk.Label(row, text=("☑" if on else "☐") if can else "·", bg=P["bg"],
-                              fg=P["accent"] if on else P["muted"], font=("Segoe UI Symbol", 10),
-                              cursor="hand2" if can else "")
-                cb.pack(side="left", anchor="n")
-                col = MOD_COL.get(KIND_COL.get(m.get("kind"), "explicit"), P["text"])
-                flags = m.get("flags") or set()
-                if "fractured" in flags:
-                    col = MOD_COL["fractured"]
-                elif "desecrated" in flags:
-                    col = MOD_COL["desecrated"]
-                word = KIND_WORD.get(m.get("kind") or "")
-                shown = m.get("shown") or m["text"]
-                tl = tk.Label(row, text=f"{word} · {shown}" if word else shown, bg=P["bg"],
-                              fg=ink(col, P["bg"]) if on or not can else P["muted"],
-                              font=(body, 10), anchor="w", justify="left", cursor="hand2" if can else "")
-                vb = None
-                if can and self._card_has_vals(rec, m):
-                    vb = self._pcpop_vals(row, P, rec, m, on)
-                tl.pack(side="left", fill="x", expand=True, padx=(4, 0))
-                self.pp_wraps.append(tl)
-                if can:
-                    t = self._pcpop_drag_add(rec, cb, tl, on, lambda to, mm=m: self.toggle_mod(rec, mm, to),
-                                             ink(col, P["bg"]), P["muted"], P)
-                    t["mod"], t["boxes"] = m, vb
-                src = next((x for x in ("fractured", "desecrated")
-                            if x in flags or str(m.get("sid") or "").startswith(x + ".")), None)
-                if src and can:
-                    self._pcpop_only(inner, P, rec, m, src, body)
+            self._pcpop_mods_searched(inner, P, rec, mods, body, head)
+        if it.get("rarity") != "Currency":
+            self._pcpop_listed(inner, P, rec, body)
 
         # the cheapest listings - a summary each; click opens the whole item (no seller names)
         if st == "done":
@@ -619,8 +749,84 @@ class PricePopup:
                 f = listing_facts(e)
                 self._pcpop_listing(inner, P, f, body, head, cur_label, ago, RARITY_COL, lvl)
         tk.Frame(inner, bg=P["bg"], height=10).pack(fill="x")
+        self._pcpop_buttons(rec, top)
 
-        # the buttons
+    def _pcpop_mods_searched(self, inner, P, rec, mods, body, head):
+        """MODS SEARCHED: a tick per mod (drag across ticks to set many), Min / Max where the mod has a value, the
+        mod's color. Both layouts draw it (3.4.1 owner: Compact had lost the drag and the boxes)."""
+        from .trade import mod_impact
+        self.pp_wraps_row = []
+        hr = tk.Frame(inner, bg=P["bg"])
+        hr.pack(fill="x", padx=16, pady=(12, 2))
+        tk.Label(hr, text=hd(P, "MODS SEARCHED"), bg=P["bg"], fg=P["head"], font=(head, fz(P, 9, head=True), "bold")).pack(side="left")
+        if any(m.get("sid") and self._card_has_vals(rec, m) for m in mods):
+            tk.Label(hr, text="Min      Max", bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9))).pack(side="right")
+        ticked = {id(m) for m in self.pc_ticked(rec)}
+        if not ticked:
+            ticked = {id(m) for m in mods if m.get("sid") and mod_impact(rec, m) != "ignore"}
+        first_kinds = ("Implicit", "Enchant")
+
+        def group(m):                                     # owner, 6 Dec: base stats, implicits, then the mods
+            k = m.get("kind")
+            return 0 if k == "Total" else 1 if k in first_kinds else 2
+        for i, m in enumerate(mods):
+            if i and group(mods[i - 1]) != group(m):
+                # 3.0.6 (owner: implicits need a clear indicator): a line between the item's implicits and
+                # its other mods, as in game - and each one says what it is ("Implicit · ...")
+                tk.Frame(inner, bg=P.get("line") or P["muted"], height=1).pack(fill="x", padx=16, pady=4)
+            row = tk.Frame(inner, bg=P["bg"])
+            row.pack(fill="x", padx=16, pady=rp(P))
+            on = id(m) in ticked
+            can = bool(m.get("sid"))
+            cb = tk.Label(row, text=("☑" if on else "☐") if can else "·", bg=P["bg"],
+                          fg=P["accent"] if on else P["muted"], font=("Segoe UI Symbol", fz(P, 10, tick=True)),
+                          cursor="hand2" if can else "")
+            cb.pack(side="left", anchor="n")
+            col = MOD_COL.get(KIND_COL.get(m.get("kind"), "explicit"), P["text"])
+            flags = set(m.get("flags") or ())
+            sid = str(m.get("sid") or "")
+            flags |= {k for k in ("fractured", "desecrated", "crafted") if sid.startswith(k + ".")}
+            if "fractured" in flags:
+                col = MOD_COL["fractured"]
+            elif "desecrated" in flags:
+                col = MOD_COL["desecrated"]
+            elif "crafted" in flags:
+                col = MOD_COL["crafted"]
+            if P.get("mod_ink") and not flags & {"fractured", "desecrated", "crafted"} and m.get("kind") != "Enchant":
+                col = P["mod_ink"]                        # owner, 5 Dec: one mod color in the Card look
+            word = KIND_WORD.get(m.get("kind") or "")
+            shown = m.get("shown") or m["text"]
+            if P.get("look") == "card":                   # owner, 5 Dec: your mods' tiers, as the listings show
+                at = affix_tier(m)
+                tk.Label(row, text=at, bg=P["bg"], fg=MOD_COL["crafted"] if at == "C" else P.get("tier", P["head"]),
+                         width=3, anchor="w",
+                         font=(body, fz(P, 9), "bold")).pack(side="left", anchor="n", padx=(4, 0))
+            tl = tk.Label(row, text=f"{word} · {shown}" if word else shown, bg=P["bg"],
+                          fg=ink(col, P["bg"]) if on or not can else P["muted"],
+                          font=(body, fz(P, 10)), anchor="w", justify="left", cursor="hand2" if can else "")
+            vb = None
+            if can and self._card_has_vals(rec, m):
+                vb = self._pcpop_vals(row, P, rec, m, on)
+            tl.pack(side="left", fill="x", expand=True, padx=(4, 0))
+            # owner, 5 Dec: the text wraps in the room left after the tick, tier and Min / Max - never clipped
+            self.pp_wraps_row = getattr(self, "pp_wraps_row", [])
+            self.pp_wraps_row.append(tl)
+            try:
+                tl.configure(wraplength=max(140, self.pp_cv.winfo_width() - ROW_RESERVE))
+            except (tk.TclError, AttributeError):
+                pass
+            if can:
+                t = self._pcpop_drag_add(rec, cb, tl, on, lambda to, mm=m: self.toggle_mod(rec, mm, to),
+                                         ink(col, P["bg"]), P["muted"], P)
+                t["mod"], t["boxes"] = m, vb
+            src = next((x for x in ("fractured", "desecrated")
+                        if x in flags or str(m.get("sid") or "").startswith(x + ".")), None)
+            if src and can:
+                self._pcpop_only(inner, P, rec, m, src, body)
+
+
+    def _pcpop_buttons(self, rec, top):
+        """Search, Trade Site and Open in app under the card (both layouts)."""
         for c in self.pp_foot.winfo_children():
             c.destroy()
         from .pricecheck_page import search_tip, search_word
@@ -637,6 +843,125 @@ class PricePopup:
         if want:
             self._pcpop_refocus(*want)
 
+    def _pcpop_fill_compact(self, rec, P, inner):
+        """The Compact layout: pccard.CardView, built once per item and state, then changed in place (a price
+        refresh never redraws it). Its MODS SEARCHED rows are the overlay's own (_pcpop_mods_searched: drag to tick
+        many, Min / Max), drawn again in their slot on each fill. The base filters stay on Full and in the app."""
+        from . import pccard, pccard_feed as feed
+        from .pricecheck_page import cur_label, listing_facts, own_flags
+        from .pricefmt import fmt_div
+        from .trade import ago, mod_impact
+        it = rec.get("item") or {}
+        mods = [m for m in it.get("mods") or [] if m.get("text") and m.get("kind") != "Rune"]
+        ticked = {id(m) for m in self.pc_ticked(rec)} or {
+            id(m) for m in mods if m.get("sid") and mod_impact(rec, m) != "ignore"}
+        st, listings = rec.get("state"), []
+        if st == "done" and rec.get("est") is not None:
+            _e, total, n = self.pc_entries(rec)
+            price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}"
+        else:
+            price = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
+                     "done": none_found(rec)}.get(st, waiting_text())
+            if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited: as Full
+                price = rate_blocked_text() or RL_WORD
+            basis = ""
+        if st == "done":
+            mine = self._pcpop_your_mods()
+            for e in self.pc_entries(rec)[0]:
+                f = listing_facts(e)
+                amt, cur = f["price"] if f.get("price") else (None, None)
+                row = feed.listing(f, mine, len(mine or ()), f"{amt:g} {cur_label(cur)}" if amt is not None
+                                   else "?", ago(f["ts"]) if f.get("ts") else "")
+                if amt is not None:                          # r140 owner: the number and the currency's picture
+                    from .listingcard import cur_icon
+                    row.update(amt=f"{amt:g}", cur=cur_label(cur), cur_img=cur_icon(self, cur, 1.2))
+                listings.append(row)
+        layout = card_layout()
+        rcol = pic = None
+        if layout == "card":                               # owner, 4 Dec: the name in its rarity color, the picture
+            from .pricecheck_page import RARITY_COL, art_url
+            rcol = C.get(RARITY_COL.get(it.get("rarity"), ""))
+            if SETTINGS.get("pc_art", True) and hasattr(self, "pc_art"):
+                pic = self.pc_art(art_url(it.get("name") if str(it.get("rarity") or "").lower() == "unique"
+                                          else it.get("base")), px=pccard.PIC)
+        warn = near_limit_text()                         # r140 owner: a warning before the limit, not after
+        if warn:
+            basis = f"{basis}\n{warn}" if basis else warn
+        item = feed.item(rec, mods, ticked, price, basis, own_flags(rec), rcol, pic)
+        item["msg"] = not basis
+        if layout == "card" and not item["msg"]:              # owner, 5 Dec: the price's currency at the right
+            from .listingcard import cur_icon
+            unit = str(price).split()[-1] if price else ""
+            cur = {"div": "divine", "exalted": "exalted", "chaos": "chaos"}.get(unit)
+            item["cur_img"] = cur_icon(self, cur, 2.0) if cur else None
+        item["id"] = (rec.get("id"), st, len(listings))     # (a new state or more listings: built again)
+        self._pp_compact = (rec, mods)                       # (what the card's callbacks act on: this fill's item)
+        cv = getattr(self, "pp_card", None)
+        alive = cv is not None and cv.frame is not None and cv.frame.winfo_exists()
+        if not alive:
+            for c in inner.winfo_children():
+                c.destroy()
+
+            def toggle(_i):                                  # (a listing opened or closed: the ticks are the rows')
+                return self.pcpop_fill(self._pp_compact[0])
+            cv = self.pp_card = pccard.CardView(inner, P, on_toggle=toggle,
+                                                mods_slot=lambda slot: self._pcpop_compact_mods(slot,
+                                                                                                *self._pp_compact))
+            cv.resized(self.pp_cv.winfo_width(), lambda _w: None)
+        built = cv.key
+        cv.show(item, listings, layout)
+        slot = cv.refs.get("mods_slot")
+        if slot is not None and cv.key == built:           # (not built just now: the rows show this fill's ticks)
+            self._pcpop_compact_mods(slot, rec, mods)
+
+    def _pcpop_compact_mods(self, slot, rec, mods):
+        """Compact's MODS SEARCHED, drawn by the same rows as Full's (owner, 3.4.1: drag and Min / Max)."""
+        P = self.pp_P
+        if getattr(self, "_pp_refocus", None) is None:
+            self._pp_refocus = self._pcpop_box_focused()
+        for c in slot.winfo_children():
+            c.destroy()
+        self.pp_wraps, self.pp_wraps_mod, self.pp_ticks, self.pp_boxes = [], [], [], {}
+        self.pp_wraps_row = []
+        it = rec.get("item") or {}
+        s_ = it.get("search") or {}
+        if it.get("gear") and it.get("rarity") != "Currency":    # r140 owner: uniques too
+            # r134 owner: a white or blue base had no Item rarity, Base type or Item level on the overlay, only in
+            # the app - its search is those, so Compact and Card draw them too, as Full does
+            self._pcpop_props(slot, P, rec, it, P.get("body") or P["font"], P.get("hfont") or P["font"], fold=True)
+        if mods:
+            self._pcpop_mods_searched(slot, P, rec, mods, P.get("body") or P["font"], P.get("hfont") or P["font"])
+        if it.get("rarity") != "Currency":
+            self._pcpop_listed(slot, P, rec, P.get("body") or P["font"])
+
+    def _pcpop_combo(self, parent, P, var, names, width, body):
+        """Every dropdown in the card window: one place, one style (owner, 5 Dec - no native dropdowns)."""
+        cb = ttk.Combobox(parent, textvariable=var, values=names, state="readonly", width=width,
+                          font=(body, fz(P, 9)))
+        if P.get("look") == "card":
+            from .ovcard.cardart import combo_style, combo_list
+            cb.configure(style=combo_style(self.root))
+            combo_list(cb, body)
+        return cb
+
+    def _pcpop_listed(self, inner, P, rec, body):
+        """Listed: the trade site's own choices, as on the app's card (r135 owner: on the overlay too). A pick
+        marks the card changed; Search again runs it."""
+        from .trade import LISTED_CHOICES
+        row = tk.Frame(inner, bg=P["bg"])
+        row.pack(fill="x", padx=16, pady=(8, 2))
+        tk.Label(row, text="Listed", bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9))).pack(side="left")
+        names = [n for n, _v in LISTED_CHOICES]
+        var = tk.StringVar(value=next((n for n, v in LISTED_CHOICES if v == listed_now(rec)), names[0]))
+        cb = self._pcpop_combo(row, P, var, names, 18, body)
+        cb.pack(side="right")
+
+        def pick(_e=None):
+            self.search_opt_set(rec, "listed", dict(LISTED_CHOICES)[var.get()], redraw=False)
+            self._pcpop_changed(rec)
+        cb.bind("<<ComboboxSelected>>", pick)
+        self.pp_listed = var
+
     def _pcpop_socketed(self, inner, P, rec, it, runes, body, head):
         """2.125.5 (feedback: the card did not show the slots or what is in them): what's in the item's sockets - the
         game's copy gives each socketed rune / soul core / talisman's effect, marked (rune), but not its name, so
@@ -644,23 +969,21 @@ class PricePopup:
         from .style import Tooltip
         hr = tk.Frame(inner, bg=P["bg"])
         hr.pack(fill="x", padx=16, pady=(12, 2))
-        tk.Label(hr, text="SOCKETED", bg=P["bg"], fg=P["head"], font=(head, 9, "bold")).pack(side="left")
+        tk.Label(hr, text="SOCKETED", bg=P["bg"], fg=P["head"], font=(head, fz(P, 9, head=True), "bold")).pack(side="left")
         info = tk.Label(hr, text=(socket_words(it).strip(" ()") or "") + "  ⓘ", bg=P["bg"], fg=P["muted"],
-                        font=(body, 9))
+                        font=(body, fz(P, 9)))
         info.pack(side="left", padx=(8, 0))
-        Tooltip(info, "What the item's sockets hold. Ctrl+C in game lists what each socketed rune, soul "
-                      "core or talisman does, not its name, and says nothing about a socketed jewel. Socketed effects "
-                      "can be swapped, so they aren't searched unless you tick one.")
+        Tooltip(info, "What the item's sockets hold; tick one to search for it.")
         ticked = {id(m) for m in self.pc_ticked(rec)}
         for m in runes:
             row = tk.Frame(inner, bg=P["bg"])
-            row.pack(fill="x", padx=16)
+            row.pack(fill="x", padx=16, pady=rp(P))
             on, can = id(m) in ticked, bool(m.get("sid"))
             cb = tk.Label(row, text=("☑" if on else "☐") if can else "◆", bg=P["bg"],
-                          fg=P["accent"] if on else P["muted"], font=("Segoe UI Symbol", 10), cursor="hand2" if can else "")
+                          fg=P["accent"] if on else P["muted"], font=("Segoe UI Symbol", fz(P, 10, tick=True)), cursor="hand2" if can else "")
             cb.pack(side="left", anchor="n")
             tl = tk.Label(row, text=m.get("shown") or m["text"], bg=P["bg"],
-                          fg=ink(MOD_COL["rune"], P["bg"]) if on or not can else P["muted"], font=(body, 10),
+                          fg=ink(MOD_COL["rune"], P["bg"]) if on or not can else P["muted"], font=(body, fz(P, 10)),
                           anchor="w", justify="left", cursor="hand2" if can else "")
             tl.pack(side="left", fill="x", expand=True, padx=(4, 0))
             self.pp_wraps.append(tl)
@@ -670,19 +993,22 @@ class PricePopup:
                 t["mod"] = m
         if "J" in (it.get("socket_types") or ""):
             tk.Label(inner, text="◇ A jewel socket - the game's copy doesn't say which jewel is in it.", bg=P["bg"],
-                     fg=P["muted"], font=(body, 9), anchor="w", justify="left").pack(fill="x", padx=16)
+                     fg=P["muted"], font=(body, fz(P, 9)), anchor="w", justify="left").pack(fill="x", padx=16)
 
     def _pcpop_btn(self, text, cmd, primary=False, enabled=True):
         """A button in the overlay's Style (not the app theme's): the main one filled with its accent."""
         P = self.pp_P
         if not enabled:
             bg, fg, line = P["bg"], P["muted"], P["line"]
+        elif primary and P.get("primary_bg"):              # owner, 5 Dec: the Card look's dark ember button
+            bg, fg, line = P["primary_bg"], P["primary_fg"], P["primary_line"]
         elif primary:
             bg, fg, line = P["accent"], P.get("on_fg") if P.get("skin") and P.get("on_bg") == P["accent"] else P["bg"], P["accent"]
         else:
-            bg, fg, line = P.get("off_bg", P["bg"]), P["text"], P["line"]
+            bg, fg, line = P.get("off_bg", P["bg"]), P.get("btn_fg", P["text"]), P.get("btn_line", P["line"])
+        size = -13 if P.get("btn_px") else 10              # owner, 5 Dec: 28 px buttons, 13 px text
         b = tk.Label(self.pp_foot, text=text, bg=bg, fg=fg, padx=12, pady=4, highlightthickness=1,
-                     highlightbackground=line, font=(P.get("body") or P["font"], 10, "bold" if primary else "normal"),
+                     highlightbackground=line, font=(P.get("body") or P["font"], size, "bold" if primary else "normal"),
                      cursor="hand2" if enabled else "")
         if enabled:
             b.bind("<Button-1>", lambda _e: cmd())
@@ -708,7 +1034,7 @@ class PricePopup:
         top.pack(fill="x", padx=8, pady=4)
         amt, cur = f["price"] if f.get("price") else (None, None)
         price = f"{amt:g} {cur_label(cur)}" if amt is not None else "?"
-        arrow = tk.Label(top, text="▾" if opened else "▸", bg=P["bg"], fg=P["muted"], font=("Segoe UI Symbol", 10))
+        arrow = tk.Label(top, text="▾" if opened else "▸", bg=P["bg"], fg=P["muted"], font=("Segoe UI Symbol", fz(P, 10, tick=True)))
         arrow.pack(side="left")
         tk.Label(top, text=price, bg=P["bg"], fg=P["big"], font=(head, 10, "bold")).pack(side="left", padx=(4, 8))
         mine = self._pcpop_your_mods()
@@ -716,10 +1042,17 @@ class PricePopup:
             from .youritem import mark_mods
             _m, _miss, shared = mark_mods([m for m in f.get("mods") or [] if m[2] != "rune"], mine)
             tk.Label(top, text=f"✓ {shared} of {len(mine)}", bg=P["bg"], fg=ink(C["green"], P["bg"]),
-                     font=(body, 9)).pack(side="right")
+                     font=(body, fz(P, 9))).pack(side="right")
         # 3.3.0 owner (the head row overlapped - "red Desecrated C"): the rest on its own line, which wraps
-        bits = [flag_text({k}) for k in ("fractured", "desecrated", "crafted", "corrupted", "mirrored")
-                if k in (f.get("flags") or ())]
+        fl = {k for k in ("fractured", "desecrated", "crafted", "corrupted", "mirrored") if k in (f.get("flags") or ())}
+        if fl:                                               # 3.4.1 owner: each flag word in its color
+            from .pccard import flag_words
+            fr = tk.Frame(card, bg=P["bg"], cursor="hand2")
+            fr.pack(fill="x", padx=(24, 8))
+            for word, col, bold in flag_words(fl, P):
+                tk.Label(fr, text=word, bg=P["bg"], fg=col, font=(body, 9, "bold" if bold else "normal"),
+                         cursor="hand2").pack(side="left", padx=(0, 8))
+        bits = []
         if lvl and f.get("ilvl"):                             # Round 18: its item level, where that matters
             bits.append(f"ilvl {f['ilvl']}")
         if f.get("times", 1) > 1:                             # 2.113.0: one row per seller
@@ -729,13 +1062,13 @@ class PricePopup:
         if f.get("ts"):
             bits.append(ago(f["ts"]))
         if bits:
-            sub = tk.Label(card, text=" · ".join(bits), bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
+            sub = tk.Label(card, text=" · ".join(bits), bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w",
                            justify="left", cursor="hand2")
             sub.pack(fill="x", padx=(24, 8))
             self.pp_wraps.append(sub)
         mods = [t for _tier, t, k in f.get("mods") or [] if k not in ("implicit", "enchant", "rune")]
         summ = " · ".join(mods[:3]) + (" …" if len(mods) > 3 else "")
-        sl = tk.Label(card, text=summ or "(no mods)", bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w",
+        sl = tk.Label(card, text=summ or "(no mods)", bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w",
                       justify="left", cursor="hand2")
         sl.pack(fill="x", padx=(24, 8), pady=(0, 4))
         self.pp_wraps.append(sl)
@@ -750,15 +1083,15 @@ class PricePopup:
             if f.get("ilvl"):
                 parts = (parts + " · " if parts else "") + f"item level {f['ilvl']}"
             if parts:
-                l_ = tk.Label(full, text=parts, bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
+                l_ = tk.Label(full, text=parts, bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w", justify="left")
                 l_.pack(fill="x")
                 self.pp_wraps.append(l_)
             self._pcpop_mod_rows(full, P, f, body)        # 3.3.0 owner: as Similar Listings' Compact view
             if "corrupted" in (f.get("flags") or ()):     # (the other flags: on the head's second line, and as pins)
-                tk.Label(full, text=flag_text({"corrupted"}), bg=P["bg"], anchor="w", font=(body, 9, "bold"),
+                tk.Label(full, text=flag_text({"corrupted"}), bg=P["bg"], anchor="w", font=(body, fz(P, 9), "bold"),
                          fg=ink(C["red"], P["bg"])).pack(fill="x")
             if f.get("note"):
-                l_ = tk.Label(full, text=f["note"], bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
+                l_ = tk.Label(full, text=f["note"], bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w", justify="left")
                 l_.pack(fill="x")
                 self.pp_wraps.append(l_)
 
@@ -809,19 +1142,19 @@ class PricePopup:
                 if mark_:
                     tk.Label(tf_, text=mark_, bg=P["bg"], fg=ink(mcol_, P["bg"]), font=(body, 8, "bold")).pack(
                         side="left")
-                tk.Label(g, text="✓" if hit else "", bg=P["bg"], fg=ink(C["green"], P["bg"]), font=(body, 9, "bold"),
+                tk.Label(g, text="✓" if hit else "", bg=P["bg"], fg=ink(C["green"], P["bg"]), font=(body, fz(P, 9), "bold"),
                          width=2).grid(row=r, column=1)
                 cell = tk.Frame(g, bg=P["bg"])
                 cell.grid(row=r, column=2, sticky="w")
                 l_ = tk.Label(cell, text=text[2:] if hit else text, bg=P["bg"],
-                              fg=ink(MOD_COL.get(k, P["text"]), P["bg"]), font=(body, 10), anchor="w", justify="left")
+                              fg=ink(MOD_COL.get(k, P["text"]), P["bg"]), font=(body, fz(P, 10)), anchor="w", justify="left")
                 l_.pack(side="left")
                 self.pp_wraps_mod = getattr(self, "pp_wraps_mod", []) + [l_]
                 if str(text).lstrip("✓ ").startswith("Allocates "):    # (what the passive does, as on Price Checks)
                     from .gamesearch import notable_effect
                     eff = notable_effect(str(text).lstrip("✓ ")[len("Allocates "):])
                     if eff:
-                        l2 = tk.Label(g, text="\n".join(eff), bg=P["bg"], fg=ink(MOD_COL["enchant"], P["bg"]), font=(body, 9),
+                        l2 = tk.Label(g, text="\n".join(eff), bg=P["bg"], fg=ink(MOD_COL["enchant"], P["bg"]), font=(body, fz(P, 9)),
                                       anchor="w",
                                       justify="left")
                         l2.grid(row=r + 1, column=2, sticky="w")
@@ -837,7 +1170,7 @@ class PricePopup:
             plain = [x for x in runes if not x.startswith("Bonded")]
             bonded = [x for x in runes if x.startswith("Bonded")]
             for x in plain + (bonded if len(bonded) <= 1 else []):
-                l_ = tk.Label(full, text=x, bg=P["bg"], fg=ink(C["blue"], P["bg"]), font=(body, 9), anchor="w",
+                l_ = tk.Label(full, text=x, bg=P["bg"], fg=ink(C["blue"], P["bg"]), font=(body, fz(P, 9)), anchor="w",
                               justify="left")
                 l_.pack(fill="x")
                 self.pp_wraps.append(l_)
@@ -848,7 +1181,7 @@ class PricePopup:
 
                 labs = []
                 for x in bonded:
-                    l_ = tk.Label(full, text=x, bg=P["bg"], fg=P["muted"], font=(body, 9), anchor="w", justify="left")
+                    l_ = tk.Label(full, text=x, bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w", justify="left")
                     self.pp_wraps.append(l_)
                     labs.append(l_)
                 word = more.cget("text")
@@ -865,7 +1198,7 @@ class PricePopup:
                     self._pcpop_wrap(self.pp_inner.winfo_width())
                 more.bind("<Button-1>", flip)
 
-    def _pcpop_props(self, inner, P, rec, it, body, head):
+    def _pcpop_props(self, inner, P, rec, it, body, head, fold=False):
         """PROPERTIES: [✓] Base type (unticked = any base of its kind), [✓] Item level / Quality / Sockets with
         Min / Max - the same rec["opts"] the app's card changes (search_opt_set); Enter searches again."""
         from .searchopts_page import default_opts
@@ -879,17 +1212,36 @@ class PricePopup:
             rows.append(("sockets", f"Sockets: {it['sockets']}" + socket_words(it), it["sockets"]))
         hr = tk.Frame(inner, bg=P["bg"])
         hr.pack(fill="x", padx=16, pady=(12, 2))
-        tk.Label(hr, text="PROPERTIES", bg=P["bg"], fg=P["head"], font=(head, 9, "bold")).pack(side="left")
+        if fold:                                         # r136 owner: folded until opened - the listings come first.
+            # r138 owner: folded every time a new item shows; a click opens it for this item only
+            opened = getattr(self, "pp_props_open", None) == rec.get("id")
+            n = sum(1 for k in ("ilvl", "quality", "sockets") if cur.get(k)) + (cur.get("base") == "same")
+            arrow = tk.Label(hr, text=("▾ " if opened else "▸ ") + hd(P, "ITEM PROPERTIES"), bg=P["bg"], fg=P["head"],
+                             font=(head, fz(P, 9, head=True), "bold"), cursor="hand2")
+            arrow.pack(side="left")
+            if not opened:
+                tk.Label(hr, text=f"{n} set", bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9))).pack(side="left",
+                                                                                            padx=(8, 0))
+
+            def flip(_e=None, now=opened):
+                self.pp_props_open = None if now else rec.get("id")
+                self.pcpop_fill(rec)
+            arrow.bind("<Button-1>", flip)
+            if not opened:
+                self.pp_props = {}
+                return
+        else:
+            tk.Label(hr, text=hd(P, "PROPERTIES"), bg=P["bg"], fg=P["head"], font=(head, fz(P, 9, head=True), "bold")).pack(side="left")
         if rows:
-            tk.Label(hr, text="Min      Max", bg=P["bg"], fg=P["muted"], font=(body, 9)).pack(side="right")
+            tk.Label(hr, text="Min      Max", bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9))).pack(side="right")
 
         def tick_row(on, text, cmd):
             row = tk.Frame(inner, bg=P["bg"])
-            row.pack(fill="x", padx=16)
+            row.pack(fill="x", padx=16, pady=rp(P))
             cb = tk.Label(row, text="☑" if on else "☐", bg=P["bg"], fg=P["accent"] if on else P["muted"],
-                          font=("Segoe UI Symbol", 10), cursor="hand2")
+                          font=("Segoe UI Symbol", fz(P, 10, tick=True)), cursor="hand2")
             cb.pack(side="left", anchor="n")
-            tl = tk.Label(row, text=text, bg=P["bg"], fg=P["text"] if on else P["muted"], font=(body, 10),
+            tl = tk.Label(row, text=text, bg=P["bg"], fg=P["text"] if on else P["muted"], font=(body, fz(P, 10)),
                           anchor="w", cursor="hand2")
             tl.pack(side="left", fill="x", expand=True, padx=(4, 0))
             self._pcpop_drag_add(rec, cb, tl, on, cmd, P["text"], P["muted"], P)
@@ -898,6 +1250,23 @@ class PricePopup:
         def changed():
             rec["changed"] = True
             self.dirty = True
+
+        if hasattr(self, "card_rarity_pick"):           # r134 owner: Item rarity on the overlay too, the app's choices
+            from .trade import RARITY_CHOICES
+            rr = tk.Frame(inner, bg=P["bg"])
+            rr.pack(fill="x", padx=16, pady=(0, 2))
+            tk.Label(rr, text="Item rarity", bg=P["bg"], fg=P["muted"], font=(body, fz(P, 9))).pack(side="left")
+            names = [n for n, _v in RARITY_CHOICES]
+            var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur.get("rarity")), names[0]))
+            cb = self._pcpop_combo(rr, P, var, names, 16, body)
+            cb.pack(side="right")
+
+            def pick(_e=None, v=var):
+                self.card_rarity_pick(rec, dict(RARITY_CHOICES)[v.get()])
+                rec["changed"] = True
+                self.pcpop_fill(rec)
+            cb.bind("<<ComboboxSelected>>", pick)
+            self.pp_rarity = var
 
         same = cur.get("base") == "same"
         tick_row(same, f"Base type: {it['base']}" if same else f"Any {it.get('class') or 'base'}",
@@ -915,7 +1284,7 @@ class PricePopup:
             for k, val in (("max", hi if on else None), ("min", lo if on else have)):    # (packed from the right)
                 e = tk.Entry(row, width=5, bg=P.get("field", P["bg"]), fg=P["text"], insertbackground=P["text"],
                              relief="flat", highlightthickness=1, highlightbackground=P["line"],
-                             highlightcolor=P["accent"], justify="center", font=(body, 9),
+                             highlightcolor=P["accent"], justify="center", font=(body, fz(P, 9)),
                              state="normal" if on else "disabled", disabledbackground=P["bg"],
                              disabledforeground=P["muted"])
                 e.insert(0, "" if val is None else str(val))
@@ -959,7 +1328,7 @@ class PricePopup:
                 if k in has or k in ("corrupted", "crafted") or (cur.get(k) or "any") != "any"]
         if not rows:
             return
-        tk.Label(inner, text="MISCELLANEOUS", bg=P["bg"], fg=P["head"], font=(head, 9, "bold"), anchor="w").pack(
+        tk.Label(inner, text=hd(P, "MISCELLANEOUS"), bg=P["bg"], fg=P["head"], font=(head, fz(P, 9, head=True), "bold"), anchor="w").pack(
             fill="x", padx=16, pady=(12, 2))
         grid = tk.Frame(inner, bg=P["bg"])
         grid.pack(fill="x", padx=16)
@@ -967,11 +1336,11 @@ class PricePopup:
             v = cur.get(key) or "any"
             cell = tk.Frame(grid, bg=P["bg"], cursor="hand2")
             cell.grid(row=i // 2, column=i % 2, sticky="w", padx=(0, 16))
-            a = tk.Label(cell, text=label, bg=P["bg"], fg=P["text"] if key in has else P["muted"], font=(body, 9),
+            a = tk.Label(cell, text=label, bg=P["bg"], fg=P["text"] if key in has else P["muted"], font=(body, fz(P, 9)),
                          cursor="hand2")
             a.pack(side="left")
             b = tk.Label(cell, text=f"{v.title()} ▾", bg=P["bg"], fg=P["accent"] if v != "any" else P["text"],
-                         font=(body, 9, "bold"), cursor="hand2")
+                         font=(body, fz(P, 9), "bold"), cursor="hand2")
             b.pack(side="left", padx=(8, 0))
             Tooltip(cell, misc_tip(key, label))
 
@@ -1041,7 +1410,7 @@ class PricePopup:
 
     def _pcpop_changed(self, rec):
         """3.0.6 (owner: the button kept saying Broaden after a value was typed): a box you changed is a filter change -
-        the orange button says Search at once (the card isn't drawn again, so the box keeps the keyboard)."""
+        the orange button says Search immediately (the card isn't drawn again, so the box keeps the keyboard)."""
         rec["changed"] = True
         self.dirty = True
         self._pcpop_notice()
@@ -1064,7 +1433,7 @@ class PricePopup:
             if slot is None or slot.winfo_children():
                 return
             tk.Label(slot, text="↻ Filters changed - press Search again.", bg=P["bg"], fg=P["accent"],
-                     font=(body, 9), anchor="w", justify="left").pack(fill="x", pady=(4, 0))
+                     font=(body, fz(P, 9)), anchor="w", justify="left").pack(fill="x", pady=(4, 0))
         except tk.TclError:
             pass
 
@@ -1164,7 +1533,11 @@ class PricePopup:
     def _pcpop_drag_add(self, rec, cb, tl, on, apply, on_fg, off_fg, P):
         """3.0.6 (owner: tick boxes by holding the left button and dragging across them - every box on the card, not
         just the mods): a press flips this box; every box the mouse then crosses takes that same state. The boxes
-        are painted at once; the search changes once, on release. apply(on) changes the search (no redraw)."""
+        are painted immediately; the search changes once, on release. apply(on) changes the search (no redraw)."""
+        # r138 owner: hovering a mod changed its color - the card's ticks and texts keep their own colors
+        for w in (cb, tl):
+            if w is not None:
+                w._keep_fg = True
         t = {"cb": cb, "tl": tl, "on": on, "apply": apply, "fg": (on_fg, off_fg), "P": P}
         self.pp_ticks.append(t)
         for w in (cb, tl):
@@ -1245,10 +1618,10 @@ class PricePopup:
         col = ink(MOD_COL[src], P["bg"])
         row = tk.Frame(inner, bg=P["bg"])
         row.pack(fill="x", padx=(24, 16))
-        parts = [tk.Label(row, text="└", bg=P["bg"], fg=col, font=(body, 9)),
-                 tk.Label(row, text="☑" if only else "☐", bg=P["bg"], fg=col, font=("Segoe UI Symbol", 9),
+        parts = [tk.Label(row, text="└", bg=P["bg"], fg=col, font=(body, fz(P, 9))),
+                 tk.Label(row, text="☑" if only else "☐", bg=P["bg"], fg=col, font=("Segoe UI Symbol", fz(P, 9, tick=True)),
                           cursor="hand2"),
-                 tk.Label(row, text=f"{src.capitalize()} only", bg=P["bg"], fg=col, font=(body, 9), cursor="hand2")]
+                 tk.Label(row, text=f"{src.capitalize()} only", bg=P["bg"], fg=col, font=(body, fz(P, 9)), cursor="hand2")]
         for w in parts:
             w.pack(side="left", padx=(0, 4))
         t = self._pcpop_drag_add(rec, parts[1], parts[2], only, lambda to: self.card_only(rec, m, to), col, col, P)

@@ -3,12 +3,18 @@
 Why: window (Tk) tests share one Tcl interpreter per process; a Tk object one module leaves behind can be freed by a
 later module on another thread and abort the whole run ("Tcl_AsyncDelete: async handler deleted by the wrong thread"),
 at a different test each time. A process per module keeps each module's Tk to itself. The output ends like unittest's
-own: "Ran N tests in Xs", then OK or FAILED, then each failing module's failures."""
+own: "Ran N tests in Xs", then OK or FAILED, then each failing module's failures.
+
+3.4.1 owner (24 GB of test folders filled the disk): about 80 test modules make their own throwaway folders
+(tempfile.mkdtemp) and leave them. Each module now runs with its own TMPDIR, which is deleted when it ends, so no run
+leaves anything behind."""
 import glob
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,8 +27,12 @@ def main(argv):
                PYTHONPATH=os.pathsep.join(x for x in (HERE, ROOT, os.environ.get("PYTHONPATH")) if x))   # the root, tests by name)
     total, skipped, t0, bad = 0, 0, time.time(), []
     for name in names:
-        p = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT, env=env, capture_output=True,
-                           text=True)
+        tmp = tempfile.mkdtemp(prefix="soe2-run-")           # (the module's own temp folder, gone when it ends)
+        try:
+            p = subprocess.run([sys.executable, "-m", "unittest", "-v", name], cwd=ROOT,
+                               env=dict(env, TMPDIR=tmp, TEMP=tmp, TMP=tmp), capture_output=True, text=True)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
         out = p.stdout + p.stderr
         sys.stdout.write(out)
         m = re.search(r"^Ran (\d+) tests?", out, re.M)

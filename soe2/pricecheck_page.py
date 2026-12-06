@@ -24,6 +24,8 @@ from .config import APP_UA, P, SETTINGS
 from .inplace import set_cfg, tv_sync
 from .style import C, Splitter, flowify, trade_icon
 from .trade import ago, RAW_LISTINGS, strip_markup
+from .net import rate_blocked_text, SLOW_DOWN
+from .ratewatch import RL_WHY, RL_WORD
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 
@@ -415,7 +417,7 @@ def icon_learn(base, url):
 
 
 def icons_learn(found):
-    """Many learned at once ({name: https URL}, e.g. poe.ninja's uniques): icons.json is written once, and only
+    """Many learned at the same time ({name: https URL}, e.g. poe.ninja's uniques): icons.json is written once, and only
     when something changed."""
     ic = icons()
     new = {k: v for k, v in (found or {}).items() if k and str(v or "").startswith("https://") and ic.get(k) != v}
@@ -613,6 +615,10 @@ class PriceCheckPage:
     def pc_search_go(self, rec):
         """The card's orange button: ↔ Broaden Search runs the ladder's next step (one search, its boxes set to what
         is searched); otherwise the boxes as they are (Search again)."""
+        said = rate_blocked_text()
+        if said:                                         # rate limited: no search and no Broaden step is used up
+            self.status_text, self.status_until = said, time.time() + 8
+            return
         b = broaden_offer(rec)
         if b and b.get("loosen"):                        # 3.0.6 (owner): values 10%, then 20% looser, before a mod goes
             from .engine import apply_loosen
@@ -850,9 +856,7 @@ class PriceCheckPage:
         self.pc_where.pack(side="left")
         tip = tk.Label(row, text="ⓘ", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
         tip.pack(side="left", padx=(8, 0))
-        Tooltip(tip, "In the app: the Drawer, or your Full window, opens on Price Checks and the game keeps the "
-                     "keyboard. Ctrl+Shift+Space or Esc puts it away. Price check overlay: a card over the game with "
-                     "the price. The app stays put and Price Checks has it next time. Every check is kept in Recent.")
+        Tooltip(tip, "Where the price shows: on Price Checks, or a card over the game.")
         self.pc_where_note = tk.Label(row, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9))
         self.pc_where_note.pack(side="left", padx=(8, 0))
         from . import gearicon                            # (UI overhaul: drawn - the ⚙ glyph looked like a flower)
@@ -1238,11 +1242,15 @@ class PriceCheckPage:
         elif st == "error":
             reason = rec.get("label") or "The trade site didn't answer."
             low = reason.lower()
-            hint = ("Too many filters for one search: untick a few mods." if "complex" in low else
-                    "Pick a league in Settings." if "league" in low else "Wait a moment and try again.")
+            code = rec.get("err_code")                   # 3.4.1 (GGG guidelines): the error code, never its message
+            hint = ("Too many filters for one search: untick a few mods." if code == 2 else
+                    "Pick a league in Settings." if code == 1 else "Wait a moment and try again.")
             ns.big.config(text="✕ Couldn't search", fg=C["red"])
             why = f"{reason}. {hint}" if not reason.endswith(".") else f"{reason} {hint}"
-            fewer = "complex" in low and on > 1
+            if reason.startswith(SLOW_DOWN):             # rate limited: what it means; the limit line has the wait
+                ns.big.config(text=RL_WORD)
+                why = RL_WHY
+            fewer = code == 2 and on > 1
         else:
             ns.big.config(text="… Searching" if st == "pricing" else "… Waiting in line",   # (3.3.0: fits the price box)
                           fg=C["muted"])
@@ -1537,7 +1545,7 @@ class PriceCheckPage:
         def layout_cfg(e):
             if layout(e.width, check=True):
                 if getattr(self, "_pc_wide", None) is None:
-                    layout(e.width)                      # (the first time: at once - nothing is drawn yet)
+                    layout(e.width)                      # (the first time: immediately - nothing is drawn yet)
                 else:
                     later("layout")
         if side is not None:
@@ -1609,7 +1617,7 @@ class PriceCheckPage:
                     guard.flipped()
                     cv.yview_moveto(0)
                 elif not need and sb.winfo_ismapped() and not getattr(cv, "_sb_later", None):
-                    def again():                         # (held after a few quick flips: looked at once more when
+                    def again():                         # (held after a few quick flips: looked again when
                         cv._sb_later = None              # the hold is over - it fits now, so it goes)
                         fit()
                     cv._sb_later = cv.after(2100, again)
@@ -2075,11 +2083,13 @@ class PriceCheckPage:
                              ("Couldn't search" if st == "error" else "Waiting in line…"))
             if st == "error" and v is getattr(self, "favv", None):     # (Price Checks: the verdict strip says it)
                 why = rec.get("label") or "The trade site didn't answer."
-                low = why.lower()
-                tip = ("Too many filters for one search: untick a few mods." if "complex" in low else
-                       "Pick a league in Settings." if "league" in low else "Wait a moment and try again.")
-                self.pc_why_box(v, rec, "Couldn't search", f"{why}\n{tip}",
-                                fewer="complex" in low and len(self.pc_ticked(rec)) > 1)
+                code = rec.get("err_code")             # 3.4.1 (GGG guidelines): the error code, never its message
+                tip = ("Too many filters for one search: untick a few mods." if code == 2 else
+                       "Pick a league in Settings." if code == 1 else "Wait a moment and try again.")
+                if why.startswith(SLOW_DOWN):                          # rate limited: what it means
+                    why, tip = RL_WHY, ""
+                self.pc_why_box(v, rec, RL_WORD if why == RL_WHY else "Couldn't search", f"{why}\n{tip}".strip(),
+                                fewer=code == 2 and len(self.pc_ticked(rec)) > 1)
             return
         entries, total, n = self.pc_entries(rec)
         self.pcv_entries(v, entries, total, n, rec=rec)

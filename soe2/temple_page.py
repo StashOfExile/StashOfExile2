@@ -324,7 +324,7 @@ class TemplePage:
 
     def _temple_steady(self, board, V, keep=1):
         """UI overhaul (feedback: the suggestions alternated between options confusingly): a tile read
-        as "unknown" keeps what it was. 3.0.6 audit: one read per Read Key press - each press's read counts at once
+        as "unknown" keeps what it was. 3.0.6 audit: one read per Read Key press - each press's read counts immediately
         (it took the most of the last 3 reads, from when the board was read on a timer: a card placed took 2 presses)."""
         hist = self.__dict__.setdefault("_tm_hist", {})
         for c in V.CELLS:
@@ -481,7 +481,7 @@ class TemplePage:
         return out
 
     def _temple_plan_steady(self, plan, board):
-        """3.0.6 audit: each press's plan shows at once (it waited for two reads in a row to agree - from the timed
+        """3.0.6 audit: each press's plan shows immediately (it waited for two reads in a row to agree - from the timed
         reads; with one read per press that took two presses)."""
         self._tm_plan_shown, self._tm_plan_next = (repr(plan), plan), None
         return plan
@@ -796,8 +796,7 @@ class TemplePage:
         tip = tk.Label(hd, text=" ⓘ", bg=P["bg"], fg=P["muted"], font=(P["font"], self.ov_font(8)))
         tip.pack(side="left")
         from .style import Tooltip
-        Tooltip(tip, "On the board: each card's picture where it goes, numbered in order. A solid frame: where the "
-                     "card you picked goes. ✕: not there - it touches a reward room.")
+        Tooltip(tip, "Where each card goes, numbered in order; ✕ marks a square to avoid.")
         self.tm_plan_tip = tip
         self.tm_lens_box = tk.Frame(body, bg=P["bg"])
         self.tm_lens_box.pack(fill="x")

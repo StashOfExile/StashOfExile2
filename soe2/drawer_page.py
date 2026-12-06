@@ -186,7 +186,7 @@ class DrawerHost:
                                                         "key brings it back.", "Drawer"))
 
     def drawer_setup_pick(self, shape):
-        """Setup's last screen: Done with Drawer -> the app is the Drawer at once (shown, with a toast); Full window
+        """Setup's last screen: Done with Drawer -> the app is the Drawer immediately (shown, with a toast); Full window
         -> it stays a Full window. Either way the shape is remembered."""
         st, k = self.drawer_st, self.drawer_key_label()
         c = self.drawer_cfg()
@@ -352,8 +352,22 @@ class DrawerHost:
             free = self.drawer_free_rect()
             if free:
                 return free
-        return D.drawer_rect(g, None if g else self.drawer_work_area(), side or st.side, c["share"],
-                             cap=not c.get("share_set"), tall=c.get("tall"))
+        r = D.drawer_rect(g, None if g else self.drawer_work_area(), side or st.side, c["share"],
+                          cap=not c.get("share_set"), tall=c.get("tall"))
+        if r and g:                                       # r112 owner (3 monitors): never past the game's monitor
+            try:
+                from . import gamemon                    # 3.4.1 owner (monitors): the one shared answer
+                r = D.on_monitor(r, gamemon.monitor(self.root, full=True, game=g), side or st.side)
+            except Exception:
+                buglog.caught()
+        if r != getattr(self, "_drawer_logged", None):    # 3.4.1 owner: every new place in the placement log
+            self._drawer_logged = r
+            try:
+                from . import gamemon
+                gamemon.log_place("Drawer", self.root, r, f"side {side or st.side}, visible {st.visible}")
+            except Exception:
+                buglog.caught()
+        return r
 
     def drawer_free_rect(self):
         """The place and size you gave the Drawer while the game was closed, if it is still on a monitor."""
@@ -531,7 +545,7 @@ class DrawerHost:
             except Exception:
                 buglog.caught()
         if not done:
-            geo = self.saved_geometry() or "1280x800"
+            geo = self.saved_geometry() or self.first_geometry()      # 3.4.1: nothing saved - the middle
             if "+" not in geo:                       # (no place of its own yet: the middle of the monitor it's on)
                 try:
                     from .style import monitor_rect
@@ -645,8 +659,9 @@ class DrawerHost:
         if game:
             self.drawer_ad.give_back(game)           # (while we still have the keyboard to give)
         try:
-            if D.PUT_AWAY == "withdraw":
-                if hasattr(self, "shell"):
+            self.drawer_ad.disable_transitions()       # 3.4.1 owner (3 monitors: it slid onto the others): no
+            if D.PUT_AWAY == "withdraw":                # minimize animation - it was only asked once, before the
+                if hasattr(self, "shell"):               # window had a handle
                     self.shell.hide_all()
                 self.drawer_ad.put_away("withdraw")
                 if not SETTINGS.get("drawer_withdraw_told"):
@@ -661,6 +676,10 @@ class DrawerHost:
         if game:
             self.drawer_ad.give_back(game)
         self.drawer_strip_paint()
+        try:
+            self.drawer_tab_place()                    # (the tab goes back to the screen's edge immediately)
+        except Exception:
+            buglog.caught()
 
     # ---------------------------------------------------------------- the shape
     def drawer_full(self):
@@ -772,6 +791,10 @@ class DrawerHost:
         st = getattr(self, "drawer_st", None)
         if st is None:
             return
+        try:                                          # r112 owner: the tab is the Drawer's handle - it moves with it
+            self.drawer_tab_place()
+        except Exception:
+            buglog.caught()
         wm = self.drawer_wm_state()
         if wm == "zoomed" and st.as_drawer():
             return self._drawer_maximized()
@@ -808,11 +831,17 @@ class DrawerHost:
                 if getattr(self, "_drawer_prof", None) is None:
                     import collections
                     seen = collections.Counter()           # which parts still change size while you drag
+                    sizes = {}
 
                     def count(e):
+                        # 3.4.1 owner (".!deskwindow23.!frame changed size 122 times"): that line added up every
+                        # Configure of every part under it, moves and same-size ones too. Now each part by its own
+                        # path, and only when its size really changed - a part listed many times is a real loop.
                         try:
-                            parts = str(e.widget).split(".")
-                            seen[".".join(parts[:4])] += 1
+                            k, wh = str(e.widget), (e.width, e.height)
+                            if sizes.get(k) != wh:
+                                sizes[k] = wh
+                                seen[k] += 1
                         except Exception:
                             pass
                     self._drawer_cfg_count = (seen, self.root.bind_all("<Configure>", count, add="+"))
@@ -835,6 +864,8 @@ class DrawerHost:
             tot = sum(v[2] for v in st.stats.values())      # (the time spent in the app's own Python)
             out.write(f"Drawer drag: {secs:.2f} s, {n[0]} resize events, app's own Python {tot:.2f} s "
                       f"({tot / secs * 100 if secs else 0:.0f}% - the rest is Tk drawing and Windows)\n"
+                      "(engine.py take, if listed, is the network thread waiting for work, "
+                      "not the drag.)\n"
                       f"page open: {getattr(getattr(self, 'shell', None), 'active', '?')}\n\n")
             seen, fid = getattr(self, "_drawer_cfg_count", (None, None))
             self._drawer_cfg_count = (None, None)
@@ -846,7 +877,7 @@ class DrawerHost:
                 except Exception:
                     buglog.caught()
             if seen:
-                out.write(f"Parts that changed size while dragging: {sum(seen.values())}\n")
+                out.write(f"Size changes while dragging: {sum(seen.values())} in {len(seen)} parts, the most:\n")
                 for k, v in seen.most_common(25):
                     out.write(f"  {v:6d}  {k}\n")
             sh = getattr(self, "shell", None)
@@ -913,7 +944,7 @@ class DrawerHost:
             buglog.caught()
 
     def _drawer_note_width(self):
-        """The user's drag wins: a width that is 8 px or more away from the docked one becomes the share AT ONCE (in
+        """The user's drag wins: a width that is 8 px or more away from the docked one becomes the share IMMEDIATELY (in
         memory), so no re-dock - the 2 s timer or the debounce - can put the old width back. It's saved when the
         drag settles (_drawer_resized)."""
         try:
@@ -1006,6 +1037,10 @@ class DrawerHost:
                     self.apply_topmost()                  # (the game opened or closed: on top over the game only)
                     self.drawer_lift_dialogs()
             st = self.drawer_st
+            if n % 3 == 1:
+                self.drawer_tab_place()
+                from . import gamemon                     # 3.4.1 owner: the game moved monitor - windows follow
+                gamemon.watch_game(self)
             if st.as_drawer():
                 self._drawer_click_away()
                 if n % max(1, D.REDOCK_MS // D.TICK_MS) == 0 and not self._drawer_mouse_down() \
@@ -1034,16 +1069,199 @@ class DrawerHost:
         try:
             if self.root.grab_current() is not None:
                 return
-        except tk.TclError:
-            return
+        except (tk.TclError, KeyError):                  # KeyError: an open dropdown list holds the grab, and
+            return                                       # Python has no widget object for that Tcl-made list
         ours, game = D.fg_state(self.drawer_title())
         if st.fg(ours, game):
             self._drawer_away_now("click")
+
+    # ---------------------------------------------------------------- the tab on the screen edge (3.4.1 owner)
+    TAB_W, TAB_H = 22, 96              # r112 owner: a tab on the edge, tall enough to read as one
+
+    def drawer_tab_where(self):
+        """-> (x, y, arrow) for the tab, or None: no tab (Full window, no game window). Away: on the game's edge on
+        the Drawer's side. Shown: on the Drawer's inner edge. The arrow points the way a click moves the Drawer."""
+        st = self.drawer_st
+        if st.eff != "drawer" or D.GAME_CLOSED[0]:     # r123 owner: away, the tab stays; as_drawer() means shown
+            return None
+        from . import gamemon                             # 3.4.1 owner (monitors): every read in the app's pixels
+        held = getattr(self, "_tab_held", None)
+        if held and self._drawer_mouse_down():            # r125 owner, the tab lagged a drag: no window search
+            r, mon = held                                 # for each pixel, the game's rect from the press
+        else:
+            r = gamemon.game_rect()
+            mon = gamemon.monitor(self.root, full=True, game=r) if r else None
+            self._tab_held = (r, mon) if r else None
+        if not r:
+            return None
+        gx, gy, gw, gh = r
+        right = (getattr(self, "_drawer_side_now", None) or st.side) != "left"
+        y = int(gy + gh * 0.42 - self.TAB_H / 2)
+        shown = st.visible == D.SHOWN and not self.drawer_is_away()
+        ml, _mt, mr, _mb = mon
+        if shown:                                         # r112 owner: on the Drawer's outer edge, touching it.
+            x0, ry, w, rh = self.drawer_inner_rect()      # 3.4.1 (a gap): its drawn edge, not Windows' invisible
+            if not ml <= x0 + w // 2 < mr:                # resize border. r124 owner: the tab is glued to the
+                return None                               # Drawer, so it never shows on another monitor
+            x = x0 - self.TAB_W if right else x0 + w
+            y = int(ry + rh * 0.42 - self.TAB_H / 2)
+            arrow = "›" if right else "‹"
+        else:
+            x = gx + gw - self.TAB_W if right else gx
+            arrow = "‹" if right else "›"
+        x = max(ml, min(x, mr - self.TAB_W))              # (on the game's own monitor, never past its edge)
+        return int(x), y, arrow
+
+    def drawer_inner_rect(self):
+        """(x, y, w, h) of the Drawer as drawn - Tk's own window area, in the pixels the tab is placed in."""
+        r = self.root
+        try:
+            r.update_idletasks()
+            return r.winfo_rootx(), r.winfo_rooty(), r.winfo_width(), r.winfo_height()
+        except tk.TclError:
+            return self.drawer_ad.outer_rect()
+
+    def drawer_tab_place(self):
+        where = self.drawer_tab_where()
+        tab = getattr(self, "drawer_tab", None)
+        st = self.drawer_st
+        if where is not None and st.visible == D.SHOWN and not self.drawer_is_away():
+            if tab is not None:                           # r126 owner: a tab in its own window lags a fast drag;
+                tab.hide()                                # while the Drawer shows, the tab is drawn inside it, so
+            return self._drawer_inner_tab_show(where[2])  # it moves with the Drawer as one window
+        self._drawer_inner_tab_hide()
+        if where is None:
+            if tab is not None:
+                tab.hide()
+            return
+        if tab is None:
+            tab = self.drawer_tab = self._drawer_tab_build()
+        x, y, arrow = where
+        if getattr(tab, "_at", None) == where and getattr(tab, "wanted", False):
+            return                                        # (nothing moved: nothing to do)
+        tab._at = where
+        from . import gamemon
+        gamemon.log_place("Drawer tab", tab, where, f"drawer {self.drawer_st.visible}")
+        right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
+        self._drawer_tab_paint(tab, arrow, right)
+        tab.geometry(f"{self.TAB_W}x{self.TAB_H}+{x}+{y}")    # (Tk's pixels, as every rect above)
+        tab.show()
+
+    # r126 owner: open and shut flew across the next monitor. The slide asked Windows for widths down to 40 px, but
+    # the Drawer's minimum width, DRAWER_MIN, 900 px, kept it 900 wide while its left edge moved right: up to 860 px
+    # of it went onto the next monitor. No slide now; the Drawer shows and goes in one step.
+
+    def _drawer_inner_tab_show(self, arrow):
+        """The tab inside the Drawer, on its edge toward the game, at the same height as the tab on the screen's
+        edge."""
+        right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
+        t = getattr(self, "_drawer_inner_tab", None)
+        if t is None:
+            from .style import TagTip
+            t = self._drawer_inner_tab = tk.Frame(self.root, width=self.TAB_W, height=self.TAB_H, bd=0,
+                                                  highlightthickness=0)
+            t.cv = tk.Canvas(t, width=self.TAB_W, height=self.TAB_H, highlightthickness=0, bd=0, cursor="hand2")
+            t.cv.pack()
+            t.cv.bind("<ButtonRelease-1>", lambda e: self.ev_drawer("tab"))
+            t.cv.bind("<Enter>", lambda e: self._drawer_tab_paint(t, None, None, hover=True))
+            t.cv.bind("<Leave>", lambda e: self._drawer_tab_paint(t, None, None, hover=False))
+            TagTip(t.cv, "tab", "Show or hide the Drawer.")
+        if getattr(t, "_shown_as", None) != (arrow, right):
+            t._shown_as = (arrow, right)
+            self._drawer_tab_paint(t, arrow, right)       # attached to the Drawer, free on its edge
+        # r132 owner: placed over the window it covered the sidebar's Wealth and Regex. It gets a gutter of its own:
+        # a strip packed beside the sidebar, so the pages move aside and nothing sits under the tab.
+        g = getattr(self, "_drawer_inner_gutter", None)
+        if g is None:
+            from .style import C
+            g = self._drawer_inner_gutter = tk.Frame(self.root, width=self.TAB_W, bd=0, highlightthickness=0,
+                                                     bg=C["bg"])
+            t.place(in_=g, x=0, rely=0.42, anchor="w")
+        side = "left" if right else "right"
+        if g.winfo_manager() != "pack" or getattr(g, "_side", None) != side:
+            g._side = side
+            sidebar = getattr(getattr(self, "shell", None), "sidebar", None)
+            first = sidebar if right and sidebar is not None and sidebar.winfo_manager() == "pack" else None
+            g.pack(side=side, fill="y", **({"before": first} if first is not None else {}))
+        t.lift()
+
+    def _drawer_inner_tab_hide(self):
+        g = getattr(self, "_drawer_inner_gutter", None)
+        if g is not None and g.winfo_manager():
+            g.pack_forget()
+
+    def _drawer_tab_build(self):
+        """A small window, never focused, never reading anything: a click is the Drawer key. r112 owner: no
+        overlay frame (it looked like a floating icon) - drawn here as a tab, in the app theme's colors."""
+        from .overlaywin import OverlayWindow
+        from .style import TagTip
+        w = OverlayWindow(self.root, "Drawer", "", (0, 0, self.TAB_W, self.TAB_H), lockable=False, titlebar=False,
+                          place_rules=False,
+                          resizable=False, no_activate=True, follow_game=False, locked=True, app_colours=True,
+                          opacity=255)
+        w.withdraw()
+        w.configure(highlightthickness=0)                 # (no overlay outline: the tab draws its own edges)
+        cv = w.canvas_body()
+        cv.configure(width=self.TAB_W, height=self.TAB_H, highlightthickness=0, bd=0, cursor="hand2")
+        w.cv = cv
+        cv.bind("<ButtonRelease-1>", lambda e: self.ev_drawer("tab"))      # (a click slides it open or shut)
+        cv.bind("<Enter>", lambda e: self._drawer_tab_paint(w, None, None, hover=True))
+        cv.bind("<Leave>", lambda e: self._drawer_tab_paint(w, None, None, hover=False))
+        TagTip(cv, "tab", "Show or hide the Drawer.")
+        return w
+
+    def _drawer_tab_paint(self, tab, arrow, right, hover=None):
+        """The tab, drawn: the app panel's color, a border on the three free sides and none on the side it is
+        attached to (the Drawer, or the screen's edge), so it reads as part of the app; an accent stripe on the
+        free edge and an accent chevron, so it stands out over the game. Colors from Settings › Appearance (C),
+        read each time it is painted, so a theme change shows on the next place or hover."""
+        from .style import C
+        cv = tab.cv
+        arrow = arrow if arrow is not None else getattr(tab, "_arrow", "‹")
+        right = right if right is not None else getattr(tab, "_right", True)
+        hover = hover if hover is not None else getattr(tab, "_hover", False)
+        tab._arrow, tab._right, tab._hover = arrow, right, hover
+        w, h = self.TAB_W, self.TAB_H
+        panel = C.get("panel2" if hover else "panel", C["bg"])
+        line, accent = C.get("line", C["muted"]), C["accent"]
+        cv.delete("all")
+        cv.configure(bg=panel)
+        todo = [tab]                                      # (no overlay frame round it: one surface)
+        while todo:
+            wdg = todo.pop()
+            todo.extend(wdg.winfo_children())
+            try:
+                wdg.configure(bg=panel)
+                if isinstance(wdg, tk.Frame):
+                    wdg.pack_configure(padx=0, pady=0) if wdg.winfo_manager() == "pack" else None
+            except tk.TclError:
+                pass
+        # right: attached on its right (to the Drawer or the screen's right edge), free on the left
+        fx = 0 if right else w - 1                        # the free edge
+        ax = w - 1 if right else 0                        # the attached edge
+        sgn = 1 if right else -1
+        cv.create_rectangle(0, 0, w, h, fill=panel, outline="", tags=("tab",))
+        for x0, y0, x1, y1 in ((ax, 0, fx, 0), (ax, h - 1, fx, h - 1), (fx, 0, fx, h)):   # (three free sides)
+            cv.create_line(x0, y0, x1, y1, fill=line, tags=("tab",))
+        cv.create_line(fx + sgn * 3, 10, fx + sgn * 3, h - 10, fill=accent, width=3, tags=("tab",))
+        cv.create_text(w // 2 + sgn, h // 2, text=arrow, fill=accent, font=("Segoe UI", 15, "bold"), tags=("tab",))
+        for y in (h // 2 - 22, h // 2 + 22):              # (two grip dots above and below: a handle, not an icon)
+            cv.create_oval(w // 2 - 2 + sgn, y - 2, w // 2 + 2 + sgn, y + 2, fill=C.get("muted", line), outline="",
+                           tags=("tab",))
 
     # ---------------------------------------------------------------- keys
     def ev_drawer(self, what):
         """ui_q: ("drawer", "key" | "esc_game" | "app")."""
         st = self.drawer_st
+        if what == "tab":                                        # r112 owner: one click opens, one click shuts
+            if st.visible == D.SHOWN and not self.drawer_is_away() and st.as_drawer():
+                st.away()
+                return self._drawer_away_now("tab")
+            if self.drawer_is_away() and st.visible == D.SHOWN:
+                st.gone()
+            if st.visible == D.AWAY:
+                return self.app_show(focus=True, why="tab")
+            return self._drawer_do(st.key(app_front=self.drawer_app_front()), "tab")
         if what == "key":
             if self.drawer_is_away() and st.visible == D.SHOWN:
                 st.gone()
@@ -1226,7 +1444,8 @@ class DrawerTabs(tk.Canvas):
         self.app, self.key, self.hover, self.hits = app, key, None, []
         TH.self_painted(self)
         TH.subscribe(lambda t: self.paint(), owner=self)
-        self.bind("<Configure>", lambda e: self.paint())
+        from .style import fit                          # 3.4.1: drawn once the size settles
+        fit(self, self.paint, min_delta=1, delay=40, both=True, draw_first=True)
         self.bind("<Motion>", self._motion)
         self.bind("<Leave>", lambda e: self._set_hover(None))
         self.bind("<Button-1>", self._click)

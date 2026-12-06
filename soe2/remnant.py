@@ -180,6 +180,37 @@ def explicit_qty(text):
     return bool(QTY.search(_fix_qty(ONE_X.sub("1x", " ".join(str(text).split())))))
 
 
+def reward_rows(rows):
+    """3.4.1 owner (r121: "Nothing found here." on an open book, its rows read and priced): how many rows are reward
+    lines - an amount as the reader gives it ("1x", "lx", "1X"), or an item the app knows and priced."""
+    return sum(1 for r in rows if explicit_qty(str(r.get("text") or "")) or
+               (r.get("total") is not None and not r.get("unknown")))
+
+
+BOOK_TITLE = "runeshape combinations"
+TITLE_LIKE = 0.6                  # r123 owner log: the script title reads as "Ruweshape Cobbimüou", 0.68 alike
+
+
+def title_text(lines):
+    """r123 owner, remnant_log.txt: one-line books showed 46-49% parchment, under SOLO_PARCHMENT, while the reader
+    returned the book's title in its own misspelt way every time. True when a read line is close enough to the title."""
+    from difflib import SequenceMatcher
+    for t, _b in lines or ():
+        t = str(t).strip().lower()
+        if 12 <= len(t) <= 30 and SequenceMatcher(None, t, BOOK_TITLE).ratio() >= TITLE_LIKE:
+            return True
+    return False
+
+
+def is_book(rows, share, lines=None):
+    """r122 owner: two books with a single reward line were "Nothing found here.". A book: its title's text was read
+    and it has a row, or enough reward lines stand in for the title: two, or one on a page of parchment."""
+    qty = reward_rows(rows)
+    if rows and title_text(lines):                # r128 owner: a book of only Unique Ring / Belt / Amulet rows has no
+        return True                               # amount on any line; its read title proves it is a book
+    return qty >= UNTITLED_ROWS or (qty == 1 and share >= SOLO_PARCHMENT)
+
+
 GEM_LINE = re.compile(r"^(Skill|Support|Spirit)(?:\s+Level\s+(\d+))?\s*:\s*(.{3,})$", re.I)
 # 2.130.4 (its log: 'Level 20: POWered by Verisium' - the word Skill hidden under the runeshapes): a level with no kind
 LEVEL_LINE = re.compile(r"^Level\s+(\d+)\s*:\s*(.{3,})$", re.I)
@@ -328,6 +359,8 @@ def reread_lines(img, lines, names, ocr=None, most=REREAD_MOST):
 AREA = (0.02, 0.10, 0.53, 0.66)   # x0, y0, x1, y1 in game heights
 PARCHMENT = 0.35                  # share of the area that must look like the book's light parchment before reading
 UNTITLED_ROWS = 2                 # 3.3.0: reward lines ("1x Swift Alloy") that stand in for a title OCR can't read
+SOLO_PARCHMENT = 0.55             # r122 owner: "1x Divine Orb" alone was not read. A book with one reward line
+#                                   counts when the parchment fills most of the area, as an open book does
 TITLE_MIN = 0.65                  # 2.129.0: the "Runeshape Combinations" title's match (the book 1.0, other screens <0.45)
 TITLE_AREA = (0.05, 0.04, 0.55, 0.22)   # 2.129.1: where the title is looked for (game heights from the top-left) - its
 #                                         own place: a learned reading area may start inside the title (the log)
@@ -425,6 +458,9 @@ def ocr_available():
 
 
 _ENGINE = [None]
+# 3.4.1 owner: True once a reader was made without English (Windows had no English text reader, so the app fell back to
+# the Windows language and reads the game's English text poorly). The app shows the steps to add English (app.py).
+NOT_ENGLISH = [False]
 
 # 2.128.1 (feedback: the tags should show in screenshots, screen share and streams, like the overlay): the tags and
 # the runeshape list are no longer left out of captures, so the watchers would see them - they paint over where
@@ -483,7 +519,10 @@ def _engine_new():
             return eng
     except Exception:
         buglog.caught()
-    return OcrEngine.try_create_from_user_profile_languages()
+    eng = OcrEngine.try_create_from_user_profile_languages()
+    if eng is not None:
+        NOT_ENGLISH[0] = True
+    return eng
 
 
 _OCR_LOCK = threading.Lock()
@@ -624,7 +663,3 @@ def selftest():
     except OcrUnavailable as e:
         return f"unavailable: {e}"
 
-
-# 2.98.6: a map where no full reward book was read yet - rewards a book must list before tags show (owner decision:
-# Map Content's Expedition mark is never read)
-UNSURE_ROWS = 2

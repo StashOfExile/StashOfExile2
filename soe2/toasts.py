@@ -63,7 +63,7 @@ class Toasts:
         self.history = collections.deque(saved if isinstance(saved, list) else [], maxlen=KEEP)
         self.on_history = None                 # Settings > Advanced repaints its list with this
         self._lift_job = None
-        for ev in ("<Visibility>", "<FocusIn>", "<Map>"):   # the app came forward: put the toasts back on top at once
+        for ev in ("<Visibility>", "<FocusIn>", "<Map>"):   # the app came forward: put the toasts back on top immediately
             try:
                 root.bind(ev, lambda e: self._lift_soon(), add="+")
             except tk.TclError:

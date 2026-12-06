@@ -18,6 +18,7 @@ import sys
 import tkinter as tk
 from tkinter import font as tkfont
 
+from .overlaywin import OPACITY_DEFAULT
 from .overlaywin import CanvasText, OverlayWindow, _P
 
 from .ovskins import NAMES as _ORN_NAMES, ORNATE, palette as _ornate_palette
@@ -511,7 +512,7 @@ class LightOverlay:
                 self.tracker_save()
             dx, dy = self.ov_panel_xy()                      # 2.130.0: its own place (Quick settings › Place)
             px, py = (cfg.get("mx", dx), cfg.get("my", dy)) if not bar else (0, 0)
-            w = OverlayWindow(self.root, "Session", "⏱", (px, py, None, None), opacity=int(cfg.get("opacity", 225)),
+            w = OverlayWindow(self.root, "Session", "⏱", (px, py, None, None), opacity=int(cfg.get("opacity", OPACITY_DEFAULT)),
                               locked=bool(cfg.get("mlocked")), min_size=(40, 16), on_close=self.merged_close,
                               on_lock=lambda on: self.overlay_lock(on), on_moved=moved, follow_game=True,
                               no_activate=True, resizable=False, titlebar=False, palette=P)

@@ -24,7 +24,7 @@ The Linux build comes with every release, from the same code as the Windows app.
 ## Known issues (Hyprland)
 
 - **Run the game windowed** (the compositor can still make it fill the screen). In fullscreen the game holds the pointer: a click on the app's window also clicks the game.
-- **Copying from a Wayland app:** XWayland hands the Wayland clipboard to X11 apps when an X11 window gets focus, so the app sees it once you click it. Copies made in the game are seen at once.
+- **Copying from a Wayland app:** XWayland hands the Wayland clipboard to X11 apps when an X11 window gets focus, so the app sees it once you click it. Copies made in the game are seen immediately.
 - The app's hotkeys reach the game too (pass-through) - Windows can keep them; Linux can't.
 - Overlays don't let clicks through; the see-through styles show with a box.
 - Tags can't be left out of screenshots and streams (Windows-only).

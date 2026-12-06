@@ -76,7 +76,7 @@ class Rows(unittest.TestCase):
         the first sentence, the whole line in its ⓘ."""
         from soe2.chrome import split_note
         self.assertEqual(CM.SHARE_SUB_SETTINGS, "Each box is off until you tick it. Nothing is sold or used for ads. "
-                                                "You get updated prices and map ranks either way.")
+                                                "You get shared ratings and map ranks either way.")
         self.assertEqual(split_note(CM.SHARE_SUB_SETTINGS)[0], "Each box is off until you tick it.")
 
     def test_leaderboard_times_starts_off(self):
@@ -117,7 +117,8 @@ class KeepLeaderboardTimes(unittest.TestCase):
 
     def test_last_in_the_list(self):
         from soe2 import migrations
-        self.assertEqual(migrations.STEPS[-1][:3], ("lb_share_kept_340", "3.4.0", "settings"))
+        last = [s for s in migrations.STEPS if s[1] == "3.4.0"][-1]      # (3.4.1's steps come after it)
+        self.assertEqual(last[:3], ("lb_share_kept_340", "3.4.0", "settings"))
 
 
 def make_app(root):

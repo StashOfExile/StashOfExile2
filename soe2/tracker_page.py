@@ -30,7 +30,6 @@ DEFAULT_KEYS = {"key_pause": "Pause",            # 2.74.3: the keyboard's Pause 
 # 2.127.0: Settings › Keybinds › ↺ Defaults - every keybind as the app comes (key id as all_hotkeys gives it)
 DEFAULT_HOTKEYS = {"checks:pc_key": "Ctrl+D", "checks:pc_close_key": "Esc", "checks:poe2db_key": "Ctrl+Shift+D",
                    "checks:ninja_key": "Ctrl+Shift+N",  # 3.3.0 owner
-                   "checks:mapboss_key": "Ctrl+Shift+F",  # 3.3.0 owner r72: Map Boss's own key
                    "tracker:key_pause": DEFAULT_KEYS["key_pause"],
                    "tracker:key_overlay": DEFAULT_KEYS["key_overlay"], "tracker:key_camp_prev": "",
                    "tracker:key_camp_next": "", "checks:ledger_key": "Ctrl+Alt+N", "overlay:hideout_key": "F5",
@@ -64,6 +63,10 @@ class TrackerPage:
         cfg = SETTINGS.setdefault("tracker", {})
         for k, v in DEFAULTS.items():
             cfg.setdefault(k, copy.deepcopy(v))
+        from . import overlaywin as _ow                    # 3.4.1 owner: the one opacity and lock, for every window
+        if _ow.CURRENT_OPACITY[0] is None:
+            _ow.CURRENT_OPACITY[0] = max(_ow.OPACITY_MIN, int(cfg.get("opacity", _ow.OPACITY_DEFAULT)))
+            _ow.UNLOCKED[0] = not bool(cfg.get("mlocked"))
         for k, v in DEFAULTS["lines"].items():
             cfg["lines"].setdefault(k, v)
         if not cfg.get("ov_2701"):                   # 2.70.1: no Hide timer button any more - each part has its switch
@@ -175,8 +178,7 @@ class TrackerPage:
         self.tk_ov_state = tk.Label(head, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self.tk_ov_state.pack(side="left", padx=(12, 0))
         from .style import Tooltip
-        Tooltip(sw, "Everything over the game, on or off. Off: nothing shows over the game; each helper keeps its own "
-                    "setting for when it's back on.")
+        Tooltip(sw, "Turns everything over the game on or off; helpers keep their settings.")
         self.tk_ov_master.trace_add("write", lambda *_: self._ovh_state_paint())
         self._ovh_state_paint()
 
@@ -375,8 +377,8 @@ class TrackerPage:
         bv.tag_configure("live", foreground=C["green"])
         bv.pack(fill="both", expand=True, pady=(4, 0))
         self.tk_board = bv
-        tk.Label(right, text="Your fastest runs of the map you pick on the left. Time is how long you were inside the map. "
-                             "Hideout visits in between don't count, and visits under 30 seconds aren't counted.",
+        tk.Label(right, text="Your fastest runs of the map you pick, timed inside the map. "
+                             "Hideout visits and visits under 30 seconds don't count.",
                  bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=320).pack(fill="x", pady=(4, 0))
         # ---- 2.7.0: maps per day
         dyo, day = chrome_section(page, "Maps per day, last 14 days", padx=8, pady=8)   # 2.69.0
@@ -834,6 +836,8 @@ class TrackerPage:
         Lock it in Options are the same switch."""
         cfg = self.tracker_cfg()
         cfg["mlocked"] = cfg["locked"] = bool(on)
+        from .overlaywin import set_all_unlocked            # 3.4.1 owner: every overlay window follows the one lock
+        set_all_unlocked(not on)
         self.overlay.cfg["notes_locked"] = bool(on)
         if getattr(self, "tk_lock", None) is not None and bool(self.tk_lock.get()) != bool(on):
             self.tk_lock.set(bool(on))
@@ -1497,7 +1501,6 @@ class TrackerPage:
                 ("Previous Campaign Step", tc.get("key_camp_prev", ""), "Overlay", "tracker:key_camp_prev"),
                 ("Next Campaign Step", tc.get("key_camp_next", ""), "Overlay", "tracker:key_camp_next"),
                 ("Screen Read", self.look_key(), "Overlay", "checks:look_key"),       # GGG policy (Nov 2026)
-                ("Map Boss", SETTINGS.get("mapboss_key", ""), "Overlay", "checks:mapboss_key"),   # 3.3.0 owner
                 ("Mark Run Done", SETTINGS.get("ledger_key") or "Ctrl+Alt+N",
                  "Farming Strategies", "checks:ledger_key"),
                 ("Go to Hideout", oc.get("hideout_key", ""), "Chat commands", "overlay:hideout_key")]

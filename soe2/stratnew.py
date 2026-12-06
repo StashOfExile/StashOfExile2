@@ -89,7 +89,6 @@ class StratNewPage:
             "no_master": bool(not new and s.get("name") and not any((s.get("masters") or {}).values())),
             "loot": list(s.get("loot") or []),
             "league": s.get("league") or own, "msg": None,
-            "cost_sid": s.get("id") if items and not new else None, "cost_items": [dict(i) for i in items],
             "gen": 0, "job": None,
         }
         if len(cards) > MM.TABLETS_MAX:                     # (an older strat with more: kept as they were)
@@ -110,8 +109,6 @@ class StratNewPage:
                 self.root.after_cancel(d["job"])
             except (tk.TclError, ValueError):
                 pass
-        for k in [k for k in self.mm_costs() if str(k).startswith("_new")]:
-            self.mm_costs().pop(k, None)
         self.mm_new_on = False
         self._mm_frames()
 
@@ -252,7 +249,7 @@ class StratNewPage:
             d["cat"] = value
         elif what == "mech":
             d["mechs"] = [m for m in d["mechs"] if m != value] + ([] if value in d["mechs"] else [value])
-        elif what == "bosses":                           # r74 owner: one boss at a time - you can't run them all at once
+        elif what == "bosses":                           # r74 owner: one boss at a time - you can't run them all at the same time
             d["bosses"] = [] if d["bosses"] == [value] else [value]
         elif what in ("maptype", "content"):
             d[what] = [t for t in d[what] if t != value] + ([] if value in d[what] else [value])
@@ -594,52 +591,198 @@ class StratNewPage:
             webbrowser.open(url)
         return url
 
-    # ------------------------------------------------------------------ Cost per map (the trade site, today)
-    def _mm_new_sig(self, items):
-        return [(i.get("kind"), i.get("base"), tuple(i.get("key_mods") or ()), i.get("count"), i.get("lasts"))
-                for i in items]
-
-    def mm_new_cost_check(self):
-        """Check cost (a press - never typing): one search per item, behind your own price checks. No league or no
-        engine (a test): nothing."""
-        if getattr(self, "engine", None) is None or not SETTINGS.get("league"):
-            return None
-        sid = self._mm_new_cost_go()
-        self.mm_new_cv.later(1)
-        return sid
-
-    def _mm_new_cost_go(self):
-        d = getattr(self, "mm_nd", None)
-        if not d or not getattr(self, "mm_new_on", False):
-            return None
-        d["job"] = None
-        items = [i for i in self.mm_new_items() if i.get("kind") in ("tablet", "waystone")]
-        if not items or (self._mm_new_sig(items) == self._mm_new_sig(d["cost_items"]) and d.get("cost_sid")):
-            return None
-        d["gen"] += 1
-        sid = f"_new{d['gen']}"
-        d["cost_sid"], d["cost_items"] = sid, items
-        self.mm_costs()[sid] = {}
-        self._mm_cost_busy = getattr(self, "_mm_cost_busy", set()) | {sid}
-        self.engine.strat_cost_start({"id": sid, "items": items}, SETTINGS.get("league"))
-        return sid
-
+    # ------------------------------------------------------------------ Cost per map (3.4.1: the author's prices)
+    # 3.4.1 owner: the app searches nothing for a strat. The author types a price for each waystone, tablet and
+    # fragment; each one has Regex (copies its stash search) and Trade site (opens its search in your browser).
     def mm_new_cost(self):
-        """-> (run_cost dict or None, busy?) for the copies as they are now."""
+        """-> (run_cost dict or None, False) from the prices typed for the items as they are now."""
+        return MM.run_cost({"items": self.mm_new_items()}), False
+
+    PRICE_UNITS = (("div", "Divine Orb"), ("chaos", "Chaos Orb"), ("ex", "Exalted Orb"), ("vaal", "Vaal Orb"),
+                   ("annul", "Orb of Annulment"))     # r125 owner: these five, in this order
+    PRICE_MAX = 9999
+
+    def price_units(self):
+        """-> [(unit, name)]: PRICE_UNITS. div, chaos and ex are the old units; vaal and annul are poe.ninja ids."""
+        return list(self.PRICE_UNITS)
+
+    @staticmethod
+    def price_box_width(fr):
+        """The two boxes' width from their fonts and settings: asking Tk for it mid-draw makes the page flicker."""
+        import tkinter.font as tkfont
+        try:
+            f = tkfont.Font(font=fr.entry.cget("font"))
+            m = f.measure("0")
+            ew = int(fr.entry.cget("width")) * m + 2 * (7 + 1) + 4
+            pw = int(fr.pick.cget("width")) * m + 2 * (8 + 1)
+            return ew + 4 + pw
+        except (tk.TclError, AttributeError, ValueError):
+            return 190
+
+    def mm_new_price_box(self, holder):
+        """The price of one waystone, tablet or fragment: a number box (0 to 9999) and a currency box (r121 owner).
+        Made once, kept while the item is there."""
+        boxes = self.mm_nw.setdefault("prices", {})
+        got = boxes.get(id(holder))
+        if got is not None and got[1] is holder:
+            return got[0]
+        cv = self.mm_new_cv
+        est = holder.get("est") if isinstance(holder.get("est"), dict) else {}
+        fr = tk.Frame(cv, bg=cv["bg"])                   # r122: the page's own color, no box around the two
+        amt = est.get("amount", est.get("low"))
+        var = tk.StringVar(value=f"{amt:g}" if isinstance(amt, (int, float)) else "")
+        units = self.price_units()
+        names = [n for _u, n in units]
+        unit = tk.StringVar(value=dict(units).get(est.get("unit", "div"), names[0]))
+
+        def ok(text):                                    # digits and one point, at most PRICE_MAX
+            if text == "":
+                return True
+            try:
+                return text.count(".") <= 1 and 0 <= float(text) <= self.PRICE_MAX and len(text) <= 7
+            except ValueError:
+                return False
+        look = dict(bg=C["odd"], fg=C["text"], relief="flat", highlightthickness=1, highlightbackground=C["line"],
+                    highlightcolor=C["accent"], font=F10)  # r122 owner: the same look as the page's other fields
+        e = tk.Entry(fr, textvariable=var, width=6, justify="right", bd=7, insertbackground=C["text"],
+                     validate="key", validatecommand=(cv.register(ok), "%P"), **look)
+        e.pack(side="left", fill="y")
+        wide = max(len(n) for n in names) + 3            # r124 owner: one width, never resized by the name
+        pick = tk.Label(fr, textvariable=unit, width=wide, anchor="w", padx=8, cursor="hand2", takefocus=1, **look)
+        pick.pack(side="left", padx=(4, 0), fill="y")
+        arrow = tk.Label(pick, text="▾", bg=C["odd"], fg=C["muted"], font=F10, cursor="hand2")
+        arrow.place(relx=1.0, rely=0.5, x=-8, anchor="e")
+
+        def drop(_e=None):
+            from .style import menu_popup
+            m = menu_theme(self.root)
+            every = self.price_units()
+            for i, (_u, n) in enumerate(every):
+                if i == len(self.PRICE_UNITS) and len(every) > i:
+                    m.add_separator()
+                m.add_radiobutton(label=n, value=n, variable=unit)
+            menu_popup(m, pick.winfo_rootx(), pick.winfo_rooty() + pick.winfo_height())
+            return "break"
+
+        def jump(ev):
+            # r123 owner: every dropdown is typeable - a letter picks the next currency that starts with it
+            ch = (ev.char or "").lower()
+            if not ch.isalpha():
+                return None
+            every = [n for _u, n in self.price_units()]
+            cur = unit.get()
+            start = every.index(cur) + 1 if cur in every else 0
+            hit = next((n for n in every[start:] + every[:start] if n.lower().startswith(ch)), None)
+            if hit:
+                unit.set(hit)
+            return "break"
+        for wdg in (pick, arrow):
+            wdg.bind("<Button-1>", drop)
+        pick.bind("<Return>", drop)
+        pick.bind("<space>", drop)
+        pick.bind("<Key>", jump, add="+")
+        pick.bind("<FocusIn>", lambda _e: pick.config(highlightbackground=C["accent"]))
+        pick.bind("<FocusOut>", lambda _e: pick.config(highlightbackground=C["line"]))
+
+        def typed(*_a, h=holder):
+            try:
+                v = float(var.get())
+            except ValueError:
+                h.pop("est", None)
+                return
+            u = next((k for k, n in self.price_units() if n == unit.get()), "div")
+            h["est"] = {"amount": v, "unit": u}
+            self._mm_new_typed()
+        var.trace_add("write", typed)
+        unit.trace_add("write", typed)
+        fr.var, fr.unit, fr.entry, fr.pick = var, unit, e, pick
+        boxes[id(holder)] = (fr, holder)
+        return fr
+
+    def mm_new_prices_tidy(self, holders):
+        """Drop the price boxes of items that were removed."""
+        keep = {id(h) for h in holders}
+        boxes = self.mm_nw.setdefault("prices", {})
+        for k in [k for k in boxes if k not in keep]:
+            try:
+                boxes.pop(k)[0].destroy()
+            except tk.TclError:
+                pass
+
+    def mm_new_price_rows(self):
+        """-> [(holder, kind, name, sub)]: the waystone, each tablet, each fragment - in device order."""
         d = self.mm_nd
-        items = [i for i in self.mm_new_items() if i.get("kind") in ("tablet", "waystone")]
-        if not items:
-            return None, False
-        same = d.get("cost_sid") and self._mm_new_sig(items) == self._mm_new_sig(d["cost_items"])
-        busy = bool(same) and d.get("cost_sid") in getattr(self, "_mm_cost_busy", set())
-        if not same:
-            return None, False
-        c = MM.run_cost({"id": d["cost_sid"], "items": d["cost_items"]}, self.mm_costs())
-        if c and c["sum"] == "the author's estimate":
-            c = None
-        if c and any(x.get("hand") for x in d["cards"] + [d["way"] or {}]):
-            c = dict(c, how=c["how"] + " Picked by hand: priced from the trade search for what you picked.")
-        return c, busy and not c
+        rows = []
+        if d["way"]:
+            w = d["way"]
+            rows.append((w, "waystone", f"Waystone (Tier {w['tier']})" if w.get("tier") else w["base"], "1 per map"))
+        for c in d["cards"]:
+            uses = c.get("uses")
+            rows.append((c, "tablet", c["name"] if c.get("unique") else c["base"],
+                         f"{uses} uses" if isinstance(uses, int) and uses > 1 else "1 per map"))
+        for o in d["others"]:
+            if o.get("kind") == "fragment":
+                n = max(1, int(o.get("count") or 1))
+                rows.append((o, "fragment", o["base"], f"{n} per map"))
+        return rows
+
+    def mm_new_links(self, holder, kind):
+        """-> (stash search regex, trade site URL) for one item."""
+        league = SETTINGS.get("league")
+        if kind == "fragment":
+            return MM.fragment_links(holder["base"], league)
+        table = getattr(getattr(self, "engine", None), "table", None)
+        sid_of, uses = None, None
+        if table:
+            from .mods import find_stat
+            from .trade import uses_stat_id
+
+            def sid_of(line):
+                return find_stat(line, (), table)[0] or MM.stat_id(line)
+            uses = uses_stat_id(table)
+        made = MM.made_for_you(kind, [holder], league, sid_of, uses)
+        if kind == "waystone" and not made.get("url"):
+            made["url"] = MM.item_trade_link(league, MM.card_item(holder))
+        return made.get("regex") or "", made.get("url")
+
+    def mm_new_add_fragment(self, name):
+        """+ Fragment: one more of it (a second pick of the same fragment counts 2)."""
+        d = self.mm_nd
+        got = next((o for o in d["others"] if o.get("kind") == "fragment" and o.get("base") == name), None)
+        if got:
+            got["count"] = max(1, int(got.get("count") or 1)) + 1
+        else:
+            d["others"].append({"kind": "fragment", "base": name, "count": 1})
+        self.mm_new_cv.later(1)
+
+    def mm_new_remove_fragment(self, holder):
+        d = self.mm_nd
+        if holder in d["others"]:
+            d["others"].remove(holder)
+        self.mm_new_cv.later(1)
+
+    def mm_new_fragment_menu(self, tag=None):
+        """+ Fragment ▾: every fragment, A to Z."""
+        from .style import menu_popup
+        m = menu_theme(self.root)
+        names = MM.fragments()                           # r121 owner: Reliquary keys in their own group
+        keys = [n for n in names if "Reliquary Key" in n]
+        for name in [n for n in names if n not in keys]:
+            m.add_command(label=name, command=lambda n=name: self.mm_new_add_fragment(n))
+        if keys:
+            sm = menu_theme(m)
+            for name in keys:
+                sm.add_command(label=name, command=lambda n=name: self.mm_new_add_fragment(n))
+            m.add_separator()
+            m.add_cascade(label="Reliquary keys", menu=sm)
+        self.mm_last_menu = m
+        if tag:
+            x, y = self.mm_new_cv.at_root(tag)
+            try:
+                menu_popup(m, x, y)
+            except tk.TclError:
+                pass
+        return m
 
     # ------------------------------------------------------------------ Needs / Save
 
@@ -762,16 +905,10 @@ class StratNewPage:
                 return None
             self.mm_new_close()
             if isinstance(res, dict) and res.get("pending"):
-                self._say("Saved - it's an Official strat, so the change goes live once 2 reviewers approve it "
+                self._say("Saved - it's a Built-in strat, so the change goes live once 2 reviewers approve it "
                           "(History shows it waiting).", 12)
             self.mm_board_fetch(keep=base.get("id", "") + "|board")
             return out
-        cost, _busy = self.mm_new_cost()                 # Cost per map: the new strat starts with it
-        if cost and str(d.get("cost_sid", "")).startswith("_new"):
-            from .stratcost import save_costs
-            costs = self.mm_costs()
-            costs[out["id"]] = dict(costs.get(d["cost_sid"]) or {}, at=time.time(), league=SETTINGS.get("league"))
-            save_costs({k: v for k, v in costs.items() if not str(k).startswith("_new")})
         MM.save_mine([m for m in MM.mine() if m["id"] not in (base.get("id"), out["id"])] + [out])
         self.mm_new_close()
         self.mm_show_mine(out["id"])
@@ -1019,11 +1156,8 @@ class StratNewPage:
         self._nw_keys_line(cv, cx, y, "Hover a waystone or tablet in game, press",
                            ". It lands in the next slot - or pick by hand.", cr)
         y += 24
+        y = self._nw_prices(cv, d, cx, cr, y) + 4         # r121 owner: Price each above the waystone and tablets
         sz, gap = 74, 30 if cr - cx > 520 else 18
-        cost = MM.run_cost({"id": d.get("cost_sid"), "items": d.get("cost_items") or []}, self.mm_costs()) \
-            if d.get("cost_sid") else None
-        prices = ((self.mm_costs() or {}).get(d.get("cost_sid")) or {}).get("prices") or {}
-        _ = cost
         next_free = len(cards)
         x = cx
         slots = [("way", way)] + [(i, cards[i] if i < len(cards) else None) for i in range(MM.TABLETS_MAX)]
@@ -1040,7 +1174,7 @@ class StratNewPage:
                 sub = "copy one in" if nxt else "empty"
                 if nxt:                                  # (nothing to copy: click it to pick by hand)
                     cv.acts[tag] = lambda w=which: self.mm_new_hand_open(w)
-                cv.tips[tag] = f"{kind}: hover it in game and press Ctrl+Alt+C - or click to pick by hand" if nxt else \
+                cv.tips[tag] = f"{kind}: hover it in game and press Ctrl+Alt+C, or pick it by hand." if nxt else \
                     "Only Cities have a 4th tablet slot" if which == MM.TABLETS_MAX - 1 else f"{kind}: empty"
             else:
                 b = TH.round_rect(cv, x, y, x + sz, y + sz, 6, fill=cv.c("surface_sunken"),
@@ -1053,9 +1187,7 @@ class StratNewPage:
                     cv.text(x + sz / 2, y + sz / 2, cv.fit(c["base"].split()[0], F9, sz - 8), F9,
                             fill=cv.c("text_muted"), anchor="center", tags=(tag,))
                 if which == "way":
-                    p = prices.get("0") if d.get("cost_sid") and str(d.get("cost_sid")).startswith("_new") else None
-                    sub = (f"T{c['tier']}" if c.get("tier") else c["base"]) + (
-                        " · by hand" if c.get("hand") else f" · {MM.short_div(p)} div" if p is not None else "")
+                    sub = (f"T{c['tier']}" if c.get("tier") else c["base"]) + (" · by hand" if c.get("hand") else "")
                 else:
                     sub = c["name"] if uniq else \
                         " · ".join(x_ for x_ in (c["base"].replace(" Tablet", ""), "by hand" if c.get("hand") else
@@ -1073,8 +1205,8 @@ class StratNewPage:
         y += sz + 46
         full = d["way"] is not None and len(cards) >= MM.TABLETS_MAX
         _a, _b = cv.button(cx, y, "Pick by hand ▾", "nw_hand", lambda: self.mm_new_hand_menu("nw_hand"), h=32,
-                           enabled=not full, tip="No waystone or tablet to copy? Pick one by hand: its tier or type, "
-                                                 "and its mods" if not full else "Every slot is filled")
+                           enabled=not full, tip="Pick a waystone or tablet by hand: its tier or type, "
+                                                 "and its mods." if not full else "Every slot is filled")
         y += 44
         if d.get("city_auto") and "City" in d["maptype"]:
             g = cv.c("good")
@@ -1094,6 +1226,56 @@ class StratNewPage:
         else:
             y -= 10
         return y
+
+    def _nw_prices(self, cv, d, x0, x1, y):
+        """3.4.1 owner: Price each - one row per waystone, tablet and fragment: its name, how many a map uses, the
+        author's price, Regex and Trade site. + Fragment ▾ adds one. The app searches nothing."""
+        rows = self.mm_new_price_rows()
+        self.mm_new_prices_tidy([r[0] for r in rows])
+        label_y, label_x = y + 8, None                   # r123 owner: the label sits over the price boxes
+        y += 24
+        for i, (h, kind, name, sub) in enumerate(rows):
+            tag = f"nw_pr_{i}"
+            got = cv.icon(name if kind == "fragment" else h.get("name") if h.get("unique") else h["base"], x0,
+                          y + 19, 28, anchor="w", tags=(tag,))
+            tx = x0 + (36 if got is not None else 0)
+            bx = x1 + 8
+            if kind != "fragment":                       # (r121 owner: fragments have no Regex or Trade site)
+                rx, url = self.mm_new_links(h, kind)
+                bx, _ = cv.button(x1, y + 2, "Trade site ↗", f"{tag}_t",
+                                  lambda u=url: webbrowser.open(u) if u else None, enabled=bool(url), anchor="e",
+                                  h=34, tip="Opens its search on the trade site in your browser.")
+                bx, _ = cv.button(bx - 8, y + 2, "Regex", f"{tag}_r",
+                                  lambda r=rx, n=name: self.mm_item_copy(r, n), enabled=bool(rx), anchor="e", h=34,
+                                  tip="Copies its stash search. In game: Ctrl+V in the stash search.")
+            box = self.mm_new_price_box(h)
+            bw = self.price_box_width(box)               # r122 owner: no empty space beside the currency
+            bx -= 8 + bw
+            self._nw_place(cv, box, bx, y + 2, bw, 34)
+            label_x = bx if label_x is None else min(label_x, bx)
+            room = max(40, bx - tx - 12)
+            cv.text(tx, y + 11, cv.fit(name, F10, room), F10, fill=cv.c("text"), anchor="w", tags=(tag,))
+            cv.text(tx, y + 29, cv.fit(sub, F9, room), F9, fill=cv.c("text_muted"), anchor="w", tags=(tag,))
+            if kind == "fragment":
+                cv.menus[tag] = lambda X, Y, h=h: self._nw_fragment_menu(h, X, Y)
+                cv.tips[tag] = f"{name} - right-click: remove it"
+            y += 46
+        self._nw_label(cv, x0 if label_x is None else label_x, label_y, "Price each",
+                       "What you pay for one. Cost per map adds them up.", "nw_price_i")
+        cv.button(x0, y, "+ Fragment ▾", "nw_frag", lambda: self.mm_new_fragment_menu("nw_frag"), h=32,
+                  tip="Adds a fragment the strat uses, such as a Breachstone or a pinnacle key.")
+        return y + 44
+
+    def _nw_fragment_menu(self, h, x, y):
+        from .style import menu_popup
+        m = menu_theme(self.root)
+        m.add_command(label="Remove it", command=lambda: self.mm_new_remove_fragment(h))
+        self.mm_last_menu = m
+        try:
+            menu_popup(m, x, y)
+        except tk.TclError:
+            pass
+        return m
 
     def _nw_hand_panel(self, cv, d, x0, x1, y):
         """The by-hand picker, the approved mockup v3: a card under the slots - its picture, title, one line of help
@@ -1488,10 +1670,8 @@ class StratNewPage:
         return yy
 
     def _nw_side_cost(self, cv, d, x0, x1, y):
-        cost, busy = self.mm_new_cost()
-        how = cost["how"] if cost else ("What goes in your map device each map, at today's prices on the trade site "
-                                        "(the cheapest real offer of each): the waystone, plus each tablet's price ÷ "
-                                        "its uses. Checked only when you press Check cost.")
+        cost, _busy = self.mm_new_cost()
+        how = cost["how"] if cost else "The prices you type under Price each, added up for one map."
         card, yy = self._nw_side_box(cv, x0, x1, y, "Cost per map", how, "nw_cost_i")
         num = (TH.head_font(None, "num"), 20)
         cv.text(x0 + 16, yy - 2, f"{MM.short_div(cost['value'])} div" if cost else "—", num, fill=cv.c("text_strong"),
@@ -1500,18 +1680,9 @@ class StratNewPage:
         if cost:
             line = cost["sum"]
             cv.tips["nw_cost"] = cost["how"]
-        elif busy:
-            line = "checking the trade site…"
-        elif d["cards"] or d["way"]:
-            line = ("needs your league in Settings to check the trade site" if not SETTINGS.get("league") else
-                    "Cost not checked yet")
         else:
-            line = "Copy your waystone and tablets: their prices today add up here."
+            line = "Type a price for each item under Price each."
         yy = cv.bottom(cv.text(x0 + 16, yy, line, F9, fill=cv.c("text_muted"), width=x1 - x0 - 32), yy + 14) + 8
-        if (d["cards"] or d["way"]) and SETTINGS.get("league") and not busy:
-            cv.button(x0 + 16, yy, "Check cost", "nw_cost_check", self.mm_new_cost_check, h=32,
-                      tip="Searches the trade site for what these items cost now.")
-            yy += 32
         yy += 8
         cv.coords(card, *_rr_points(x0, y, x1, yy, R))
         return yy

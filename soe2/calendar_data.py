@@ -5,7 +5,7 @@ This file is the data and the sums; calendar_page.py draws it. 3.4.0 owner: remi
 An event: {"id", "kind", "name", "start", "end", "link", "by", "note"}
   kind    one of KINDS. Every kind has a mark and a word: never told apart by color alone.
   start   when it begins, seconds since 1970. end is 0 when nobody set one.
-  by      who posted it: "Official" for a board event.
+  by      who posted it: "StashOfExile2" for a board event (3.4.1: never "Official", which could read as GGG's).
 
 calendar.json keeps the board's last list on this PC. Board events are posted by admins only.
 GGG policy: nothing is read from the game and no keys are sent."""
@@ -70,7 +70,8 @@ def label(ev):
 
 def events():
     """Every event this PC knows from the board, earliest first."""
-    out = [dict(e, by=e.get("by") or "Official") for e in state()["board"] if _ok(e)]
+    out = [dict(e, by="StashOfExile2" if e.get("by") in (None, "", "Official") else e["by"])   # (older boards say
+           for e in state()["board"] if _ok(e)]                                                # "Official")
     return sorted(out, key=lambda e: (e["start"], e.get("name", "")))
 
 
@@ -110,7 +111,7 @@ def clean_board_rows(rows):
         if link and (not link.startswith("https://") or len(link) > LINK_MAX or any(c.isspace() for c in link)):
             link = ""
         out.append({"id": eid, "kind": r["kind"], "name": name, "start": float(r["start"]), "end": float(end),
-                    "link": link, "note": "" if cleantext.problem(note) else note[:NOTE_MAX], "by": "Official"})
+                    "link": link, "note": "" if cleantext.problem(note) else note[:NOTE_MAX], "by": "StashOfExile2"})
     return out
 
 

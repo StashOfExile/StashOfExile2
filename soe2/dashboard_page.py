@@ -395,13 +395,6 @@ class Dashboard(tk.Canvas):
         h = top + max(1, len(rows)) * rh + 8
         self._card(x0, y, x1, y + h)
         _hid, up = self._head(x0, y, x1, "Patch Notes")
-        feed, quiet = PN.admin_state()
-        if quiet and self._is_admin():                       # admins: the board read nothing for a week
-            self.create_text(x1 - 20, y + 22 - up, anchor="ne", tags=("pn_feed",), fill=acc,
-                             text="● Feed needs a look" if feed else "● Set the forum address",
-                             font=("Segoe UI", 10, "underline" if self.hover == "pn_feed" else "bold"))
-            self.acts["pn_feed"] = self._pn_set_feed
-            self.tips["pn_feed"] = ("Admin: no patch notes for a week; paste the patch-notes forum address.")
         if not rows:
             self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
                              text="No patch notes yet.")
@@ -439,20 +432,6 @@ class Dashboard(tk.Canvas):
             return bool(self.app.share_is_admin())
         except Exception:
             return False
-
-    def _pn_set_feed(self):
-        from tkinter import simpledialog, messagebox
-        from . import patchnotes as PN
-        feed, _q = PN.admin_state()
-        url = simpledialog.askstring("Patch Notes", "Address of GGG's Path of Exile 2 patch-notes forum:",
-                                     initialvalue=feed or "https://www.pathofexile.com/forum/", parent=self)
-        if not url:
-            return
-        ok, data = PN.set_feed(url)
-        if not ok:
-            messagebox.showerror("Patch Notes", str(data), parent=self)
-            return
-        PN.refresh(done=lambda: self.after(0, self.redraw), force=True)
 
     def _head(self, x0, y, x1, title):
         """A box's title in the theme's style. -> (the title's id, how far the controls beside it move up)."""

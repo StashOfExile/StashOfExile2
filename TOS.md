@@ -14,7 +14,8 @@ extraction tools on their website (7.6); reverse engineering (7.9). Clause 22: n
 API's limits.
 
 GGG's [API policies and third-party requirements](https://www.pathofexile.com/developer/docs#policy) (checked
-15 Nov 2026) add, for tools that use the screen, the clipboard or the game's logs:
+2 Dec 2026, after GGG's 12 Nov 2026 rewording of the macro and overlay rules) add, for tools that use the screen,
+the clipboard or the game's logs (Client.txt included):
 
 > "You may only read this information as long as the user is aware of what you are doing with that data."
 >
@@ -26,6 +27,21 @@ Never read game memory, never interact with the game's files. Their [guidelines]
 also ask for this notice, word for word, and a User-Agent that says how to reach us:
 
 > This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
+Breaking these rules "can lead to account termination for the developer and their users", so every one is kept.
+The same guidelines (12 Nov 2026 wording) also say, and the app does:
+
+- **Refused requests count.** Every 4xx answer (401, 403 and 429 too) counts as invalid, and too many in a short time
+  restrict access. A 429 stops searches for its Retry-After; three refused requests within a minute pause every trade
+  site request for a minute, the same way (soe2/net.py). Nothing is retried by itself.
+- **The error code, not the message.** A refused search is judged by GGG's error code (2: invalid query, 1: not
+  found); the message is only shown, never read for a decision.
+- **No keys or credentials in the code or the app download.** The app has none: no account, no login, no token. The
+  community board's own secrets live only in Cloudflare's settings.
+- **No commercial use of GGG's IP.** The app is free: no ads, no paid features, no donation links.
+- **Documented resources.** GGG documents a public Currency Exchange history (web.poecdn.com/api/currency-exchange)
+  and passive tree exports on GitHub. The app uses neither today: currency values come from poe.ninja, and it doesn't
+  use passive tree data.
 
 ## The check (every feature must pass all of these)
 
@@ -55,11 +71,20 @@ also ask for this notice, word for word, and a User-Agent that says how to reach
    reading or changing its network traffic. The game's own files are never opened, read or written: Filter in the
    Ritual window only shows the line to change in poe2_production_Config.ini, copies it and opens the folder in
    Explorer (tools/check_tos.py enforces it). Client.txt is the one game file the app reads.
-3b. **Every trade search comes from a press.** Opening a page, typing, changing a league, rating a mod and starting the
-   app search nothing: Farming Strategies shows "Cost not checked yet" until you press Check cost; items still queued at
-   shutdown come back as Not priced; a league change says "Prices are from <old league>" with Re-price all; a rating
-   change marks items Rating changed with Re-price N items. After a 429 the app stops, says how long to wait and never
+   The app reads the game's log file, Client.txt, for zone changes, whispers, deaths and run times, which Map Profit, Leaderboards and the helpers use. It never changes the file, and the file never leaves your PC.
+   Item pictures load when a page shows them, from the game's image server or from RePoE's copy of the game's
+   pictures on GitHub, and stay on your PC.
+   In short: The app never touches the game's memory or network traffic, and never changes game files. It only reads the game's log, Client.txt.
+3b. **Every trade search comes from one press for one item.** A price check key press, a copy into Bulk Pricing, or a
+   click on one item's Search again. Each press runs exactly one search with what's ticked; with too few listings
+   the card offers Broaden Search, one search per click. A refused search is shown, never retried. No button searches
+   several items, and the Expedition helper prices no gems. Opening a page, typing, changing a league,
+   rating a mod and starting the app search nothing: items still queued at shutdown come back as Not priced; a league
+   change says "Prices are from <old league>"; a rating change marks items Rating changed. Farming Strategies searches
+   nothing: a strat's cost is its author's estimate, and each item's Trade site button opens the search in your browser. After a 429 the app stops, says how long to wait and never
    tries again by itself. The one automatic request is the trade site's data lists at the start (once, cached).
+   Price Checks use the trade site's own search, the same way other price checkers do. GGG hasn't approved this or any other tool. The app reads the site's rate-limit headers, waits before a limit and stays well under it; after a
+   429 it stops, says how long to wait, and searches again only when you press Search.
 4. **The app's only input to the game:** after *your* key press, one game action - the game's own item copy
    (Ctrl+Alt+C), one chat command (pasted, one Enter), or one Regex key's search pasted where you clicked (Ctrl+V,
    no Enter - the stash search box). The mouse is never moved or clicked for you.

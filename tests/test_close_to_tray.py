@@ -1,5 +1,5 @@
 """3.4.0 owner: the window's X keeps the app running in the tray; Quit, the updater and Close to system tray OFF still
-close it fully. One tray setting, an ON | OFF switch applied at once; the old two migrate. Go to Hideout starts on F5 for new
+close it fully. One tray setting, an ON | OFF switch applied immediately; the old two migrate. Go to Hideout starts on F5 for new
 installs only."""
 import inspect
 import os
@@ -74,7 +74,7 @@ class X(unittest.TestCase):
         self.assertEqual([f[1] for f in spec], ["Close to system tray"])
         self.assertEqual(spec[0][2], "switch")              # owner: an ON | OFF switch, not a dropdown
         self.assertEqual(spec[0][3], ("close", "tray"))     # (OFF value, ON value): the x_action values stay
-        self.assertEqual(spec[0][6], "")                    # owner: no "Applies at once" after it
+        self.assertEqual(spec[0][6], "")                    # owner: no "Applies immediately" after it
 
     def test_the_name(self):
         from soe2 import names
@@ -190,3 +190,42 @@ class HideoutKey(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class QuitFromTheLoop(unittest.TestCase):
+    """Issue #313: Quit from the tray runs inside poll_events. After the window is gone the loop draws nothing more
+    (each status step logged a TclError on destroyed widgets) and isn't scheduled again."""
+
+    def loop(self, events):
+        import queue
+        calls = []
+        q = queue.Queue()
+        for e in events:
+            q.put(e)
+
+        def close():
+            calls.append("quit")
+            me._closing = True
+
+        me = SimpleNamespace(
+            calls=calls, ui_q=q, dirty=False, last_save=0,
+            ev_tray=lambda what: close() if what == "quit" else calls.append("tray " + what),
+            ev_status=lambda s: calls.append("status " + s),
+            copy_mark_check=lambda: calls.append("step"), update_status=lambda: calls.append("step"),
+            update_limit_ui=lambda: calls.append("step"), lang_check=lambda: None,
+            log_error=lambda where: calls.append("error " + where),
+            root=SimpleNamespace(after=lambda ms, f: calls.append("again")), poll_events=None)
+        A.App.poll_events(me)
+        return me
+
+    def test_nothing_runs_after_quit(self):
+        me = self.loop([("tray", "quit"), ("status", "late")])
+        self.assertEqual(me.calls, ["quit"], "no later event, no status step, no next round")
+
+    def test_a_normal_round_is_unchanged(self):
+        me = self.loop([("status", "hello")])
+        self.assertEqual(me.calls, ["status hello", "step", "step", "step", "again"])
+
+    def test_on_close_marks_the_window_as_going_before_it_destroys_it(self):
+        src = inspect.getsource(A.App.on_close)
+        self.assertLess(src.index("self._closing = True"), src.index("self.root.destroy()"))

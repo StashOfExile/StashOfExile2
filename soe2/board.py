@@ -85,27 +85,6 @@ def call(method, path, params=None, body=None, get=None):
     return True, data
 
 
-def image(iid, get=None):
-    """2.78.0: a strat's atlas screenshot -> (True, JPEG bytes) / (False, why)."""
-    if not configured():
-        return False, "The community board isn't set up yet."
-    import requests
-    try:
-        iid = str(iid)
-        if not re.fullmatch(r"[0-9a-f]{32}", iid):           # 2.89.3: pictures have unguessable keys
-            return False, "not a board picture"
-        hd = {"User-Agent": APP_UA}
-        tok = session().get("token")
-        if tok:                                               # (your own / a reviewer's not-yet-shown picture)
-            hd["Authorization"] = f"Bearer {tok}"
-        r = (get or requests.get)(f"{url()}/images/{iid}", headers=hd, timeout=TIMEOUT)
-    except Exception as e:
-        return False, f"Couldn't reach the community board ({e.__class__.__name__})."
-    if r.status_code != 200 or not r.content[:2] == b"\xff\xd8":
-        return False, f"The board answered {r.status_code}."
-    return True, r.content
-
-
 # ---------------------------------------------------------------- joining (no login)
 def join(name):
     """-> (True, user) or (False, why). Keeps the key the board hands out."""

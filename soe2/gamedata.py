@@ -353,7 +353,7 @@ def flavour_section(sections, mods_from):
 # 2.15x: why a copy key press didn't give the price checker an item - worked out from the one read's text only
 COPY_MISSED = "The copy didn't land - press the key again."
 COPY_NOT_ITEM = "That copy isn't an item - point at an item in the game and press the key again."
-COPY_NOT_ENGLISH = "That copy is from a game that isn't in English - the price checker reads English copies only."
+COPY_NOT_ENGLISH = "Price Checks need the game in English."
 _LABEL_LINE = re.compile(r"^[^\W\d_][^:\n]{1,40}:\s*\S")
 
 

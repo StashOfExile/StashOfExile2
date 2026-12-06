@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS reviews (  -- a reviewer's vote on a pending / sugges
 CREATE TABLE IF NOT EXISTS limits (   -- per-day counters (edits, suggestions, reports, admin-key tries ...)
   key TEXT PRIMARY KEY, n INTEGER NOT NULL, day TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS limits_day ON limits (day);   -- Free plan: the daily delete
 
 -- 2.86.0: global leaderboards (the Worker also creates these itself on first use)
 -- 3.0.6: up to 10 rows per account / board / key / league / class (its fastest runs): UNIQUE now ends with (secs, at).
@@ -131,7 +132,9 @@ CREATE TABLE IF NOT EXISTS app_errors (
 );
 CREATE TABLE IF NOT EXISTS app_error_installs (sig TEXT NOT NULL, cid TEXT NOT NULL, last INTEGER NOT NULL, PRIMARY KEY (sig, cid));
 -- UI overhaul: the anonymous usage count (sha256 of a random id per install, when it was last seen)
-CREATE TABLE IF NOT EXISTS usage_pings (pid TEXT PRIMARY KEY, last INTEGER NOT NULL);
+-- ok = 1: sent by an app at 3.1 or newer (only those are counted)
+CREATE TABLE IF NOT EXISTS usage_pings (pid TEXT PRIMARY KEY, last INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS usage_pings_last ON usage_pings (ok, last);   -- Free plan: the counts and the daily delete
 -- 3.3.0: how often the shared data is downloaded: a count per day, kind and app version, nothing about who
 CREATE TABLE IF NOT EXISTS downloads (day TEXT NOT NULL, what TEXT NOT NULL, v TEXT NOT NULL DEFAULT '',
   n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, what, v));

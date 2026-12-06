@@ -26,6 +26,30 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.1", "the automatic search ladders: gear.ladder (all mods, then all but one, all but two) and waystone.plan "
+              "(your values, 90%, 75%, the starred only) - owner, compliance: one press, one search",
+     (), ("gear.ladder", "waystone.plan", "G.ladder(")),
+    ("3.4.1", "the Expedition helper's gem prices: a trade search for each skill or support gem a Read Key press "
+              "found (owner, compliance: one press, one search); gems show No price - check manually",
+     ("Fetching price…",), ("_remnant_gem_fetch", "_gem_turn", "_gem_skip", "_gem_cache", "GEM_BUDGET", "GEM_FRESH",
+                            "remnant_reprice", "rm_gem_wait")),
+    ("3.4.1", "Settings › Advanced › Problems › Measure resizing (owner: it was a local test tool; resizetest.py)",
+     ("Measure resizing",), ("measure_resizing", "resizetest")),
+    ("3.4.1", "Bulk Pricing's Re-price all, the league note's and the Rating changed note's Re-price buttons, and "
+              "Re-price on several picked rows (owner: every trade search is one press for one item)",
+     ("Re-price all", "Searches every item in this list again"), ("reprice_all", "reprice_all_btn")),
+    ("3.4.1", "Favorites' Search every favorite in it (owner: one press, one item)",
+     ("Search every favorite in it",), ("fav_search_group",)),
+    ("3.4.1", "Farming Strategies' Check cost: the trade-site searches for a strat's items (stratcost.py, "
+              "strat_costs.json). A strat's cost is its author's price for each item; each item keeps Regex and "
+              "Trade site (owner, compliance)",
+     ("Check cost", "Cost not checked yet", "checking the trade site"),
+     ("mm_cost_check", "mm_new_cost_check", "strat_cost_start", "StratCostJobs", "ev_strat_cost", "mm_costs",
+      "_mm_cost_busy", "cost_sid", "cost_items")),
+    ("3.4.1", "Map Boss's own key, Ctrl+Shift+F (owner, decision d15: Map Boss is on the Read Key like every other "
+              "helper - one press, one picture, every helper checks it); the migration mapboss_key_gone_341 clears "
+              "the saved key",
+     ("Press its key, Ctrl+Shift+F by default",), ("mapboss_key", "ev_mapboss_key")),
     ("3.4.0", "Setup's own Data sharing rows and line (r98 owner: Setup's last page shows Settings › Privacy & "
               "community › Data sharing's rows, lines and section line, from community_page.share_rows). Its first "
               "sentence is back in the one shared line, SHARE_SUB_SETTINGS: every box starts off",
@@ -37,7 +61,7 @@ REMOVED = [
      ("When you click X", "Keep running in the tray"), ("X_ACTIONS",)),
     ("3.4.0", "the two tray switches on Settings › General › Window, Put away to the system tray (a minimize went to "
               "the tray, from the next start) and X closes the app (owner: one setting, When you click X - Close "
-              "the app | Keep running in the tray, at once); the migration x_action_340 keeps what X did; a "
+              "the app | Keep running in the tray, immediately); the migration x_action_340 keeps what X did; a "
               "minimize stays on the taskbar",
      ("Put away to the system tray", "X closes the app", "Off: X puts the app in the tray.",
       "Takes effect the next time the app starts.", "restart to minimize to the tray"),
@@ -267,7 +291,7 @@ REMOVED = [
     ("2.140.0", "the Temple Notepad (the card in the temple is Vaal Lens now: crystals, the board, notes in a fold)",
      ("Temple Notepad",), ()),
     ("2.135.1", "Reduce motion (Settings › Appearance › Motion) and the short fades it switched off - nothing fades now",
-     ("Reduce motion makes them appear at once",), ("fade_in", "reduce_motion_var", "on_reduce_motion",
+     ("Reduce motion makes them appear at the same time",), ("fade_in", "reduce_motion_var", "on_reduce_motion",
                                                      "windows_animations", "FADE_STEPS")),
     ("2.132.7", "the Regex key window (1-4 favorites per key, typed into the stash search one per press)",
      ("each press types the next one", "+ Add a favorite", "No favorites on this key yet"),

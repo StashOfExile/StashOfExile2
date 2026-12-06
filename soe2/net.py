@@ -8,7 +8,7 @@ import requests
 import threading
 import time
 from datetime import datetime
-from . import buglog
+from . import buglog, ratewatch
 from .config import APP_VERSION, HEADERS, load_json, save_json, SETTINGS
 
 
@@ -42,6 +42,10 @@ DEFAULT_RULES = {   # used until the first response tells us the real numbers (v
 
 
 COOLDOWN_AFTER_PENALTY = 1800  # after a 429, stay extra careful for 30 minutes (2.123.1: was 15)
+# 3.4.1 (GGG developer guidelines, 12 Nov 2026: "Any HTTP 4xx response counts as invalid", 401, 403 and 429 too, and
+# too many in a short period restricts access): BAD_4XX_MAX refused requests within BAD_4XX_WINDOW seconds pause
+# every trade site request for BAD_4XX_PAUSE seconds, like a 429 - never a retry.
+BAD_4XX_MAX, BAD_4XX_WINDOW, BAD_4XX_PAUSE = 3, 60, 60
 
 
 def per_text(p):
@@ -79,7 +83,9 @@ class Limiter:
         self.extra_margin = 0.0                      # grows with every penalty and never shrinks during a session
         self.hidden_cap = {}                         # 2.123.1: cls -> most per 5 min, learned from an unreported 429
         self.seen_rules = {}
+        self.watch = ratewatch.Watch()               # what the site last reported: the warning before a limit
         self.recent = collections.deque(maxlen=40)   # last requests with what the server said - dumped on a 429
+        self.bad_4xx = collections.deque(maxlen=BAD_4XX_MAX)   # 3.4.1: when the last refused (4xx) requests came
         self.saved_at = 0.0
         self.last_penalty = 0.0
         self.started = time.time()
@@ -157,11 +163,16 @@ class Limiter:
         return wait, why
 
     def acquire(self, cls):
-        """Block until one more request of this kind is safe, then reserve it."""
+        """Block until one more request of this kind is safe, then reserve it. While the site blocks us, a search,
+        fetch or exchange request raises RateLimited instead."""
         while True:
             with self.lock:
                 now = time.time()
-                if now < self.blocked_until:
+                if now < self.blocked_until and cls != "other":
+                    # Rate limited: a search is not sent, and it does not wait here to go out when the block lifts -
+                    # the person presses Search again after the wait (never an automatic retry).
+                    raise RateLimited(f"{SLOW_DOWN} - try again in {int(math.ceil(self.blocked_until - now))} s")
+                if now < self.blocked_until:        # the start's data lists: they wait, as they always did
                     wait, why = self.blocked_until - now, "the trade site asked us to slow down"
                 else:
                     wait, why = self._need_wait(cls, now)
@@ -180,21 +191,11 @@ class Limiter:
     def update(self, cls, headers):
         """Learn the real limits and how much has been used from the response headers."""
         try:
-            names = [x.strip() for x in headers.get("X-Rate-Limit-Rules", "").split(",") if x.strip()]
-            if not names:
-                return
             now = time.time()
-            rules, states = {}, {}
-            for n in names:
-                for part in headers.get(f"X-Rate-Limit-{n}", "").split(","):
-                    if part.count(":") == 2:
-                        mx, per, pen = (int(x) for x in part.split(":"))
-                        if per not in rules or mx < rules[per][0]:
-                            rules[per] = (mx, per, pen)
-                for part in headers.get(f"X-Rate-Limit-{n}-State", "").split(","):
-                    if part.count(":") == 2:
-                        cur, per, restricted = (int(x) for x in part.split(":"))
-                        states[per] = max(states.get(per, (0, 0))[0], cur), max(states.get(per, (0, 0))[1], restricted)
+            parsed, _retry = self.watch.feed(cls, headers, now)      # ratewatch: the one reader of these headers
+            if not parsed:
+                return
+            rules, states = ratewatch.by_window(parsed)
             with self.lock:
                 self.recent.append((now, cls, {k: v for k, v in headers.items() if k.lower().startswith("x-rate-limit")}))
                 if rules:
@@ -252,11 +253,29 @@ class Limiter:
             self.last_penalty = now
         self._save(force=True)
 
+    def refused(self, now=None):
+        """3.4.1: a 4xx answer (not 429, which penalized() handles). -> seconds to pause (0: go on)."""
+        now = time.time() if now is None else now
+        with self.lock:
+            self.bad_4xx.append(now)
+            if len(self.bad_4xx) >= BAD_4XX_MAX and now - self.bad_4xx[0] <= BAD_4XX_WINDOW:
+                self.blocked_until = max(self.blocked_until, now + BAD_4XX_PAUSE)
+                self.bad_4xx.clear()
+                return BAD_4XX_PAUSE
+        return 0
+
     def usage(self, cls):
         """[(hits in window, max, period)] for every rule of this kind of request."""
         now = time.time()
         with self.lock:
             return [(len(self._window(cls, per, now)), mx, per) for mx, per, _ in self.rules[cls]]
+
+    def own_use(self, cls="search"):
+        """(searches sent in the last 5 minutes, the most the app allows itself there now) - r140 owner: the card
+        warns before the app has to hold a search back."""
+        now = time.time()
+        with self.lock:
+            return len(self._window(cls, 300, now)), self._pace(cls)["cap300"]
 
     def usage_ratio(self, cls="search"):
         return max((h / mx for h, mx, _ in self.usage(cls)), default=0)
@@ -272,9 +291,6 @@ class Limiter:
                     "why": self.wait_reason, "cooldown": cool, "penalties": self.penalties, "careful": careful}
 
 
-LIMITER = Limiter()
-
-
 _STATUS_HOOK = [lambda s: None]     # the window puts its own function here
 
 
@@ -282,9 +298,22 @@ def STATUS(s):
     _STATUS_HOOK[0](s)
 
 
+SLOW_DOWN = "The trade site asked us to slow down"       # how every RateLimited message starts
+
+
 class RateLimited(RuntimeError):
-    """3.0.7 (GGG policy): the trade site said 429. The request is NOT tried again by the app - the person presses
-    Search again after the wait."""
+    """3.0.7 (GGG policy): the trade site said 429, or it is still blocking us (Limiter.acquire). The request is NOT
+    tried again by the app - the person presses Search again after the wait."""
+
+
+LIMITER = Limiter()
+
+
+def rate_blocked_text():
+    """'⏳ Rate limited: you can search again in 4:12.' while the trade site blocks searches, else ''."""
+    from .util import mmss
+    left = LIMITER.state()["blocked"]
+    return ratewatch.blocked_text(mmss(math.ceil(left))) if left > 0 else ""
 
 
 def call(method, url, **kw):
@@ -309,15 +338,21 @@ def call(method, url, **kw):
     except Exception:
         buglog.caught()
     if r.status_code == 429:
-        try:
-            retry = int(r.headers.get("Retry-After", "60"))
-        except ValueError:
-            retry = 60
+        retry = ratewatch.retry_after(r.headers)
+        if retry is None:
+            retry = max(60, ratewatch.blocked_seconds(ratewatch.parse(r.headers)))
         LIMITER.log_429(cls, url, r.headers, retry, r.text)
         LIMITER.penalized(retry, cls, hidden=not any(k.lower().endswith("-state") for k in r.headers))
-        msg = f"The trade site asked us to slow down - try again in {retry} s"
+        msg = f"{SLOW_DOWN} - try again in {retry} s"
         STATUS(msg)
         raise RateLimited(msg)
+    if 400 <= r.status_code < 500:                  # 3.4.1: refused requests in a row pause, like a 429
+        pause = LIMITER.refused()
+        if pause:
+            rl_log(f"{BAD_4XX_MAX} refused requests within {BAD_4XX_WINDOW} s: paused {pause} s")
+            msg = f"{SLOW_DOWN} - try again in {pause} s"
+            STATUS(msg)
+            raise RateLimited(msg)
     if r.status_code >= 400:
         note = f"{r.status_code} for {method} {url}  | server said: {r.text[:200].strip()!r}"
         try:

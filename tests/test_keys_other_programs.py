@@ -70,7 +70,6 @@ class OtherPrograms(unittest.TestCase):
         SETTINGS["pc_key"] = "Ctrl+D"                   # (the default)
         self.patches = [mock.patch.object(UP, "KEEP_GATE", [True]),
                         mock.patch("soe2.overlay.send_copy", lambda *a: self.sent.append("copy")),
-                        mock.patch("soe2.overlay.release_alt", lambda *a: None),
                         mock.patch.object(clipread, "WRITER", [lambda t: True])]
         for p in self.patches:
             p.start()

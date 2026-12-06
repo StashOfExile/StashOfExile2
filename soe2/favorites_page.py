@@ -69,9 +69,9 @@ class FavoritesPage:
             "rename": ("Rename", self.fav_rename, "Rename one of yours"),
             "tags": ("Tags…", self.fav_tags, "Tag one of yours"),
             "post": ("Post", self.fav_post, "Share one of yours on the Community board"),
-            "take": ("Add to Mine", self.fav_take, "Keep a Community or Official one in your Favorites"),
-            "official": ("Make Official", self.fav_admin_official,
-                         "Admin: moves this favorite to the Official list, or takes it back off."),
+            "take": ("Add to Mine", self.fav_take, "Keep a Community or Built-in one in your Favorites"),
+            "official": ("Make Built-in", self.fav_admin_official,
+                         "Admin: moves this favorite to the Built-in list, or takes it back off."),
             "delete": ("Delete", lambda: self.fav_delete(self.fav_tv.selection()), "Delete yours. Ctrl+Z undoes it.")})
         tools.pack(fill="x")
         trade_icon(self.fav_tools["open"])
@@ -409,7 +409,7 @@ class FavoritesPage:
     def fav_admin_official(self):
         post = (self._fav_shared_one() or {}).get("_post")
         if not post:
-            return self.fav_say("Pick a Community or Official favorite.")
+            return self.fav_say("Pick a Community or Built-in favorite.")
         return self.share_admin("trade", post, "unpromote" if post.get("promoted") else "promote",
                                 self.fav_shared_fill)
 
@@ -434,7 +434,7 @@ class FavoritesPage:
         """A shared favorite -> yours (a trade-link favorite with its search)."""
         r = self._fav_shared_one()
         if not r:
-            return self.fav_say("Pick a Community or Official favorite.")
+            return self.fav_say("Pick a Community or Built-in favorite.")
         d = r["data"]
         info = {"league": SETTINGS.get("league") or "", "query": copy.deepcopy(d.get("query") or {}),
                 "sort": copy.deepcopy(d.get("sort") or {"price": "asc"})}
@@ -513,8 +513,7 @@ class FavoritesPage:
         if len(gids) == 1 and not ids:
             acts += [("Rename group…", self.fav_rename, True, "F2"),
                      ("Move group up", lambda: self.fav_step(-1), True, "Alt+↑"),
-                     ("Move group down", lambda: self.fav_step(1), True, "Alt+↓"),
-                     ("Search every favorite in it", lambda: self.fav_search_group(gids[0]), True)]
+                     ("Move group down", lambda: self.fav_step(1), True, "Alt+↓")]
         acts += [None, ("New group…", self.fav_new_group, True)]   # (GGG policy: no Paste item - a click never reads)
         return acts
 
@@ -908,7 +907,7 @@ class FavoritesPage:
 
     def fav_show(self, first=False, card_only=False):
         """Draw the selected favorite (first: it was just picked - search it if it hasn't been this session).
-        2.103.3 (feedback: every action flickered): the card is built out of sight and swapped in at once, and
+        2.103.3 (feedback: every action flickered): the card is built out of sight and swapped in immediately, and
         card_only keeps the listings as they are."""
         v = getattr(self, "favv", None)
         if v is None:
@@ -1020,15 +1019,6 @@ class FavoritesPage:
             rec["fav_searched"] = True
             return self.reprice([rec["id"]])
         self.fav_search_link(f)
-
-    def fav_search_group(self, gid):
-        for f in self.favs().in_group(gid):
-            if f.get("kind") == "item":
-                rec = self.fav_rec(f)
-                rec["fav_searched"] = True
-                self.reprice([rec["id"]])
-            else:
-                self.fav_search_link(f)
 
     @staticmethod
     def fav_status(f):

@@ -10,7 +10,7 @@ from . import buglog
 from .config import load_json
 from .style import C
 
-VIEWS = ("Official", "Community", "Mine")
+VIEWS = ("Built-in", "Community", "Mine")
 OFFICIAL_KEY = {"regex": "regex", "trade": "trade"}
 
 
@@ -18,7 +18,7 @@ def view_rows(view, mine, posts, official, key):
     """-> the rows for one view, each copy once: [{"data", "origin" ("mine" / "board" / "official"), "_post", "_i"}].
     mine: your local items; posts: board posts ({"data", ...}); official: the Official list's data; key(data) -> the
     text that makes two copies the same."""
-    if view == "Official":
+    if view == "Built-in":
         pool = [{"data": p["data"], "origin": "board", "_post": p} for p in posts if p.get("promoted")] + \
                [{"data": d, "origin": "official"} for d in official]
     elif view == "Community":
@@ -169,7 +169,7 @@ class SharePage:
         if ab is None:
             return
         if self.share_is_admin():
-            ab.config(text="Remove from Official" if (post or {}).get("promoted") else "Make Official")
+            ab.config(text="Remove from Built-in" if (post or {}).get("promoted") else "Make Built-in")
             ab.state(["!disabled"] if post else ["disabled"])
             if not ab.winfo_manager():
                 ab.pack(side="right", padx=(8, 0))
@@ -184,7 +184,7 @@ class SharePage:
         """An admin's promote, unpromote or hide on a board post. The Official list is read again after."""
         if not post or not self.share_is_admin():
             return None
-        said = {"promote": "Now Official.", "unpromote": "No longer Official.", "hide": "Hidden from the board."}
+        said = {"promote": "Now Built-in.", "unpromote": "No longer Built-in.", "hide": "Hidden from the board."}
 
         def after(res):
             if self._share_result(res, kind, said.get(action, "Done."), done) and action in ("promote", "unpromote"):
@@ -221,7 +221,7 @@ class SharePage:
         if not post or not self.share_is_admin():
             return []
         up = "unpromote" if post.get("promoted") else "promote"
-        return [None, ("Admin: " + ("Remove from Official" if post.get("promoted") else "Make Official"),
+        return [None, ("Admin: " + ("Remove from Built-in" if post.get("promoted") else "Make Built-in"),
                        lambda: self.share_admin(kind, post, up, done), True),
                 ("Admin: Hide from the board", lambda: self.share_admin(kind, post, "hide", done), True)]
 

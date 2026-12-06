@@ -499,30 +499,6 @@
       }
      }
     ]
-   },
-   {
-    "base": "Emerald",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3759663284"
-     },
-     {
-      "id": "explicit.stat_210067635"
-     }
-    ]
-   },
-   {
-    "base": "Emerald",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3759663284",
-      "value": {
-       "min": 7
-      }
-     }
-    ]
    }
   ],
   "read": {
@@ -994,21 +970,6 @@
       }
      }
     ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3917489142"
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
    }
   ],
   "read": {
@@ -1224,110 +1185,6 @@
      "option": "securable"
     },
     "type": "Waystone (Tier 12)"
-   },
-   {
-    "filters": {
-     "map_filters": {
-      "filters": {
-       "map_bonus": {
-        "min": 54
-       },
-       "map_packsize": {
-        "min": 7
-       },
-       "map_revives": {
-        "min": 1
-       },
-       "map_tier": {
-        "max": 12,
-        "min": 12
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "magic"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Waystone (Tier 12)"
-   },
-   {
-    "filters": {
-     "map_filters": {
-      "filters": {
-       "map_bonus": {
-        "min": 45
-       },
-       "map_packsize": {
-        "min": 6
-       },
-       "map_revives": {
-        "min": 1
-       },
-       "map_tier": {
-        "max": 12,
-        "min": 12
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "magic"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Waystone (Tier 12)"
    }
   ],
   "read": {
@@ -1392,7 +1249,7 @@
  },
  "non_english_item": {
   "advanced": false,
-  "copy_problem": "That copy is from a game that isn't in English - the price checker reads English copies only.",
+  "copy_problem": "Price Checks need the game in English.",
   "item_copy": false,
   "read": null,
   "route": "not an item",
@@ -1968,98 +1825,6 @@
      "option": "securable"
     },
     "type": "Waystone (Tier 5)"
-   },
-   {
-    "filters": {
-     "map_filters": {
-      "filters": {
-       "map_revives": {
-        "min": 4
-       },
-       "map_tier": {
-        "max": 5,
-        "min": 5
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "normal"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Waystone (Tier 5)"
-   },
-   {
-    "filters": {
-     "map_filters": {
-      "filters": {
-       "map_revives": {
-        "min": 3
-       },
-       "map_tier": {
-        "max": 5,
-        "min": 5
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "normal"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Waystone (Tier 5)"
    }
   ],
   "read": {
@@ -2249,29 +2014,15 @@
         "value": {
          "min": 54
         }
-       }
-      ],
-      "type": "and"
-     },
-     {
-      "filters": [
+       },
        {
         "id": "explicit.stat_3299347043",
         "value": {
          "min": 108
         }
-       },
-       {
-        "id": "fractured.stat_3299347043",
-        "value": {
-         "min": 108
-        }
        }
       ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
+      "type": "and"
      }
     ],
     "status": {
@@ -3346,73 +3097,6 @@
        }
       ],
       "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    }
-   },
-   {
-    "filters": {
-     "equipment_filters": {
-      "filters": {
-       "es": {
-        "min": 324
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {}
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "category": {
-        "option": "armour.chest"
-       },
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [
-       {
-        "id": "pseudo.pseudo_total_elemental_resistance",
-        "value": {
-         "min": 56
-        }
-       }
-      ],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "pseudo.pseudo_total_chaos_resistance",
-        "value": {
-         "min": 13
-        }
-       },
-       {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 72
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
      }
     ],
     "status": {
@@ -4580,79 +4264,6 @@
     "status": {
      "option": "securable"
     }
-   },
-   {
-    "filters": {
-     "equipment_filters": {
-      "filters": {
-       "es": {
-        "min": 40
-       },
-       "ev": {
-        "min": 135
-       },
-       "rune_sockets": {
-        "min": 2
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {}
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "category": {
-        "option": "armour.gloves"
-       },
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [
-       {
-        "id": "pseudo.pseudo_total_elemental_resistance",
-        "value": {
-         "min": 18
-        }
-       }
-      ],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 55
-        }
-       },
-       {
-        "id": "explicit.stat_210067635",
-        "value": {
-         "min": 6
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
-     }
-    ],
-    "status": {
-     "option": "securable"
-    }
    }
   ],
   "read": {
@@ -4829,105 +4440,6 @@
       "id": "explicit.stat_1002362373",
       "value": {
        "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Ruby",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3962278098",
-      "value": {
-       "min": 12
-      }
-     },
-     {
-      "id": "explicit.stat_1002362373",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Ruby",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_280731498",
-      "value": {
-       "min": 4
-      }
-     },
-     {
-      "id": "explicit.stat_3962278098",
-      "value": {
-       "min": 12
-      }
-     }
-    ]
-   },
-   {
-    "base": "Ruby",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_280731498",
-      "value": {
-       "min": 4
-      }
-     },
-     {
-      "id": "explicit.stat_1002362373",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Ruby",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3962278098",
-      "value": {
-       "min": 12
-      }
-     },
-     {
-      "id": "explicit.stat_1002362373",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Ruby",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_280731498"
-     },
-     {
-      "id": "explicit.stat_3962278098"
-     },
-     {
-      "id": "explicit.stat_1002362373"
-     }
-    ]
-   },
-   {
-    "base": "Ruby",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3962278098",
-      "value": {
-       "min": 12
       }
      }
     ]
@@ -5108,105 +4620,6 @@
       "id": "explicit.stat_280731498",
       "value": {
        "min": 4
-      }
-     }
-    ]
-   },
-   {
-    "base": "Sapphire",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3759663284",
-      "value": {
-       "min": 7
-      }
-     },
-     {
-      "id": "explicit.stat_3291658075",
-      "value": {
-       "min": 12
-      }
-     }
-    ]
-   },
-   {
-    "base": "Sapphire",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3759663284",
-      "value": {
-       "min": 7
-      }
-     },
-     {
-      "id": "explicit.stat_280731498",
-      "value": {
-       "min": 4
-      }
-     }
-    ]
-   },
-   {
-    "base": "Sapphire",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3291658075",
-      "value": {
-       "min": 12
-      }
-     },
-     {
-      "id": "explicit.stat_280731498",
-      "value": {
-       "min": 4
-      }
-     }
-    ]
-   },
-   {
-    "base": "Sapphire",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3759663284",
-      "value": {
-       "min": 7
-      }
-     },
-     {
-      "id": "explicit.stat_3291658075",
-      "value": {
-       "min": 12
-      }
-     }
-    ]
-   },
-   {
-    "base": "Sapphire",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3759663284"
-     },
-     {
-      "id": "explicit.stat_3291658075"
-     },
-     {
-      "id": "explicit.stat_280731498"
-     }
-    ]
-   },
-   {
-    "base": "Sapphire",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3759663284",
-      "value": {
-       "min": 7
       }
      }
     ]
@@ -5396,57 +4809,6 @@
        }
       ],
       "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Urn Relic"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {}
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "sanctum.stat_2287831219",
-        "value": {
-         "min": 18
-        }
-       },
-       {
-        "id": "sanctum.stat_1583320325",
-        "value": {
-         "min": 10
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
      }
     ],
     "status": {
@@ -5714,64 +5076,6 @@
        }
       ],
       "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {}
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [
-       {
-        "id": "pseudo.pseudo_total_elemental_resistance",
-        "value": {
-         "min": 48
-        }
-       }
-      ],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 85
-        }
-       },
-       {
-        "id": "explicit.stat_1050105434",
-        "value": {
-         "min": 55
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
      }
     ],
     "status": {
@@ -6380,57 +5684,6 @@
        }
       ],
       "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {}
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "explicit.stat_3032590688",
-        "value": {
-         "min": 6
-        }
-       },
-       {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 85
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
      }
     ],
     "status": {
@@ -7722,70 +6975,6 @@
        }
       ],
       "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Sapphire Ring"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {}
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "nonunique"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [
-       {
-        "id": "pseudo.pseudo_total_elemental_resistance",
-        "value": {
-         "min": 48
-        }
-       }
-      ],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 85
-        }
-       },
-       {
-        "id": "explicit.stat_1050105434",
-        "value": {
-         "min": 54
-        }
-       },
-       {
-        "id": "explicit.stat_3261801346",
-        "value": {
-         "min": 7
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 2
-      }
      }
     ],
     "status": {
@@ -9321,111 +8510,6 @@
       }
      }
     ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_2777224821",
-      "value": {
-       "min": 34
-      }
-     },
-     {
-      "id": "explicit.stat_3917489142",
-      "value": {
-       "min": 9
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_2777224821",
-      "value": {
-       "min": 34
-      }
-     },
-     {
-      "id": "explicit.stat_1210760818",
-      "value": {
-       "min": 22
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3917489142",
-      "value": {
-       "min": 9
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_2777224821"
-     },
-     {
-      "id": "explicit.stat_3917489142"
-     },
-     {
-      "id": "explicit.stat_1210760818"
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3917489142",
-      "value": {
-       "min": 9
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
    }
   ],
   "read": {
@@ -9626,135 +8710,6 @@
       "id": "explicit.stat_1210760818",
       "value": {
        "min": 22
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_2777224821",
-      "value": {
-       "min": 34
-      }
-     },
-     {
-      "id": "explicit.stat_3917489142",
-      "value": {
-       "min": 9
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_2777224821",
-      "value": {
-       "min": 34
-      }
-     },
-     {
-      "id": "explicit.stat_1210760818",
-      "value": {
-       "min": 22
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3917489142",
-      "value": {
-       "min": 9
-      }
-     },
-     {
-      "id": "explicit.stat_1210760818",
-      "value": {
-       "min": 22
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3917489142",
-      "value": {
-       "min": 9
-      }
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_2777224821"
-     },
-     {
-      "id": "explicit.stat_3917489142"
-     },
-     {
-      "id": "explicit.stat_1210760818"
-     },
-     {
-      "id": "pseudo.pseudo_number_of_uses_remaining",
-      "value": {
-       "min": 10
-      }
-     }
-    ]
-   },
-   {
-    "base": "Breach Tablet",
-    "count_min": null,
-    "filters": [
-     {
-      "id": "explicit.stat_3917489142",
-      "value": {
-       "min": 9
       }
      },
      {
@@ -10097,122 +9052,6 @@
      "option": "securable"
     },
     "type": "Waystone (Tier 15)"
-   },
-   {
-    "filters": {
-     "map_filters": {
-      "filters": {
-       "map_bonus": {
-        "min": 162
-       },
-       "map_iir": {
-        "min": 28
-       },
-       "map_magic_monsters": {
-        "min": 13
-       },
-       "map_packsize": {
-        "min": 14
-       },
-       "map_rare_monsters": {
-        "min": 41
-       },
-       "map_tier": {
-        "max": 15,
-        "min": 15
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "rare"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Waystone (Tier 15)"
-   },
-   {
-    "filters": {
-     "map_filters": {
-      "filters": {
-       "map_bonus": {
-        "min": 135
-       },
-       "map_iir": {
-        "min": 24
-       },
-       "map_magic_monsters": {
-        "min": 11
-       },
-       "map_packsize": {
-        "min": 12
-       },
-       "map_rare_monsters": {
-        "min": 34
-       },
-       "map_tier": {
-        "max": 15,
-        "min": 15
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "false"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "rare"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Waystone (Tier 15)"
    }
   ],
   "read": {
@@ -10411,116 +9250,6 @@
        },
        "map_revives": {
         "min": 1
-       },
-       "map_tier": {
-        "max": 16,
-        "min": 16
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "rare"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Waystone (Tier 16)"
-   },
-   {
-    "filters": {
-     "map_filters": {
-      "filters": {
-       "map_bonus": {
-        "min": 135
-       },
-       "map_iir": {
-        "min": 36
-       },
-       "map_packsize": {
-        "min": 18
-       },
-       "map_revives": {
-        "min": 0
-       },
-       "map_tier": {
-        "max": 16,
-        "min": 16
-       }
-      }
-     },
-     "misc_filters": {
-      "filters": {
-       "corrupted": {
-        "option": "true"
-       }
-      }
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "rare"
-       }
-      }
-     }
-    },
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Waystone (Tier 16)"
-   },
-   {
-    "filters": {
-     "map_filters": {
-      "filters": {
-       "map_bonus": {
-        "min": 112
-       },
-       "map_iir": {
-        "min": 30
-       },
-       "map_packsize": {
-        "min": 15
-       },
-       "map_revives": {
-        "min": 0
        },
        "map_tier": {
         "max": 16,
@@ -11104,58 +9833,6 @@
      "option": "securable"
     },
     "type": "Heavy Belt"
-   },
-   {
-    "filters": {
-     "misc_filters": {
-      "filters": {}
-     },
-     "trade_filters": {
-      "filters": {
-       "indexed": {
-        "option": "3days"
-       }
-      }
-     },
-     "type_filters": {
-      "filters": {
-       "rarity": {
-        "option": "unique"
-       }
-      }
-     }
-    },
-    "name": "Headhunter",
-    "stats": [
-     {
-      "filters": [],
-      "type": "and"
-     },
-     {
-      "filters": [
-       {
-        "id": "explicit.stat_4080418644",
-        "value": {
-         "min": 46
-        }
-       },
-       {
-        "id": "explicit.stat_3299347043",
-        "value": {
-         "min": 54
-        }
-       }
-      ],
-      "type": "count",
-      "value": {
-       "min": 1
-      }
-     }
-    ],
-    "status": {
-     "option": "securable"
-    },
-    "type": "Heavy Belt"
    }
   ],
   "read": {
@@ -11302,7 +9979,25 @@
   },
   "item_copy": true,
   "label": "no listings match - not priced (searched by name (kaom's heart), unidentified only)",
-  "mods": [],
+  "mods": [
+   {
+    "auto": "ignore",
+    "group": "total",
+    "ids": [
+     "equip:ar"
+    ],
+    "impact": "ignore",
+    "kind": "Total",
+    "min_max": {
+     "min": 486
+    },
+    "note": "total Armour at 20% quality (yours is 0%): the mods that add Armour are counted in it",
+    "shown": "Armour: 540  (at 20% quality (yours is 0%))",
+    "sid": "equip:ar",
+    "text": "Total Armour",
+    "value": 540
+   }
+  ],
   "queries": [
    {
     "filters": {

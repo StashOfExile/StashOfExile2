@@ -21,14 +21,17 @@ from . import communitymods as CM
 # per day, list and app version only); only what you send is rate-limited by a hashed address kept for that day.
 LEAVES_PC = ("Until you tick a box below, the community server gets only your IP address, app version and league, from "
              "the app's downloads. It keeps no copy of your IP address from downloads.")
-LEAVES_PC_MORE = ("The app downloads shared prices, events and patch notes from the community server. It contacts the "
+LEAVES_PC_MORE = ("The app reads the game's log file, Client.txt, for zone changes, whispers, deaths and run times, "
+                  "which Map Profit, Leaderboards and the helpers use. "
+                  "It never changes the file, and the file never leaves your PC. The app downloads shared ratings, map "
+                  "ranks, events and patch notes from the community server. It contacts the "
                   "trade site for price checks and the league list, poe.ninja for prices when the community server's "
                   "copy doesn't answer, GitHub for update checks and game data, and GGG's image server and GitHub for "
                   "item pictures. Your wealth, stash contents, account name and character names never leave this PC.")
 RIGHTS = "Untick a box and the app stops sending it immediately, including anything waiting to be sent."
 RIGHTS_MORE = ("Leave and delete my data, in Settings › Privacy & community:\n"
                "• Deletes your Count me ID and the error reports only your install sent.\n"
-               "• Removes your install ID from your prices, Mod Book ratings, map ranks, campaign zones and "
+               "• Removes your install ID from your Mod Book ratings, map ranks, campaign zones and "
                "unrecognized mod lines, so they can't be linked to you.\n"
                "• With a community account, deletes your name and leaderboard times. Your strats stay as 'Former "
                "member'.\n"

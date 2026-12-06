@@ -97,7 +97,8 @@ class CalendarPage:
         self.cal_head = PanelHead(lf, "Calendar")
         self.cal_head.pack(fill="x")
         self.cal_grid = tk.Canvas(lf, bg=P1, highlightthickness=0, bd=0)
-        self.cal_grid.bind("<Configure>", lambda e: self.cal_draw())
+        from .style import fit                          # 3.4.1: drawn once the size settles
+        fit(self.cal_grid, self.cal_draw, min_delta=1, delay=40, both=True, draw_first=True)
         self.cal_grid.bind("<Map>", lambda e: self.cal_draw_soon())
         self.cal_grid.bind("<Button-1>", self.cal_grid_click)
         self.cal_grid.bind("<Button-3>", self.cal_grid_menu)
@@ -436,7 +437,7 @@ class CalendarPage:
         kv.columnconfigure(1, weight=1)
         rows = [("What", CD.label(ev), kind_color(ev["kind"])), ("Name", ev["name"], C["text"]),
                 ("Starts", CD.starts_line(ev), C["text"]), ("Ends", CD.ends_line(ev), C["text"]),
-                ("Posted by", ev.get("by") or "Official", C["text"])]
+                ("Posted by", ev.get("by") or "StashOfExile2", C["text"])]
         if ev.get("note"):
             rows.append(("Note", ev["note"], C["text"]))
         vals = []

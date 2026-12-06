@@ -155,7 +155,7 @@ import_old_data()
 # replaces the one in the data folder (the old one is kept as a .bak); your own files (settings, rules, lists) are
 # never touched. Bump a number here when you ship a changed file.
 BUNDLED_DATA = {"modlists.json": 2, "gamedata.json": 1, "regexdata.json": 7, "default_rules.json": 5, "searchdata.json": 2, "anointdata.json": 2, "cxnames.json": 1,
-                "gamedb.json": 9, "gamedb_hide.json": 2, "atlasmasters.json": 2, "uniquedata.json": 2, "bossdata.json": 2, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
+                "gamedb.json": 9, "gamedb_hide.json": 2, "atlasmasters.json": 2, "uniquedata.json": 2, "bossdata.json": 3, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
 DATA_UPDATED = []
 
 
@@ -210,6 +210,7 @@ DEFAULTS = {
     "pc_key": "Ctrl+D",    # 2.83.1 (feedback): the price check key (was the game's plain Ctrl+C)
     "pc_front": True,      # ...and brings the app to the front
     "pc_popup": False,     # 2.113.0: ...or shows it in a card over the game instead (pcpop.py)
+    "pc_card_layout": "compact",   # 3.4.1: the Price check overlay's layout, "compact" or "full" (pcpop.card_layout)
     "pc_both": False,      # 2.123.2: ...and the app shows it too (Here | Overlay | Both)
     "pc_close_key": "Esc",  # 2.121.1: closes that card (only while it's open and the game is in front)
     "drawer_key": "Ctrl+Shift+Space",   # drawer build: shows the app and puts it away (SETTINGS["drawer"]: drawer.py)
@@ -270,7 +271,7 @@ def save_json(name, data):
     the app's log (buglog) instead of passing silently."""
     tmp = None
     try:
-        # 3.2.0, owner's report: two saves of one file at once shared one .tmp - "used by another process". Each
+        # 3.2.0, owner's report: two saves of one file at the same time shared one .tmp - "used by another process". Each
         # save writes its own; Windows' short holds on the file - antivirus, indexing - get three more tries
         tmp = f"{P(name)}.{os.getpid()}.{threading.get_ident()}.tmp"
         text = json.dumps(data)           # 2.25.1: dumps - one go, the fast C encoder - json.dump streams through

@@ -3,7 +3,7 @@
 // No logins: the first time a player posts, votes or reports, the app joins with a display name (POST /auth/join) and
 // keeps the key it gets back. New accounts are limited per internet address per day (JOINS_PER_DAY) so votes can't be
 // stuffed. Posts (strats and one-liners in the standard layout - checked with schema.json, written by
-// tools/build_strats.py from the app's own rules) are live at once; enough reports hide one until an admin looks.
+// tools/build_strats.py from the app's own rules) are live immediately; enough reports hide one until an admin looks.
 // Admins (anyone who entered the ADMIN_KEY secret in the app) hide, delete, ban and promote - promoted posts join the
 // Built-in list.
 //
@@ -317,12 +317,14 @@ async function housekeeping(env) {
   await metaSet(env, "swept", day);
   sweptDay = day;
   await env.DB.batch([
-    env.DB.prepare("DELETE FROM limits WHERE day <> ?").bind(day),
+    // "day < ?" and "ok IN (0, 1)": the forms the limits_day and usage_pings_last indexes answer, so the daily delete
+    // reads the rows that go, not the whole table (test/freeplan.test.mjs)
+    env.DB.prepare("DELETE FROM limits WHERE day < ?").bind(day),
     env.DB.prepare("DELETE FROM joins WHERE day <> ?").bind(day),
     env.DB.prepare("DELETE FROM bug_limits WHERE day <> ?").bind(day),
     env.DB.prepare("DELETE FROM sessions WHERE expires < ?").bind(now()),
     env.DB.prepare("DELETE FROM app_error_installs WHERE last < ?").bind(now() - 30 * 86400),     // 2.137.0
-    env.DB.prepare("DELETE FROM usage_pings WHERE last < ?").bind(now() - 30 * 86400),            // was on every ping
+    env.DB.prepare("DELETE FROM usage_pings WHERE ok IN (0, 1) AND last < ?").bind(now() - 30 * 86400),   // was on every ping
     env.DB.prepare("DELETE FROM downloads WHERE day < date('now', ?)").bind(`-${DOWNLOAD_DAYS} days`),     // 3.3.0
     env.DB.prepare("DELETE FROM data_reports WHERE status IN ('fixed', 'dismissed') AND done_at < ?").bind(now() - REPORT_KEEP),
     // 2.137.0: a flood of made-up errors can't fill the database - the newest 5,000 kinds stay
@@ -354,11 +356,20 @@ async function snapshot(env, key, secs, make) {
 async function uncache(key) {
   try { await caches.default.delete(new Request("https://cache.soe2-board/" + key.replace(/^\//, ""))); } catch (_e) { /* expires on its own */ }
 }
+// The key is the path (and league) alone, never the caller: use it only for answers that are the same for everyone.
+const CACHE_SECS = 600;
 async function cached(key, secs, make) {
   let cache = null;
   try { cache = caches.default; } catch (_e) { /* no cache here (tests): answer straight */ }
   const k = new Request("https://cache.soe2-board/" + key.replace(/^\//, ""));
-  if (cache) { const hit = await cache.match(k); if (hit) return hit; }
+  if (cache) {
+    const hit = await cache.match(k);
+    if (hit) {                                   // the app gets the headers a fresh answer has
+      const out = new Response(hit.body, hit);
+      out.headers.set("Cache-Control", "no-store");
+      return out;
+    }
+  }
   const res = await make();
   if (cache && res.status === 200) {
     const keep = new Response(res.clone().body, res);
@@ -459,14 +470,25 @@ const MIGRATIONS = [
   "DELETE FROM snapshots WHERE k = '/official'",
   "DELETE FROM meta WHERE k = 'patch_feed'",                    // 3.4.1: the forum address nothing reads any more
 ];
+// Free plan: a database stamped with this list's signature needs none of it again, so a cold start reads one meta row
+// instead of running every statement (some scan a whole table) and the once-only checks. A statement that fails for
+// any reason other than "already there" leaves the stamp unset, so the next cold start tries again.
+const ALREADY = /duplicate column|already exists/i, DROPPED = /no such column/i;
+const alreadyDone = (sql, e) => { const why = String(e?.message ?? e); return ALREADY.test(why) || (/DROP COLUMN/.test(sql) && DROPPED.test(why)); };
 async function migrate(env) {
   if (migrated) return;
+  const sig = `${MIGRATIONS.length}:${(await sha256(MIGRATIONS.join("\n"))).slice(0, 16)}`;
+  try {
+    if ((await metaGet(env, "schema_sig")) === sig) { migrated = true; return; }
+  } catch (_e) { /* a new database: no meta table yet */ }
+  let clean = true;
   for (const sql of MIGRATIONS) {
-    try { await env.DB.prepare(sql).run(); } catch (_e) { /* already there */ }
+    try { await env.DB.prepare(sql).run(); } catch (e) { if (!alreadyDone(sql, e)) clean = false; }
   }
-  try { await imageKeys(env); } catch (_e) { /* next time */ }
+  try { await imageKeys(env); } catch (_e) { /* next time */ clean = false; }
   try { await lbMulti(env); } catch (_e) { /* next time (migrated stays false below) */ migrated = false; return; }
   migrated = true;
+  if (clean) { try { await metaSet(env, "schema_sig", sig); } catch (_e) { /* next cold start */ } }
 }
 
 
@@ -509,7 +531,8 @@ async function imageKeys(env) {
 const today = () => new Date().toISOString().slice(0, 10);
 // a daily allowance: false when `who` already did `what` `max` times today
 async function allowance(env, what, whoId, max, count = true) {
-  const day = today(), key = await sha256(`${what}|${whoId}|${day}`);    // yesterday's rows: housekeeping
+  // The day is part of the key, so an older row never counts toward today, whether or not housekeeping removed it yet.
+  const day = today(), key = await sha256(`${what}|${whoId}|${day}`);
   const row = await env.DB.prepare("SELECT n FROM limits WHERE key = ?").bind(key).first();
   if (row && row.n >= max) return false;
   if (count) await env.DB.prepare("INSERT INTO limits (key, n, day) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET n = n + 1").bind(key, day).run();
@@ -604,7 +627,7 @@ async function join(req, env) {
   return json({ token, user: { id, name: clean, admin: false, reviewer: false } }, 201);
 }
 
-// 2.86.1: a name the filter refuses becomes "Player-<id>"; its owner may pick a new one at once (no 7-day wait)
+// 2.86.1: a name the filter refuses becomes "Player-<id>"; its owner may pick a new one immediately (no 7-day wait)
 async function resetName(env, id) {
   const name = "Player-" + id.slice(1, 7);
   await env.DB.prepare("UPDATE users SET name = ?, renamed = 0, name_reset = 1 WHERE id = ?").bind(name, id).run();
@@ -1388,19 +1411,26 @@ function appVersion(ua) {
   const m = /^StashOfExile2\/(\d{1,2}\.\d{1,3}\.\d{1,3})(?!\d)/.exec(String(ua ?? ""));
   return m ? m[1] : "other";
 }
+// Free plan: a (day, kind, version) row this isolate already wrote exists for the rest of the day, so the check that
+// reads the day's rows runs once per version, not on every download.
+let countedDay = "";
+const countedRows = new Set();
 async function countDownload(req, env, path) {
   const what = DOWNLOADS[path];
   if (!what || req.method !== "GET") return false;
   try {
     const day = today();
+    if (countedDay !== day) { countedDay = day; countedRows.clear(); }
     let v = appVersion(req.headers.get("User-Agent"));
-    if (v !== "other") {                           // a version not seen today counts as "other" once the day is full
+    const known = countedRows.has(`${what}|${v}`);
+    if (v !== "other" && !known) {                 // a version not seen today counts as "other" once the day is full
       const seen = await env.DB.prepare(`SELECT (SELECT COUNT(*) FROM downloads WHERE day = ?1 AND what = ?2 AND v = ?3) AS has,
         (SELECT COUNT(*) FROM downloads WHERE day = ?1 AND what = ?2) AS n`).bind(day, what, v).first();
       if (!seen?.has && (seen?.n ?? 0) >= DOWNLOAD_VERSIONS) v = "other";
     }
     await env.DB.prepare(`INSERT INTO downloads (day, what, v, n) VALUES (?1, ?2, ?3, 1)
       ON CONFLICT(day, what, v) DO UPDATE SET n = n + 1`).bind(day, what, v).run();
+    countedRows.add(`${what}|${v}`);
   } catch (_e) { return false; }                  // counting never stops a download
   return true;
 }
@@ -1461,7 +1491,7 @@ async function eventSave(req, env, me, id = 0) {
       status = 'live', by_id = ?7, at = ?8 WHERE id = ?9`)
       .bind(e.kind, e.name, e.start, e.end, e.link, e.note, me.id, now(), id).run();
     if (!done?.meta?.changes) return fail(404, "no such event");
-    await uncache("/events");                         // this data centre shows it at once; others within 5 minutes
+    await uncache("/events");                         // this data centre shows it immediately; others within 10 minutes
     return json({ event: eventOut({ id, ...e }) });
   }
   const made = await env.DB.prepare(`INSERT INTO events (kind, name, start, end, link, note, status, by_id, at)
@@ -1565,7 +1595,7 @@ function steamDrafts(appid, items, nowSecs) {
 async function steamCheck(env, force = false) {
   const last = Number(await metaGet(env, "steam_at")) || 0;
   if (!force && now() - last < STEAM_EVERY) return { checked: false, added: 0 };
-  await metaSet(env, "steam_at", now());                // set first: two requests at once make one check
+  await metaSet(env, "steam_at", now());                // set first: two requests at the same time make one check
   let added = 0, read = 0;
   for (const [appid] of STEAM_APPS) {
     let items = [];
@@ -1696,7 +1726,7 @@ async function patchList(env, me) {
 // ------------------------------------------------------------------ 3.3.0 owner: data reports from Codex pages
 // POST /reports, no account: a page, the row's ref, what is wrong, a note. The same row and kind again adds one to
 // its count. GET /reports and POST /reports/:id are for admins: hide, fixed, dismiss, reopen. GET /reports/hidden is
-// for every app: the rows an admin hid, which the app leaves out at once.
+// for every app: the rows an admin hid, which the app leaves out immediately.
 const REPORT_PAGES = ["search", "ratemods", "maps", "library"];
 const REPORT_KINDS = ["wrong", "missing", "removed", "other"];
 const REPORT_ACTIONS = { hide: "hidden", fixed: "fixed", dismiss: "dismissed", reopen: "open" };
@@ -1772,7 +1802,7 @@ async function usagePing(req, env) {
 }
 
 async function usageCount(env) {
-  return cached("/usage/count", 300, () => snapshot(env, "/usage/count", 300, () => usageCountNow(env)));
+  return cached("/usage/count", CACHE_SECS, () => snapshot(env, "/usage/count", CACHE_SECS, () => usageCountNow(env)));
 }
 async function usageCountNow(env) {
   const t = now();
@@ -1985,19 +2015,19 @@ export default {
       if (path === "/" || path === "/health") return json({ ok: true, schema: RULES.schema });
       await countDownload(req, env, path);                                                  // 3.3.0
       if (path === "/auth/join" && req.method === "POST") return join(req, env);
-      if (path === "/official") return cached("/official", 600, () => snapshot(env, "/official", 3600, () => official(env)));
+      if (path === "/official") return cached("/official", CACHE_SECS, () => snapshot(env, "/official", 3600, () => official(env)));
       if (path === "/usage/ping" && req.method === "POST") return usagePing(req, env);      // UI overhaul
       if (path === "/usage/count" && req.method === "GET") return usageCount(env);
       if (path === "/mods/batch" && req.method === "POST") return modBatch(req, env);
       if (path === "/install/leave" && req.method === "POST") return installLeave(req, env);   // owner 2026-11-30
       if (path === "/mods/stats") { const k = `/mods/stats?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
-        return cached(k, 600, () => snapshot(env, k, 3600, () => modStats(url, env))); }
+        return cached(k, CACHE_SECS, () => snapshot(env, k, 3600, () => modStats(url, env))); }
       if (path === "/gems") return json({ league: String(url.searchParams.get("league") || "").slice(0, 60), gems: [] });   // 3.4.1
-      if (path === "/mods/ratings") return cached("/mods/ratings", 600, () => snapshot(env, "/mods/ratings", 3600, () => modRatings(env)));
+      if (path === "/mods/ratings") return cached("/mods/ratings", CACHE_SECS, () => snapshot(env, "/mods/ratings", 3600, () => modRatings(env)));
       if (path === "/mods/unmatched") return unmatchedMods(env);
-      if (path === "/maps/ratings") return cached("/maps/ratings", 600, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
+      if (path === "/maps/ratings") return cached("/maps/ratings", CACHE_SECS, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
       if (path === "/campaign/zones") return campaignZones(env);
-      if (path === "/events" && req.method === "GET") return cached("/events", 300, () => eventList(env));   // 3.3.0: no account needed
+      if (path === "/events" && req.method === "GET") return cached("/events", CACHE_SECS, () => eventList(env));   // 3.3.0: no account needed
       if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization")) return patchList(env, null);
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);

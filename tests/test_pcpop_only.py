@@ -13,6 +13,21 @@ import test_pcpop_typing as TY                            # noqa: E402  (sets HO
 from soe2.mods import norm                                 # noqa: E402
 
 
+def setUpModule():                       # 3.4.1: Compact is the default; these test the Full layout
+    from soe2.config import SETTINGS
+    global _LAYOUT
+    _LAYOUT = SETTINGS.get("pc_card_layout")
+    SETTINGS["pc_card_layout"] = "full"
+
+
+def tearDownModule():
+    from soe2.config import SETTINGS
+    if _LAYOUT is None:
+        SETTINGS.pop("pc_card_layout", None)
+    else:
+        SETTINGS["pc_card_layout"] = _LAYOUT
+
+
 class Only(unittest.TestCase):
     setUpClass = classmethod(TY.Typing.setUpClass.__func__)
     tearDownClass = classmethod(TY.Typing.tearDownClass.__func__)

@@ -154,9 +154,9 @@ class ColorKey(unittest.TestCase):
         w = FakeWin()
         L.apply(w)
         self.u.flags = 0                                             # (lost somewhere)
-        OverlayWindow.set_opacity(w, 200)
+        OverlayWindow.set_opacity(w, 250)
         self.assertTrue(self.key_in_force())
-        self.assertEqual(self.u.alpha, round(200 / 255 * 255))
+        self.assertEqual(self.u.alpha, 250)
 
 
 def _tk():

@@ -1,33 +1,25 @@
-"""The community Mod book (2.31.0): every install's price checks make everyone's prices better.
+"""The community Mod book (2.31.0): players' Mod Book ratings and map ranks, pooled.
 
-Once an hour (and when the app closes) the app sends the Community board a SUMMARY of the listings its own price
-checks saw since the last time - per (base, mod): how many listings and their median price, per base the same - plus
-the Mod book rules you set (High / Normal / Ignore count as your vote). Nothing else: no account names, no items, no
-listing ids. 2.69.1: off until you say yes - the first run asks (Settings › General › Community data sharing,
+Once an hour (and when the app closes) the app sends the Community board the Mod book rules you set (High / Normal /
+Ignore count as your vote), your map ranks, campaign zones and unrecognized mod lines. 3.4.1 owner (compliance): no
+prices from trade-site searches are sent or pooled any more - the board would be redistributing a dataset built from
+GGG's website (Terms of Use 7.1, 7.6). 2.69.1: off until you say yes - the first run asks (Settings › General › Community data sharing,
 "share_prices"; "share_asked" once answered). The same switch covers putting strats on the Money Makers board.
-Reading what everyone pooled works either way: it is downloaded with the same hourly sync and used where your own data has nothing to say yet -
-  * a mod the pooled prices show as valuable (enough listings, lift, median at least your Valuable mod) counts as
-    learned High ("from": "community"), unless your own data for this league decides it;
-  * a mod most players rate High (at least 3 votes, 60 %) counts as shared High (mods.COMMUNITY_ACTIVE).
-Your own rules always win. Nothing here searches the trade site."""
-import json
+Reading the pooled ratings works either way: a mod most players rate High (at least 3 votes, 60 %) counts as shared
+High (mods.COMMUNITY_ACTIVE). Your own rules always win. Nothing here searches the trade site."""
 import re
 import secrets
-import statistics
 import threading
 import time
 
 from . import board as B
 from .config import SETTINGS, load_json, save_json
 
-FILE = "community_mods.json"          # what was downloaded: {league, stats, ratings, players, ts}
-SENT = "community_sent.json"          # {last_ts, votes: {key: value}, helped: {league: n}}
+FILE = "community_mods.json"          # what was downloaded: {league, ratings, maps, players, ts}
+SENT = "community_sent.json"          # {votes: {key: value}, maps, unmatched, pushed}
 EVERY = 3600
 UPLOAD_EVERY = 45 * 60      # 2.98.5: "Upload to community" - the board takes one batch per install per 45 min
-MIN_N, MIN_BATCHES = 12, 3            # a pooled price counts once this many listings from this many summaries
 VOTE_MIN, VOTE_SHARE = 3, 0.6
-MAX_PRICES, MAX_BASES = 600, 100      # what the board takes from one batch
-POOL = "pool:"                         # 2.133.0: gear / uniques / fallback searches - never teach the Mod book
 
 _lock = threading.Lock()
 
@@ -35,21 +27,21 @@ _lock = threading.Lock()
 # Wording sweep (owner, 2026-11-30): who, what, when - the same words in Setup, Settings and the Dashboard.
 # FINAL_LINES_V2 (owner, 2026-11-30). Best times need Community data sharing, a community name and Leaderboard times
 # (leaderboard.sharing_on: "lb_share", off until you tick it), so the lines name that box.
-SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your prices from trade site searches, Mod "
+SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your Mod "
               "Book ratings, map ranks, campaign zones missing from the built-in guide, and unrecognized mod lines. "
               "With a community name and Leaderboard times on, it also sends your best times, with class, level and "
               "deaths. Each send carries a random install ID, never your name, character or account. Turn it off any "
               "time in Settings › Privacy & community.")
 # r97 (owner): Settings › Privacy & community is where you already are, so its line drops the "Turn it off" sentence
 SHARE_LINE_HERE = SHARE_LINE.replace(" Turn it off any time in Settings › Privacy & community.", "")
-SHARE_TITLE = "Share prices, ratings, map ranks, new zones and unrecognized mod lines with the community?"
+SHARE_TITLE = "Share ratings, map ranks, new zones and unrecognized mod lines with the community?"
 # Settings › Data sharing and Setup's last page: every box, Leaderboard times included, is off until you tick it
 # (owner's line; an install from before keeps Leaderboard times on: migrations.lb_share_kept_340).
-SHARE_SUB_SETTINGS = ("Each box is off until you tick it. Nothing is sold or used for ads. You get updated prices and "
+SHARE_SUB_SETTINGS = ("Each box is off until you tick it. Nothing is sold or used for ads. You get shared ratings and "
                       "map ranks either way.")
 ON_SAY = "Community data sharing is on. You can turn it off any time in Settings › Privacy & community."
-OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get updated prices and map ranks."
-SHORT = ("Prices, ratings, map ranks, new zones, unrecognized mod lines and, with a community name and Leaderboard "
+OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get shared ratings and map ranks."
+SHORT = ("Ratings, map ranks, new zones, unrecognized mod lines and, with a community name and Leaderboard "
          "times on, best times, about once an hour, with a random install ID. Never your name, character or account.")
 
 # 2.69.1: what "Community data sharing" sends - said the same way in Settings and in the first-run question
@@ -58,9 +50,6 @@ WHAT = SHARE_LINE
 # 2.89.2 (feedback): each thing sent, and what it's for. Keep this list TRUE - every
 # new upload that rides on this switch gets a line here.
 DETAILS = (
-    ("Prices your searches find", "a summary only - how many listings and their middle price, per mod, for any item "
-     "you price-check, gear too", "better "
-     "prices for everyone in the Mod Book, most of all early in a league"),
     ("Your Mod Book ratings", "the S-F tier you set for a mod. F means ignore.", "the pooled ratings that decide which mods "
      "matter"),
     ("Your map ranks", "the rank you gave a map", "the community map ranks"),
@@ -78,8 +67,7 @@ WHERE = ("All of it goes to the StashOfExile2 community server, run by the app's
          "It is never sold or used for ads. The server keeps a scrambled, hashed copy of your IP address for one day to "
          "limit abuse, then deletes it. What you shared stays, but Leave removes your install ID from it, so it can't "
          "be linked to you.")
-NEVER = ("Never sent to the community server: your name, character or account, your wealth, your items or stash. A "
-         "picture you add to a strat is public: check it before you post. Bug reports go only when you press Report a "
+NEVER = ("Never sent to the community server: your name, character or account, your wealth, your items or stash. Bug reports go only when you press Report a "
          "bug, and you see every word first. Error reports have their own switch: Help improve Stash of Exile.")
 
 
@@ -135,39 +123,6 @@ def sent_state():
     return d if isinstance(d, dict) else {}
 
 
-def helped(league=None):
-    """How many mod prices you've added to the community Mod book this league."""
-    league = league if league is not None else SETTINGS.get("league") or ""
-    return int(sent_state().get("helped", {}).get(league, 0))
-
-
-# ---------------------------------------------------------------- what this install sends
-def summary(market, since, league):
-    """Listings your price checks stored since `since` -> (prices, bases, newest ts). 2.133.0: the Mod book's listings
-    first, then the pool's (gear, uniques, fallback searches) fill what's left of the batch."""
-    if not market.db:
-        return [], [], since
-    with market.lock:
-        rows = market.db.execute("SELECT base, price_div, sids, seen FROM listings WHERE league=? AND seen>? "
-                                 "AND price_div IS NOT NULL ORDER BY seen LIMIT 20000", (league, since)).fetchall()
-        more = market.db.execute("SELECT base, price_div, sids, seen FROM pool WHERE league=? AND seen>? "
-                                 "AND price_div IS NOT NULL ORDER BY seen LIMIT 20000", (league, since)).fetchall()
-    newest, prices, bases = since, [], []
-    for tag, part in (("", rows), (POOL, more)):        # pool rows go up as "pool:<base>": kept apart on the board
-        by_pair, by_base = {}, {}
-        for base, price, sids, seen in part:
-            base = (tag + base)[:80]
-            newest = max(newest, seen)
-            by_base.setdefault(base, []).append(price)
-            for sid in json.loads(sids or "[]"):
-                by_pair.setdefault((base, sid), []).append(price)
-        prices += [{"base": b, "sid": s, "n": len(v), "med": round(statistics.median(v), 4)}
-                   for (b, s), v in sorted(by_pair.items(), key=lambda kv: -len(kv[1]))][:MAX_PRICES - len(prices)]
-        bases += [{"base": b, "n": len(v), "med": round(statistics.median(v), 4)}
-                  for b, v in sorted(by_base.items(), key=lambda kv: -len(kv[1]))][:MAX_BASES - len(bases)]
-    return prices, bases, newest
-
-
 # 2.121.1 (feedback: send unmatched_mods.txt to the cloud in a way that needs no input from anyone): the mod lines
 # your price checks couldn't match ride on the same switch and the same hourly batch - no new option. Only the wording
 # with every number as #, and the base type; never the item's name, never a note. The board publishes a line once
@@ -220,13 +175,10 @@ def vote_changes(rules, before):
 
 
 def drop_waiting():
-    """d11 (owner, 2026-11-30): sharing turned off or back on - what was seen before now is never sent. Prices, gem
-    prices, unrecognized mod lines and campaign zones collected so far are marked as handled, so turning sharing back on
+    """d11 (owner, 2026-11-30): sharing turned off or back on - what was seen before now is never sent. Unrecognized
+    mod lines and campaign zones collected so far are marked as handled, so turning sharing back on
     sends only what is seen after that. Ratings and ranks are your current choices and are sent as they stand."""
     st = sent_state()
-    now = time.time()
-    st["last_ts"] = now
-    st["gems_ts"] = now
     st["unmatched"] = (list(st.get("unmatched") or []) + [u["text"] for u in unmatched_unsent(st, limit=10000)])[-2000:]
     save_json(SENT, st)
     try:
@@ -246,8 +198,6 @@ def push(market, rules, call=None):
         return False, "off"
     league = SETTINGS.get("league") or ""
     st = sent_state()
-    since = float(st.get("last_ts", 0) or 0) or (time.time() - EVERY)
-    prices, bases, newest = summary(market, since, league)
     votes = vote_changes(dict(rules), st.get("votes", {}))
     from .maplib import ranks as map_ranks                # 2.32.0: your map ranks count as your vote too
     mine_maps = map_ranks()
@@ -257,12 +207,11 @@ def push(market, rules, call=None):
     from . import campaign as CP                          # 2.77.0: campaign zones the guide pack didn't know
     zones = CP.to_pool()
     unmatched = unmatched_unsent(st)                      # 2.121.1
-    gems, gems_ts = gems_unsent(league, st)               # 2.132.0: gem prices your searches found
-    if not prices and not votes and not maps and not zones and not unmatched and not gems:
+    if not votes and not maps and not zones and not unmatched:
         return True, 0
-    ok, d = (call or B.call)("POST", "/mods/batch", body={"cid": cid(), "key": install_key(), "league": league, "prices": prices,
-                                                         "bases": bases, "votes": votes, "maps": maps[:400],
-                                                         "zones": zones, "unmatched": unmatched, "gems": gems})
+    ok, d = (call or B.call)("POST", "/mods/batch", body={"cid": cid(), "key": install_key(), "league": league,
+                                                         "votes": votes, "maps": maps[:400], "zones": zones,
+                                                         "unmatched": unmatched})
     if not ok:
         if "too soon" not in str(d):                      # 3.3.0: a refused send is written down, never silent
             from . import buglog
@@ -270,55 +219,11 @@ def push(market, rules, call=None):
         return False, d
     CP.pooled(zones)
     st["pushed"] = time.time()
-    st["last_ts"] = newest
     st["votes"] = {k: v for k, v in dict(rules).items() if v in ("high", "normal", "ignore")}
     st["maps"] = dict(mine_maps)
     st["unmatched"] = (list(st.get("unmatched") or []) + [u["text"] for u in unmatched])[-2000:]
-    if gems:
-        st["gems_ts"] = gems_ts
-    st.setdefault("helped", {})[league] = int(st.get("helped", {}).get(league, 0)) + int(d.get("prices", 0))
     save_json(SENT, st)
-    return True, int(d.get("prices", 0))
-
-
-def gems_unsent(league, st=None):
-    """2.132.0: gem prices found by your own searches since the last batch (remnant_gems.json) -> ([{kind, level,
-    name, div}], newest time). Only market prices - nothing about you."""
-    from .config import load_json
-    st = sent_state() if st is None else st
-    since = float(st.get("gems_ts", 0) or 0)
-    out, newest = [], since
-    for k, v in (load_json("remnant_gems.json", {}) or {}).items():
-        parts = k.split("|")
-        try:
-            each, ts = v[0], float(v[1])
-        except (TypeError, ValueError, IndexError):
-            continue
-        if len(parts) != 4 or parts[0] != league or each is None or ts <= since:
-            continue
-        out.append({"kind": parts[1], "level": int(parts[2]) if parts[2] else 0, "name": parts[3], "div": float(each)})
-        newest = max(newest, ts)
-    return out[:200], newest
-
-
-def community_gem(league, kind, level, name):
-    """2.132.0: the board's pooled price for a gem -> (divines, when found) or None."""
-    memo = _GEMS.get("memo")
-    if memo is None or time.time() - memo[0] > 30:                 # (a book is read often: the file once a while)
-        d = cached()
-        table = {}
-        for row in d.get("gems") or []:
-            try:
-                table[(row[0], int(row[1]), str(row[2]))] = (float(row[3]), float(row[4]))
-            except (TypeError, ValueError, IndexError):
-                continue
-        memo = _GEMS["memo"] = (time.time(), d.get("league"), table)
-    if memo[1] != league:
-        return None
-    return memo[2].get((kind, int(level or 0), str(name).casefold()))
-
-
-_GEMS = {}
+    return True, len(votes) + len(maps)
 
 
 def upload_wait(now=None):
@@ -367,7 +272,8 @@ def safe_rows(rows):
 
 
 def pull(call=None):
-    """Download the pooled prices for your league and the community ratings. -> (True, data) / (False, why)."""
+    """Download the community ratings and map ranks, and how many installs share. -> (True, data) / (False, why).
+    3.4.1 (compliance): no pooled prices come down any more."""
     if not B.configured():
         return False, "off"
     league = SETTINGS.get("league") or ""
@@ -376,44 +282,13 @@ def pull(call=None):
         return False, s
     ok2, r = (call or B.call)("GET", "/mods/ratings")
     ok3, mp = (call or B.call)("GET", "/maps/ratings")
-    ok4, gm = (call or B.call)("GET", "/gems", {"league": league})      # 2.132.0: pooled gem prices
     num = lambda x: x if isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < 1e9 else 0   # noqa: E731
-    d = {"league": league, "stats": safe_rows(s.get("stats", [])), "players": num(s.get("players", 0)),
+    d = {"league": league, "players": num(s.get("players", 0)),
          "active": num(s.get("active")) if s.get("active") is not None else None,
          "ratings": safe_rows(r.get("ratings", [])) if ok2 else cached().get("ratings", []),
-         "maps": safe_rows(mp.get("maps", [])) if ok3 else cached().get("maps", []),
-         "gems": safe_rows(gm.get("gems", [])) if ok4 else cached().get("gems", []), "ts": time.time()}
+         "maps": safe_rows(mp.get("maps", [])) if ok3 else cached().get("maps", []), "ts": time.time()}
     save_json(FILE, d)
     return True, d
-
-
-def learned_highs(league, good, high_lift):
-    """sid -> {"tier", "lift", "n", "from": "community"} for mods the pooled prices show as valuable."""
-    d = cached()
-    if d.get("league") != league:
-        return {}
-    out = {}
-    for row in d.get("stats", []):
-        try:
-            base, sid, n, med, lift, batches = row
-        except (TypeError, ValueError):
-            continue
-        if str(base).startswith(POOL):
-            continue
-        if n >= MIN_N and batches >= MIN_BATCHES and lift is not None and lift >= high_lift and med >= good:
-            if sid not in out or lift > out[sid]["lift"]:
-                out[sid] = {"tier": "high", "lift": lift, "n": n, "from": "community", "med": med}
-    return out
-
-
-def pooled(league=None):
-    """(base, sid) -> {"n", "med", "lift", "batches"} - the community's prices (for showing next to your own)."""
-    d = cached()
-    league = league if league is not None else SETTINGS.get("league") or ""
-    if d.get("league") != league:
-        return {}
-    return {(r[0], r[1]): {"n": r[2], "med": r[3], "lift": r[4], "batches": r[5]} for r in d.get("stats", [])
-            if len(r) == 6 and not str(r[0]).startswith(POOL)}
 
 
 def rated_high():
@@ -436,11 +311,6 @@ def installs():
     if not d.get("ts"):
         return None
     return int(d.get("players") or 0), d.get("active")
-
-
-def stats_count():
-    d = cached()
-    return len(d.get("stats", [])) if d.get("league") == (SETTINGS.get("league") or "") else 0
 
 
 # ---------------------------------------------------------------- the hourly sync

@@ -155,7 +155,7 @@ class Layout(unittest.TestCase):
         self.assertEqual([b.cget("text") for b in btns], [self.app.bk_search_btn.cget("text")])
         self.assertIs(btns[0], self.app.bk_search_btn)
         self.assertEqual(filled, [], "nothing else is orange-filled")
-        self.assertNotIn("Primary", str(self.app.reprice_all_btn.cget("style")), "Re-price all is secondary")
+        self.assertFalse(hasattr(self.app, "reprice_all_btn"), "3.4.1: no Re-price all")
 
     def test_one_orange_on_an_empty_tab(self):
         self.app.pctab_pick("Tab 2")

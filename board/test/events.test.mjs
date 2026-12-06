@@ -216,7 +216,7 @@ assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status = 'live'
   steamDown = false;
   NOW += 7 * 3600;
   await E.steamCheck(live, true);
-  assert.deepEqual((await E.eventList(live)).body.events.map((e) => e.name), ["Covens of Umbra Twitch Drops"], "live at once");
+  assert.deepEqual((await E.eventList(live)).body.events.map((e) => e.name), ["Covens of Umbra Twitch Drops"], "live immediately");
 }
 
 // 3.3.0 owner: GGG's own time and zone become one moment, shown in each player's time

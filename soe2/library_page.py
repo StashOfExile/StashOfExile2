@@ -26,8 +26,8 @@ class LibraryPage:
         self.lib_info = tk.Label(bar, text="", anchor="w", padx=16, justify="left", wraplength=300, **lab)   # (2.98.0)
         self.lib_info.pack(side="left", fill="x", expand=True)
 
-        purpose = tk.Label(tab, text="How the price checker reads an item - you never need this to price things. "  # 2.114.0: shorter
-                           "Left: every base and every mod the trade site can search for. Right: paste an item.",
+        purpose = tk.Label(tab, text="Every base and mod the trade site can search for, and how the app reads a pasted item. "
+                           "You never need this to price things.",
                  bg=C["panel"], fg=C["muted"], anchor="w", justify="left", wraplength=1100, padx=8,
                  font=("Segoe UI", 9))
         purpose.pack(fill="x", pady=(0, 8))
@@ -91,7 +91,7 @@ class LibraryPage:
 
         P2 = C["panel2"]
         tk.Label(right, text="Check an item", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
-        tk.Label(right, text="Press Ctrl+C on an item in game, click the box below and press Ctrl+V. It's read at once. "
+        tk.Label(right, text="Copy an item in game with Ctrl+C and paste it below. "
                              "Price it runs the same search as your price check key.",
                  bg=P2, fg=C["muted"], anchor="w", justify="left", wraplength=420, font=("Segoe UI", 9)).pack(fill="x", pady=(2, 8))
         btns = tk.Frame(right, bg=P2)

@@ -32,7 +32,10 @@ def get(path, params=None, headers=None, timeout=20):
     tries = bases()
     for i, base in enumerate(tries):
         try:
-            r = requests.get(base + path, params=params, headers=headers, timeout=timeout)
+            hd = dict(headers or {})
+            if base.endswith("/ninja"):
+                hd["X-SOE2"] = "1"                   # (3.4.1: the board answers only the app's own requests)
+            r = requests.get(base + path, params=params, headers=hd, timeout=timeout)
         except requests.RequestException as e:
             last = e
             if i == len(tries) - 1:

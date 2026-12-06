@@ -20,8 +20,8 @@ from .stratnew import StratNewPage
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 
-ORIGIN = {"community": "Official", "mine": "Mine", "example": "Example", "board": "Community"}
-VIEWS = ("All", "Official", "Community", "Mine")             # 3.0.6: All by default (yours show with the rest)
+ORIGIN = {"community": "Built-in", "mine": "Mine", "example": "Example", "board": "Community"}
+VIEWS = ("All", "Built-in", "Community", "Mine")             # 3.0.6: All by default (yours show with the rest)
 CARD_SORT = {"Most profit per hour": ("profit", True), "Most upvoted": ("score", True),
              "Easiest first": ("thoughts_per_click", False), "Name, A to Z": ("name", False)}
 # 2.71.0: the Sort. 3.0.6 (the sort names were unclear): each choice says what it orders by,
@@ -584,12 +584,11 @@ class MoneyMakersPage(StratViews, StratNewPage):
         """The strats the search and filters show: the best for you first (the most an hour), then the rest in the
         Sort's order. An opened strat stays open (redrawn) while it is still in the list."""
         mine = self._mm_my_numbers_all()
-        costs = self.mm_costs()
         rows = []
         for s in self.mm_rows():
             m = mine.get(s["id"])
             rows.append({"key": s["id"] + "|" + s["origin"], "s": s, "mine": m, "ph": MM.per_hour(s, m),
-                         "cost": MM.run_cost(s, costs)})
+                         "cost": MM.run_cost(s)})
         if rows:
             best = max(rows, key=lambda r: r["ph"]["value"] if r["ph"] else float("-inf"))
             rows.remove(best)
@@ -694,25 +693,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
         return url
 
     # ---------------- 2.78.0: the atlas - the author's screenshot (click: see it big)
-    def mm_board_image(self, ref, s):
-        """A board image: kept on this PC after the first download (in the background; the panel redraws)."""
-        from . import stratimg
-        import os
-        p = os.path.join(stratimg.folder(), f"board_{ref[2:]}.jpg")
-        if os.path.isfile(p):
-            return p
-        busy = getattr(self, "_mm_img_busy", set())
-        if ref not in busy:
-            self._mm_img_busy = busy | {ref}
-
-            def done(path):
-                self._mm_img_busy = getattr(self, "_mm_img_busy", set()) - {ref}
-                cur = self.mm_current()
-                if path and cur and cur.get("atlas_image") == ref:
-                    self.mm_show_detail(cur)
-            self._mm_bg(lambda: stratimg.path_of(ref), done)
-        return None
-
     def mm_atlas_big(self, path):
         """The screenshot in its own window, as big as the screen allows."""
         try:
@@ -762,9 +742,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if post.get("mine") and post.get("suggestions"):
             m.add_command(label=f"Suggestions waiting ({post['suggestions']})…", command=self.bm_inbox)
         m.add_command(label="Export…", command=self.mm_export)
-        if s.get("items"):                                         # 2.46.0
-            m.add_command(label="Check cost", command=lambda: (self.mm_cost_check(True, s["id"]),
-                                                                             self.mm_show_detail(s)))
         if s["origin"] == "mine" or post.get("mine"):
             m.add_separator()
             m.add_command(label="Edit", command=self.mm_edit)
@@ -776,7 +753,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             m.add_separator()
             m.add_command(label="Admin: " + ("Un-hide" if post.get("hidden") else "Hide"),
                           command=lambda: self.mm_admin("unhide" if post.get("hidden") else "hide"))
-            m.add_command(label="Admin: " + ("Remove from Official" if post.get("promoted") else "Promote to Official"),
+            m.add_command(label="Admin: " + ("Remove from Built-in" if post.get("promoted") else "Promote to Built-in"),
                           command=lambda: self.mm_admin("unpromote" if post.get("promoted") else "promote"))
             m.add_command(label="Admin: Delete", command=lambda: self.mm_admin("delete"))
             m.add_command(label=f"Admin: Ban {post.get('author', {}).get('name', '')}",
@@ -802,7 +779,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if ok and isinstance(d, dict):
             self.mm_official = d
             save_json("board_official.json", d)
-            if self.mm_view.get() in ("Official", "All"):
+            if self.mm_view.get() in ("Built-in", "All"):
                 self.mm_reload()
             self.mm_one_fill()
 
@@ -842,9 +819,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
         from tkinter import simpledialog
         if name is None:
             from .privacy import NAME_RULE                    # 2.131.1: a made-up name, never yours in game
-            name = simpledialog.askstring("Your community name", f"To {why}, pick a community name.\n\n{NAME_RULE}\n\n"
-                                          "It can change once every 7 days (2-24 letters or numbers). No password - "
-                                          "this PC keeps a key. More: Settings › Privacy & community.",
+            name = simpledialog.askstring("Your community name", f"To {why}, pick a community name of 2-24 letters or numbers.\n\n{NAME_RULE}\n\n"
+                                          "You can change it once every 7 days, and there's no password because "
+                                          "this PC keeps a key.",
                                           parent=self.root)
         if not name:
             return False
@@ -878,17 +855,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
         s = self.mm_current()
         if not s or s["origin"] != "mine" or not self.cm_need_sharing(self.mm_post) or self.mm_need_login("post"):
             return None
-        data = {k: v for k, v in MM.tidy(s).items() if k not in ("id", "author")}
-        if not self.mm_atlas_check(data):                         # 2.89.3: a public picture - look first
-            return None
+        # 3.4.1 owner (compliance): a strat's picture never goes to the board - it stays on this PC
+        data = {k: v for k, v in MM.tidy(s).items() if k not in ("id", "author", "atlas_image")}
 
-        def work():                                               # 2.78.0: the atlas screenshot goes up first
-            from . import stratimg
-            if str(data.get("atlas_image", "")).startswith("l:"):
-                ok, ref = stratimg.upload(data["atlas_image"])
-                if not ok:
-                    return False, f"The atlas screenshot didn't upload ({ref})."
-                data["atlas_image"] = ref
+        def work():
             meta = (SETTINGS.get("mm_meta") or {}).get(s["id"]) or {}
             if meta.get("post"):                               # 2.85.0: posted before - update it, no duplicate
                 res = self.mm_board_send(lambda x: B.update(meta["post"], x), data)
@@ -900,26 +870,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
                 save_json("settings.json", SETTINGS)
             return res
         self._mm_bg(work, lambda r: self.mm_board_result(r, f"Posted \"{s['name']}\" to the Community board."))
-
-    def mm_atlas_check(self, data):
-        """2.89.3: a screenshot becomes public. Before it goes up: check it shows no character, account or guild
-        names, chat or party. Yes = upload it, No = post without it, Cancel = stop. -> False when stopped."""
-        if not str(data.get("atlas_image", "")).startswith("l:"):
-            return True
-        from tkinter import messagebox
-        if hasattr(self, "mm_atlas_answer"):                      # (tests answer for you)
-            a = self.mm_atlas_answer
-        else:
-            a = messagebox.askyesnocancel(
-                "Your atlas screenshot will be public",
-                "Anyone can see it. Check it shows NO character, account or guild names, no chat and no party - "
-                "crop it to the atlas if it does.\n\nYes: upload it.  No: post without it.  Cancel: stop.",
-                parent=self.root)
-        if a is None:
-            return False
-        if not a:
-            data.pop("atlas_image", None)
-        return True
 
     def mm_report(self):
         s = self.mm_current()
@@ -1047,48 +997,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.leave_dialog = (w, everything, go)
         return w
 
-    def mm_costs(self):
-        if getattr(self, "_mm_costs", None) is None:
-            from .stratcost import costs
-            self._mm_costs = costs()
-        return self._mm_costs
-
-    def mm_cost_check(self, force=False, only=None):
-        """Queue a cost check - only from a Check cost press: one strat (only=its id), or the strats whose cost is
-        older than a day. Never from opening the page."""
-        from .stratcost import due
-        league = SETTINGS.get("league") or ""
-        if not league:
-            return 0
-        n = 0
-        for s in self.fl_all_strats():                         # 2.85.0: Community and Official too
-            if only and s["id"] != only:
-                continue
-            if s.get("items") and (force or due(s, self.mm_costs(), league)):
-                if s["id"] in getattr(self, "_mm_cost_busy", set()):
-                    continue
-                self._mm_cost_busy = getattr(self, "_mm_cost_busy", set()) | {s["id"]}
-                self.engine.strat_cost_start(s, league)
-                n += 1
-        return n
-
-    def ev_strat_cost(self, sid, i, price, info):
-        c = self.mm_costs().setdefault(sid, {})
-        c.setdefault("prices", {})[str(i)] = price
-        c.setdefault("info", {})[str(i)] = info
-
-    def ev_strat_cost_finished(self, sid, league):
-        from .stratcost import save_costs
-        c = self.mm_costs().setdefault(sid, {})
-        c.update(at=time.time(), league=league)
-        self._mm_cost_busy = getattr(self, "_mm_cost_busy", set()) - {sid}
-        if str(sid).startswith("_new"):                           # 3.0.6: New strat's copies (not saved yet)
-            if getattr(self, "mm_new_on", False):
-                self.mm_new_cv.later(10)
-            return
-        save_costs({k: v for k, v in self.mm_costs().items() if not str(k).startswith("_new")})
-        self.mm_fill()                                            # (Cost per run: the rows and the opened strat)
-
     def mm_on_show(self):
         sh = getattr(self, "shell", None)                     # 3.3.0 owner: the sidebar goes back to All strats
         if getattr(self, "mm_detail_on", False) and not getattr(sh, "_keep_open_item", False):
@@ -1097,7 +1005,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             self.mm_league.set(self.mm_league_default())          # (your league changed in Settings)
             self.mm_filters_changed()
         self.mm_check_live(force=False)
-        # (no cost search here: opening the page is not a request - Check cost is, GGG policy)
+        # (3.4.1 owner: nothing here searches the trade site - a strat's cost is its author's estimate)
         self.mm_account_paint()
         if B.configured() and not getattr(self, "_mm_official_asked", False):
             self._mm_official_asked = True
@@ -1275,7 +1183,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         post = lambda o: o.get("_post") or {}                                   # noqa: E731
         if view == "All":                                                      # 3.0.6: every tip, once
             pool = [o for o in items if o["origin"] == "mine"] + [o for o in items if o["origin"] != "mine"]
-        elif view == "Official":
+        elif view == "Built-in":
             pool = [o for o in items if o["origin"] == "board" and post(o).get("promoted")] + \
                    [o for o in items if o["origin"] == "community"]
         elif view == "Community":
@@ -1456,7 +1364,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if post and me.get("admin"):
             m.add_separator()
             for label, act in (("Un-hide" if post.get("hidden") else "Hide", "unhide" if post.get("hidden") else "hide"),
-                               ("Remove from Official" if post.get("promoted") else "Promote to Official",
+                               ("Remove from Built-in" if post.get("promoted") else "Promote to Built-in",
                                 "unpromote" if post.get("promoted") else "promote")):
                 m.add_command(label="Admin: " + label, command=lambda a=act: self._mm_bg(
                     lambda: B.admin(post["id"], a), lambda r: (self.mm_board_result(r, f"Done: {a}."),
@@ -1547,11 +1455,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         tk.Label(intro, text="Each mod's rating and where it came from. S is best, F is ignored.  ⓘ", bg=P1,
                  fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(side="left")
         Tooltip(intro.winfo_children()[0],
-                "Where a rating comes from, in this order: You is your Mod Book rating. Players is 3+ votes on the "
-                "community board. Market is items with the mod selling clearly above that kind's middle price, "
-                "across 12+ listings in this league. No prices are shown here, they change too fast. To know what "
-                "an item is worth, press your price check key on it. Right-click a mod to rate it. Double-click "
-                "to search the trade site for it.")
+                "Each rating comes from You, Players or Market, and you can right-click a mod to rate it.")
         # 2.125.6 (feedback: the pairs that sell together were crammed at the bottom): the mods and the pairs share the
         # height on a divider you drag (remembered)
         from .style import VSplitter
@@ -1581,11 +1485,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         tk.Label(ph, text="PAIRS THAT SELL TOGETHER", bg=P1, fg=C["steel"], font=("Segoe UI", 9, "bold")).pack(side="left")
         pi = tk.Label(ph, text="  Learned from your price checks.  ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9))
         pi.pack(side="left")
-        Tooltip(pi, "Two mods whose listings ask clearly more together than the better mod alone (at least "
-                    f"{CH.PAIR_MIN_N} listings with both, {CH.PAIR_GAIN:g}x or more), from the listings your own "
-                    "price checks fetched this league. The letter comes from how far above that kind's middle price "
-                    "they ask - no prices are shown. Hover a pair for how it was worked out. A checked item with a "
-                    "pair rated S or A counts both mods as good.")
+        Tooltip(pi, "Mod pairs that sell clearly above the better mod alone; hover a pair for details.")
         pbox = tk.Frame(low, bg=P1)
         pbox.pack(fill="both", expand=True)
         pcols = (("tier", "Rating", 56, "center"), ("mods", "Mods", 450, "w"), ("from", "From", 170, "w"))
@@ -1722,11 +1622,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
         from . import crafthelper as CH
         kind = kind or getattr(self, "mm_ch_kind", "tablet")
         R.load()
-        pooled = CH._pooled()
         out = []
         for m in R.mods(kind):
             sid = MM.stat_id(m["line"])
-            r = CH.rating(kind, m, ttype, pooled)
+            r = CH.rating(kind, m, ttype)
             out.append((m, r[0] in CH.GOOD, r, sid))
         out.sort(key=lambda r: (CH._rank(r[2][0]), r[0]["text"]))
         return out
@@ -1865,7 +1764,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
 
 # d11 (owner, 2026-11-30): the Leave words, one place (the dialog, the Done message, Settings and PRIVACY.md agree).
 LEAVE_TITLE = "Leave and delete your data?"
-LEAVE_ALL_BOX = "Also delete everything I posted: strats, pictures and suggestions"
+LEAVE_ALL_BOX = "Also delete everything I posted: strats and suggestions"
 LEAVE_ALL_NOTE = "This also deletes your votes and reviews on strats."
 
 
@@ -1873,10 +1772,10 @@ def leave_lines(account):
     """The dialog's lines, with or without a community account (FINAL_LINES_V2 items 19 and 20)."""
     if account:
         out = ["Deleted: your name, leaderboard times, Count me ID and the error reports only your install sent.",
-               "Stay as 'Former member': your strats, pictures and suggestions."]
+               "Stay as 'Former member': your strats and suggestions."]
     else:
         out = ["Deleted: your Count me ID and the error reports only your install sent."]
-    return out + ["Stay, without your install ID: prices, Mod Book ratings, map ranks, campaign zones and unrecognized "
+    return out + ["Stay, without your install ID: Mod Book ratings, map ranks, campaign zones and unrecognized "
                   "mod lines.",
                   "This can't be undone."]
 

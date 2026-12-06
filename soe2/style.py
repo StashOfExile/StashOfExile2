@@ -327,7 +327,7 @@ def _switch_img(root, on, hover=False, disabled=False, w=68, h=24, gap=8):
 
 def switch_look(root, look):
     """drawer build: the switches' look - "onoff" (ON | OFF, the accent) or "seg" (the Drawer's ✓ On | Off). Every
-    switch in the app follows at once (the same ttk element, laid out again)."""
+    switch in the app follows immediately (the same ttk element, laid out again)."""
     if SWITCH_LOOK[0] == look:
         return
     SWITCH_LOOK[0] = look
@@ -465,6 +465,27 @@ def dialog_anchor(win, parent=None):
     return win.winfo_screenwidth() // 2, win.winfo_screenheight() // 2
 
 
+def window_hwnd(win):
+    """The Windows handle of win's top window, or 0 (not Windows, not made yet)."""
+    try:
+        return int(win.winfo_toplevel().wm_frame(), 16)
+    except (tk.TclError, ValueError, AttributeError):
+        return 0
+
+
+def screen_middle(win, w, h, point=None):
+    """(x, y) that puts a w x h window in the middle of a monitor's work area: the one holding point (x, y), else
+    the main monitor. 3.4.1 owner (the start-up screen and the first window were off center at 125% and 150%): the
+    monitor is read in win's own DPI awareness, so its pixels are the pixels Tk places win in - the process may
+    switch to per-monitor awareness mid-run (a screen read does), and then raw reads use other pixels."""
+    from .drawer import root_dpi
+    with root_dpi(window_hwnd(win)):
+        px, py = point if point else (1, 1)                  # (the main monitor holds 0, 0 on Windows)
+        l, t, r, b = monitor_rect(win, px, py)
+    w, h = min(w, r - l), min(h, b - t)
+    return l + (r - l - w) // 2, t + (b - t - h) // 2
+
+
 def center_over(win, parent, size=None):
     """2.98.3: put a dialog in the middle of `parent` (the app), kept on the monitor the app is on - never pushed to
     the main monitor (feedback: Privacy & community's questions opened on the other screen). With the app hidden
@@ -600,17 +621,24 @@ def responsive(root):
         buglog.caught()
 
 
-def fit(widget, fn, min_delta=12, delay=150):
+def fit(widget, fn, min_delta=12, delay=150, both=False, draw_first=False):
     """Call fn() again (debounced) whenever widget's width changes by min_delta or more - for anything drawn to a
-    width (a canvas card, a chart, a list of cards). The first size it gets doesn't count (it was drawn for it)."""
-    st = {"w": 0, "after": None}
+    width (a canvas card, a chart, a list of cards). The first size it gets doesn't count (it was drawn for it).
+    3.4.1: both=True - a change of height counts too (a drawing that fills its box); draw_first=True - the first
+    size draws it immediately (nothing drew it before), later ones wait for the size to settle."""
+    st = {"w": 0, "h": 0, "after": None}
 
     def cfg(e):
-        if abs(e.width - st["w"]) < min_delta:
+        if abs(e.width - st["w"]) < min_delta and not (both and abs(e.height - st["h"]) >= min_delta):
             return
         first = not st["w"]
-        st["w"] = e.width
+        st["w"], st["h"] = e.width, e.height
         if first:
+            if draw_first:
+                try:
+                    fn()
+                except Exception:
+                    buglog.caught()
             return
         if st["after"] is not None:
             try:
@@ -996,26 +1024,34 @@ def monitor_rect(root, x, y, full=False):
     taskbar. Popups are kept on THAT monitor; winfo_screenwidth() is only the main monitor, which pushed popups over
     to it when the app was on another one."""
     if sys.platform == "win32":
+        from .gamemon import ui_dpi                      # 3.4.1 owner (monitors): in the app's pixels, any thread
         try:
-            import ctypes
-            from ctypes import wintypes
-
-            class MONITORINFO(ctypes.Structure):
-                _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
-                            ("dwFlags", wintypes.DWORD)]
-            u = ctypes.windll.user32
-            u.MonitorFromPoint.restype = ctypes.c_void_p
-            u.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
-            u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(MONITORINFO)]
-            h = u.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 2)        # MONITOR_DEFAULTTONEAREST
-            mi = MONITORINFO()
-            mi.cbSize = ctypes.sizeof(MONITORINFO)
-            if h and u.GetMonitorInfoW(h, ctypes.byref(mi)):
-                r = mi.rcMonitor if full else mi.rcWork     # 2.50.0: full = the whole screen (the game is
-                return r.left, r.top, r.right, r.bottom         # full screen: windows over it may sit on the taskbar)
+            with ui_dpi():
+                return _monitor_rect_win(x, y, full)
         except Exception:
             buglog.caught()
     return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight()
+
+
+def _monitor_rect_win(x, y, full=False):
+    """Windows: the monitor holding (x, y), in the calling thread's DPI awareness, or raises."""
+    import ctypes
+    from ctypes import wintypes
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                    ("dwFlags", wintypes.DWORD)]
+    u = ctypes.windll.user32
+    u.MonitorFromPoint.restype = ctypes.c_void_p
+    u.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+    u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(MONITORINFO)]
+    h = u.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 2)        # MONITOR_DEFAULTTONEAREST
+    mi = MONITORINFO()
+    mi.cbSize = ctypes.sizeof(MONITORINFO)
+    if not (h and u.GetMonitorInfoW(h, ctypes.byref(mi))):
+        raise OSError("no monitor")
+    r = mi.rcMonitor if full else mi.rcWork             # 2.50.0: full = the whole screen (the game is
+    return r.left, r.top, r.right, r.bottom             # full screen: windows over it may sit on the taskbar)
 
 
 def place_near(root, win, x, y):

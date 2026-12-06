@@ -4,7 +4,7 @@ styles as a list of names
 (grouped: Classic, Light,
 Ornate) beside a big live preview of the bar in the style under the mouse (or the one picked), with one line about it.
 Hovering previews without changing anything; a click (or Enter / Space) picks it - the overlay over the game changes
-at once, as the old dropdown did.
+immediately, as the old dropdown did.
 2.118.0 (feedback: some previews showed the wrong colors and shapes): the preview is the real bar - drawn by the same
 code as over the game (App.ov_preview), with your Colors - not a mock-up. The list and preview are pickers.ListPreview,
 shared with the theme picker.

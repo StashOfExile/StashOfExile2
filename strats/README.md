@@ -11,8 +11,8 @@ layout still reads. One-liners for **Quick tips** (folded at the bottom of Farmi
 **and** is fetched from `main` by the app (at most every 12 h), so a merged strat reaches everyone without a new release.
 
 **Sharing:** players post straight from the app to the **Community** board (no login - just a name), upvote and
-report there. Admins **promote** the best posts and they join the Official list. Strats in
-this folder are the hand-curated part of the Official list: copy `_template.json` and send a PR. Files starting with `_` are ignored.
+report there. Admins **promote** the best posts and they join the Built-in list. Strats in
+this folder are the hand-curated part of the Built-in list: copy `_template.json` and send a PR. Files starting with `_` are ignored.
 
 **What a strat is** = one **Category** and one **Type** inside it. Breach farming is `Mapping` › `Breach`: the
 type is the main thing you farm, the category is how you do it. Everything else goes in **tags**.

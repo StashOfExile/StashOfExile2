@@ -1,0 +1,4 @@
+# 3.4.1 owner (compliance): the release build kit (git archive in release.yml) leaves out the test pictures and the
+# README screenshots, which show game art. No game art inside any download.
+tests/ export-ignore
+docs/screenshots/ export-ignore

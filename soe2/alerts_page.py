@@ -79,13 +79,17 @@ def force_topmost(win):
         buglog.caught()
 
 
-def game_rect(title="Path of Exile 2", dpi_hwnd=None):
-    """-> (left, top, width, height) of the game window, or None (then the main screen is used). dpi_hwnd (the
-    Drawer): read in that window's DPI awareness (drawer.root_dpi); other callers don't pass it."""
-    if dpi_hwnd:
+def game_rect(title="Path of Exile 2", dpi_hwnd=None, raw=False):
+    """-> (left, top, width, height) of the game window, or None (then the main screen is used). Read in the app
+    window's DPI awareness (3.4.1 owner, monitors: gamemon - from any thread, in the pixels the app's windows are
+    placed in); dpi_hwnd: in that window's. raw: in the calling thread's own (gamemon.layout's real pixels)."""
+    if not raw and sys.platform == "win32":
         from .drawer import root_dpi
-        with root_dpi(dpi_hwnd):
-            return game_rect(title)
+        from .gamemon import UI_HWND
+        hw = dpi_hwnd or UI_HWND[0]
+        if hw:
+            with root_dpi(hw):
+                return game_rect(title, raw=True)
     if sys.platform.startswith("linux"):
         from .linsys import game_rect as _gr
         return _gr(title)
@@ -150,7 +154,7 @@ HELPER_HOW = {"ritual": f"Press {LOOK} with a Ritual altar's Favours window open
               "mapprofit": f"Back from a map, open your inventory and press {LOOK}.",
               "temple": f"Press {LOOK} with the Temple Console open in Vaal Ruins.",
               "sekhemas": f"Press {LOOK} on the trial map.",
-              "mapboss": "Press its key, Ctrl+Shift+F by default, in a map or on a map on the Atlas."}
+              "mapboss": f"Press {LOOK} in a map or on a map on the Atlas."}
 
 
 from .look_page import UNSET_STATUS  # noqa: E402  (the helpers' status line while no Read Key is set)
@@ -779,7 +783,7 @@ class AlertsPage:
         r = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
         Wd = self.ov_px(420)
         cards = [c for c in getattr(self, "ww_cards", []) if c.winfo_exists()]
-        while len(cards) >= 3:                                   # at most 3 at once - the oldest goes
+        while len(cards) >= 3:                                   # at most 3 at a time - the oldest goes
             old = cards.pop(0)
             try:
                 old.destroy()

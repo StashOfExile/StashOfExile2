@@ -8,6 +8,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter import ttk
+from .overlaywin import OPACITY_DEFAULT
 from . import buglog
 from .config import (
     AGE_OPTIONS, APP_VERSION, pretty_version, DATA_DIR, load_json, P,
@@ -35,7 +36,7 @@ class SettingsPage:
 
     def build_pc_settings(self, section):
         """2.59.0: every price check setting in one place (it was spread over the Price checks toolbar, General, the
-        Stash tab row and Wealth). Changes save at once."""
+        Stash tab row and Wealth). Changes save immediately."""
         from .pricefmt import PRICE_UNITS
         P2 = C["panel2"]
         self.pc_vars()
@@ -54,7 +55,7 @@ class SettingsPage:
                                                          used=(PC, BP, CARD))
         row = section("Price checking", "Listings to price from", "Which trade listings count. Older listings are often "
                                                                    "stale or from players who are gone. New items use a "
-                                                                   "change at once; Re-price all refreshes the rest.")
+                                                                   "change immediately; Search again refreshes one.")
         tk.Label(row, text="Listings", **lab).pack(side="left", padx=(0, 8))
         combo(row, self.status_var, [l for l, _ in STATUS_OPTIONS], self.on_listing_rules, 22).pack(side="left")
         tk.Label(row, text="Listed within", **lab).pack(side="left", padx=(16, 8))
@@ -426,7 +427,7 @@ class SettingsPage:
         from .style import THEMES
         from . import themes as _th
         row = section("Appearance", "Theme", "The look of every window. Point at one to see it; click it and the "
-                                             "app changes at once, nothing restarts. Your own: put a .json file in the "
+                                             "app changes immediately, nothing restarts. Your own: put a .json file in the "
                                              "themes folder of your Data folder. Open it from Settings › Advanced › Data folder.")
         self.set_anchors["theme"] = row.master
         self.look_vars = {"theme": tk.StringVar(value=THEMES.get(SETTINGS.get("theme"), (_th.DEFAULT,))[0])}
@@ -450,7 +451,7 @@ class SettingsPage:
 
         # ======== Keys (2.116.0, P10: Hotkeys and Chat commands on one tab)
         row = section("Keybinds", "Hotkeys", "Every key the app listens for. Click a box and press the key, with Ctrl, "
-                                         "Alt, Shift or a mouse button. It saves at once. Esc keeps the old key, "
+                                         "Alt, Shift or a mouse button. It saves immediately. Esc keeps the old key, "
                                          "Backspace or right-click clears it. Two things on one key are shown in red.")
         self.hk_frame = row
         self.hk_vars = {}
@@ -536,11 +537,6 @@ class SettingsPage:
         ttk.Button(ur, text="Unmatched mods…", command=self.unmatched_open).pack(side="left")
         self.dev_unm_lbl = tk.Label(ur, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9))
         self.dev_unm_lbl.pack(side="left", padx=(8, 0))
-        mr = ttk.Button(ur, text="Measure resizing", style="Quiet.TButton", command=self.measure_resizing)
-        mr.pack(side="right")                            # 3.0.6: the Drawer drag's lag, measured on your PC
-        Tooltip(mr, "Resizes the window step by step on four pages and times each step. It takes about 20 seconds, "
-                    "so don't touch it meanwhile. Writes resize_test_drawer.txt, or resize_test_full.txt in Full window, "
-                    "to your Data folder. It holds times only.")
         self.dev_paint(save=False)
         row = section("Advanced", "Recent messages", "The last 20 messages the app showed you. They go away "
                                                      "by themselves, so they're kept here. Hover one to keep it up.")
@@ -551,10 +547,10 @@ class SettingsPage:
         ttk.Button(row, text="Open folder", command=lambda: self.open_path(DATA_DIR), style="Quiet.TButton").pack(side="left", padx=8)
         ch = ttk.Button(row, text="Change…", command=self.data_dir_change, style="Quiet.TButton")   # 2.131.0: portable
         ch.pack(side="left")
-        Tooltip(ch, "Keep your data somewhere else like a USB stick or the app's own folder for a portable copy. It's "
-                    "copied there and the old folder is kept.")
+        Tooltip(ch, "Moves your data to another folder, like a USB stick; the old folder is kept.")
         # 2.59.0: the game's log file. UI overhaul (owner): beside Data folder - both are where files live - and one line
-        row = section("Advanced", "Game log", "The game's own log, Client.txt: the timer and the helpers read it.")
+        row = section("Advanced", "Game log", "The app reads the game's log, Client.txt, for zone changes, whispers, "
+                                             "deaths and run times. It never changes the file.")
         self.set_anchors["game"] = row.master
         self.log_path_lbl = tk.Label(row, text="", bg=P2, fg=C["text"], anchor="w")
         self.log_path_lbl.pack(side="left")
@@ -779,10 +775,10 @@ class SettingsPage:
                 profiled("theme change", self.relook, P("slow_report.txt"), APP_VERSION)
             finally:                                             # a short rest after each swap (THEME_REST ms):
                 self.root.after(self.THEME_REST, self._theme_done)    # Windows finishes repainting first
-        if not wait:                                             # (code and tests: at once)
+        if not wait:                                             # (code and tests: immediately)
             return go()
         try:
-            self._paint_look_cards()                             # (the clicked card lights at once)
+            self._paint_look_cards()                             # (the clicked card lights immediately)
         except Exception:
             buglog.caught()
         self._theme_job = self.root.after(200, go)
@@ -916,11 +912,11 @@ class SettingsPage:
                                                                          self.on_ov_look(style=st)), self.ov_preview)
         self.ov_style_pick.pack(anchor="w")
         # 2.56.1: ONE opacity for everything over the game (it was one slider each)
-        row = section("Opacity", "How see-through the overlay is: 100% is solid, lower lets the game show through, text and "
-                                 "all. 24% is the lowest. Over a busy spot, 95-100% reads best.")
-        v = tk.IntVar(value=self.ov_opacity_get("session"))
+        from .overlaywin import OPACITY_MIN             # 3.4.1 owner (r120): 100% to 50%, the whole window
+        row = section("Opacity", "How see-through the overlay windows are: 100% is solid.")
+        v = tk.IntVar(value=max(OPACITY_MIN, self.ov_opacity_get("session")))
         self.ov_op_vars = {"all": v}
-        ttk.Scale(row, from_=60, to=255, variable=v, orient="horizontal", length=260,
+        ttk.Scale(row, from_=OPACITY_MIN, to=255, variable=v, orient="horizontal", length=260,
                   command=lambda _v: self.on_ov_opacity()).pack(side="left")
         pct = tk.Label(row, text=f"{round(v.get() * 100 / 255)}%", bg=P2, fg=C["muted"], font=(MONO, 9), width=5,
                        anchor="e")
@@ -930,7 +926,7 @@ class SettingsPage:
         # (2.135.1: no Motion section - nothing fades any more, so Reduce motion is gone)
 
     def on_ov_look(self, style=None, colors=None):
-        """2.101.0: Overlay › Appearance › Style - saved and shown at once."""
+        """2.101.0: Overlay › Appearance › Style - saved and shown immediately."""
         self.ov_look_set(style=style, colors=colors)
         self._ov_look_paint()
 
@@ -957,7 +953,7 @@ class SettingsPage:
 
     def ov_opacity_get(self, key="session"):
         """The opacity of the windows over the game (2.56.1: one for all; the timer's is the one kept)."""
-        return int(self.tracker_cfg().get("opacity", 225))
+        return int(self.tracker_cfg().get("opacity", OPACITY_DEFAULT))
 
     def on_ov_opacity(self, _key=None):
         v = int(float(self.ov_op_vars["all"].get()))
@@ -965,13 +961,20 @@ class SettingsPage:
         t = self.tracker_cfg()
         t["opacity"] = t["hopacity"] = v
         self.overlay.cfg["notes_opacity"] = v
-        for w in (getattr(self, "tk_overlay", None), getattr(self, "tk_helpers", None),
-                  getattr(self.overlay, "notes", None), getattr(self, "mg_win", None), getattr(self, "mg_win2", None)):
+        from .overlaywin import set_all_opacity           # 3.4.1 owner: every overlay window but the price check card
+        set_all_opacity(v)
+        for w in (getattr(self, "tk_overlay", None), getattr(self, "tk_helpers", None)):
             try:
                 if w is not None and w.winfo_exists():
                     w.set_opacity(v)
             except Exception:
                 buglog.caught()
+        q = getattr(self, "ov_quick_win", None)                # (Quick settings, while it's open)
+        try:
+            if q is not None and q.winfo_exists():
+                q.attributes("-alpha", v / 255)
+        except Exception:
+            pass
         job = getattr(self, "_ov_save_job", None)              # save once the slider stops
         if job:
             self.root.after_cancel(job)
@@ -1270,16 +1273,6 @@ class SettingsPage:
                                           filetypes=[("Pictures", "*.png *.jpg *.jpeg *.bmp *.gif *.webp"), ("All files", "*.*")])
         if path:
             self.shell.set_wallpaper(path)
-
-    def measure_resizing(self):
-        from . import resizetest
-        try:
-            path, _lines = resizetest.run(self)
-            self.app_toast(f"Done - {os.path.basename(path)} is in the data folder.", "Measure resizing",
-                           kind="success")
-            self.open_path(path)
-        except Exception:
-            buglog.caught()
 
     def on_desktop_icons(self):
         """(Before 2.0 beta 21 a checkbox; now Appearance > Launcher.)"""

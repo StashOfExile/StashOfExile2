@@ -10,6 +10,7 @@ import re
 import time
 import tkinter as tk
 from tkinter import ttk
+import webbrowser
 
 from . import buglog
 from . import themes as TH
@@ -83,7 +84,7 @@ class StratCanvas(tk.Canvas):
         if self._h <= self.winfo_height():
             return
         step = (-1 if e.num == 4 else 1) if getattr(e, "num", None) in (4, 5) else (-1 if e.delta > 0 else 1)
-        self.delete("tip")
+        self._tip_hide()
         self.yview_scroll(step * 3, "units")
 
     # ---- the mouse
@@ -108,7 +109,7 @@ class StratCanvas(tk.Canvas):
         for t in tags:
             self._light(t, True)
         self.configure(cursor="hand2" if any(t in self.acts for t in tags) else "")
-        self.delete("tip")
+        self._tip_hide()
         tip = next((self.tips[t] for t in tags if self.tips.get(t)), None)
         if tip and e is not None:
             self._tip(tip, self.canvasx(e.x), self.canvasy(e.y))
@@ -123,7 +124,7 @@ class StratCanvas(tk.Canvas):
     def _fire(self, table, e):
         fn = next((table[t] for t in self._tags_at(e) if t in table), None)
         if fn:
-            self.delete("tip")
+            self._tip_hide()
             try:
                 fn()
             except Exception:
@@ -145,19 +146,22 @@ class StratCanvas(tk.Canvas):
         return (int(self.winfo_rootx() + b[0] - self.canvasx(0)), int(self.winfo_rooty() + b[3] - self.canvasy(0)))
 
     def _tip(self, text, x, y):
-        t = TH.ST.theme
-        with TH.raw():
-            tid = self.create_text(0, 0, text=text, anchor="nw", font=("Segoe UI", 9), fill=t.c("text"), width=300,
-                                   tags="tip")
-            x0, y0, x1, y1 = self.bbox(tid)
-            w, h = x1 - x0 + 20, y1 - y0 + 14
-            x = min(max(8, x - w // 2), max(8, self.winfo_width() - w - 8))
-            top = self.canvasy(0)
-            y = y + 18 if y + 18 + h < top + self.winfo_height() else y - h - 12
-            TH.round_rect(self, x, y, x + w, y + h, 8, fill=t.c("surface_high"), outline=t.c("border_light"),
-                          tags="tip")
-            self.coords(tid, x + 10, y + 7)
-            self.tag_raise(tid)
+        """r122 owner: tips showed behind the Price each boxes. A tip is its own small window, so it shows over
+        the fields placed on the page; a canvas item always draws under them."""
+        from .style import Tooltip
+        tip = Tooltip.__new__(Tooltip)
+        tip.w, tip.text, tip.delay, tip.win, tip.job = self, text, 0, None, None
+        top = self.canvasy(0)
+        tip.at = (int(self.winfo_rootx() + x - self.canvasx(0) + 12), int(self.winfo_rooty() + y - top + 18))
+        self._tip_win = tip
+        tip.show()
+
+    def _tip_hide(self):
+        self.delete("tip")
+        tip = getattr(self, "_tip_win", None)
+        if tip is not None:
+            self._tip_win = None
+            tip.hide()
 
     # ---- drawing
     def _cfg(self, e):
@@ -184,6 +188,7 @@ class StratCanvas(tk.Canvas):
         except tk.TclError:
             return                                  # (gone with its page)
         keep = self.hover or ()
+        self._tip_hide()
         self.delete("all")
         self.acts, self.dbl, self.menus, self.tips, self.lifts = {}, {}, {}, {}, {}
         self.primaries = []
@@ -407,8 +412,8 @@ class StratViews:
                 head, body, btn, fn = ("No community strats yet", "Strats other players posted.",
                                        "↻ Refresh", self.mm_refresh)
             else:
-                head, body, btn, fn = ("The community board isn't set up yet", "Official strats come with the app.",
-                                       "Show Official strats", lambda: self.mm_view_set("Official"))
+                head, body, btn, fn = ("The community board isn't set up yet", "Built-in strats come with the app.",
+                                       "Show Built-in strats", lambda: self.mm_view_set("Built-in"))
         else:
             head, body, btn, fn = ("No strats yet", "Farming strats come from the shared list on GitHub.",
                                    "↻ Check for strats", self.mm_refresh)
@@ -504,7 +509,7 @@ class StratViews:
         """Where a row comes from, in a word (From: All mixes them - 3.0.6)."""
         post = s.get("_post") or {}
         return "Mine" if s.get("origin") == "mine" or post.get("mine") else \
-            "Official" if s.get("origin") in ("community", "example") or post.get("promoted") else "Community"
+            "Built-in" if s.get("origin") in ("community", "example") or post.get("promoted") else "Community"
 
     def _mm_row_narrow(self, cv, r, i, pad, y, W, vmax):
         s, ph, key = r["s"], r["ph"], r["key"]
@@ -602,7 +607,7 @@ class StratViews:
                 post = o.get("_post") or {}
                 by = post.get("author", {}).get("name") or o.get("author", "")
                 bits = ([f"by {by}"] if by else []) + ([f"▲ {post.get('score', 0)}"] if post else []) + \
-                    [{"community": "Official", "mine": "Mine", "board": "Community"}.get(o["origin"], "")] + \
+                    [{"community": "Built-in", "mine": "Mine", "board": "Community"}.get(o["origin"], "")] + \
                     (["⊘ HIDDEN"] if post.get("hidden") else [])
                 if k == sel:
                     bits = ["✓ Picked"] + bits
@@ -761,8 +766,7 @@ class StratViews:
         """Per hour, Cost per map, Waystone, Atlas master - each says how its number came (ⓘ). A tile with nothing
         to say isn't drawn (no waystone, no master)."""
         ph = MM.per_hour(s, mine)
-        cost = MM.run_cost(s, self.mm_costs())
-        busy = s["id"] in getattr(self, "_mm_cost_busy", set())
+        cost = MM.run_cost(s)
         slots = MM.device_slots(s)
         way = next((x for x in slots if x["kind"] == "waystone"), None)
         master, picks = MM.master_of(s.get("masters"))
@@ -807,18 +811,13 @@ class StratViews:
                 cv.text(x0 + 20, ty + 86, line, f9, fill=cv.c("text_muted"), width=tw - 40)
             elif kind == "cost":
                 l_ = cv.text(x0 + 20, ty + 26, "COST PER MAP", lab, fill=cv.c("text_muted"), anchor="w")
-                how = cost["how"] if cost else "The trade site's price of what goes in your map device - checked " \
-                                               "only when you press Check cost."
+                how = cost["how"] if cost else "The author's prices for what goes in your map device."
                 cv.info(cv.bbox(l_)[2] + 6, ty + 26, f"{tag}_i", how)
                 cv.text(x0 + 20, ty + 42, f"{MM.short_div(cost['value'])} div" if cost else "—", num,
                         fill=cv.c("text_strong"), tags=(tag,))
                 cv.tips[tag] = how
-                line = cost["sum"] if cost else ("checking the trade site…" if busy else "Cost not checked yet")
+                line = cost["sum"] if cost else "No prices from the author"
                 cv.text(x0 + 20, ty + 86, cv.fit(line, f9, tw - 40), f9, fill=cv.c("text_muted"))
-                if s.get("items") and not busy:                # a search only when you press (GGG policy)
-                    cv.button(x0 + tw - 16, ty + 14, "Check cost", f"{tag}_check",
-                              lambda s=s: (self.mm_cost_check(True, s["id"]), self.mm_show_detail(s)),
-                              anchor="e", h=28, tip="Searches the trade site for what this strat's items cost now.")
             elif kind == "way":
                 cv.text(x0 + 20, ty + 26, "WAYSTONE", lab, fill=cv.c("text_muted"), anchor="w")
                 got = cv.icon(way["base"], x0 + 20, ty + 46, 36, tags=(tag,))
@@ -863,7 +862,7 @@ class StratViews:
                 ftag = f"fold_{title}"
                 tags = (ftag,)
                 cv.acts[ftag] = fold[1]
-                cv.tips[ftag] = "Click to fold" if fold[0] else "Click to open"
+                cv.tips[ftag] = "Folds this part." if fold[0] else "Opens this part."
                 cv.create_rectangle(x0 + 1, y + 1, x1 - 1, y + TH.BOX_HEAD, fill="", outline="", tags=tags)
                 cv.text(tx, mid, "▾" if fold[0] else "▸", ("Segoe UI", 10), fill=ink, anchor="w", tags=tags)
                 tx += 16
@@ -879,7 +878,7 @@ class StratViews:
             ftag = f"fold_{title}"                       # From the author shows its ▸ / ▾)
             tags = (ftag,)
             cv.acts[ftag] = fold[1]
-            cv.tips[ftag] = "Click to fold" if fold[0] else "Click to open"
+            cv.tips[ftag] = "Folds this part." if fold[0] else "Opens this part."
             if title == "From the author":
                 cv.text(tx, y + 28, "▾" if fold[0] else "▸", ("Segoe UI", 10), fill=cv.c("text_muted"), anchor="w",
                         tags=tags)
@@ -897,7 +896,8 @@ class StratViews:
         """In your map device: the waystone and tablet slots (their pictures, ×N, what they are), a free slot, the
         tablet mods that matter, and Copy regex / Trade Site ↗ for them."""
         slots = MM.device_slots(s)
-        if not slots:
+        frags = [it for it in s.get("items") or [] if it.get("kind") == "fragment"]
+        if not slots and not frags:
             return y
         card, yy = self._mm_box(cv, x0, x1, y, "In your map device")
         tabs = [it for it in s.get("items") or [] if it.get("kind") == "tablet"]
@@ -919,9 +919,7 @@ class StratViews:
         n_tabs = sum(sl["count"] for sl in slots if sl["kind"] == "tablet")
         cap = MM.DEVICE_TABLETS + (1 if "City" in (s.get("tags") or []) else 0)
         shown = slots + ([{"kind": "free"}] if n_tabs < max(cap, 4) else [])     # (a slot nothing is in yet)
-        c = (self.mm_costs() or {}).get(s.get("id")) or {}
-        prices = c.get("prices") or {}
-        for i, sl in enumerate(shown):
+        for i, sl in enumerate(shown if slots else []):
             if x + sz > x1 - 10:
                 x, yy = x0 + 30, yy + sz + 58
             tag = f"need{i}"
@@ -955,17 +953,14 @@ class StratViews:
                     tags=(tag,))
             it = sl.get("item")
             if it is not None:
-                idx = (s.get("items") or []).index(it)
-                p = prices.get(str(idx))
                 cv.tips[tag] = (f"{it.get('name') or sl['base']} ×{sl['count']}" +
-                                ("".join("\n★ " + km for km in it.get("key_mods") or [])) +
-                                (f"\n~{p:.2f} div today on the trade site" if p is not None else "\nno price checked yet") +
-                                "\nClick: copy its stash search, or open the Trade Site")
+                                ("".join("\n★ " + km for km in it.get("key_mods") or [])) + "; copies its stash search.")
                 cv.acts[tag] = lambda it=it, tg=tag: self.mm_item_menu(it, tg)
             else:
                 cv.tips[tag] = f"{sl['word']}: {sl['sub']} - from the author's text"
             x += sz + gap
-        yy += sz + 52
+        yy += (sz + 52) if slots else 0
+        yy = self._mm_price_rows(cv, s, x0 + 30, x1 - 20, yy)
         keys = list(dict.fromkeys(m for it in tabs for m in it.get("key_mods") or []))
         if keys:
             lab = cv.text(x0 + 20, yy + 10, "TABLET MODS THAT MATTER", ("Segoe UI", 9, "bold"), fill=cv.c("text_muted"),
@@ -980,6 +975,45 @@ class StratViews:
         yy += 8
         cv.coords(card, *_rr_points(x0, y, x1, yy, R))
         return yy
+
+    def _mm_price_rows(self, cv, s, x0, x1, y):
+        """3.4.1 owner: each waystone, tablet and fragment - how many a map uses, the author's price, Regex and Trade
+        site. The app searches nothing: Trade site opens the search in your browser."""
+        league = SETTINGS.get("league")
+        rows = [it for it in s.get("items") or [] if it.get("kind") in ("waystone", "tablet", "fragment")]
+        if not rows:
+            return y
+        f9, f10 = ("Segoe UI", 9), ("Segoe UI", 10)
+        cv.text(x0, y + 8, "PRICE EACH", ("Segoe UI", 9, "bold"), fill=cv.c("text_muted"), anchor="w")
+        y += 24
+        for i, it in enumerate(rows):
+            tag = f"pr{i}"
+            kind = it["kind"]
+            if kind == "fragment":
+                rx, url = MM.fragment_links(it["base"], league)
+            else:
+                rx = MM.item_regex([it])
+                url = MM.item_trade_link(league, it)
+            name = it.get("name") or it.get("base") or kind
+            n, lasts = max(1, int(it.get("count") or 1)), int(it.get("lasts") or 1)
+            sub = (f"{n} per map" if n > 1 or lasts <= 1 else "") + (f"{lasts} uses" if lasts > 1 else "")
+            got = cv.icon(name if kind == "fragment" or it.get("rarity") == "Unique" else it.get("base"), x0, y + 17,
+                          26, anchor="w", tags=(tag,))
+            tx = x0 + (34 if got is not None else 0)
+            bx, _ = cv.button(x1, y + 2, "Trade site ↗", f"{tag}_t", lambda u=url: webbrowser.open(u) if u else None,
+                              enabled=bool(url), anchor="e", h=30, tip="Opens its search on the trade site in your "
+                                                                       "browser.")
+            bx, _ = cv.button(bx - 8, y + 2, "Regex", f"{tag}_r", lambda r=rx, nm=name: self.mm_item_copy(r, nm),
+                              enabled=bool(rx), anchor="e", h=30,
+                              tip="Copies its stash search. In game: Ctrl+V in the stash search.")
+            p = MM.div_value(it.get("est"))
+            pt = cv.text(bx - 16, y + 17, f"{MM.short_div(p)} div" if p is not None else "—", f10,
+                         fill=cv.c("text_strong") if p is not None else cv.c("text_muted"), anchor="e")
+            room = max(40, cv.bbox(pt)[0] - tx - 12)
+            cv.text(tx, y + 9, cv.fit(name, f10, room), f10, fill=cv.c("text"), anchor="w", tags=(tag,))
+            cv.text(tx, y + 26, cv.fit(sub, f9, room), f9, fill=cv.c("text_muted"), anchor="w", tags=(tag,))
+            y += 40
+        return y + 8
 
     def _mm_steps_card(self, cv, s, mine, x0, x1, y):
         steps = s.get("steps") or []
@@ -1260,15 +1294,14 @@ class StratViews:
         ref = s.get("atlas_image")
         if ref and getattr(self, "mm_folds", {}).get("author"):
             from . import stratimg
-            path = stratimg.path_of(ref) if ref.startswith("l:") else self.mm_board_image(ref, s) if \
-                ref.startswith("b:") else None
+            path = stratimg.path_of(ref)                    # (3.4.1: only a picture on this PC; none from the board)
             img = self.strat_thumb(path, min(320, int(x1 - x0 - 40)), 180) if path and hasattr(self, "strat_thumb") \
                 else None
             if img is not None:
                 self.mm_atlas_img = img
                 cv.create_image(x0 + 20, y2 + 8, image=img, anchor="nw", tags=("atlas",))
                 cv.acts["atlas"] = lambda p=path: self.mm_atlas_big(p)
-                cv.tips["atlas"] = "The author's atlas. Click to see it big."
+                cv.tips["atlas"] = "The author's atlas; opens it big."
                 y2 += img.height() + 16
         return y2
 

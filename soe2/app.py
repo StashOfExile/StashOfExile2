@@ -5,6 +5,7 @@ Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launche
 import collections
 import csv
 import json
+import math
 import os
 import queue
 import random
@@ -20,6 +21,7 @@ from tkinter import filedialog
 from tkinter import messagebox
 from tkinter import ttk
 from . import buglog
+from . import ratewatch
 from .settings_page import SettingsPage      # 2.117.0: split out of this file
 from .config import (
     DATA_UPDATED, APP_DIR, APP_TITLE, APP_VERSION, pretty_version, DATA_DIR, load_json, MIGRATED, MODBOOK, MODBOOK_NOTE, P,
@@ -29,7 +31,7 @@ from . import clipread
 from . import packcheck
 from .util import _amt, _num, mmss
 from .inplace import set_cfg, tv_sync
-from .net import _STATUS_HOOK, fmt_stamp, LIMITER, per_text
+from .net import _STATUS_HOOK, fmt_stamp, LIMITER, per_text, rate_blocked_text
 from .updates import clean_env, cleanup_update, download_asset, FROZEN, latest_release, pick_asset, REPO, is_newer
 from .rates import RATES
 from .mods import (
@@ -223,6 +225,20 @@ def set_placement(hwnd, rect, zoomed, show=None):
     return bool(ctypes.windll.user32.SetWindowPlacement(hwnd, ctypes.byref(wp)))
 
 
+def frame_move(win, x, y):
+    """r123: on Windows, a window's frame top-left to x, y with SetWindowPos; size and order stay. Elsewhere
+    nothing: Tk's own geometry is enough there."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        hwnd = int(win.wm_frame(), 16)
+        flags = 0x0001 | 0x0004 | 0x0010                        # SWP_NOSIZE, SWP_NOZORDER, SWP_NOACTIVATE
+        ctypes.windll.user32.SetWindowPos(hwnd, None, int(x), int(y), 0, 0, flags)
+    except Exception:
+        buglog.caught()
+
+
 def on_a_monitor(x, y):
     """2.123.6: is the point on one of the monitors? True / False on Windows; None elsewhere (can't tell). (The old
     test used the box around all monitors, which can't tell a gap between two monitors from a screen.)"""
@@ -337,11 +353,29 @@ def _star_room(cv):
 from .names import CARD_SECTIONS                 # noqa: E402  (the item card's section names)
 
 
-# 3.4.0 owner: Settings › General › Window - one tray setting, applied at once (on_x reads it on each X)
+# 3.4.0 owner: Settings › General › Window - one tray setting, applied immediately (on_x reads it on each X)
 X_SWITCH = ("close", "tray")   # 3.4.0 owner: Close to system tray - x_action for OFF, then for ON
 
 
 KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}
+
+
+def whatsnew_rect(root, want_h=None):
+    """(w, h, x, y) of the What's new card: centered on the app window (owner, r112: it sat right of the middle -
+    it was centered on the page area beside the sidebar). Not shown yet: the middle of its monitor."""
+    try:
+        root.update_idletasks()
+        rw, rh = root.winfo_width(), root.winfo_height()
+        mapped = root.winfo_ismapped() and rw > 300 and rh > 300
+    except tk.TclError:
+        mapped, rw, rh = False, 0, 0
+    if mapped:
+        ww, hh = min(660, rw - 20), min(want_h or 600, rh - 20)
+        return ww, hh, root.winfo_rootx() + (rw - ww) // 2, root.winfo_rooty() + (rh - hh) // 2
+    from . import gamemon                                # 3.4.1 owner: the middle of the game's monitor
+    ww, hh = 660, want_h or 600
+    x, y = gamemon.center(root, ww, hh)
+    return ww, hh, x, y
 
 
 class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
@@ -386,8 +420,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.drawer_boot() == "drawer":                     # drawer build: the Drawer shape starts at its place
             self.drawer_place_start()
         else:
-            root.geometry(self.saved_geometry() or "1280x800")      # 2.23.1: where you left it last time
+            self._start_geo = self.saved_geometry() or self.first_geometry()
+            root.geometry(self._start_geo)                   # 2.23.1: where you left it last time
             root.minsize(1000, 560)
+        root._on_ready = self.start_place                    # r123: placed again as the window shows
         bind_own_configure(root, self._note_window)          # (3.0.6: the window only, not its parts)
         from .style import apply_look                   # 2.0.0: Settings > Appearance (the theme)
         apply_look(look_settings(), root)
@@ -433,7 +469,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         listkit.install(self)
         SETTINGS.setdefault("poe2db_key", "Ctrl+Shift+D")
         SETTINGS.setdefault("ninja_key", "Ctrl+Shift+N")         # 3.3.0 owner: opens poe.ninja
-        SETTINGS.setdefault("mapboss_key", "Ctrl+Shift+F")       # 3.3.0 owner r72: Map Boss's own key
         SETTINGS.setdefault("copy_marker", True)            # 2.19.0: a mark where you pressed Ctrl+Alt+C
         SETTINGS.setdefault("copy_marker_secs", 10)         # 2.24.0: how long it stays
         SETTINGS.setdefault("copy_marker_hold", False)      # 2.24.0: or until Esc is tapped twice (2.25.0)
@@ -484,6 +519,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def on_map(self, e):
         """The app's window is back: so are its windows (2.0 beta 13: they are real windows of their own)."""
         if e.widget is self.root and hasattr(self, "shell"):
+            self.root.after(20, self.first_center)               # (3.4.1: once, a first start's window)
             self.root.after(30, self.shell.show_all)
             self.root.after(60, self.shell.check_owners)      # 2.10.2: maximize / restore / snap
             self.drawer_on_map()                               # drawer build: a restore we didn't start
@@ -846,6 +882,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             pass
         self._whatsnew = card
         self.whatsnew_follow()
+        card.bind("<Map>", self._whatsnew_mapped, add="+")
         inner = tk.Frame(card, bg=P1)
         inner.pack(fill="both", expand=True)
         # 2.111.0: the card follows the app theme (C tokens only); big changes are hero rows, the rest fold away
@@ -910,7 +947,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             t.tag_bind("foldbtn", "<Button-1>", lambda _e: self.wn_toggle_small())
             t.tag_bind("foldbtn", "<Enter>", lambda _e: t.config(cursor="hand2"))
             t.tag_bind("foldbtn", "<Leave>", lambda _e: t.config(cursor="arrow"))
-            if not big:                                     # (nothing big: the small ones show at once)
+            if not big:                                     # (nothing big: the small ones show immediately)
                 self.wn_toggle_small()
         # (2.4.0: "Coming next" is no longer shown here - the plan lives in ROADMAP.md)
         t.config(state="disabled")
@@ -1014,10 +1051,35 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         w = getattr(self, "_whatsnew", None)
         if w is None or not w.winfo_exists():
             return
-        ox, oy = self.shell.desk_origin()
-        dw, dh = max(300, self.shell.desk.winfo_width()), max(300, self.shell.desk.winfo_height())
-        ww, hh = min(660, dw - 20), min(getattr(self, "_wn_h", None) or 600, dh - 20)
-        w.geometry(f"{ww}x{hh}+{ox + (dw - ww) // 2}+{oy + (dh - hh) // 2}")
+        ww, hh, x, y = whatsnew_rect(self.root, getattr(self, "_wn_h", None))
+        w.geometry(f"{ww}x{hh}+{x}+{y}")
+        if getattr(self, "_wn_logged", None) != (ww, hh, x, y):
+            self._wn_logged = (ww, hh, x, y)
+            from . import gamemon
+            gamemon.log_place("What's new", w, (x, y, ww, hh),
+                              f"app window mapped {self.root.winfo_ismapped()} at {self.root.winfo_rootx()},"
+                              f"{self.root.winfo_rooty()} {self.root.winfo_width()}x{self.root.winfo_height()}")
+
+    def _whatsnew_mapped(self, e):
+        """r123 owner: window_place_log.txt showed the card at 0,0 although it was placed in the middle. Once it is
+        on screen it is placed again, and the log says where Windows put it."""
+        w = getattr(self, "_whatsnew", None)
+        if w is None or e.widget is not w or getattr(w, "_placed_shown", False):
+            return
+        w._placed_shown = True
+
+        def again():
+            try:
+                if not w.winfo_exists():
+                    return
+                ww, hh, x, y = whatsnew_rect(self.root, getattr(self, "_wn_h", None))
+                w.geometry(f"{ww}x{hh}+{x}+{y}")
+                frame_move(w, x, y)
+                from . import gamemon
+                gamemon.log_place("What's new, shown", w, (x, y, ww, hh))
+            except tk.TclError:
+                pass
+        self.root.after(50, again)
 
     def keep_on_top(self):
         """The welcome / what's new card stays above the windows until you press Got it."""
@@ -1174,6 +1236,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     buglog.caught()
                 if kw.get("parent") is None:
                     kw["parent"] = app.dlg_parent()
+                if fn.__module__ in ("tkinter.messagebox", "tkinter.filedialog"):   # 3.4.1: Windows' own boxes
+                    from .dlgcenter import call_centered
+                    return call_centered(fn, kw["parent"], *a, **kw)
                 return fn(*a, **kw)
             return call
         for mod, names in ((mb, ("askyesno", "askokcancel", "askyesnocancel", "askquestion", "askretrycancel",
@@ -1740,7 +1805,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return t
         promise = tk.Frame(box, bg=P2, highlightthickness=1, highlightbackground=C["green"], padx=8, pady=8)
         promise.pack(fill="x", pady=(8, 8))
-        rich(promise, "It's off until you turn it on, and you get everyone's prices and map ranks either way. "
+        rich(promise, "It's off until you turn it on, and you get everyone's ratings and map ranks either way. "
              "It is never sold or used for ads.", C["green"],
              P2).pack(fill="x")
         g = tk.Frame(box, bg=P2)
@@ -1931,26 +1996,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.ui_q.put(("cm_synced",))
 
     def ev_cm_synced(self):
-        MARKET.refresh_learned()                     # pooled prices + ratings join what the Mod book knows
+        MARKET.refresh_learned()                     # the shared ratings join what the Mod book knows
         try:
             self.refresh_all()
             self.refresh_rules()
         except Exception:
             buglog.caught()
-        self.cm_paint()
-
-    def cm_paint(self):
-        from . import communitymods as CM
-        chip = getattr(self, "cm_chip", None)
-        if chip is None:
-            return
-        n, mine = CM.stats_count(), CM.helped()
-        if not n and not mine:
-            chip.pack_forget()
-            return
-        chip.config(text=f"🌐 Community: {n:,} mod prices" + (f"  ·  you added {mine:,}" if mine else ""))
-        if not chip.winfo_manager():
-            chip.pack(side="right", padx=(0, 8))
 
     def cm_share_changed(self):
         self.cm_set_sharing(bool(self.cm_share_var.get()), say=False)
@@ -2143,10 +2194,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         old = SETTINGS.get("league")
         self.league_changed(self.league_var.get())
         new = SETTINGS.get("league")
-        # 3.0.7 (GGG policy): a league change searches nothing by itself - say where the prices are from, and offer
-        # Re-price all (a press)
+        # 3.0.7 (GGG policy): a league change searches nothing by itself - say where the prices are from.
+        # 3.4.1 owner: no button that searches every item; each item's Search again is one press for one item.
         if old and new and old != new and any(r.get("state") == "done" for r in self.records.values()):
-            self.notes_set("league", f"Prices are from {old}", "Re-price all", self.reprice_all)
+            self.notes_set("league", f"Prices are from {old}")
         elif old == new or not old:
             self.notes_set("league")
 
@@ -2156,14 +2207,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         old = SETTINGS.get("market_league") or SETTINGS.get("league")
         SETTINGS["league"] = new
         if old and old != new:
-            carry = False
-            if MARKET.has_data(old) and not MARKET.has_data(new):
-                carry = messagebox.askyesno(
-                    "New league?",
-                    f"You switched from {old} to {new}.\n\nIs {new} a NEW league, a fresh start?\n\n"
-                    "Yes: prices start fresh, but the app keeps what it learned about which mods are valuable.\n"
-                    "No: prices start fresh as well, because they never mix between leagues. The old league's mod "
-                    "knowledge is NOT carried over.")
+            # 3.4.1 owner (Finish Line 2: after Standard the league couldn't be changed at all): no question box -
+            # it could open behind the game or the Drawer and hold every later pick. A league the app has no data
+            # for keeps what was learned about valuable mods; prices always start fresh.
+            carry = MARKET.has_data(old) and not MARKET.has_data(new)
             if carry:
                 n = MARKET.snapshot_league(old)
                 self.status_text, self.status_until = f"New league: kept {n} valuable mods from {old}; prices start fresh.", time.time() + 12
@@ -2183,12 +2230,16 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return lbl
 
     def ev_rate_stop(self, msg):
-        """3.0.7: the trade site said 429 - the searches stopped (paused); Resume or a new Search goes on."""
-        self.status_text, self.status_until = msg, time.time() + 30
+        """3.0.7: the trade site said 429 - the searches stopped (paused); a new Search after the wait goes on. The
+        limit line counts the wait down (update_limit_ui)."""
+        self.status_text, self.status_until = rate_blocked_text() or msg, time.time() + 30
         self.toggle_pause(set_to=True)
         self.engine.rate_stopped = True
 
     def toggle_pause(self, set_to=None):
+        if set_to is None and self.engine.paused and rate_blocked_text():    # rate limited: Resume waits too
+            self.status_text, self.status_until = rate_blocked_text(), time.time() + 8
+            return
         self.engine.paused = (not self.engine.paused) if set_to is None else set_to
         if not self.engine.paused:
             self.engine.rate_stopped = False
@@ -2212,26 +2263,29 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def update_limit_ui(self):
         st = LIMITER.state()
         waiting = sum(1 for r in self.records.values() if r["state"] in ("queued", "pricing"))
-        if self.engine.paused:
-            txt, bg, fg = "⏸  Paused - items you copy still queue up. Press Resume to continue.", C["panel2"], C["muted"]
-        elif st["blocked"] > 0:
-            txt = (f"⏳  The trade site asked us to slow down - try again in {mmss(st['blocked'])}.  "
-                   + (f"{waiting} item{'s' if waiting != 1 else ''} queued - press Resume or Search again then."
-                      if waiting else "You can keep copying items; they'll queue up."))
+        warn_look = ("#2e2514", C["good"])
+        if st["blocked"] > 0:
+            # rate limited: the wait counts down here; nothing is searched until the person presses Search again
+            txt = ratewatch.blocked_text(mmss(math.ceil(st["blocked"]))) + "\n" + ratewatch.RL_WHY
             bg, fg = "#3a1a16", C["red"]
+        elif getattr(self.engine, "rate_stopped", False):
+            txt, (bg, fg) = ratewatch.RL_READY, warn_look
+        elif self.engine.paused:
+            txt, bg, fg = "⏸  Paused - items you copy still queue up. Press Resume to continue.", C["panel2"], C["muted"]
         elif st["wait"] > 20:
             txt = (f"⏳  Staying under the trade site's limits - next check in {mmss(st['wait'])} ({st['why']}).  "
                    + (f"{waiting} queued." if waiting else ""))
-            bg, fg = "#2e2514", C["good"]
+            bg, fg = warn_look
         else:
-            txt = ""
+            near = LIMITER.watch.notice(time.time())    # at 80% of a window the site reported: once per window
+            txt, (bg, fg) = (ratewatch.near_text(near) if near else ""), warn_look
         for ban, before in [(self.banner, self.checks_area)] + list(getattr(self, "limit_banners", [])):
             try:                                   # 2.103.3 (feedback): Price Checks and Favorites show it too
                 if txt:
                     ban.config(text=txt, bg=bg, fg=fg)
-                    if not ban.winfo_ismapped():
+                    if not ban.winfo_manager():
                         ban.pack(fill="x", padx=8, pady=(0, 4), before=before)
-                elif ban.winfo_ismapped():
+                elif ban.winfo_manager():            # (not winfo_ismapped: a page that isn't open drops its line too)
                     ban.pack_forget()
             except tk.TclError:
                 pass
@@ -2737,6 +2791,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if where is None:                                    # nothing, or not an item: say why, from the text alone
             why = gamedata.copy_problem(text) or self.CLIP_MISSED     # (empty, another language, not an item)
             self.status_text, self.status_until = why, time.time() + 8
+            if why == gamedata.COPY_NOT_ENGLISH:             # 3.4.1 owner: said over the game too, not only here
+                self.lang_card(gamedata.COPY_NOT_ENGLISH, "")
             clipread.say(gid, "nothing - " + why)
             return None
         clipread.say(gid, where)
@@ -3206,6 +3262,27 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def ev_call(self, fn, args):
         fn(*args)
 
+    def look_jobs(self, ctx):
+        """Issue #313, a windowed game: the helpers measure from the game's inside first. One that finds nothing looks
+        at the same picture measured from the window's outer frame, as before. Fullscreen, borderless and an armed
+        Scan stash: the helpers as they are."""
+        jobs = LookPage.look_jobs(self, ctx)
+        ss = getattr(self, "ss", None)
+        if not jobs or (ss and ss.get("armed")):
+            return jobs
+        try:
+            from . import screenread as SR
+            from .look_page import found
+            outer = SR.outer_ctx(ctx)
+            if not outer:
+                return jobs
+            both = SR.outer_first(jobs, LookPage.look_jobs(self, outer), found)
+            # (a job that reads nothing - Map Boss in a map, from the game's log - has nothing to measure: as it is)
+            return [j if getattr(j[1], "reads_nothing", False) else b for j, b in zip(jobs, both)]
+        except Exception:
+            buglog.caught()
+            return jobs
+
     def run_bg(self, work, done):
         """work() on a background thread, then done(result) on the window's thread. mm_sync (tests): both now.
         An error in work() goes to the app's log and done isn't called (as before)."""
@@ -3221,9 +3298,42 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.on_ui(done, r)
         threading.Thread(target=go, daemon=True).start()
 
+    # 3.4.1 owner: a game or a Windows text reader that isn't in English is said over the game, once per start each
+    OCR_EN_TITLE = "Screen reading needs Windows' English text reader."
+    OCR_EN_STEPS = ("Settings › Time & language › Language & region › Add a language › English (United States) › "
+                    "Install. Then restart the app.")
+
+    def lang_card(self, title, sub):
+        shown = self.__dict__.setdefault("_lang_cards", set())
+        if title in shown:
+            return None
+        shown.add(title)
+        try:
+            from . import alertcard
+            from .alerts_page import game_rect
+            return alertcard.show(self.root, title, sub, color="#e0a040", mark="!", secs=20, game=game_rect(),
+                                  tag="Language", rank=3)
+        except Exception:
+            buglog.caught()
+            return None
+
+    def lang_check(self):
+        """(poll loop) A text reader was made without English: the steps to add it, once."""
+        try:
+            from . import remnant as RM
+            if RM.NOT_ENGLISH[0]:
+                self.lang_card(self.OCR_EN_TITLE, self.OCR_EN_STEPS)
+        except Exception:
+            buglog.caught()
+
     def poll_events(self):
+        """Issue #313: Quit from the tray (ev_tray) and the updater close the app from inside this loop. Once the
+        window is gone (_closing) nothing more runs here: the status steps drew on destroyed widgets and each logged
+        a TclError, and the loop isn't scheduled again."""
         try:
             while True:
+                if getattr(self, "_closing", False):
+                    return
                 try:
                     ev = self.ui_q.get_nowait()
                 except queue.Empty:
@@ -3231,8 +3341,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 try:
                     getattr(self, "ev_" + ev[0])(*ev[1:])
                 except Exception:
+                    if getattr(self, "_closing", False):
+                        return
                     self.log_error("handling " + ev[0])
-            for step in (self.copy_mark_check, self.update_status, self.update_limit_ui):   # (the copy mark: no read)
+            for step in (self.copy_mark_check, self.update_status, self.update_limit_ui,    # (the copy mark: no read)
+                         self.lang_check):              # (a failure here never stops the loop)
                 try:
                     step()
                 except Exception:
@@ -3240,7 +3353,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if self.dirty and time.time() - self.last_save > 4:
                 self.save_session(background=True)           # 2.25.1: written off the window thread
         finally:
-            self.root.after(100, self.poll_events)
+            if not getattr(self, "_closing", False):
+                self.root.after(100, self.poll_events)
 
     def ev_status(self, s):
         self.status_text, self.status_until = s, time.time() + 8
@@ -3251,11 +3365,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def ev_leagues(self, leagues):
         if not leagues:
             self.status_text = "Couldn't load the league list - type your league name into the box."
-            self.league_box.configure(state="normal")
+            if getattr(self, "league_box", None) is not None:
+                self.league_box.configure(state="normal")
             return
         self.league_list = list(leagues)
-        self.league_box["values"] = leagues
-        for cb in list(getattr(self, "league_combos", [])):  # (Setup's box too, when it's open)
+        for cb in list(getattr(self, "league_combos", [])):  # (Settings' and Setup's boxes)
             try:
                 cb["values"] = leagues
             except tk.TclError:
@@ -3282,10 +3396,37 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         vals = vals or list(BUILTIN_LEAGUES)
         if not self.league_var.get():
             self.league_var.set(SETTINGS.get("league") or self.newest_league(vals))
-        cb = ttk.Combobox(parent, textvariable=self.league_var, state="readonly", width=width, values=vals)
+        cb = ttk.Combobox(parent, textvariable=self.league_var, state="readonly", width=width, values=vals,
+                          postcommand=lambda: self.league_list_refresh(cb))
         cb.bind("<<ComboboxSelected>>", self.on_league)
         self.league_combos = [c for c in getattr(self, "league_combos", []) if self._alive(c)] + [cb]
         return cb
+
+    LEAGUE_REFRESH_S = 3600
+
+    def league_list_refresh(self, cb=None):
+        """3.4.1 owner: a league that appears after the app started. Opening the league box (a click) asks the trade
+        site for its league list once, when the saved one is over an hour old; the box gets it when it comes. One
+        request per click at most, never on a timer."""
+        from .config import P as _P
+        try:
+            age = time.time() - os.path.getmtime(_P("trade_leagues.json"))
+        except OSError:
+            age = 1e9
+        if age < self.LEAGUE_REFRESH_S or getattr(self, "_league_asking", False):
+            return False
+        self._league_asking = True
+
+        def work():
+            from .engine import fetch_leagues
+            return fetch_leagues()
+
+        def done(got):
+            self._league_asking = False
+            if got:
+                self.ev_leagues(got)
+        self.run_bg(work, done)
+        return True
 
     @staticmethod
     def _alive(w):
@@ -3327,13 +3468,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             rec = self.records[rid]
             said = re.search(r"server said: '(.*)'", msg)
             if said:                                          # 1.42: show the trade site's own reason, not the URL
+                code = None
                 try:
-                    said_txt = json.loads(said.group(1)).get("error", {}).get("message") or said.group(1)
+                    err = json.loads(said.group(1)).get("error", {})
+                    said_txt, code = err.get("message") or said.group(1), err.get("code")
                 except Exception:
                     said_txt = said.group(1)
                 msg = f"the trade site refused the search: {said_txt}"
-                if "complex" in str(said_txt).lower():     # 3.3.1: the site's own text asked to log in
+                # 3.4.1 (GGG developer guidelines: "use the code rather than the message"): code 2 is an invalid
+                # query - too many filters, most often (3.3.1); the message is only shown, never read
+                if code == 2:
                     msg = "Too many filters for one search: untick a few mods."
+                rec["err_code"] = code
             rec.update(state="error", label=msg[:160])
             if rid == getattr(self, "lib_rid", None):
                 self.lib_price_show()
@@ -3373,7 +3519,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.update_total_soon()                             # 2.25.1: once per burst of prices, not per price
         self.dirty = True
         if rec["state"] == "done":
-            if rec.get("src") == "pc" and SETTINGS.get("pc_sound", True):     # 3.3.0 owner: a single price check
+            # 3.4.1 owner (the sound played twice): once per search - a later "priced" for the same search, a re-show
+            # or the end of the queue never plays it again
+            if rec.get("src") == "pc" and SETTINGS.get("pc_sound", True) and rec.get("sounded") != rec.get("gen", 0):
+                rec["sounded"] = rec.get("gen", 0)
                 from . import sound
                 sound.play(self.root)
             self.done_times.append(time.time())
@@ -3733,7 +3882,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def card_changed(self, rec):
         """2.88.2 (feedback): on Price Checks / Favorites a change on the card waits for Search; the card
-        says so. Bulk Pricing prices it again at once, as before."""
+        says so. Bulk Pricing prices it again immediately, as before."""
         if rec.get("src") in ("pc", "fav"):
             rec["changed"] = True
             self.dirty = True
@@ -3785,6 +3934,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 buglog.caught()
 
     def reprice(self, rids):
+        said = rate_blocked_text()
+        if said:                                                 # rate limited: nothing is sent or queued - the
+            self.status_text, self.status_until = said, time.time() + 8      # press comes again after the wait
+            return
         if getattr(self.engine, "rate_stopped", False):          # a Search after a 429 is the press that goes on
             self.engine.rate_stopped = False
             self.toggle_pause(set_to=False)
@@ -3802,10 +3955,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.update_row(rid)
             self.refresh_detail_if_selected(rid)
             self.engine.add(0 if pc else (2 if rec["resolved"] else 1), "price" if rec["resolved"] else "resolve", rid)
-
-    def reprice_all(self):
-        self.notes_set("league")
-        self.reprice([rid for rid, r in self.records.items() if r.get("mark", "new") == "new" and self.in_list(r)])
+        if getattr(self, "notes", {}).get("rating"):              # (one fewer Rating changed)
+            self.rating_note()
 
     # ---------------- 3.0.7: nothing searches by itself (GGG policy) - old prices get a note and a button
     def notes_banner(self, parent, before):
@@ -3864,17 +4015,14 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         ids = [rid for rid, r in self.records.items() if r.get("rating_changed")]
         if not ids:
             return self.notes_set("rating")
-        n = len(ids)
-        self.notes_set("rating", f"Rating changed on {n} item{'s' if n != 1 else ''}",
-                       f"Re-price {n} item{'s' if n != 1 else ''}",
-                       lambda: (self.notes_set("rating"),
-                                self.reprice([rid for rid, r in self.records.items() if r.get("rating_changed")])))
+        n = len(ids)                                     # 3.4.1 owner: no button for several items - one search
+        self.notes_set("rating", f"Rating changed on {n} item{'s' if n != 1 else ''}")      # is one press
 
     def on_listing_rules(self, _e=None):
         SETTINGS["status"], SETTINGS["age"] = self.status_var.get(), self.age_var.get()
         save_json("settings.json", SETTINGS)
         self.pc_rules_text()
-        self.status_text = "Search rules changed - new items use them now; press Re-price all to refresh the rest."
+        self.status_text = "Search rules changed. New items use them; Search again refreshes one."
         self.status_until = time.time() + 25
 
     # ---------------- saving the list between sessions
@@ -3939,7 +4087,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 self.records[int(r["id"])] = r
                 if r.get("state") in ("queued", "pricing"):      # was still waiting when the app closed:
                     r["state"] = "idle"                          # Not priced - nothing is searched at the start
-                    r.pop("held", None)                          # (Re-price, or Re-price all, searches it)
+                    r.pop("held", None)                          # (Re-price searches it)
             except Exception:
                 continue
         self.next_id = max([int(data.get("next_id", 1))] + [rid + 1 for rid in self.records])
@@ -3980,9 +4128,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if t == TIER_F:
                 Tooltip(tb_, F_TIP)
         ttk.Button(tbar, text="Clear", command=lambda: self.tiers_selected(None), style="Quiet.TButton").pack(side="left", padx=(4, 0))
-        help_ = tk.Label(tab, text="S and A are High and always searched. B, C and D are Normal. F is Ignore and never searched. When no "
-                           "listing has all of an item's mods, D mods are left out first, then C. \"auto\" is the app's "
-                           "own rating until you rate it.", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9),
+        help_ = tk.Label(tab, text="S and A are always searched, F never. When no listing has every mod, D mods go first, then C.", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9),
                  anchor="w", justify="left", wraplength=900, padx=12)
         help_.pack(fill="x", pady=(8, 0))
         help_.bind("<Configure>", lambda e, l=help_: l.config(wraplength=max(300, e.width - 24)))
@@ -4562,7 +4708,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.flash_window()
         if SETTINGS["popups"] and any(self.pops_for(r) for r in recs):
             self.toast.show("✔ All items checked", lines, C["green"], 15)
-        if SETTINGS["sound"]:
+        if SETTINGS["sound"] and not all(r.get("src") == "pc" for r in recs):   # (a price check had its own sound)
             try:
                 self.play_done_sound()
             except Exception:
@@ -4690,7 +4836,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.tree.move(iid, "", i)
 
     def _on_select_soon(self, _e=None):
-        """2.3.0: the selection changes once per row when many rows are deleted (or selected) at once, and each change
+        """2.3.0: the selection changes once per row when many rows are deleted (or selected) at the same time, and each change
         rebuilt the item panel - deleting 150 items took seconds. Now the panel is rebuilt once, when it settles."""
         if getattr(self, "_sel_job", None) is None:
             self._sel_job = self.root.after_idle(self._on_select_now)
@@ -4724,7 +4870,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 (f"⏫ Price next{n}", lambda: self.pricing_move(waiting, 0), bool(waiting)),
                 (f"⏬ Price last{n}", lambda: self.pricing_move(waiting, 90), bool(waiting)),
                 None,
-                (f"Re-price{n}", lambda: self.reprice(rids), bool(rids)),
+                ("Re-price", lambda: self.reprice(rids[:1]), len(rids) == 1),   # 3.4.1: one item per press
                 ("Copy name", lambda: self.copy_name(one, True), one is not None, "C"),
                 ("Trade Site", self.open_trade, bool(one and one.get("qid")), "O")]   # (2.105.0: no Mark ...)
 
@@ -5995,8 +6141,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         nb.pack(side="right", anchor="n", padx=(8, 0))
         nb.bind("<Button-1>", lambda _e: self.pc_ask_answer(rec, m, key, None))
         Tooltip(nb, "Not on this item. Turn the asks off in Settings › Price checking.")
-        tk.Label(top, text="? Not rated yet - " + ("left out of the search. " if left_out else "a looser search can "
-                 "leave it out. ") + "How much does it matter for the price?", bg=P, fg=C["accent"],
+        tk.Label(top, text="? Not rated yet, " + ("so it's left out of the search: " if left_out else "so a looser "
+                 "search can leave it out: ") + "how much does it matter for the price?", bg=P, fg=C["accent"],
                  font=_f(cv, 9),
                  anchor="w", justify="left", wraplength=max(120, w - x - 100)).pack(side="left", fill="x", expand=True)
         row = tk.Frame(fr, bg=P)
@@ -6843,6 +6989,104 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 return None
         return None
 
+    FIRST_SIZE = (1280, 800)
+
+    def first_point(self):
+        """The point whose monitor the first window opens on (owner, r112): the game's monitor when the game is
+        running, else the main monitor."""
+        try:
+            from .alerts_page import game_rect
+            g = game_rect()
+            if g:
+                return g[0] + g[2] // 2, g[1] + g[3] // 2
+        except Exception:
+            buglog.caught()
+        return None
+
+    def first_geometry(self, size=None):
+        """3.4.1 owner: the Full window's first place, with nothing saved - the middle of the game's monitor (else
+        the main one), kept inside it. size: the window's real outer size, once it shows (first_center)."""
+        from . import gamemon
+        w0, h0 = size or self.FIRST_SIZE
+        try:
+            self.root.update_idletasks()
+            l, t, r, b = gamemon.monitor(self.root)          # 3.4.1 owner (monitors): the one shared answer
+            w, h = min(w0, r - l), min(h0, b - t)
+            x, y = gamemon.center(self.root, w, h)
+            self._first_placed = True
+            return f"{w}x{h}+{x}+{y}"
+        except Exception:
+            buglog.caught()
+            return "{}x{}".format(w0, h0)
+
+    def start_place(self):
+        """r123 owner, from window_place_log.txt in r122: the window opened at Windows' own spot, 312,312, not where
+        it was placed, and was centered later with the Drawer's size. The Full window is put in its start place
+        once more as the start-up screen closes, while it is still see-through, so the first place it shows is
+        the right one. On Windows the place is set by SetWindowPos on the outer frame, which a window Tk mapped
+        before it was placed still obeys. -> None; the log line says what Windows gave."""
+        geo = getattr(self, "_start_geo", None)
+        if not geo or getattr(self, "drawer_eff", lambda: "full")() != "full" or self.root.state() != "normal":
+            return
+        from . import gamemon
+        try:
+            self.root.update_idletasks()
+            if getattr(self, "_first_placed", False):           # a first start: the middle, at its real size
+                ow, oh = self._outer_size()
+                x, y = gamemon.center(self.root, ow, oh)
+                w, h = self.root.winfo_width(), self.root.winfo_height()
+                what = "app window, first start, shown"
+            else:
+                m = re.match(r"^(\d+)x(\d+)\+(-?\d+)\+(-?\d+)$", geo)
+                if not m:
+                    return
+                w, h, x, y = (int(v) for v in m.groups())
+                what = "app window, last place, shown"
+            self._first_centered = True                      # first_center never runs later with another size
+            self.root.geometry(f"+{x}+{y}")
+            self._move_outer(x, y)
+            gamemon.log_place(what, self.root, (x, y, w, h))
+        except Exception:
+            buglog.caught()
+
+    def _outer_size(self):
+        """The window's size with its frame and title bar on Windows, else its inside."""
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        if sys.platform != "win32":
+            return w, h
+        try:
+            import ctypes
+            from ctypes import wintypes
+            r = wintypes.RECT()
+            if ctypes.windll.user32.GetWindowRect(self._hwnd(), ctypes.byref(r)):
+                return max(w, r.right - r.left), max(h, r.bottom - r.top)
+        except Exception:
+            buglog.caught()
+        return w, h
+
+    def _move_outer(self, x, y):
+        frame_move(self.root, x, y)
+
+    def first_center(self, _e=None):
+        """Once, when a first-placed window really shows: centered again with its real size (Windows can move a
+        new window as it maps it, and the title bar adds to its size)."""
+        if not getattr(self, "_first_placed", False) or getattr(self, "_first_centered", False):
+            return
+        if getattr(self, "drawer_eff", lambda: "full")() != "full":   # r123: the log showed the Drawer's size
+            return
+        self._first_centered = True
+        try:
+            from . import gamemon
+            self.root.update_idletasks()
+            w, h = self.root.winfo_width(), self.root.winfo_height()
+            if w > 200 and h > 200:
+                x, y = gamemon.center(self.root, w, h)
+                self.root.geometry(f"+{x}+{y}")
+                gamemon.log_place("app window, first start", self.root, (x, y, w, h))
+                buglog.debug("window place", f"first start: centered at {x},{y} ({w}x{h})")
+        except Exception:
+            buglog.caught()
+
     def saved_geometry(self):
         """"WxH+X+Y" from last time - only if its title bar is still on a screen (a monitor may be gone)."""
         g = SETTINGS.get("main_window") or {}
@@ -6858,6 +7102,24 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             on = not (x + w - 120 < dx or x + 120 > dx + dw or y < dy - 10 or y + 40 > dy + dh)
         if not on:
             return f"{min(w, dw)}x{min(h, dh)}"            # off every screen now: keep the size, let Windows place it
+        try:                                                     # 3.4.1 owner (monitors): the game is on another
+            from . import gamemon                                # monitor - the same spot on the game's
+            from .style import monitor_rect
+            g = gamemon.game_rect()
+            if g:
+                own = monitor_rect(self.root, x + w // 2, y + h // 2)
+                gl, gt, gr, gb = gamemon.monitor(self.root, game=g)
+                if tuple(own) != (gl, gt, gr, gb):
+                    w, h = min(w, gr - gl), min(h, gb - gt)
+                    x = gl + max(0, min(x - own[0], gr - gl - w))
+                    y = gt + max(0, min(y - own[1], gb - gt - h))
+                    self._moved_to_game = True                   # (Windows' own record would put it back)
+                    buglog.debug("window place", f"moved to the game's monitor: {x},{y}")
+            gamemon.log_place("app window, last place" + (" moved to the game's monitor"
+                                                          if getattr(self, "_moved_to_game", False) else ""),
+                              self.root, (x, y, w, h))
+        except Exception:
+            buglog.caught()
         return f"{w}x{h}+{x}+{y}"
 
     def save_window_place(self):
@@ -6907,7 +7169,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.drawer_eff() != "full":
             return                    # drawer build: only the Full window goes back to its own place (drawer_page)
         g = SETTINGS.get("main_window") or {}
-        if sys.platform == "win32" and g.get("wp") and not getattr(self, "_wp_done", False):
+        if sys.platform == "win32" and g.get("wp") and not getattr(self, "_wp_done", False) and \
+                not getattr(self, "_moved_to_game", False):
             try:
                 if not self.root.winfo_viewable() and tries < 60:
                     self.root.after(250, lambda: self.restore_zoom(tries + 1))
@@ -6961,6 +7224,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         LIMITER._save(True)
         self.tray.hide_icon()
         buglog.record("debug", "app closed normally")
+        self._closing = True                         # (poll_events: the window is going - nothing more is drawn)
         self.root.destroy()
 
 
@@ -6995,6 +7259,12 @@ def _show_ready(root):
         return
     HIDDEN[0] = False
     try:
+        fn = getattr(root, "_on_ready", None)
+        if fn is not None:
+            fn()
+    except Exception:
+        buglog.caught()
+    try:
         root.attributes("-alpha", 1.0)
     except Exception:
         buglog.caught()
@@ -7028,6 +7298,14 @@ def main():
     except Exception:
         buglog.caught()
     root = tk.Tk(className="StashOfExile2")      # 2.10.0: window managers (Hyprland) see class "Stashofexile2"
+    try:                                         # 3.4.1 owner (monitors): every game / monitor read in this window's
+        from . import gamemon as _gm             # pixels, from any thread; the real layout in monitors.txt
+        root.update_idletasks()
+        _gm.set_ui_window(root)
+        from .config import P as _Pm
+        root.after(4000, lambda: (_gm.set_ui_window(root), _gm.write_layout(_Pm("monitors.txt"), root)))
+    except Exception:
+        buglog.caught()
     try:                                         # 3.3.0 owner: a fresh install showed Tk's feather while the start-up
         root._soe_icon = tk.PhotoImage(data="".join(ICON_B64.split()))     # screen ran: our icon before any window
         root.iconphoto(True, root._soe_icon)

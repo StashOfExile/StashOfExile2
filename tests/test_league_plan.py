@@ -67,7 +67,8 @@ class Goals(Fresh):
                                     ("act_done", 2, None, "Finish act 2"), ("reach_maps", 1, None, "Reach maps"),
                                     ("maps", 100, None, "Run 100 maps"), ("tier", 15, None, "Reach tier 15 maps"),
                                     ("boss", 1, "The Burning Monolith", "Kill the Arbiter of Ash"),
-                                    ("boss", 3, "Dark Domain", "Beat Dark Domain 3 times"),
+                                    ("boss", 3, "Tomb of the Fallen Knight", "Beat Tomb of the Fallen Knight 3 times"),
+                                    ("boss", 3, "Dark Domain", "Kill Vandroth, Blackblooded Enslaver 3 times"),
                                     ("networth", 10, None, "Reach a net worth of 10 divine"),
                                     ("divhour", 3, None, "Make 3 div an hour"),
                                     ("farm", 10, "Delirium T15", "Farm Delirium T15 for 10 hours"),
@@ -137,6 +138,21 @@ class Goals(Fresh):
         self.assertEqual([F.num(x) for x in (0.35, 2.1, 50, 1234567)], ["0.35", "2.1", "50", "1,234,567"])
         with mock.patch.object(F, "net_worth", lambda: (12.0, time.time())):
             self.assertEqual(F.check_goals(), [g])
+
+    def test_net_worth_is_what_wealth_shows_now(self):
+        """Issue #313: an amount typed or copied into Wealth writes no saved count - the goal reads the live worth."""
+        from soe2 import wealth as W
+        g = F.add_goal(kind="networth", target=10)
+        old = {"total": 1.0, "ts": 5.0, "league": SETTINGS.get("league")}
+        with mock.patch.object(W.WEALTH, "snapshots", [old]), \
+                mock.patch.object(W.WEALTH, "holdings", {"Divine Orb": {"qty": 12, "cls": "", "ts": 77.0}}):
+            with mock.patch.object(W, "worth_now", lambda: (12.0, 1, 1)):
+                self.assertEqual(F.net_worth(), (12.0, 77.0))
+                self.assertEqual(F.check_goals(), [g], "the goal ticks from the live worth, not the old count of 1")
+            with mock.patch.object(W, "worth_now", lambda: (0.0, 0, 1)):
+                self.assertEqual(F.net_worth(), (1.0, 5.0), "no price loaded yet: the last saved count")
+        with mock.patch.object(W.WEALTH, "snapshots", []), mock.patch.object(W, "worth_now", lambda: (0.0, 0, 0)):
+            self.assertEqual(F.net_worth(), (None, None))
 
     def test_div_an_hour_from_map_profit(self):
         g = F.add_goal(kind="divhour", target=3)

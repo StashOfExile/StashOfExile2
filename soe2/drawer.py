@@ -104,6 +104,19 @@ def drawer_rect(game=None, work=None, side="right", share=SHARE, cap=True, tall=
     return x, ay, w, h
 
 
+def on_monitor(rect, mon, side="right"):
+    """r112 owner (3 monitors): the Drawer's rect kept wholly on one monitor (left, top, right, bottom), against
+    that monitor's edge on its side when it would cross it - never onto the next monitor."""
+    x, y, w, h = (int(v) for v in rect)
+    left, top, right, bottom = (int(v) for v in mon)
+    w, h = min(w, right - left), min(h, bottom - top)
+    if side != "left":
+        x = min(x, right - w)
+    x = max(left, min(x, right - w))
+    y = max(top, min(y, bottom - h))
+    return x, y, w, h
+
+
 def other_side(side):
     return "left" if side == "right" else "right"
 
@@ -737,6 +750,31 @@ class TkOnly:
         self.show_focused(None)
 
 
+def frame_margins(h):
+    """Windows: the invisible border around a window, (left, top, right, bottom) in pixels: its GetWindowRect less
+    the frame it draws, DWMWA_EXTENDED_FRAME_BOUNDS. (0, 0, 0, 0) where that can't be read."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        outer, drawn = wintypes.RECT(), wintypes.RECT()
+        if not _user32().GetWindowRect(h, ctypes.byref(outer)):
+            return 0, 0, 0, 0
+        if ctypes.windll.dwmapi.DwmGetWindowAttribute(ctypes.c_void_p(h), 9, ctypes.byref(drawn),
+                                                      ctypes.sizeof(drawn)) != 0:
+            return 0, 0, 0, 0
+        m = (drawn.left - outer.left, drawn.top - outer.top, outer.right - drawn.right, outer.bottom - drawn.bottom)
+        return tuple(v if 0 <= v <= 32 else 0 for v in m)
+    except Exception:
+        return 0, 0, 0, 0
+
+
+def grow_by_border(rect, margins):
+    """A rect for the window so that its drawn frame, inside the invisible border, fills `rect`."""
+    x, y, w, h = rect
+    ml, mt, mr, mb = margins
+    return x - ml, y - mt, w + ml + mr, h + mt + mb
+
+
 class Win32(TkOnly):
     """Windows: the field-tested calls ("Here", unminimize, overlaywin._win_style), each in the window's own DPI."""
     win = True
@@ -756,16 +794,31 @@ class Win32(TkOnly):
         _user32().SetWindowPos(h, None, x, y, w, hh, flags)
 
     def place(self, rect):
+        """r123 owner: the Drawer showed a small gap on its right and bottom. Windows counts an invisible resize
+        border in a window's rect, so the rect grows by that border and the drawn edge meets the screen's edge."""
         h = self.hwnd()
         if not h:
             return super().place(rect)
         try:
             with root_dpi(h):
-                self._pos(h, rect)
+                self._pos(h, self._grown(h, rect))
         except Exception:
             super().place(rect)
 
+    def _grown(self, h, rect):
+        """The rect for SetWindowPos, Windows' invisible border included; Tk is told the same spot, so a later
+        deiconify of a put-away Drawer never puts it back where Tk last had it. r124 owner, the log: shown at 78,78,
+        then moved: it flew across another monitor."""
+        g = grow_by_border(rect, frame_margins(h))
+        try:
+            self.root.wm_geometry(f"+{int(g[0])}+{int(g[1])}")
+        except Exception:
+            pass
+        return g
+
     def outer_rect(self):
+        """The Drawer as drawn, without Windows' invisible border: the same rect place() takes. r124 owner: read back
+        with the border, each re-dock grew it by the border, twice or three times, until the monitor stopped it."""
         h = self.hwnd()
         if not h:
             return super().outer_rect()
@@ -774,12 +827,14 @@ class Win32(TkOnly):
             r = wintypes.RECT()
             with root_dpi(h):
                 _user32().GetWindowRect(h, byref(r))
-            return r.left, r.top, r.right - r.left, r.bottom - r.top
+            ml, mt, mr, mb = frame_margins(h)
+            return r.left + ml, r.top + mt, r.right - r.left - ml - mr, r.bottom - r.top - mt - mb
         except Exception:
             return super().outer_rect()
 
     def show_focused(self, rect):
         """Place it, then Tk's own deiconify / lift / focus_force (the "Here" path, pricecheck_page.py)."""
+        self.disable_transitions()                        # 3.4.1 owner: no restore animation across monitors
         h = self.hwnd()
         st = self.root.state()
         if st == "zoomed" and rect:                       # (the Drawer has one size: never maximized)
@@ -788,10 +843,11 @@ class Win32(TkOnly):
         try:
             if rect and h:
                 with root_dpi(h):
+                    g = self._grown(h, rect)
                     if st in ("iconic", "withdrawn"):
-                        self._placement(h, rect, 7 if st == "iconic" else 0)   # SW_SHOWMINNOACTIVE / SW_HIDE: its
+                        self._placement(h, g, 7 if st == "iconic" else 0)      # SW_SHOWMINNOACTIVE / SW_HIDE: its
                     else:                                                       # normal rect, still put away
-                        self._pos(h, rect)
+                        self._pos(h, g)
         except Exception:
             pass
         if st in ("iconic", "withdrawn"):
@@ -799,7 +855,7 @@ class Win32(TkOnly):
         try:
             if rect and h:
                 with root_dpi(h):
-                    self._pos(h, rect)                    # (exact, whatever the restore did)
+                    self._pos(h, self._grown(h, rect))    # exact, whatever the restore did
         except Exception:
             pass
         self.root.lift()
@@ -811,6 +867,7 @@ class Win32(TkOnly):
     def show_quiet(self, rect, topmost):
         """Shown without taking the keyboard: SW_SHOWNOACTIVATE (as unminimize), topmost with SWP_NOACTIVATE, and
         the keyboard handed back if anything took it. -> the window that had the keyboard."""
+        self.disable_transitions()                        # 3.4.1 owner: no restore animation across monitors
         h = self.hwnd()
         if not h:
             return super().show_quiet(rect, topmost)
@@ -825,9 +882,10 @@ class Win32(TkOnly):
                     u.ShowWindow(h, 7)                     # SW_SHOWMINNOACTIVE (from the tray)
                 if rect:
                     crumb("window placement")
-                    self._placement(h, rect, 4)            # SW_SHOWNOACTIVATE
+                    g = self._grown(h, rect)
+                    self._placement(h, g, 4)               # SW_SHOWNOACTIVATE
                     crumb("window position")
-                    self._pos(h, rect)
+                    self._pos(h, g)
                 elif u.IsIconic(h) or not u.IsWindowVisible(h):
                     crumb("show window")
                     u.ShowWindow(h, 4)                     # (as unminimize; D5: a Full window that's already
@@ -863,8 +921,14 @@ class Win32(TkOnly):
     def give_back(self, hwnd):
         set_foreground(hwnd)
 
+    def put_away(self, how):
+        """r125 owner: put away, the Drawer flew halfway across the next monitor - Windows' minimize animation
+        toward its taskbar button. The animation is off before every put-away, not only after a show."""
+        self.disable_transitions()
+        super().put_away(how)
+
     def disable_transitions(self):
-        """No minimize / restore animation (DWMWA_TRANSITIONS_FORCEDISABLED): put away and shown at once. A runtime
+        """No minimize / restore animation (DWMWA_TRANSITIONS_FORCEDISABLED): put away and shown immediately. A runtime
         attribute of this window - nothing is saved."""
         h = self.hwnd()
         if not h:

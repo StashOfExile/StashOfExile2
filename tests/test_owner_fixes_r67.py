@@ -205,8 +205,13 @@ class FewListingsPrice(unittest.TestCase):
     def tearDown(self):
         self.t.RATES.to_div = self._to
 
-    def est(self, *v):
-        return self.t.estimate([(x, "divine") for x in v], "L")
+    def est(self, *v, instant=False):
+        return self.t.estimate([(x, "divine") for x in v], "L", instant=instant)
+
+    def test_r140_instant_buyout_keeps_the_cheap_one(self):
+        """r140 owner: an Instant Buyout listing can't be a fake price - it sells at that price."""
+        self.assertEqual(self.est(0.03, 50, 55, instant=True), 0.03)
+        self.assertEqual(self.est(0.01, 2, 2.2, instant=True), 0.01)
 
     def test_few_far_apart_is_the_cheapest(self):
         self.assertEqual(self.est(2, 5, 45, 850), 2)
@@ -214,6 +219,12 @@ class FewListingsPrice(unittest.TestCase):
     def test_fixer_left_out(self):
         self.assertEqual(self.est(0.01, 2, 2.2), 2)
         self.assertAlmostEqual(self.est(0.01, 2, 2.1, 2.2, 2.5), 2.15)
+
+    def test_r140_one_dear_listing_is_not_the_price(self):
+        """r140 owner: a junk crossbow priced 50 div from listings at 5 exalted and 50 div."""
+        self.assertEqual(self.est(0.03, 50), 0.03)
+        self.assertEqual(self.est(0.03, 50, 900), 0.03, "the two above don't agree: the cheap one is real")
+        self.assertEqual(self.est(0.03, 50, 55), 50, "the two above agree: the cheap one is a price-fixer")
 
     def test_enough_listings_cheapest_cluster(self):
         self.assertEqual(self.est(2, 5, 45, 850, 900), 3.5)

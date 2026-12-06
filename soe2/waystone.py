@@ -145,30 +145,17 @@ def summary(item):
     return "Searched on its endgame numbers " + ", ".join(bits)
 
 
-def plan(must, opt):
-    """The searches for a waystone, in order, until one finds enough listings (at most 4). Every number counts the
-    same, so they are lowered together:
-         1. every searched number at your value or more
-         2. all at 90% of your values
-         3. all at 75%
-         4. if you starred (★) some numbers: only those, at 90%
-    -> [(name, must mods, optional mods, count, values)]; the numbers are plain "at least" filters, so 'optional' is
-    always empty here."""
+def first_search(must, opt):
+    """A waystone's one search (3.4.1 owner: one press, one search): every searched number at your value or more ->
+    (name, must mods, optional mods, count, values). Too few listings: Broaden Search lowers them, one click a step."""
     from .mods import vfilter
 
-    def at(m, share):
+    def at(m):
         if m.get("uval") is not None:                      # values you typed on the item win
             return vfilter(m)
         v = m["value"]
         if v is None or m.get("typed_only"):                 # 2.103.1: a mod's own number - only when you type one
             return None
-        return {"min": int(v * share) if share < 1 else v} if v > 0 else {"min": v}
+        return {"min": v}
     allm = must + opt
-    steps = [("all at your values", allm, [], len(opt), {id(m): at(m, 1) for m in allm})]
-    if any(m["value"] for m in allm):
-        steps.append(("all at 90% of yours", allm, [], len(opt), {id(m): at(m, 0.9) for m in allm}))
-        steps.append(("all at 75% of yours", allm, [], len(opt), {id(m): at(m, 0.75) for m in allm}))
-    if must and opt:
-        steps.append((f"only the starred {' and '.join(m['text'].split(':')[0] for m in must)}, at 90% of yours", must,
-                      [], 0, {id(m): at(m, 0.9) for m in must}))
-    return steps
+    return ("all at your values", allm, [], len(opt), {id(m): at(m) for m in allm})

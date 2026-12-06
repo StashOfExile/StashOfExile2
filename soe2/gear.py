@@ -19,8 +19,8 @@ How a piece of gear is searched (the rules agreed in the roadmap doc):
 Priorities, per item (the side panel, same as tablets): ★ = must have (never dropped), ☑ = counts (may be dropped one
 or two at a time when too few listings are found), unticked = ignored. Totals start as ★.
 
-Search ladder: 1) everything  2) all but one of the ☑ mods  3) all but two. It stops as soon as one search finds
-enough listings. That is at most 3 searches per item, so the rate limit allows it."""
+3.4.1 owner (compliance): one press, one search - what's ticked. Too few listings: Broaden Search, one search per
+click."""
 import json
 import re
 import time
@@ -388,6 +388,28 @@ def parse_gear(text):
     return it
 
 
+_NUM = r"(-?\d+(?:\.\d+)?)"
+_RANGE_TXT = re.compile(r"\(-?\d+(?:\.\d+)?-+-?\d+(?:\.\d+)?\)")
+
+
+def template_value(ref, text):
+    """The mod's own number(s) by its wording: only where the stat's wording has a #. None when the wording has a
+    number of its own fewer times than the text (nothing to tell apart) or doesn't fit. "Non-Channelling Spells deal
+    6% increased Damage per 100 maximum Mana" with "... #% ... per 100 ..." -> 6, not the average of 6 and 100."""
+    ref = str(ref or "")
+    if "#" not in ref:
+        return None
+    t = _RANGE_TXT.sub("", text or "").replace("+", "").strip()
+    if len(re.findall(r"\d+(?:\.\d+)?", t)) <= ref.count("#"):
+        return None
+    pat = re.escape(ref.replace("+", "").strip()).replace(r"\#", _NUM)
+    m = re.fullmatch(pat, t, flags=re.I)
+    if not m:
+        return None
+    vals = [float(x) for x in m.groups()]
+    return sum(vals) / len(vals)
+
+
 def _parse_gear(text):
     g = gamedata.read_item(text)
     gi = gem_item(g, text)                                   # 2.130.0: skill / support / spirit gems
@@ -414,6 +436,10 @@ def _parse_gear(text):
         clean = gamedata._WRANGE.sub("", clean)            # 2.74.1: "Legacy of Gold (Amethyst-Topaz)"
         v, lo, hi = read_numbers(strip_markup(clean))
         stat, neg = gamedata.stat_for(gm["text"])
+        if stat and v is not None:                           # r139 owner (Rathpith Globe): "per 100 maximum Mana" -
+            tv = template_value(stat.get("ref"), strip_markup(clean))   # the 100 is wording, not the roll
+            if tv is not None:
+                v = tv
         if neg and v is not None:
             v = -v
             if lo is not None and hi is not None:
@@ -528,7 +554,7 @@ def _parse_gear(text):
 
     totals = []
     q = g.get("quality") or 0
-    if cls in ARMOUR_CLASSES and not unique:
+    if cls in ARMOUR_CLASSES:                          # 3.4.1 owner: unique armour gets its defence totals too
         for key, (prop, name, feeders) in DEFENCES.items():
             val = g["props"].get(prop)
             if not val:
@@ -537,6 +563,9 @@ def _parse_gear(text):
             qtxt = f"at {max(20, q)}% quality" + ("" if q == max(20, q) else f" (yours is {q}%)")
             totals.append(_total(f"Total {name}", f"{name}: {round(at)}  ({qtxt})", at, f"equip:{key}",
                                  f"total {name} {qtxt}: the mods that add {name} are counted in it"))
+            if unique:                                 # (a unique: its box starts unticked - searched by its name)
+                totals[-1]["auto"] = "ignore"
+                continue
             for m in mods:
                 if m.get("ref") in feeders and m["kind"] in AFFIX_KINDS:
                     m["covered"] = f"counted in the total {name}"
@@ -802,8 +831,12 @@ def _stat_filter(m, value):
 
 def _ids(m, plain):
     ids = m.get("search_ids") or m.get("ids") or [m["sid"]]
-    if plain:                                   # the simplest form: the plain explicit id only
-        ids = [i for i in ids if not i.split(".")[0] in ("fractured", "desecrated", "crafted")][:1] or ids[:1]
+    if plain:                                   # r131 owner: the plain explicit id only, the form that priced a
+        # 5-mod rare before 3.4.1; a second id per mod made the trade site refuse it as too complex.
+        # r138 owner: but a wording the trade site lists twice ("# to Spirit": two explicit ids) keeps both, as a
+        # count of 1 - an item may carry either, and one id alone found nothing
+        plain_ = [i for i in ids if not i.split(".")[0] in ("fractured", "desecrated", "crafted")] or ids[:1]
+        ids = [i for i in plain_ if i.split(".")[0] == plain_[0].split(".")[0]]
     return [search_sid(m, i) for i in ids]
 
 
@@ -842,8 +875,9 @@ def build_query(item, must, optional, count_min, values, plain=False):
             if v:
                 mp[m["sid"][4:]] = v
             continue
-        ids = _ids(m, plain)
-        if len(ids) > 1:                                     # same wording under several ids: any one of them
+        ids = _ids(m, True)                                  # r128 owner, option A: each mod by its main id only - a
+        if len(ids) > 1:                                     # 5-mod rare with every id was "Query is too complex" and
+            # nothing retries it now.
             query["stats"].append({"type": "count", "value": {"min": 1}, "filters": [_stat_filter({"sid": i}, v) for i in ids]})
         else:                                                # (2.105.0: its own id - "fractured only" too)
             and_f.append(dict(_stat_filter(m, v), id=ids[0]))
@@ -903,16 +937,6 @@ def run_search(league, query):
         MORE_IDS[res.get("id")] = list(res.get("result", [])[10:100])
         _search_cache[key] = (time.time(), hit)
     return hit
-
-
-def ladder(n_optional):
-    """[(step name, how many of the optional mods must match)] - at most 3 steps."""
-    steps = [("all mods", n_optional)]
-    if n_optional >= 2:
-        steps.append(("all but 1 of the ☑ mods", n_optional - 1))
-    if n_optional >= 4:
-        steps.append(("all but 2 of the ☑ mods", n_optional - 2))
-    return steps
 
 
 def summary(item):

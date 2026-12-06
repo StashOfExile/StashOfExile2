@@ -7,6 +7,7 @@ lock button. Callers put their content in .body and get told when the window was
     tk.Text(w.body, ...).pack(fill="both", expand=True)
 """
 import sys
+import weakref
 import tkinter as tk
 
 from . import gearicon
@@ -218,7 +219,8 @@ def paint_texture(canvas, seed=7, calm=False):
         if img is not None:
             canvas.create_image(0, 0, image=img, anchor="nw", tags="tex")
             canvas.tag_lower("tex")
-    canvas.bind("<Configure>", draw, add="+")
+    from .style import fit                              # 3.4.1: drawn once the size settles
+    fit(canvas, draw, min_delta=1, delay=40, both=True, draw_first=True)
     draw()
 
 
@@ -403,12 +405,90 @@ def skin_inner(host, P, parch, edge, body_bg):
     return inner
 
 
+GRIP_PAD = 8                 # 3.4.1 owner: the space between the ⠿ grip and what follows it, on every overlay
+
+
+def grip_clear(cv):
+    """Every overlay's one rule (owner, 3.4.1: the grip overlapped titles on the price check, Notes and the
+    others): text, pictures and marks that start under the ⠿ grip move right to GRIP_PAD past it. Backgrounds,
+    lines and embedded buttons stay. Runs after the grip is drawn and on every resize of the canvas."""
+    gb = cv.bbox("ov_grip")
+    if not gb:
+        return 0
+    zone = gb[2] + GRIP_PAD
+    moved = 0
+    for it in cv.find_overlapping(gb[0], gb[1], zone, gb[3]):
+        tags = cv.gettags(it)
+        if "ov_grip" in tags or cv.type(it) not in ("text", "image", "polygon", "bitmap"):
+            continue
+        b = cv.bbox(it)
+        if b and b[0] < zone and b[2] > gb[0]:
+            cv.move(it, zone - b[0], 0)
+            moved += 1
+    return moved
+
+
+OPACITY_MIN = 128       # 3.4.1 owner (r120): one slider fades the whole window, text too, from 100% to 50%
+OPACITY_DEFAULT = 242   # 95%
+# 3.4.1 owner (Finish Line 7): one opacity and one lock for every overlay window but the price check card
+CURRENT_OPACITY = [None]            # the slider's value (Overlay › Appearance), set by the app
+UNLOCKED = [False]                  # the one lock (🔒 on the Bar) is off
+OWN_LOOK = ("Price check", "Drawer", "How Wealth works")     # keep their own opacity and lock
+_ALL = weakref.WeakSet()
+
+
+def all_windows():
+    """Every open overlay window that follows the one opacity and the one lock."""
+    out = []
+    for w in list(_ALL):
+        try:
+            if w.winfo_exists() and getattr(w, "_title", "") not in OWN_LOOK:
+                out.append(w)
+        except tk.TclError:
+            continue
+    return out
+
+
+def set_all_opacity(v):
+    CURRENT_OPACITY[0] = int(v)
+    for w in all_windows():
+        try:
+            w.set_opacity(v)
+        except Exception:
+            buglog.caught()
+
+
+def set_all_unlocked(on):
+    """The one lock changed: every overlay window shows (or drops) the unlocked look."""
+    UNLOCKED[0] = bool(on)
+    for w in all_windows():
+        try:
+            if on:
+                w.locked = False
+                w.unlock_look(force=True)
+            else:
+                w.locked = True
+                w.lock_look()
+        except Exception:
+            buglog.caught()
+
+
+def alpha(opacity):
+    """An opacity (0-255) -> the window's -alpha, never under OPACITY_MIN."""
+    try:
+        v = int(opacity)
+    except (TypeError, ValueError):
+        v = 255
+    return max(OPACITY_MIN, min(255, v)) / 255
+
+
 class OverlayWindow(tk.Toplevel):
     keeps_round = True                              # 3.3.0: the overlay keeps its own corners in every theme
     def set_opacity(self, opacity):
-        """2.43.0: Overlay › Appearance: applied at once."""
+        """2.43.0: Overlay › Appearance: applied immediately."""
+        self.opacity_value = opacity
         try:
-            self.attributes("-alpha", max(0.15, min(1.0, int(opacity) / 255)))
+            self.attributes("-alpha", alpha(opacity))
             from . import layered
             layered.keep(self)                    # (its see-through color, if it has one, with the new opacity)
             for c in self.companions:             # (Round 18: the lines' own window, over the bar)
@@ -416,10 +496,10 @@ class OverlayWindow(tk.Toplevel):
         except Exception:
             buglog.caught()
 
-    def __init__(self, root, title, icon, geo, *, opacity=230, locked=False, body_bg=BODY_BG, min_size=(140, 60),
+    def __init__(self, root, title, icon, geo, *, opacity=None, locked=False, body_bg=BODY_BG, min_size=(140, 60),
                  on_close=None, on_lock=None, on_moved=None, drag_body=False, app_colours=False, lockable=True,
                  follow_game=False, no_activate=False, resizable=True, titlebar=True, resize_axes="xy", palette=None,
-                 extra=None, center_title=False):
+                 extra=None, center_title=False, place_rules=True):
         """geo = (x, y, w, h); w / h None = as big as the content. app_colours: the blue title bar of the app's own
         windows (for small pop-ups of the app) instead of the utility colors (things shown over the game).
         follow_game: only visible while the game (or the window itself) is in front; show() / hide() say whether you want it.
@@ -429,7 +509,12 @@ class OverlayWindow(tk.Toplevel):
         extra (2.121.1): more title bar buttons, [(icon, command, tooltip)], left of × (the price check card's gear:
         gearicon.GEAR is drawn, not written).
         center_title (3.4.0): the title centered in every style, with the buttons' width kept clear on both sides, so
-        the lock and × never cover it (the Session timer window)."""
+        the lock and × never cover it (the Session timer window).
+        place_rules (3.4.1, r114): snaps to screen edges and other overlays, stays on its screen edge when its content
+        changes size, never off the monitor (ovplace.py). False: the caller places it (the Drawer tab)."""
+        if opacity is None or title not in OWN_LOOK:     # 3.4.1 owner: the one opacity (but the price check card)
+            opacity = CURRENT_OPACITY[0] if CURRENT_OPACITY[0] is not None else (opacity or OPACITY_DEFAULT)
+        self.opacity_value = opacity
         parch = (skinned() or palette is not None) and not app_colours   # 2.43.0 / 2.47.0: a PoE2-style skin
         P = palette or pal()                              # 2.65.0: a layout may bring its own (the Bar)
         if parch:
@@ -442,19 +527,42 @@ class OverlayWindow(tk.Toplevel):
         self.overrideredirect(True)
         try:
             self.attributes("-topmost", True)
-            self.attributes("-alpha", max(0.15, min(1.0, int(opacity) / 255)))
+            self.attributes("-alpha", alpha(opacity))
         except Exception:
             buglog.caught()
+        self.place_rules = bool(place_rules)
+        if self.place_rules:
+            from . import ovplace
+            ovplace.register(self)
+            self._kept_edges = ovplace.edges_of(title)
+            self._last_size = None
+            self.bind("<Configure>", self._settle, add="+")
         x, y, w, h = geo
         if w is None or h is None:
             self.geometry(f"+{int(x)}+{int(y)}")
         else:
             self.geometry(f"{max(min_size[0], int(w))}x{max(min_size[1], int(h))}+{int(x)}+{int(y)}")
+        if self.place_rules:                              # 3.4.1 owner (monitors): on the game's monitor when shown
+            from . import gamemon as _gm
+            _gm.log_place(f"overlay {title}", self, geo)
+            from . import ovplace as _op
+            self.bind("<Map>", lambda e: e.widget is self and self.after(30, lambda: _op.to_game_monitor(self)),
+                      add="+")
         self.locked, self.min_size = bool(locked), min_size
+        self.lockable = bool(lockable)
+        if title not in OWN_LOOK and place_rules:       # 3.4.1 owner: every overlay follows the one lock
+            _ALL.add(self)
+            if not lockable:
+                self.lockable, self.locked = True, not UNLOCKED[0]
+        if self.lockable and not self.locked:             # 3.4.1 owner: unlocked - drag from anywhere, an outline
+            self.after(150, self.unlock_look)
+            self.bind("<Map>", lambda e: e.widget is self and self.after(160, self.unlock_look), add="+")
         self.on_moved, self.on_lock, self.on_close = on_moved, on_lock, on_close
-        edge = 0 if self.locked else EDGE
+        # 3.4.1 owner (r114: locking Exchange Rates shrank it away from the screen edge): the same edge locked or
+        # unlocked, so a lock never changes the window's size - unlocked, the edge is where you resize it
+        edge = EDGE
         if parch:                                         # the binding / frame shows round the page, locked or not
-            edge = max(P["border"], 0 if self.locked else 1)
+            edge = max(P["border"], 1)
         inner = self.inner = skin_inner(self, P, parch, edge, body_bg)
         title_fg, btn_bg, btn_line, accent = (("#ffffff", "#22345a", "#5b77ad", C["accent"]) if app_colours else
                                               (P["head"], P["band"], P["band"], P["line"]) if parch else
@@ -710,6 +818,15 @@ class OverlayWindow(tk.Toplevel):
         _place_btns) and a 10 px gap."""
         return 6 + 22 * nbtn + 10
 
+    def title_x(self):
+        """Where a left-aligned title starts: clear of the ⠿ grip when there is one (grip_clear's rule)."""
+        c = self.bar
+        try:
+            gb = c.bbox("ov_grip") if c is not None else None
+        except tk.TclError:
+            gb = None
+        return max(10, gb[2] + GRIP_PAD) if gb else 10
+
     def _paint_title(self, _e=None):
         """The title as the skin draws it: left (parchment, hud), centered on a gold band (relic) or on a raised
         plate (carved), with a small diamond."""
@@ -750,7 +867,8 @@ class OverlayWindow(tk.Toplevel):
             if self.center_title:
                 c.create_text(w // 2, mid, text=txt, fill=P["head"], font=self._tfont, tags="title")
             else:
-                c.create_text(10, mid, text=txt, anchor="w", fill=P["head"], font=self._tfont, tags="title")
+                c.create_text(self.title_x(), mid, text=txt, anchor="w", fill=P["head"], font=self._tfont,
+                              tags="title")
             if not P.get("rules"):
                 c.create_line(8 if not P.get("corners") else 0, mid * 2 - 1, w - (8 if not P.get("corners") else 0),
                               mid * 2 - 1, fill=P["line"], tags="title")
@@ -805,17 +923,219 @@ class OverlayWindow(tk.Toplevel):
         widget.bind("<ButtonPress-1>", self._press, add="+")
         widget.bind("<B1-Motion>", self._move, add="+")
         widget.bind("<ButtonRelease-1>", self._moved, add="+")
+        if isinstance(widget, tk.Canvas):
+            self.grip(widget)
+
+    GRIP = "⠿"
+
+    def grip(self, cv):
+        """3.4.1 owner (r121, unlock mockup approved): no ⠿ grip any more - an unlocked window is dragged from anywhere
+        and shows a dashed outline (unlock_look). Kept so older callers still work."""
+        if True:
+            return
+        P = self.P if isinstance(getattr(self, "P", None), dict) else {}
+        col = P.get("muted") or P.get("text") or "#c8c8c8"
+        cv.create_text(3, 0, text=self.GRIP, anchor="w", fill=col, font=("Segoe UI Symbol", 10), tags=("ov_grip",))
+
+        def place(_e=None):
+            try:
+                cv.coords("ov_grip", 3, max(cv.winfo_height(), int(cv.cget("height") or 0)) / 2)
+                cv.tag_raise("ov_grip")
+                grip_clear(cv)                            # (after the canvas drew its own parts again)
+            except tk.TclError:
+                pass
+        cv.bind("<Configure>", place, add="+")
+        cv.after_idle(place)
+        if cv is self.bar:
+            try:
+                self._paint_title()                       # (the title moves clear of the grip)
+            except Exception:
+                pass
+        cv.tag_bind("ov_grip", "<Enter>", lambda e: cv.configure(cursor="fleur"), add="+")
+        cv.tag_bind("ov_grip", "<Leave>", lambda e: cv.configure(cursor=""), add="+")
+        try:
+            from .style import TagTip
+            TagTip(cv, "ov_grip", "Drag to move the overlay.")
+        except Exception:
+            pass
+
+    UNLOCK_LINE = "#e8862a"                           # the dashed outline of an unlocked window
+    UNLOCK_FAINT = "#202020"                          # behind a see-through (hairline) window while unlocked
+
+    def lock_look(self):
+        """Locked again (the one lock): the outline goes, drags only where they were, see-through parts back."""
+        for c in getattr(self, "_outline_parts", None) or ():
+            try:
+                c.destroy()
+            except tk.TclError:
+                pass
+        self._outline_parts = None
+        tag = f"ovdrag{id(self)}"
+
+        def walk(w):
+            try:
+                tags = w.bindtags()
+                if tag in tags:
+                    w.bindtags(tuple(t for t in tags if t != tag))
+                for c in w.winfo_children():
+                    if not isinstance(c, tk.Toplevel):
+                        walk(c)
+            except tk.TclError:
+                pass
+        walk(self)
+        key = getattr(self, "_unlock_key", None)
+        if key and sys.platform == "win32":
+            try:
+                self._recolor(self, self.UNLOCK_FAINT, key)
+                self.attributes("-transparentcolor", key)
+            except tk.TclError:
+                pass
+        if sys.platform == "win32" and getattr(self, "click_through", False):
+            try:
+                from . import layered
+                layered.apply(self, click_through=True)
+            except Exception:
+                buglog.caught()
+
+    def unlock_look(self, force=False):
+        """3.4.1 owner (r121): while unlocked, the whole window catches the mouse and drags - see-through parts too,
+        with a faint background - inside a dashed outline. Locked windows are built again without any of this, so
+        they are click-through where they were before. Moves the app's own window only; reads nothing."""
+        if (self.locked or not self.lockable) and not force:
+            return
+        try:
+            if not self.winfo_exists():
+                return
+            key = str(self.attributes("-transparentcolor") or "") if sys.platform == "win32" else ""
+            if key:                                       # (a see-through style: its empty space shows faintly)
+                self._unlock_key = key
+                self.attributes("-transparentcolor", "")
+                self._recolor(self, key, self.UNLOCK_FAINT)
+            if sys.platform == "win32":
+                from . import layered
+                layered.apply(self, click_through=False)
+            tag = f"ovdrag{id(self)}"
+
+            def walk(w):
+                if isinstance(w, tk.Toplevel) and w is not self:
+                    return
+                tags = w.bindtags()
+                if tag not in tags:
+                    w.bindtags((tag,) + tuple(tags))
+                for c in w.winfo_children():
+                    walk(c)
+            walk(self)
+            self.bind_class(tag, "<ButtonPress-1>", self._press, add="+")
+            self.bind_class(tag, "<B1-Motion>", self._move, add="+")
+            self.bind_class(tag, "<ButtonRelease-1>", self._moved, add="+")
+            self._outline()
+        except tk.TclError:
+            pass
+        except Exception:
+            buglog.caught()
+
+    def _recolor(self, w, old, new):
+        """Every part of w painted the see-through color gets the faint one (frames, labels, canvases)."""
+        try:
+            if str(w.cget("bg")).lower() == old.lower():
+                w.configure(bg=new)
+        except tk.TclError:
+            pass
+        if isinstance(w, tk.Canvas):
+            for it in w.find_all():
+                for opt in ("fill", "outline"):
+                    try:
+                        if str(w.itemcget(it, opt)).lower() == old.lower():
+                            w.itemconfigure(it, **{opt: new})
+                    except tk.TclError:
+                        pass
+        for c in w.winfo_children():
+            if not isinstance(c, tk.Toplevel):
+                self._recolor(c, old, new)
+
+    def _outline(self):
+        """Four dashed lines round the window, on top of its content."""
+        old = getattr(self, "_outline_parts", None)
+        if old:
+            for c in old:
+                try:
+                    c.tk.call("raise", c._w)                  # (a Canvas's own lift() raises its items)
+                except tk.TclError:
+                    pass
+            return
+        parts = []
+        for side, kw in (("n", dict(x=0, y=0, relwidth=1, height=2)), ("s", dict(x=0, rely=1, y=-2, relwidth=1, height=2)),
+                         ("w", dict(x=0, y=0, width=2, relheight=1)), ("e", dict(relx=1, x=-2, y=0, width=2, relheight=1))):
+            c = tk.Canvas(self, highlightthickness=0, bd=0, bg=self.UNLOCK_FAINT, cursor="fleur")
+            c.place(**kw)
+            horiz = side in ("n", "s")
+
+            def draw(_e=None, c=c, horiz=horiz):
+                try:
+                    c.delete("all")
+                    n = c.winfo_width() if horiz else c.winfo_height()
+                    c.create_line(*((0, 1, n, 1) if horiz else (1, 0, 1, n)), fill=self.UNLOCK_LINE, width=2,
+                                  dash=(6, 4))
+                except tk.TclError:
+                    pass
+            c.bind("<Configure>", draw)
+            c.bind("<ButtonPress-1>", self._press)
+            c.bind("<B1-Motion>", self._move)
+            c.bind("<ButtonRelease-1>", self._moved)
+            c.tk.call("raise", c._w)
+            parts.append(c)
+        self._outline_parts = parts
 
     def _press(self, e):
         self._drag = {"x": e.x_root - self.winfo_x(), "y": e.y_root - self.winfo_y()}
 
     def _move(self, e):
         if self._drag:
-            self.geometry(f"+{e.x_root - self._drag['x']}+{e.y_root - self._drag['y']}")
+            x, y = e.x_root - self._drag["x"], e.y_root - self._drag["y"]
+            if self.place_rules:
+                from . import ovplace
+                box = ovplace.monitor(self, e.x_root, e.y_root)
+                x, y, self._drag["edges"] = ovplace.snap(x, y, self.winfo_width(), self.winfo_height(), box,
+                                                         ovplace._others(self))
+            self.geometry(f"+{x}+{y}")
 
     def _moved(self, _e=None):
+        edges = self._drag.get("edges") if self._drag else None
         self._drag = {}
+        if edges is not None and self.place_rules:
+            from . import ovplace
+            self._kept_edges = tuple(edges)
+            ovplace.keep_edges(self._title, edges)
         self.report()
+
+    def _geo(self):
+        """(x, y, w, h) as Tk has it, shown or not."""
+        import re
+        m = re.match(r"(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)", self.geometry())
+        if not m:
+            return self.winfo_x(), self.winfo_y(), self.winfo_width(), self.winfo_height()
+        w, h, x, y = (int(v) for v in m.groups())
+        return x, y, w, h
+
+    def _settle(self, e=None):
+        """3.4.1 owner (r114): a new size keeps the window on the screen edges it was left on, and on its monitor."""
+        if e is not None and e.widget is not self:
+            return
+        try:
+            x, y, w, h = self._geo()
+            if w <= 1 or h <= 1 or (w, h) == self._last_size or getattr(self, "_drag", None):
+                return
+            self._last_size = (w, h)
+            from . import ovplace
+            box = ovplace.monitor(self, x + w // 2, y + h // 2)
+            nx, ny = ovplace.settle(x, y, w, h, box, self._kept_edges)
+            if (nx, ny) != (x, y):
+                self.geometry(f"+{nx}+{ny}")
+                self.after_idle(self.report)
+        except tk.TclError:
+            pass
+        except Exception:
+            buglog.caught()
 
     def report(self):
         if self.on_moved and self.winfo_ismapped() and self.winfo_width() > 1:
@@ -866,9 +1186,36 @@ class OverlayWindow(tk.Toplevel):
         if "n" in sd:
             nh = max(mh, hh - dy)
             y, hh = y + hh - nh, nh
-        self.geometry(f"{ww}x{hh}+{x}+{y}")
+        # 3.4.1 (owner: resizing the card lagged): a fast drag sends many motions per frame - only the newest size is
+        # applied, once Tk is idle, so the window lays out once per frame instead of once per motion
+        first = "next" not in self._size
+        self._size["next"] = f"{ww}x{hh}+{x}+{y}"
+        if first:
+            self.after_idle(self._resize_apply)
+
+    def _resize_apply(self):
+        geo = self._size.pop("next", None)
+        if geo and self.place_rules:                  # (r114: never resized past the monitor's edge)
+            import re
+            m = re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)", geo)
+            if m:
+                from . import ovplace
+                w, h, x, y = (int(v) for v in m.groups())
+                l, t, r, b = ovplace.monitor(self, x + w // 2, y + h // 2)
+                if x < l:
+                    w, x = w - (l - x), l
+                if y < t:
+                    h, y = h - (t - y), t
+                w, h = max(self.min_size[0], min(w, r - x)), max(self.min_size[1], min(h, b - y))
+                geo = f"{w}x{h}+{x}+{y}"
+        if geo:
+            try:
+                self.geometry(geo)
+            except tk.TclError:
+                pass
 
     def _resized(self, _e=None):
+        self._resize_apply()                          # (the last size of the drag, before it is reported)
         self._size.clear()
         self.report()
 

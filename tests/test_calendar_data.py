@@ -40,7 +40,7 @@ class Board(Base):
                       {"id": "b3", "kind": "nonsense", "name": "x", "start": NOW},
                       {"kind": "race", "name": "no id", "start": NOW}, "junk"])
         self.assertEqual([e["id"] for e in CD.events()], ["b1"])
-        self.assertEqual(CD.events()[0]["by"], "Official")
+        self.assertEqual(CD.events()[0]["by"], "StashOfExile2")
         CD.set_board([])
         self.assertEqual(CD.events(), [])
 
@@ -60,7 +60,7 @@ class FromTheBoard(Base):
     def test_a_download_is_cleaned_before_it_is_kept(self):
         rows = CD.clean_board_rows([self.ROW])
         self.assertEqual(rows, [{"id": "b7", "kind": "drops", "name": "Launch drops", "start": 1795000000.0,
-                                 "end": 1795600000.0, "link": "https://example.com/a", "note": "n", "by": "Official"}])
+                                 "end": 1795600000.0, "link": "https://example.com/a", "note": "n", "by": "StashOfExile2"}])
 
     def test_what_is_dropped(self):
         bad = [dict(self.ROW, id="m1"), dict(self.ROW, id=7), dict(self.ROW, id="b" + "1" * 30),

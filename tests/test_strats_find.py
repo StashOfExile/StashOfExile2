@@ -106,13 +106,14 @@ class Numbers(unittest.TestCase):
         self.assertIsNone(MM.per_hour(dict(STRATS[1], est_profit=None)))
 
     def test_cost_written_out(self):
-        costs = {"breach-t15": {"prices": {"0": 0.2, "1": 0.1}, "at": time.time()}}
-        c = MM.run_cost(STRATS[0], costs)
+        est = MM.run_cost(STRATS[0])                    # 3.4.1: no prices on its items - the author's estimate
+        self.assertEqual((est["value"], est["sum"]), (0.5, "the author's estimate"))
+        priced = dict(STRATS[0], items=[dict(it, est={"amount": 0.2 if it["kind"] == "waystone" else 0.1, "unit": "div"})
+                                        for it in STRATS[0]["items"]])
+        c = MM.run_cost(priced)
         self.assertAlmostEqual(c["value"], 0.6)
         self.assertEqual(c["sum"], "0.2 + 4 × 0.1", "the mockup's sum")
-        self.assertTrue(c["how"].startswith("Waystone 0.2 + 4 Breach tablets 0.1, at today's prices"), c["how"])
-        est = MM.run_cost(STRATS[0], {})
-        self.assertEqual((est["value"], est["sum"]), (0.5, "the author's estimate"))
+        self.assertTrue(c["how"].startswith("Waystone 0.2 + 4 Breach tablets 0.1, the author's prices"), c["how"])
 
     def test_profit_and_time(self):
         p = MM.run_profit(STRATS[0])

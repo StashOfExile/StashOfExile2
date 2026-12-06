@@ -26,7 +26,7 @@ DEFAULTS = {
     "chat_enabled": True, "notes_enabled": True, "hideout_key": "F5", "poe_title": POE_TITLE,
     "commands": [],                                  # [{"name", "key", "cmd"}], up to 8
     "notes_visible": True, "notes_locked": False, "notes_text": "Your notes here...", "notes_x": 50, "notes_y": 50, "notes_w": 300,
-    "notes_h": 220, "notes_bg": "1A1A2E", "notes_fg": "E2C97E", "notes_opacity": 215, "notes_font": 11,
+    "notes_h": 220, "notes_bg": "1A1A2E", "notes_fg": "E2C97E", "notes_opacity": 242, "notes_font": 11,
     "imported_ahk": False,
 }
 MAX_COMMANDS = 8
@@ -211,14 +211,12 @@ def send_copy(sender=None):
           (0x12, None, True), (0x11, None, True)])
 
 
-ALT_AGAIN = (0.08, 0.3)     # seconds after the copy: Alt is let go again, in case the game missed the first one
-
-
 def release_alt(sender=None):
-    """3.3.0 owner: after a price check the game's item window stayed up as if Alt were still held. The copy
-    presses and lets go of Alt in one burst; if the game is not in front for that instant it never sees Alt
-    let go. Letting go once more is harmless: a key that is already up stays up."""
-    (sender or _send_keys)([(0x12, None, True)])
+    """3.3.0 owner: after a price check the game's item window stayed up, as if Alt were still held. The game reads
+    keys once a frame, so it can miss the release inside the copy's quick burst. 3.4.1 (outside audits, owner): Alt
+    and the left Alt key are let go once more when YOU let go of your price check key - your key, never a timer.
+    Letting go of a key that is already up changes nothing."""
+    (sender or _send_keys)([(0x12, None, True), (0xA4, None, True)])
 
 
 CLIP_HOOK = [None]          # the app sets this: fn(text) -> "ignore this clipboard text for a moment"
@@ -466,7 +464,7 @@ class Overlay:
         P = self.note_palette()
         w = OverlayWindow(self.root, "Notes", "📌",
                           (c["notes_x"], c["notes_y"], c["notes_w"], c["notes_h"]),
-                          opacity=int(c.get("notes_opacity", 215)), locked=bool(c.get("notes_locked")), body_bg=bg,
+                          opacity=int(c.get("notes_opacity", 242)), locked=bool(c.get("notes_locked")), body_bg=bg,
                           min_size=(NOTE_MIN_W, NOTE_MIN_H), on_close=self.hide_notes, on_lock=self.set_locked,
                           on_moved=moved, follow_game=True, palette=P)
         w.withdraw()                           # show_notes() shows it

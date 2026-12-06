@@ -45,19 +45,11 @@ CREDITS = (
                            "Exile 2's own files.", "https://github.com/repoe-fork/repoe-fork"),
     ("poe.ninja (rasmuskl)", "the economy data: Exchange Rates, the rates window over the game, Remnant prices and "
                              "currency values.", "https://github.com/rasmuskl"),
-    ("Exiled Exchange 2 (Kvan7)", "general ideas, and the base types, mod wordings, trade-site stat ids and "
-                                  "pseudo-total rules in gamedata.json, from its data files under its MIT license; "
-                                  "and (2.113.0) the ideas of counting each seller once and keeping a mod's Min "
-                                  "within its tier - written our own way.", "https://github.com/Kvan7/Exiled-Exchange-2"),
     ("Krakenbul and the Prohibited Library Discord", "Path of Exile 2 weighting data: each mod's chance in Make an "
                                                      "Item, and the crafting sheets from the Discord's members.",
      "https://discord.gg/FyH8MEvSPz"),
-    ("Sidekick (Sidekick-Poe)", "game rules. None of its code is used.", "https://github.com/Sidekick-Poe/Sidekick"),
     ("hypr-exiled (gfsd3v)", "the idea for the Trade Whisper Watcher - ours is built from scratch, none of its code "
                              "is used.", "https://github.com/gfsd3v/hypr-exiled"),
-    ("poe2pricer (saxe78)", "the idea for Favours prices - finding the Ritual window by a piece of its own art and its "
-                            "rewards by their pictures. Ours is written from scratch; none of its code is used.",
-     "https://github.com/saxe78/poe2pricer"),
     ("gruvbox by Pavel Pertsev (morhetz)", "the colors of the Gruvbox Dark and Gruvbox Light themes (MIT)",
      "https://github.com/morhetz/gruvbox"),
     ("Catppuccin by the Catppuccin team", "the colors of the Catppuccin Mocha and Catppuccin Latte themes (MIT)",
@@ -100,7 +92,7 @@ CREDITS = (
 CREDIT_GROUPS = (
     ("Made with", ("Claude by Anthropic",)),
     ("Sound", ("Aeske",)),
-    ("Data sources", ("RePoE (repoe-fork)", "poe.ninja (rasmuskl)", "Exiled Exchange 2 (Kvan7)",
+    ("Data sources", ("RePoE (repoe-fork)", "poe.ninja (rasmuskl)",
                       "Krakenbul and the Prohibited Library Discord", "Path of Building PoE2 (PathOfBuildingCommunity)")),
     ("Ideas", ()),
     ("Themes", ("gruvbox by Pavel Pertsev (morhetz)", "Catppuccin by the Catppuccin team",
@@ -218,8 +210,10 @@ class AboutPage:
                 "stays open source too.",
                 "It reads the game's log file (Client.txt), and your clipboard or screen only once per key press - "
                 "a copy key in the game, or your Read Key: Ctrl+Shift+R, or a key you pick that the game doesn't use. "
-                "Never on a timer or a click; each read shows for a second. Never the game's memory, and it "
-                "respects the trade site's limits. One key press = one action.",
+                "Never on a timer or a click; each read shows for a second. It respects the trade site's limits. "
+                "One key press = one action.",
+                "The app never touches the game's memory or network traffic, and never changes game files. "
+                "It only reads the game's log, Client.txt.",
                 "Prices come from the official trade site and poe.ninja.",
                 "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."):
             tk.Label(box, text=line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,

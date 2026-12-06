@@ -15,6 +15,12 @@ REFS_SECS = 600                     # Scan stash's pictures are built again at m
 ART_GAP = 0.5                       # 3.0.6: seconds between two of poe.ninja's pictures downloaded for Map Profit
 
 
+# issue #313: what a Read Key press says when Map Profit can't count it (mp_note)
+NOTE_NO_MAP = "No map to count"
+NOTE_NO_MAP_SUB = "Inventory read for your next map"
+NOTE_FAILED = "Couldn't count this map"
+NOTE_EDITED = "Check window kept your changes"
+
 VIEWS = ("All Time", "Daily", "Hourly")    # 2.132.6 the page's views
 
 
@@ -120,13 +126,45 @@ class MapProfitPage:
         covered look only hides cells - so a covered look counts here too; taking more from your stash later doesn't
         count); what you went back in with is the last clear look before the map. Each visit's loot = came back with
         - went in with, so emptying your inventory between visits isn't a loss."""
-        if not self.mp_on() or getattr(self, "br_area", None) not in ("hideout", "town"):
+        if not self.mp_on():
+            return None
+        area = getattr(self, "br_area", None)
+        if area is None:                          # issue #313: the app started while you were home - no area change
+            area = getattr(self, "br_area_start", None)    # yet, so the log's last area says where (as look_area)
+        if area not in ("hideout", "town"):
             return None
         self.mp_restore()
         try:
             return self._mp_seen(res)
+        except Exception:
+            self.mp_note(NOTE_FAILED)
+            raise
         finally:
             self.mp_save()
+
+    def mp_note(self, title, sub=""):
+        """Issue #313: a Read Key press Map Profit can't count never ends without a word - one card over the game,
+        the same line in the status bar. A new note replaces the last one. -> the card, or None (no window)."""
+        buglog.debug("Map profit", "said: " + title)
+        try:
+            self._say(f"Map Profit: {title}", 12)
+        except Exception:
+            pass
+        if getattr(self, "root", None) is None:
+            return None
+        try:
+            old, self.mp_note_win = getattr(self, "mp_note_win", None), None
+            if old is not None and old.winfo_exists():
+                old.destroy()
+            from . import alertcard
+            from .alerts_page import game_rect
+            from .topup_page import CARD_COLOR
+            self.mp_note_win = alertcard.show(self.root, title, sub, color=CARD_COLOR, mark="?", secs=8,
+                                              game=game_rect(), tag="Map Profit", rank=4)
+            return self.mp_note_win
+        except Exception:
+            buglog.caught()
+            return None
 
     def _mp_seen(self, res):
         from . import topup as TU
@@ -172,9 +210,17 @@ class MapProfitPage:
                 for k, n in counts.items():
                     vis[k] = max(vis.get(k, 0), n)
             pend["unknown"] = max(pend.get("unknown", 0), unknown)
-            self.mp_check_done()
+            late = self.mp_check_done()
             self.mp_paint()
-            self.mp_read_card(pend)
+            if getattr(self, "mp_pending", None) is not pend:
+                # issue #313: read DONE_SECS or more after you left the map - this read closed it, so there is no
+                # check window. Its total is said instead of nothing.
+                from .pricefmt import fmt_div
+                self.mp_note(f"Map counted: {MP.signed(late['div'], fmt_div)}" if late else NOTE_NO_MAP)
+            else:
+                self.mp_read_card(pend)
+        else:
+            self.mp_note(NOTE_NO_MAP, NOTE_NO_MAP_SUB)       # issue #313: no map waits for this read - said
         if not res.get("covered") or pend is not None:
             # (what you'd go into the next map with. 3.0.6: the read that counts a map is that too, covered or not -
             # the owner's reads are mostly with the mouse over the inventory, so no clear one came, and covered looks
@@ -217,6 +263,7 @@ class MapProfitPage:
             return title
         except Exception:
             buglog.caught()
+            self.mp_note(NOTE_FAILED)                       # issue #313: never without a word
             return None
 
     def mp_review(self, pend):
@@ -232,6 +279,7 @@ class MapProfitPage:
             try:
                 if old.winfo_exists():
                     if getattr(old, "mp_edited", False):
+                        self.mp_note(NOTE_EDITED)           # issue #313: this read changed nothing you see - said
                         return old
                     old.destroy()
             except tk.TclError:
@@ -245,7 +293,7 @@ class MapProfitPage:
         dlg.mp_edited = False
         head = tk.Label(dlg, bg=C["panel2"], fg=C["text"], anchor="w", justify="left", font=("Segoe UI", 12, "bold"))
         head.pack(fill="x")
-        tk.Label(dlg, text="What this map gave you. Double-click a number to fix it. Delete drops "
+        tk.Label(dlg, text="What this map gave you. Double-click a number to fix it; Delete drops "
                            "a row.", bg=C["panel2"], fg=C["muted"], justify="left", anchor="w",
                  wraplength=520).pack(fill="x", pady=(2, 0))
         f = tk.Frame(dlg, bg=C["panel2"])
@@ -602,7 +650,7 @@ class MapProfitPage:
         except Exception:
             buglog.caught()
         # 3.0.6 (someone done running still needs the last map's profit, without opening another map): the map you
-        # just read your inventory after shows at once - it
+        # just read your inventory after shows immediately - it
         # still adds a second visit (a town trip) and is written down when you start another map or after a while
         e = self.mp_so_far() or getattr(self, "mp_last", None)
         if e is None:
@@ -711,13 +759,13 @@ class MapProfitPage:
         tk.Label(bar, text="🔍", bg=P1, fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(0, 4))
         ent = ttk.Entry(bar, textvariable=self.mp_q, width=22)
         ent.pack(side="left")
-        Tooltip(ent, "Find a map, or every map an item dropped in. Type an item name, like Divine Orb.")
+        Tooltip(ent, "Type an item name to find the maps it dropped in.")
         self.mp_q.trace_add("write", lambda *_a: self.mp_list_refresh())
         self.mp_view = SegBar(bar, list(VIEWS), command=lambda v: self.mp_list_refresh(), size=10, pad=(12, 4))
         self.mp_view.pack(side="left", padx=(12, 0))
         self.mp_clear_btn = ttk.Button(bar, text="Clear all…", command=self.mp_clear_all)
         self.mp_clear_btn.pack(side="right")
-        Tooltip(self.mp_clear_btn, "Hide every map from the list, or delete them - asks first, and offers a CSV")
+        Tooltip(self.mp_clear_btn, "Hides or deletes every map in the list; asks first and offers a CSV.")
         # 2.138.0 (feedback: an Export CSV option on Map profit)
         self.mp_export_btn = ttk.Button(bar, text="Export CSV…", command=self.mp_export)
         self.mp_export_btn.pack(side="right", padx=(0, 8))
@@ -743,7 +791,8 @@ class MapProfitPage:
         self.mp_chart_head.pack(fill="x", padx=8, pady=(8, 0))
         self.mp_chart = tk.Canvas(body, bg=P2, height=150, highlightthickness=0)
         self.mp_chart.pack(fill="x", padx=8, pady=(0, 8))
-        self.mp_chart.bind("<Configure>", lambda e: self.mp_chart_draw())
+        from .style import fit                          # 3.4.1: drawn once the size settles
+        fit(self.mp_chart, self.mp_chart_draw, min_delta=1, delay=40, both=True, draw_first=True)
         self.mp_chart.bind("<Leave>", lambda e: self.mp_hover_hide())
         self.mp_list_head = SectionBar(body, "Maps")
         self.mp_list_head.pack(fill="x", padx=8)
