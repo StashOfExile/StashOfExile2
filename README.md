@@ -35,22 +35,16 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 - You can read every line before you run it.
 - AI-built: Claude writes all the code. The ideas are mine, my friends', and some inspiration from other projects.
 
-![The Dashboard](docs/screenshots/dashboard.png)
-*The Dashboard: prices, your league and what's new, at a glance.*
-
-| | |
-|---|---|
-| ![Price Checks](docs/screenshots/price-checks.png)<br>*Price Checks: an item's price from the trade site.* | ![The price check card over the game](docs/screenshots/price-check-overlay.png)<br>*The price check card, over the game.* |
-| ![Wealth](docs/screenshots/wealth.png)<br>*Wealth: what your stash is worth.* | ![Map Profit](docs/screenshots/map-profit.png)<br>*Map Profit: what each map earned.* |
+<a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="420" alt="The Dashboard"></a><br>
+<sub>The Dashboard: prices, your league and what's new, at a glance. Click any picture for full size.</sub>
 
 <details>
 <summary>More screenshots</summary>
 
-| | |
-|---|---|
-| ![Farming Strategies](docs/screenshots/farming-strategies.png)<br>*Farming Strategies: shared strats and their profit.* | ![Leaderboards](docs/screenshots/leaderboards.png)<br>*Leaderboards: best times by community name.* |
-| ![Game Search](docs/screenshots/game-search.png)<br>*Game Search: the game's own data, searchable.* | ![The Drawer over the game](docs/screenshots/drawer.png)<br>*The Drawer: the app beside the game.* |
-| ![Mod Lab](docs/screenshots/mod-lab.png)<br>*Mod Lab: how much each mod adds to a price.* | |
+| | | |
+|---|---|---|
+| <a href="docs/screenshots/price-checks.png"><img src="docs/screenshots/price-checks.png" width="260" alt="Price Checks"></a><br><sub>Price Checks: an item's price from the trade site.</sub> | <a href="docs/screenshots/price-check-overlay.png"><img src="docs/screenshots/price-check-overlay.png" width="260" alt="The price check card over the game"></a><br><sub>The price check card, over the game.</sub> | <a href="docs/screenshots/wealth.png"><img src="docs/screenshots/wealth.png" width="260" alt="Wealth"></a><br><sub>Wealth: what your stash is worth.</sub> |
+| <a href="docs/screenshots/map-profit.png"><img src="docs/screenshots/map-profit.png" width="260" alt="Map Profit"></a><br><sub>Map Profit: what each map earned.</sub> | <a href="docs/screenshots/farming-strategies.png"><img src="docs/screenshots/farming-strategies.png" width="260" alt="Farming Strategies"></a><br><sub>Farming Strategies: shared strats and their profit.</sub> | <a href="docs/screenshots/leaderboards.png"><img src="docs/screenshots/leaderboards.png" width="260" alt="Leaderboards"></a><br><sub>Leaderboards: best times by community name.</sub> |
 
 </details>
 
@@ -126,8 +120,6 @@ I'm not a programmer. I've been building and fixing computers since I was a teen
 It started as a proof of concept for bulk price-checking tablets. It worked, so it kept growing (thanks, ADHD). Hundreds of hours of testing and tweaking went into making it feel like a real tool and not one more pile of AI slop.
 
 Ideas come from me, from friends, and some from existing projects. Borrowed ideas are credited in [CREDITS.md](CREDITS.md) wherever I have a source. No credit means it was a friend's idea, my own, or I couldn't find where it came from.
-
-It's 100% free and open source. The only cost was my Claude subscription, so nothing is gatekept.
 
 
 This was nothing more than a fun project to make the game easier for myself and my friends. It won't be perfect. Feedback and suggestions are welcome on [Discord](https://discord.gg/8dwn9kaGNr).
