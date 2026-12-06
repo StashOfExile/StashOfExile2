@@ -385,3 +385,24 @@ class RegexBox(unittest.TestCase):
         self.assertIn("Bind it to a key", src)
         self.assertNotIn("would light it up", src)
         self.assertIn("s = self.rx_text_now()", src)
+
+
+class RegexTypedSave(unittest.TestCase):
+    """r146: typed edits are saved with the search; a pick that changes the search drops them."""
+    def test_typed_kept_until_a_pick(self):
+        from soe2 import regex_page, regex as R
+        kind = R.KINDS[0]
+        st = regex_page._blank()
+        built = regex_page._rx_text(st, kind)
+        st["typed"], st["typed_from"] = "my own search", built
+        self.assertEqual(regex_page._rx_text(st, kind), "my own search")
+        st["typed_from"] = built + "x"                       # the picks moved on since it was typed
+        self.assertEqual(regex_page._rx_text(st, kind), built)
+
+    def test_no_method_defined_twice(self):
+        import ast, inspect
+        from soe2 import regex_page
+        tree = ast.parse(inspect.getsource(regex_page))
+        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "RegexPage")
+        names = [n.name for n in cls.body if isinstance(n, ast.FunctionDef)]
+        self.assertEqual(sorted({n for n in names if names.count(n) > 1}), [])

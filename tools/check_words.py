@@ -1,6 +1,7 @@
 """Words the owner never wants anywhere: app text, code comments, docs, tests and data the repo writes.
 
 3.4.1 owner: never "at once" - write "immediately", or "at the same time" for many things together.
+Owner, 6 Dec: never "like <a site>" - the app never compares itself to another tool.
 
     python tools/check_words.py      (exit 1 and a list when one turns up)
 
@@ -10,7 +11,9 @@ import re
 import subprocess
 import sys
 
-BANNED = [(re.compile(r"\bat once\b", re.I), 'write "immediately", or "at the same time" for many things together')]
+BANNED = [(re.compile(r"\bat once\b", re.I), 'write "immediately", or "at the same time" for many things together'),
+          (re.compile(r"\blike [\w-]+\.(?:re|com|net|io|gg|tw|org|ninja|app|dev)\b", re.I),
+           'say what it does; never compare the app to another tool or site')]
 SKIP = {"searchdata.json", "gamedata.json", "gamedb.json", "uniquedata.json", "regexdata.json", "anointdata.json",
         "bossdata.json", "weightdata.json", "atlasmasters.json", "gamedb_hide.json", "modlists.json",
         "tools/check_words.py", "tools/check_ui_text.py"}

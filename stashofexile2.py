@@ -3672,7 +3672,7 @@ VERSION HISTORY
        (4) Gear price checks no longer use the tablet / jewel mod rules (a jewel rule like "increased Critical Damage
            Bonus" was making that mod a must-have on gloves). Gear rules of your own come with Phase 4.
   2.0 beta 5
-       (1) Regex: much shorter strings, written the way poe2.re writes them. Any digit after the first is '.',
+       (1) Regex: much shorter strings, as short as they can be. Any digit after the first is '.',
            waystone properties use short cues (drop chance 120+ = "p c.*([2-9]..|1[2-9].)%"), tiers are compact
            ("er 1[4-6]\\)"). Every pattern was checked against every value from 0 to 999.
        (2) Built-in tablet rules: default_rules.json ships with the app with 20 High tablet mods (Hiveblood,
@@ -3701,7 +3701,7 @@ VERSION HISTORY
            negative "increased", "3 additional times" for "an additional time") are now recognized.
   2.0 beta 1  (was going to be 1.46)
        (1) New version numbering (see above). The launcher is now always called stashofexile2.py.
-       (2) Regex page laid out like poe2.re: the search string on top (Copy, Reset, Test on copied item), option
+       (2) Regex page: the search string on top (Copy, Reset, Test on copied item), option
            cards (tablets: rarity, type, min. uses; waystones: item rarity / pack size / monster rarity /
            effectiveness / drop chance, tier and revives, rarity, corrupted or not; relics: rarity and size), and
            two mod lists: "I want these mods" (Match any / all, with a box for "at least") and "I don't want any of
@@ -3714,7 +3714,7 @@ VERSION HISTORY
        Pace, which they share. The key bar at the bottom stays: Ctrl+Alt+C works from every page.
        (2) Used tablets: the search is still for full 10-use tablets, and the price is scaled by the uses left
        (5 of 10 uses = 50% of the 10-use price). The side panel and the "How it was priced" column say so.
-  1.44 New Regex page: stash-search strings for Tablets, Waystones and Relics (like poe2.re, built into the app).
+  1.44 New Regex page: stash-search strings for Tablets, Waystones and Relics.
        Tick the mods you want (any or all of them) and the ones to avoid, set "at least" values, plus tablet types and
        uses, waystone tier / item rarity / drop chance / pack size / monster rarity / effectiveness / delirious, relic
        sizes, corrupted or not. It shows the string and its length (the game takes 250 characters), copies it,

@@ -61,7 +61,7 @@ def _digits_from(lo):
 
 
 def at_least(n, round10=False):
-    r"""Regex for a whole number >= n, as short as poe2.re writes it: 120 -> (1[2-9].|[2-9]..),  35 -> (3[5-9]|[4-9].|\d..).
+    r"""Regex for a whole number >= n, as short as it can be: 120 -> (1[2-9].|[2-9]..),  35 -> (3[5-9]|[4-9].|\d..).
     A digit after the first is written '.' (any character): the text that follows the number (a %, ' uses' ...) still has
     to match right after it, so nothing but a digit can stand there. A match inside a longer number ('35' in '135') is
     still >= n, so no word boundaries are needed. Numbers of 1,000 or more never occur on these items, so 3-digit
