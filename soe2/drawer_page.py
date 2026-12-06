@@ -1126,11 +1126,15 @@ class DrawerHost:
         where = self.drawer_tab_where()
         tab = getattr(self, "drawer_tab", None)
         st = self.drawer_st
-        if where is not None and st.visible == D.SHOWN and not self.drawer_is_away():
-            if tab is not None:                           # r126 owner: a tab in its own window lags a fast drag;
-                tab.hide()                                # while the Drawer shows, the tab is drawn inside it, so
-            return self._drawer_inner_tab_show(where[2])  # it moves with the Drawer as one window
         self._drawer_inner_tab_hide()
+        # owner, 6 Dec: a drawer handle - the tab sticks out past the Drawer's edge in its own small window, with no
+        # strip and no window edge beside it. r126 owner: a tab in its own window lagged a fast drag, so while the
+        # mouse is down on a shown Drawer it hides, and the next tick puts it back where the Drawer ended up.
+        if where is not None and st.visible == D.SHOWN and not self.drawer_is_away() and self._drawer_mouse_down():
+            if tab is not None:
+                tab.hide()
+                tab._at = None
+            return
         if where is None:
             if tab is not None:
                 tab.hide()
@@ -1151,55 +1155,6 @@ class DrawerHost:
     # r126 owner: open and shut flew across the next monitor. The slide asked Windows for widths down to 40 px, but
     # the Drawer's minimum width, DRAWER_MIN, 900 px, kept it 900 wide while its left edge moved right: up to 860 px
     # of it went onto the next monitor. No slide now; the Drawer shows and goes in one step.
-
-    def _drawer_inner_tab_show(self, arrow):
-        """The tab inside the Drawer, on its edge toward the game, at the same height as the tab on the screen's
-        edge."""
-        right = (getattr(self, "_drawer_side_now", None) or self.drawer_st.side) != "left"
-        t = getattr(self, "_drawer_inner_tab", None)
-        if t is None:
-            from .style import TagTip
-            t = self._drawer_inner_tab = tk.Frame(self.root, width=self.TAB_W, height=self.TAB_H, bd=0,
-                                                  highlightthickness=0)
-            t.cv = tk.Canvas(t, width=self.TAB_W, height=self.TAB_H, highlightthickness=0, bd=0, cursor="hand2")
-            t.cv.pack()
-            t.cv.bind("<ButtonRelease-1>", lambda e: self.ev_drawer("tab"))
-            t.cv.bind("<Enter>", lambda e: self._drawer_tab_paint(t, None, None, hover=True))
-            t.cv.bind("<Leave>", lambda e: self._drawer_tab_paint(t, None, None, hover=False))
-            TagTip(t.cv, "tab", "Show or hide the Drawer.")
-        if getattr(t, "_shown_as", None) != (arrow, right):
-            t._shown_as = (arrow, right)
-            self._drawer_tab_paint(t, arrow, right)       # attached to the Drawer, free on its edge
-        # r132 owner: placed over the window it covered the sidebar's Wealth and Regex. It gets a gutter of its own:
-        # a strip packed beside the sidebar, so the pages move aside and nothing sits under the tab.
-        g = getattr(self, "_drawer_inner_gutter", None)
-        if g is None:
-            from .style import C
-            g = self._drawer_inner_gutter = tk.Frame(self.root, width=self.TAB_W, bd=0, highlightthickness=0,
-                                                     bg=self._drawer_see_through() or C["bg"])
-            t.place(in_=g, x=0, rely=0.42, anchor="w")
-        side = "left" if right else "right"
-        if g.winfo_manager() != "pack" or getattr(g, "_side", None) != side:
-            g._side = side
-            sidebar = getattr(getattr(self, "shell", None), "sidebar", None)
-            first = sidebar if right and sidebar is not None and sidebar.winfo_manager() == "pack" else None
-            g.pack(side=side, fill="y", **({"before": first} if first is not None else {}))
-        t.lift()
-
-    SEE_THROUGH = "#010203"            # a color nothing else in the app uses
-
-    def _drawer_see_through(self):
-        """Owner, 6 Dec: only the tab should stick out, not a black strip down the Drawer's side. On Windows the
-        strip is painted in one color the window shows as see-through, and clicks there pass to the game; only
-        the tab stays. Linux has no such color: the strip keeps the theme's background there."""
-        if sys.platform != "win32":
-            return None
-        try:
-            self.root.wm_attributes("-transparentcolor", self.SEE_THROUGH)
-        except tk.TclError:
-            buglog.caught()
-            return None
-        return self.SEE_THROUGH
 
     def _drawer_inner_tab_hide(self):
         g = getattr(self, "_drawer_inner_gutter", None)
