@@ -117,6 +117,14 @@ def latest_linux():
     return ("ok", rel) if rel else ("none", "No Linux build has been published yet.")
 
 
+NO_CHECKSUM = "it has no checksum to check it against"
+
+
+def has_checksum(asset):
+    """True when GitHub lists a sha256 digest for the file: only then is it downloaded and installed."""
+    return str((asset or {}).get("digest") or "").lower().startswith("sha256:")
+
+
 def download_asset(asset, dest, progress=None):
     """Download to dest, verify size, 'MZ' exe header and GitHub's sha256 checksum. -> (ok, message, verified)"""
     import hashlib
@@ -142,6 +150,8 @@ def download_asset(asset, dest, progress=None):
         bad = f"incomplete download ({got} of {asset['size']} bytes)"
     digest = str(asset.get("digest") or "")
     verified = digest.lower().startswith("sha256:")
+    if not bad and not verified:
+        bad = NO_CHECKSUM
     if not bad and verified and digest.split(":", 1)[1].lower() != h.hexdigest():
         bad = "the file does not match GitHub's checksum"
     if not bad and dest.lower().endswith(".exe"):
