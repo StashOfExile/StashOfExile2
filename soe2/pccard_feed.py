@@ -127,7 +127,9 @@ def listing(f, mine, n_mine, price_text, when):
     for tier_, text, kind in marked:
         hit = text.startswith("✓ ")
         # (3.4.1 owner: a fractured, desecrated or crafted mod keeps its color - "explicit" here lost it)
-        mods.append((text[2:] if hit else text, hit, kind if kind in KEEP_KINDS else "explicit", tier_ or ""))
+        from .listingcard import tier_tag
+        mods.append((text[2:] if hit else text, hit, kind if kind in KEEP_KINDS else "explicit",
+                     tier_tag(tier_, kind)))                          # (a crafted mod: "C", as in the app)
     stats = " · ".join(f"{n} {v}" for n, v, *_r in (f.get("parts") or []) if v)
     # r137 owner: the Card layout draws each listing as the trade site does - the item, its lines, its mods in order
     q = next((v for n, v, *_r in (f.get("parts") or []) if str(n).startswith("Quality") and v), "")

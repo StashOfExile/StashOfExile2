@@ -348,4 +348,16 @@ class ListingOrder(unittest.TestCase):
                                                                                   "desecrated"),
                       ("S0", "9% increased Attack Speed", "crafted")]}
         tiers = [m[3] for m in F.listing(f, None, 0, "1 div", "")["mods"]]
-        self.assertEqual(tiers, ["", "P1", "P1", "S1", "S0"])
+        self.assertEqual(tiers, ["", "P1", "P1", "S1", "C"])
+
+
+class CraftedAndGroups(unittest.TestCase):
+    """Owner, 6 Dec: a crafted mod says C, in its own color; a line between base stats, implicits and mods."""
+    def test_crafted_is_c(self):
+        self.assertEqual(pcpop.affix_tier({"kind": "Suffix", "tier": 0, "sid": "crafted.stat_1"}), "C")
+        f = {"mods": [("S0", "60% increased effect of Socketed Augment Items", "crafted")]}
+        self.assertEqual(F.listing(f, None, 0, "1 div", "")["mods"][0][3], "C")
+
+    def test_crafted_keeps_its_color(self):
+        import inspect
+        self.assertIn('"crafted"} and m.get("kind") != "Enchant"', inspect.getsource(pcpop))

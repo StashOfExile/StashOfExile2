@@ -187,9 +187,12 @@ class CardLook:
                 grid.pack(fill="x", padx=12)
                 grid.columnconfigure(1, weight=1)
                 for r_, (text, hit, kind, tier_) in enumerate(g):
-                    tk.Label(grid, text=tier_ or "", bg=blk["bg"], fg=T.TIER, font=(sans, -12, "bold"), width=3,
+                    tk.Label(grid, text=tier_ or "", bg=blk["bg"],
+                             fg=self.mod_col("crafted") if tier_ == "C" else T.TIER, font=(sans, -12, "bold"), width=3,
                              anchor="w").grid(row=r_, column=0, sticky="nw", pady=(2, 1))
-                    ink = T.MOD if kind in ("explicit", "implicit", "crafted") else self.mod_col(kind)
+                    crafted = kind == "crafted" or tier_ == "C"   # owner, 6 Dec: crafted keeps its own color
+                    ink = self.mod_col("crafted") if crafted else T.MOD if kind in ("explicit", "implicit") \
+                        else self.mod_col(kind)
                     lb = line(grid, ("✓ " if hit else "") + text, ink)
                     lb.configure(anchor="w", justify="left")
                     lb.grid(row=r_, column=1, sticky="w", pady=1)

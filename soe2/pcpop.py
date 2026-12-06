@@ -59,7 +59,11 @@ ROW_RESERVE = 224                 # px a mod row keeps for its tick, tier, Min a
 
 
 def affix_tier(m):
-    """Your mod's tier as the trade site writes it: P1 for a prefix, S2 for a suffix; "" for the rest."""
+    """Your mod's tier as the trade site writes it: P1 for a prefix, S2 for a suffix, C for a crafted mod (owner,
+    6 Dec: as the app shows it); "" for the rest."""
+    sid = str(m.get("sid") or "")
+    if sid.startswith("crafted.") or "crafted" in (m.get("flags") or ()):
+        return "C"
     t = m.get("tier")
     if t in (None, "") or not str(t).isdigit():
         return ""
@@ -761,9 +765,12 @@ class PricePopup:
         if not ticked:
             ticked = {id(m) for m in mods if m.get("sid") and mod_impact(rec, m) != "ignore"}
         first_kinds = ("Implicit", "Enchant")
+
+        def group(m):                                     # owner, 6 Dec: base stats, implicits, then the mods
+            k = m.get("kind")
+            return 0 if k == "Total" else 1 if k in first_kinds else 2
         for i, m in enumerate(mods):
-            prev = mods[i - 1].get("kind") if i else None
-            if i and prev in first_kinds and m.get("kind") not in first_kinds:
+            if i and group(mods[i - 1]) != group(m):
                 # 3.0.6 (owner: implicits need a clear indicator): a line between the item's implicits and
                 # its other mods, as in game - and each one says what it is ("Implicit · ...")
                 tk.Frame(inner, bg=P.get("line") or P["muted"], height=1).pack(fill="x", padx=16, pady=4)
@@ -785,12 +792,14 @@ class PricePopup:
                 col = MOD_COL["desecrated"]
             elif "crafted" in flags:
                 col = MOD_COL["crafted"]
-            if P.get("mod_ink") and not flags & {"fractured", "desecrated"} and m.get("kind") != "Enchant":
+            if P.get("mod_ink") and not flags & {"fractured", "desecrated", "crafted"} and m.get("kind") != "Enchant":
                 col = P["mod_ink"]                        # owner, 5 Dec: one mod color in the Card look
             word = KIND_WORD.get(m.get("kind") or "")
             shown = m.get("shown") or m["text"]
             if P.get("look") == "card":                   # owner, 5 Dec: your mods' tiers, as the listings show
-                tk.Label(row, text=affix_tier(m), bg=P["bg"], fg=P.get("tier", P["head"]), width=3, anchor="w",
+                at = affix_tier(m)
+                tk.Label(row, text=at, bg=P["bg"], fg=MOD_COL["crafted"] if at == "C" else P.get("tier", P["head"]),
+                         width=3, anchor="w",
                          font=(body, fz(P, 9), "bold")).pack(side="left", anchor="n", padx=(4, 0))
             tl = tk.Label(row, text=f"{word} · {shown}" if word else shown, bg=P["bg"],
                           fg=ink(col, P["bg"]) if on or not can else P["muted"],
