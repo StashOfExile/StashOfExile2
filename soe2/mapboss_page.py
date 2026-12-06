@@ -59,7 +59,7 @@ class MapBossPage:
                 pic = SR.capture((gx, gy, gx + gw, gy + gh), MB.NAME)
                 if pic is None:
                     return None
-                box = HP.region(ptr, g)
+                box = HP.region(ptr, g, HP.ATLAS_AROUND)
                 if box[2] <= box[0] or box[3] <= box[1]:
                     return None
                 cut = pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy))
