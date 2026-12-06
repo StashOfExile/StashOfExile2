@@ -19,6 +19,7 @@ GGG policy: a key press opens at most one read (screenread / clipread decide tha
 press - X11 sends a repeat as a release and a press with the same time stamp, and those are dropped here."""
 import os
 import socket
+import stat
 import threading
 import time
 
@@ -278,7 +279,11 @@ class SocketKeys:
 
     def open(self):
         try:
-            os.makedirs(os.path.dirname(self.path), mode=0o700, exist_ok=True)
+            folder = os.path.dirname(self.path)
+            os.makedirs(folder, mode=0o700, exist_ok=True)
+            st = os.lstat(folder)                           # socket folder check
+            if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077:
+                return f"can't use {folder}: it must be your own folder, closed to other users"
             if os.path.exists(self.path):
                 try:
                     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
@@ -288,7 +293,11 @@ class SocketKeys:
                 except OSError:
                     os.remove(self.path)                    # (left behind by an app that didn't close)
             self.srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            self.srv.bind(self.path)
+            old = os.umask(0o177)                           # socket file mode
+            try:
+                self.srv.bind(self.path)
+            finally:
+                os.umask(old)
             os.chmod(self.path, 0o600)
             self.srv.listen(4)
             return ""
