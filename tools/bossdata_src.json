@@ -1117,7 +1117,9 @@
    "no_boss": true
   },
   "Tomb of the Fallen Knight": {
-   "bosses": [],
+   "bosses": [
+    "Styrn, Fallen Knight of Aldur"
+   ],
    "kind": "Pinnacle",
    "ids": [
     "ExpeditionSubArea_BlackKnightBoss"
@@ -2095,6 +2097,15 @@
     "Chaos": "0%"
    },
    "source": "https://poe2db.tw/us/Zekoa%2C_the_Headcrusher"
+  },
+  "Styrn, Fallen Knight of Aldur": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "90%",
+    "Lightning": "-15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Styrn%2C_Fallen_Knight_of_Aldur"
   }
  },
  "speakers": {
