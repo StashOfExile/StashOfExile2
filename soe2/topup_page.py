@@ -20,6 +20,19 @@ BACK_SECS = 30                      # the Back from a map card waits this long (
 PC_CARD_SECS = 8                    # 2.131.5: a price check's card may cover the inventory this long
 
 
+
+def _atlas_open(SR, game, name):
+    """Owner, 6 Dec: the Atlas's act tabs in the press's picture -> True. Read only where a text reader exists."""
+    try:
+        from . import remnant as RM, mapboss as MB
+        if RM.ocr_available():
+            return False
+        strip = SR.capture(MB.acts_rect(game), name)
+        return strip is not None and MB.atlas_tabs([t for t, _b in RM.ocr(strip)])
+    except Exception:
+        buglog.caught()
+        return False
+
 class TopUpPage:
     """Mixed into App."""
 
@@ -81,7 +94,8 @@ class TopUpPage:
                 cells = prev["cells"]                      # (nothing moved: no need to read it again)
             else:
                 cells = TU.scan(img)
-            return {"open": True, "cells": cells, "img": img, "rect": rect, "game": game, "thumb": _thumb(img)}
+            return {"open": True, "cells": cells, "img": img, "rect": rect, "game": game, "thumb": _thumb(img),
+                    "atlas": _atlas_open(SR, game, name)}
         work.found = inventory_found                     # (the read mark: the inventory open, with items read)
 
         def done(res):
@@ -113,7 +127,8 @@ class TopUpPage:
             self.topup_paint_seen()
             self.back_card_close()                           # (the card's press: done)
             try:
-                self.mp_seen(res)                            # 2.132.0: Map profit reads the same look (2.132.2: a
+                if not res.get("atlas"):                     # owner, 6 Dec: no Map Profit while the Atlas is open
+                    self.mp_seen(res)                        # 2.132.0: Map profit reads the same look (2.132.2: a
             except Exception:                                # covered one too - see mp_seen)
                 self.log_error("Map profit")
             if not getattr(self, "tu_open_reminded", False) and self.topup_on():

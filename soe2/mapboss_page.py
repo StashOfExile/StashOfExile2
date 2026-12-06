@@ -81,7 +81,7 @@ class MapBossPage:
             return bool(res)
         work.found = found
         if ctx.get("area") != "map":
-            work.outranks = ("Map profit", "Top Up")     # owner, 6 Dec: a map named on the Atlas: no inventory read
+            work.outranks = ("Map profit",)              # owner, 6 Dec: a map named on the Atlas: no Map Profit read
 
         def done(res):
             if res:

@@ -55,7 +55,7 @@ class OneAnswer(unittest.TestCase):
         import inspect
         from soe2 import look_page, mapboss_page
         self.assertIn("got = one_answer(jobs, got)", inspect.getsource(look_page))
-        self.assertIn('work.outranks = ("Map profit", "Top Up")', inspect.getsource(mapboss_page))
+        self.assertIn('work.outranks = ("Map profit",)', inspect.getsource(mapboss_page))
 
 
 class AtlasTitle(unittest.TestCase):
@@ -70,6 +70,34 @@ class AtlasTitle(unittest.TestCase):
         import inspect
         from soe2 import mapboss_page
         self.assertIn("title, sub = name,", inspect.getsource(mapboss_page))
+
+
+class AtlasOpen(unittest.TestCase):
+    """r151: Map Profit stays closed while the Atlas's act tabs show; bosses with the same stats share a block."""
+    def test_tabs(self):
+        from soe2 import mapboss as MB
+        self.assertTrue(MB.atlas_tabs(["ACT 1 | = = S26 UNSW SE : E AME"]))     # read off the owner's screenshot
+        self.assertTrue(MB.atlas_tabs(["ACT 2 ACT 3 ACT 4 INTERLUDE ENDGAME"]))
+        self.assertFalse(MB.atlas_tabs(["Hideout", "Kingsmarch"]))
+        self.assertEqual(MB.acts_rect((0, 0, 2560, 1440)), (921, 72, 1638, 122))
+
+    def test_wired(self):
+        import inspect
+        from soe2 import topup_page
+        src = inspect.getsource(topup_page)
+        self.assertIn('"atlas": _atlas_open(SR, game, name)', src)
+        self.assertIn('if not res.get("atlas"):', src)
+
+    def test_same_stats_once(self):
+        from soe2 import bosses as B, mapboss as MB
+        B._D.clear()
+        B._D.update({"maps": {"The Iron Citadel": {"bosses": ["Count Geonor", "Geonor, the Putrid Wolf"]}},
+                     "info": {"Count Geonor": {"resist": {"Cold": "45%"}}, "Geonor, the Putrid Wolf": {"resist": {"Cold": "45%"}}}})
+        try:
+            _n, _w, lines = MB.card_for_name("The Iron Citadel")
+        finally:
+            B._D.clear()
+        self.assertEqual(lines, ["Count Geonor · Geonor, the Putrid Wolf\nResistances: Cold 45%"])
 
 
 if __name__ == "__main__":

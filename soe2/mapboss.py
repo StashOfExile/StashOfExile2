@@ -42,8 +42,13 @@ def card_for_name(name):
             bits.append("Deals " + ", ".join(inf["damage"]))
         bits += list(inf.get("mechanics") or [])
         if bits:
-            lines.append((b if len(who) > 1 else "") + ("\n" if len(who) > 1 else "") + "\n".join(bits))
-    return name, who, lines
+            lines.append((b, "\n".join(bits)))
+    if len(who) == 1:
+        return name, who, [t for _b, t in lines]
+    same = {}                                            # 6 Dec r151: bosses with the same stats share one block
+    for b, t in lines:
+        same.setdefault(t, []).append(b)
+    return name, who, [" · ".join(bs) + "\n" + t for t, bs in same.items()]
 
 
 def name_from_tooltip(lines):
@@ -84,3 +89,17 @@ def _areas():
             except Exception:
                 continue
     return _AREAS
+
+
+# ---------------------------------------------------------------- the Atlas is open (6 Dec r151)
+def acts_rect(game):
+    """The strip under the Atlas's WORLD title with its ACT 1 ... ENDGAME tabs: (left, top, right, bottom)."""
+    gx, gy, gw, gh = game
+    return (gx + int(gw * 0.36), gy + int(gh * 0.05), gx + int(gw * 0.64), gy + int(gh * 0.085))
+
+
+def atlas_tabs(lines):
+    """The text read in acts_rect -> True when it is the Atlas's act tabs. Only the Atlas shows these there."""
+    import re
+    t = " ".join(str(x) for x in lines or []).upper()
+    return bool(re.search(r"\bACT\s*[1-4]\b|ENDGAME|INTERLUDE", t))
