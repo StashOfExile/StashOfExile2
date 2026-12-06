@@ -5,16 +5,16 @@
 // stuffed. Posts (strats and one-liners in the standard layout - checked with schema.json, written by
 // tools/build_strats.py from the app's own rules) are live immediately; enough reports hide one until an admin looks.
 // Admins (anyone who entered the ADMIN_KEY secret in the app) hide, delete, ban and promote - promoted posts join the
-// Official list.
+// Built-in list.
 //
 // 2.31.0: also the community Mod book (/mods/*): hourly anonymous price summaries and Mod book rules as votes.
 //
 // 2.85.0 (feedback: "protections ... to only allow author + admin to make edits", "Suggest Edits", "moderation ...
 // opt-in community handled ... protections against data poisoning"): every change keeps the old version (History,
-// roll back); anyone can Suggest an edit, which the author accepts or declines; changes to an Official post (and
+// roll back); anyone can Suggest an edit, which the author accepts or declines; changes to a Built-in post (and
 // accepted suggestions to one, and suggestions to posts whose author is gone 30 days) wait for reviewers - players
 // who opted in with an account at least 14 days old and some activity; APPROVALS of them (or one admin) decide, never
-// on their own work. Reports from accounts younger than 7 days don't count towards hiding; an Official post is only
+// on their own work. Reports from accounts younger than 7 days don't count towards hiding; a Built-in post is only
 // hidden by reviewers or an admin. Every field has limits; names are unique; edits, suggestions, reports, votes and
 // admin-key tries have daily limits.
 //
@@ -122,7 +122,7 @@ const APPROVALS = 2, REVIEWER_DAYS = 14, REPORTER_DAYS = 7, AWAY_DAYS = 30;
 const PER_DAY = { edit: 30, suggest: 10, report: 20, vote: 200, admin_key: 5, admin_key_ip: 20, review: 100 };
 const MAX_MONEY = 100000, MAX_LINES = 60, MAX_LINE = 500;
 const TEXT_MAX = { name: 80, summary: 300, patch: 20, regex: 250, author: 40, type: 60, category: 60 };
-const ITEM_KINDS = ["tablet", "waystone", "other", "item"];
+const ITEM_KINDS = ["tablet", "waystone", "fragment", "other", "item"];   // 3.4.1: fragments
 const LEDGER_FIELDS = ["runs", "minutes", "cost_per_run_div", "loot_per_run_div", "profit_per_run_div", "div_per_hour"];
 const TAG_OK = /^[A-Za-z0-9][A-Za-z0-9 '&+\-]{1,39}$/;     // a Content tag the shared file added after this deploy
 
@@ -173,9 +173,10 @@ export function validateStrat(s) {
       (x.key_mods === undefined || (Array.isArray(x.key_mods) && x.key_mods.length <= 12 && x.key_mods.every((m) => typeof m === "string" && m.length <= 200))) &&
       (x.mods === undefined || (Array.isArray(x.mods) && x.mods.length <= 20 && x.mods.every((m) => typeof m === "string" && m.length <= 200))) &&
       (x.rarity === undefined || (typeof x.rarity === "string" && x.rarity.length <= 20)) &&
-      Object.keys(x).every((k) => ["kind", "base", "name", "count", "lasts", "key_mods", "mods", "rarity"].includes(k));
+      (x.est === undefined || amountProblems(x.est).length === 0) &&       // 3.4.1: the author's price for one
+      Object.keys(x).every((k) => ["kind", "base", "name", "count", "lasts", "key_mods", "mods", "rarity", "est"].includes(k));
     if (!Array.isArray(it) || it.length > 30 || !it.every(okItem))
-      out.push('items must be up to 30 of {"kind", "base", "name", "count" 1-1000, "lasts" 1-100, "key_mods", "mods", "rarity"}');
+      out.push('items must be up to 30 of {"kind", "base", "name", "count" 1-1000, "lasts" 1-100, "key_mods", "mods", "rarity", "est"}');
   }
   // 3.0.6: the league it was made in, and its Atlas master (one, with up to RULES.master_picks of its choices)
   if (s.league !== undefined && !(typeof s.league === "string" && s.league.trim() && s.league.length <= 60))
@@ -830,7 +831,7 @@ async function updatePost(req, env, me, id) {
   if (r.probs) return json({ error: r.dirty || "Not in the standard layout: " + r.probs[0], problems: r.probs }, 400);
   const old = JSON.parse(row.data);
   await ensureFirstRevision(env, row);
-  if (row.promoted && !me.admin) {                                 // an Official post: reviewers look first
+  if (row.promoted && !me.admin) {                                 // a Built-in post: reviewers look first
     await env.DB.prepare("UPDATE revisions SET status = 'withdrawn', decided = ? WHERE post_id = ? AND author_id = ? AND status = 'pending'")
       .bind(now(), id, me.id).run();
     const rid = await addRevision(env, row, me.id, r.data, "pending", body.note);
@@ -929,7 +930,7 @@ async function revAction(req, env, me, rid) {
     if (action === "rollback" && rev.status !== "old") return fail(400, "Only an earlier version can be brought back.");
     let rid2 = rid;
     if (action === "rollback") rid2 = await addRevision(env, row, me.id, JSON.parse(rev.data), "new", `back to the version of ${new Date(rev.created * 1000).toISOString().slice(0, 10)}`);
-    if (row.promoted && !me.admin) {                              // an Official post: reviewers look first
+    if (row.promoted && !me.admin) {                              // a Built-in post: reviewers look first
       await env.DB.prepare("UPDATE revisions SET status = 'pending', decided = NULL WHERE id = ?").bind(rid2).run();
       return json({ ok: true, status: "pending" }, 202);
     }
@@ -939,7 +940,7 @@ async function revAction(req, env, me, rid) {
   return fail(400, "action: accept, decline, rollback or withdraw");
 }
 
-// what reviewers can decide: Official edits waiting, suggestions whose author is away, reported posts
+// what reviewers can decide: Built-in edits waiting, suggestions whose author is away, reported posts
 async function reviewQueue(env, me) {
   if (!canReview(me)) return fail(403, "Reviewers only - opt in from your board name's menu.");
   const away = now() - Number(env.AWAY_DAYS ?? AWAY_DAYS) * DAY;
@@ -1111,7 +1112,7 @@ async function report(req, env, me, id) {
   await env.DB.prepare("INSERT OR IGNORE INTO reports (post_id, user_id, reason, created) VALUES (?, ?, ?, ?)")
     .bind(id, me.id, String(body.reason || "").slice(0, 200), now()).run();
   const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE post_id = ?").bind(id).first()).n;
-  // 2.85.0: only reports from accounts at least REPORTER_DAYS old count towards hiding, and an Official post is only
+  // 2.85.0: only reports from accounts at least REPORTER_DAYS old count towards hiding, and a Built-in post is only
   // hidden by reviewers or an admin (three new accounts could hide anything before)
   const counted = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM reports r JOIN users u ON u.id = r.user_id
     WHERE r.post_id = ? AND u.created <= ? AND u.banned = 0`).bind(id, now() - Number(env.REPORTER_DAYS ?? REPORTER_DAYS) * DAY).first()).n;
@@ -1466,7 +1467,7 @@ function eventProblem(d, nowSecs) {
 const eventClean = (d) => ({ kind: d.kind, name: String(d.name).replace(/\s+/g, " ").trim(), start: d.start,
   end: d.end ?? 0, link: String(d.link ?? ""), note: String(d.note ?? "").trim() });
 const eventOut = (r) => ({ id: `b${r.id}`, kind: r.kind, name: r.name, start: r.start, end: r.end, link: r.link,
-  note: r.note, by: "Official" });
+  note: r.note, by: "StashOfExile2" });
 async function eventList(env) {
   const since = now() - EVENT_KEEP_DAYS * 86400;
   const rows = await env.DB.prepare(`SELECT id, kind, name, start, end, link, note FROM events

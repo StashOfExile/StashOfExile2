@@ -87,7 +87,7 @@ assert.equal((await E.eventSave({ body: { ...good, kind: "mine" } }, env, admin)
 const made = await E.eventSave({ body: good }, env, admin);
 assert.equal(made.status, 201);
 assert.deepEqual(made.body.event, { id: "b1", kind: "league", name: "League start", start: NOW + 86400, end: 0,
-  link: "https://example.com/x", note: "", by: "Official" });
+  link: "https://example.com/x", note: "", by: "StashOfExile2" });
 let list = (await E.eventList(env)).body.events;
 assert.deepEqual(list.map((e) => e.id), ["b1"]);
 assert.deepEqual(Object.keys(list[0]).sort(), ["by", "end", "id", "kind", "link", "name", "note", "start"], "no admin id goes out");
