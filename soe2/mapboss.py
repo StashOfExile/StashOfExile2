@@ -51,20 +51,34 @@ def card_for_name(name):
     return name, who, [" · ".join(bs) + "\n" + t for t, bs in same.items()]
 
 
+ALIASES = {"estazunti's vault": "Sealed Vault"}   # owner, 6 Dec: the Atlas names Sealed Vault this way
+
+
 def name_from_tooltip(lines):
-    """An Atlas node's panel, read -> the map's name, or None. Only the title counts (6 Dec r150: a mod line,
-    "...Explosive Placement Range", read as Ravine). A map the game knows with no boss of ours: None, no card."""
+    """An Atlas node's panel, read -> the map's name, or None. Only the title counts: the line right above
+    "Biome:" (6 Dec r150: a mod line, "...Explosive Placement Range", read as Ravine; r152: "...a safe port to"
+    read as Port). No Biome line, no guess. A known map with no boss of ours: None, no card."""
+    import difflib
     import re
     from . import bosses as BS
-    title = [t for t in (str(x).strip() for x in lines or []) if len(re.sub(r"[^A-Za-z]", "", t)) >= 3][:2]
+    lines = [t for t in (str(x).strip() for x in lines or []) if len(re.sub(r"[^A-Za-z]", "", t)) >= 3]
+    biome = next((i for i, t in enumerate(lines) if "BIOME" in t.upper()), None)
+    if not biome:
+        return None
+    names = {n.lower(): n for n in BS.maps()}
     known = _areas()
-    for t in title:
-        clean = " ".join(re.sub(r"[^A-Za-z' -]", " ", t).split()).lower()
-        if clean in known and not BS.bosses_for(known[clean]):
-            return None                                   # (an Expedition map and the like: no boss)
-        hit = BS.match_map(t)
+    for t in lines[max(0, biome - 2):biome][::-1]:
+        clean = " ".join(re.sub(r"[^A-Za-z' -]", " ", t.replace("\u2019", "'")).split()).lower().strip(" -'")
+        if not clean:
+            continue
+        for k, v in ALIASES.items():
+            if difflib.SequenceMatcher(None, clean, k).ratio() >= 0.85:
+                return v
+        hit = names.get(clean) or next(iter(difflib.get_close_matches(clean, list(names), n=1, cutoff=0.85)), None)
         if hit:
-            return hit
+            return names.get(hit, hit)
+        if clean in known:
+            return None                                   # (an Expedition map and the like: no boss)
     return None
 
 
@@ -96,6 +110,32 @@ def acts_rect(game):
     """The strip under the Atlas's WORLD title with its ACT 1 ... ENDGAME tabs: (left, top, right, bottom)."""
     gx, gy, gw, gh = game
     return (gx + int(gw * 0.36), gy + int(gh * 0.05), gx + int(gw * 0.64), gy + int(gh * 0.085))
+
+
+def title_box(tip, game_h):
+    """r152: the found tooltip box, grown up by a tenth of the game's height - the red or unique title band
+    above a corrupted or unique map's panel isn't part of the frame found."""
+    x0, y0, x1, y1 = tip
+    return x0, max(0, y0 - int(game_h * 0.10)), x1, y1
+
+
+def gold_band(img, read):
+    """r152: a corrupted map's title is gold on a red band and doesn't read as it is. read = [(text, box)] from
+    the panel -> a black-on-white picture of the band above the "Biome:" line, gold pixels only, or None."""
+    import numpy as np
+    from PIL import Image
+    box = next((b for t, b in read or [] if "BIOME" in str(t).upper()), None)
+    if not box:
+        return None
+    x0, y0, x1, y1 = box
+    h = max(8, y1 - y0)
+    band = img.crop((0, max(0, y0 - int(h * 3.2)), img.width, y0))
+    a = np.asarray(band.convert("RGB")).astype(int)
+    if a.size == 0:
+        return None
+    gold = (a[..., 1] > 120) & (a[..., 0] > 150)
+    pic = Image.fromarray(np.where(gold, 0, 255).astype("uint8"))
+    return pic.resize((pic.width * 2, pic.height * 2))
 
 
 def atlas_tabs(lines):

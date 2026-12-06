@@ -40,7 +40,9 @@ class MapBossTooltip(unittest.TestCase):
 
     def test_a_tooltip_is_read_alone(self):
         pics, read = self.run_job((10, 20, 210, 120))
-        self.assertEqual(read, [(200, 100)])
+        # the frame found alone; r152: then the same frame with the title band above it (0.10 of the game high),
+        # for a corrupted or unique map whose title sits outside the frame - never the whole part round the mouse
+        self.assertEqual(read, [(200, 100), (200, 120)])
         self.assertLessEqual(pics, 1)
 
     def test_no_job_outside_a_map_hideout_or_town(self):

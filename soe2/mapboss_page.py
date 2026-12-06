@@ -69,11 +69,25 @@ class MapBossPage:
                 tip = HP.find_tooltip(np.asarray(cut), gh)
                 if not tip:
                     return None
-                try:
-                    lines = [t for t, _b in RM.ocr(cut.crop(tip))]
-                except Exception:
-                    lines = []
-                return MB.card_for_name(MB.name_from_tooltip(lines))
+                name, read = None, []
+                for box in (tip, MB.title_box(tip, gh)):    # r152: then with the title band above the frame found
+                    try:
+                        pic = cut.crop(box)
+                        read = RM.ocr(pic)
+                        name = MB.name_from_tooltip([t for t, _b in read])
+                    except Exception:
+                        name, read = None, []
+                    if name:
+                        break
+                    band = MB.gold_band(pic, read)       # a corrupted map's gold-on-red title
+                    if band is not None:
+                        try:
+                            name = MB.name_from_tooltip([t for t, _b in RM.ocr(band)] + ["Biome"])
+                        except Exception:
+                            name = None
+                    if name:
+                        break
+                return MB.card_for_name(name)
         else:
             return None
 

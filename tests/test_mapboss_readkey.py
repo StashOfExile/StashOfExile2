@@ -125,7 +125,7 @@ class OnTheReadKey(unittest.TestCase):
         app.mb_ocr = True
         # (3.4.1 owner: in a hideout only a tooltip under the mouse is read - here one is found, and it says Sump)
         with mock.patch.object(HP, "find_tooltip", lambda rgb, gh, xstep=2: (0, 0, 40, 20)), \
-                mock.patch.object(RM, "ocr", lambda img: [("Sump", (0, 0, 1, 1))]):
+                mock.patch.object(RM, "ocr", lambda img: [("Sump", (0, 0, 1, 1)), ("Biome: Ocean", (0, 2, 1, 3))]):
             self.assertEqual(self.press(app), ["Top Up", MB.NAME])
         self.assertEqual(len(self.shots), 1, "one press, one picture")
         self.assertEqual(SR.COUNT["shots"], 1)

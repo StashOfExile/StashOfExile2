@@ -72,6 +72,28 @@ class AtlasTitle(unittest.TestCase):
         self.assertIn("title, sub = name,", inspect.getsource(mapboss_page))
 
 
+class AtlasNames(unittest.TestCase):
+    """r152: the title is the line above Biome; whole-line match; aliases; a gold-on-red title."""
+    def test_titles(self):
+        from soe2 import mapboss as MB
+        self.assertEqual(MB.name_from_tooltip(["ESTAZUNTI\u2019S VAULT", "BIOME: MOUNTAIN"]), "Sealed Vault")
+        self.assertEqual(MB.name_from_tooltip(["oe.", "STRONGHOLD", "BIOME: OCEAN"]), "Stronghold")
+        self.assertIsNone(MB.name_from_tooltip(["MERCHANTS AND PIRATES ALIKE NEED A SAFE PORT TO"]))   # not Port
+        self.assertIsNone(MB.name_from_tooltip(["GRAZED PRAIRIE", "BIOME: OCEAN", "RANGE"]))
+
+    def test_gold_band(self):
+        import numpy as np
+        from PIL import Image
+        from soe2 import mapboss as MB
+        a = np.zeros((120, 200, 3), "uint8")
+        a[:, :] = (120, 10, 10)                            # a red band
+        a[30:40, 50:150] = (230, 190, 120)                # gold title pixels
+        band = MB.gold_band(Image.fromarray(a), [("BIOME: MOUNTAIN", (60, 80, 140, 95))])
+        px = np.asarray(band)
+        self.assertEqual(px.min(), 0)                      # the gold came through, black on white
+        self.assertIsNone(MB.gold_band(Image.fromarray(a), [("OCEAN", (0, 0, 1, 1))]))
+
+
 class AtlasOpen(unittest.TestCase):
     """r151: Map Profit stays closed while the Atlas's act tabs show; bosses with the same stats share a block."""
     def test_tabs(self):
