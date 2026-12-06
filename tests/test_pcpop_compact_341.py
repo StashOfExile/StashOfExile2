@@ -373,3 +373,15 @@ class WeaponListing(unittest.TestCase):
                                                "Total DPS: 850", "Critical Hit Chance: 17.00%",
                                                "Attacks per Second: 1.80"])
         self.assertIsNone(weapon_lines(["Ring", "Quality: +20%"]))
+
+
+class RegexBox(unittest.TestCase):
+    """Owner, 6 Dec: Edit makes the search typeable; Copy takes what was typed; no test line."""
+    def test_edit_and_copy(self):
+        import inspect
+        from soe2 import regex_page
+        src = inspect.getsource(regex_page)
+        self.assertIn('text="Edit"', src)
+        self.assertIn("Bind it to a key", src)
+        self.assertNotIn("would light it up", src)
+        self.assertIn("s = self.rx_text_now()", src)

@@ -26,6 +26,10 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.2", "Regex's test line: Ctrl+V a copied item under Your search to see if the search lights it up, and "
+              "its Select its mods button (owner, 6 Dec: it didn't work for players; removed, not rebuilt)",
+     ("would light it up", "Select its mods"), ("rx_paste_test", "rx_test_out", "rx_tick_item", "rx_pick_btn",
+                                                "rx_test_text")),
     ("3.4.1", "the automatic search ladders: gear.ladder (all mods, then all but one, all but two) and waystone.plan "
               "(your values, 90%, 75%, the starred only) - owner, compliance: one press, one search",
      (), ("gear.ladder", "waystone.plan", "G.ladder(")),
