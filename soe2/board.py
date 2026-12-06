@@ -9,23 +9,18 @@ import time
 
 from .config import APP_UA, SETTINGS, load_json, save_json
 
-# The live board's address normally comes from the shared strat file (board/url.txt -> moneymakers.json).
-BOARD_URL = ""
+# The board's one address. A test run may name another one with SOE2_TEST_BOARD=1 and Settings "board_url".
+BOARD_URL = "https://soe2-board.stashofexile2.workers.dev"
 SESSION = "board_session.json"
 TIMEOUT = 15
 
 
 def url():
-    """Settings "board_url" (tests / your own server) > the address in the shared strat file (board/url.txt on
-    GitHub - so the board can be switched on or moved without a new release) > BOARD_URL."""
-    if "board_url" in SETTINGS:
+    """The board's address: BOARD_URL. Only a test run, with SOE2_TEST_BOARD=1, uses Settings "board_url"."""
+    import os
+    if os.environ.get("SOE2_TEST_BOARD") == "1" and "board_url" in SETTINGS:
         return (SETTINGS.get("board_url") or "").rstrip("/")
-    try:
-        from .moneymakers import shared
-        live = shared().get("board_url") or ""
-    except Exception:
-        live = ""
-    return (live or BOARD_URL or "").rstrip("/")
+    return BOARD_URL
 
 
 def configured():
