@@ -87,6 +87,8 @@ class MapBossPage:
                             name = None
                     if name:
                         break
+                if not name:
+                    SR._log(MB.miss_line(read))          # r153: what Windows' reader saw, for the next round
                 return MB.card_for_name(name)
         else:
             return None

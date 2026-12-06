@@ -62,12 +62,12 @@ def name_from_tooltip(lines):
     import re
     from . import bosses as BS
     lines = [t for t in (str(x).strip() for x in lines or []) if len(re.sub(r"[^A-Za-z]", "", t)) >= 3]
-    biome = next((i for i, t in enumerate(lines) if "BIOME" in t.upper()), None)
-    if not biome:
-        return None
+    biome = next((i for i, t in enumerate(lines) if re.search(r"B[I1LlJ!|]O?M[EF]", t.upper())), None)
     names = {n.lower(): n for n in BS.maps()}
     known = _areas()
-    for t in lines[max(0, biome - 2):biome][::-1]:
+    # r153: Windows' reader may not see "Biome" as such: then every line, but only whole-line matches
+    near = lines[max(0, biome - 2):biome][::-1] if biome is not None else lines[:6]
+    for t in near:
         clean = " ".join(re.sub(r"[^A-Za-z' -]", " ", t.replace("\u2019", "'")).split()).lower().strip(" -'")
         if not clean:
             continue
@@ -119,12 +119,19 @@ def title_box(tip, game_h):
     return x0, max(0, y0 - int(game_h * 0.10)), x1, y1
 
 
+def miss_line(read):
+    """r153: what the reader saw on a panel that named no map - game text only, for the app's log."""
+    txt = " | ".join(str(t)[:40] for t, _b in (read or [])[:6])
+    return "Map Boss on the Atlas: no map name in: " + (txt or "nothing read")
+
+
 def gold_band(img, read):
     """r152: a corrupted map's title is gold on a red band and doesn't read as it is. read = [(text, box)] from
     the panel -> a black-on-white picture of the band above the "Biome:" line, gold pixels only, or None."""
     import numpy as np
     from PIL import Image
-    box = next((b for t, b in read or [] if "BIOME" in str(t).upper()), None)
+    import re
+    box = next((b for t, b in read or [] if re.search(r"B[I1LlJ!|]O?M[EF]", str(t).upper())), None)
     if not box:
         return None
     x0, y0, x1, y1 = box

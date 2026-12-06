@@ -81,6 +81,14 @@ class AtlasNames(unittest.TestCase):
         self.assertIsNone(MB.name_from_tooltip(["MERCHANTS AND PIRATES ALIKE NEED A SAFE PORT TO"]))   # not Port
         self.assertIsNone(MB.name_from_tooltip(["GRAZED PRAIRIE", "BIOME: OCEAN", "RANGE"]))
 
+    def test_windows_reader_spellings(self):
+        """r153: Bastille and Burial Bog got no card on the owner's PC: "Biome" is matched loosely, and with no
+        Biome line a whole line still names a map."""
+        from soe2 import mapboss as MB
+        self.assertEqual(MB.name_from_tooltip(["BASTILLE", "BlOME: GRASS"]), "Bastille")
+        self.assertEqual(MB.name_from_tooltip(["Burial Bog"]), "Burial Bog")
+        self.assertIn("Bastille", MB.miss_line([("Bastille", (0, 0, 1, 1))]))
+
     def test_gold_band(self):
         import numpy as np
         from PIL import Image
