@@ -361,3 +361,48 @@ class CraftedAndGroups(unittest.TestCase):
     def test_crafted_keeps_its_color(self):
         import inspect
         self.assertIn('"crafted"} and m.get("kind") != "Enchant"', inspect.getsource(pcpop))
+
+
+class WeaponListing(unittest.TestCase):
+    def test_weapon_lines(self):
+        """Owner, 6 Dec: a weapon's open listing - quality, DPS, crit, attack speed; no ranges, class or requirements."""
+        from soe2.ovcard.cardlook import weapon_lines
+        props = ["Quarterstaff", "Quality: +30%", "Physical Damage: 72-118", "Elemental Damage: 146-222, 12-339",
+                 "Chaos Damage: 10-25", "Critical Hit Chance: 17.00%", "Attacks per Second: 1.80"]
+        self.assertEqual(weapon_lines(props), ["Quality: +30%", "Physical DPS: 171", "Elemental DPS: 647",
+                                               "Total DPS: 850", "Critical Hit Chance: 17.00%",
+                                               "Attacks per Second: 1.80"])
+        self.assertIsNone(weapon_lines(["Ring", "Quality: +20%"]))
+
+
+class RegexBox(unittest.TestCase):
+    """Owner, 6 Dec: Edit makes the search typeable; Copy takes what was typed; no test line."""
+    def test_edit_and_copy(self):
+        import inspect
+        from soe2 import regex_page
+        src = inspect.getsource(regex_page)
+        self.assertIn('text="Edit"', src)
+        self.assertIn("Bind it to a key", src)
+        self.assertNotIn("would light it up", src)
+        self.assertIn("s = self.rx_text_now()", src)
+
+
+class RegexTypedSave(unittest.TestCase):
+    """r146: typed edits are saved with the search; a pick that changes the search drops them."""
+    def test_typed_kept_until_a_pick(self):
+        from soe2 import regex_page, regex as R
+        kind = R.KINDS[0]
+        st = regex_page._blank()
+        built = regex_page._rx_text(st, kind)
+        st["typed"], st["typed_from"] = "my own search", built
+        self.assertEqual(regex_page._rx_text(st, kind), "my own search")
+        st["typed_from"] = built + "x"                       # the picks moved on since it was typed
+        self.assertEqual(regex_page._rx_text(st, kind), built)
+
+    def test_no_method_defined_twice(self):
+        import ast, inspect
+        from soe2 import regex_page
+        tree = ast.parse(inspect.getsource(regex_page))
+        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "RegexPage")
+        names = [n.name for n in cls.body if isinstance(n, ast.FunctionDef)]
+        self.assertEqual(sorted({n for n in names if names.count(n) > 1}), [])

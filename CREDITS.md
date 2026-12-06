@@ -9,6 +9,7 @@
 - **Krakenbul and the [Prohibited Library Discord](https://discord.gg/FyH8MEvSPz)**: Path of Exile 2 weighting data - each mod's chance in Make an Item (`weightdata.json`) - and the crafting sheets from the Discord's members.
 - **[Sidekick](https://github.com/Sidekick-Poe/Sidekick)**: game rules. None of its code is used.
 - **[hypr-exiled](https://github.com/gfsd3v/hypr-exiled)** (gfsd3v): the idea for the Trade Whisper Watcher, built from scratch here; none of its code is used.
+- **[poe2db](https://poe2db.tw)** (poe2db.tw): game data in `atlasmasters.json` and `bossdata.json`, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Those two files are shared under the same license.
 - **[Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)** (MIT): the anoint recipes, and every unique's lines and older versions in `uniquedata.json` and `snapshots/`.
 - **[poe2pricer](https://github.com/saxe78/poe2pricer)** (saxe78): the idea for Favours prices (finding the Ritual window by a piece of its own art, its rewards by their pictures). Written from scratch here; none of its code is used.
 - **gruvbox** by Pavel Pertsev (morhetz), MIT: the colors of the Gruvbox Dark and Gruvbox Light themes ([github](https://github.com/morhetz/gruvbox)).

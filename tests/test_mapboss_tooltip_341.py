@@ -40,7 +40,9 @@ class MapBossTooltip(unittest.TestCase):
 
     def test_a_tooltip_is_read_alone(self):
         pics, read = self.run_job((10, 20, 210, 120))
-        self.assertEqual(read, [(200, 100)])
+        # the frame found alone; r152: then the same frame with the title band above it (0.10 of the game high),
+        # for a corrupted or unique map whose title sits outside the frame - never the whole part round the mouse
+        self.assertEqual(read, [(200, 100), (200, 120)])
         self.assertLessEqual(pics, 1)
 
     def test_no_job_outside_a_map_hideout_or_town(self):
@@ -48,6 +50,21 @@ class MapBossTooltip(unittest.TestCase):
         app = type("A", (cls,), {"mb_on": lambda self: True, "__init__": lambda self: None})()
         app.mb_ocr = True
         self.assertIsNone(app.mapboss_look_job({"area": "other", "g": (0, 0, 1920, 1080), "ptr": (1, 1)}))
+
+
+
+class AtlasNodeBelow(unittest.TestCase):
+    """r148: an Atlas node's panel opens below the node: the Atlas check looks there too; item tooltips don't."""
+    def test_region_reaches_below(self):
+        from soe2 import hover_page as HP
+        game, ptr = (0, 0, 2560, 1440), (1280, 400)
+        self.assertLess(HP.region(ptr, game)[3], 500)                       # item tooltips: above the mouse
+        self.assertGreater(HP.region(ptr, game, HP.ATLAS_AROUND)[3], 1000)  # the node's panel: below it
+
+    def test_mapboss_uses_it(self):
+        import inspect
+        from soe2 import mapboss_page
+        self.assertIn("HP.region(ptr, g, HP.ATLAS_AROUND)", inspect.getsource(mapboss_page))
 
 
 if __name__ == "__main__":

@@ -64,3 +64,30 @@ def match_map(text):
             return n
     hit = difflib.get_close_matches(t.lower(), list(low), n=1, cutoff=0.72)
     return low[hit[0]] if hit else None
+
+
+# ---------------------------------------------------------------- what bosses say (6 Dec: boss data first)
+def voice(boss):
+    """{"ids", "fight": [lines], "death": [lines]} from the game's voice lines, or {} for a silent boss."""
+    return dict((data().get("voice") or {}).get(boss) or {})
+
+
+def kind(boss):
+    """How a run against this boss can be told from Client.txt: "death" when it has its own death line,
+    "speaks" when it talks in the fight, "silent" when the log only shows the area entered."""
+    v = voice(boss)
+    return "death" if v.get("death") else "speaks" if v.get("fight") else "silent"
+
+
+def says(line):
+    """A Client.txt line -> (boss, "death" or "fight"), or None. The log prints the name the player sees:
+    "...] Brakka, the Withered Crone: Ackhh-tack, pok ta!" """
+    s = str(line or "").rstrip("\r\n")
+    for b in sorted(data().get("voice") or {}, key=len, reverse=True):
+        i = s.find(f"] {b}: ")
+        if i < 0:
+            continue
+        text = " ".join(s[i + len(b) + 4:].split()).lower()
+        dead = {" ".join(t.split()).lower() for t in voice(b).get("death") or []}
+        return b, "death" if text in dead else "fight"
+    return None

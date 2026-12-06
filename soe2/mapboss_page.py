@@ -59,7 +59,8 @@ class MapBossPage:
                 pic = SR.capture((gx, gy, gx + gw, gy + gh), MB.NAME)
                 if pic is None:
                     return None
-                box = HP.region(ptr, g)
+                box = HP.region(ptr, g, HP.ATLAS_AROUND)
+                box = (box[0], max(box[1], gy + int(gh * 0.09)), box[2], box[3])   # r155: not the act tabs
                 if box[2] <= box[0] or box[3] <= box[1]:
                     return None
                 cut = pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy))
@@ -69,17 +70,38 @@ class MapBossPage:
                 tip = HP.find_tooltip(np.asarray(cut), gh)
                 if not tip:
                     return None
-                try:
-                    lines = [t for t, _b in RM.ocr(cut.crop(tip))]
-                except Exception:
-                    lines = []
-                return MB.card_for_name(next((BS.match_map(x) for x in lines if BS.match_map(x)), None))
+                name, read, band_read = None, [], None
+                for box in (tip, MB.title_box(tip, gh)):    # r152: then with the title band above the frame found
+                    try:
+                        pic = cut.crop(box)
+                        read = RM.ocr(pic)
+                        name = MB.name_from_tooltip([t for t, _b in read])
+                    except Exception:
+                        name, read = None, []
+                    if name:
+                        break
+                    band = MB.gold_band(pic, read)       # a corrupted map's gold-on-red title
+                    if band is not None:
+                        try:
+                            band_read = [t for t, _b in RM.ocr(band)]
+                            name = MB.name_from_tooltip(band_read + ["Biome"])
+                        except Exception as e:
+                            band_read, name = [f"error {e.__class__.__name__}"], None
+                    if name:
+                        break
+                if not name:                             # r155: the flavor line names it
+                    name = MB.name_from_flavour([t for t, _b in read])
+                if not name:
+                    SR._log(MB.miss_line(read, band_read))  # r153: what Windows' reader saw, for the next round
+                return MB.card_for_name(name, any_map=ctx.get("area") != "map")
         else:
             return None
 
         def found(res):
             return bool(res)
         work.found = found
+        if ctx.get("area") != "map":
+            work.outranks = ("Map profit",)              # owner, 6 Dec: a map named on the Atlas: no Map Profit read
 
         def done(res):
             if res:
@@ -89,9 +111,13 @@ class MapBossPage:
     def mb_card(self, name, who, lines):
         from . import alertcard
         from .alerts_page import game_rect
-        title = " and ".join(who)
-        sub = name + ("\n" + "\n".join(lines) if lines else "")
-        return alertcard.show(self.root, title, sub, color="#e0574a", mark="☠", secs=12, game=game_rect(),
+        if not who:                                      # r156: a map with no boss of ours - its name and ranks
+            title, sub = name, "\n".join(lines)
+        elif len(who) > 1:                               # 6 Dec r150: each boss heads its own lines - no names twice
+            title, sub = name, "\n".join(lines) if lines else "\n".join(who)
+        else:
+            title, sub = who[0], name + ("\n" + "\n".join(lines) if lines else "")
+        return alertcard.show(self.root, title, sub, color="#e0574a", mark="☠" if who else "◆", secs=12, game=game_rect(),
                               tag=MB.NAME, rank=4, elements=True)
 
     def mb_test(self):

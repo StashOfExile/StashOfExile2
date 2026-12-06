@@ -171,55 +171,34 @@ class NoSlide(unittest.TestCase):
         self.assertFalse(hasattr(PAGE, "_drawer_slide"))
 
 
-class InnerTab(unittest.TestCase):
-    def test_gutter_goes_before_the_sidebar(self):
-        """r132 owner: the tab covered Wealth and Regex. Its gutter is packed before the sidebar."""
-        try:
-            root = tk.Tk()
-        except tk.TclError:
-            self.skipTest("no display")
-        self.addCleanup(root.destroy)
-        sidebar = tk.Frame(root, width=90, height=400)
-        sidebar.pack(side="left", fill="y")
+class Handle(unittest.TestCase):
+    def _place(self, mouse_down):
         a = App(St(visible=D.SHOWN))
-        a.root = root
-        a.shell = type("S", (), {"sidebar": sidebar})()
-        with mock.patch.object(App, "_drawer_tab_paint", lambda *k, **kw: None):
-            a._drawer_inner_tab_show("›")
-        root.update()
-        self.assertEqual(root.pack_slaves()[0], a._drawer_inner_gutter)
-        self.assertLess(a._drawer_inner_gutter.winfo_x() + a.TAB_W, sidebar.winfo_x() + 1)
-
-    def test_shown_the_tab_is_part_of_the_drawer(self):
-        """r126 owner: the tab detached on a fast drag. Shown, it is drawn inside the Drawer's own window."""
-        try:
-            root = tk.Tk()
-        except tk.TclError:
-            self.skipTest("no display")
-        self.addCleanup(root.destroy)
-        root.geometry("760x1000+0+0")
-        a = App(St(visible=D.SHOWN))
-        a.root = root
-        floating = []
-        a.drawer_tab = type("T", (), {"hide": lambda self_: floating.append("hidden")})()
+        a.root = types.SimpleNamespace()
+        seen = []
+        tab = type("T", (), {"hide": lambda s: seen.append("hide"), "geometry": lambda s, g: seen.append(g),
+                             "show": lambda s: seen.append("show")})()
+        a.drawer_tab = tab
         with mock.patch("soe2.alerts_page.game_rect", lambda *k, **kw: GAME), mock.patch.object(D, "GAME_CLOSED", [False]), \
                 mock.patch("soe2.gamemon.monitor", lambda *k, **kw: (0, 0, 2560, 1440)), \
-                mock.patch.object(App, "drawer_inner_rect", lambda self_: (1800, 0, 760, 1440)):
+                mock.patch.object(App, "drawer_inner_rect", lambda self_: (1800, 0, 760, 1440)), \
+                mock.patch.object(App, "_drawer_mouse_down", lambda self_: mouse_down), \
+                mock.patch.object(App, "_drawer_tab_paint", lambda *k, **kw: None), \
+                mock.patch("soe2.gamemon.log_place", lambda *k, **kw: None):
             a.drawer_tab_place()
-            root.update()
-            t, g = a._drawer_inner_tab, a._drawer_inner_gutter
-            self.assertIs(t.master, root, "a child of the Drawer's window")
-            self.assertEqual(g.winfo_manager(), "pack", "r132: in a gutter of its own, over no page or sidebar")
-            self.assertEqual(int(g.cget("width")), a.TAB_W)
-            self.assertEqual(floating, ["hidden"])
-            a.drawer_st.visible = D.AWAY
-            a.drawer_tab = None
-            with mock.patch.object(App, "_drawer_tab_build", lambda self_: type("T", (), {
-                    "hide": lambda s: None, "geometry": lambda s, g: None, "show": lambda s: None})()), \
-                    mock.patch.object(App, "_drawer_tab_paint", lambda *k, **kw: None), \
-                    mock.patch("soe2.gamemon.log_place", lambda *k, **kw: None):
-                a.drawer_tab_place()
-            self.assertEqual(g.winfo_manager(), "", "put away: the tab on the screen's edge instead")
+        return a, seen
+
+    def test_shown_the_tab_sticks_out_past_the_edge(self):
+        """Owner, 6 Dec: a drawer handle - its own small window just past the Drawer's edge, no strip."""
+        a, seen = self._place(False)
+        self.assertIn("show", seen)
+        geo = next(g for g in seen if isinstance(g, str) and g.startswith(f"{a.TAB_W}x"))
+        self.assertTrue(geo.split("+")[1] == str(1800 - a.TAB_W), geo)
+
+    def test_hidden_while_the_mouse_is_down(self):
+        """r126 owner: a tab window lagged a fast drag - it hides while dragging, the next tick puts it back."""
+        a, seen = self._place(True)
+        self.assertEqual(seen, ["hide"])
 
 
 class Border(unittest.TestCase):

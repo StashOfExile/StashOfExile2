@@ -3278,7 +3278,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 return jobs
             both = SR.outer_first(jobs, LookPage.look_jobs(self, outer), found)
             # (a job that reads nothing - Map Boss in a map, from the game's log - has nothing to measure: as it is)
-            return [j if getattr(j[1], "reads_nothing", False) else b for j, b in zip(jobs, both)]
+            out = [j if getattr(j[1], "reads_nothing", False) else b for j, b in zip(jobs, both)]
+            for j, b in zip(jobs, out):                  # 6 Dec r150: the wrapper keeps "one press, one answer"
+                if b is not j and getattr(j[1], "outranks", None):
+                    b[1].outranks = j[1].outranks
+            return out
         except Exception:
             buglog.caught()
             return jobs

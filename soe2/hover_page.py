@@ -15,13 +15,16 @@ EDGE_STEP = 14                      # ... where brightness steps by this much fr
 EDGE_ROWS = 6                       # this many such rows close together = a tooltip
 
 
-def region(pointer, game):
+ATLAS_AROUND = (0.444, 0.38, 0.45)  # 6 Dec r148: an Atlas node's panel opens below the node, not above the mouse
+
+
+def region(pointer, game, around=AROUND):
     """The mouse (x, y) and the game (x, y, w, h) -> (left, top, right, bottom) round the mouse, inside the game."""
     gx, gy, gw, gh = game
     px, py = pointer
-    hw = int(AROUND[0] * gh)               # (heights, not widths: an ultrawide window doesn't make a tooltip wider)
+    hw = int(around[0] * gh)               # (heights, not widths: an ultrawide window doesn't make a tooltip wider)
     left, right = max(gx, px - hw), min(gx + gw, px + hw)
-    top, bottom = max(gy, py - int(AROUND[1] * gh)), min(gy + gh, py + int(AROUND[2] * gh))
+    top, bottom = max(gy, py - int(around[1] * gh)), min(gy + gh, py + int(around[2] * gh))
     return left, top, right, bottom
 
 

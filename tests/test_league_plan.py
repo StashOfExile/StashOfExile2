@@ -67,7 +67,7 @@ class Goals(Fresh):
                                     ("act_done", 2, None, "Finish act 2"), ("reach_maps", 1, None, "Reach maps"),
                                     ("maps", 100, None, "Run 100 maps"), ("tier", 15, None, "Reach tier 15 maps"),
                                     ("boss", 1, "The Burning Monolith", "Kill the Arbiter of Ash"),
-                                    ("boss", 3, "Tomb of the Fallen Knight", "Beat Tomb of the Fallen Knight 3 times"),
+                                    ("boss", 3, "Loathsome Mire", "Beat Loathsome Mire 3 times"),
                                     ("boss", 3, "Dark Domain", "Kill Vandroth, Blackblooded Enslaver 3 times"),
                                     ("networth", 10, None, "Reach a net worth of 10 divine"),
                                     ("divhour", 3, None, "Make 3 div an hour"),

@@ -47,7 +47,8 @@ def steps(a):
                                     os.path.join(r, "base_items.json")], "repoe"),
                 ("tierdata.json", ["tools/build_tierdata.py", r], "repoe"),
                 ("trialdata.json", ["tools/build_trialdata.py", r, "trialdata.json"], "repoe"),
-                ("mapdata.json", ["tools/build_mapdata.py", os.path.join(r, "world_areas.json")], "repoe")]
+                ("mapdata.json", ["tools/build_mapdata.py", os.path.join(r, "world_areas.json")], "repoe"),
+                ("bossdata.json", ["tools/build_bossdata.py", r], "repoe")]
     if e:
         out.append(("gamedata.json", ["tools/build_gamedata.py", e, "gamedata.json"], "ee2"))
     if p:
@@ -93,6 +94,9 @@ def items(name, data):
                 for i, x in enumerate(data.get(k) or [])}
     if name == "mapdata.json":
         return dict(data.get("areas") or {})
+    if name == "bossdata.json":                      # arenas, and the bosses that speak
+        return {**{f"map/{k}": v for k, v in (data.get("maps") or {}).items()},
+                **{f"voice/{k}": v for k, v in (data.get("voice") or {}).items()}}
     if name == "modlists.json":
         return {f"{part}/{kind}/{sec}/{line}": line for part in ("tablets", "jewels")
                 for kind, secs in (data.get(part) or {}).items() for sec, lines in (secs or {}).items()
@@ -129,6 +133,10 @@ def keep_missing(name, old, new, version):
     elif name == "mapdata.json":
         for k in gone:
             new.setdefault("areas", {})[k] = dict(before[k], gone=version)
+    elif name == "bossdata.json":
+        for k in gone:
+            part, key = k.split("/", 1)
+            new.setdefault("maps" if part == "map" else "voice", {})[key] = dict(before[k], gone=version)
     else:
         return 0                                     # modlists: a mod line the game dropped can't roll any more
     return len(gone)
@@ -240,6 +248,7 @@ def main(argv=None):
         if md5(path) != before:
             changed.append(name)
         report.append(f"- {name}: {n_old} → {n_new} items. {added} new, {kept} kept though not in the new files.")
+        report += [f"  - {x[4:].strip()}" for x in res.stdout.splitlines() if x.startswith("NEW ")]   # for a person
     if stopped:
         for name, _c, _n in plan:                         # put every file back: a half update is worse
             b = os.path.join(backup, name)

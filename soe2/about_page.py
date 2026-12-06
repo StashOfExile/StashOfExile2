@@ -71,6 +71,7 @@ CREDITS = (
     ("NeverSink and Ryonnen", "the game's hidden setting that applies your item filter to the Ritual window "
                                        "(Filter in the Ritual window).", "https://www.youtube.com/watch?v=6hiQtcQhB3k"),
     ("Path of Building PoE2 (PathOfBuildingCommunity)", "the anoint recipes.", "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2"),
+    ("poe2db (poe2db.tw)", "game data in atlasmasters.json and bossdata.json, CC BY-NC-SA 3.0.", "https://poe2db.tw"),
     ("Cinzel (Natanael Gama)", "a font of the ornate overlay styles. SIL Open Font License.",
      "https://github.com/NDISCOVER/Cinzel"),
     ("EB Garamond (Georg Duffner, Octavio Pardo)", "a font of the ornate overlay styles. SIL Open Font License.",
@@ -93,7 +94,8 @@ CREDIT_GROUPS = (
     ("Made with", ("Claude by Anthropic",)),
     ("Sound", ("Aeske",)),
     ("Data sources", ("RePoE (repoe-fork)", "poe.ninja (rasmuskl)",
-                      "Krakenbul and the Prohibited Library Discord", "Path of Building PoE2 (PathOfBuildingCommunity)")),
+                      "Krakenbul and the Prohibited Library Discord", "Path of Building PoE2 (PathOfBuildingCommunity)",
+                      "poe2db (poe2db.tw)")),
     ("Ideas", ()),
     ("Themes", ("gruvbox by Pavel Pertsev (morhetz)", "Catppuccin by the Catppuccin team",
                 "Nord by Sven Greb (Arctic Ice Studio)", "Dracula by Zeno Rocha and the Dracula Theme team",
