@@ -119,6 +119,38 @@ def title_box(tip, game_h):
     return x0, max(0, y0 - int(game_h * 0.10)), x1, y1
 
 
+def name_from_flavour(lines):
+    """r155: an Atlas node's panel, read -> the map whose flavor line it shows, or None. Windows' reader can't read
+    a corrupted or unique map's gold-on-red title, but reads the orange flavor line ("Even the sparse vegetation
+    does not linger here long.") - each map has its own. Lines cut at the panel's edge still match: the longest run
+    of the same letters must cover most of the flavor line, and clearly beat the next map."""
+    import difflib
+    import re
+    from . import bosses as BS
+    text = re.sub(r"[^A-Z ]", "", " ".join(str(x) for x in lines or []).upper())
+    text = " ".join(text.split())
+    if len(text) < 15:
+        return None
+    best = []
+    for name, e in BS.maps().items():
+        fls = e.get("flavour") or []
+        for f in (fls if isinstance(fls, list) else [fls]):
+            fl = " ".join(re.sub(r"[^A-Z ]", "", str(f).upper()).split())
+            if len(fl) < 15:
+                continue
+            sm = difflib.SequenceMatcher(None, text, fl, autojunk=False)
+            m = sm.find_longest_match(0, len(text), 0, len(fl))
+            same = sum(b.size for b in sm.get_matching_blocks() if b.size >= 4)   # runs of 4+, never stray letters
+            best.append((round(same / len(fl), 2), same, m.size, name))
+    best.sort(reverse=True)
+    if not best or best[0][2] < 12 or best[0][0] < 0.6:
+        return None
+    rivals = [b for b in best[1:] if b[3] != best[0][3] and b[0] > best[0][0] - 0.2]
+    if rivals and rivals[0][1] >= best[0][1]:
+        return None                                       # (two maps match about as well: no guess)
+    return best[0][3]
+
+
 def miss_line(read, band=None):
     """r153: what the reader saw on a panel that named no map - game text only, for the app's log. r154: and what
     the gold-only pass over the title read, when it ran."""

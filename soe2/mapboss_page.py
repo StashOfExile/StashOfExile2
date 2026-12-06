@@ -60,6 +60,7 @@ class MapBossPage:
                 if pic is None:
                     return None
                 box = HP.region(ptr, g, HP.ATLAS_AROUND)
+                box = (box[0], max(box[1], gy + int(gh * 0.09)), box[2], box[3])   # r155: not the act tabs
                 if box[2] <= box[0] or box[3] <= box[1]:
                     return None
                 cut = pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy))
@@ -88,6 +89,8 @@ class MapBossPage:
                             band_read, name = [f"error {e.__class__.__name__}"], None
                     if name:
                         break
+                if not name:                             # r155: the flavor line names it
+                    name = MB.name_from_flavour([t for t, _b in read])
                 if not name:
                     SR._log(MB.miss_line(read, band_read))  # r153: what Windows' reader saw, for the next round
                 return MB.card_for_name(name)

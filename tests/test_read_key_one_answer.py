@@ -102,6 +102,33 @@ class AtlasNames(unittest.TestCase):
         self.assertIsNone(MB.gold_band(Image.fromarray(a), [("OCEAN", (0, 0, 1, 1))]))
 
 
+class AtlasFlavour(unittest.TestCase):
+    """r155: Windows can't read a corrupted map's title; its flavor line names it. Each line names its own map."""
+    def test_every_flavour_names_its_map(self):
+        from soe2 import bosses as B, mapboss as MB
+        B._D.clear()
+        try:
+            for name, e in B.maps().items():
+                for f in e.get("flavour") or []:
+                    self.assertEqual(MB.name_from_flavour(["BIOME: GRASS", f]), name, f)
+        finally:
+            B._D.clear()
+
+    def test_read_off_the_owners_screen(self):
+        from soe2 import bosses as B, mapboss as MB
+        B._D.clear()
+        try:
+            self.assertEqual(MB.name_from_flavour(["BIOME: GRASS", "THE MINDS OF GENERATIONS PAST",
+                                                   "THE WORKS THEY LEFT BEHIND."]), "Epitaph")
+            self.assertEqual(MB.name_from_flavour(["BIOME: SWAMP", "D RETURNS THE DEAD AS EASILY AS IT REC",
+                                                   "THEM."]), "Burial Bog")
+            self.assertIsNone(MB.name_from_flavour(["SCORCHED CAY", "BIOME: OCEAN", "RANGE",
+                                                    "THE PAST LIES UNTOUCHED WHERE THE LIVING"]))
+            self.assertIsNone(MB.name_from_flavour(["ROGUE EXILE MODIFIERS (3 TO 5 MAPS)", "REWARD: DIVINE ORB"]))
+        finally:
+            B._D.clear()
+
+
 class AtlasOpen(unittest.TestCase):
     """r151: Map Profit stays closed while the Atlas's act tabs show; bosses with the same stats share a block."""
     def test_tabs(self):

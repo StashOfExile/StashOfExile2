@@ -10,6 +10,9 @@
    "kind": "Tower",
    "ids": [
     "MapAlpineRidge"
+   ],
+   "flavour": [
+    "The path grows treacherous as the world falls away."
    ]
   },
   "Arid Plains": {
@@ -20,6 +23,9 @@
    "kind": "Map",
    "ids": [
     "MapAridPlains"
+   ],
+   "flavour": [
+    "Cruel time and change, now plains only in name."
    ]
   },
   "Augury": {
@@ -29,6 +35,9 @@
    "kind": "Map",
    "ids": [
     "MapAugury"
+   ],
+   "flavour": [
+    "They watched the birds to foretell what any fool could see."
    ]
   },
   "Azmerian Ranges": {
@@ -38,6 +47,9 @@
    "kind": "Map",
    "ids": [
     "MapAzmerianRanges"
+   ],
+   "flavour": [
+    "The Spirit guides the mountain-born."
    ]
   },
   "Backwash": {
@@ -47,6 +59,9 @@
    "kind": "Map",
    "ids": [
     "MapBackwash"
+   ],
+   "flavour": [
+    "Humid air chokes and twists everything it touches."
    ]
   },
   "Bastille": {
@@ -56,6 +71,9 @@
    "kind": "Map",
    "ids": [
     "MapBastille"
+   ],
+   "flavour": [
+    "The final court for aristocrats no longer deemed fit to rule."
    ]
   },
   "Bazaar": {
@@ -65,6 +83,9 @@
    "kind": "Map",
    "ids": [
     "MapBazaar"
+   ],
+   "flavour": [
+    "Live by the power of Corruption... die by madness."
    ]
   },
   "Bloodwood": {
@@ -74,6 +95,9 @@
    "kind": "Map",
    "ids": [
     "MapBloodwood"
+   ],
+   "flavour": [
+    "Poisoned trees bear pestilent fruits."
    ]
   },
   "Blooming Field": {
@@ -83,6 +107,9 @@
    "kind": "Map",
    "ids": [
     "MapBloomingField"
+   ],
+   "flavour": [
+    "Bright colours hide the rot beneath."
    ]
   },
   "Bluff": {
@@ -92,6 +119,9 @@
    "kind": "Tower",
    "ids": [
     "MapBluff"
+   ],
+   "flavour": [
+    "Life still clings to the highest places."
    ]
   },
   "Burial Bog": {
@@ -101,6 +131,9 @@
    "kind": "Map",
    "ids": [
     "MapBurialBog"
+   ],
+   "flavour": [
+    "The land returns the dead as easily as it received them."
    ]
   },
   "Caer Tarth": {
@@ -110,6 +143,9 @@
    "kind": "Pinnacle",
    "ids": [
     "MapUberBoss_Ritual"
+   ],
+   "flavour": [
+    "Once the heart of Druidic power and culture..."
    ]
   },
   "Caldera": {
@@ -119,6 +155,9 @@
    "kind": "Map",
    "ids": [
     "MapCaldera"
+   ],
+   "flavour": [
+    "An undrinkable lagoon girt in unbreathable air."
    ]
   },
   "Canyon": {
@@ -128,6 +167,9 @@
    "kind": "Map",
    "ids": [
     "MapCanyon"
+   ],
+   "flavour": [
+    "These gates have facilitated many trades. Silks, spices, and now horrors."
    ]
   },
   "Castaway": {
@@ -137,6 +179,9 @@
    "kind": "Unique map",
    "ids": [
     "MapUniqueCastaway"
+   ],
+   "flavour": [
+    "Hulls crash and splinter upon the shores."
    ]
   },
   "Cenotes": {
@@ -146,6 +191,9 @@
    "kind": "Map",
    "ids": [
     "MapCenotes"
+   ],
+   "flavour": [
+    "The ground shifts underfoot with disturbing ease."
    ]
   },
   "Channel": {
@@ -155,6 +203,9 @@
    "kind": "Map",
    "ids": [
     "MapChannel"
+   ],
+   "flavour": [
+    "The waters have returned, but no empire remains to greet them."
    ]
   },
   "Chasm": {
@@ -164,6 +215,9 @@
    "kind": "Map",
    "ids": [
     "MapChasm"
+   ],
+   "flavour": [
+    "Haunting echoes carry a song of sorrow..."
    ]
   },
   "Cliffside": {
@@ -173,6 +227,9 @@
    "kind": "Map",
    "ids": [
     "MapCliffside"
+   ],
+   "flavour": [
+    "The grandest sculptures are carved with neither hammer nor chisel."
    ]
   },
   "Confluence": {
@@ -182,6 +239,9 @@
    "kind": "Map",
    "ids": [
     "MapSevenWaters"
+   ],
+   "flavour": [
+    "Where nomads share tales of a time before drought."
    ]
   },
   "Creek": {
@@ -191,6 +251,9 @@
    "kind": "Map",
    "ids": [
     "MapCreek"
+   ],
+   "flavour": [
+    "Dark energies congeal the lifeblood of the forest."
    ]
   },
   "Crimson Shores": {
@@ -200,6 +263,9 @@
    "kind": "Map",
    "ids": [
     "MapCrimsonShores"
+   ],
+   "flavour": [
+    "Fishermen once reaped a rich bounty here."
    ]
   },
   "Crux of Nothingness": {
@@ -209,6 +275,9 @@
    "kind": "Pinnacle",
    "ids": [
     "RitualLeagueBoss"
+   ],
+   "flavour": [
+    "On the crumbling edge of meaning, He awaits."
    ]
   },
   "Crypt": {
@@ -218,6 +287,9 @@
    "kind": "Map",
    "ids": [
     "MapCrypt"
+   ],
+   "flavour": [
+    "Those killed in battle do not rest peacefully."
    ]
   },
   "Decay": {
@@ -227,6 +299,9 @@
    "kind": "Map",
    "ids": [
     "MapDecay"
+   ],
+   "flavour": [
+    "Spores dance through the air in search of new hosts."
    ]
   },
   "Deforestation": {
@@ -236,6 +311,9 @@
    "kind": "Map",
    "ids": [
     "MapDeforestation"
+   ],
+   "flavour": [
+    "The felling continues, unto insanity."
    ]
   },
   "Derelict Mansion": {
@@ -246,6 +324,9 @@
    "kind": "Map",
    "ids": [
     "MapDerelictMansion"
+   ],
+   "flavour": [
+    "Darkness always finds its way into the minds of the weak."
    ]
   },
   "Deserted": {
@@ -255,6 +336,9 @@
    "kind": "Map",
    "ids": [
     "MapDeserted"
+   ],
+   "flavour": [
+    "A city ravaged by time and sands."
    ]
   },
   "Digsite": {
@@ -264,6 +348,9 @@
    "kind": "Map",
    "ids": [
     "MapExcavation"
+   ],
+   "flavour": [
+    "They dig not to discover, but to escape."
    ]
   },
   "Eastern Enigma Chamber": {
@@ -274,6 +361,9 @@
    "kind": "Map",
    "ids": [
     "MapUberBoss_StoneCitadel_Quest"
+   ],
+   "flavour": [
+    "Your eyes betray you at every turn."
    ]
   },
   "Eastern Gateway": {
@@ -283,6 +373,9 @@
    "kind": "Unique map",
    "ids": [
     "MapUniqueReactor_03"
+   ],
+   "flavour": [
+    "What kind of people could have built such a thing?"
    ]
   },
   "Epitaph": {
@@ -292,6 +385,9 @@
    "kind": "Map",
    "ids": [
     "MapEpitaph"
+   ],
+   "flavour": [
+    "We know the minds of generations past only by the works they left behind."
    ]
   },
   "Flotsam": {
@@ -301,6 +397,9 @@
    "kind": "Map",
    "ids": [
     "MapFlotsam"
+   ],
+   "flavour": [
+    "Violent seas and hungry shores devour vessels, crew and all."
    ]
   },
   "Forge": {
@@ -310,6 +409,9 @@
    "kind": "Map",
    "ids": [
     "MapForge"
+   ],
+   "flavour": [
+    "No living hands ever stoked these flames."
    ]
   },
   "Fortress": {
@@ -319,6 +421,9 @@
    "kind": "Map",
    "ids": [
     "MapFortress"
+   ],
+   "flavour": [
+    "Time overwhelms even the sturdiest walls."
    ]
   },
   "Frozen Falls": {
@@ -328,6 +433,9 @@
    "kind": "Map",
    "ids": [
     "MapFrozenFalls"
+   ],
+   "flavour": [
+    "Beware a chill colder than death itself."
    ]
   },
   "Greenhouse": {
@@ -337,6 +445,9 @@
    "kind": "Map",
    "ids": [
     "MapGreenhouse"
+   ],
+   "flavour": [
+    "Fell blooms and grasping roots grow in shadow."
    ]
   },
   "Grimhaven": {
@@ -346,6 +457,9 @@
    "kind": "Map",
    "ids": [
     "MapGrimhaven"
+   ],
+   "flavour": [
+    "Avarice in the conqueror builds contempt among the conquered."
    ]
   },
   "Headland": {
@@ -355,6 +469,9 @@
    "kind": "Map",
    "ids": [
     "MapHeadland"
+   ],
+   "flavour": [
+    "Sturdy walls held out an armada, but not the famine it brought."
    ]
   },
   "Hidden Grotto": {
@@ -364,6 +481,9 @@
    "kind": "Map",
    "ids": [
     "MapHiddenGrotto"
+   ],
+   "flavour": [
+    "Shafts of light raise life where they fall."
    ]
   },
   "Hive": {
@@ -373,6 +493,9 @@
    "kind": "Map",
    "ids": [
     "MapHive"
+   ],
+   "flavour": [
+    "The work of an invisible empire."
    ]
   },
   "Hive Colony": {
@@ -383,6 +506,9 @@
    "kind": "Pinnacle",
    "ids": [
     "ChayulaLeague_TowerBoss"
+   ],
+   "flavour": [
+    "A rare chance to strike back at the horde..."
    ]
   },
   "Ice Cave": {
@@ -392,6 +518,9 @@
    "kind": "Map",
    "ids": [
     "MapIceCave"
+   ],
+   "flavour": [
+    "The chill is second only to the stench."
    ]
   },
   "Kalguuran Tomb": {
@@ -410,6 +539,9 @@
    "kind": "Map",
    "ids": [
     "MapLoftySummit"
+   ],
+   "flavour": [
+    "The last vestiges of earth, lost beyond the sky."
    ]
   },
   "Lost Towers": {
@@ -419,6 +551,9 @@
    "kind": "Tower",
    "ids": [
     "MapLostTowers"
+   ],
+   "flavour": [
+    "The grandest of monuments, standing proudly before an audience of none."
    ]
   },
   "Marrow": {
@@ -428,6 +563,9 @@
    "kind": "Map",
    "ids": [
     "MapMarrow"
+   ],
+   "flavour": [
+    "Darkness enshrouds these endless chasms."
    ]
   },
   "Mesa": {
@@ -437,6 +575,9 @@
    "kind": "Tower",
    "ids": [
     "MapMesa"
+   ],
+   "flavour": [
+    "Bleak heights overlook a devastated land."
    ]
   },
   "Mineshaft": {
@@ -446,6 +587,9 @@
    "kind": "Map",
    "ids": [
     "MapMineshaft"
+   ],
+   "flavour": [
+    "A dark labyrinth of steel and stone."
    ]
   },
   "Mire": {
@@ -455,6 +599,9 @@
    "kind": "Map",
    "ids": [
     "MapMire"
+   ],
+   "flavour": [
+    "These waters devour the same souls they feed."
    ]
   },
   "Molten Vault": {
@@ -464,6 +611,9 @@
    "kind": "Map",
    "ids": [
     "MapVaalFoundry"
+   ],
+   "flavour": [
+    "The cult of Kamasa exploited Utzaal long before its fall."
    ]
   },
   "Mortuary": {
@@ -473,6 +623,9 @@
    "kind": "Map",
    "ids": [
     "MapMortuary"
+   ],
+   "flavour": [
+    "These halls weren't meant for you..."
    ]
   },
   "Mournful Cliffside": {
@@ -482,6 +635,9 @@
    "kind": "League area",
    "ids": [
     "ExpeditionSubArea_VoranaBoss"
+   ],
+   "flavour": [
+    "Her one-woman crusade continues still."
    ]
   },
   "Necropolis": {
@@ -491,6 +647,9 @@
    "kind": "Map",
    "ids": [
     "MapNecropolis"
+   ],
+   "flavour": [
+    "Silent stones mark ancient graves and forgotten sorrows."
    ]
   },
   "Oasis": {
@@ -500,6 +659,10 @@
    "kind": "Map",
    "ids": [
     "MapOasis"
+   ],
+   "flavour": [
+    "The fewer there are, the less you have to share.",
+    "Hidden amongst sunbleached wastes lies a mockery of paradise."
    ]
   },
   "Obscure Island": {
@@ -509,6 +672,9 @@
    "kind": "League area",
    "ids": [
     "ExpeditionSubArea_OlrothBoss"
+   ],
+   "flavour": [
+    "The truth lies somewhere between light and shadow."
    ]
   },
   "Orbala's Crossing": {
@@ -518,6 +684,9 @@
    "kind": "Map",
    "ids": [
     "MapOrbalasCrossing"
+   ],
+   "flavour": [
+    "Follow in her footsteps... if you dare."
    ]
   },
   "Ornate Chambers": {
@@ -527,6 +696,9 @@
    "kind": "Map",
    "ids": [
     "MapOrnateChambers"
+   ],
+   "flavour": [
+    "A sanctuary for the unsanctified."
    ]
   },
   "Overgrown": {
@@ -536,6 +708,9 @@
    "kind": "Map",
    "ids": [
     "MapOvergrown"
+   ],
+   "flavour": [
+    "A garden bereft of its gardener still grows as it pleases."
    ]
   },
   "Penitentiary": {
@@ -545,6 +720,9 @@
    "kind": "Map",
    "ids": [
     "MapPenitentiary"
+   ],
+   "flavour": [
+    "Restless prisoners yearn for freedom."
    ]
   },
   "Pit": {
@@ -554,6 +732,9 @@
    "kind": "Map",
    "ids": [
     "MapPit"
+   ],
+   "flavour": [
+    "They scrabble and dig; they know not why..."
    ]
   },
   "Plantation": {
@@ -563,6 +744,9 @@
    "kind": "Map",
    "ids": [
     "MapPlantation"
+   ],
+   "flavour": [
+    "A mad Thane rules over ruin."
    ]
   },
   "Port": {
@@ -572,6 +756,9 @@
    "kind": "Map",
    "ids": [
     "MapPort"
+   ],
+   "flavour": [
+    "The sea returns everything eventually. Even the dead."
    ]
   },
   "Precipice": {
@@ -581,6 +768,9 @@
    "kind": "Map",
    "ids": [
     "MapPrecipice"
+   ],
+   "flavour": [
+    "This cavern burns hot and deadly."
    ]
   },
   "Precursor Tower": {
@@ -598,6 +788,9 @@
     "MapPrecursorTowerMountain",
     "MapPrecursorTowerSwamp",
     "MapUniqueInitialTower"
+   ],
+   "flavour": [
+    "There is no how, or why, or when. Only awe."
    ]
   },
   "Ravine": {
@@ -607,6 +800,9 @@
    "kind": "Map",
    "ids": [
     "MapRavine"
+   ],
+   "flavour": [
+    "A wound carved into the world, never to heal."
    ]
   },
   "Razed Fields": {
@@ -617,6 +813,9 @@
    "kind": "Map",
    "ids": [
     "MapRazedFields"
+   ],
+   "flavour": [
+    "Strife and terror rule the night."
    ]
   },
   "Reservoir": {
@@ -626,6 +825,9 @@
    "kind": "Map",
    "ids": [
     "MapReservoir"
+   ],
+   "flavour": [
+    "It's always raining, but the channels never fill..."
    ]
   },
   "Riverhold": {
@@ -635,6 +837,9 @@
    "kind": "Map",
    "ids": [
     "MapRiverhold"
+   ],
+   "flavour": [
+    "Only the shadow of death lives here now."
    ]
   },
   "Riverside": {
@@ -644,6 +849,9 @@
    "kind": "Map",
    "ids": [
     "MapRiverside"
+   ],
+   "flavour": [
+    "Rushing waters threaten to move the earth."
    ]
   },
   "Rockpools": {
@@ -653,6 +861,9 @@
    "kind": "Map",
    "ids": [
     "MapRockpools"
+   ],
+   "flavour": [
+    "Life abounds on the shells of its dead ancestors."
    ]
   },
   "Rugosa": {
@@ -662,6 +873,9 @@
    "kind": "Map",
    "ids": [
     "MapRugosa"
+   ],
+   "flavour": [
+    "There is beauty to be found in the depths."
    ]
   },
   "Ruins of Kingsmarch": {
@@ -671,6 +885,9 @@
    "kind": "Pinnacle",
    "ids": [
     "MapUberBoss_FallenStar"
+   ],
+   "flavour": [
+    "And it shall be a legendary battle!"
    ]
   },
   "Rupture": {
@@ -680,6 +897,9 @@
    "kind": "Map",
    "ids": [
     "MapRupture"
+   ],
+   "flavour": [
+    "In the end, the river will always conquer the dam."
    ]
   },
   "Rustbowl": {
@@ -689,6 +909,9 @@
    "kind": "Map",
    "ids": [
     "MapRustbowl"
+   ],
+   "flavour": [
+    "Aeons of wear have rotted steel to its core."
    ]
   },
   "Sacred Reservoir": {
@@ -698,6 +921,9 @@
    "kind": "Map",
    "ids": [
     "MapCavernCity"
+   ],
+   "flavour": [
+    "The Temporal's tongue captures the ear of those vying for power."
    ]
   },
   "Sanctuary": {
@@ -707,6 +933,9 @@
    "kind": "Map",
    "ids": [
     "MapSanctuary"
+   ],
+   "flavour": [
+    "When does protection become a prison?"
    ]
   },
   "Sandspit": {
@@ -716,6 +945,9 @@
    "kind": "Map",
    "ids": [
     "MapSandspit"
+   ],
+   "flavour": [
+    "A haven for seabirds. A hazard for sailors."
    ]
   },
   "Savannah": {
@@ -725,6 +957,9 @@
    "kind": "Map",
    "ids": [
     "MapSavanna"
+   ],
+   "flavour": [
+    "Wild lands spurn those who claim to rule them."
    ]
   },
   "Sealed Vault": {
@@ -735,6 +970,9 @@
    "kind": "Map",
    "ids": [
     "MapVaalVault"
+   ],
+   "flavour": [
+    "The Vaal who survived the Cataclysm must now survive each other."
    ]
   },
   "Secluded Temple": {
@@ -744,6 +982,9 @@
    "kind": "League area",
    "ids": [
     "ExpeditionSubArea_UhtredBoss"
+   ],
+   "flavour": [
+    "What lies beyond the limits of mortal understanding?"
    ]
   },
   "Seepage": {
@@ -753,6 +994,9 @@
    "kind": "Map",
    "ids": [
     "MapSeepage"
+   ],
+   "flavour": [
+    "The fetid home of foul generations."
    ]
   },
   "Sinkhole": {
@@ -762,6 +1006,9 @@
    "kind": "Map",
    "ids": [
     "MapSinkhole"
+   ],
+   "flavour": [
+    "Spirits gather where the world falls away."
    ]
   },
   "Sinking Spire": {
@@ -771,6 +1018,9 @@
    "kind": "Tower",
    "ids": [
     "MapSwampTower"
+   ],
+   "flavour": [
+    "This Vaal structure is not lost in the jungle. Not yet."
    ]
   },
   "Sinter Rift": {
@@ -780,6 +1030,9 @@
    "kind": "Map",
    "ids": [
     "MapSinterRift"
+   ],
+   "flavour": [
+    "The air is acrid. The skin burns. No doubt... sulphite."
    ]
   },
   "Slash": {
@@ -789,6 +1042,9 @@
    "kind": "Map",
    "ids": [
     "MapSlash"
+   ],
+   "flavour": [
+    "Calm, bleak twilight holds only despair."
    ]
   },
   "Slick": {
@@ -798,6 +1054,9 @@
    "kind": "Map",
    "ids": [
     "MapSlick"
+   ],
+   "flavour": [
+    "Stagnant oils mix to form a deadly concoction."
    ]
   },
   "Snowfall": {
@@ -807,6 +1066,9 @@
    "kind": "Map",
    "ids": [
     "MapSnowfall"
+   ],
+   "flavour": [
+    "There is no bleaker tundra than a city at night."
    ]
   },
   "Spider Woods": {
@@ -816,6 +1078,9 @@
    "kind": "Map",
    "ids": [
     "MapSpiderWoods"
+   ],
+   "flavour": [
+    "Vast lairs of silk span the treetops."
    ]
   },
   "Sprawling Jungle": {
@@ -825,6 +1090,9 @@
    "kind": "League area",
    "ids": [
     "ExpeditionSubArea_MedvedBoss"
+   ],
+   "flavour": [
+    "What once was, shall be again."
    ]
   },
   "Spring": {
@@ -834,6 +1102,9 @@
    "kind": "Map",
    "ids": [
     "MapSpring_"
+   ],
+   "flavour": [
+    "In these lands, a pure water source is the most valuable treasure."
    ]
   },
   "Steaming Springs": {
@@ -843,6 +1114,9 @@
    "kind": "Map",
    "ids": [
     "MapSteamingSprings"
+   ],
+   "flavour": [
+    "The tears of a ravaged earth."
    ]
   },
   "Steppe": {
@@ -852,6 +1126,9 @@
    "kind": "Map",
    "ids": [
     "MapSteppe"
+   ],
+   "flavour": [
+    "Even the sparse vegetation does not linger here long."
    ]
   },
   "Stronghold": {
@@ -861,6 +1138,9 @@
    "kind": "Map",
    "ids": [
     "MapStronghold"
+   ],
+   "flavour": [
+    "Merchants and pirates alike need a safe port to peddle their wares."
    ]
   },
   "Sulphuric Caverns": {
@@ -871,6 +1151,9 @@
    "kind": "Map",
    "ids": [
     "MapSulphuricCaverns"
+   ],
+   "flavour": [
+    "Beasts of many kinds sought shelter one final time."
    ]
   },
   "Sump": {
@@ -880,6 +1163,9 @@
    "kind": "Map",
    "ids": [
     "MapSump"
+   ],
+   "flavour": [
+    "Humanity trapped within a cage of desperation and agony."
    ]
   },
   "Sun Temple": {
@@ -889,6 +1175,9 @@
    "kind": "Map",
    "ids": [
     "MapSunTemple"
+   ],
+   "flavour": [
+    "Wet stone emanates an inner warmth. Vaal brilliance lies in wait."
    ]
   },
   "Swarm": {
@@ -898,6 +1187,9 @@
    "kind": "Map",
    "ids": [
     "MapSwarm"
+   ],
+   "flavour": [
+    "Something rumbles in the lava-lit gloom."
    ]
   },
   "The Assembly": {
@@ -907,6 +1199,9 @@
    "kind": "Map",
    "ids": [
     "MapVaalFactory"
+   ],
+   "flavour": [
+    "Remnants of Vaal artifice still remain."
    ]
   },
   "The Burning Monolith": {
@@ -916,6 +1211,9 @@
    "kind": "Pinnacle",
    "ids": [
     "MapUberBoss_Monolith"
+   ],
+   "flavour": [
+    "Within lies power beyond comprehension."
    ]
   },
   "The Copper Citadel": {
@@ -926,6 +1224,9 @@
    "ids": [
     "MapUberBoss_CopperCitadel",
     "MapUberBoss_CopperCitadel_Quest"
+   ],
+   "flavour": [
+    "A heart of corruption, borne of copper."
    ]
   },
   "The Iron Citadel": {
@@ -936,6 +1237,9 @@
    "kind": "Citadel",
    "ids": [
     "MapUberBoss_IronCitadel"
+   ],
+   "flavour": [
+    "A heart of corruption, borne of steel."
    ]
   },
   "The Jade Isles": {
@@ -947,6 +1251,9 @@
    "kind": "Citadel",
    "ids": [
     "MapUberBoss_JadeCitadel"
+   ],
+   "flavour": [
+    "Valako kept them here, to perfect their skills for war... but the Blood Fever consumed them."
    ]
   },
   "The Matriarch Halls": {
@@ -957,6 +1264,9 @@
    "ids": [
     "MapMothersoul_Female",
     "MapMothersoul_Female_Quest"
+   ],
+   "flavour": [
+    "One cannot take life without the power to create it."
    ]
   },
   "The Origin Tower": {
@@ -966,6 +1276,9 @@
    "kind": "Pinnacle",
    "ids": [
     "MapUberBoss_Divinity"
+   ],
+   "flavour": [
+    "Perhaps the truth of history may be found within."
    ]
   },
   "The Patriarch Halls": {
@@ -976,6 +1289,9 @@
    "ids": [
     "MapMothersoul_Male",
     "MapMothersoul_Male_Quest"
+   ],
+   "flavour": [
+    "One cannot create life without the power to take it."
    ]
   },
   "The Stone Citadel": {
@@ -986,6 +1302,9 @@
    "kind": "Citadel",
    "ids": [
     "MapUberBoss_StoneCitadel"
+   ],
+   "flavour": [
+    "A heart of corruption, borne of stone."
    ]
   },
   "The Well of Souls": {
@@ -996,6 +1315,10 @@
    "ids": [
     "Abyss_Hub",
     "Abyss_Pinnacle"
+   ],
+   "flavour": [
+    "An endless swirling vortex of souls calls you forward.",
+    "From anywhere, and everywhere, it is... down."
    ]
   },
   "The Withered Willow": {
@@ -1005,6 +1328,9 @@
    "kind": "Pinnacle",
    "ids": [
     "MapUberBoss_Delirium"
+   ],
+   "flavour": [
+    "A gnarled tree reflects a terrifying truth."
    ]
   },
   "Trenches": {
@@ -1014,6 +1340,9 @@
    "kind": "Map",
    "ids": [
     "MapTrenches"
+   ],
+   "flavour": [
+    "The Cataclysm tore the land asunder."
    ]
   },
   "Vaal City": {
@@ -1023,6 +1352,9 @@
    "kind": "Map",
    "ids": [
     "MapVaalCity"
+   ],
+   "flavour": [
+    "Hubris convinces men they can survive the mistakes of their forebears."
    ]
   },
   "Wayward Isle": {
@@ -1032,6 +1364,9 @@
    "kind": "Map",
    "ids": [
     "MapWaywardIsle"
+   ],
+   "flavour": [
+    "The bones of marooned wanderers assemble here."
    ]
   },
   "Western Enigma Chamber": {
@@ -1042,6 +1377,9 @@
    "kind": "Map",
    "ids": [
     "MapUberBoss_IronCitadel_Quest"
+   ],
+   "flavour": [
+    "Where reality begins and ends is uncertain."
    ]
   },
   "Western Gateway": {
@@ -1051,6 +1389,9 @@
    "kind": "Unique map",
    "ids": [
     "MapUniqueReactor_01"
+   ],
+   "flavour": [
+    "Silent and imposing, it dominates the landscape."
    ]
   },
   "Wetlands": {
@@ -1060,6 +1401,9 @@
    "kind": "Map",
    "ids": [
     "MapWetlands"
+   ],
+   "flavour": [
+    "Mud and air seethes with warped life."
    ]
   },
   "Willow": {
@@ -1069,6 +1413,9 @@
    "kind": "Map",
    "ids": [
     "MapWillow"
+   ],
+   "flavour": [
+    "Leaves cling to trees as souls cling to life."
    ]
   },
   "Woodland": {
@@ -1079,6 +1426,9 @@
    "kind": "Map",
    "ids": [
     "MapWoodland"
+   ],
+   "flavour": [
+    "The woods give their leaves to the seasons. Man takes the rest."
    ]
   },
   "Lightless Void": {
@@ -2462,5 +2812,6 @@
    "from": "lines in a Client.txt, 6 Dec 2026"
   }
  },
- "info_note": "Resistances are each boss's own row (shield icon) on its poe2db page, for the version fought in maps, read 6 Dec 2026; not the Spectre or Tame Beast rows. Checked every version of all 101 bosses."
+ "info_note": "Resistances are each boss's own row (shield icon) on its poe2db page, for the version fought in maps, read 6 Dec 2026; not the Spectre or Tame Beast rows. Checked every version of all 101 bosses.",
+ "flavour_note": "Each map's flavour line from its poe2db page (FlavourText), read 6 Dec 2026: names a map when its title can't be read."
 }
