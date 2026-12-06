@@ -192,9 +192,9 @@ class BulkPage:
         Tooltip(self.cols_btn, "The list's columns, its order, and Export CSV")
         self._bk_filters_build(body)
         # right: Pause (3.4.1 owner: no Re-price all - one search is one press for one item)
-        self.pause_btn = ttk.Button(tb, text="⏸ Pause", command=self.toggle_pause)
+        self.pause_btn = ttk.Button(tb, text="⏹ Stop", command=self.toggle_pause)
         self.pause_btn.pack(side="right", padx=(8, 0))
-        Tooltip(self.pause_btn, "Pause the searches (F2). Items you copy still join the list.")
+        Tooltip(self.pause_btn, "Stops the searches; waiting items say Not priced.")
         flowify(tb)
 
     def _bk_filters_build(self, body):

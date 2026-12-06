@@ -273,6 +273,28 @@ class Engine(threading.Thread):
             self.add(prio, kind, rid)
         return True
 
+    def drain(self):
+        """Drop every waiting item job, parked ones too -> their record ids. Other jobs stay in the queue."""
+        rids, keep = set(), []
+        with self.lock:
+            while True:
+                try:
+                    prio, seq, job = self.jobs.get_nowait()
+                except queue.Empty:
+                    break
+                if job and job[0] in self.ITEM_JOBS and len(job) > 1:
+                    rids.add(job[1])
+                else:
+                    keep.append((prio, seq, job))
+            for item in keep:
+                self.jobs.put(item)
+            for (_kind, rid) in list(self.latest):
+                rids.add(rid)
+            self.latest.clear()
+            rids.update(self.held)
+            self.held.clear()
+        return rids
+
     def take(self, timeout=2):
         """The next job to run, or None (nothing waiting, an older copy of a moved job, or a paused item's job -
         parked until Resume). 2.73.2."""
@@ -534,16 +556,7 @@ class Engine(threading.Thread):
         from .trade import listing_rules, use_opts
         use_opts(rec.get("opts"))
         try:
-            out = self._price_rec(rec, tell)
-            if self._none_found(rec) and listing_rules()[1] and not gear.widens(rec["item"]):
-                # 2.99.0 (feedback: a rare white base found nothing; owner: a white / blue base stops at 1 week)
-                use_opts(dict(rec.get("opts") or {}, age_any=True))  # nothing listed lately - look at older listings
-                out = self._price_rec(rec, tell)                 # once, and say so
-                if not self._none_found(rec):
-                    rec["older"] = True
-                    rec["label"] = (rec.get("label") or "") + f" · older listings (none in the last {SETTINGS.get('age') or '3 days'})"
-                    tell()
-            return out
+            return self._price_rec(rec, tell)             # one press, one search: older listings are the Listed pick
         finally:
             use_opts(None)
 
