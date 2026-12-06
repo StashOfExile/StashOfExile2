@@ -127,8 +127,6 @@ It started as a proof of concept for bulk price-checking tablets. It worked, so 
 
 Ideas come from me, from friends, and some from existing projects. Borrowed ideas are credited in [CREDITS.md](CREDITS.md) wherever I have a source. No credit means it was a friend's idea, my own, or I couldn't find where it came from.
 
-It's 100% free and open source. The only cost was my Claude subscription, so nothing is gatekept.
-
 
 This was nothing more than a fun project to make the game easier for myself and my friends. It won't be perfect. Feedback and suggestions are welcome on [Discord](https://discord.gg/8dwn9kaGNr).
 
