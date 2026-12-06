@@ -119,10 +119,14 @@ def title_box(tip, game_h):
     return x0, max(0, y0 - int(game_h * 0.10)), x1, y1
 
 
-def miss_line(read):
-    """r153: what the reader saw on a panel that named no map - game text only, for the app's log."""
+def miss_line(read, band=None):
+    """r153: what the reader saw on a panel that named no map - game text only, for the app's log. r154: and what
+    the gold-only pass over the title read, when it ran."""
     txt = " | ".join(str(t)[:40] for t, _b in (read or [])[:6])
-    return "Map Boss on the Atlas: no map name in: " + (txt or "nothing read")
+    out = "Map Boss on the Atlas: no map name in: " + (txt or "nothing read")
+    if band is not None:
+        out += " // title band: " + (" | ".join(str(t)[:40] for t in band[:3]) or "nothing read")
+    return out
 
 
 def gold_band(img, read):
@@ -136,7 +140,7 @@ def gold_band(img, read):
         return None
     x0, y0, x1, y1 = box
     h = max(8, y1 - y0)
-    band = img.crop((0, max(0, y0 - int(h * 3.2)), img.width, y0))
+    band = img.crop((0, max(0, y0 - int(h * 5)), img.width, y0))   # r154: room for a tall title
     a = np.asarray(band.convert("RGB")).astype(int)
     if a.size == 0:
         return None
