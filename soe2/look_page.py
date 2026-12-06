@@ -57,6 +57,24 @@ def look_key_problem(text, others=()):
     return None
 
 
+def one_answer(jobs, got):
+    """Owner, 6 Dec: one press, one answer. A helper that names what it found over (work.outranks: Map Boss on the
+    Atlas over Map Profit's inventory read) drops theirs; a helper that reads nothing (Map Boss in a map) gives way
+    when another helper found something. -> got, with the dropped results None."""
+    got = list(got)
+    hits = [res is not None and found(w, res) for (_n, w, _d), res in zip(jobs, got)]
+    for i, (_n, w, _d) in enumerate(jobs):
+        if hits[i]:
+            for j, (other, _w, _dd) in enumerate(jobs):
+                if j != i and other in getattr(w, "outranks", ()):
+                    got[j] = None
+    for i, (_n, w, _d) in enumerate(jobs):
+        if getattr(w, "reads_nothing", False) and any(hits[j] and not getattr(jobs[j][1], "reads_nothing", False)
+                                                      for j in range(len(jobs)) if j != i):
+            got[i] = None
+    return got
+
+
 def found(work, res):
     """Could a helper use anything in the press's picture? Its work's found(res) says (Trial of the Sekhemas,
     Expedition, Favours ...); a helper without one counts as found - "nothing here" is only said when it's sure."""
@@ -197,6 +215,7 @@ class LookPage:
                 except Exception:
                     buglog.caught()
                     got.append(None)
+            got = one_answer(jobs, got)
             hit = any(found(w, res) for (_n, w, _d), res in zip(jobs, got))
             SR.finish(hit)                               # one line in the app's log, the read mark; picture dropped
             return got
