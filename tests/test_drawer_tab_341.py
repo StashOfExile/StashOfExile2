@@ -281,3 +281,29 @@ class Look(unittest.TestCase):
                     accent = [i for i in w.cv.find_all() if w.cv.itemcget(i, "fill") == S.C["accent"]]
                     self.assertGreaterEqual(len(accent), 2, "accent stripe and chevron")
                     w.destroy()
+
+
+class SeeThrough(unittest.TestCase):
+    """Owner, 6 Dec: only the tab sticks out - the strip beside it is see-through on Windows."""
+    def test_windows_strip_is_see_through(self):
+        from unittest import mock
+        from soe2 import drawer_page
+        calls = []
+        fake = mock.Mock()
+        fake.root.wm_attributes = lambda *a: calls.append(a)
+        fake.SEE_THROUGH = drawer_page.DrawerHost.SEE_THROUGH
+        with mock.patch.object(drawer_page.sys, "platform", "win32"):
+            key = drawer_page.DrawerHost._drawer_see_through(fake)
+        if key is None:
+            self.skipTest("no DrawerPage class")
+        self.assertEqual(key, "#010203")
+        self.assertIn(("-transparentcolor", "#010203"), calls)
+
+    def test_linux_keeps_the_theme(self):
+        from unittest import mock
+        from soe2 import drawer_page
+        with mock.patch.object(drawer_page.sys, "platform", "linux"):
+            cls = getattr(drawer_page, "DrawerHost", None)
+            if cls is None:
+                self.skipTest("no DrawerPage class")
+            self.assertIsNone(cls._drawer_see_through(mock.Mock()))

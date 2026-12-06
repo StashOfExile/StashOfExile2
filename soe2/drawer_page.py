@@ -10,6 +10,7 @@ Threads: drawer_hotkey / drawer_esc_hotkey run on KeyWatch's hook thread - cache
 EnumWindows (check_threads). Everything else runs on the window's thread.
 GGG ToS: only our own window is moved, shown or hidden; nothing is sent to the game (TOS.md)."""
 import contextlib
+import sys
 import time
 import tkinter as tk
 from tkinter import ttk
@@ -1175,7 +1176,7 @@ class DrawerHost:
         if g is None:
             from .style import C
             g = self._drawer_inner_gutter = tk.Frame(self.root, width=self.TAB_W, bd=0, highlightthickness=0,
-                                                     bg=C["bg"])
+                                                     bg=self._drawer_see_through() or C["bg"])
             t.place(in_=g, x=0, rely=0.42, anchor="w")
         side = "left" if right else "right"
         if g.winfo_manager() != "pack" or getattr(g, "_side", None) != side:
@@ -1184,6 +1185,21 @@ class DrawerHost:
             first = sidebar if right and sidebar is not None and sidebar.winfo_manager() == "pack" else None
             g.pack(side=side, fill="y", **({"before": first} if first is not None else {}))
         t.lift()
+
+    SEE_THROUGH = "#010203"            # a color nothing else in the app uses
+
+    def _drawer_see_through(self):
+        """Owner, 6 Dec: only the tab should stick out, not a black strip down the Drawer's side. On Windows the
+        strip is painted in one color the window shows as see-through, and clicks there pass to the game; only
+        the tab stays. Linux has no such color: the strip keeps the theme's background there."""
+        if sys.platform != "win32":
+            return None
+        try:
+            self.root.wm_attributes("-transparentcolor", self.SEE_THROUGH)
+        except tk.TclError:
+            buglog.caught()
+            return None
+        return self.SEE_THROUGH
 
     def _drawer_inner_tab_hide(self):
         g = getattr(self, "_drawer_inner_gutter", None)
