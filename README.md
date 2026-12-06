@@ -33,7 +33,6 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 - No tiers, subscriptions, paywalls, no nonsense. Just a free app packed with features.
 - You're in control: most features, and all optional data sharing, can be turned on or off. A few features depend on each other, and the app should tell you when that's the case.
 - You can read every line before you run it.
-- AI-built: Claude writes all the code. The ideas are mine, my friends', and some inspiration from other projects.
 
 <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="420" alt="The Dashboard"></a><br>
 <sub>The Dashboard: prices, your league and what's new, at a glance. Click any picture for full size.</sub>
