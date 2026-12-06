@@ -45,6 +45,24 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.2": {
+        "lead": [
+            ("✦", "New", [
+                ("•", "Map Boss reads a map you hover on the Atlas, corrupted and unique maps too"),
+                ("•", "Map Boss cards show each boss's resistances"),
+                ("•", "Map Boss cards show your rank and the community's for the map"),
+                ("•", "Regex: type your own search; your edits save as you type"),
+            ]),
+            ("▲", "Improved", [
+                ("•", "One Read Key press shows one answer: no Map Profit on the Atlas"),
+                ("•", "The Drawer's tab sticks out past its edge like a handle"),
+                ("•", "Weapon listings show quality, DPS, crit and attack speed"),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Editing a Regex value should work again"),
+            ]),
+        ],
+    },
     "3.4.1": {
         "lead": [
             ("✦", "New", [
