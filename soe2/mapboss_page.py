@@ -73,7 +73,7 @@ class MapBossPage:
                     lines = [t for t, _b in RM.ocr(cut.crop(tip))]
                 except Exception:
                     lines = []
-                return MB.card_for_name(next((BS.match_map(x) for x in lines if BS.match_map(x)), None))
+                return MB.card_for_name(MB.name_from_tooltip(lines))
         else:
             return None
 
@@ -91,8 +91,10 @@ class MapBossPage:
     def mb_card(self, name, who, lines):
         from . import alertcard
         from .alerts_page import game_rect
-        title = " and ".join(who)
-        sub = name + ("\n" + "\n".join(lines) if lines else "")
+        if len(who) > 1:                                 # 6 Dec r150: each boss heads its own lines - no names twice
+            title, sub = name, "\n".join(lines) if lines else "\n".join(who)
+        else:
+            title, sub = who[0], name + ("\n" + "\n".join(lines) if lines else "")
         return alertcard.show(self.root, title, sub, color="#e0574a", mark="☠", secs=12, game=game_rect(),
                               tag=MB.NAME, rank=4, elements=True)
 

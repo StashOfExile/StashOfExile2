@@ -44,3 +44,43 @@ def card_for_name(name):
         if bits:
             lines.append((b if len(who) > 1 else "") + ("\n" if len(who) > 1 else "") + "\n".join(bits))
     return name, who, lines
+
+
+def name_from_tooltip(lines):
+    """An Atlas node's panel, read -> the map's name, or None. Only the title counts (6 Dec r150: a mod line,
+    "...Explosive Placement Range", read as Ravine). A map the game knows with no boss of ours: None, no card."""
+    import re
+    from . import bosses as BS
+    title = [t for t in (str(x).strip() for x in lines or []) if len(re.sub(r"[^A-Za-z]", "", t)) >= 3][:2]
+    known = _areas()
+    for t in title:
+        clean = " ".join(re.sub(r"[^A-Za-z' -]", " ", t).split()).lower()
+        if clean in known and not BS.bosses_for(known[clean]):
+            return None                                   # (an Expedition map and the like: no boss)
+        hit = BS.match_map(t)
+        if hit:
+            return hit
+    return None
+
+
+_AREAS = {}
+
+
+def _areas():
+    """{lower-case area name: name} from mapdata.json - every Atlas area, boss or not."""
+    if not _AREAS:
+        import json
+        import os
+        from .config import APP_DIR, P, RESOURCE_DIR
+        for path in (P("mapdata.json"), os.path.join(RESOURCE_DIR, "mapdata.json"), os.path.join(APP_DIR, "mapdata.json")):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    d = json.load(f)
+                for v in (d.get("areas") or {}).values():
+                    if isinstance(v, dict) and v.get("name"):
+                        _AREAS[str(v["name"]).lower()] = str(v["name"])
+                if _AREAS:
+                    break
+            except Exception:
+                continue
+    return _AREAS
