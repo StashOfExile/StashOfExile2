@@ -29,8 +29,9 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 **Open source, always free.**
 
-- No logins. No account to make, and nothing asks for your Path of Exile password.
-- No tiers. Every feature is in the one free build.
+- No logins, no passwords, no bullshit.
+- No tiers, subscriptions, paywalls, no nonsense. Just a free app packed with features.
+- You're in control: most features, and all optional data sharing, can be turned on or off. A few features depend on each other, and the app should tell you when that's the case.
 - You can read every line before you run it.
 - AI-built: Claude writes all the code. The ideas are mine, my friends', and some inspiration from other projects.
 
@@ -40,16 +41,16 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 | | |
 |---|---|
 | ![Price Checks](docs/screenshots/price-checks.png)<br>*Price Checks: an item's price from the trade site.* | ![The price check card over the game](docs/screenshots/price-check-overlay.png)<br>*The price check card, over the game.* |
-| ![Wealth](docs/screenshots/wealth.png)<br>*Wealth: what your stash is worth.* | ![Bulk Pricing](docs/screenshots/bulk-pricing.png)<br>*Bulk Pricing: many items priced in one go.* |
+| ![Wealth](docs/screenshots/wealth.png)<br>*Wealth: what your stash is worth.* | ![Map Profit](docs/screenshots/map-profit.png)<br>*Map Profit: what each map earned.* |
 
 <details>
 <summary>More screenshots</summary>
 
 | | |
 |---|---|
-| ![Map Profit](docs/screenshots/map-profit.png)<br>*Map Profit: what each map earned.* | ![Farming Strategies](docs/screenshots/farming-strategies.png)<br>*Farming Strategies: shared strats and their profit.* |
-| ![Leaderboards](docs/screenshots/leaderboards.png)<br>*Leaderboards: best times by community name.* | ![Game Search](docs/screenshots/game-search.png)<br>*Game Search: the game's own data, searchable.* |
-| ![The Drawer over the game](docs/screenshots/drawer.png)<br>*The Drawer: the app beside the game.* | ![Mod Lab](docs/screenshots/mod-lab.png)<br>*Mod Lab: how much each mod adds to a price.* |
+| ![Farming Strategies](docs/screenshots/farming-strategies.png)<br>*Farming Strategies: shared strats and their profit.* | ![Leaderboards](docs/screenshots/leaderboards.png)<br>*Leaderboards: best times by community name.* |
+| ![Game Search](docs/screenshots/game-search.png)<br>*Game Search: the game's own data, searchable.* | ![The Drawer over the game](docs/screenshots/drawer.png)<br>*The Drawer: the app beside the game.* |
+| ![Mod Lab](docs/screenshots/mod-lab.png)<br>*Mod Lab: how much each mod adds to a price.* | |
 
 </details>
 
@@ -128,7 +129,6 @@ Ideas come from me, from friends, and some from existing projects. Borrowed idea
 
 It's 100% free and open source. The only cost was my Claude subscription, so nothing is gatekept.
 
-You're in control: most features, and all optional data sharing, can be turned on or off. A few features depend on each other, and the app tells you when that's the case.
 
 This was nothing more than a fun project to make the game easier for myself and my friends. It won't be perfect. Feedback and suggestions are welcome on [Discord](https://discord.gg/8dwn9kaGNr).
 
