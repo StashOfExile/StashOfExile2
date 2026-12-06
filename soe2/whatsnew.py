@@ -45,6 +45,38 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.1": {
+        "lead": [
+            ("✦", "New", [
+                ("•", "Added Card layout to the price check overlay"),
+                ("•", "Added Listed filter to the price check overlay"),
+                ("•", "Added rarity and item level for white and blue bases"),
+                ("•", "Added a warning before the trade site's rate limit"),
+                ("•", "Added mod tiers to the price check overlay"),
+            ]),
+            ("▲", "Improved", [
+                ("•", "Reworked the price check overlay's look"),
+                ("•", "Similar listings now follow the game's mod order"),
+                ("•", "Prices now come from the cheapest Instant Buyout listing"),
+                ("•", "Overlays now share one opacity and one lock"),
+                ("•", "Windows now open on the game's monitor"),
+                ("•", "Compare a currency now filters as you type"),
+                ("•", "Price each added to new strats"),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Fixed price checks on rares with many mods"),
+                ("•", "Fixed searches for mods the trade site lists twice"),
+                ("•", "Fixed values of mods worded per 100 of a stat"),
+                ("•", "Fixed the Drawer tab covering Wealth and Regex"),
+                ("•", "Fixed All price check settings opening the wrong page"),
+                ("•", "Fixed one-line Expedition books not being read"),
+            ]),
+            ("✕", "Removed", [
+                ("•", "Removed repeat searches: one key press is one search, per GGG's rules"),
+                ("•", "Removed shared trade prices and strat pictures from the community board, per GGG's rules"),
+            ]),
+        ],
+    },
     "3.4.0": {
         "lead": [
             ("✦", "New", [
