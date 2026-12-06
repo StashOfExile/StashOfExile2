@@ -164,3 +164,16 @@ class AtlasOpen(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TwoBossNoDetail(unittest.TestCase):
+    """PR 339 review: on a two-boss card, a boss with no detail still gets its name line."""
+    def test_name_kept(self):
+        from unittest import mock
+        from soe2 import bosses as B, mapboss as MB
+        with mock.patch.object(B, "bosses_for", return_value=["A One", "B Two"]), \
+             mock.patch.object(B, "info", side_effect=lambda b: {"resist": {"Fire": "45%"}} if b == "A One" else {}), \
+             mock.patch.object(MB, "rank_line", return_value=""):
+            name, who, lines = MB.card_for_name("Somewhere")
+        self.assertTrue(any(l.startswith("A One") for l in lines))
+        self.assertIn("B Two", lines)

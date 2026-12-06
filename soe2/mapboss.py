@@ -56,14 +56,14 @@ def card_for_name(name, any_map=False):
         if inf.get("damage"):
             bits.append("Deals " + ", ".join(inf["damage"]))
         bits += list(inf.get("mechanics") or [])
-        if bits:
+        if bits or len(who) > 1:                         # PR 339 review: a boss with no detail keeps its name line
             lines.append((b, "\n".join(bits)))
     if len(who) == 1:
         return name, who, [t for _b, t in lines] + ([rl] if rl else [])
     same = {}                                            # 6 Dec r151: bosses with the same stats share one block
     for b, t in lines:
         same.setdefault(t, []).append(b)
-    return name, who, [" · ".join(bs) + "\n" + t for t, bs in same.items()] + ([rl] if rl else [])
+    return name, who, [" · ".join(bs) + ("\n" + t if t else "") for t, bs in same.items()] + ([rl] if rl else [])
 
 
 ALIASES = {"estazunti's vault": "Sealed Vault"}   # owner, 6 Dec: the Atlas names Sealed Vault this way
