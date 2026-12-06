@@ -361,3 +361,15 @@ class CraftedAndGroups(unittest.TestCase):
     def test_crafted_keeps_its_color(self):
         import inspect
         self.assertIn('"crafted"} and m.get("kind") != "Enchant"', inspect.getsource(pcpop))
+
+
+class WeaponListing(unittest.TestCase):
+    def test_weapon_lines(self):
+        """Owner, 6 Dec: a weapon's open listing - quality, DPS, crit, attack speed; no ranges, class or requirements."""
+        from soe2.ovcard.cardlook import weapon_lines
+        props = ["Quarterstaff", "Quality: +30%", "Physical Damage: 72-118", "Elemental Damage: 146-222, 12-339",
+                 "Chaos Damage: 10-25", "Critical Hit Chance: 17.00%", "Attacks per Second: 1.80"]
+        self.assertEqual(weapon_lines(props), ["Quality: +30%", "Physical DPS: 171", "Elemental DPS: 647",
+                                               "Total DPS: 850", "Critical Hit Chance: 17.00%",
+                                               "Attacks per Second: 1.80"])
+        self.assertIsNone(weapon_lines(["Ring", "Quality: +20%"]))

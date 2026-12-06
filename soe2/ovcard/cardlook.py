@@ -19,6 +19,39 @@ def split_price(text):
     return (head, tail) if head and tail in UNITS else (str(text), "")
 
 
+def _avg_hits(text):
+    """"Physical Damage: 72-118" -> 95.0; "146-222, 12-339" adds each range's middle."""
+    import re
+    return sum((float(a) + float(b)) / 2 for a, b in re.findall(r"(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)", text))
+
+
+def weapon_lines(props):
+    """Owner, 6 Dec: a martial weapon in an open listing shows only its quality, physical, elemental and total DPS,
+    critical hit chance and attacks per second; no damage ranges, no item class. None for anything else."""
+    aps = next((p for p in props if p.startswith("Attacks per Second")), None)
+    if aps is None:
+        return None
+    import re
+    try:
+        speed = float(re.findall(r"[\d.]+", aps.split(":", 1)[1])[0])
+    except (IndexError, ValueError):
+        return None
+    dmg = {k: 0.0 for k in ("Physical", "Elemental", "Chaos")}
+    for p in props:
+        for k in dmg:
+            if p.startswith(k + " Damage"):
+                dmg[k] = _avg_hits(p.split(":", 1)[1])
+    out = [p for p in props if p.startswith("Quality")]
+    if dmg["Physical"]:
+        out.append(f"Physical DPS: {dmg['Physical'] * speed:.0f}")
+    if dmg["Elemental"]:
+        out.append(f"Elemental DPS: {dmg['Elemental'] * speed:.0f}")
+    out.append(f"Total DPS: {sum(dmg.values()) * speed:.0f}")
+    out += [p for p in props if p.startswith("Critical Hit Chance")]
+    out.append(aps)
+    return out
+
+
 class CardLook:
     def _px(self, parent, text, px, fg, head=False, bold=False, **pk):
         """A label sized in pixels, as the design system gives sizes."""
@@ -162,8 +195,9 @@ class CardLook:
         tk.Label(title, text=name or base, bg=title["bg"], fg=rcol, font=(self.body, -T.NAME_PX_LONG, "bold")).pack(
             fill="x", pady=2)
         props = [base] if name and base and base not in name else []
-        props += list(l_.get("props") or [])
-        if props or l_.get("req"):
+        weapon = weapon_lines(l_.get("props") or [])
+        props += weapon if weapon is not None else list(l_.get("props") or [])
+        if weapon is None and (props or l_.get("req")):
             blk = block(T.WELL_BLOCK_BG[0])
             for x in props:
                 line(blk, x, T.SANS_TEXT if x == base else T.SANS_MUTED).pack(fill="x")
@@ -171,6 +205,11 @@ class CardLook:
                 if props:
                     tk.Frame(blk, bg=T.DIVIDER, height=1).pack(fill="x", padx=24, pady=2)
                 line(blk, l_["req"], T.SANS_MUTED).pack(fill="x")
+            tk.Frame(blk, bg=blk["bg"], height=2).pack(fill="x")
+        elif props:                                       # owner, 6 Dec: a weapon's few lines, no requirements
+            blk = block(T.WELL_BLOCK_BG[0])
+            for x in props:
+                line(blk, x, T.SANS_TEXT if x == base else T.SANS_MUTED).pack(fill="x")
             tk.Frame(blk, bg=blk["bg"], height=2).pack(fill="x")
         groups = [[m for m in mods if m[2] == "enchant"], [m for m in mods if m[2] == "implicit"],
                   [m for m in mods if m[2] not in ("enchant", "implicit")]]
