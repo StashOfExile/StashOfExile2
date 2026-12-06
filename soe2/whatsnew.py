@@ -53,7 +53,7 @@ NOTES = {
                 ("•", "Added rarity and item level for white and blue bases"),
                 ("•", "Added a warning before the trade site's rate limit"),
                 ("•", "Added mod tiers to the price check overlay"),
-                ("•", "Added wealth milestone cards"),
+                ("•", "Added STONKS!!! cards for wealth milestones"),
             ]),
             ("▲", "Improved", [
                 ("•", "Reworked the price check overlay's look"),
