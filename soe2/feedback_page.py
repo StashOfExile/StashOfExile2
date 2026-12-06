@@ -25,6 +25,8 @@ from . import board as B
 from .config import APP_VERSION, SETTINGS
 from .style import C, Tooltip, over_app
 
+FAILED = object()                                    # the log's cleaning failed: the log part is left out
+
 REPO = "StashOfExile/StashOfExile2"
 UPDATE_EVERY = 3600                 # 2.79.1 (feedback): every hour (was 6 h)
 
@@ -162,9 +164,35 @@ class FeedbackPage:
         if with_setup:
             parts.append(getattr(self, "bug_setup", "") or "**Screen setup**\nReading it…")
         if with_log:                                 # 2.115.0: the one log - the last crash / freeze / slow report and
-            from . import buglog                     # the newest entries of app_log.txt, cleaned, capped
-            parts.append(buglog.diagnostics() or "**App log**\n(nothing logged - no errors, crashes or freezes)")
+            diag = self._bug_diag_text()             # the newest entries of app_log.txt, cleaned, capped
+            parts.append("**App log**\nReading it…" if diag is None else
+                         "**App log**\nLeft out: it couldn't be cleaned." if diag is FAILED else
+                         diag or "**App log**\n(nothing logged - no errors, crashes or freezes)")
         return scrub_names("\n\n".join(parts))      # 2.89.3: every word - your names / paths never reach the issue
+
+    def _bug_diag_text(self):
+        """The log part, cleaned once per open form, off the window thread. None until it's ready; FAILED when the
+        cleaning failed, and then the log is left out. The raw log is never shown or sent."""
+        diag = getattr(self, "_bug_diag", None)
+        if diag is None and not getattr(self, "_bug_diag_busy", False) and getattr(self, "bug_win", None) is not None:
+            self._bug_diag_busy = True
+            from . import buglog
+
+            def work():
+                try:
+                    return buglog.diagnostics() or ""
+                except Exception:
+                    buglog.caught()
+                    return FAILED
+
+            def done(t):
+                self._bug_diag, self._bug_diag_busy = t, False
+                if getattr(self, "_bug_diag_async", False):
+                    self._bug_preview()
+            self._bug_diag_async = False
+            self.run_bg(work, done)
+            self._bug_diag_async = True
+        return getattr(self, "_bug_diag", None)
 
     def bug_report_open(self, title="", what=""):
         """title / what (2.115.0): filled in for you - the "app closed by itself" message's Report it."""
@@ -176,6 +204,7 @@ class FeedbackPage:
             except tk.TclError:
                 pass
         win = tk.Toplevel(self.root)
+        self._bug_diag, self._bug_diag_busy = None, False
         over_app(win, self.dlg_parent())               # 2.114.3: over the app, on its monitor
         win.title("Report a bug")
         win.configure(bg=P1)
@@ -212,7 +241,7 @@ class FeedbackPage:
         field("what", "What happened?", 3)
         field("steps", "How can it be made to happen? Steps, optional", 3)
         field("expected", "What did you expect? (optional)", 2)
-        self.bug_log = tk.BooleanVar(value=True)
+        self.bug_log = tk.BooleanVar(value=False)                # ticked only by you
         from . import buglog                         # 2.115.0: what the log holds, said plainly
         n = buglog.counts()
         seen = ", ".join(f"{v} {k}{'es' if k == 'crash' and v != 1 else 's' if v != 1 else ''}"
@@ -221,7 +250,7 @@ class FeedbackPage:
                         variable=self.bug_log, command=self._bug_preview).pack(anchor="w", pady=(8, 0))
         tk.Label(f, text=f"In the last week: {seen}.", bg=P1, fg=C["muted"], font=("Segoe UI", 9),
                  anchor="w").pack(fill="x", padx=(24, 0), pady=(0, 4))
-        self.bug_setup_on = tk.BooleanVar(value=True)      # 3.2.0 owner: the screen setup, shown before Send
+        self.bug_setup_on = tk.BooleanVar(value=False)     # ticked only by you; shown before Send
         srow = tk.Frame(f, bg=P1)
         srow.pack(fill="x")
         ttk.Checkbutton(srow, text=SETUP_LABEL, variable=self.bug_setup_on,
@@ -273,6 +302,8 @@ class FeedbackPage:
             need.append("a title of 4+ letters")
         if len(self._bug_val("what").strip()) < 10:
             need.append("10+ letters on what happened")
+        if self._bug_log_waiting():
+            need.append("the app log to finish reading")
         try:
             if getattr(self, "bug_send_btn", None) is not None and str(self.bug_send_btn.cget("text")) == "Send":
                 self.bug_send_btn.config(state="disabled" if need else "normal")
@@ -286,13 +317,17 @@ class FeedbackPage:
     def _bug_preview(self):
         if getattr(self, "bug_win", None) is None:
             return
-        self._bug_ready()
         text = self.bug_report_text(self._bug_val("what"), self._bug_val("steps"), self._bug_val("expected"), "",
                                     self.bug_log.get(), self._bug_setup_wanted())
+        self._bug_ready()                            # after the text: the log may have just finished reading
         self.bug_prev.config(state="normal")
         self.bug_prev.delete("1.0", "end")
         self.bug_prev.insert("1.0", f"[Bug] {self._bug_val('title').strip()}\n\n{text}")
         self.bug_prev.config(state="disabled")
+
+    def _bug_log_waiting(self):
+        v = getattr(self, "bug_log", None)
+        return bool(v is not None and v.get() and getattr(self, "_bug_diag", None) is None)
 
     def _bug_setup_wanted(self):
         v = getattr(self, "bug_setup_on", None)
@@ -313,6 +348,8 @@ class FeedbackPage:
         if len(title) < 4 or len(what) < 10:
             self.bug_msg.config(text="A title and a few words about what happened, please.", fg=C["red"])
             return None
+        if self._bug_log_waiting():
+            return None                              # the log isn't cleaned yet: Send stays gray until it is
         body = self.bug_report_text(what, self._bug_val("steps"), self._bug_val("expected"), "", self.bug_log.get(),
                                     self._bug_setup_wanted())
         self.bug_send_btn.config(state="disabled")

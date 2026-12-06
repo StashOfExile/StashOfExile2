@@ -61,6 +61,23 @@ def known_names():
 
 
 ACCOUNT_TAG = re.compile(r"[^\W_][\w]{1,39}#\d{4}\b")
+# a chat line's other player: "@From <GUILD> Name:", "@To Name:" - the name goes, the guild tag too
+CHAT_NAME = re.compile(r"(@(?:From|To) )(?:<[^>\n]{0,40}> )?([^:\n]{1,60})(:)")
+
+
+_NAMES_RX = (frozenset(), None)
+
+
+def _names_rx(names):
+    """One pattern for every known name, longest first, made again only when the names change. A pattern per name
+    made a bug report take seconds once hundreds of names were known."""
+    global _NAMES_RX
+    key = frozenset(names)
+    if _NAMES_RX[0] != key:
+        order = sorted(key, key=lambda n: (-len(n), n.lower()))
+        rx = re.compile(r"(?<![\w])(?:" + "|".join(map(re.escape, order)) + r")(?![\w])", re.I) if order else None
+        _NAMES_RX = (key, rx)
+    return _NAMES_RX[1]
 
 
 def scrub_names(text):
@@ -68,8 +85,12 @@ def scrub_names(text):
     s = scrub(text)
     if not s:
         return s
-    for n, ph in sorted(known_names().items(), key=lambda kv: -len(kv[0])):
-        s = re.sub(r"(?<![\w])" + re.escape(n) + r"(?![\w])", ph, s, flags=re.I)
+    names = known_names()
+    rx = _names_rx(names)
+    if rx is not None:
+        low = {k.lower(): v for k, v in names.items()}
+        s = rx.sub(lambda m: low.get(m.group(0).lower(), "<character>"), s)
+    s = CHAT_NAME.sub(lambda m: m.group(1) + "<player>" + m.group(3), s)
     return ACCOUNT_TAG.sub("<account>", s)
 
 
