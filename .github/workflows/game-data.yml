@@ -78,7 +78,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add -A gamedb.json modlists.json regexdata.json tierdata.json trialdata.json mapdata.json \
-            uniquedata.json gamedata.json anointdata.json snapshots soe2/config.py data_sources.json data_manifest.json
+            uniquedata.json gamedata.json anointdata.json bossdata.json snapshots soe2/config.py data_sources.json data_manifest.json
           if git diff --cached --quiet; then echo "No data changed."; exit 0; fi
           git commit -q -m "Game data: RePoE ${REPOE:0:7}, Path of Building ${POB:0:7}"
           git push -f origin "$BRANCH"
