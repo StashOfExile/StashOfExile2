@@ -48,16 +48,12 @@ NOTES = {
     "3.4.4": {
         "lead": [
             ("▲", "Improved", [
-                ("•", "Map Profit, Map Library, the Dashboard and the run log show your current league"),
-                ("•", "Pick All leagues to see every run"),
-                ("•", "Stockpile: type in Item to find an item"),
-                ("•", "Stockpile: set Buy under in div, ex or chaos"),
+                ("•", "Added League filter to Map Profit, Map Library and run logs"),
+                ("•", "Added Stockpile currency selector"),
+                ("•", "Added search to Stockpile item list"),
             ]),
             ("✓", "Fixes", [
-                ("•", "Stockpile: How many and Buy under take numbers only"),
-            ]),
-            ("✕", "Removed", [
-                ("•", "Stockpile's Or any name box: type the name in Item"),
+                ("•", "How many and Buy under take numbers only"),
             ]),
         ],
     },

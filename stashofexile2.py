@@ -20,8 +20,8 @@ VERSION 3.4.4
 
 VERSION HISTORY
   3.4.4
-       - Map Profit, Map Library, the Dashboard and the run log show your current league, with an All leagues pick
-       - Stockpile: Item takes typing; Buy under in div, ex or chaos; number boxes take numbers only; Or any name removed
+       - Added League filter to Map Profit, Map Library and run logs
+       - Added Stockpile currency selector and item search
   3.4.3
        - Bulk Pricing: Stop clears the waiting searches; Pause, Resume and F2 removed
        - Updates: an extra check on the downloaded file
