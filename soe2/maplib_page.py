@@ -5,6 +5,8 @@ from tkinter import filedialog, ttk
 
 from . import buglog
 from . import maplib as ML
+from .config import SETTINGS
+from .core import leagues as LG
 from .style import over_app
 from .style import C, Tooltip, place_near
 from .chrome import SectionBar, Viewport
@@ -31,9 +33,14 @@ class MapLibraryPage:
             cb = ttk.Combobox(bar, textvariable=var, values=values, state="readonly", width=width)
             cb.pack(side="left")
             cb.bind("<<ComboboxSelected>>", lambda e: (self.ml_fill(), self.root.after(20, self.root.focus_set)))
+            return cb
         self.ml_kind, self.ml_rankf = tk.StringVar(value="All"), tk.StringVar(value="Any")
         pick("Kind", self.ml_kind, ("All",) + ML.KINDS, 11)
         pick("Rank", self.ml_rankf, ("Any", "Ranked", "Not ranked") + ML.RANKS, 10)
+        # Finish Line 9: Your runs count this league's sessions; old leagues stay one pick away
+        self.ml_league = tk.StringVar(value=SETTINGS.get("league") or LG.ALL_LEAGUES)
+        cb = pick("League", self.ml_league, self.ml_league_choices(), 18)
+        cb.configure(postcommand=lambda: cb.configure(values=self.ml_league_choices()))
         self.ml_run_only = tk.BooleanVar(value=False)
         ttk.Checkbutton(bar, text="Only maps I've run", variable=self.ml_run_only, command=self.ml_fill).pack(
             side="left", padx=(12, 0))
@@ -102,12 +109,27 @@ class MapLibraryPage:
         return page
 
     # ---------------- the list
+    def ml_league_choices(self):
+        sessions = list(getattr(getattr(self, "tk_sessions", None), "items", None) or [])
+        return LG.choices(SETTINGS.get("league") or "", sessions, time_key="started")
+
+    def ml_sessions(self):
+        """(sessions, the current one) of the League pick: your league by default, every league with All leagues."""
+        cur = SETTINGS.get("league") or ""
+        lg = LG.picked(self.ml_league.get() if hasattr(self, "ml_league") else "", cur)
+        sessions = LG.keep(self.tk_sessions.items, lg)
+        now = self.tk_session
+        if now is not None and lg and getattr(now, "league", "") != lg:
+            now = None
+        return sessions, now
+
     def ml_rows(self):
         from .tracker import map_stats
         lib, mine, com = ML.library(), ML.ranks(), ML.community()
         try:
-            st = map_stats(self.tk_sessions.items, self.tk_session)
+            st = map_stats(*self.ml_sessions())
         except Exception:
+            buglog.caught()
             st = {}
         q, kind, rf = self.ml_q.get().strip().lower(), self.ml_kind.get(), self.ml_rankf.get()
         from . import bosses as BS

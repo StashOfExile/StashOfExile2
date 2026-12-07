@@ -8,6 +8,7 @@ from tkinter import ttk
 
 from . import buglog
 from . import mapprofit as MP
+from .core import leagues as LG
 from .config import SETTINGS, save_json
 from .style import C, SegBar, Tooltip, autowrap
 
@@ -483,7 +484,8 @@ class MapProfitPage:
         gain = self._mp_gain(run)
         after = {k: base.get(k, 0) + gain.get(k, 0) for k in set(base) | set(gain)}
         e = MP.entry(run["map"], run["secs"], base, after, self.mp_price,
-                     unknown=max(run["before"].get("unknown", 0), run.get("unknown", 0)))
+                     unknown=max(run["before"].get("unknown", 0), run.get("unknown", 0)),
+                     league=SETTINGS.get("league") or "")
         if run.get("est"):
             e["est"] = True                                 # (no read before it: see mp_area)
         return e
@@ -763,6 +765,12 @@ class MapProfitPage:
         self.mp_q.trace_add("write", lambda *_a: self.mp_list_refresh())
         self.mp_view = SegBar(bar, list(VIEWS), command=lambda v: self.mp_list_refresh(), size=10, pad=(12, 4))
         self.mp_view.pack(side="left", padx=(12, 0))
+        tk.Label(bar, text="League", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 8))
+        self.mp_lg = tk.StringVar(value=SETTINGS.get("league") or LG.ALL_LEAGUES)
+        lcb = ttk.Combobox(bar, textvariable=self.mp_lg, values=self.mp_league_choices(), state="readonly", width=18)
+        lcb.configure(postcommand=lambda: lcb.configure(values=self.mp_league_choices()))
+        lcb.pack(side="left")
+        lcb.bind("<<ComboboxSelected>>", lambda _e: self.mp_list_refresh())
         self.mp_clear_btn = ttk.Button(bar, text="Clear all…", command=self.mp_clear_all)
         self.mp_clear_btn.pack(side="right")
         Tooltip(self.mp_clear_btn, "Hides or deletes every map in the list; asks first and offers a CSV.")
@@ -967,10 +975,19 @@ class MapProfitPage:
         except Exception:
             buglog.caught()
 
+    def mp_league(self):
+        """The League pick's league: "" for All leagues."""
+        v = self.mp_lg.get() if getattr(self, "mp_lg", None) is not None else ""
+        return LG.picked(v, SETTINGS.get("league") or "")
+
+    def mp_league_choices(self):
+        return LG.choices(SETTINGS.get("league") or "", MP.log_read())
+
     def mp_runs(self, q="", all_maps=False):
-        """The log as maps (a map you went back into through your portal is one), newest first."""
+        """The log as maps (a map you went back into through your portal is one), newest first; the League pick's
+        league only (Finish Line 9: nothing is dropped, old leagues stay one pick away)."""
         runs = {}
-        for e in MP.log_read(time.time() - MP.KEEP_DAYS * 86400):
+        for e in LG.keep(MP.log_read(), self.mp_league()):
             rid = e.get("run") or str(e.get("t"))
             r = runs.setdefault(rid, {"id": rid, "map": e.get("map", ""), "t": e["t"], "secs": 0, "div": 0.0,
                                       "rows": {}, "unknown": 0, "n": len(runs)})
