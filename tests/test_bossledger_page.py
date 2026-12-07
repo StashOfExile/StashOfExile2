@@ -73,6 +73,10 @@ class Counting(Base):
         self.assertEqual(len(r), 3)
         self.assertEqual(BL.boss_stats(r, "Brakka")["encounters"], 1)
 
+    def test_older_runs_alone_show_no_number(self):
+        r = BL.boss_runs([run("Sump"), run("Sump")], "Brakka")
+        self.assertIsNone(BL.boss_stats(r, "Brakka")["encounters"], "kept before the app listened: unknown, not 0")
+
     def test_a_silent_boss_has_no_encounters(self):
         r = BL.boss_runs([run("Arena", seen={}), run("Arena")], "Silent One")
         self.assertEqual(len(r), 2)

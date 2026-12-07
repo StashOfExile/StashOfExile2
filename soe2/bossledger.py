@@ -170,8 +170,9 @@ def boss_stats(runs, boss, members=None):
     n = len(secs)
     usual = None if not n else secs[n // 2] if n % 2 else round((secs[n // 2 - 1] + secs[n // 2]) / 2, 1)
     met = None
-    if any(_kind(m) != "silent" for m in members):
-        met = sum(1 for r in runs if any(m in (r.get("bosses") or {}) for m in members))
+    tracked = [r for r in runs if "bosses" in r]        # runs from before 3.4.5 kept no voice lines: not counted
+    if tracked and any(_kind(m) != "silent" for m in members):
+        met = sum(1 for r in tracked if any(m in (r.get("bosses") or {}) for m in members))
     return {"runs": n, "best": secs[0] if n else None, "usual": usual,
             "deaths": sum(int(r.get("deaths") or 0) for r in runs),
             "clean": sum(1 for r in runs if not r.get("deaths")),

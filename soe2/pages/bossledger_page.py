@@ -29,6 +29,11 @@ def _ui(w):
         return 1.0
 
 
+def _silent(r):
+    from ..bosses import kind
+    return all(kind(m) == "silent" for m in r["members"])
+
+
 def _secs(v):
     from ..tracker import fmt_time
     return "-" if v is None else fmt_time(v)
@@ -265,10 +270,10 @@ class BossLedgerView:
         self.boss = boss
         self.d_name.configure(text=boss)
         self.d_where.configure(text=" · ".join(r["areas"][:3]) + f" · {r['group']}")
-        vals = {"runs": r["runs"], "encounters": r["encounters"], "best": _secs(r["best"]), "usual": _secs(r["usual"]),
+        vals = {"runs": r["runs"], "encounters": "-" if r["encounters"] is None else r["encounters"], "best": _secs(r["best"]), "usual": _secs(r["usual"]),
                 "deaths": r["deaths"], "clean": r["clean"], "last": _ago(r["last"])}
         for k, (f, v) in self.d_tiles.items():
-            on = not (k == "encounters" and r["encounters"] is None)
+            on = not (k == "encounters" and r["encounters"] is None and _silent(r))
             if on:
                 v.configure(text=str(vals[k]))
             f.grid() if on else f.grid_remove()
