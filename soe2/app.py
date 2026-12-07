@@ -32,7 +32,8 @@ from . import packcheck
 from .util import _amt, _num, mmss
 from .inplace import set_cfg, tv_sync
 from .net import _STATUS_HOOK, fmt_stamp, LIMITER, per_text, rate_blocked_text
-from .updates import clean_env, cleanup_update, download_asset, FROZEN, latest_release, pick_asset, REPO, is_newer
+from .updates import clean_env, cleanup_update, download_asset, FROZEN, has_checksum, latest_release, NO_CHECKSUM, \
+    pick_asset, REPO, is_newer
 from .rates import RATES
 from .mods import (
     auto_impact, COMMUNITY, COMMUNITY_ACTIVE, COMMUNITY_DISAGREE, default_impact, impact_key,
@@ -1542,6 +1543,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             tag = data.get("tag_name", "")
             if not asset:
                 return
+            if not has_checksum(asset):
+                self.no_checksum_note(tag)
+                return
             if mode == "auto":
                 self.info_card(f"Updating to version {pretty_version(tag)} (auto-update is on in Settings). The app restarts "
                                "by itself when the download is done.", secs=60)
@@ -1569,8 +1573,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                                     f"See https://github.com/{REPO}/releases")
             return
         mb = asset.get("size", 0) / 1048576
-        verify = "GitHub's checksum will be checked." if str(asset.get("digest", "")).lower().startswith("sha256:") \
-            else "This release has no checksum, so the file can not be verified."
+        if not has_checksum(asset):
+            self.no_checksum_note(tag)
+            return
+        verify = "GitHub's checksum will be checked."
         how = ("The app will close, swap in the new version and start again. Your settings and data are kept."
                if FROZEN and sys.platform == "win32" else "The file will be saved next to the app; you start it yourself.")
         if not messagebox.askyesno("Update available", f"Version {pretty_version(tag)} is available (you have {pretty_version()}).\n\n"
@@ -1580,6 +1586,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return
         self._download_update(asset, tag)
 
+    def no_checksum_note(self, tag):
+        """A release with no checksum: this update is skipped, the app runs on as it is."""
+        url = f"https://github.com/{REPO}/releases"
+        self.app_toast(f"Version {pretty_version(tag)} is out, but the app can't check its file, so it won't install it.",
+                       "Check for updates", [("Open releases page", lambda: webbrowser.open(url))], secs=60, kind="warning")
+        self._say("Update skipped: the new version has no checksum.")
+
     def _download_update(self, asset, tag=""):
         """2.125.5 (feedback: some players updated twice in a row): the version was picked when the update was
         offered - and the question could sit open while a newer version came out, so they got the older one, then
@@ -1588,6 +1601,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if getattr(self, "_upd_installing", False) or getattr(self, "_upd_downloading", False):
             return
         self._upd_busy = self._upd_downloading = True
+        self._upd_offer_tag = tag
         self.upd_btn.config(state="disabled")
         base = APP_DIR
         self._upd_splash_open()
@@ -1598,7 +1612,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 kind, data = latest_release()
                 if kind == "ok" and is_newer(data.get("tag_name", ""), use_tag or APP_VERSION):
                     newer = pick_asset(data)
-                    if newer:
+                    if newer and has_checksum(newer):
                         use, use_tag = newer, data.get("tag_name", "")
             except Exception:
                 buglog.caught()
@@ -2049,6 +2063,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self._upd_installing = True
         else:
             self._upd_done()
+        if not ok and NO_CHECKSUM in msg:
+            self.no_checksum_note(newer or getattr(self, "_upd_offer_tag", ""))
+            return
         if not ok and getattr(self, "_upd_mode", "ask") == "auto":
             self.info_card("Auto-update: the download failed, nothing was changed. " + msg, secs=60)
             return
