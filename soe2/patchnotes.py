@@ -11,7 +11,7 @@ EVERY = 30 * 60
 FILE = "patchnotes.json"
 # Owner, 7 Dec 2026: GGG's own patch-notes page, always first on the list. A plain link the player's browser opens;
 # nothing here or on the board reads that page (it has no feed, so reading it would be undocumented).
-PINNED = {"title": "Path of Exile 2 Patch Notes", "url": "https://pathofexile2.com/community/patch-notes"}
+PINNED = {"title": "Path of Exile 2: Patch Notes Forum", "url": "https://pathofexile2.com/community/patch-notes"}
 _busy = {"on": False}
 
 

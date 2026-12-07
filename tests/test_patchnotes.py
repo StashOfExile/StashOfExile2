@@ -63,7 +63,7 @@ class Rows(unittest.TestCase):
 class Pinned(unittest.TestCase):
     """Owner, 7 Dec 2026: GGG's own patch-notes page is always first, a plain link; nothing reads that page."""
     def test_the_link(self):
-        self.assertEqual(PN.PINNED, {"title": "Path of Exile 2 Patch Notes",
+        self.assertEqual(PN.PINNED, {"title": "Path of Exile 2: Patch Notes Forum",
                                      "url": "https://pathofexile2.com/community/patch-notes"})
 
     def test_first_on_the_dashboard_and_never_fetched(self):
