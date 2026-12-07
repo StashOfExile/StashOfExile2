@@ -97,7 +97,7 @@ class NewChip(unittest.TestCase):
     def test_names(self):
         self.assertIn(newchip.NAME, names.FEATURES)
         for n in newchip.FEATURES:
-            self.assertIn(n, names.FEATURES)
+            self.assertTrue(n in names.FEATURES or n in names.PAGES.values(), n)
 
     def test_open_clears_rail_now_row_on_leave(self):
         self.assertTrue(newchip.page_new("settings") and newchip.page_new("tracker"))

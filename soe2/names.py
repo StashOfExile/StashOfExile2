@@ -30,6 +30,7 @@ PAGES = {
     "tracker": "Overlay",               # nav phase 2: one page, tabs Helpers · On the Overlay · Look · Options (+ Sessions)
     "maps": "Map Library",
     "leaderboards": "Leaderboards",
+    "bossledger": "Boss Ledger",       # owner, 6 Dec 2026: BETA, under League
     "plan": "League Plan",
     "mapprofit": "Map Profit",         # 2.132.6 Overlay ↳ Map Profit
     "notes": "Notes",

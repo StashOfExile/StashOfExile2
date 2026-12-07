@@ -25,7 +25,7 @@ GROUPS = (
                                                                   # "Planning & Farming")
      "what": "League Plan for your goals and farm plan, Map Library to rank every map, and Leaderboards for fastest "
              "runs).",
-     "modules": ("plan", "maps", "leaderboards")},
+     "modules": ("plan", "maps", "leaderboards", "bossledger")},
     {"key": "rates", "name": "Exchange Rates", "keys": "",
      "what": "What each currency is worth in divines, from poe.ninja, a converter, and the Rates menu on the Overlay.",
      "modules": ("rates",)},

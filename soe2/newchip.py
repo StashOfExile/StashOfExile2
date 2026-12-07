@@ -26,6 +26,7 @@ FEATURES = {
     "Read Key": ("settings", "Keybinds"),              # Settings › Keybinds: the key every screen read waits for
     "Drawer": ("settings", "General"),                 # Settings › General › Window: Drawer or Full window
     "Trial of the Sekhemas": ("tracker", "Helpers"),   # Overlay › Helpers: the trial map's legend (BETA)
+    "Boss Ledger": ("bossledger", None),               # League › Boss Ledger (BETA): a page of its own
 }
 
 _rows = {}                             # feature -> [chip widgets]
