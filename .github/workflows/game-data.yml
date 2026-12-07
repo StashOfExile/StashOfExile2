@@ -17,6 +17,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write      # to start the Checks workflow on this branch: a pull request opened by this job starts none
 
 concurrency:
   group: game-data
@@ -59,6 +60,7 @@ jobs:
       - name: Update the game data
         if: steps.new.outputs.go == 'yes'
         run: |
+          python tools/data_guard.py --version "../repoe/data"     # an unsafe game version name stops here, before any write
           python tools/update_game_data.py --repoe ../repoe/data --pob ../pob
           python -c "import json;json.dump({'repoe':'$REPOE','pob':'$POB'},open('data_sources.json','w'),indent=1)"
           python tools/build_data_manifest.py
@@ -80,16 +82,32 @@ jobs:
           git add -A gamedb.json modlists.json regexdata.json tierdata.json trialdata.json mapdata.json \
             uniquedata.json gamedata.json anointdata.json bossdata.json snapshots soe2/config.py data_sources.json data_manifest.json
           if git diff --cached --quiet; then echo "No data changed."; exit 0; fi
+          # size and long-text guard, against main: a flagged update still opens, titled for review, and waits
+          GITHUB_OUTPUT=_guard.txt python tools/data_guard.py --ref HEAD || true
+          TITLE="Game data update (needs review)"
+          if [ "$(cat _guard.txt 2>/dev/null)" = "review=no" ]; then TITLE="Game data update"; fi
           git commit -q -m "Game data: RePoE ${REPOE:0:7}, Path of Building ${POB:0:7}"
           git push -f origin "$BRANCH"
+          HEAD_SHA=$(git rev-parse HEAD)
           if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
-            gh pr create --head "$BRANCH" --base main --title "Game data update" --body-file _update_report.md
+            gh pr create --head "$BRANCH" --base main --title "$TITLE" --body-file _update_report.md
           else
-            gh pr edit "$BRANCH" --body-file _update_report.md
+            gh pr edit "$BRANCH" --title "$TITLE" --body-file _update_report.md
           fi
-          # hands off: merge when nothing went missing from the game files; else it waits for the owner
+          if [ "$TITLE" != "Game data update" ]; then echo "Marked for review: it waits for the owner."; exit 0; fi
           if grep -qE "[1-9][0-9]* kept though not in the new files" _update_report.md; then
             gh pr comment "$BRANCH" --body "Some items are no longer in the game files. They are kept and marked; please look before merging."
-          else
-            gh pr merge "$BRANCH" --squash --delete-branch
+            exit 0
           fi
+          # the required Checks run on this exact commit, then the merge; red or missing: it waits for the owner
+          gh workflow run checks.yml --ref "$BRANCH"
+          RUN_ID=""
+          for i in $(seq 1 30); do
+            sleep 10
+            RUN_ID=$(gh run list --workflow checks.yml --branch "$BRANCH" --event workflow_dispatch --limit 10 \
+                     --json databaseId,headSha --jq ".[] | select(.headSha == \"$HEAD_SHA\") | .databaseId" | head -1)
+            [ -n "$RUN_ID" ] && break
+          done
+          if [ -z "$RUN_ID" ]; then echo "Checks didn't start: it waits for the owner."; exit 1; fi
+          gh run watch "$RUN_ID" --exit-status
+          gh pr merge "$BRANCH" --squash --delete-branch --match-head-commit "$HEAD_SHA"
