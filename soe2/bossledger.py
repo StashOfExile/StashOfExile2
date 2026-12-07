@@ -7,10 +7,9 @@ its log. Chase drops are yours to log: "the Voices jewel on run 650" is the run 
 Ideas credit: Solo Self Tracking (github.com/ggw1776/SoloSelfTracking, MIT) tracks runs and drops per kind of content;
 no code or data of it is used here.
 
-A run is a run, not a kill: the game's log names the arena you entered. Owner, 6 Dec 2026: a boss that speaks counts
-a run once the log shows one of its lines in that map (tracker.py keeps who spoke per map run, the "bosses" field); its
-own death line, where it has one, counts a kill. A silent boss counts every run of its area. Runs the Session timer
-kept before it learned who spoke have no "bosses" field and count as runs.
+A run is a run, not a kill: the game's log names the arena you entered. Owner, 7 Dec 2026: an encounter is a run where
+the log shows one of the fight's bosses speak (tracker.py keeps who spoke per map run, the "bosses" field). The log
+can't prove a kill.
 
 GGG ToS: reads nothing by itself. All of it stays on this PC (boss_ledger.json)."""
 import time
@@ -155,36 +154,28 @@ def boss_list():
 
 
 def boss_runs(entries, boss, league=None, areas=None, members=None):
-    """The runs that count for this fight, of one league ("" or None: every league). A fight where one of its bosses
-    speaks counts a run once the log shows one of their lines; a silent one counts every run of its areas."""
+    """Every run of this fight's areas, of one league ("" or None: every league)."""
     members = list(members or [boss])
     areas = set(areas if areas is not None else (n for n, e in _maps().items()
                                                    if set(members) & set(e.get("bosses") or [])))
-    heard = any(_kind(m) != "silent" for m in members)
-    out = []
-    for e in entries:
-        if e.get("cat") == "trial" or e.get("key") not in areas or (league and e.get("league") != league):
-            continue
-        seen = e.get("bosses")
-        if heard and seen is not None and not any(m in seen for m in members):
-            continue
-        out.append(e)
-    return out
+    return [e for e in entries if e.get("cat") != "trial" and e.get("key") in areas
+            and (not league or e.get("league") == league)]
 
 
 def boss_stats(runs, boss, members=None):
-    """{"runs", "best", "usual", "deaths", "clean", "last", "kills"}; kills None for a fight with no death line."""
+    """{"runs", "best", "usual", "deaths", "clean", "last", "encounters"}. Owner, 7 Dec 2026: the log can't prove a
+    kill, so an encounter is a run where the log shows one of the fight's bosses speak. None for a silent fight."""
     members = list(members or [boss])
     secs = sorted(float(r["secs"]) for r in runs)
     n = len(secs)
     usual = None if not n else secs[n // 2] if n % 2 else round((secs[n // 2 - 1] + secs[n // 2]) / 2, 1)
-    kills = None
-    if any(_kind(m) == "death" for m in members):
-        kills = sum(1 for r in runs if any((r.get("bosses") or {}).get(m) == "death" for m in members))
+    met = None
+    if any(_kind(m) != "silent" for m in members):
+        met = sum(1 for r in runs if any(m in (r.get("bosses") or {}) for m in members))
     return {"runs": n, "best": secs[0] if n else None, "usual": usual,
             "deaths": sum(int(r.get("deaths") or 0) for r in runs),
             "clean": sum(1 for r in runs if not r.get("deaths")),
-            "last": max((int(r.get("at") or 0) for r in runs), default=0), "kills": kills}
+            "last": max((int(r.get("at") or 0) for r in runs), default=0), "encounters": met}
 
 
 def recent(runs, n=20):
@@ -211,11 +202,11 @@ def ledger(entries, league=None):
 
 def csv_rows(rows):
     """The page's CSV: a header, then one row per boss."""
-    out = [["boss", "group", "areas", "runs", "kills", "fastest_seconds", "usual_seconds", "deaths",
+    out = [["boss", "group", "areas", "runs", "encounters", "fastest_seconds", "usual_seconds", "deaths",
             "runs_without_a_death", "last_run", "drops"]]
     for r in rows:
         last = time.strftime("%Y-%m-%d %H:%M", time.localtime(r["last"])) if r["last"] else ""
-        out.append([r["boss"], r["group"], "; ".join(r["areas"]), r["runs"], "" if r["kills"] is None else r["kills"],
+        out.append([r["boss"], r["group"], "; ".join(r["areas"]), r["runs"], "" if r["encounters"] is None else r["encounters"],
                     "" if r["best"] is None else round(r["best"]), "" if r["usual"] is None else round(r["usual"]),
                     r["deaths"], r["clean"], last, "; ".join(drop_words(d) for d in r["drops"])])
     return out

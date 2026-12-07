@@ -15,11 +15,18 @@ from ..style import C, Tooltip
 ALL = "All"
 SORTS = ("Most runs", "A to Z", "Last run")
 RESISTS = ("Fire", "Cold", "Lightning", "Chaos")
-TILES = (("runs", "Runs"), ("kills", "Kills"), ("best", "Fastest"), ("usual", "Usual run"), ("deaths", "Deaths"),
+TILES = (("runs", "Runs"), ("encounters", "Encounters"), ("best", "Fastest"), ("usual", "Usual run"), ("deaths", "Deaths"),
          ("clean", "Runs without a death"), ("last", "Last run"))
 
-HOW = {"runs": "A boss that speaks counts once the log shows its line.",
-       "kills": "Runs where the log shows the boss's death line."}
+HOW = {"encounters": "Runs where the log shows the boss speak."}
+
+
+def _ui(w):
+    """The screen's size factor: 1 at 96 DPI. Column widths grow with it, so text never clips on a big screen."""
+    try:
+        return max(1.0, float(w.tk.call("tk", "scaling")) / (96 / 72))
+    except tk.TclError:
+        return 1.0
 
 
 def _secs(v):
@@ -43,7 +50,8 @@ class BossLedgerView:
         self.league.set(SETTINGS.get("league") or LG.ALL_LEAGUES)
         self.page = tk.Frame(parent, bg=C["panel"])
         self._bar()
-        body = tk.Frame(self.page, bg=C["panel"])
+        # owner, 7 Dec 2026: the list takes about 45% and the split drags
+        body = ttk.PanedWindow(self.page, orient="horizontal")
         body.pack(fill="both", expand=True, padx=16, pady=(0, 16))
         self._list(body)
         self._detail(body)
@@ -87,16 +95,16 @@ class BossLedgerView:
 
     # ---------------------------------------------------------------- the list, left
     def _list(self, body):
-        left = tk.Frame(body, bg=C["panel"], width=380)
-        left.pack(side="left", fill="y")
-        left.pack_propagate(False)
+        left = tk.Frame(body, bg=C["panel"])
+        body.add(left, weight=9)
+        u = _ui(body)
         self.tree = ttk.Treeview(left, columns=("runs", "drops"), show="tree headings", selectmode="browse")
         self.tree.heading("#0", text="Boss", anchor="w")
         self.tree.heading("runs", text="Runs")
         self.tree.heading("drops", text="Drops")
-        self.tree.column("#0", width=240, stretch=True)
-        self.tree.column("runs", width=60, anchor="e", stretch=False)
-        self.tree.column("drops", width=60, anchor="e", stretch=False)
+        self.tree.column("#0", width=int(260 * u), minwidth=int(120 * u), stretch=True)
+        self.tree.column("runs", width=int(64 * u), minwidth=int(48 * u), anchor="e", stretch=False)
+        self.tree.column("drops", width=int(64 * u), minwidth=int(48 * u), anchor="e", stretch=False)
         sb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         self.count = tk.Label(left, text="", bg=C["panel"], fg=C["muted"], anchor="w")
@@ -163,7 +171,7 @@ class BossLedgerView:
     def _detail(self, body):
         P2 = C["panel2"]
         o, d = section(body, "Boss")
-        o.pack(side="left", fill="both", expand=True, padx=(16, 0))
+        body.add(o, weight=11)
         self.d_outer = o
         head = tk.Frame(d, bg=P2)
         head.pack(fill="x")
@@ -243,7 +251,7 @@ class BossLedgerView:
         self.d_runs = ttk.Treeview(d, columns=[c for c, _t, _w in cols], show="headings", height=8)
         for c, title, w in cols:
             self.d_runs.heading(c, text=title, anchor="w")
-            self.d_runs.column(c, width=w, anchor="w", stretch=c == "drop")
+            self.d_runs.column(c, width=int(w * _ui(d)), minwidth=int(40 * _ui(d)), anchor="w", stretch=True)
         self.d_runs.configure(displaycolumns=("no", "when", "time", "deaths", "drop"))
         self.d_runs.pack(fill="both", expand=True)
 
@@ -257,10 +265,10 @@ class BossLedgerView:
         self.boss = boss
         self.d_name.configure(text=boss)
         self.d_where.configure(text=" · ".join(r["areas"][:3]) + f" · {r['group']}")
-        vals = {"runs": r["runs"], "kills": r["kills"], "best": _secs(r["best"]), "usual": _secs(r["usual"]),
+        vals = {"runs": r["runs"], "encounters": r["encounters"], "best": _secs(r["best"]), "usual": _secs(r["usual"]),
                 "deaths": r["deaths"], "clean": r["clean"], "last": _ago(r["last"])}
         for k, (f, v) in self.d_tiles.items():
-            on = not (k == "kills" and r["kills"] is None)
+            on = not (k == "encounters" and r["encounters"] is None)
             if on:
                 v.configure(text=str(vals[k]))
             f.grid() if on else f.grid_remove()

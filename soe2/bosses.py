@@ -93,6 +93,14 @@ def says(line):
         if i < 0:
             continue
         text = " ".join(s[i + len(b) + 4:].split()).lower()
-        dead = {" ".join(t.split()).lower() for t in voice(b).get("death") or []}
+        v = voice(b)
+        dead = {" ".join(t.split()).lower() for t in v.get("death") or []}
+        if " " not in b and "," not in b:
+            # owner, 7 Dec 2026: a player can be named like a one-word boss (Atziri) and talk in local chat, which
+            # the log prints the same way. Then only the boss's own lines count. Other channels carry a mark the
+            # log reader already skips; a name with a space or comma is never a player's.
+            known = dead | {" ".join(t.split()).lower() for t in v.get("fight") or []}
+            if text not in known:
+                continue
         return b, "death" if text in dead else "fight"
     return None

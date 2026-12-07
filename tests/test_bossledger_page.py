@@ -54,11 +54,11 @@ class Groups(Base):
         self.assertNotIn("Manoki B", rows)
         self.assertEqual(rows["Manoki A"]["members"], ["Manoki A", "Manoki B"])
 
-    def test_a_phase_heard_counts_and_the_last_ones_death_is_a_kill(self):
+    def test_any_phase_heard_is_an_encounter(self):
         e = [run("Isles", seen={"Manoki B": "death"}), run("Isles", seen={"Manoki A": "fight"}), run("Isles", seen={})]
         r = BL.boss_runs(e, "Manoki A", members=["Manoki A", "Manoki B"])
         s = BL.boss_stats(r, "Manoki A", ["Manoki A", "Manoki B"])
-        self.assertEqual((s["runs"], s["kills"]), (2, 1))
+        self.assertEqual((s["runs"], s["encounters"]), (3, 2))
 
     def test_chase_drops_only_where_they_drop(self):
         c = {b["boss"]: b["chase"] for b in BL.boss_list()}
@@ -67,19 +67,16 @@ class Groups(Base):
 
 
 class Counting(Base):
-    def test_a_speaking_boss_counts_when_heard(self):
+    def test_every_run_counts_an_encounter_needs_its_line(self):
         e = [run("Sump", seen={"Brakka": "fight"}), run("Sump", seen={}), run("Sump")]
         r = BL.boss_runs(e, "Brakka")
-        self.assertEqual(len(r), 2, "a tracked run without its line is not counted; an older run is")
+        self.assertEqual(len(r), 3)
+        self.assertEqual(BL.boss_stats(r, "Brakka")["encounters"], 1)
 
-    def test_a_silent_boss_counts_every_run(self):
-        self.assertEqual(len(BL.boss_runs([run("Arena", seen={}), run("Arena")], "Silent One")), 2)
-
-    def test_kills_from_the_death_line(self):
-        e = [run("Spire", seen={"Ignatia": "death", "Gelida": "fight"}), run("Spire", seen={"Ignatia": "fight"})]
-        s = BL.boss_stats(BL.boss_runs(e, "Ignatia"), "Ignatia")
-        self.assertEqual((s["runs"], s["kills"]), (2, 1))
-        self.assertIsNone(BL.boss_stats(BL.boss_runs(e, "Gelida"), "Gelida")["kills"], "no death line: no kills")
+    def test_a_silent_boss_has_no_encounters(self):
+        r = BL.boss_runs([run("Arena", seen={}), run("Arena")], "Silent One")
+        self.assertEqual(len(r), 2)
+        self.assertIsNone(BL.boss_stats(r, "Silent One")["encounters"])
 
     def test_trials_and_other_maps_are_not_runs(self):
         e = [run("Sump", cat="trial"), run("Elsewhere")]
@@ -105,7 +102,7 @@ class Counting(Base):
 class Ledger(Base):
     def test_rows_ran_first_then_a_to_z(self):
         rows = BL.ledger([run("Spire", seen={"Ignatia": "fight"}), run("Arena"), run("Arena")], "L")
-        self.assertEqual([r["boss"] for r in rows][:2], ["Silent One", "Ignatia"])
+        self.assertEqual([r["boss"] for r in rows][:3], ["Silent One", "Gelida", "Ignatia"])
         self.assertEqual(rows[-1]["runs"], 0)
 
     def test_drops_follow_the_boss(self):
@@ -175,8 +172,8 @@ class Page(Base):
             tree, tiles = v.tree, dict(v.d_tiles)
             self.assertEqual(v.boss, "Silent One", "the most run boss opens first")
             self.assertEqual(tree.item("b:Silent One", "values"), ("2", "-"))
-            self.assertEqual(tree.item("b:Brakka", "values"), ("-", ""), "no chase drops from a map boss; not heard, no run")
-            self.assertEqual(v.count.cget("text"), "7 bosses · 1 with a run")
+            self.assertEqual(tree.item("b:Brakka", "values"), ("1", ""), "no chase drops from a map boss")
+            self.assertEqual(v.count.cget("text"), "7 bosses · 2 with a run")
             v.q.set("spire")
             self.assertEqual(set(tree.get_children("g:Towers")), {"b:Ignatia", "b:Gelida"})
             self.assertFalse(tree.exists("g:Pinnacle") and tree.parent("g:Pinnacle") == "" and
@@ -199,3 +196,21 @@ class Page(Base):
             self.assertEqual(v.d_found.cget("text"), "")
         finally:
             root.destroy()
+
+
+class Chat(unittest.TestCase):
+    """Owner, 7 Dec 2026: someone typing a boss's name in chat isn't the boss."""
+    def test_a_player_named_like_a_one_word_boss(self):
+        from soe2 import bosses as B
+        v = {"Atziri": {"fight": ["Kneel before your queen!"], "death": ["My empire... unborn..."]},
+             "Brakka, the Withered Crone": {"fight": ["Ackhh-tack, pok ta!"], "death": []}}
+        with mock.patch.object(B, "data", lambda: {"voice": v}):
+            self.assertEqual(B.says("] Atziri: Kneel before your queen!"), ("Atziri", "fight"))
+            self.assertEqual(B.says("] Atziri: my empire... unborn..."), ("Atziri", "death"))
+            self.assertIsNone(B.says("] Atziri: wtb mirror"), "a player called Atziri in local chat")
+            self.assertEqual(B.says("] Brakka, the Withered Crone: anything"), ("Brakka, the Withered Crone", "fight"))
+
+    def test_chat_channels_never_reach_the_ledger(self):
+        from soe2 import gamelog as G
+        for mark in "#$&%@":
+            self.assertIsNone(G.SAY.match(f"{mark}Brakka, the Withered Crone: Ackhh-tack, pok ta!"))

@@ -377,7 +377,8 @@
    ],
    "flavour": [
     "What kind of people could have built such a thing?"
-   ]
+   ],
+   "chase": false
   },
   "Epitaph": {
    "bosses": [
@@ -633,7 +634,7 @@
    "bosses": [
     "Vorana, Last to Fall"
    ],
-   "kind": "League area",
+   "kind": "Pinnacle",
    "ids": [
     "ExpeditionSubArea_VoranaBoss"
    ],
@@ -980,7 +981,7 @@
    "bosses": [
     "Uhtred, the Stardrinker"
    ],
-   "kind": "League area",
+   "kind": "Pinnacle",
    "ids": [
     "ExpeditionSubArea_UhtredBoss"
    ],
@@ -1088,7 +1089,7 @@
    "bosses": [
     "Medved, the Fallen Seer"
    ],
-   "kind": "League area",
+   "kind": "Pinnacle",
    "ids": [
     "ExpeditionSubArea_MedvedBoss"
    ],
@@ -1312,7 +1313,7 @@
    "bosses": [
     "Vessel of Kulemak"
    ],
-   "kind": "League area",
+   "kind": "Pinnacle",
    "ids": [
     "Abyss_Hub",
     "Abyss_Pinnacle"
@@ -1393,7 +1394,8 @@
    ],
    "flavour": [
     "Silent and imposing, it dominates the landscape."
-   ]
+   ],
+   "chase": false
   },
   "Wetlands": {
    "bosses": [
