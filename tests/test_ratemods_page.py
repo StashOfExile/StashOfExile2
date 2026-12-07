@@ -55,11 +55,12 @@ class Sidebar(unittest.TestCase):
         self.assertEqual(groups["Stash"], ("wealth", "regex"))
 
     def test_codex_holds_the_places_to_look_things_up(self):
-        """3.3.0 owner: Game Search, Mod Lab, Map Library and Under the Hood belong together."""
+        """3.3.0 owner: Game Search, Mod Lab, Map Library and Under the Hood belong together; owner, 7 Dec 2026: the
+        Boss Ledger too, above Map Library."""
         names = [g for g, _k in SB.GROUPS]
         self.assertEqual(names[-1], "Codex")
         self.assertNotIn("Tools", names)
-        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "maps", "library"))
+        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "bossledger", "maps", "library"))
         self.assertEqual(SB.group_of("a page nobody listed"), "Codex")
         from soe2.modules.library import Library
         self.assertIsNone(Library.parent, "its own row, not under Price Checks")
@@ -68,7 +69,7 @@ class Sidebar(unittest.TestCase):
     def test_caption_follows_the_group(self):
         for k in ("insights", "crafthelper"):
             self.assertEqual(SB.group_of(k), "Modifiers")
-        for k in ("search", "ratemods", "maps", "library"):
+        for k in ("search", "ratemods", "bossledger", "maps", "library"):
             self.assertEqual(SB.group_of(k), "Codex")
 
 

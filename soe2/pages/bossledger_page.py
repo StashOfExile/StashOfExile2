@@ -1,4 +1,4 @@
-"""League › Boss Ledger (BETA, owner's mockup of 6 Dec 2026): every boss, grouped Pinnacle, Map bosses and Towers;
+"""Codex › Boss Ledger (BETA, owner's mockup of 6 Dec 2026): every boss, grouped Pinnacle, Map bosses and Towers;
 its runs from the Session timer, its numbers, what the app knows about it, the drops you logged and its recent runs.
 
 The numbers come from bossledger.py; this file only draws them. Nothing here reads the game: the Session timer

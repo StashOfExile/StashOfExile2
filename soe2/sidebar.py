@@ -21,15 +21,15 @@ RAIL = 96                              # drawer-look: the Drawer's rail - a bigg
 # Owner (Rate Mods redesign): a Mods group between Trade and Stash - Rate Mods, Insights and Craft Helper all answer
 # one question, which mods are worth money.
 # 3.3.0 owner: Game Search, Mod Lab, Map Library and Under the Hood are all places to look things up. They sit
-# together in one group, Codex, last in the list; the Boss Ledger joins them when it is built. The Tools group is
+# together in one group, Codex, last in the list, with the Boss Ledger. The Tools group is
 # gone: a page named in no group is listed under Codex.
 LAST = "Codex"
 GROUPS = ((None, ("dashboard", "tracker")),
           ("Trade", ("pricecheck", "checks", "rates")),
           ("Modifiers", ("insights", "crafthelper")),
           ("Stash", ("wealth", "regex")),
-          ("League", ("plan", "mapprofit", "money", "leaderboards", "bossledger")),
-          (LAST, ("search", "ratemods", "maps", "library")))
+          ("League", ("plan", "mapprofit", "money", "leaderboards")),
+          (LAST, ("search", "ratemods", "bossledger", "maps", "library")))   # owner, 7 Dec 2026: above Map Library
 NO_GROUP = ("settings",)               # pages that live outside the groups (Settings sits at the bottom)
 
 
