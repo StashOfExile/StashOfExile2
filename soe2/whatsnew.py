@@ -45,6 +45,22 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.3": {
+        "lead": [
+            ("▲", "Improved", [
+                ("•", "Bulk Pricing: Stop clears the waiting searches; items you copy after it still price"),
+                ("•", "Updates: an extra check on the downloaded file"),
+                ("•", "Report a bug: both boxes start unticked"),
+                ("•", "Report a bug leaves other players' names out of the log"),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Report a bug no longer freezes when you add the app's log"),
+            ]),
+            ("✕", "Removed", [
+                ("•", "Bulk Pricing's Pause, Resume and F2: use the Stop button"),
+            ]),
+        ],
+    },
     "3.4.2": {
         "lead": [
             ("✦", "New", [
