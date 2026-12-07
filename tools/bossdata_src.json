@@ -182,7 +182,8 @@
    ],
    "flavour": [
     "Hulls crash and splinter upon the shores."
-   ]
+   ],
+   "chase": false
   },
   "Cenotes": {
    "bosses": [
@@ -321,7 +322,7 @@
     "Varloch, the Ashen Lord",
     "Avelyne, the Withered Rose"
    ],
-   "kind": "Map",
+   "kind": "Anomaly map",
    "ids": [
     "MapDerelictMansion"
    ],
@@ -918,7 +919,7 @@
    "bosses": [
     "Zahmir, the Blade Sovereign"
    ],
-   "kind": "Map",
+   "kind": "Anomaly map",
    "ids": [
     "MapCavernCity"
    ],
@@ -967,7 +968,7 @@
     "Ytzara, Blood Oracle",
     "Maztli, Flesh-Shaper"
    ],
-   "kind": "Map",
+   "kind": "Anomaly map",
    "ids": [
     "MapVaalVault"
    ],
@@ -1248,7 +1249,7 @@
     "Manoki, the Fevered",
     "Manoki, the Defiled"
    ],
-   "kind": "Citadel",
+   "kind": "Anomaly map",
    "ids": [
     "MapUberBoss_JadeCitadel"
    ],
@@ -1470,7 +1471,7 @@
    "bosses": [
     "Styrn, Fallen Knight of Aldur"
    ],
-   "kind": "Pinnacle",
+   "kind": "Map",
    "ids": [
     "ExpeditionSubArea_BlackKnightBoss"
    ]
@@ -1517,7 +1518,7 @@
    "bosses": [
     "Atziri"
    ],
-   "kind": "Map",
+   "kind": "Pinnacle",
    "ids": [
     "IncursionTemple"
    ]
@@ -2813,5 +2814,15 @@
   }
  },
  "info_note": "Resistances are each boss's own row (shield icon) on its poe2db page, for the version fought in maps, read 6 Dec 2026; not the Spectre or Tame Beast rows. Checked every version of all 101 bosses.",
- "flavour_note": "Each map's flavour line from its poe2db page (FlavourText), read 6 Dec 2026: names a map when its title can't be read."
+ "flavour_note": "Each map's flavour line from its poe2db page (FlavourText), read 6 Dec 2026: names a map when its title can't be read.",
+ "fights_note": "Owner, 7 Dec 2026: bosses fought together or as phases of one fight show as one row on the Boss Ledger. Area -> the fight's name.",
+ "fights": {
+  "The Stone Citadel": "Doryani, Royal Thaumaturge",
+  "Eastern Enigma Chamber": "Doryani, Royal Thaumaturge",
+  "The Jade Isles": "Manoki, the Chosen",
+  "The Iron Citadel": "Count Geonor",
+  "Hive Colony": "It That Was Tul and It That Was Esh",
+  "Derelict Mansion": "Varloch and Avelyne",
+  "Sealed Vault": "Ytzara and Maztli"
+ }
 }

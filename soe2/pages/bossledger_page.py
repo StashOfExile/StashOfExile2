@@ -264,15 +264,15 @@ class BossLedgerView:
             if on:
                 v.configure(text=str(vals[k]))
             f.grid() if on else f.grid_remove()
-        self._show_info(boss)
+        self._show_info(r)
         self.d_chase.grid() if r["chase"] else self.d_chase.grid_remove()
         self._show_drops(r)
         self._show_runs(r)
         self.d_log.configure(state="normal" if self.drop.get().strip() else "disabled")
 
-    def _show_info(self, boss):
+    def _show_info(self, r):
         from ..bosses import info
-        i = info(boss)
+        i = next((info(m) for m in r["members"] if info(m)), {})
         res = i.get("resist") or {}
         for el, v in self.d_res.items():
             v.configure(text=res.get(el, "-"))

@@ -107,17 +107,23 @@ def runs_between(d, earlier=None):
 
 
 # ---------------------------------------------------------------- per boss: the Boss Ledger page (owner, 6 Dec 2026)
-GROUPS = (("Pinnacle", ("Pinnacle", "Citadel")), ("Map bosses", ("Map", "Unique map", "League area")),
-          ("Towers", ("Tower",)))
+GROUPS = (("Pinnacle", ("Pinnacle",)), ("Special maps", ("Citadel", "Unique map", "Anomaly map", "League area")),
+          ("Map bosses", ("Map",)), ("Towers", ("Tower",)))
 _GROUP_OF = {k: g for g, kinds in GROUPS for k in kinds}
-# Owner, 7 Dec 2026: chase drops come from pinnacles, citadels like the Jade Isles, unique maps and league areas,
-# never from a regular map's boss or a tower's.
-CHASE_KINDS = ("Pinnacle", "Citadel", "Unique map", "League area")
+# Owner, 7 Dec 2026: chase drops come from pinnacles, citadels, anomaly maps like the Jade Isles, unique maps and
+# league areas, never from a regular map's boss or a tower's. An area with "chase": false has none either (Castaway).
+CHASE_KINDS = ("Pinnacle", "Citadel", "Unique map", "Anomaly map", "League area")
 
 
 def _maps():
     from .bosses import maps
     return maps()
+
+
+def _fights():
+    """{area: fight name}: bosses fought together or as phases of one fight (bossdata.json "fights")."""
+    from .bosses import fights
+    return fights()
 
 
 def _kind(boss):
@@ -126,44 +132,55 @@ def _kind(boss):
 
 
 def boss_list():
-    """Every boss -> [{"boss", "areas", "group"}], A to Z. A boss in areas of more than one kind takes the first
-    group of GROUPS that one of its areas has."""
-    areas = {}
-    for name, e in _maps().items():
-        for b in e.get("bosses") or []:
-            areas.setdefault(b, []).append((name, e.get("kind") or "Map"))
+    """One row per fight -> [{"boss", "members", "areas", "group", "chase"}], A to Z. "boss" is the fight's name: the
+    boss's own, or the name bossdata.json gives a fight of several bosses or phases. A fight in areas of more than one
+    kind takes the first group of GROUPS that one of its areas has."""
+    fights, rows = _fights(), {}
+    for area, e in _maps().items():
+        bosses = list(e.get("bosses") or [])
+        kind = e.get("kind") or "Map"
+        chase = kind in CHASE_KINDS and e.get("chase", True) is not False
+        for name, members in ([(fights[area], bosses)] if area in fights and bosses else [(b, [b]) for b in bosses]):
+            r = rows.setdefault(name, {"boss": name, "members": [], "areas": [], "kinds": set(), "chase": False})
+            r["members"] += [m for m in members if m not in r["members"]]
+            r["areas"].append(area)
+            r["kinds"].add(kind)
+            r["chase"] = r["chase"] or chase
     order = [g for g, _k in GROUPS]
     out = []
-    for b, al in areas.items():
-        groups = {_GROUP_OF.get(k, "Map bosses") for _n, k in al}
-        out.append({"boss": b, "areas": sorted(n for n, _k in al), "group": min(groups, key=order.index),
-                    "chase": any(k in CHASE_KINDS for _n, k in al)})
+    for r in rows.values():
+        groups = {_GROUP_OF.get(k, "Map bosses") for k in r.pop("kinds")}
+        out.append(dict(r, areas=sorted(r["areas"]), group=min(groups, key=order.index)))
     return sorted(out, key=lambda x: x["boss"].lower())
 
 
-def boss_runs(entries, boss, league=None, areas=None):
-    """The runs that count for this boss, of one league ("" or None: every league)."""
-    areas = set(areas if areas is not None else (n for n, e in _maps().items() if boss in (e.get("bosses") or [])))
-    heard = _kind(boss) != "silent"
+def boss_runs(entries, boss, league=None, areas=None, members=None):
+    """The runs that count for this fight, of one league ("" or None: every league). A fight where one of its bosses
+    speaks counts a run once the log shows one of their lines; a silent one counts every run of its areas."""
+    members = list(members or [boss])
+    areas = set(areas if areas is not None else (n for n, e in _maps().items()
+                                                   if set(members) & set(e.get("bosses") or [])))
+    heard = any(_kind(m) != "silent" for m in members)
     out = []
     for e in entries:
         if e.get("cat") == "trial" or e.get("key") not in areas or (league and e.get("league") != league):
             continue
         seen = e.get("bosses")
-        if heard and seen is not None and boss not in seen:
+        if heard and seen is not None and not any(m in seen for m in members):
             continue
         out.append(e)
     return out
 
 
-def boss_stats(runs, boss):
-    """{"runs", "best", "usual", "deaths", "clean", "last", "kills"}; kills None for a boss with no death line."""
+def boss_stats(runs, boss, members=None):
+    """{"runs", "best", "usual", "deaths", "clean", "last", "kills"}; kills None for a fight with no death line."""
+    members = list(members or [boss])
     secs = sorted(float(r["secs"]) for r in runs)
     n = len(secs)
     usual = None if not n else secs[n // 2] if n % 2 else round((secs[n // 2 - 1] + secs[n // 2]) / 2, 1)
     kills = None
-    if _kind(boss) == "death":
-        kills = sum(1 for r in runs if (r.get("bosses") or {}).get(boss) == "death")
+    if any(_kind(m) == "death" for m in members):
+        kills = sum(1 for r in runs if any((r.get("bosses") or {}).get(m) == "death" for m in members))
     return {"runs": n, "best": secs[0] if n else None, "usual": usual,
             "deaths": sum(int(r.get("deaths") or 0) for r in runs),
             "clean": sum(1 for r in runs if not r.get("deaths")),
@@ -183,10 +200,11 @@ def ledger(entries, league=None):
     logged = drops()
     out = []
     for b in boss_list():
-        rs = boss_runs(entries, b["boss"], league, b["areas"])
-        mine = [d for d in logged if (d.get("boss") == b["boss"] or (not d.get("boss") and d["arena"] in b["areas"]))
+        rs = boss_runs(entries, b["boss"], league, b["areas"], b["members"])
+        mine = [d for d in logged if (d.get("boss") in [b["boss"]] + b["members"]
+                                      or (not d.get("boss") and d["arena"] in b["areas"]))
                 and (not league or d.get("league") == league)]
-        out.append(dict(b, **boss_stats(rs, b["boss"]), drops=mine, runs_list=rs))
+        out.append(dict(b, **boss_stats(rs, b["boss"], b["members"]), drops=mine, runs_list=rs))
     out.sort(key=lambda r: (-r["runs"], r["boss"].lower()))
     return out
 

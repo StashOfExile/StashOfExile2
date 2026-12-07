@@ -15,8 +15,12 @@ from soe2 import bossledger as BL       # noqa: E402
 MAPS = {"Sump": {"bosses": ["Brakka"], "kind": "Map"},
         "Arena": {"bosses": ["Silent One"], "kind": "Pinnacle"},
         "Spire": {"bosses": ["Ignatia", "Gelida"], "kind": "Tower"},
-        "Keep": {"bosses": ["Lord"], "kind": "Citadel"}}
-KIND = {"Brakka": "speaks", "Silent One": "silent", "Ignatia": "death", "Gelida": "speaks", "Lord": "death"}
+        "Keep": {"bosses": ["Lord"], "kind": "Citadel"},
+        "Isles": {"bosses": ["Manoki A", "Manoki B"], "kind": "Anomaly map"},
+        "Beach": {"bosses": ["Torrek"], "kind": "Unique map", "chase": False}}
+FIGHTS = {"Isles": "Manoki A"}
+KIND = {"Brakka": "speaks", "Silent One": "silent", "Ignatia": "death", "Gelida": "speaks", "Lord": "death",
+        "Manoki A": "speaks", "Manoki B": "death"}
 
 
 def run(key, secs=100, deaths=0, league="L", at=100, seen=None, cat="map"):
@@ -29,7 +33,7 @@ def run(key, secs=100, deaths=0, league="L", at=100, seen=None, cat="map"):
 class Base(unittest.TestCase):
     def setUp(self):
         self.store = {}
-        for p in (mock.patch.object(BL, "_maps", lambda: MAPS),
+        for p in (mock.patch.object(BL, "_maps", lambda: MAPS), mock.patch.object(BL, "_fights", lambda: FIGHTS),
                   mock.patch.object(BL, "_kind", lambda b: KIND.get(b, "silent")),
                   mock.patch.object(BL, "load_json", lambda f, d=None: self.store.get(f, d)),
                   mock.patch.object(BL, "save_json", lambda f, v: self.store.__setitem__(f, v))):
@@ -41,12 +45,25 @@ class Groups(Base):
     def test_every_boss_in_its_group(self):
         g = {b["boss"]: b["group"] for b in BL.boss_list()}
         self.assertEqual(g, {"Brakka": "Map bosses", "Silent One": "Pinnacle", "Ignatia": "Towers",
-                             "Gelida": "Towers", "Lord": "Pinnacle"})
-        self.assertEqual([x for x, _l in BL.GROUPS], ["Pinnacle", "Map bosses", "Towers"])
+                             "Gelida": "Towers", "Lord": "Special maps", "Manoki A": "Special maps",
+                             "Torrek": "Special maps"})
+        self.assertEqual([x for x, _l in BL.GROUPS], ["Pinnacle", "Special maps", "Map bosses", "Towers"])
+
+    def test_phases_are_one_fight(self):
+        rows = {b["boss"]: b for b in BL.boss_list()}
+        self.assertNotIn("Manoki B", rows)
+        self.assertEqual(rows["Manoki A"]["members"], ["Manoki A", "Manoki B"])
+
+    def test_a_phase_heard_counts_and_the_last_ones_death_is_a_kill(self):
+        e = [run("Isles", seen={"Manoki B": "death"}), run("Isles", seen={"Manoki A": "fight"}), run("Isles", seen={})]
+        r = BL.boss_runs(e, "Manoki A", members=["Manoki A", "Manoki B"])
+        s = BL.boss_stats(r, "Manoki A", ["Manoki A", "Manoki B"])
+        self.assertEqual((s["runs"], s["kills"]), (2, 1))
 
     def test_chase_drops_only_where_they_drop(self):
         c = {b["boss"]: b["chase"] for b in BL.boss_list()}
-        self.assertEqual(c, {"Brakka": False, "Silent One": True, "Ignatia": False, "Gelida": False, "Lord": True})
+        self.assertEqual(c, {"Brakka": False, "Silent One": True, "Ignatia": False, "Gelida": False, "Lord": True,
+                             "Manoki A": True, "Torrek": False})
 
 
 class Counting(Base):
@@ -159,7 +176,7 @@ class Page(Base):
             self.assertEqual(v.boss, "Silent One", "the most run boss opens first")
             self.assertEqual(tree.item("b:Silent One", "values"), ("2", "-"))
             self.assertEqual(tree.item("b:Brakka", "values"), ("-", ""), "no chase drops from a map boss; not heard, no run")
-            self.assertEqual(v.count.cget("text"), "5 bosses · 1 with a run")
+            self.assertEqual(v.count.cget("text"), "7 bosses · 1 with a run")
             v.q.set("spire")
             self.assertEqual(set(tree.get_children("g:Towers")), {"b:Ignatia", "b:Gelida"})
             self.assertFalse(tree.exists("g:Pinnacle") and tree.parent("g:Pinnacle") == "" and

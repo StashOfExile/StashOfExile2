@@ -33,6 +33,11 @@ def maps():
     return data()["maps"]
 
 
+def fights():
+    """{area: fight name} for bosses fought together or as phases of one fight (Boss Ledger)."""
+    return dict(data().get("fights") or {})
+
+
 def bosses_for(map_name):
     e = maps().get(str(map_name or "").strip())
     return list(e["bosses"]) if e else []
