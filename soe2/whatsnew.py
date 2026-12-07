@@ -45,6 +45,22 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.4": {
+        "lead": [
+            ("▲", "Improved", [
+                ("•", "Map Profit, Map Library, the Dashboard and the run log show your current league"),
+                ("•", "Pick All leagues to see every run"),
+                ("•", "Stockpile: type in Item to find an item"),
+                ("•", "Stockpile: set Buy under in div, ex or chaos"),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Stockpile: How many and Buy under take numbers only"),
+            ]),
+            ("✕", "Removed", [
+                ("•", "Stockpile's Or any name box: type the name in Item"),
+            ]),
+        ],
+    },
     "3.4.3": {
         "lead": [
             ("▲", "Improved", [
