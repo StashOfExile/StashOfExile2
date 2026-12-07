@@ -1,4 +1,5 @@
 """Local-only files: the pre-push check on plain commits, merge commits and data files."""
+import io
 import os
 import subprocess
 import sys
@@ -9,13 +10,15 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
+import check_banned as CB                                 # noqa: E402
 import check_local_only as L                              # noqa: E402
+import post_check as PC                                   # noqa: E402
 import pre_push as P                                      # noqa: E402
 
 WORD = "vulnera" + "bility"                               # built, so this file passes the check itself
 
 
-class PrePush(unittest.TestCase):
+class Repo(unittest.TestCase):
     def setUp(self):
         self.repo = tempfile.mkdtemp(prefix="soe2-prepush-")
         self.git("init", "-q", "-b", "main")
@@ -44,6 +47,8 @@ class PrePush(unittest.TestCase):
         base = self.git("rev-list", "--max-parents=0", "HEAD")
         return P.problems(ref, self.git("rev-list", f"{base}..HEAD").split())
 
+
+class PrePush(Repo):
     def test_plain_commit_is_checked(self):
         self.commit("notes.md", f"a {WORD} here\n", "Hygiene")
         self.assertTrue(self.check())
@@ -96,6 +101,80 @@ class PrePush(unittest.TestCase):
     def test_clean_push_passes(self):
         self.commit("b.txt", "fine\n", "Hygiene")
         self.assertEqual(self.check(), [])
+
+
+class BannedNames(Repo):
+    NAME = "zq" + "xname"                                 # made up, built so no file holds it whole
+
+    def setUp(self):
+        super().setUp()
+        self.list = os.path.join(tempfile.mkdtemp(), "banned_names.txt")
+        with open(self.list, "w", encoding="utf-8") as f:
+            f.write("# a comment\n" + self.NAME + "\n")
+
+    def push(self, names_file):
+        line = f"refs/heads/main {self.git('rev-parse', 'HEAD')} refs/heads/main {P.ZERO}\n"
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, {"SOE2_BANNED_NAMES": names_file}), mock.patch("sys.stdin", io.StringIO(line)), \
+                mock.patch("sys.stderr", err):
+            return P.main(), err.getvalue()
+
+    def test_missing_list_blocks_the_push(self):
+        self.commit("b.txt", "fine\n", "Hygiene")
+        code, err = self.push(self.list + ".gone")
+        self.assertEqual(code, 1)
+        self.assertIn("banned-name list missing, check NOT run", err)
+
+    def test_name_in_a_line_blocks(self):
+        self.commit("b.txt", f"hello {self.NAME.upper()}\n", "Hygiene")
+        code, err = self.push(self.list)
+        self.assertEqual(code, 1)
+        self.assertIn("banned name #1", err)
+        self.assertNotIn(self.NAME, err.lower(), "the report never prints the name")
+
+    def test_name_in_a_message_or_author_blocks(self):
+        self.commit("b.txt", "fine\n", f"Hygiene {self.NAME}")
+        self.assertEqual(self.push(self.list)[0], 1)
+        self.git("commit", "-q", "--amend", "-m", "Hygiene", "--author", f"{self.NAME} <x@example.com>")
+        self.assertEqual(self.push(self.list)[0], 1)
+
+    def write_list(self, raw):
+        path = os.path.join(tempfile.mkdtemp(), "banned_names.txt")
+        with open(path, "wb") as f:
+            f.write(raw)
+        return path
+
+    def test_bom_list_name_on_line_one_blocks(self):
+        bom = self.write_list(b"\xef\xbb\xbf" + self.NAME.encode() + b"\n# a comment\n")
+        self.assertEqual(CB.names(bom), [self.NAME])
+        self.commit("b.txt", f"hello {self.NAME}\n", "Hygiene")
+        self.assertEqual(self.push(bom)[0], 1)
+
+    def test_crlf_list_blocks(self):
+        crlf = self.write_list(b"# a comment\r\n" + self.NAME.encode() + b"\r\n")
+        self.assertEqual(CB.names(crlf), [self.NAME])
+        self.commit("b.txt", f"hello {self.NAME}\n", "Hygiene")
+        self.assertEqual(self.push(crlf)[0], 1)
+
+    def post(self, names_file, *text):
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, {"SOE2_BANNED_NAMES": names_file}), mock.patch("sys.stderr", err), \
+                mock.patch("sys.stdout", io.StringIO()):
+            return PC.main(list(text)), err.getvalue()
+
+    def test_post_check(self):
+        self.assertEqual(self.post(self.list, "Hygiene", "A plain body.")[0], 0)
+        code, err = self.post(self.list, "Hygiene", f"Thanks {self.NAME.title()}")
+        self.assertEqual(code, 1)
+        self.assertIn("#1", err)
+        self.assertNotIn(self.NAME, err.lower())
+        code, err = self.post(self.list + ".gone", "Hygiene")
+        self.assertEqual(code, 1)
+        self.assertIn("banned-name list missing", err)
+
+    def test_clean_push_with_the_list_passes(self):
+        self.commit("b.txt", "fine\n", "Hygiene")
+        self.assertEqual(self.push(self.list), (0, ""))
 
 
 if __name__ == "__main__":

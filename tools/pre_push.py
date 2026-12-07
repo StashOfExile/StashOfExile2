@@ -2,7 +2,9 @@
 
 Blocks the push when a pushed commit adds a path or a line on the local-only lists, or when a commit message or
 the branch name matches them. Merge commits are checked against their first parent. Generated data files (*.json)
-skip the line check; their paths are still checked. Install: tools/install_hooks.sh.
+skip the line check; their paths are still checked. The banned-name list, kept outside the repo, is checked
+against every pushed line, path, commit message, author and branch name; without the list the push is blocked.
+Install: tools/install_hooks.sh.
 """
 import os
 import re
@@ -10,6 +12,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_banned as B                                   # noqa: E402
 import check_local_only as L                               # noqa: E402
 
 ZERO = "0" * 40
@@ -33,6 +36,33 @@ def commits(local, remote):
     if remote == ZERO:
         return git("rev-list", local, "--not", "--remotes").split()
     return git("rev-list", f"{remote}..{local}").split()
+
+
+def banned_list():
+    """The names, lower case, or None when the list file is missing. Same file and format as tools/check_banned.py."""
+    path = os.environ.get("SOE2_BANNED_NAMES") or os.path.join(os.path.dirname(L.ROOT), "private", "banned_names.txt")
+    if not os.path.exists(path):
+        return None
+    return B.names(path)
+
+
+def named(text, names):
+    low = text.lower()
+    return [n for n, w in enumerate(names, 1) if w in low]
+
+
+def banned(ref, shas, names):
+    """Hits name the list's line number only, never the name."""
+    bad = [f"branch name: banned name #{n}" for n in named(ref, names)]
+    for sha in shas:
+        who = git("log", "-1", "--format=%an %ae %cn %ce%n%B", sha)
+        bad += [f"{sha[:7]}: commit message or author: banned name #{n}" for n in named(who, names)]
+        base = parent(sha)
+        bad += [f"{sha[:7]}: file name: banned name #{n}" for n in named(git("diff", "--name-only", base, sha), names)]
+        for line in git("diff", "--unified=0", base, sha).splitlines():
+            if line.startswith("+") and not (line.startswith("+++ b/") or line == "+++ /dev/null"):
+                bad += [f"{sha[:7]}: added line: banned name #{n}" for n in named(line, names)]
+    return bad
 
 
 def problems(ref, shas):
@@ -60,12 +90,17 @@ def problems(ref, shas):
 
 
 def main():
+    names = banned_list()
+    if names is None:
+        print("banned-name list missing, check NOT run", file=sys.stderr)
+        return 1
     bad = []
     for line in sys.stdin.read().splitlines():
         parts = line.split()
         if len(parts) != 4 or parts[1] == ZERO:
             continue                                        # a deleted branch sends nothing
-        bad += problems(parts[2], commits(parts[1], parts[3]))
+        shas = commits(parts[1], parts[3])
+        bad += problems(parts[2], shas) + banned(parts[2], shas, names)
     if bad:
         print("pre-push: blocked - local-only files or wording:\n  " + "\n  ".join(sorted(set(bad))), file=sys.stderr)
         return 1
