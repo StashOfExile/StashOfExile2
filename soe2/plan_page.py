@@ -21,6 +21,13 @@ def _num(text):
         return None
 
 
+def _num_ok(text, whole=True):
+    """What a number box takes as you type: digits, and for a price one decimal point. Empty is fine."""
+    if whole:
+        return text == "" or text.isdigit()
+    return text == "" or (text.count(".") <= 1 and text.replace(".", "", 1).isdigit())
+
+
 class GamePlanPage:
     """Mixed into App. 2.73.4 (feedback: it all blends together): one look for every part - what's in it
     first, then a hairline and a small ADD heading over its form, labels in one column, the same + Add button
@@ -627,35 +634,40 @@ class GamePlanPage:
         sw.pack(anchor="w", pady=(8, 0))
         Tooltip(sw, "A card in town or your hideout, once a day per item.")
         form = self._gp_add_area(box, "ADD TO STOCKPILE")
-        self.gp_s_name, self.gp_s_goal, self.gp_s_under = tk.StringVar(), tk.StringVar(), tk.StringVar()
-        self.gp_s_cat, self.gp_s_pick = tk.StringVar(value="All"), tk.StringVar()
+        self.gp_s_goal, self.gp_s_under = tk.StringVar(), tk.StringVar()
+        self.gp_s_cat, self.gp_s_pick, self.gp_s_unit = tk.StringVar(value="All"), tk.StringVar(), tk.StringVar(value="div")
+        from .imagepick import ImagePick
+        from .rates_view import LocalIcons
+        from .ui.typeahead import make_typeable
         self._gp_label(form, 0, "Item")
         r0 = tk.Frame(form, bg=P2)
         r0.grid(row=0, column=1, sticky="ew", pady=2)
         self.gp_s_catbox = ttk.Combobox(r0, textvariable=self.gp_s_cat, state="readonly", width=14,
                                         postcommand=self.gp_stock_catalog)
         self.gp_s_catbox.pack(side="left")
-        self.gp_s_catbox.bind("<<ComboboxSelected>>", lambda e: self.gp_stock_filter())
-        # 2.98.5 (feedback): the item box is pick-only - typing goes in the name box below, which also narrows it
-        self.gp_s_pickbox = ttk.Combobox(r0, textvariable=self.gp_s_pick, state="readonly",
-                                         postcommand=lambda: self.gp_stock_filter(typed=True))
+        make_typeable(self.gp_s_catbox)
+        self.gp_s_catbox.bind("<<ComboboxSelected>>", lambda e: self.gp_s_pick.set(""))
+        # owner, 7 Dec 2026: the item box takes typing and lists only items the app can price
+        self.gp_s_pickbox = ImagePick(r0, self.gp_stock_filter, LocalIcons(self.root, size=24).get,
+                                      textvariable=self.gp_s_pick, width=30, bg=P2)
         self.gp_s_pickbox.pack(side="left", fill="x", expand=True, padx=(8, 0))
-        self.gp_s_pickbox.bind("<<ComboboxSelected>>", lambda e: self.gp_s_name.set(""))
-        Tooltip(self.gp_s_pickbox, "Pick an item. Type in the box below to narrow this list.")
-        self._gp_label(form, 1, "Or any name")
-        ne = ttk.Entry(form, textvariable=self.gp_s_name)
-        ne.grid(row=1, column=1, sticky="ew", pady=2)
-        ne.bind("<KeyRelease>", lambda e: self.gp_stock_filter(typed=True))
-        Tooltip(ne, "Any item by name. What you type here also narrows the list above.")
-        self._gp_label(form, 2, "How many")
+        self._gp_label(form, 1, "How many")
         r2 = tk.Frame(form, bg=P2)
-        r2.grid(row=2, column=1, sticky="ew", pady=2)
-        ttk.Entry(r2, textvariable=self.gp_s_goal, width=7).pack(side="left")
-        bu = tk.Frame(r2, bg=P2)                             # (2.98.0: "Buy under [ ] div each" stays together)
+        r2.grid(row=1, column=1, sticky="ew", pady=2)
+        whole = (self.root.register(lambda t: _num_ok(t, True)), "%P")
+        price = (self.root.register(lambda t: _num_ok(t, False)), "%P")
+        ttk.Entry(r2, textvariable=self.gp_s_goal, width=7, validate="key", validatecommand=whole).pack(side="left")
+        bu = tk.Frame(r2, bg=P2)                             # "Buy under [ ] [div]" stays together
         bu.pack(side="left", padx=(12, 0))
-        tk.Label(bu, text="Buy under (div)", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
-        ttk.Entry(bu, textvariable=self.gp_s_under, width=7).pack(side="left")
-        ttk.Button(r2, text="+ Add", command=self.gp_add_stock).pack(side="right")
+        tk.Label(bu, text="Buy under", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
+        ttk.Entry(bu, textvariable=self.gp_s_under, width=7, validate="key", validatecommand=price).pack(side="left")
+        ub = ttk.Combobox(bu, textvariable=self.gp_s_unit, values=F.UNITS, state="readonly", width=6)
+        ub.pack(side="left", padx=(4, 0))
+        make_typeable(ub)
+        self.gp_s_add = ttk.Button(r2, text="+ Add", command=self.gp_add_stock, state="disabled")
+        self.gp_s_add.pack(side="right")
+        self.gp_s_pick.trace_add("write", lambda *a: self.gp_s_add.configure(
+            state="normal" if self.gp_s_pickbox.exact() else "disabled"))
         from .style import flowify
         flowify(r2)                                          # 2.98.0: wraps in a narrow window
 
@@ -669,27 +681,21 @@ class GamePlanPage:
             self.gp_s_cat.set("All")
         return cats
 
-    def gp_stock_filter(self, typed=False):
-        """The items of the picked group, narrowed to what you've typed."""
+    def gp_stock_filter(self):
+        """The items of the picked group; the item box narrows them to what you type."""
         if not getattr(self, "gp_s_groups", None):
             self.gp_stock_catalog()
         g = self.gp_s_cat.get() or "All"
-        names = ([n for ns in self.gp_s_groups.values() for n in ns] if g == "All"
-                 else list(self.gp_s_groups.get(g, [])))
-        q = self.gp_s_name.get().strip().lower() if typed else ""
-        if q:
-            names = [n for n in names if q in n.lower()]
-        self.gp_s_pickbox.configure(values=names[:400])
-        return names
+        return ([n for ns in self.gp_s_groups.values() for n in ns] if g == "All"
+                else list(self.gp_s_groups.get(g, [])))
 
     def gp_add_stock(self):
-        typed, pick = self.gp_s_name.get().strip(), self.gp_s_pick.get().strip()
-        # typed by hand wins - unless it only narrowed the list to the item you then picked (2.98.5)
-        name = pick if pick and (not typed or typed.lower() in pick.lower()) else typed
+        name = self.gp_s_pickbox.exact()
         if not name:
             return None
-        row = F.add_stock(name, int(_num(self.gp_s_goal.get()) or 0), _num(self.gp_s_under.get()))
-        for v in (self.gp_s_name, self.gp_s_goal, self.gp_s_under, self.gp_s_pick):
+        row = F.add_stock(name, int(_num(self.gp_s_goal.get()) or 0), _num(self.gp_s_under.get()),
+                          self.gp_s_unit.get())
+        for v in (self.gp_s_goal, self.gp_s_under, self.gp_s_pick):
             v.set("")
         self.gp_fill()
         return row
@@ -748,9 +754,12 @@ class GamePlanPage:
             he.bind("<Return>", lambda e, n=r["name"], hv=hv: self.gp_stock_have(n, hv.get()))
             he.bind("<FocusOut>", lambda e, n=r["name"], hv=hv: self.gp_stock_have(n, hv.get()))
             tk.Label(hf, text=f" / {r['goal'] or '-'}", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
-            tk.Label(box, text=f"{r['under']:g} div" if r.get("under") is not None else "-", bg=P2, fg=C["muted"],
+            unit = F.stock_unit(r)
+            tk.Label(box, text=f"{r['under']:g} {unit}" if r.get("under") is not None else "-", bg=P2, fg=C["muted"],
                      font=("Segoe UI", 9), anchor="w").grid(row=i, column=2, sticky="w", padx=(0, 12), pady=1)
-            now = (f"{F.num(each)} div" if each is not None else "no price") + \
+            shown = F.in_unit(each, unit)
+            shown, unit = (shown, unit) if shown is not None else (each, "div")
+            now = (f"{F.num(shown)} {unit}" if each is not None else "no price") + \
                   ("  · cheap" if st == "cheap" else "  · done" if st == "done" else "")
             tk.Label(box, text=now, bg=P2, fg=C["green"] if st in ("cheap", "done") else
                      (C["text"] if each is not None else C["muted"]),

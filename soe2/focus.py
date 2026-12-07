@@ -456,8 +456,47 @@ def check_goals(now=None):
 
 
 # ---------------------------------------------------------------- the Stockpile: shown on Exchange Rates
-def add_stock(name, goal_qty=0, under=None):
-    row = {"name": name.strip(), "goal": int(goal_qty or 0), "under": under, "paid": None, "have": 0}
+UNITS = ("div", "ex", "chaos")                     # Buy under's currency; a row without one is div
+_RATE_KEY = {"ex": "exalted", "chaos": "chaos"}
+
+
+def _rate(key):
+    """Divines for one of a currency, from the poe.ninja rates the app already has; None without one."""
+    try:
+        from .rates import RATES
+        return RATES.value(key)
+    except Exception:
+        return None
+
+
+def stock_unit(row):
+    return row.get("unit") if row.get("unit") in UNITS else "div"
+
+
+def _per_div(unit, rate=None):
+    """Divines for one of unit, or None. No rate means no guess."""
+    if unit == "div":
+        return 1.0
+    r = (rate or _rate)(_RATE_KEY[unit])
+    return float(r) if r else None
+
+
+def under_div(row, rate=None):
+    """A row's Buy under in divines, or None (none set, or no rate for its currency)."""
+    under = row.get("under")
+    per = _per_div(stock_unit(row), rate) if under is not None else None
+    return None if per is None else float(under) * per
+
+
+def in_unit(each_div, unit, rate=None):
+    """A divine price in unit, or None."""
+    per = _per_div(unit, rate) if each_div is not None else None
+    return None if per is None else each_div / per
+
+
+def add_stock(name, goal_qty=0, under=None, unit="div"):
+    row = {"name": name.strip(), "goal": int(goal_qty or 0), "under": under,
+           "unit": unit if unit in UNITS else "div", "paid": None, "have": 0}
     f = cfg()
     f["stockpile"].append(row)
     if not any(g.get("target_kind") == "stock" for g in f["goals"]) and not f.get("stock_goal_off"):
@@ -485,14 +524,14 @@ def remove_stock(name):
     save()
 
 
-def stock_status(row, have=None, each=None):
-    """-> "cheap" (under your price), "ok", "done" (you have enough) or "?" (no price)."""
+def stock_status(row, have=None, each=None, rate=None):
+    """-> "cheap" (under your price), "ok", "done" (you have enough) or "?" (no price). each is in divines."""
     if have is not None and row.get("goal") and have >= row["goal"]:
         return "done"
     if each is None:
         return "?"
-    under = row.get("under")
-    return "cheap" if under is not None and each <= float(under) else "ok"
+    under = under_div(row, rate)
+    return "cheap" if under is not None and each <= under else "ok"
 
 
 NO_GOAL = "No goal yet - click to set one in League Plan"
@@ -677,7 +716,7 @@ def due(now=None, in_town=True, session=True, played=0.0, prices=None, have=None
             if stock_status(row, h, each) == "cheap":
                 st["price_day"][row["name"]] = today(now)
                 return {"kind": "price", "name": row["name"], "each": each, "have": h, "goal": row.get("goal"),
-                        "under": row.get("under")}
+                        "under": row.get("under"), "unit": stock_unit(row)}
     if not plan_on:
         return None
     cm = int(pk.get("checkin_min") or 0)
@@ -756,8 +795,12 @@ def poke_text(poke):
         return ("YOU REACHED MAPS", body, "Why now: the log shows you in your first waystone map.",
                 [("plan", "Open League Plan"), ("ok", "Got it")])
     if k == "price":
-        under = poke.get("under")
-        body = f"{poke['name']} is {num(poke['each'])} div" + (f", under your {num(under)}." if under is not None else ".")
+        under, unit = poke.get("under"), poke.get("unit") if poke.get("unit") in UNITS else "div"
+        each = in_unit(poke["each"], unit)
+        if each is None:                              # no rate for the row's currency now: say it in divines
+            each, unit, under = poke["each"], "div", under_div(poke)
+        body = f"{poke['name']} is {num(each)} {unit}" + (f", under your {num(under)} {unit}." if under is not None
+                                                          else ".")
         if poke.get("goal"):
             body += f"\nYou have {poke.get('have') if poke.get('have') is not None else '?'} of {poke['goal']}."
         return ("CHEAP NOW - YOUR STOCKPILE", body, "Why now: poe.ninja's price is under the one you set.",
