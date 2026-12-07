@@ -169,6 +169,10 @@ class Form(unittest.TestCase):
         with mock.patch.object(SI, "gather", return_value={"screens": [{"w": 2560, "h": 1440, "hz": 240}],
                                                            "game": None, "reader": "en-US", "miss": ""}):
             self.h.bug_report_open()
+        self.assertFalse(self.h.bug_setup_on.get(), "owner, 6 Dec: it starts unticked")
+        self.assertNotIn("Screen setup", self.preview())
+        self.h.bug_setup_on.set(True)
+        self.h._bug_preview()
         self.assertIn("**Screen setup**\nScreen: 2560×1440 · 240 Hz", self.preview())
         self.h.bug_setup_on.set(False)
         self.h._bug_preview()
@@ -177,6 +181,7 @@ class Form(unittest.TestCase):
     def test_what_is_sent_is_what_is_shown(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [{"w": 1920, "h": 1080}], "game": None}):
             self.h.bug_report_open()
+        self.h.bug_setup_on.set(True)                     # ticked by you
         self.h.bug_vars["title"].set("Inventory not found")
         self.h.bug_vars["what"].insert("1.0", "Ctrl+Shift+R says nothing found.")
         sent = {}
@@ -189,6 +194,74 @@ class Form(unittest.TestCase):
             shown = self.preview()
             self.h.bug_send()
         self.assertIn("**Screen setup**\nScreen: 1920×1080", sent["body"])
+        self.assertTrue(shown.endswith(sent["body"]))
+
+
+class LogBox(Form):
+    def test_log_read_once_per_form(self):
+        with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
+            self.h.bug_report_open()
+        from soe2 import buglog
+        with mock.patch.object(buglog, "diagnostics", return_value="**App log**\nline") as d:
+            for on in (True, False, True, False, True):
+                self.h.bug_log.set(on)
+                self.h._bug_preview()
+            self.h.bug_vars["what"].insert("1.0", "typing more text")
+            self.h._bug_preview()
+        self.assertEqual(d.call_count, 1, "ticking and typing don't read the log again")
+        self.assertIn("**App log**\nline", self.preview())
+
+    def fill(self):
+        self.h.bug_vars["title"].set("Something broke")
+        self.h.bug_vars["what"].insert("1.0", "It broke when I clicked.")
+
+    def send(self):
+        sent = {}
+
+        def call(method, path, body=None):
+            sent.update(body)
+            return True, {"url": "u", "number": 1}
+        with mock.patch.object(F.B, "call", side_effect=call) as c:
+            self.h.bug_send()
+        return sent, c
+
+    def open_form(self):
+        with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
+            self.h.bug_report_open()
+        self.fill()
+
+    def test_send_waits_while_the_log_is_cleaned(self):
+        self.open_form()
+        with mock.patch.object(self.h, "run_bg", lambda work, done: None):     # cleaning still running
+            self.h.bug_log.set(True)
+            self.h._bug_preview()
+            self.assertIn("**App log**\nReading it…", self.preview())
+            self.assertEqual(str(self.h.bug_send_btn.cget("state")), "disabled")
+            sent, c = self.send()
+        self.assertEqual(c.call_count, 0, "nothing is sent before the log is cleaned")
+
+    def test_failed_cleaning_leaves_the_log_out(self):
+        from soe2 import buglog
+        self.open_form()
+        with mock.patch.object(buglog, "diagnostics", side_effect=RuntimeError("boom")), \
+                mock.patch.object(buglog, "caught"):
+            self.h.bug_log.set(True)
+            self.h._bug_preview()
+        shown = self.preview()
+        sent, c = self.send()
+        self.assertEqual(c.call_count, 1)
+        self.assertIn("**App log**\nLeft out: it couldn't be cleaned.", sent["body"])
+        self.assertTrue(shown.endswith(sent["body"]), "what you see is what is sent")
+
+    def test_shown_equals_sent_with_the_log(self):
+        from soe2 import buglog
+        self.open_form()
+        with mock.patch.object(buglog, "diagnostics", return_value="**App log**\ncleaned line"):
+            self.h.bug_log.set(True)
+            self.h._bug_preview()
+        shown = self.preview()
+        sent, c = self.send()
+        self.assertIn("**App log**\ncleaned line", sent["body"])
         self.assertTrue(shown.endswith(sent["body"]))
 
 

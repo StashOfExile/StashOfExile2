@@ -35,8 +35,8 @@ _JOINERS = {"have", "has", "gain", "gains", "deal", "deals", "take", "takes", "g
             "for", "with", "are", "is", "penetrate", "penetrates", "leech", "leeches", "causes", "cause", "regenerate",
             "recover", "revive", "prevent", "break", "spawn", "spawns", "costs", "cost", "allows", "expire", "drop",
             "applies", "contains", "reappear", "than", "per", "and", "or", "inflict", "gained"}
-_SIGNED = re.compile(r"(\S+) (?=[+\-]\(\d)")
-_RANGED = re.compile(r"(\S+) (?=\(\d[\d.]*-[\d.]+\)% (?:increased|reduced|more|less|Life Recovery)\b)")
+_SIGNED = re.compile(r"(?<!\S)(\S+) (?=[+\-]\(\d)")
+_RANGED = re.compile(r"(?<!\S)(\S+) (?=\(\d[\d.]*-[\d.]+\)% (?:increased|reduced|more|less|Life Recovery)\b)")
 _GLUE = re.compile(r"(?<=allowed) (?=[+\-]\d)|(?<=Map) (?=\d+ uses? remaining)|"
                    r" (?=Triggers all Socketed Spells and loses all Energy)")
 _RUN = re.compile(r"(?:\b(?:Energy Shield|Movement Speed|Armour|Evasion|Block|Ward)\s+-?\d+(?:\.\d+)?\s*)+")
