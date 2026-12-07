@@ -1,0 +1,39 @@
+"""Per-league data: this league first, every old league kept, All leagues one pick away.
+
+A page's League pick lists your league from Settings, then the other leagues its own entries name, newest first,
+then All leagues. An entry saved before leagues were recorded names no league: it shows under All leagues only.
+Used by Map Profit, Map Library's Your runs, the Dashboard and Farming Strategies' run log; the Boss Ledger's
+entries carry the same "league" field."""
+ALL_LEAGUES = "All leagues"
+
+
+def choices(current, entries=(), key="league", time_key="t"):
+    """[current, other leagues these entries name (newest first), All leagues]; blanks are left out."""
+    last = {}
+    for e in entries:
+        lg = (e.get(key) if isinstance(e, dict) else getattr(e, key, "")) or ""
+        t = (e.get(time_key) if isinstance(e, dict) else getattr(e, time_key, 0)) or 0
+        if lg and lg != ALL_LEAGUES:
+            last[lg] = max(last.get(lg, 0), t)
+    others = sorted((lg for lg in last if lg != current), key=lambda lg: -last[lg])
+    return ([current] if current else []) + others + [ALL_LEAGUES]
+
+
+def picked(value, current):
+    """The league a pick means: "" for All leagues (no filter); an empty pick means your league."""
+    v = (value or "").strip()
+    if v == ALL_LEAGUES:
+        return ""
+    return v or (current or "")
+
+
+def keep(entries, league, key="league"):
+    """The entries of one league; every entry when league is "" (All leagues)."""
+    if not league:
+        return list(entries)
+    out = []
+    for e in entries:
+        lg = e.get(key) if isinstance(e, dict) else getattr(e, key, "")
+        if lg == league:
+            out.append(e)
+    return out

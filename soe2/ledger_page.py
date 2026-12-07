@@ -11,6 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 from . import buglog
 from . import ledger as L
 from . import moneymakers as MM
+from .core import leagues as LG
 from .config import SETTINGS, save_json
 from .pricefmt import fmt_short
 from .chrome import section as chrome_section
@@ -316,6 +317,13 @@ class LedgerPage:
         fe.pack(side="left")
         self.fl_filter.trace_add("write", lambda *a: self.fl_fill_sheet())
         Tooltip(fe, "Search notes and loot, or type >1 or <0 for profit per run.")
+        tk.Label(bar, text="League", bg=P1, fg=C["muted"]).pack(side="left", padx=(16, 4))
+        self.fl_league = tk.StringVar(value=SETTINGS.get("league") or LG.ALL_LEAGUES)
+        lcb = ttk.Combobox(bar, textvariable=self.fl_league, values=self.fl_league_choices(), state="readonly",
+                           width=18)
+        lcb.configure(postcommand=lambda: lcb.configure(values=self.fl_league_choices()))
+        lcb.pack(side="left")
+        lcb.bind("<<ComboboxSelected>>", lambda _e: self.fl_refresh_league())
         tk.Label(bar, text="Double-click a cell to change it · Ctrl+C copies rows", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="right")
         box = tk.Frame(main, bg=P1)
@@ -397,7 +405,7 @@ class LedgerPage:
         cards.clear()
         pend = (d.get("pending") or {}).get("setup")
         for s in d["setups"]:
-            f = L.figures(L.logs_of(d, s["id"]))
+            f = L.figures(self.fl_logs_of(d, s["id"]))
             strat = next((x for x in self.fl_all_strats() if x["id"] == s.get("strat")), None)
             what = (strat.get("type") or strat["name"]) if strat else "your own"
             cards.add(s["id"], s["name"], f"{what} · {f['runs']} runs · {f['logs']} logs", f["per_hour"],
@@ -420,11 +428,28 @@ class LedgerPage:
             self.fl_save()
             self.fl_fill_setup()
 
+    def fl_lg(self):
+        """The run log's League pick: "" for All leagues (Finish Line 9)."""
+        v = self.fl_league.get() if getattr(self, "fl_league", None) is not None else ""
+        return LG.picked(v, SETTINGS.get("league") or "")
+
+    def fl_league_choices(self):
+        return LG.choices(SETTINGS.get("league") or "", self.fl_data()["logs"], time_key="start")
+
+    def fl_logs_of(self, d, sid=None, v=None):
+        return L.logs_of(d, sid, v, league=self.fl_lg())
+
+    def fl_refresh_league(self):
+        self.fl_refresh()
+        self.fl_fill_setup()
+        self.fl_fill_sheet()
+        self.root.after(20, self.root.focus_set)
+
     def fl_logs_shown(self):
         s = self.fl_setup()
         if not s:
             return []
-        return L.logs_of(self.fl_data(), s["id"], self.fl_view_v)
+        return self.fl_logs_of(self.fl_data(), s["id"], self.fl_view_v)
 
     def fl_fill_setup(self):
         s = self.fl_setup()
@@ -503,7 +528,7 @@ class LedgerPage:
     def _fl_rank(self, s, ph):
         """"Your best setup so far." / "Your 2nd best of 3." - against your other setups with numbers."""
         d = self.fl_data()
-        others = [L.figures(L.logs_of(d, x["id"]))["per_hour"] for x in d["setups"] if x["id"] != s["id"]]
+        others = [L.figures(self.fl_logs_of(d, x["id"]))["per_hour"] for x in d["setups"] if x["id"] != s["id"]]
         others = [x for x in others if x is not None]
         if not others or self.fl_view_v is not None:
             return ""
@@ -548,7 +573,7 @@ class LedgerPage:
         d = self.fl_data()
         if len(s["versions"]) > 1 and self.fl_view_v is None:
             prev = s["versions"][-2]["v"]
-            fp = L.figures(L.logs_of(d, s["id"], prev))["per_hour"]
+            fp = L.figures(self.fl_logs_of(d, s["id"], prev))["per_hour"]
             if fp is not None:
                 return f"{'▲' if ph >= fp else '▼'} {abs(ph - fp):.1f} vs v{prev}"
         return ""
@@ -767,7 +792,7 @@ class LedgerPage:
         d, s = self.fl_data(), self.fl_setup()
         if not s:
             return
-        n = len(L.logs_of(d, s["id"]))
+        n = len(self.fl_logs_of(d, s["id"]))
         if not messagebox.askyesno("Delete setup", f"Delete {s['name']} and its {n} log(s)?", parent=self.dlg_parent()):
             return
         d["setups"] = [x for x in d["setups"] if x["id"] != s["id"]]
@@ -930,8 +955,9 @@ class LedgerPage:
                                                 filetypes=[("JSON" if ext == ".json" else "CSV", "*" + ext)])
         if not path:
             return None
-        text = (L.setup_json(d, s["id"]) if what == "json" else L.loot_csv(d, {s["id"]}) if what == "loot" else
-                L.logs_csv(d, None if what == "all" else {s["id"]}))
+        text = (L.setup_json(d, s["id"]) if what == "json" else
+                L.loot_csv(d, {s["id"]}, league=self.fl_lg()) if what == "loot" else
+                L.logs_csv(d, None if what == "all" else {s["id"]}, league=self.fl_lg()))
         with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write(text)
         self._say(f"Saved {path}", 6)
@@ -1052,7 +1078,7 @@ class LedgerPage:
                        for k in ("waystones", "tablets", "others") for e in ver[k]]
         if not st["items"]:
             st.pop("items")
-        f = L.figures(L.logs_of(self.fl_data(), s["id"], ver["v"]))
+        f = L.figures(self.fl_logs_of(self.fl_data(), s["id"], ver["v"]))
         st.pop("ledger", None)                              # 2.85.0: only YOUR numbers go up (a followed strat's
         if base is not None and base.get("origin") != "mine":                          # weren't yours to publish)
             st.pop("est_profit", None)
@@ -1091,7 +1117,7 @@ class LedgerPage:
         s = self.fl_setup()
         if not s:
             return
-        t = L.summary(s, L.figures(L.logs_of(self.fl_data(), s["id"])))
+        t = L.summary(s, L.figures(self.fl_logs_of(self.fl_data(), s["id"])))
         self.root.clipboard_clear()
         self.root.clipboard_append(t)
         self.own_clip = t
@@ -1137,9 +1163,9 @@ class LedgerPage:
                 continue
             if len(ids) == 1:                                     # one setup: its versions side by side
                 for v in s["versions"]:
-                    cols.append((f"{s['name']} v{v['v']}", L.figures(L.logs_of(d, sid, v["v"])), s, v))
+                    cols.append((f"{s['name']} v{v['v']}", L.figures(self.fl_logs_of(d, sid, v["v"])), s, v))
             else:
-                cols.append((s["name"], L.figures(L.logs_of(d, sid)), s, L.version(s)))
+                cols.append((s["name"], L.figures(self.fl_logs_of(d, sid)), s, L.version(s)))
         if not cols:
             return None
         win = tk.Toplevel(self.root)
@@ -1589,7 +1615,8 @@ class LedgerPage:
                         [] if skip else self.fl_box_items, self.fl_box_note.get().strip(),
                         map_secs=p.get("map_secs") or None,
                         loot=None if skip or loot in (None, False) else loot,
-                        profit=None if skip or profit in (None, False) else profit)
+                        profit=None if skip or profit in (None, False) else profit,
+                        league=SETTINGS.get("league") or "")
         if skip:
             log.update(skipped=True, loot=None, profit=None)
         d["logs"].append(log)

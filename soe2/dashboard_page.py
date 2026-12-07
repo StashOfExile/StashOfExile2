@@ -83,8 +83,10 @@ def stash_line(wn, now=None):
 
 
 def map_numbers(now=None):
+    """The Map Profit tile: this league's maps of the last 7 days (Finish Line 9)."""
     from . import mapprofit as MP
-    es = MP.log_read(since=(now or time.time()) - 7 * 86400)
+    from .core import leagues as LG
+    es = LG.keep(MP.log_read(since=(now or time.time()) - 7 * 86400), SETTINGS.get("league") or "")
     if not es:
         return None
     t = MP.totals(es, now)

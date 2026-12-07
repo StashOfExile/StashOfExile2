@@ -27,7 +27,6 @@ from .config import SETTINGS, P
 
 LOG_FILE = "map_profit.jsonl"
 DEFAULTS = {"on": True}
-KEEP_DAYS = 90                      # the log keeps this many days (older lines are dropped when it's tidied)
 BEFORE_SECS = 3 * 3600              # a "before" older than this isn't this map's (you left the game in between)
 ARRIVE_SECS = 8                     # 2.132.2: back home, what you came back with = the most seen in this long
 DONE_SECS = 15 * 60                 # 2.132.1: out of a map this long (not back through its portal): it's done
@@ -602,11 +601,11 @@ def rows(before, after, price):
     return out
 
 
-def entry(map_name, secs, before, after, price, t=None, unknown=0):
-    """One map's line for the log."""
+def entry(map_name, secs, before, after, price, t=None, unknown=0, league=""):
+    """One map's line for the log, with the league it was run in (Finish Line 9: every league kept)."""
     rs = rows(before, after, price)
     return {"t": round(t if t is not None else time.time()), "map": map_name or "", "secs": int(secs or 0),
-            "div": round(sum(r[4] for r in rs), 4), "unknown": int(unknown),
+            "div": round(sum(r[4] for r in rs), 4), "unknown": int(unknown), "league": str(league or ""),
             "rows": [[r[0], r[1], r[2], round(r[3], 6)] for r in rs]}
 
 
@@ -637,20 +636,6 @@ def log_read(since=0):
     except OSError:
         buglog.caught()
     return out
-
-
-def log_tidy(now=None):
-    """Drop lines older than KEEP_DAYS (once a day is plenty)."""
-    now = now or time.time()
-    keep = log_read(now - KEEP_DAYS * 86400)
-    try:
-        if os.path.exists(P(LOG_FILE)) and len(keep) < sum(1 for _ in open(P(LOG_FILE), encoding="utf-8")):
-            tmp = P(LOG_FILE) + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                f.writelines(json.dumps(e) + "\n" for e in keep)
-            os.replace(tmp, P(LOG_FILE))
-    except OSError:
-        buglog.caught()
 
 
 def log_write(entries):

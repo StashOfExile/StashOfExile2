@@ -300,7 +300,7 @@ def loot_total(items):
 
 
 # ---------------------------------------------------------------- logs and figures
-def new_log(sid, v, start, end, runs, cost, items, note="", map_secs=None, loot=None, profit=None):
+def new_log(sid, v, start, end, runs, cost, items, note="", map_secs=None, loot=None, profit=None, league=""):
     if loot is None and (items or profit is None):
         loot = loot_total(items)
     if loot is None:                              # only the profit was typed
@@ -310,11 +310,13 @@ def new_log(sid, v, start, end, runs, cost, items, note="", map_secs=None, loot=
     return {"id": _id(), "setup": sid, "v": v, "start": start, "end": end, "runs": int(runs), "map_secs": map_secs,
             "cost": round(float(cost), 4), "loot": None if loot is None else round(float(loot), 4),
             "profit": None if profit is None else round(float(profit), 4), "items": items, "note": note,
-            "skipped": False}
+            "skipped": False, "league": str(league or "")}
 
 
-def logs_of(d, sid=None, v=None):
-    return [l for l in d["logs"] if (sid is None or l["setup"] == sid) and (v is None or l["v"] == v)]
+def logs_of(d, sid=None, v=None, league=None):
+    """league: one league's logs (Finish Line 9); None or "" for every league."""
+    return [l for l in d["logs"] if (sid is None or l["setup"] == sid) and (v is None or l["v"] == v)
+            and (not league or l.get("league") == league)]
 
 
 def figures(logs):
@@ -362,13 +364,14 @@ def _when(t):
     return time.strftime("%Y-%m-%d %H:%M", time.localtime(t)) if t else ""
 
 
-def logs_csv(d, sids=None):
+def logs_csv(d, sids=None, league=None):
     """One row per log - the Strat Tracker's CSV (the same columns in every export)."""
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(CSV_LOG_HEAD)
     names = {s["id"]: s["name"] for s in d["setups"]}
-    for n, l in enumerate(sorted((l for l in d["logs"] if sids is None or l["setup"] in sids), key=lambda l: l["start"]), 1):
+    for n, l in enumerate(sorted((l for l in logs_of(d, league=league) if sids is None or l["setup"] in sids),
+                                 key=lambda l: l["start"]), 1):
         mins = max(0.0, l["end"] - l["start"]) / 60
         w.writerow((names.get(l["setup"], ""), l["v"], n, _when(l["start"]), _when(l["end"]), l["runs"], f"{mins:.1f}",
                     _f(l["cost"]), _f(l.get("loot")), _f(l.get("profit")),
@@ -378,12 +381,13 @@ def logs_csv(d, sids=None):
     return buf.getvalue()
 
 
-def loot_csv(d, sids=None):
+def loot_csv(d, sids=None, league=None):
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(CSV_LOOT_HEAD)
     names = {s["id"]: s["name"] for s in d["setups"]}
-    for n, l in enumerate(sorted((l for l in d["logs"] if sids is None or l["setup"] in sids), key=lambda l: l["start"]), 1):
+    for n, l in enumerate(sorted((l for l in logs_of(d, league=league) if sids is None or l["setup"] in sids),
+                                 key=lambda l: l["start"]), 1):
         for r in l.get("items") or []:
             w.writerow((names.get(l["setup"], ""), l["v"], n, _when(l["start"]), r["name"], r["qty"], _f(r.get("each")),
                         _f(r.get("total"))))

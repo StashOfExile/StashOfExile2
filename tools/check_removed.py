@@ -26,6 +26,8 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.4", "the Stockpile's Or any name box: Item takes typing and lists only items the app can price",
+     ("Or any name", "Type in the box below to narrow this list"), ("gp_s_name",)),
     ("3.4.3", "F2 as Bulk Pricing's stop key, and its place on the key bar (the Stop button stays, no other key "
               "changes)",
      ("searches (F2)", "Pause searches (F2)"), ("hk_pause",)),
