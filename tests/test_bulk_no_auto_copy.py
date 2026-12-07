@@ -3,7 +3,8 @@ Sandals", kept landing on the clipboard while they copied in a web browser).
 
   * a row the app picks itself (a new item, the list rebuilt, the first row picked) copies nothing
   * your click on one row copies its name (Settings: copy the item's name when you click it)
-  * C, O and F2 act only on Bulk Pricing, only while the app has the keyboard, never with Ctrl or Alt held
+  * C and O act only on Bulk Pricing, only while the app has the keyboard, never with Ctrl or Alt held
+  * F2 does nothing in Bulk Pricing: Stop is the button only
 
     python3.12 -m unittest tests.test_bulk_no_auto_copy          (or tests/runall.sh)"""
 import os
@@ -74,7 +75,7 @@ class NoAutoCopy(unittest.TestCase):
         e = types.SimpleNamespace(state=state, widget=w, keysym=keysym)
         fn = mock.Mock()
         with mock.patch.object(self.app.root, "focus_get", lambda: w if focus else None):
-            self.app.on_hotkey(e, fn, keysym == "F2")
+            self.app.on_hotkey(e, fn, False)
         return fn.called
 
     def test_one_key_shortcuts_need_the_app_and_no_ctrl_or_alt(self):
@@ -82,22 +83,25 @@ class NoAutoCopy(unittest.TestCase):
         self.assertFalse(self.key("c", state=0x4), "Ctrl+C is not C")
         self.assertFalse(self.key("c", state=0x20000 if sys.platform == "win32" else 0x8), "Alt+C is not C")
         self.assertFalse(self.key("c", focus=False), "the app hasn't the keyboard")
-        self.assertFalse(self.key("F2", focus=False), "F2 too")
 
-    def test_c_o_f2_act_on_bulk_pricing_only(self):
+    def test_c_acts_on_bulk_pricing_only(self):
         self.app.shell = types.SimpleNamespace(active="favorites")
-        self.app.toggle_pause = mock.Mock()
         cn = self.copied()
         self.fill(n=2)
         self.pick(1)
         self.app.hk_copy()
-        self.app.hk_pause()
         cn.assert_not_called()
-        self.app.toggle_pause.assert_not_called()
-        self.app.shell = types.SimpleNamespace(active="checks")
-        self.app.hk_pause()
-        self.app.toggle_pause.assert_called_once_with()
 
+    def test_f2_does_nothing(self):
+        self.assertEqual(self.app.root.bind_all("<KeyPress-F2>"), "", "no app-wide F2")
+        self.assertFalse(hasattr(self.app, "hk_pause"))
+        self.assertNotIn("F2", [k for k, *_ in self.app.HOTKEYS])
+        self.app.shell = types.SimpleNamespace(active="checks")
+        self.app.toggle_pause = mock.Mock()
+        self.app.tree.focus_set()
+        self.app.tree.event_generate("<KeyPress-F2>")
+        self.app.root.update()
+        self.app.toggle_pause.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()

@@ -2213,7 +2213,7 @@ class LedgerPage:
                              "raw": e["text"], "src": "ledger"}
         self.fl_pricing = getattr(self, "fl_pricing", {})
         self.fl_pricing[rid] = e
-        self.engine.add(1, "resolve", rid)
+        self.queue_new(rid)
         return rid
 
     def fl_priced(self, rid, error=None):

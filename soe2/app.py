@@ -1371,7 +1371,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.update_total()
 
     HOTKEYS = [("Ctrl+Alt+C", "add the item under the mouse", "add"), ("C", "copy its name", "copy"),
-               ("O", "open on the trade site", "trade"), ("F2", "pause", "pause"), ("Esc", "put away", "min")]
+               ("O", "open on the trade site", "trade"), ("Esc", "put away", "min")]
 
     def build_keybar(self, parent):
         """The bottom bar with the shortcuts drawn as little keys (click one to do the same thing). Owner pick
@@ -1400,7 +1400,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             keys_on_bar.append((wid, t, kb.bbox(t)[2]))
             x = kb.bbox(t)[2] + 24
             if name != "add":
-                act = {"copy": self.hk_copy, "trade": self.hk_trade, "pause": self.toggle_pause, "min": self.hk_min}[name]
+                act = {"copy": self.hk_copy, "trade": self.hk_trade, "min": self.hk_min}[name]
                 lb.bind("<Button-1>", lambda e, f=act: f())
                 kb.tag_bind(t, "<Button-1>", lambda e, f=act: f())
         self.upd_btn = ttk.Button(kb, text="Check for updates", command=self.check_updates)   # (Settings > General now)
@@ -2096,12 +2096,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         os._exit(0)                                  # 2.26.3: really gone (no thread left keeping the exe in use)
 
     def bind_hotkeys(self):
-        """C, O, F2 and Esc work only while THIS window is focused (the game uses those keys too).
+        """C, O and Esc work only while THIS window is focused (the game uses those keys too).
         Ctrl+Alt+C is the one global one: it's the game's copy that the clipboard watcher listens for."""
         r = self.root
         for seq, fn, needs_text_ok in (("c", self.hk_copy, False), ("C", self.hk_copy, False), ("o", self.hk_trade, False),
-                                       ("O", self.hk_trade, False), ("F2", self.hk_pause, True),
-                                       ("Escape", self.hk_esc, False)):
+                                       ("O", self.hk_trade, False), ("Escape", self.hk_esc, False)):
             r.bind_all(f"<KeyPress-{seq}>", lambda e, f=fn, ok=needs_text_ok: self.on_hotkey(e, f, ok))   # every window
         for seq, act in (("<Control-a>", "all"), ("<Control-A>", "all"), ("<Control-z>", "undo"),
                          ("<Control-Z>", "undo"), ("<KeyPress-Delete>", "delete")):
@@ -2155,11 +2154,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return                                                       # you're typing in a box
         fn()
         return "break"
-
-    def hk_pause(self):
-        """F2: pause / resume pricing - on Bulk Pricing only (3.4.0: F2 renames on Favorites and Regex)."""
-        if self._on_checks():
-            self.toggle_pause()
 
     def hk_esc(self):
         """Esc: 2.55.1 - first closes an item box (Price checks / Insights), else minimizes as before (drawer build:
@@ -2233,22 +2227,45 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """3.0.7: the trade site said 429 - the searches stopped (paused); a new Search after the wait goes on. The
         limit line counts the wait down (update_limit_ui)."""
         self.status_text, self.status_until = rate_blocked_text() or msg, time.time() + 30
+        self.stop_queue()                                        # waiting items go back to Not priced
         self.toggle_pause(set_to=True)
         self.engine.rate_stopped = True
 
-    def toggle_pause(self, set_to=None):
-        if set_to is None and self.engine.paused and rate_blocked_text():    # rate limited: Resume waits too
-            self.status_text, self.status_until = rate_blocked_text(), time.time() + 8
+    def queue_new(self, rid):
+        """A copy's press: its one search. While stopped by a 429, the item says Not priced."""
+        if getattr(self.engine, "rate_stopped", False):
+            self.records[rid]["state"] = "idle"
+            if self.tree.exists(str(rid)):
+                self.update_row(rid)
             return
-        self.engine.paused = (not self.engine.paused) if set_to is None else set_to
+        self.engine.add(1, "resolve", rid)
+
+    def stop_queue(self):
+        """Every waiting item goes back to Not priced; each searches again with its own press."""
+        for rid in self.engine.drain():
+            rec = self.records.get(rid)
+            if rec and rec.get("state") == "queued":             # the search already sent finishes
+                rec["state"] = "idle"
+                self.update_row(rid)
+        self.batch_ids.clear()
+
+    def toggle_pause(self, set_to=None):
+        """Stop: the waiting items go back to Not priced."""
+        if set_to is None:
+            self.stop_queue()
+            if not self.engine.rate_stopped:                         # a 429's stop stays until a Search
+                self.engine.paused = False
+            said = rate_blocked_text() or "Stopped: waiting items say Not priced, new copies and Search still price."
+            self.status_text, self.status_until = said, time.time() + 8
+            return
+        self.engine.paused = set_to
         if not self.engine.paused:
             self.engine.rate_stopped = False
-        self.pause_btn.config(text="▶ Resume" if self.engine.paused else "⏸ Pause")
+        self.pause_btn.config(text="⏹ Stop")
         if getattr(self, "bk_tb", None) is not None:
             from .bulk_page import bk_flow
             bk_flow(self.bk_tb)
         kb = self.keybar
-        kb.itemconfigure(self.key_texts["pause"], text="resume" if self.engine.paused else "pause")
         kb.itemconfigure(self.key_state, text="Paused" if self.engine.paused else "Auto-pricing on")
         kb.itemconfigure(self.key_dot, text="⏸" if self.engine.paused else "●",
                          fill=C["good"] if self.engine.paused else C["green"])
@@ -2270,8 +2287,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             bg, fg = "#3a1a16", C["red"]
         elif getattr(self.engine, "rate_stopped", False):
             txt, (bg, fg) = ratewatch.RL_READY, warn_look
-        elif self.engine.paused:
-            txt, bg, fg = "⏸  Paused - items you copy still queue up. Press Resume to continue.", C["panel2"], C["muted"]
+        elif self.engine.paused:                                 # only a 429 pauses
+            txt, (bg, fg) = ratewatch.RL_READY, warn_look
         elif st["wait"] > 20:
             txt = (f"⏳  Staying under the trade site's limits - next check in {mmss(st['wait'])} ({st['why']}).  "
                    + (f"{waiting} queued." if waiting else ""))
@@ -3229,7 +3246,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.root.title(APP_TITLE)
         hidden_by_cat = not self.cat_ok(self.records[rid])
         if src != self.list_src():           # 2.73.2: it belongs to another list (Price Checks, Favorites, another
-            self.engine.add(1, "resolve", rid)          # tab): priced, not shown here
+            self.queue_new(rid)                         # tab): priced, not shown here
             return rid
         if SETTINGS["view"] not in ("Not yet listed", "All") or hidden_by_cat:   # a new item would be hidden - show it
             if SETTINGS["view"] not in ("Not yet listed", "All"):
@@ -3250,7 +3267,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.bk_autopick()                                # (nothing picked yet: the first row is)
             self.cat_refresh()                                # counts in the Category box
             self.update_total_soon()                          # (Items: n · m still pricing)
-        self.engine.add(1, "resolve", rid)
+        self.queue_new(rid)
         return rid
 
     # 2.117.0: the one way back to the window from a background thread - Tk isn't thread-safe, so a worker never
@@ -4869,9 +4886,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         n = f" ({len(rids)})" if len(rids) > 1 else ""
         waiting = [r for r in rids if self.records[r].get("state") not in ("done", "idle")]
         held = [r for r in waiting if self.records[r].get("held")]
-        return [(f"⏸ Pause pricing{n}" if not held or len(held) < len(waiting) else f"▶ Resume pricing{n}",
-                 (lambda: self.pricing_hold(waiting, not (held and len(held) == len(waiting)))), bool(waiting)),
-                (f"⏫ Price next{n}", lambda: self.pricing_move(waiting, 0), bool(waiting)),
+        return [(f"⏫ Price next{n}", lambda: self.pricing_move(waiting, 0), bool(waiting)),
                 (f"⏬ Price last{n}", lambda: self.pricing_move(waiting, 90), bool(waiting)),
                 None,
                 ("Re-price", lambda: self.reprice(rids[:1]), len(rids) == 1),   # 3.4.1: one item per press
@@ -4880,8 +4895,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     # ---------------- 2.73.2: pause / reorder the items waiting to be priced
     def pricing_hold(self, rids, on=True):
-        """Pause (on) or resume these items' pricing. A paused item keeps its place; Pause searches (F2) still
-        pauses everything."""
+        """Pause (on) or resume these items' pricing. A paused item keeps its place; Stop clears every waiting item."""
         for rid in rids:
             rec = self.records.get(rid)
             if rec is None or rec.get("state") == "done":
