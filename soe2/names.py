@@ -20,8 +20,8 @@ PAGES = {
     "ratemods": "Mod Lab",              # 3.2.0 owner: was Rate Mods
     "wealth": "Wealth",
     "money": "Farming Strategies",          # UI overhaul: was Money Makers (Craft Helper moved to its own page)
-    "crafthelper": "Craft Helper",      # UI overhaul: was a Money Makers tab
-    "makeitem": "Make an Item",         # 3.3.0 owner: under Price Checks
+    "crafthelper": "The Forge",         # owner, 8 Dec 2026: was Craft Helper
+    "makeitem": "Make an Item",         # owner, 8 Dec 2026: under The Forge
     "craftcost": "Craft Cost Tracker",  # 3.3.0 owner: BETA, under Craft Helper
     "playtime": "Play Time",            # 3.3.0 owner: active vs AFK time per day, from the session tracker (r75)
     "regex": "Regex",
@@ -30,6 +30,7 @@ PAGES = {
     "tracker": "Overlay",               # nav phase 2: one page, tabs Helpers · On the Overlay · Look · Options (+ Sessions)
     "maps": "Map Library",
     "leaderboards": "Leaderboards",
+    "bossledger": "Boss Ledger",       # owner, 6 Dec 2026: BETA, under League
     "plan": "League Plan",
     "mapprofit": "Map Profit",         # 2.132.6 Overlay ↳ Map Profit
     "notes": "Notes",
@@ -224,7 +225,8 @@ OLD = {
     "calm alert card": "Alert card",
     "Labs": "Features",
     "Beta features": "Features",
-    "Craft helper": "Craft Helper",
+    "Craft helper": "The Forge",
+    "Craft Helper": "The Forge",                # owner, 8 Dec 2026
     "Desecration helper": "Desecration Helper",
     "Well of Souls helper": "Desecration Helper",
     "Campaign helper": "Campaign Helper",

@@ -37,3 +37,21 @@ def keep(entries, league, key="league"):
         if lg == league:
             out.append(e)
     return out
+
+
+PLAIN = ("standard", "hardcore")
+
+
+def challenge(league):
+    """True for a challenge league's own name: not Standard or Hardcore, not an HC, SSF or private version."""
+    low = str(league or "").strip().lower()
+    return bool(low) and low not in PLAIN and not low.startswith(("hc ", "hardcore ", "ssf ")) \
+        and "solo self-found" not in low and "(pl" not in low
+
+
+def ask_switch(saved, leagues, newest, seen):
+    """Ask "New league: X. Switch?" - once per league, only when the trade site lists a challenge league that
+    wasn't its newest on the last start, and the player's own league is still listed. Never on a new install
+    (nothing seen yet) and never for the league already set."""
+    return bool(seen) and challenge(newest) and newest != seen and newest != saved and saved in (leagues or ())
+

@@ -111,7 +111,8 @@ class UtilitiesPage:
         if not FEAT.on("overlay"):                     # 2.131.0: the Overlay is off - its keys do nothing
             return False
         try:                                           # 2.132.6: Regex keys (were one Regex key that copied)
-            i = self.rx_key_hit(vk, ctrl, alt, shift)  # (review: they stay behind the Overlay switch, as the Feature
+            # owner, 8 Dec 2026: with the Regex page off in Settings › Features, its keys do nothing
+            i = self.rx_key_hit(vk, ctrl, alt, shift) if FEAT.module_on("regex") else None  # (review: they stay behind the Overlay switch, as the Feature
             if i is not None:                          # Picker says - "its keys"; the Regex page itself always shows)
                 from .overlay import game_active, POE_TITLE
                 if game_active((getattr(self, "overlay", None) and self.overlay.cfg.get("poe_title")) or POE_TITLE):

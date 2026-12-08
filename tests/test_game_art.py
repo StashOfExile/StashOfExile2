@@ -3,8 +3,8 @@ image links poe.ninja / the trade site send (web.poecdn.com), downloaded into th
 readers' references are built here from them (gameart.py), and the game's window titles are learned from the
 player's own screen the first time OCR reads them.
 
-The real-pixel checks use tests/fixtures/stash_stacks.png and waystone_cell.png (crops of real 1440p screens) against
-pictures as web.poecdn.com serves them (tests/fixtures/art, 'downloaded' by artfixture.py). tests/ is never built."""
+The real-pixel checks use stash_stacks.png and waystone_cell.png (crops of real 1440p screens, out of git) against
+pictures as web.poecdn.com serves them (kept out of git: artfixture.py). tests/ is never built."""
 import os
 import sys
 import tempfile
@@ -25,7 +25,7 @@ from soe2 import gameart as GA  # noqa: E402
 from soe2 import mapprofit as MP  # noqa: E402
 
 _TMP = []
-STACKS = os.path.join(HERE, "fixtures", "stash_stacks.png")
+STACKS = "stash_stacks.png"
 
 
 def setUpModule():
@@ -43,7 +43,7 @@ def tearDownModule():
 
 def slots():
     """The six real stash slots of stash_stacks.png (BGR, whole slots)."""
-    img = cv2.imread(STACKS)
+    img = cv2.imread(artfixture.screen(STACKS))
     return [img[6:76, i * 82 + 6:i * 82 + 76] for i in range(6)]
 
 

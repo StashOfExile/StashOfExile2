@@ -40,8 +40,22 @@ The same guidelines (12 Nov 2026 wording) also say, and the app does:
   community board's own secrets live only in Cloudflare's settings.
 - **No commercial use of GGG's IP.** The app is free: no ads, no paid features, no donation links.
 - **Documented resources.** GGG documents a public Currency Exchange history (web.poecdn.com/api/currency-exchange)
-  and passive tree exports on GitHub. The app uses neither today: currency values come from poe.ninja, and it doesn't
-  use passive tree data.
+  and passive tree exports on GitHub. The app uses neither today: currency values come from poe.ninja, and the
+  passive tree data behind Game Search's anoints comes from Path of Building.
+
+Gray areas, said plainly (owner, 8 Dec 2026):
+
+- **Trade site.** Trade searches and the daily item, stat and filter lists use the trade site's own web endpoints.
+  GGG's API Reference doesn't list them, and GGG asks desktop apps to use an OAuth client, which it isn't registering
+  now. Other price checkers use the same addresses. The app keeps to: one search per press of yours, a stop on any 429, a
+  one-minute pause after 3 refused requests, and its name and contact on every request. If GGG objects, the app stops.
+- **Game data.** Mod, item and area data comes from RePoE and Path of Building, which read it from the game's files.
+  GGG doesn't publish this data itself. Each source is named in THIRD_PARTY_NOTICES.txt.
+- **Pictures.** Item pictures are downloaded one at a time, when the app first shows that item, and kept on your PC.
+  Currency pictures come from GGG's image server; base type pictures from RePoE's copy on GitHub. GGG doesn't document
+  either as a resource for tools.
+- **User-Agent.** GGG's format for registered apps starts with an OAuth client id. The app has no client, so it sends
+  its name, version and contact email instead.
 
 ## The check (every feature must pass all of these)
 
@@ -97,7 +111,7 @@ The same guidelines (12 Nov 2026 wording) also say, and the app does:
    | Your screen (one picture of the game window, kept in memory) | one per press of your Read Key in the game - a key only for this, Ctrl+Shift+R as the app comes; held = one; no Read Key (cleared) = never | Temple (the Temple Console's crystal count and board, Vaal Lens); Expedition reward book; Favours prices (the Ritual helper); Island rumors; Desecration Helper; Top Up Reminders and Map profit; Trial of the Sekhemas (is the trial map open, and a hovered affliction or boon's name); Scan stash (once Start reading armed it) |
    | Your clipboard's text | one per copy key pressed in the game, 0.2 s after it, no retry: Ctrl+C / Ctrl+Alt+C (only when something takes it: Bulk Pricing, the Strat Tracker's boxes, Price Checks on Ctrl+C, Wealth's Count by hand), the price check key | Price Checks, Bulk Pricing, Wealth's Count by hand, Map profit, the Strat Tracker, Mod Book › Manual feed |
    | Your clipboard's text | one per chat command key press (before the command is pasted - to put your text back; a mouse-button chat key reads nothing and doesn't put it back) | chat commands |
-   | Your clipboard's text or picture | one per Ctrl+V / Shift+Insert in one of the app's boxes (Tk's own paste in text boxes; Favorites' list, the Strat Tracker's item and Atlas steps, Craft Helper's and Regex's check boxes) | what you paste |
+   | Your clipboard's text or picture | one per Ctrl+V / Shift+Insert in one of the app's boxes (Tk's own paste in text boxes; Favorites' list, the Strat Tracker's item and Atlas steps, The Forge's and Regex's check boxes) | what you paste |
    | Client.txt (the game's log) | all the time, new lines only | area changes, Breach warnings, whispers, deaths, levels |
 
    **Everything else that could look like reading the screen or clipboard** (audited Nov 2026 - none of it is the

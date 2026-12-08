@@ -21,15 +21,14 @@ RAIL = 96                              # drawer-look: the Drawer's rail - a bigg
 # Owner (Rate Mods redesign): a Mods group between Trade and Stash - Rate Mods, Insights and Craft Helper all answer
 # one question, which mods are worth money.
 # 3.3.0 owner: Game Search, Mod Lab, Map Library and Under the Hood are all places to look things up. They sit
-# together in one group, Codex, last in the list; the Boss Ledger joins them when it is built. The Tools group is
+# together in one group, Codex, last in the list, with the Boss Ledger. The Tools group is
 # gone: a page named in no group is listed under Codex.
 LAST = "Codex"
 GROUPS = ((None, ("dashboard", "tracker")),
-          ("Trade", ("pricecheck", "checks", "rates")),
-          ("Modifiers", ("insights", "crafthelper")),
+          ("Trade", ("pricecheck", "checks", "rates", "insights")),   # owner, 8 Dec 2026: no Modifiers group
           ("Stash", ("wealth", "regex")),
           ("League", ("plan", "mapprofit", "money", "leaderboards")),
-          (LAST, ("search", "ratemods", "maps", "library")))
+          (LAST, ("search", "ratemods", "crafthelper", "bossledger", "maps", "library")))   # owner, 7 Dec 2026: above Map Library
 NO_GROUP = ("settings",)               # pages that live outside the groups (Settings sits at the bottom)
 
 
@@ -102,6 +101,8 @@ class Sidebar(tk.Canvas):
                 out.append({"key": m.key, "mod": m})
                 if m.key not in chain or m.key in self.folded:
                     continue
+                if getattr(m, "own_row", None) and not self.compact:      # the page itself, first under it
+                    out.append({"key": f"{m.key}::", "tab": m.own_row, "of": m.key, "depth": 1, "own": True})
                 tabs(m, 1)
                 kids(m.key, 1)
         return out
@@ -208,7 +209,10 @@ class Sidebar(tk.Canvas):
             self.shell.app.check_updates("ask")
         elif k and "::" in k:                                  # one of a page's tabs
             key, title = k.split("::", 1)
-            self.shell.open_tab(key, title)
+            if title:
+                self.shell.open_tab(key, title)
+            else:                                              # a page's own row
+                self.shell.open(key)
         elif k:
             sh = self.shell
             home = sh.tab_home(k)
@@ -351,9 +355,14 @@ class Sidebar(tk.Canvas):
 
     def rail_wheel(self, e):
         """The rail's rows scroll with the wheel when they don't all fit (a short game window)."""
-        if not self.rail_look() or not getattr(self, "_rail_more", 0):
-            return
         d = -1 if (getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4) else 1
+        if not self.rail_look():                    # owner, 8 Dec 2026: the full sidebar scrolls in a short window too
+            if getattr(self, "_full_more", 0):
+                self._full_top = max(0, min(self._full_more, getattr(self, "_full_top", 0) + d * 60))
+                self.redraw()
+            return
+        if not getattr(self, "_rail_more", 0):
+            return
         self._rail_top = max(0, min(self._rail_more, getattr(self, "_rail_top", 0) + d * 60))
         self.redraw()
 
@@ -381,7 +390,8 @@ class Sidebar(tk.Canvas):
         txt, sel_txt = t.c(nav.get("text", "text")), t.c(nav.get("sel_text", "text_strong"))
         grp = t.c(nav.get("group", "text_muted"))
         mk = nav.get("marker", "bar")
-        rh, y = 30, 8
+        self._full_top = top = max(0, min(getattr(self, "_full_more", 0), getattr(self, "_full_top", 0)))
+        rh, y = 30, 8 - top                               # (a short window: the rows scroll, Settings stays put)
         self._rows = []
         active = self.shell.active
         rows = self.items()
@@ -392,7 +402,12 @@ class Sidebar(tk.Canvas):
         for it in rows + [{"group": None}] + bottom:
             if "group" in it:
                 if it["group"] is None:                       # the bottom: (Update,) Settings
-                    y = max(y + 8, h - len(bottom) * (rh + 2) - 12)
+                    pin = h - len(bottom) * (rh + 2) - 12
+                    self._full_more = max(0, y + top + 8 - pin)   # how far the rows run under the bottom part
+                    y = pin
+                    if self._full_more:                       # the rows scroll behind it: cover them, drop their hits
+                        self.create_rectangle(0, y - 6, w - 1, h, fill=bg, outline="")
+                        self._rows = [r for r in self._rows if r[2] <= y - 6]
                     self.create_line(10, y, w - 10, y, fill=C["line"])
                     y += 8
                     continue
@@ -426,7 +441,7 @@ class Sidebar(tk.Canvas):
             y0, y1 = y, y + rh
             x0, x1 = (6, w - 6) if not self.compact else (4, w - 4)
             on_tab = (mod is not None and not self.compact and k not in self.folded
-                      and self.shell.tab_current(k) in self.shell.tab_titles(k))
+                      and (self.shell.tab_current(k) in self.shell.tab_titles(k) or getattr(mod, "own_row", None)))
             sel = k == active and not on_tab
             if sel:
                 self._marker(mk, x0, y0, x1, y1, acc, sel_bg, bg)
@@ -524,7 +539,7 @@ class Sidebar(tk.Canvas):
         return y1 + 2
 
     def _tab_row(self, it, y, w, mk, acc, sel_bg, bg, hov_bg, txt, sel_txt, grp, t, nav):
-        sel = self.shell.active == it["of"] and self.shell.tab_current(it["of"]) == it["tab"]
+        sel = self.shell.active == it["of"] and (it.get("own") or self.shell.tab_current(it["of"]) == it["tab"])
         return self._nested_row(it["key"], it["tab"], it["depth"], y, w, acc, sel_bg, hov_bg, txt, sel_txt, grp, t,
                                 sel=sel)
 

@@ -15,6 +15,7 @@ _data = None
 _by_text = {}          # normalized mod wording -> [(stat, negate)]
 _bases_by_len = []     # base names, longest first (to find a base inside a magic item's name)
 _class_by_text = {}    # "body armors" -> class id
+SHIELD_TEXTS = ("tower shields", "crest shields", "targes")
 _fallback = [None]     # 1.40: the window plugs in a lookup on the trade site's own stat list (for lines not in gamedata)
 LEARNED_FILE = "learned_stats.json"     # wordings learned that way, kept between sessions
 # lines that describe the whole item, not a mod
@@ -96,6 +97,8 @@ def load():
         for cid, c in d["classes"].items():
             _class_by_text[c["name"].lower()] = cid
         _class_by_text.update({"life flasks": "flask", "mana flasks": "flask", "foci": "focus", "warstaves": "quarterstaff"})
+        # 1.0.0 split Shields into three item classes; all three are still shields.
+        _class_by_text.update({t: "shield" for t in SHIELD_TEXTS if "shield" in d["classes"]})
         _data = d
         return d
 

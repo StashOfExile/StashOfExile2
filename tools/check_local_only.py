@@ -1,8 +1,10 @@
 """Local-only files stay out of git.
 
-Two checks:
+Three checks:
   * a tracked file whose path matches the local-only path list
   * a line in the public docs that matches the local-only word list
+  * a tracked picture or sound that isn't on the list of our own art (tools/check_media.py): nothing taken from
+    the game is ever in git
 
 Run: python3 tools/check_local_only.py. Exit 1 on a hit; CI runs it with the other checks."""
 import os
@@ -44,6 +46,10 @@ def main():
                         bad.append(f"{p}:{n}: local-only wording")
         except OSError:
             continue
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import check_media
+    bad += [f"{p}: a picture or sound that isn't our own art" for p in check_media.strays(files)]
+    bad += [f"{p}: picture data inside the file" + (f" at {w}" if w else "") for p, w in check_media.hidden(ROOT, files)]
     if bad:
         print("check_local_only: FAIL\n  " + "\n  ".join(bad))
         return 1

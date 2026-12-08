@@ -33,6 +33,49 @@ def maps():
     return data()["maps"]
 
 
+def chase():
+    """{fight name: [chase drops]} for the Boss Ledger, from poe2db with credit (bossdata.json "chase")."""
+    return {k: list(v) for k, v in (data().get("chase") or {}).items()}
+
+
+def chase_items():
+    """Every chase drop of every fight, once each, A to Z: the Boss Ledger's Log a drop list."""
+    return sorted({i for v in chase().values() for i in v}, key=str.lower)
+
+
+def chase_sources(item):
+    """How many sources name this chase drop's boss: 2 (poe2db and Path of Building agree), 1, or 0 when unknown."""
+    st = ((data().get("chase_meta") or {}).get(item) or {}).get("status")
+    return {"verified": 2, "single": 1}.get(st, 0)
+
+
+def chase_asof():
+    """(game version, day checked "8 Dec") of the chase drop list; ("", "") when the data has none."""
+    d = data()
+    day = str(d.get("chase_checked") or "")
+    try:
+        import datetime
+        t = datetime.date.fromisoformat(day)
+        day = f"{t.day} {t.strftime('%b')}"
+    except ValueError:
+        day = ""
+    return str(d.get("chase_game") or ""), day
+
+
+def boss_page(members):
+    """The first poe2db page among a fight's bosses (bossdata.json "info" page), or ""."""
+    for m in members or ():
+        u = str((data()["info"].get(m) or {}).get("page") or "")
+        if u.startswith("https://poe2db.tw/"):
+            return u
+    return ""
+
+
+def fights():
+    """{area: fight name} for bosses fought together or as phases of one fight (Boss Ledger)."""
+    return dict(data().get("fights") or {})
+
+
 def bosses_for(map_name):
     e = maps().get(str(map_name or "").strip())
     return list(e["bosses"]) if e else []
@@ -88,6 +131,14 @@ def says(line):
         if i < 0:
             continue
         text = " ".join(s[i + len(b) + 4:].split()).lower()
-        dead = {" ".join(t.split()).lower() for t in voice(b).get("death") or []}
+        v = voice(b)
+        dead = {" ".join(t.split()).lower() for t in v.get("death") or []}
+        if " " not in b and "," not in b:
+            # owner, 7 Dec 2026: a player can be named like a one-word boss (Atziri) and talk in local chat, which
+            # the log prints the same way. Then only the boss's own lines count. Other channels carry a mark the
+            # log reader already skips; a name with a space or comma is never a player's.
+            known = dead | {" ".join(t.split()).lower() for t in v.get("fight") or []}
+            if text not in known:
+                continue
         return b, "death" if text in dead else "fight"
     return None

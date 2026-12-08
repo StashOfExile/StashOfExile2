@@ -4,6 +4,7 @@ Search first; sort by Most traded, Most valuable or A–Z.
 
 The pictures are poe.ninja's (the paths it sends with its prices), loaded once from the game's image server into
 the data folder's art cache and drawn small. GGG ToS: looks only - nothing here touches the game."""
+from .pricefmt import sig
 import hashlib
 import os
 import threading
@@ -64,17 +65,31 @@ class LocalIcons:
                     n, u = rn.get(cid), image_url(path)
                     if n and u:
                         out.setdefault(str(n).lower(), (str(n), u))
+                # owner, 8 Dec 2026: one picture list everywhere - the uniques' links poe.ninja already sent (Price
+                # Checks' icons.json) too, so no page asks for a picture another page already has
+                self._exchange = set(out)            # (names() lists only these: Top Up's and Stockpile's items)
+                from .pricecheck_page import icons
+                for n, u in (icons() or {}).items():
+                    if n and str(u or "").startswith("https://"):
+                        out.setdefault(str(n).lower(), (str(n), u))
             except Exception:
                 buglog.caught()
             self._map, self._at = out, time.time()
         return self._map
 
     def names(self):
-        """Every item poe.ninja sends a picture for, in the game's spelling."""
-        return sorted(n for n, _u in self._names().values())
+        """Every item on poe.ninja's exchange lists that has a picture, in the game's spelling."""
+        m = self._names()
+        ex = getattr(self, "_exchange", None)
+        return sorted(n for k, (n, _u) in m.items() if ex is None or k in ex)
 
     def has(self, name):
         return str(name or "").lower() in self._names()
+
+    def url(self, name):
+        """The picture link poe.ninja sent for this name, or None."""
+        got = self._names().get(str(name or "").lower())
+        return got[1] if got else None
 
     def get(self, name):
         got = self._names().get(str(name or "").lower())
@@ -287,7 +302,7 @@ class RatesList(tk.Frame):
         self.right = tk.Frame(bar, bg=C["panel"])
         self.right.pack(side="right")
         from .style import flowify
-        flowify(bar)                                       # D3: the sort chips and Refresh wrap at Drawer width
+        flowify(bar)                                       # D3: the sort chips wrap at Drawer width
         self.kinds = tk.Canvas(self, height=34, bg=C["panel"], highlightthickness=0, bd=0)  # All, Currency, Runes ...
         self.kinds.pack(fill="x", padx=16)
         self.kinds.bind("<Button-1>", self._kind_click)
@@ -624,14 +639,17 @@ class RatesList(tk.Frame):
                                 xy += [sx0 + j * (sx1 - sx0) / max(1, len(pts) - 1), cy + 8 - (p - lo) / span * 16]
                         cv.create_line(*xy, fill=col, width=2)
                 per = 1 / v
-                cv.create_text(cols[3] - 16, cy, text=f"{per:,.0f}" if per >= 10 else f"{per:.2g}", anchor="e",
+                cv.create_text(cols[3] - 16, cy, text=f"{per:,.0f}" if per >= 10 else sig(per, 2), anchor="e",
                                font=("Segoe UI", 10), fill=txt)
                 bx0, bx1 = cols[3], W - 70
                 if bx1 - bx0 > 30:
                     cv.create_rectangle(bx0, cy - 3, bx1, cy + 3, fill=t.c("surface_sunken"), outline="")
                     cv.create_rectangle(bx0, cy - 3, bx0 + (bx1 - bx0) * min(1, vol / top_vol) ** 0.5, cy + 3,
                                         fill=brass, outline="")
-                if vol < THIN:
+                if str(name).lower() in getattr(WPRICES, "odd", {}):   # owner, 8 Dec 2026: far off its usual range
+                    from .core.oddprice import ODD
+                    cv.create_text(W - 12, cy, text=ODD, anchor="e", font=("Segoe UI", 9, "bold"), fill=warn)
+                elif vol < THIN:
                     cv.create_text(W - 12, cy, text="! Thin", anchor="e", font=("Segoe UI", 9, "bold"), fill=warn)
                 else:
                     cv.create_text(W - 12, cy, text=f"{vol:,.0f}", anchor="e", font=("Segoe UI", 9), fill=mut)

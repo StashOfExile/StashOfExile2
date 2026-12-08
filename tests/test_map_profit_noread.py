@@ -30,7 +30,7 @@ def tearDownModule():
 PRICES = {"Exalted Orb": 0.002, "Divine Orb": 1.0, "Vaal Orb": 0.001}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import artfixture  # noqa: E402
-WAYSTONE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "waystone_cell.png")
+WAYSTONE = "waystone_cell.png"
 
 
 def digit_cell(text, size=70):
@@ -221,16 +221,16 @@ class Waystones(unittest.TestCase):
         from PIL import Image
         from soe2 import config
         MP._WAY.clear()
-        self.assertEqual(MP.waystone_tier(Image.open(WAYSTONE)), 15)
+        self.assertEqual(MP.waystone_tier(Image.open(artfixture.screen(WAYSTONE))), 15)
         artfixture.download_waystone(config.P("art"))
         MP._WAY.clear()
         self.assertIsNotNone(MP._waystone_ref())
-        self.assertEqual(MP.waystone_tier(Image.open(WAYSTONE)), 15)
+        self.assertEqual(MP.waystone_tier(Image.open(artfixture.screen(WAYSTONE))), 15)
         self.assertIsNone(MP.waystone_tier(digit_cell("")), "not a waystone")
 
     def test_counted_by_tier_with_no_number(self):
         from PIL import Image
-        cell = {"sig": None, "count": 1, "shown": False, "img": Image.open(WAYSTONE)}
+        cell = {"sig": None, "count": 1, "shown": False, "img": Image.open(artfixture.screen(WAYSTONE))}
         self.assertEqual(MP.identify([cell], {}, refs=None)[0], {"Waystone (Tier 15)": 1})
 
 
@@ -304,7 +304,7 @@ class FavoursJunk(unittest.TestCase):
         import numpy as np
         from PIL import Image
         from soe2 import favours as FV
-        way = np.asarray(Image.open(WAYSTONE).convert("RGB"))[:, :, ::-1].copy()
+        way = np.asarray(Image.open(artfixture.screen(WAYSTONE)).convert("RGB"))[:, :, ::-1].copy()
         img = np.zeros((200, 200, 3), np.uint8)
         img[10:80, 10:80] = way
         grid = (10, 10, 70, 70)

@@ -2,6 +2,9 @@
 
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
+from .pricefmt import sig
+from .core import leagues as LG
+from . import pricefmt as _pf
 import collections
 import csv
 import json
@@ -160,6 +163,8 @@ def plain_notes(md):
         # 2.134.1 (feedback: drop that from the update available screen): the release page's
         # "Check your download" block (SHA-256s, VirusTotal link) is for the GitHub page - the app checks the
         # checksum itself, and a link in this dialog can't be clicked
+        if t.startswith(">"):
+            continue        # the release page's "Coming from 2.x?" box: this app already updates by itself
         if t.startswith("**Check your download"):
             skip = "head"
             continue
@@ -377,6 +382,10 @@ def whatsnew_rect(root, want_h=None):
     ww, hh = 660, want_h or 600
     x, y = gamemon.center(root, ww, hh)
     return ww, hh, x, y
+
+
+NEW_LEAGUE = "New league: {league}. Switch?"
+UPDATE_LATER = "Can't check for updates right now. Try again later."
 
 
 class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
@@ -1471,7 +1480,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """The one-line status of each pack follows the last check (updated in place, no redraw)."""
         from . import crafthelper as CH
         st = packcheck.state()
-        for attr, text, tip in (("mm_ch_pack_lbl", CH.pack_line(st), packcheck.CRAFT_TIP),
+        for attr, text, tip in (("mm_ch_pack_lbl", CH.pack_line(st), ""),      # owner, 8 Dec 2026: no tip
                                 ("tk_camp_pack", self.camp_pack_text(), packcheck.CAMP_TIP)):
             lab = getattr(self, attr, None)
             if lab is None:
@@ -1532,6 +1541,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if kind == "ok" and hasattr(self, "upd_badge"):            # 2.48.0: the taskbar badge follows every check
             self.ev_update_badge(data.get("tag_name"))
         mode = getattr(self, "_upd_mode", "ask")
+        if kind == "later":                                 # GitHub's rate limit: the next app start checks again
+            if mode == "ask":
+                self._say(UPDATE_LATER)
+            return
         if mode == "badge":                                 # 2.100.0: start-up look with the switches off: badge only
             return
         if mode != "ask":                                   # automatic check at start: quiet unless there is news
@@ -2378,14 +2391,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.rates_win and self.rates_win.winfo_exists():
             self.draw_rates()
 
-    def refresh_rates_now(self):
-        lg = SETTINGS.get("league")
-        if lg and not self._rates_busy:
-            self._rates_busy = True
-            threading.Thread(target=self._rates_worker, args=(lg, True), daemon=True).start()
-            self.rates_lbl.config(text="Rates: updating…  ")
-            self.root.after(2500, lambda: self.rates_win and self.rates_win.winfo_exists() and self.draw_rates())
-
     def on_rates_auto(self):
         SETTINGS["rates_auto"] = self.rates_auto_var.get()
         save_json("settings.json", SETTINGS)
@@ -2552,7 +2557,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for i, (cur, v) in enumerate(rows[:120]):
             vol = RATES.vol.get(cur, 0)
             out.append((f"r{i}", dict(values=(cur_name(cur, names), fmt_worth(v),
-                                              (f"{1 / v:,.0f}" if 1 / v >= 10 else f"{1 / v:.2g}"), f"{vol:,.0f}"),
+                                              (f"{1 / v:,.0f}" if 1 / v >= 10 else _pf.sig(1 / v, 2)), f"{vol:,.0f}"),
                                       tags=("thin",) if vol < 5 else (("odd",) if i % 2 else ()))))
         # UI rule 22: a typed number only re-words the converter above - the table and the list are drawn again
         # only when the rates themselves changed
@@ -2622,7 +2627,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         hn, wn = self.ex_have.get(), self.ex_want.get()
 
         def num(x):
-            return _amt(x) if x >= 1 else f"{x:.3g}"
+            return _amt(x) if x >= 1 else sig(x)
         self.ex_market.config(text=f"1 {hn}  ≈  {num(r)} {wn}")
         self.ex_back.config(text=f"Market rate from poe.ninja.  1 {wn} ≈ {num(1 / r)} {hn}.")
         P1 = C["panel"]
@@ -3093,7 +3098,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._app_toast = t["win"]
         return t["win"]
 
-    def info_card(self, text, actions=(), secs=25):
+    def info_card(self, text, actions=(), secs=25, ok=True):
         """A note above the list you can't miss (the status line is easy to miss). Replaces the previous one; goes
         away by itself after `secs`, or with OK."""
         old = getattr(self, "_info_card", None)
@@ -3118,7 +3123,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 self._info_card = None
         for label, fn in actions:
             ttk.Button(btns, text=label, command=lambda f=fn: (close(), f())).pack(side="left", padx=(0, 8))
-        ttk.Button(btns, text="OK", command=close).pack(side="left")
+        if ok:
+            ttk.Button(btns, text="OK", command=close).pack(side="left")
         lbl = tk.Label(card, text=text, bg=C["panel2"], fg=C["text"], anchor="w", justify="left", font=("Segoe UI", 10))
         lbl.pack(side="left", fill="x", expand=True)
         lbl.bind("<Configure>", lambda e: lbl.config(wraplength=max(300, e.width - 10)))
@@ -3412,8 +3418,19 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 cb["values"] = leagues
             except tk.TclError:
                 self.league_combos.remove(cb)
+        newest = self.newest_league(leagues)
         if SETTINGS["league"] not in leagues:              # first start, or your old league is gone from the list:
-            self.league_changed(self.newest_league(leagues))   # the newest league (same handling as picking one)
+            self.league_changed(newest)                    # the newest league (same handling as picking one)
+        elif LG.ask_switch(SETTINGS["league"], leagues, newest, SETTINGS.get("league_newest")):
+            self.info_card(NEW_LEAGUE.format(league=newest), [("Switch", lambda n=newest: self.league_switch(n)),
+                                                              ("Not now", lambda: None)], secs=600, ok=False)
+        if SETTINGS.get("league_newest") != newest:        # (asked once: "Not now" never asks again for it)
+            SETTINGS["league_newest"] = newest
+            save_json("settings.json", SETTINGS)
+        self.league_var.set(SETTINGS["league"])
+
+    def league_switch(self, league):
+        self.league_changed(league)
         self.league_var.set(SETTINGS["league"])
 
     def league_combo(self, parent, width=24):
@@ -4601,7 +4618,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         st = rec["state"]
         stamp = ""
         if st == "done":
-            if rec.get("skip"):
+            if rec.get("single_only"):                        # Bulk Pricing doesn't search rare or unique gear
+                est = "—"
+            elif rec.get("skip"):
                 est = "low value"
             elif rec.get("nomatch"):
                 est = "NO MATCH"
@@ -5094,6 +5113,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             cols = tuple(c for c in cols if c in self.NARROW_COLS) or cols
         if tuple(self.tree["displaycolumns"]) != cols:
             self.tree["displaycolumns"] = cols
+            fit = getattr(self.tree, "fit_now", None)        # (columns shown or hidden: fill the width again)
+            if fit:
+                fit()
 
     def cols_set(self, cid, on):
         cur = [c for c in self.bulk_cols_off() if c != cid] + ([] if on else [cid])
@@ -6078,6 +6100,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if not can:                                          # not on the trade site: nothing to tick
             nt = cv.create_text(tx, y1 - s_(2), text="not on the trade site", anchor="nw", font=_f(cv, 8),
                                 fill=C["red"], tags=(tag,))
+            y1 = max(y1 + s_(14), (cv.bbox(nt) or (0, 0, 0, 0))[3] + 2)
+        elif m.get("unknown"):                               # a jewel mod 1.0 removed, outside Standard
+            from .core.legacy_mods import UNKNOWN
+            nt = cv.create_text(tx, y1 - s_(2), text=UNKNOWN, anchor="nw", font=_f(cv, 8), fill=C["muted"],
+                                tags=(tag,))
             y1 = max(y1 + s_(14), (cv.bbox(nt) or (0, 0, 0, 0))[3] + 2)
         by = y + s_(2)
         rect = cv.create_rectangle(bx, by, bx + box, by + box, outline=_box_line(cv, can),

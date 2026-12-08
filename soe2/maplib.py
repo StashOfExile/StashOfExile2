@@ -42,6 +42,18 @@ def learned():
     return d if isinstance(d, dict) else {}
 
 
+def _known_kind(name):
+    """A learned area's kind: the boss data's own (Atziri's Temple is a Pinnacle area), else "Learned"."""
+    try:
+        from . import bosses
+        kind = (bosses.maps().get(name) or {}).get("kind")
+        return kind if kind in KINDS else "Learned"
+    except Exception:
+        from . import buglog
+        buglog.caught()
+        return "Learned"
+
+
 def library(reload=False):
     """{map name: {"kind", "ids": [area ids], "level", "learned": bool}} - shipped areas + learned ones."""
     global _lib
@@ -54,7 +66,8 @@ def library(reload=False):
     for aid, a in learned().items():
         if a.get("not_map") or not a.get("name"):
             continue
-        e = out.setdefault(a["name"], {"kind": "Learned", "ids": [], "level": a.get("level"), "learned": True})
+        e = out.setdefault(a["name"], {"kind": _known_kind(a["name"]), "ids": [], "level": a.get("level"),
+                                       "learned": True})
         if aid not in e["ids"]:
             e["ids"].append(aid)
     _lib = out

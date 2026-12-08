@@ -2,6 +2,7 @@
 
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
+from .pricefmt import sig
 import threading
 import time
 import tkinter as tk
@@ -837,8 +838,10 @@ class WealthPage:
         m.tk_popup(e.x_root, e.y_root)
 
     def wealth_sort(self, col):
-        self.w_sort_rev = not self.w_sort_rev if self.w_sort_col == col else col in ("qty", "each", "total")
+        self.w_sort_rev = not self.w_sort_rev if self.w_sort_col == col else col in ("qty", "each", "total", "chg", "wchg")
         self.w_sort_col = col
+        for cid, title, _w, _a in self.W_COLS:
+            self.w_items.heading(cid, text=title + ((" ▼" if self.w_sort_rev else " ▲") if cid == col else ""))
         self.wealth_fill_items()
 
     # ---------------- events from the price update's thread
@@ -1069,7 +1072,7 @@ class WealthPage:
 
     @staticmethod
     def _w_each(v):
-        return fmt_div(v) if v >= 0.1 else f"{v:.3g} div"
+        return fmt_div(v) if v >= 0.1 else f"{sig(v)} div"
 
     @staticmethod
     def _w_signed(d):
@@ -1239,7 +1242,7 @@ class WealthPage:
                 xy.append((x, y))
             for y, v in ((12, hi), (H - 18, lo)):
                 cv.create_line(62, y, W - 8, y, fill=C["line"], dash=(2, 3))
-                cv.create_text(58, y, text=f"{v:.3g}", fill=C["muted"], anchor="e", font=("Segoe UI", 8))
+                cv.create_text(58, y, text=sig(v), fill=C["muted"], anchor="e", font=("Segoe UI", 8))
             col = C["green"] if pct > 0 else C["red"] if pct < 0 else C["muted"]
             cv.create_line(*[c for p in xy for c in p], fill=col, width=2)
             for x, y in xy:

@@ -63,8 +63,12 @@ class WellSoulsPage:
         before = getattr(self, "ws_here", False)
         self.ws_here = here
         if here and not before and not self.ws_cfg().get("asked"):
-            self.ws_ask()                                 # 2.90.0: nobody knew it was there - ask at the Well
-            return
+            if self.ws_cfg().get("on"):                   # owner, 8 Dec 2026: already on - never asked to turn it on
+                self.ws_cfg()["asked"] = True
+                save_json("settings.json", SETTINGS)
+            else:
+                self.ws_ask()                             # 2.90.0: nobody knew it was there - ask at the Well
+                return
         if not here and before:
             self.ws_ask_close()
         if here and not before and self.ws_cfg().get("on"):
@@ -93,8 +97,7 @@ class WellSoulsPage:
             self.log_error("the Desecration Helper question")
             return None
         bg = P["bg"]
-        tk.Label(body, text="You're at The Well of Souls: show each revealed option's tier? T1 is the best "
-                            "for that item type.", bg=bg, fg=P["text"], font=(P["font"], self.ov_font(10)),
+        tk.Label(body, text="You're at The Well of Souls: show each revealed option's tier?", bg=bg, fg=P["text"], font=(P["font"], self.ov_font(10)),
                  justify="left", anchor="w", wraplength=self.ov_px(420)).pack(fill="x")
         tk.Label(body, text=f"It reads your screen once each time you press {self.look_key_text()}, only while you're "
                             f"here. Change it any time: Overlay › Helpers.", bg=bg, fg=P["muted"], font=(P["font"], self.ov_font(9)),
@@ -249,9 +252,7 @@ class WellSoulsPage:
         for text, r, (x0, y0, x1, y1) in rows:
             ui = max(0.7, (y1 - y0) / 108.0)                   # a row is ~108 px at 1440p
             size = -max(11, int(15 * ui))
-            txt = W.label(r)
-            if r and r.get("tier") == 1 and not r.get("abyss"):
-                txt = "★ " + txt
+            txt = W.label(r)             # owner, 8 Dec 2026: the tier and nothing else - no star, the player decides
             w = tk.Toplevel(self.root)
             w.withdraw()
             w.overrideredirect(True)

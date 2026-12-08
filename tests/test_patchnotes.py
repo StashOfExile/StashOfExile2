@@ -58,3 +58,21 @@ class Rows(unittest.TestCase):
         finally:
             for k, v in keep.items():
                 SETTINGS.pop(k, None) if v is None else SETTINGS.__setitem__(k, v)
+
+
+class Pinned(unittest.TestCase):
+    """Owner, 7 Dec 2026: GGG's own patch-notes page is always first, a plain link; nothing reads that page."""
+    def test_the_link(self):
+        self.assertEqual(PN.PINNED, {"title": "Path of Exile 2: Patch Notes Forum",
+                                     "url": "https://pathofexile2.com/community/patch-notes"})
+
+    def test_first_on_the_dashboard_and_never_fetched(self):
+        import os
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        dash = open(os.path.join(root, "soe2", "dashboard_page.py"), encoding="utf-8").read()
+        self.assertIn("rows = [PN.PINNED] + PN.latest(3)", dash)
+        worker = ""
+        for d, _s, files in os.walk(os.path.join(root, "board", "src")):
+            worker += "".join(open(os.path.join(d, f), encoding="utf-8").read() for f in files if f.endswith(".js"))
+        self.assertTrue(worker)
+        self.assertNotIn("pathofexile2.com", worker, "the board never reads GGG's site")

@@ -33,6 +33,8 @@ ICONS = {
     "route": '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>',
     "trend": '<path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/>',
     "map": '<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/>',
+    "skull": '<path d="M12 3a7 7 0 0 0-7 7v3l2 2v3h10v-3l2-2v-3a7 7 0 0 0-7-7z"/><circle cx="9" cy="11" r="1.5"/>'
+             '<circle cx="15" cy="11" r="1.5"/><path d="M10 18v2M14 18v2"/>',
     "trophy": '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 3M16 6h3a3 3 0 0 1-3 3"/>'
               '<path d="M12 13v4M9 20h6"/>',
     "book": '<path d="M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 0 2 1h12"/>',
@@ -65,7 +67,7 @@ PAGE_ICON = {
     "_goto": "search", "_update": "up", "dashboard": "grid", "tracker": "layers", "pricecheck": "tag",
     "checks": "stack", "favorites": "star", "ratemods": "rate", "rates": "swap", "insights": "bars",
     "wealth": "coins", "regex": "regex", "crafthelper": "hammer", "plan": "flag", "mapprofit": "route",
-    "money": "trend", "maps": "map", "leaderboards": "trophy", "search": "book",
+    "money": "trend", "maps": "map", "leaderboards": "trophy", "bossledger": "skull", "search": "book",
     "library": "history", "modbook": "book", "notes": "note", "calendar": "calendar",
     "makeitem": "make", "craftcost": "receipt", "playtime": "clock",
 }

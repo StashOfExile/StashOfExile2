@@ -47,8 +47,8 @@ class MakeItemView:
 
         body = tk.Frame(p, bg=C["panel"])
         body.pack(fill="both", expand=True, padx=M, pady=(0, M))
-        body.columnconfigure(0, weight=5, uniform="mi")
-        body.columnconfigure(1, weight=4, uniform="mi")
+        body.columnconfigure(0, weight=2, uniform="mi")     # (the mod list needs the room more than the card)
+        body.columnconfigure(1, weight=3, uniform="mi")
         body.rowconfigure(0, weight=1)
 
         self.card = tk.Frame(body, bg=C["bg"], highlightthickness=2, highlightbackground=C["gold_dim"])
@@ -88,9 +88,19 @@ class MakeItemView:
         self.tree.heading("tier", text="Tier")
         self.tree.heading("ilvl", text="Item level")
         self.tree.heading("chance", text="Chance")
-        self.tree.column("#0", width=240, minwidth=160, stretch=True)
-        for c, w in (("tier", 46), ("ilvl", 84), ("chance", 96)):
+        self.tree.column("#0", width=240, minwidth=120, stretch=True)
+        for c, w in (("tier", 46), ("ilvl", 84), ("chance", 72)):
             self.tree.column(c, width=w, anchor="e", stretch=False)
+
+        def fit(_e=None):
+            """The Mod column takes the room the three number columns leave: Chance stays in view at every width."""
+            try:
+                room = self.tree.winfo_width() - 46 - 84 - 72 - 4
+                if room >= 120 and int(self.tree.column("#0", "width")) != room:
+                    self.tree.column("#0", width=room)
+            except tk.TclError:
+                pass
+        self.tree.bind("<Configure>", fit, add="+")
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")                  # (first: the list never pushes it, or Chance, out of sight)

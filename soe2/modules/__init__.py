@@ -45,6 +45,7 @@ class Module:
     hidden = False
     beta = False        # 2.38.0: tagged BETA, still shown (labs: hidden unless Labs is on)
     advanced = False    # 2.74.0
+    own_row = None      # a page with child pages: the name its own page is listed by, first under it
     parent = None       # 2.33.0: a child tool's parent module (see "How the app is organized" below)
 
     def __init__(self, app):
@@ -85,6 +86,7 @@ def load(app):
     from .calendar import Calendar
     from .makeitem import MakeItem
     from .craftcost import CraftCost
+    from .bossledger import BossLedger
     return [cls(app) for cls in (Dashboard, Calendar, PriceCheck, PriceChecks, Wealth, ModBook, Library, Regex, Search, Tracker, Notes,
-                                 Rates, Insights, RateMods, MoneyMakers, CraftHelper, MakeItem, CraftCost, MapLibrary, MapProfit, Leaderboards, GamePlan,
+                                 Rates, Insights, RateMods, MoneyMakers, CraftHelper, MakeItem, CraftCost, MapLibrary, MapProfit, Leaderboards, BossLedger, GamePlan,
                                  Settings)]

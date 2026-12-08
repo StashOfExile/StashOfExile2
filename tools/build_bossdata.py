@@ -106,10 +106,17 @@ def build(src, audio):
         v = voice(ids, by_id) if ids else None
         if v and (v["fight"] or v["death"]):
             out_voice[b] = v
-    info = {b: {k: x for k, x in i.items() if k != "source"} for b, i in (src.get("info") or {}).items()}
+    info = {b: dict({k: x for k, x in i.items() if k != "source"}, **page_of(i)) for b, i in (src.get("info") or {}).items()}
     return {"version": 2, "game": src.get("game", ""),
             "note": "Built by tools/build_bossdata.py from tools/bossdata_src.json and the game's voice lines.",
-            "maps": src.get("maps", {}), "info": info, "voice": out_voice}
+            "maps": src.get("maps", {}), "fights": src.get("fights") or {}, "chase": src.get("chase") or {}, "chase_meta": src.get("chase_meta") or {},
+            "chase_game": src.get("chase_game", ""), "chase_checked": src.get("chase_checked", ""), "info": info, "voice": out_voice}
+
+
+def page_of(i):
+    """{"page": link} when the boss's source is its poe2db page: the Boss Ledger's link."""
+    u = str(i.get("source") or "")
+    return {"page": u} if u.startswith("https://poe2db.tw/") else {}
 
 
 def new_areas(src, areas):

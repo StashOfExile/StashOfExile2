@@ -19,6 +19,9 @@ from datetime import date
 
 GAMEDATA_VERSION = 1
 
+# 1.0.0 split Shields into Tower Shields, Crest Shields and Targes: one class here, as all three are still shields.
+SAME_CLASS = {"Tower Shield": "Shield", "Crest Shield": "Shield", "Targe": "Shield"}
+
 # EE2 category -> (class id, the game's "Item Class:" text, trade-site category, kind of item)
 CLASSES = {
     "Body Armour": ("body_armour", "Body Armours", "armour.chest", "armour"),
@@ -128,6 +131,7 @@ def main(ee2, out):
         if it.get("namespace") != "ITEM":
             continue
         cat = (it.get("craftable") or {}).get("category")
+        cat = SAME_CLASS.get(cat, cat)
         if cat not in CLASSES or not it.get("name"):
             continue
         cid = CLASSES[cat][0]

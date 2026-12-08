@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from soe2 import stashlayouts as L, stashread as SR  # noqa: E402
 
-STRIP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "stash_stacks.png")
+STRIP = "stash_stacks.png"
 
 
 class StackNumbers(unittest.TestCase):
@@ -16,7 +16,10 @@ class StackNumbers(unittest.TestCase):
 
     def test_strip(self):
         import cv2
-        img = cv2.imread(STRIP)
+        import sys as _s, os as _o
+        _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+        import artfixture
+        img = cv2.imread(artfixture.screen(STRIP))
         for i, want in enumerate((131, 671, 13, 1065, 3025, 2)):
             self.assertEqual(SR.read_number(img, (i * 82 + 6, 6, 70, 70), 1.0), want)
 

@@ -199,6 +199,9 @@ class CardView(CardLook):
         else:
             r["price"].configure(text=item.get("price") or "")
         r["basis"].configure(text=item.get("basis") or "")
+        if "estimate" in r:
+            from .pricefmt import ESTIMATE
+            r["estimate"].configure(text=ESTIMATE if item.get("estimate") else "")
         pic = r.get("pic")
         if pic is not None and item.get("pic") is not None and str(pic.cget("image")) != str(item["pic"]):
             pic.configure(image=item["pic"], width=PIC, height=PIC)    # (the picture arrived after the build)
@@ -354,6 +357,9 @@ class CardView(CardLook):
         else:
             self.refs["price"] = self._lab(b, item.get("price") or "", fg=P["big"], size=16, bold=True, head=True,
                                            side="left", padx=8, pady=8)
+        from .pricefmt import ESTIMATE                   # owner, 8 Dec 2026: a small tag beside every price
+        self.refs["estimate"] = self._lab(b, ESTIMATE if item.get("estimate") else "", fg=P.get("accent", P["big"]),
+                                          size=9, bold=True, side="right", padx=(0, 8))
         self.refs["basis"] = self._lab(b, item.get("basis") or "", fg=P["muted"], size=9, side="right", padx=8)
 
     def _listings(self, f, listings, layout, title="SIMILAR LISTINGS", gap=16):

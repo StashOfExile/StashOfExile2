@@ -1092,6 +1092,8 @@ class PriceCheckPage:
                        justify="left", bd=0, pady=0)
         why.pack(side="left", fill="x", expand=True)
         why.bind("<Configure>", lambda e, lab=why: self._pc_why_resized(e, lab))   # (2.128.0: only a real change)
+        est = tk.Label(top, text="", bg=P2, fg=C["accent"], font=("Segoe UI", font_size(9, k), "bold"), bd=0,
+                       padx=0, pady=0)                        # owner, 8 Dec 2026: a small tag beside every price
         try:                                             # one height for every state: the big line and two small ones
             bl = tkf.Font(font=big.cget("font")).metrics("linespace")
             sl = tkf.Font(font=why.cget("font")).metrics("linespace")
@@ -1099,7 +1101,7 @@ class PriceCheckPage:
             f.pack_propagate(False)
         except tk.TclError:
             pass
-        return types.SimpleNamespace(frame=f, big=big, how=how, info=info, info_tip=info_tip, why=why, k=k)
+        return types.SimpleNamespace(frame=f, big=big, how=how, info=info, info_tip=info_tip, why=why, est=est, k=k)
 
     def _pc_foot_build(self, body):
         """3.3.0 owner: one row - Search again (the page's one orange button) | Trade Site | ☆ Favorite, Broaden Search
@@ -1237,6 +1239,9 @@ class PriceCheckPage:
             ns.big.config(text="○ No matching listings" if not rec.get("manual") else "Check by hand",
                           fg=C["text"], font=("Segoe UI", font_size(14, ns.k), "bold"))
             why = "Untick a mod or lower a Min." if not rec.get("manual") else ""
+            if rec.get("single_only"):                   # owner, 8 Dec 2026: a skipped row says why, where you look
+                ns.big.config(text=rec.get("label") or "")
+                why = ""
             if broaden_offer(rec):                       # owner: the next step, one click (3.0.6: every item)
                 why = f"Next: {broaden_offer(rec)['next']}"
         elif st == "error":
@@ -1271,6 +1276,14 @@ class PriceCheckPage:
             else:
                 ns.info.pack_forget()
             ns.why.config(text=(" · " + why) if info and why else why)
+            from .pricefmt import ESTIMATE
+            priced = st == "done" and rec.get("est") is not None and not rec.get("nomatch")
+            if priced:
+                set_cfg(ns.est, text=ESTIMATE)
+                if not ns.est.winfo_manager():
+                    ns.est.pack(side="right", padx=(8, 0))
+            else:
+                ns.est.pack_forget()
         except tk.TclError:
             pass
         return fewer

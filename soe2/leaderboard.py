@@ -137,6 +137,8 @@ def map_entries(sessions, current=None, now=None):
             out.append({"cat": cat, "key": m["name"], "secs": round(float(t), 1), "league": league,
                         "cls": cls.get(ch, ""), "char": ch, "level": m.get("level") or 0,
                         "deaths": int(m.get("deaths") or 0), "at": int(m.get("first") or s.started)})
+            if "bosses" in m:                              # Boss Ledger: who spoke in it (tracker.py)
+                out[-1]["bosses"] = dict(m["bosses"] or {})
     return out
 
 

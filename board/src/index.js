@@ -1999,6 +1999,17 @@ async function ninjaProxy(req, url, ctx) {
   return res;
 }
 
+// Owner, 8 Dec 2026: one switch for every install. TRADE_OFF = "1" in the board's settings makes each app stop its
+// trade site requests; any other value lets them run. The word rides on answers the app already asks for.
+function tradeWord(env) { return String(env?.TRADE_OFF || "") === "1" ? "off" : "on"; }
+function tradeStamp(res, env) {
+  try {
+    const h = new Headers(res.headers);
+    h.set("X-SOE2-Trade", tradeWord(env));
+    return new Response(res.body, { status: res.status, headers: h });
+  } catch (_e) { return res; }
+}
+
 // ------------------------------------------------------------------ routing
 export default {
   async fetch(req, env, ctx) {
@@ -2008,7 +2019,7 @@ export default {
     const rv = /^\/revisions\/(\d+)(?:\/(review))?$/.exec(path);
     try {
       // 3.3.0: poe.ninja's prices for every app, cached here - no database work on this path
-      if (path.startsWith("/ninja/") && req.method === "GET") return await ninjaProxy(req, url, ctx);
+      if (path.startsWith("/ninja/") && req.method === "GET") return tradeStamp(await ninjaProxy(req, url, ctx), env);
       await migrate(env);
       try { await housekeeping(env); } catch (_e) { /* next request */ }
       // Steam news: the hourly job looks every 6 hours (Free plan: no meta read on every request)
@@ -2027,8 +2038,8 @@ export default {
       if (path === "/mods/unmatched") return unmatchedMods(env);
       if (path === "/maps/ratings") return cached("/maps/ratings", CACHE_SECS, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
       if (path === "/campaign/zones") return campaignZones(env);
-      if (path === "/events" && req.method === "GET") return cached("/events", CACHE_SECS, () => eventList(env));   // 3.3.0: no account needed
-      if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization")) return patchList(env, null);
+      if (path === "/events" && req.method === "GET") return tradeStamp(await cached("/events", CACHE_SECS, () => eventList(env)), env);   // 3.3.0: no account needed
+      if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization")) return tradeStamp(await patchList(env, null), env);
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);
       if (path === "/bugs" && req.method === "POST") return bugReport(req, env);

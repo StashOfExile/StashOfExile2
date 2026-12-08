@@ -163,9 +163,27 @@ class Panel(unittest.TestCase):
             self.assertNotIn(name, self.app.al_chips, name)
         self.assertFalse(isinstance(tbt, ttk.Button), "nothing to test: no Test button")
 
+    def test_sections_like_features(self):
+        """Owner, 8 Dec 2026: Overlay › Helpers looks like Settings › Features: a titled section a group, each helper
+        the app's switch with one gray line. A search hides in place."""
+        from soe2.alerts_page import AlertsPage
+        app = self.app
+        self.assertEqual(list(app.al_heads), [g for g, _k in AlertsPage.HELPER_GROUPS])
+        for key, r in app.al_rows.items():
+            self.assertEqual(r["switch"].winfo_class(), "TCheckbutton", key)
+            self.assertTrue(r["line"].cget("text"), key)
+        cells = {k: r["row"] for k, r in app.al_rows.items()}
+        app.al_q.set("ritual")
+        self.root.update()
+        self.assertEqual([k for k, c in cells.items() if c.winfo_manager()], ["ritual"])
+        self.assertEqual([g for g, (o, _g) in app.al_heads.items() if o.winfo_manager()], ["In maps"])
+        app.al_q.set("")
+        self.root.update()
+        self.assertTrue(all(c.winfo_manager() for c in cells.values()))
+        self.assertEqual({k: r["row"] for k, r in app.al_rows.items()}, cells, "the same widgets: nothing rebuilt")
+
     def test_helpers_table_has_no_remind_column(self):
         said = [t for t in texts(self.app.al_table)]
-        self.assertIn("Options", said)
         self.assertNotIn("Remind", said)
         self.assertNotIn("leave_reminder", self.app.breach_cfg())
         self.assertFalse(hasattr(self.app, "al_leave"))

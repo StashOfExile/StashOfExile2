@@ -416,6 +416,62 @@ def install(app):
     root.bind_class("Treeview", "<Control-C>", lambda e: copy_rows(e.widget) and "break", add="+")
     for ev in ("<<TreeviewOpen>>", "<<TreeviewClose>>"):
         root.bind_class("Treeview", ev, lambda e: schedule_restripe(e.widget), add="+")
+    excel_columns(root)
+
+
+# Owner, 7 Dec 2026: dragging a column's edge works like a spreadsheet. Tk's own drag keeps the table's total width,
+# so it shrinks or grows the columns to the right as you drag; and Tk fits every stretching column back into the
+# list's width, so the dragged one jumps back. Here nothing stretches while you drag, the drag changes that one
+# column only, and afterwards only the last column stretches to fill the space.
+_EXCEL_TCL = r"""
+namespace eval ttk::treeview {}
+proc ttk::treeview::soe2.cols {w} {
+    set cols [$w cget -displaycolumns]
+    if {$cols eq "#all" || $cols eq ""} { set cols [$w cget -columns] }
+    return [llength $cols]
+}
+proc ttk::treeview::resize.press {w x y} {
+    variable State
+    set State(pressMode) "resize"
+    set State(resizeColumn) [$w identify column $x $y]
+    set start [expr {[lsearch -exact [$w cget -show] tree] >= 0 ? 0 : 1}]
+    set last [soe2.cols $w]
+    for {set i $start} {$i <= $last} {incr i} { $w column #$i -stretch 0 }
+}
+proc ttk::treeview::resize.drag {w x} {
+    variable State
+    set col $State(resizeColumn)
+    set n [string range $col 1 end]
+    set start [expr {[lsearch -exact [$w cget -show] tree] >= 0 ? 0 : 1}]
+    set last [soe2.cols $w]
+    set left 0
+    set total 0
+    for {set i $start} {$i <= $last} {incr i} {
+        set cw [$w column #$i -width]
+        if {$i < $n} { incr left $cw }
+        incr total $cw
+    }
+    set xo [expr {round([lindex [$w xview] 0] * $total)}]
+    set new [expr {max([$w column $col -minwidth], $x - $left + $xo)}]
+    $w column $col -width $new
+}
+proc ttk::treeview::resize.release {w x} {
+    set start [expr {[lsearch -exact [$w cget -show] tree] >= 0 ? 0 : 1}]
+    set last [soe2.cols $w]
+    for {set i $start} {$i <= $last} {incr i} {
+        $w column #$i -stretch [expr {$i == $last}]
+    }
+}
+"""
+
+
+def excel_columns(root):
+    """Once per app: column edges drag like a spreadsheet's, in every list (Tk's own drag code, replaced)."""
+    try:
+        root.tk.eval("package require Ttk")
+        root.tk.eval(_EXCEL_TCL)
+    except tk.TclError:
+        buglog.caught()
 
 
 NINJA_URL = "https://poe.ninja/"
@@ -436,3 +492,73 @@ def open_poe2db():
         return True
     except Exception:
         return False
+
+
+def fit_shares(widths, floors, room):
+    """Column widths that fill `room` exactly, each in proportion to its width now and never under its floor.
+    widths, floors: lists in display order. When even the floors don't fit, the floors (the list then scrolls)."""
+    n = len(widths)
+    if not n or room <= 0:
+        return list(widths)
+    if sum(floors) >= room:
+        return [int(f) for f in floors]
+    out, free, left = [None] * n, room, list(range(n))
+    while left:                                   # a column pinned at its floor gives its share to the others
+        total = sum(max(1, widths[i]) for i in left)
+        pinned = [i for i in left if max(1, widths[i]) * free / total < floors[i]]
+        if not pinned:
+            for i in left:
+                out[i] = int(max(1, widths[i]) * free / total)
+            break
+        for i in pinned:
+            out[i] = int(floors[i])
+            free -= out[i]
+            left.remove(i)
+    out[-1] += room - sum(out)                    # (rounding: the last column takes the odd pixels)
+    return out
+
+
+def fit_columns(tree, floor=lambda cid: 40):
+    """Owner, 8 Dec 2026: the columns fill the list's full width and refit when it resizes, so every column stays
+    in view. One refit per resize, in place."""
+    job = [None]
+
+    def refit():
+        job[0] = None
+        try:
+            cols = [c for c in tree["displaycolumns"] if c != "#all"] or list(tree["columns"])
+            room = tree.winfo_width() - 4
+            if room < 50 or not cols:
+                return
+            now = [int(tree.column(c, "width")) for c in cols]
+            new = fit_shares(now, [int(floor(c)) for c in cols], room)
+            for c, w0, w1 in zip(cols, now, new):
+                if w0 != w1:
+                    tree.column(c, width=w1)
+        except tk.TclError:
+            pass
+
+    def soon(_e=None):
+        if job[0] is None:
+            job[0] = tree.after_idle(refit)
+
+    def dragged(_e=None):
+        """A heading border was dragged: the widths you set stay, the last column takes up the difference."""
+        try:
+            cols = [c for c in tree["displaycolumns"] if c != "#all"] or list(tree["columns"])
+            room = tree.winfo_width() - 4
+            now = [int(tree.column(c, "width")) for c in cols]
+            last = now[-1] + room - sum(now)
+            if room < 50 or sum(now) == room:
+                return
+            if last >= int(floor(cols[-1])):
+                tree.column(cols[-1], width=last)
+            else:
+                soon()
+        except tk.TclError:
+            pass
+    tree.bind("<Configure>", soon, add="+")
+    tree.bind("<ButtonRelease-1>", lambda e: tree.after_idle(dragged), add="+")
+    tree.fit_now = soon
+    return soon
+

@@ -68,6 +68,8 @@ def call(method, path, params=None, body=None, get=None):
         r = (get or requests.request)(method, url() + path, params=params, json=body, headers=headers, timeout=TIMEOUT)
     except Exception as e:
         return False, f"Couldn't reach the community board ({e.__class__.__name__}). Check your internet."
+    from .online import tradeswitch                           # (the board's word on trade site requests)
+    tradeswitch.heard(getattr(r, "headers", None))
     try:
         data = r.json()
     except Exception:

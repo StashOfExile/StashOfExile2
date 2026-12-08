@@ -178,7 +178,8 @@ class PageBar(GradientBar):
             kids = sh.children(top)
             if not kids:
                 return []
-            return [(top, sh.modules[top].title)] + [(c.key, c.title) for c in kids]
+            own = getattr(sh.modules[top], "own_row", None) or sh.modules[top].title
+            return [(top, own)] + [(c.key, c.title) for c in kids]
         except Exception:
             return []
 
@@ -1986,7 +1987,7 @@ class Shell:
             self.app._say(f"{self.modules[key].title} is for community board admins.", 8)
             return
         if not self.visible(self.modules[key]):            # 2.131.0: its feature is off
-            self.app._say(f"{self.modules[key].title} is off: turn it on in Settings › General › Features.", 8)
+            self.app._say(f"{self.modules[key].title} is off: turn it on in Settings › Features.", 8)
             return
         if PAGES and key not in OVER:                       # 2.62.0: one page at a time (2.131.0: Settings
             for k, w in self.windows.items():               # opens over it)

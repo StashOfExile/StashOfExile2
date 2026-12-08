@@ -81,6 +81,8 @@ def mod_impact(rec, mod):
     ov = (rec.get("ov") or {}).get(ov_key(mod))
     if ov in IMPACTS:
         return ov
+    if mod.get("unknown"):                  # a jewel mod 1.0 removed, in a league that has only 1.0 jewels: never
+        return "ignore"                     # searched unless you tick it (soe2/core/legacy_mods.py)
     if as_base(rec):                        # Item rarity Normal / Magic on a rare: its mods would find nothing
         return "ignore"
     if cultivated(rec) and mod.get("kind") not in ("Total", "Rune") and mod.get("sid"):
@@ -170,6 +172,21 @@ def trade_filters(api_age):
 RARITY_CHOICES = [("Any", None), ("Normal", "normal"), ("Magic", "magic"), ("Rare", "rare"), ("Unique", "unique"),
                   ("Unique (Foil)", "uniquefoil"), ("Any Non-Unique", "nonunique")]
 RARITY_OF_ITEM = {"Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
+
+
+GEAR_SINGLE = "Skipped: use a single price check"
+SINGLE_SRC = ("pc", "fav", "ledger")     # a single price check, a Favorite, a Farming Strategies setup item
+
+
+def bulk_gear(rec):
+    """Owner, 8 Dec 2026: Bulk Pricing prices jewels, tablets, waystones, normal and magic bases, gems and
+    socketables. Rare and unique gear is not searched there: its price needs a person choosing the mods."""
+    it = (rec or {}).get("item") or {}
+    if (rec or {}).get("src") in SINGLE_SRC or not it.get("gear") or it.get("waystone"):
+        return False
+    if it.get("gclass") in ("jewel", "tablet", "waystone") or str(it.get("class") or "").lower() in ("jewel", "jewels"):
+        return False
+    return it.get("rarity") in ("Rare", "Unique") and not as_base(rec)
 
 
 def as_base(rec):

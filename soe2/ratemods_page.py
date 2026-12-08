@@ -1830,7 +1830,7 @@ class RateModsPage:
             b = ttk.Button(row, text=label, style=style, command=lambda k=k: pick(k))
             b.pack(side="left", padx=4)
             self.rm_ask_btns[k] = b
-        tk.Label(box, text="Not now asks once more in a few days. Either way, it's always in Modifiers › Mod Lab.",
+        tk.Label(box, text="Not now asks once more in a few days. Either way, it's always in Codex › Mod Lab.",
                  bg=P2, fg=C["muted"], font=("Segoe UI", 9), wraplength=440, justify="center").pack(pady=(12, 0))
         w.protocol("WM_DELETE_WINDOW", lambda: pick("not_now"))
         self.rm_ask_pick = pick

@@ -165,7 +165,7 @@ def snapshot(text, rules=None, tiers=None):
                                           "quality", "sockets", "socket_types", "ilvl", "search", "notes", "waystone",
                                           "gear", "group_id")}
     out["item"].update({k: it[k] for k in ("area_level", "top_other") if it.get(k) is not None})
-    rec = {"id": 1, "item": it, "src": "manual", "ov": {}, "opts": None, "raw": text}
+    rec = {"id": 1, "item": it, "src": "pc", "ov": {}, "opts": None, "raw": text}   # the single price check: Bulk Pricing leaves rare and unique gear to it
     eng = EN.Engine({1: rec}, queue.Queue())
     eng.table = TABLE
     queries = []

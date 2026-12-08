@@ -169,7 +169,7 @@ class SetupPage(unittest.TestCase):
 
     def open(self, settings, feats=lambda k: True):
         SETTINGS.update(settings)
-        with mock.patch("soe2.features.on", feats), \
+        with mock.patch("soe2.features.on", feats), mock.patch("soe2.features.shown", feats), \
                 mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
             w = self.app.features_picker()
         self.root.update()

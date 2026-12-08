@@ -24,7 +24,10 @@ FIX = os.path.join(ROOT, "tests", "fixtures")
 
 def shot(name):
     """The owner's 2560 x 1440 screenshots, kept at 1280 x 720 (JPEG)."""
-    return Image.open(os.path.join(FIX, name)).convert("RGB")
+    import sys as _s, os as _o
+    _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+    import artfixture
+    return Image.open(artfixture.screen(name)).convert("RGB")
 
 
 def shifted(img, dx, dy):

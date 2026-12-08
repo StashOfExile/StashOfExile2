@@ -220,8 +220,8 @@ def worth_items():
     out = [{"page": p, "tab": tab, "icon": ic, "name": name, "head": head, "body": body, "punch": punch,
             "button": f"Open {name}"} for p, tab, ic, name, head, body, punch in WORTH]
     for g in FEAT.ALL:
-        if not FEAT.on(g["key"]):
-            out.append({"page": "settings", "tab": "General", "icon": "layers", "name": g["name"],
+        if not FEAT.shown(g["key"]):
+            out.append({"page": "settings", "tab": "Features", "icon": "layers", "name": g["name"],
                         "head": f"{g['name']} is switched off.", "body": g["what"], "punch": "",
                         "button": "Turn on in Settings"})
     if FEAT.on("overlay"):
@@ -388,7 +388,7 @@ class Dashboard(tk.Canvas):
         """The 3 newest patch posts. Click one: Steam's page with the full notes, in the browser."""
         from . import patchnotes as PN
         PN.refresh(done=lambda: self.after(0, self.redraw) if hasattr(self, "redraw") else None)
-        rows = PN.latest(3)
+        rows = [PN.PINNED] + PN.latest(3)
         t = TH.ST.theme
         mut, acc, brass = t.c("text_muted"), t.c("accent"), t.c("accent_2")
         plain_f, bold = ("Segoe UI", 10), ("Segoe UI", 10, "bold")
@@ -397,10 +397,6 @@ class Dashboard(tk.Canvas):
         h = top + max(1, len(rows)) * rh + 8
         self._card(x0, y, x1, y + h)
         _hid, up = self._head(x0, y, x1, "Patch Notes")
-        if not rows:
-            self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
-                             text="No patch notes yet.")
-            return y + h + GAP
         import webbrowser
         from . import newchip
         for i, n in enumerate(rows):
@@ -410,20 +406,21 @@ class Dashboard(tk.Canvas):
             tag = f"pn_{i}"
             lit = self.hover == tag
             tx = x0 + 20
-            if PN.is_new(n):                                 # 3.3.0 owner: NEW until you open it
+            if n is not PN.PINNED and PN.is_new(n):          # 3.3.0 owner: NEW until you open it
                 from .sidebar import ink_on                  # the same chip as the rail's
                 from .style import C
                 tx = newchip.draw(self, tx, ry + rh / 2, C["accent"], ink_on(C["accent"]), anchor="w", size=8) + 8
             # 3.3.0 owner: "<title> - Steam - Wed, September 2, 2026"
-            tail = " - ".join(p for p in (PN.source_of(n), PN.day_of(n)) if p)
+            tail = "" if n is PN.PINNED else " - ".join(p for p in (PN.source_of(n), PN.day_of(n)) if p)
             tid = self.create_text(tx, ry + rh / 2, anchor="w", text=n["title"], tags=(tag,),
                                    font=("Segoe UI", 10, "bold underline") if lit else bold, fill=acc if lit else brass)
             if tail:
                 self.create_text(self.bbox(tid)[2], ry + rh / 2, anchor="w", text=" - " + tail, font=plain_f,
                                  fill=mut, tags=(tag,))
 
-            def go(u=n["url"]):
-                PN.mark_seen(u)
+            def go(u=n["url"], pinned=n is PN.PINNED):
+                if not pinned:
+                    PN.mark_seen(u)
                 webbrowser.open(u)
                 self.later()
             self.acts[tag] = go
@@ -462,6 +459,73 @@ class Dashboard(tk.Canvas):
         if tip:
             self.tips[tag] = tip
         return x0
+
+    # ---- owner, 8 Dec 2026: one line, once per new feature (mockup B)
+    NEW_NEVER_TIP = "Never ask about new features again"
+
+    def _new_pages(self):
+        from . import features as FEAT
+        from . import newchip
+        from .overlay import key_label
+        pc = key_label(SETTINGS.get("pc_key") or "") or ""
+        return [(k, FEAT.page_what(k, pc)) for k, _w in FEAT.new_asks(
+            {page for name, (page, tab) in newchip.FEATURES.items() if tab is None and newchip.is_new(name)})]
+
+    def _new_done(self, keys, never=False):
+        from . import features as FEAT
+        from .config import save_json
+        FEAT.new_never() if never else FEAT.new_answered(keys)
+        save_json("settings.json", SETTINGS)
+        self.later()
+
+    def _new_turn_on(self, key):
+        from . import features as FEAT
+        FEAT.set_page(key, True)
+        self._new_done([key])
+        try:
+            self.app.features_apply()
+            self.app.shell.open(key)
+        except Exception:
+            buglog.caught()
+
+    def _new_feature(self, x0, y, x1):
+        """-> the y under the line, or y unchanged when there is nothing to ask."""
+        try:
+            asks = self._new_pages()
+        except Exception:
+            buglog.caught()
+            return y
+        if not asks:
+            return y
+        from .names import PAGES
+        from . import newchip
+        t = TH.ST.theme
+        h = 60
+        self._card(x0, y, x1, y + h)
+        chip = self.create_text(x0 + 20, y + h // 2, text=newchip.WORD, anchor="w", font=("Segoe UI", 9, "bold"),
+                                fill=t.c("accent"))
+        tx = self.bbox(chip)[2] + 12
+        keys = [k for k, _w in asks]
+        xx = self.create_text(x1 - 28, y + h // 2, text="×", font=("Segoe UI", 14), fill=t.c("text_muted"),
+                              tags=("nf_never",))
+        self.acts["nf_never"] = lambda: self._new_done(keys, never=True)
+        self.tips["nf_never"] = self.NEW_NEVER_TIP
+        bx = self._button(self.bbox(xx)[0] - 16, y + 8, "Not now", "nf_later", lambda: self._new_done(keys)) - 12
+        if len(asks) == 1:
+            key, what = asks[0]
+            bx = self._button(bx, y + 8, "Turn on", "nf_on", lambda: self._new_turn_on(key), strong=True)
+            name = self.create_text(tx, y + h // 2, text=PAGES.get(key, key), anchor="w",
+                                    font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
+            line = self.create_text(self.bbox(name)[2] + 12, y + h // 2, text=what + ".", anchor="w",
+                                    font=("Segoe UI", 10), fill=t.c("text_muted"))
+            if self.bbox(line)[2] > bx - 12:               # a narrow window: the name alone, never under a button
+                self.delete(line)
+        else:
+            many = self.create_text(tx, y + h // 2, text=f"{len(asks)} new features", anchor="w",
+                                    font=("Segoe UI", 12, "bold", "underline"), fill=t.c("accent"), tags=("nf_many",))
+            self.acts["nf_many"] = lambda: self.app.settings_open("Features")
+            del many
+        return y + h + GAP
 
     # ---- 3.3.0 owner: the one-time Count me as a user question
     def _usage_prompt(self, x0, y, x1, narrow):
@@ -870,7 +934,7 @@ class Dashboard(tk.Canvas):
         vis = visible_parts(wn is not None, bool(recs), any(on for _n, on in hs))
 
         # -- header: greeting, one line, the buttons
-        y = PAD
+        y = self._new_feature(PAD, PAD, W - PAD)             # owner, 8 Dec 2026: one line, once per new feature
         try:                                                 # your community name, if you gave one
             from . import board as B
             who = ((B.session().get("user") or {}).get("name") or "").strip()
@@ -931,8 +995,8 @@ class Dashboard(tk.Canvas):
             self.create_text(PAD + 24, y + 30, text="Your Dashboard shows the parts you turn on.", anchor="nw",
                              font=(head, 16), fill=strong)
             self._button(W - PAD - 24, y + 80, "Choose features", "b_feat",
-                         (lambda: sh.open_tab("settings", "General") if sh else None), primary=True,
-                         tip="Opens Settings › General › Features.")
+                         (lambda: sh.open_tab("settings", "Features") if sh else None), primary=True,
+                         tip="Opens Settings › Features.")
             self._h = y + 150 + PAD
             self.configure(scrollregion=(0, 0, W, self._h))
             return

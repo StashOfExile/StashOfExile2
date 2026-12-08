@@ -143,7 +143,7 @@ class Session:
                 if idx is None:
                     self.maps.append({"area": data["area"], "name": pretty_area(data["area"]), "level": data["level"],
                                       "seed": data["seed"], "first": ts, "time": 0.0, "entries": 1, "deaths": 0,
-                                      "char": _char_now()})
+                                      "char": _char_now(), "bosses": {}})
                     idx = len(self.maps) - 1
                 elif not (self.where and self.where.get("sub") and self.where.get("map") == idx):
                     self.maps[idx]["entries"] += 1          # (back from its depths isn't another entry)
@@ -183,11 +183,31 @@ class Session:
                 self.afk_total += max(0.0, ts - self.afk_since)
                 self.afk_since = None
             return False
+        if kind == "say":                   # Boss Ledger: who spoke in this map run; a death line stays
+            return self._heard(data)
         if kind == "death":
             self.deaths += 1
             if self.where and self.where.get("map") is not None:
                 self.maps[self.where["map"]]["deaths"] += 1
             return True
+        return False
+
+    def _heard(self, data):
+        w = self.where
+        if not w or w.get("kind") != "map" or w.get("map") is None:
+            return False
+        try:
+            from .bosses import says
+            hit = says(f"] {data.get('who', '')}: {data.get('text', '')}")
+        except Exception:
+            buglog.caught()
+            return False
+        if not hit:
+            return False
+        seen = self.maps[w["map"]].setdefault("bosses", {})
+        boss, what = hit
+        if seen.get(boss) != "death":
+            seen[boss] = what
         return False
 
     def map_count(self):

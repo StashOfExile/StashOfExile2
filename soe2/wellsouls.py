@@ -3,17 +3,18 @@ from
 the desecration window, compare them against the tier database and show the tier as a small overlaid helper).
 
 How it works:
-  * Client.txt says you entered The Well of Souls (area Abyss_Hub) -> the helper is on while you're there (no
-    always-on watcher; feedback). A small notice over the game says so.
-  * While there, a light look at where the window opens (screen center, or the space left of the inventory): its
-    title plate is the warm parchment color. Only then is the option box read (Windows' own text reader).
+  * Client.txt says you entered The Well of Souls (area Abyss_Hub) -> the helper waits for your Read Key while
+    you're there. Nothing looks at the screen until you press it. A small notice over the game says so.
+  * One Read Key press takes one picture. In that picture the helper checks where the window opens (screen center,
+    or the space left of the inventory): its title plate is the warm parchment color. If it is there, the option
+    box is read from the same picture (Windows' own text reader).
   * Each option -> its wording with the numbers taken out -> tierdata.json (built by tools/build_tierdata.py from
     the game data, RePoE): every tier of that mod per item type, with its value ranges. The item type comes from
     the options themselves (Movement Speed only rolls on boots ...) and from the item's picture in the slot (matched
     against the game's own item art). T1 = the best tier for that item type.
   * The three Abyss lords' own mods (Kurgal, Amanamu, Ulaman) have one range: they show as Abyss with where the roll
     sits in it.
-GGG ToS: it only looks at your screen and draws tags on top; nothing is sent to the game."""
+GGG ToS: one picture per Read Key press, tags drawn on top; nothing is sent to the game."""
 import base64
 import difflib
 import json

@@ -84,6 +84,7 @@ class MapLibraryPage:
                 ("best", "Best", 70, "e"))
         tv = ttk.Treeview(box, columns=[c[0] for c in cols], show="headings", selectmode="extended", height=8)
         self.ml_sort = ("map", False)
+        self.ml_titles = {c[0]: c[1] for c in cols}
         for cid, title, w, anchor in cols:
             tv.heading(cid, text=title, command=lambda c=cid: self.ml_sort_by(c))
             tv.column(cid, width=w, minwidth=50, anchor=anchor, stretch=cid in ("map", "boss"))
@@ -181,7 +182,17 @@ class MapLibraryPage:
     def ml_sort_by(self, col):
         cur, rev = self.ml_sort
         self.ml_sort = (col, not rev if cur == col else False)
+        self.ml_sort_marks()
         self.ml_fill()
+
+    ML_DOWN = ("com", "runs")           # numbers: the first click already lists the highest first
+
+    def ml_sort_marks(self):
+        """▲ or ▼ on the sorted heading. Words read A to Z, numbers high to low, ranks and times best first."""
+        col, rev = self.ml_sort
+        for cid, title in self.ml_titles.items():
+            down = (col in self.ML_DOWN) != rev
+            self.ml_tv.heading(cid, text=title + ((" ▼" if down else " ▲") if cid == col else ""))
 
     def ml_set(self, rank):
         sel = list(self.ml_tv.selection())

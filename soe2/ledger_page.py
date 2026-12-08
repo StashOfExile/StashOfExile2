@@ -646,7 +646,7 @@ class LedgerPage:
                 "-" if f["per_hour"] is None else f"{f['per_hour']:.1f}", ""))
 
     def fl_sort_by(self, col):
-        self.fl_sort = (col, not self.fl_sort[1] if self.fl_sort[0] == col else True)
+        self.fl_sort = (col, not self.fl_sort[1] if self.fl_sort[0] == col else col not in ("note", "item", "v"))   # words: A to Z first
         self.fl_fill_sheet()
 
     def fl_draw_chart(self):

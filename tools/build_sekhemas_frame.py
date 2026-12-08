@@ -1,7 +1,7 @@
 """Builds the trial map's frame parts in soe2/sekhemas.json (the Trial of the Sekhemas helper's map check) from a
 screenshot of the open trial map (any resolution; the map window in the middle, as the game shows it).
 
-  python3.12 tools/build_sekhemas_frame.py tests/fixtures/sekhemas_map_a.jpg
+  python3.12 tools/build_sekhemas_frame.py testdata/screens/sekhemas_map_a.jpg
 
 Each part is a piece of the map window's frame that is the same on every floor - the scroll's four roller knobs,
 the title bar's two ends and its info / close buttons, the arch button - kept as a small gray picture (its spot in
