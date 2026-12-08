@@ -71,15 +71,29 @@ def pick_asset(rel, frozen=None):
     return order[0] if order else None
 
 
+LATER = {"on": False}             # GitHub said 403 or 429: no more update checks until the app starts again
+
+
+def _later(r):
+    """A 403 or 429 from GitHub is its rate limit: check again after the next app start, and say nothing."""
+    if r.status_code in (403, 429):
+        LATER["on"] = True
+    return LATER["on"]
+
+
 def latest_release():
     """-> ("ok", release dict) / ("none", msg) / ("error", msg). One small public request; nothing is sent about you.
     2.143.0: full releases only (each is built and tested locally first; no previews)."""
+    if LATER["on"]:
+        return "later", ""
     if linux_build():
         return latest_linux()
     try:
         r = requests.get(RELEASE_URL, headers={"Accept": "application/vnd.github+json", "User-Agent": APP_UA}, timeout=20)
     except Exception as e:
         return "error", f"Could not reach GitHub ({e}). Check your internet."
+    if _later(r):
+        return "later", ""
     if r.status_code == 404:
         return "none", "No release has been published yet."
     if r.status_code != 200:
@@ -104,10 +118,14 @@ def newest_linux(releases):
 
 def latest_linux():
     """The Linux build's check: the newest release with a Linux download (one small public request)."""
+    if LATER["on"]:
+        return "later", ""
     try:
         r = requests.get(LINUX_URL, headers={"Accept": "application/vnd.github+json", "User-Agent": APP_UA}, timeout=20)
     except Exception as e:
         return "error", f"Could not reach GitHub ({e}). Check your internet."
+    if _later(r):
+        return "later", ""
     if r.status_code != 200:
         return "error", f"GitHub answered {r.status_code}."
     try:
