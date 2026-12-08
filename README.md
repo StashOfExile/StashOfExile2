@@ -71,7 +71,7 @@ Every read and its trigger: [docs/THIRD_PARTY_POLICY.md](docs/THIRD_PARTY_POLICY
 **Mods**
 - Mod Lab
 - Market Insights
-- Craft Helper
+- The Forge
 
 **Stash**
 - Wealth

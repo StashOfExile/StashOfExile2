@@ -20,7 +20,7 @@ PAGES = {
     "ratemods": "Mod Lab",              # 3.2.0 owner: was Rate Mods
     "wealth": "Wealth",
     "money": "Farming Strategies",          # UI overhaul: was Money Makers (Craft Helper moved to its own page)
-    "crafthelper": "Craft Helper",      # UI overhaul: was a Money Makers tab
+    "crafthelper": "The Forge",         # owner, 8 Dec 2026: was Craft Helper
     "makeitem": "Make an Item",         # 3.3.0 owner: under Price Checks
     "craftcost": "Craft Cost Tracker",  # 3.3.0 owner: BETA, under Craft Helper
     "playtime": "Play Time",            # 3.3.0 owner: active vs AFK time per day, from the session tracker (r75)
@@ -186,6 +186,10 @@ SOCKETABLES_PAGES = ("Runes", "Kalguuran Runes", "Soul Cores", "Idols", "Ancient
 GAME_SEARCH_GROUPS = ("Tablets", "Waystones", "Atlas Masters", "Vaal Temple", "Pinnacles & Areas",
                       "Trial of the Sekhemas", "Trial of Chaos", "Ritual Altars", "Leagues")
 
+# A page's name before its last rename -> its key, so an old saved layout or link still opens it. It joins OLD, and
+# with it the leftover check, once every document says the new name.
+PAGE_WAS = {"Craft Helper": "crafthelper"}       # owner, 8 Dec 2026: The Forge
+
 OLD = {
     "When you click X": "Close to system tray",     # 3.4.0 owner: one tray setting, an ON | OFF switch
     "X closes the app": "Close to system tray",
@@ -225,7 +229,8 @@ OLD = {
     "calm alert card": "Alert card",
     "Labs": "Features",
     "Beta features": "Features",
-    "Craft helper": "Craft Helper",
+    "Craft helper": "The Forge",
+    # "Craft Helper" joins this list with TOS.md's own line, which names it and waits for the owner
     "Desecration helper": "Desecration Helper",
     "Well of Souls helper": "Desecration Helper",
     "Campaign helper": "Campaign Helper",

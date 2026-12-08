@@ -28,7 +28,7 @@ class Rail(unittest.TestCase):
         S.apply_look(TH.DEFAULT, root)
         S.setup_style(root)
         mods = {k: types.SimpleNamespace(key=k, title=t, icon="•", kind="module", parent=None, labs=False, beta=b)
-                for k, t, b in (("crafthelper", "Craft Helper", True), ("ratemods", "Mod Lab", False))}
+                for k, t, b in (("crafthelper", "The Forge", True), ("ratemods", "Mod Lab", False))}
         shell = types.SimpleNamespace(active="ratemods", modules=mods, app=types.SimpleNamespace(drawer_look_on=lambda: True),
                                       listed=lambda m: True, children=lambda k: [], tab_titles=lambda k: [],
                                       tab_current=lambda k: None)
@@ -41,7 +41,7 @@ class Rail(unittest.TestCase):
             sb.delete("all")
             sb._redraw_rail(TH.ST.theme)
         words = [sb.itemcget(i, "text") for i in sb.find_all() if sb.type(i) == "text"]
-        self.assertEqual(words.count("BETA"), 1, "BETA on Craft Helper only")
+        self.assertEqual(words.count("BETA"), 1, "BETA on The Forge only")
 
 
 if __name__ == "__main__":
@@ -64,7 +64,7 @@ class RailChildren(unittest.TestCase):
         S.setup_style(root)
         mk = lambda k, t, p=None: types.SimpleNamespace(key=k, title=t, icon="•", kind="module", parent=p,
                                                          labs=False, beta=False)
-        mods = {"crafthelper": mk("crafthelper", "Craft Helper"), "craftcost": mk("craftcost", "Cost Tracker",
+        mods = {"crafthelper": mk("crafthelper", "The Forge"), "craftcost": mk("craftcost", "Cost Tracker",
                                                                                      "crafthelper"),
                 "ratemods": mk("ratemods", "Mod Lab")}
         kids = {"crafthelper": [mods["craftcost"]]}

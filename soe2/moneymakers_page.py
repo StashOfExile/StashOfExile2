@@ -1652,7 +1652,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         try:
             self.mm_ch_pairs_fill(kind, ttype, q)
         except Exception:
-            self.log_error("the Craft Helper's pairs")
+            self.log_error("the Forge's pairs")
         if not self.mm_tab_rows:
             msg = (f"No {CH.KINDS[kind]['one']} mods rated S or A yet: right-click a mod to rate it, or turn off Only "
                    "S and A." if only and not q else "No mods match the search.")

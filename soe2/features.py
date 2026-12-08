@@ -5,6 +5,7 @@ kept. Setup asks on a new install, one question a screen (features_page.py): clo
 at the next start. The same switches live in Settings › General › Features (one place in Settings). The beta features are a cluster of their own - this replaces the single "Show beta features" switch.
 Only app pages and features are here; every overlay helper's one switch is in Overlay › Helpers (HELPER_SWITCHES)."""
 from .config import SETTINGS
+from .names import PAGES
 
 GROUPS = (
     {"key": "price", "name": "Price checking", "keys": "pc_key",
@@ -44,7 +45,7 @@ BETA = (
     {"key": "money", "name": "Farming Strategies",
      "what": "Farming strategies from the community: pick one, run it, see what it made.",
      "modules": ("money",)},
-    {"key": "crafthelper", "name": "Craft Helper",
+    {"key": "crafthelper", "name": PAGES["crafthelper"],
      "what": "Copy a tablet or jewel: each mod gets a letter, S to F, and the item a next step - worth pricing, craft "
              "on, reforge or vendor. No prices are shown.",
      "modules": ("crafthelper",)},
