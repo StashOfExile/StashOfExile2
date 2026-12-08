@@ -215,7 +215,7 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
   assert.match(line("/gems"), /gems: \[\] \}\)/, "/gems: answers empty (3.4.1: no pooled prices)");
   for (const path of ["/mods/stats", "/mods/ratings", "/maps/ratings", "/events", "/official"]) {
     const l = line(path);
-    assert.match(l, /return cached\([^,]+, CACHE_SECS, \(\) =>/, `${path}: kept 10 minutes`);
+    assert.match(l, /return (tradeStamp\(await )?cached\([^,]+, CACHE_SECS, \(\) =>/, `${path}: kept 10 minutes`);   // /events also carries the trade word
     const maker = l.slice(l.indexOf("CACHE_SECS"));
     assert.ok(!/\b(req|me|headers)\b/.test(maker), `${path}: the answer is made from nothing about the caller`);
   }

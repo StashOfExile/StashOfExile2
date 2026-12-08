@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: 3 December 2026.
+Last updated: 8 December 2026.
 
 Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when. Nothing it sends is sold or used for ads.
 
@@ -53,6 +53,8 @@ After Leave, this PC makes new IDs, so nothing it sends later links back to you.
 - Sign-in for a community account: a scrambled token, for 180 days or until you sign out or choose Leave.
 - Report a Problem: until an admin marks it fixed or dismissed, then 180 days. The same report sent again opens it again. A hidden report stays until an admin changes it.
 - The scrambled IP copy: until the day ends (UTC), then deleted the next day.
+- Download counts, per day by list and app version: 90 days.
+- When your install last sent shared data, with its scrambled ID: until you choose Leave.
 
 ## Questions and deletion requests
 Write to stashofexile@gmail.com. Leave and delete my data in the app does the same immediately.

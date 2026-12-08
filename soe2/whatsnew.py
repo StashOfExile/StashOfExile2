@@ -45,6 +45,29 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.5": {
+        "lead": [
+            ("▲", "Improved", [
+                ("•", "Renamed Craft Helper to The Forge"),
+                ("•", "Moved Make an Item under The Forge"),
+                ("•", "Added Features tab to Settings"),
+                ("•", "Redesigned Overlay › Helpers"),
+                ("•", "Added Estimate tag to price checks"),
+                ("•", "Added odd price flag to Exchange Rates"),
+                ("•", "Added sorting and chase drop sources to Boss Ledger"),
+                ("•", "Added new league prompt"),
+                ("•", "Moved Market Insights to Trade"),
+                ("•", "Added Patch Notes Forum link to Dashboard"),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Bulk Pricing skips rare gear and says why"),
+                ("•", "Bulk Pricing columns keep their width"),
+                ("•", "Sidebar scrolls in a short window"),
+                ("•", "Desecration Helper shows tiers only"),
+                ("•", "Large prices show as plain numbers"),
+            ]),
+        ],
+    },
     "3.4.4": {
         "lead": [
             ("▲", "Improved", [
