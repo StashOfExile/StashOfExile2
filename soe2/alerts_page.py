@@ -161,6 +161,9 @@ from .look_page import UNSET_STATUS  # noqa: E402  (the helpers' status line whi
 LOOK_HELPERS = tuple(HELPER_HOW)                    # the helpers that need the Read Key
 
 
+HELPER_STATE = {"on": "✓ On", "off": "– Off", "warn": "⚠ Check"}    # Overlay › Helpers: a row's state
+
+
 def helper_blurb(key, look="your Read Key"):
     """A helper's one line: what it does."""
     return HELPER_BLURBS[key].replace(LOOK, look)
@@ -329,23 +332,20 @@ class AlertsPage:
         find_it = ttk.Button(ban, text="Find it…", command=self.tracker_pick_log)
         find_it.pack(side="right", padx=(8, 0))
         self.al_log_banner, self.al_log_after = ban, top
+        # owner, 8 Dec 2026: a list and a detail. Left, every helper as a switch, its name and its state; right, the
+        # picked helper's line, what it's doing now, its options and its Test button.
         tbl = tk.Frame(box, bg=P2)
         tbl.pack(fill="x", pady=(8, 0))
         self.al_table = tbl
-        tbl.grid_columnconfigure(1, minsize=300)
-        tbl.grid_columnconfigure(2, weight=1)
-        heads_ = {}
-        for c, t in ((0, "On / off"), (1, "Helper"), (2, "Options")):
-            heads_[c] = tk.Label(tbl, text=t, bg=P2, fg=C["muted"], font=sm)
-            heads_[c].grid(row=0, column=c, sticky="w", padx=(0, 12), pady=(0, 4))
-        r_ = [1]
-        self.al_find, self.al_heads, opt_cells = [], {}, []
-
-        def rule():
-            f = tk.Frame(tbl, bg=C["line"], height=1)
-            f.grid(row=r_[0], column=0, columnspan=4, sticky="ew")
-            r_[0] += 1
-            return f
+        lst = tk.Frame(tbl, bg=P2)
+        det = tk.Frame(tbl, bg=P2)
+        lst.grid(row=0, column=0, sticky="nw")
+        det.grid(row=0, column=1, sticky="new", padx=(24, 0))
+        tbl.grid_columnconfigure(1, weight=1)
+        lst.grid_columnconfigure(0, minsize=300)
+        det.grid_columnconfigure(0, weight=1)
+        r_ = [0]
+        self.al_find, self.al_heads, self.al_picked = [], {}, None
 
         def chip(parent, text, var, cmd, tip=None, locked=False):
             """An option of a helper: a small button, filled when on (as Money Makers' filters). locked (3.4.0, Vaal
@@ -485,37 +485,46 @@ class AlertsPage:
         # (2.132.2, feedback: Desecration moves up under the "play" settings, above Campaign)
         # (2.132.6, feedback: Temple is listed under Helpers, below Expedition)
         for group, keys in self.HELPER_GROUPS:
-            hr = rule()
-            hl = tk.Label(tbl, text=group.upper(), bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"))
-            hl.grid(row=r_[0], column=0, columnspan=4, sticky="w", pady=(8, 2))
-            self.al_heads[group] = (hr, hl)
+            hl = tk.Label(lst, text=group.upper(), bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w")
+            hl.grid(row=r_[0], column=0, sticky="ew", pady=(8 if r_[0] else 0, 2))
+            self.al_heads[group] = (hl,)
             r_[0] += 1
             for key in keys:
-                rl = rule()
-                r = r_[0]
                 on = own.get(key) or tk.BooleanVar(value=False)
-                sw = ttk.Checkbutton(tbl, variable=on, style=CB, command=lambda k=key: self.alerts_toggle(k))
-                sw.grid(row=r, column=0, sticky="w", padx=(0, 12), pady=4)
+                rowf = tk.Frame(lst, bg=P2, cursor="hand2")
+                rowf.grid(row=r_[0], column=0, sticky="ew")
+                r_[0] += 1
+                sw = ttk.Checkbutton(rowf, variable=on, style=CB, command=lambda k=key: self.alerts_toggle(k))
+                sw.pack(side="left", padx=(0, 8), pady=2)
                 Tooltip(sw, f"{names[key]}: on or off")
-                cell = tk.Frame(tbl, bg=P2)
-                cell.grid(row=r, column=1, sticky="w", padx=(0, 12), pady=4)
-                head = tk.Frame(cell, bg=P2)
-                head.pack(anchor="w")
-                nl = tk.Label(head, text=helper_short(names[key]), bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold"), anchor="w")
+                nl = tk.Label(rowf, text=helper_short(names[key]), bg=P2, fg=C["text"], font=("Segoe UI", 10),
+                              anchor="w", cursor="hand2")
                 nl.pack(side="left")
                 Tooltip(nl, helper_tip(key, self.look_key_text()))
                 if names[key] in _NEW.FEATURES:                 # 3.0.0: NEW until opened or used (newchip.py)
-                    _NEW.chip(head, names[key]).pack(side="left", padx=(8, 0))
+                    _NEW.chip(rowf, names[key]).pack(side="left", padx=(8, 0))
+                mark = tk.Label(rowf, text="", bg=P2, fg=C["accent"], font=sm, width=2, cursor="hand2")
+                mark.pack(side="right")                         # (› on the picked row: never by color alone)
+                stl = tk.Label(rowf, text="", bg=P2, fg=C["muted"], font=sm, cursor="hand2")
+                stl.pack(side="right", padx=(12, 4))
+                for w_ in (rowf, nl, stl, mark):
+                    w_.bind("<Button-1>", lambda _e, k=key: self.al_pick(k))
+                sw.bind("<FocusIn>", lambda _e, k=key: self.al_pick(k), add="+")     # (keyboard: Tab walks the list)
+                cell = tk.Frame(det, bg=P2)
+                cell.grid(row=0, column=0, sticky="new")
+                cell.grid_remove()
+                tk.Label(cell, text=names[key], bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"),
+                         anchor="w").pack(anchor="w")
                 bl = tk.Label(cell, text=blurb[key], bg=P2, fg=C["muted"], font=sm, anchor="w", justify="left",
-                              wraplength=320)
+                              wraplength=420)
                 bl.pack(anchor="w")
                 self.al_blurbs[key] = (bl, "Beta · " if key in beta else "")
                 st = tk.Label(cell, text="", bg=P2, fg=C["muted"], font=sm, anchor="w", justify="left",
-                              wraplength=320)
+                              wraplength=420)
                 st.pack(anchor="w")                 # (✓ On / – Off, and what it's doing now)
                 dot = tk.Label(cell, text="●", bg=P2, fg=DOT["off"])          # (kept for alerts_refresh; not shown)
-                oc = tk.Frame(tbl, bg=P2)
-                oc.grid(row=r, column=2, sticky="w", padx=(0, 12))
+                oh = tk.Label(cell, text="OPTIONS", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w")
+                oc = tk.Frame(cell, bg=P2)
                 mine, words = [], [names[key], blurb[key]]
                 for text, var, cmd, tip in opts.get(key, ()):
                     locked = text == "Vaal Lens" and _TMl.LENS_LOCKED
@@ -528,43 +537,39 @@ class AlertsPage:
                         self.al_lens_note = tk.Label(oc, text=LENS_LOCKED_LINE, bg=P2, fg=C["muted"], font=sm)
                         self.al_lens_note.pack(side="left", padx=(0, 8), pady=2)
                 words += more_opts(key, oc)
-                if oc.pack_slaves():                    # nav phase 2: the options wrap in a narrow window (Ritual's
-                    oc.grid_configure(sticky="ew")      # four chips were cut off)
+                if oc.pack_slaves():                    # (a helper with no options has no Options part)
+                    oh.pack(anchor="w", pady=(12, 4))
+                    oc.pack(fill="x")
                     flowify(oc, vgap=4)
-                    opt_cells.append((oc, r))
                 if key in tests:                        # (a helper with nothing to test - Ritual - has no button)
-                    tbt = ttk.Button(tbl, text="Open" if key in ("focus", "campaign", "music", "mapprofit") else "Test",
+                    tbt = ttk.Button(cell, text="Open" if key in ("focus", "campaign", "music", "mapprofit") else "Test",
                                      command=tests[key], width=6)
+                    tbt.pack(anchor="w", pady=(12, 0))
                 else:
-                    tbt = tk.Label(tbl, text="-", bg=P2, fg=C["muted"])
-                tbt.grid(row=r, column=3, sticky="e")
+                    tbt = tk.Label(cell, text="-", bg=P2, fg=C["muted"])
                 if key in test_tips and key in tests:
                     Tooltip(tbt, test_tips[key])
-                r_[0] += 2                              # (D3: the row after is where the options go when it's narrow)
                 snd = tk.BooleanVar(value=True)
                 self.al_rows[key] = {"dot": dot, "on": on, "sound": snd, "status": st, "what": what[key], "note": "",
-                                     "row": cell, "switch": sw, "grid": True, "chips": mine}
-                self.al_find.append((key, group, " ".join(words).lower(), (rl, sw, cell, oc, tbt)))
+                                     "row": cell, "switch": sw, "grid": True, "chips": mine, "state": stl,
+                                     "mark": mark, "name": nl, "line": rowf}
+                self.al_find.append((key, group, " ".join(words).lower(), (rowf, sw, cell, oc, tbt)))
+
         def narrow_table(_e=None, state={"narrow": None}):
-            """D3: under 900 px each helper's options go on the row under its description (as in the mockup); the
-            Options column heading goes with them."""
+            """Under 760 px, and in the Drawer, the picked helper's detail sits under the list."""
             look = getattr(self, "drawer_look_on", None)
-            narrow = tbl.winfo_width() < 900 or bool(look and look())
+            narrow = tbl.winfo_width() < 760 or bool(look and look())
             if narrow == state["narrow"] or tbl.winfo_width() < 2:
                 return
             state["narrow"] = narrow
-            for oc_, r0 in opt_cells:
-                vis = bool(oc_.grid_info())
-                if narrow:
-                    oc_.grid(row=r0 + 1, column=1, columnspan=2, sticky="ew", padx=(0, 12), pady=(0, 8))
-                else:
-                    oc_.grid(row=r0, column=2, columnspan=1, sticky="ew", padx=(0, 12), pady=0)
-                if not vis:
-                    oc_.grid_remove()
-            tbl.grid_columnconfigure(1, weight=1 if narrow else 0)
-            tbl.grid_columnconfigure(2, weight=0 if narrow else 1)
-            heads_[2].grid_remove() if narrow else heads_[2].grid()
+            if narrow:
+                det.grid(row=1, column=0, sticky="new", padx=0, pady=(12, 0))
+            else:
+                det.grid(row=0, column=1, sticky="new", padx=(24, 0), pady=0)
+            tbl.grid_columnconfigure(0, weight=1 if narrow else 0)
+            tbl.grid_columnconfigure(1, weight=0 if narrow else 1)
         tbl.bind("<Configure>", narrow_table, add="+")
+
         def look_chips(on):
             """drawer build: the option chips repainted for the look; in the Drawer "Find it…" is the orange button
             (mockups.html: the thing to do first)."""
@@ -603,36 +608,60 @@ class AlertsPage:
                                    button=("Clear search", lambda: (self.al_q.set(""), self.al_group.pick("All"))),
                                    bg_key="panel2")
         self.alerts_refresh()
+        self.al_pick(self.HELPER_GROUPS[0][1][0])
         return box
 
+    def al_pick(self, key):
+        """The helper whose detail shows beside the list: its row gets the › mark and a bold name. In place."""
+        rows = getattr(self, "al_rows", None) or {}
+        if key not in rows or key == getattr(self, "al_picked", None):
+            return
+        for k, r in rows.items():
+            if "mark" not in r:
+                continue
+            try:
+                r["row"].grid() if k == key else r["row"].grid_remove()
+                r["mark"].config(text="›" if k == key else "")
+                r["name"].config(font=("Segoe UI", 10, "bold") if k == key else ("Segoe UI", 10))
+            except tk.TclError:
+                pass
+        self.al_picked = key
+
     def al_filter(self):
-        """Search helpers + In maps / Play / Trading / Misc: the rows that match stay, every word you type has to be there."""
+        """Search helpers + In maps / Play / Trading / Misc: the rows that match stay, every word you type has to be
+        there. The detail follows: a picked helper that no longer matches hands over to the first one that does."""
         rows = getattr(self, "al_find", None)
         if not rows:
             return
         q = (self.al_q.get() or "").lower().split()
         grp = self.al_group.value
-        shown = set()
+        shown, keys = set(), []
         for key, group, words, ws in rows:
             ok = (grp == "All" or grp == group) and all(p in words for p in q)
-            for w in ws:
-                try:
-                    w.grid() if ok else w.grid_remove()
-                except tk.TclError:
-                    pass
+            try:
+                ws[0].grid() if ok else ws[0].grid_remove()
+            except tk.TclError:
+                pass
             if ok:
                 shown.add(group)
+                keys.append(key)
         for group, ws in self.al_heads.items():
             for w in ws:
                 try:
                     w.grid() if group in shown else w.grid_remove()
                 except tk.TclError:
                     pass
+        if keys and getattr(self, "al_picked", None) not in keys:
+            self.al_pick(keys[0])
         try:
             if shown:
                 self.al_empty.pack_forget()
-            elif not self.al_empty.winfo_manager():
-                self.al_empty.pack(pady=(16, 8), after=self.al_table)
+                if not self.al_table.winfo_manager():
+                    self.al_table.pack(fill="x", pady=(8, 0))
+            else:
+                self.al_table.pack_forget()
+                if not self.al_empty.winfo_manager():
+                    self.al_empty.pack(pady=(16, 8))
         except tk.TclError:
             pass
 
@@ -1066,6 +1095,13 @@ class AlertsPage:
                         lbl.pack(fill="x", padx=(24, 8), after=rows[k]["row"])
                     elif not show and lbl.winfo_manager():
                         lbl.pack_forget()
+                except tk.TclError:
+                    pass
+            sl = rows[k].get("state")              # the list's short state: a mark and a word
+            if sl is not None:
+                try:
+                    sl.config(text=HELPER_STATE[st], fg=C["red"] if st == "warn" else C["green"] if st == "on"
+                              else C["muted"])
                 except tk.TclError:
                     pass
             rows[k]["dot"].config(fg=DOT[st])

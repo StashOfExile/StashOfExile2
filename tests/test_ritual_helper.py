@@ -163,9 +163,29 @@ class Panel(unittest.TestCase):
             self.assertNotIn(name, self.app.al_chips, name)
         self.assertFalse(isinstance(tbt, ttk.Button), "nothing to test: no Test button")
 
+    def test_list_and_detail(self):
+        """Owner, 8 Dec 2026: a row is a switch, a name and its state; one helper's detail shows at a time, and a
+        pick changes it in place."""
+        app = self.app
+        self.assertEqual(app.al_picked, "breach")
+        cells = {k: r["row"] for k, r in app.al_rows.items()}
+        app.al_pick("temple")
+        self.root.update()
+        self.assertEqual([k for k, c in cells.items() if c.winfo_manager()], ["temple"])
+        self.assertEqual(app.al_rows["temple"]["mark"].cget("text"), "›")
+        self.assertEqual(app.al_rows["breach"]["mark"].cget("text"), "")
+        self.assertEqual({k: r["row"] for k, r in app.al_rows.items()}, cells, "the same widgets: nothing rebuilt")
+        for r in app.al_rows.values():
+            self.assertIn(r["state"].cget("text"), ("✓ On", "– Off", "⚠ Check"))
+        app.al_q.set("ritual")                          # the picked helper no longer matches: the detail follows
+        self.root.update()
+        self.assertEqual(app.al_picked, "ritual")
+        app.al_q.set("")
+        app.al_pick("breach")
+
     def test_helpers_table_has_no_remind_column(self):
         said = [t for t in texts(self.app.al_table)]
-        self.assertIn("Options", said)
+        self.assertIn("OPTIONS", said)
         self.assertNotIn("Remind", said)
         self.assertNotIn("leave_reminder", self.app.breach_cfg())
         self.assertFalse(hasattr(self.app, "al_leave"))
