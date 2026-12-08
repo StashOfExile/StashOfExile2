@@ -2840,8 +2840,8 @@
   "Sealed Vault": "Ytzara and Maztli",
   "Simulacrum of Delusion": "Simulacrum"
  },
- "chase_note": "Owner, 7 and 8 Dec 2026: the Boss Ledger's chase drops, per fight. Hand-checked, never from memory: each name comes from a page read on the 'checked' date. verified = poe2db and Path of Building's 'Source:' line agree; single = one of them only. Unverified names are never listed (see the private research notes). Random global drops such as Mirror of Kalandra and Hinekora's Lock are left out. Players can type any other name.",
- "chase_game": "0.5",
+ "chase_note": "Owner, 7 and 8 Dec 2026: the Boss Ledger's chase drops, per fight. Hand-checked, never from memory: each name comes from a page read on the 'checked' date. verified = poe2db and Path of Building's 'Source:' line agree; single = one of them only. Unverified names are never listed (see the private research notes). Random global drops such as Mirror of Kalandra and Hinekora's Lock are left out. Players can type any other name. Pass 2, 8 Dec 2026: GGG's 1.0.0 patch notes (pathofexile2.com/community/patch-notes): Beetlebite no longer drops from the King in the Mists, so it's off the list. The notes add new uniques and 12 new Lineage supports without naming their sources; they wait for pass 3.",
+ "chase_game": "1.0.0",
  "chase_checked": "2026-12-08",
  "chase": {
   "The Arbiter of Ash": [
@@ -2876,7 +2876,6 @@
    "Uul-Netol's Embrace"
   ],
   "The King in the Mists": [
-   "Beetlebite",
    "Ingenuity",
    "Pragmatism",
    "The Burden of Shadows"
@@ -3176,13 +3175,6 @@
    "status": "single",
    "sources": [
     "https://poe2db.tw/us/Lineage_Supports"
-   ]
-  },
-  "Beetlebite": {
-   "status": "verified",
-   "sources": [
-    "https://poe2db.tw/us/The_King_in_the_Mists",
-    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
    ]
   },
   "Ingenuity": {
