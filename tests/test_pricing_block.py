@@ -38,20 +38,24 @@ class BulkScope(unittest.TestCase):
         at = src.index("if bulk_gear(rec):")
         self.assertLess(at, src.index('rec["state"] = "pricing"', at - 200), "before any search starts")
         self.assertIn("label=GEAR_SINGLE", src[at:at + 400])
-        self.assertEqual(trade.GEAR_SINGLE, "Gear: use a single price check")
+        self.assertEqual(trade.GEAR_SINGLE, "Skipped: use a single price check")
+        self.assertIn("skip=True", src[at:at + 400], "the Status column reads Skipped, never Priced")
 
 
 class EstimateLine(unittest.TestCase):
     def test_the_words(self):
-        self.assertEqual(pricefmt.ESTIMATE, "Estimate: check the listings before you trade.")
+        self.assertEqual(pricefmt.ESTIMATE, "Estimate")
 
     def test_on_the_card_in_bulk_and_over_the_game(self):
         card = open(os.path.join(ROOT, "soe2", "pricecheck_page.py"), encoding="utf-8").read()
-        self.assertIn("set_cfg(ns.est, text=ESTIMATE if priced else \"\")", card)
+        self.assertIn("set_cfg(ns.est, text=ESTIMATE)", card)
+        self.assertIn('fg=C["accent"]', card[card.index("est = tk.Label(top"):card.index("est = tk.Label(top") + 200])
         self.assertIn("self.bk_price = self.price_card_build(", open(os.path.join(ROOT, "soe2", "bulk_page.py"),
                                                                      encoding="utf-8").read(), "Bulk shares the card")
         pop = open(os.path.join(ROOT, "soe2", "pcpop.py"), encoding="utf-8").read()
-        self.assertEqual(pop.count("ESTIMATE"), 4, "Full and Compact: an import and a use each")
+        self.assertEqual(pop.count("ESTIMATE"), 2, "the Full card: an import and a use")
+        self.assertIn('item["estimate"] = st == "done" and rec.get("est") is not None', pop, "the other card layouts")
+        self.assertIn('self.refs["estimate"]', open(os.path.join(ROOT, "soe2", "pccard.py"), encoding="utf-8").read())
 
     def test_painted_only_with_a_price(self):
         import tkinter as tk
@@ -72,9 +76,46 @@ class EstimateLine(unittest.TestCase):
             p = P()
             ns = p.price_card_build(tk.Frame(root))
             p.price_card_paint(ns, {"state": "done", "est": 2.0, "conf": "high", "total": 12, "item": {"mods": []}})
-            self.assertEqual(ns.est.cget("text"), pricefmt.ESTIMATE)
+            self.assertEqual((ns.est.cget("text"), ns.est.winfo_manager()), ("Estimate", "pack"))
+            from soe2.style import C
+            self.assertEqual(str(ns.est.cget("fg")), C["accent"], "the accent color")
             p.price_card_paint(ns, {"state": "done", "est": None, "item": {"mods": []}})
-            self.assertEqual(ns.est.cget("text"), "", "no price: no estimate line")
+            self.assertFalse(ns.est.winfo_manager(), "no price: no tag")
+        finally:
+            root.destroy()
+
+
+class ColumnsFit(unittest.TestCase):
+    """The Bulk Pricing list: the columns fill the width and refit, so every column stays in view."""
+    def test_shares(self):
+        from soe2.listkit import fit_shares
+        self.assertEqual(sum(fit_shares([200, 100, 100], [140, 40, 40], 800)), 800)
+        self.assertEqual(fit_shares([200, 100, 100], [140, 40, 40], 800), [400, 200, 200])
+        narrow = fit_shares([200, 100, 100], [140, 40, 40], 250)
+        self.assertEqual((sum(narrow), narrow[0]), (250, 140), "a column at its floor gives its share away")
+        self.assertEqual(fit_shares([200, 100, 100], [140, 40, 40], 200), [140, 40, 40], "floors don't fit: it scrolls")
+
+    def test_the_list_refits_when_it_resizes(self):
+        import tkinter as tk
+        from tkinter import ttk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        from soe2.listkit import fit_columns
+        try:
+            root.geometry("900x200")
+            tv = ttk.Treeview(root, columns=("a", "b", "c"), show="headings")
+            for c in ("a", "b", "c"):
+                tv.column(c, width=100, stretch=False)
+            tv.pack(fill="both", expand=True)
+            fit_columns(tv)
+            root.update()
+            self.assertEqual(sum(int(tv.column(c, "width")) for c in ("a", "b", "c")), tv.winfo_width() - 4)
+            root.geometry("500x200")
+            root.update()
+            root.update()
+            self.assertEqual(sum(int(tv.column(c, "width")) for c in ("a", "b", "c")), tv.winfo_width() - 4)
         finally:
             root.destroy()
 

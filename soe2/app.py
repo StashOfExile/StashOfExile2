@@ -4618,14 +4618,14 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         st = rec["state"]
         stamp = ""
         if st == "done":
-            if rec.get("skip"):
+            if rec.get("single_only"):                        # Bulk Pricing doesn't search rare or unique gear
+                est = "—"
+            elif rec.get("skip"):
                 est = "low value"
             elif rec.get("nomatch"):
                 est = "NO MATCH"
             elif rec.get("manual"):
                 est = "CHECK BY HAND"
-            elif rec.get("single_only"):                      # Bulk Pricing doesn't search rare or unique gear
-                est = "—"
             elif self.price_manually(rec):
                 est = "Price manually"                        # 2.16.0: a low-confidence number isn't shown as a price
             else:
@@ -5113,6 +5113,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             cols = tuple(c for c in cols if c in self.NARROW_COLS) or cols
         if tuple(self.tree["displaycolumns"]) != cols:
             self.tree["displaycolumns"] = cols
+            fit = getattr(self.tree, "fit_now", None)        # (columns shown or hidden: fill the width again)
+            if fit:
+                fit()
 
     def cols_set(self, cid, on):
         cur = [c for c in self.bulk_cols_off() if c != cid] + ([] if on else [cid])

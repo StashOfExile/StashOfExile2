@@ -694,17 +694,19 @@ class PricePopup:
         box.pack(fill="x", padx=16, pady=(8, 0))
         self.pp_price_box = box
         if st == "done" and rec.get("est") is not None:
-            tk.Label(box, text="≈ " + fmt_div(rec["est"]), bg=box["bg"], fg=P["big"], font=(head, 18, "bold"),
-                     anchor="w").pack(fill="x", padx=8, pady=(8, 0))
+            from .pricefmt import ESTIMATE                    # owner, 8 Dec 2026: a small tag beside every price
+            prow = tk.Frame(box, bg=box["bg"])
+            prow.pack(fill="x", padx=8, pady=(8, 0))
+            tk.Label(prow, text="≈ " + fmt_div(rec["est"]), bg=box["bg"], fg=P["big"], font=(head, 18, "bold"),
+                     anchor="w").pack(side="left")
+            tk.Label(prow, text=ESTIMATE, bg=box["bg"], fg=P["accent"], font=(body, fz(P, 9), "bold")).pack(
+                side="right")
             entries, total, n = self.pc_entries(rec)
             conf = {"high": "high confidence", "medium": "medium confidence", "low": "low confidence"}.get(
                 str(rec.get("conf") or "").lower(), "")
             sub = f"from the {min(n, 5) or n} cheapest of {total} listing{'s' if total != 1 else ''}" + \
                 (f" · {conf}" if conf else "")
             tk.Label(box, text=sub, bg=box["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w").pack(
-                fill="x", padx=8)
-            from .pricefmt import ESTIMATE                    # owner, 8 Dec 2026: under every price result
-            tk.Label(box, text=ESTIMATE, bg=box["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w").pack(
                 fill="x", padx=8, pady=(0, 8))
         else:
             msg = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
@@ -861,8 +863,7 @@ class PricePopup:
         st, listings = rec.get("state"), []
         if st == "done" and rec.get("est") is not None:
             _e, total, n = self.pc_entries(rec)
-            from .pricefmt import ESTIMATE
-            price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}\n{ESTIMATE}"
+            price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}"
         else:
             price = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
                      "done": none_found(rec)}.get(st, waiting_text())
@@ -893,6 +894,7 @@ class PricePopup:
             basis = f"{basis}\n{warn}" if basis else warn
         item = feed.item(rec, mods, ticked, price, basis, own_flags(rec), rcol, pic)
         item["msg"] = not basis
+        item["estimate"] = st == "done" and rec.get("est") is not None
         if layout == "card" and not item["msg"]:              # owner, 5 Dec: the price's currency at the right
             from .listingcard import cur_icon
             unit = str(price).split()[-1] if price else ""

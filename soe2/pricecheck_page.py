@@ -1092,13 +1092,12 @@ class PriceCheckPage:
                        justify="left", bd=0, pady=0)
         why.pack(side="left", fill="x", expand=True)
         why.bind("<Configure>", lambda e, lab=why: self._pc_why_resized(e, lab))   # (2.128.0: only a real change)
-        est = tk.Label(f, text="", bg=P2, fg=C["muted"], font=("Segoe UI", font_size(9, k)), anchor="w", bd=0,
-                       pady=0)                                # owner, 8 Dec 2026: under every price result
-        est.pack(fill="x")
-        try:                                             # one height for every state: the big line and three small
+        est = tk.Label(top, text="", bg=P2, fg=C["accent"], font=("Segoe UI", font_size(9, k), "bold"), bd=0,
+                       padx=0, pady=0)                        # owner, 8 Dec 2026: a small tag beside every price
+        try:                                             # one height for every state: the big line and two small ones
             bl = tkf.Font(font=big.cget("font")).metrics("linespace")
             sl = tkf.Font(font=why.cget("font")).metrics("linespace")
-            f.config(height=bl + 3 * sl + 2 * py + 2)
+            f.config(height=bl + 2 * sl + 2 * py + 2)
             f.pack_propagate(False)
         except tk.TclError:
             pass
@@ -1276,7 +1275,12 @@ class PriceCheckPage:
             ns.why.config(text=(" · " + why) if info and why else why)
             from .pricefmt import ESTIMATE
             priced = st == "done" and rec.get("est") is not None and not rec.get("nomatch")
-            set_cfg(ns.est, text=ESTIMATE if priced else "")
+            if priced:
+                set_cfg(ns.est, text=ESTIMATE)
+                if not ns.est.winfo_manager():
+                    ns.est.pack(side="right", padx=(8, 0))
+            else:
+                ns.est.pack_forget()
         except tk.TclError:
             pass
         return fewer

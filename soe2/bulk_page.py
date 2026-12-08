@@ -339,6 +339,8 @@ class BulkPage:
                                                          else hsb.pack(side="bottom", fill="x", before=self.tree),
                                                          hsb.set(a, b)))
         self.tree_hsb = hsb
+        from .listkit import fit_columns                 # owner, 8 Dec 2026: every column in view at every width
+        fit_columns(self.tree, lambda cid: self.col_floor(cid, {c[0]: c[2] for c in self.COLS}.get(cid, 80)))
         self.tree.pack(side="left", fill="both", expand=True)
         from . import themes as _th
         t = _th.ST.theme

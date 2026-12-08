@@ -436,3 +436,56 @@ def open_poe2db():
         return True
     except Exception:
         return False
+
+
+def fit_shares(widths, floors, room):
+    """Column widths that fill `room` exactly, each in proportion to its width now and never under its floor.
+    widths, floors: lists in display order. When even the floors don't fit, the floors (the list then scrolls)."""
+    n = len(widths)
+    if not n or room <= 0:
+        return list(widths)
+    if sum(floors) >= room:
+        return [int(f) for f in floors]
+    out, free, left = [None] * n, room, list(range(n))
+    while left:                                   # a column pinned at its floor gives its share to the others
+        total = sum(max(1, widths[i]) for i in left)
+        pinned = [i for i in left if max(1, widths[i]) * free / total < floors[i]]
+        if not pinned:
+            for i in left:
+                out[i] = int(max(1, widths[i]) * free / total)
+            break
+        for i in pinned:
+            out[i] = int(floors[i])
+            free -= out[i]
+            left.remove(i)
+    out[-1] += room - sum(out)                    # (rounding: the last column takes the odd pixels)
+    return out
+
+
+def fit_columns(tree, floor=lambda cid: 40):
+    """Owner, 8 Dec 2026: the columns fill the list's full width and refit when it resizes, so every column stays
+    in view. One refit per resize, in place."""
+    job = [None]
+
+    def refit():
+        job[0] = None
+        try:
+            cols = [c for c in tree["displaycolumns"] if c != "#all"] or list(tree["columns"])
+            room = tree.winfo_width() - 4
+            if room < 50 or not cols:
+                return
+            now = [int(tree.column(c, "width")) for c in cols]
+            new = fit_shares(now, [int(floor(c)) for c in cols], room)
+            for c, w0, w1 in zip(cols, now, new):
+                if w0 != w1:
+                    tree.column(c, width=w1)
+        except tk.TclError:
+            pass
+
+    def soon(_e=None):
+        if job[0] is None:
+            job[0] = tree.after_idle(refit)
+    tree.bind("<Configure>", soon, add="+")
+    tree.fit_now = soon
+    return soon
+

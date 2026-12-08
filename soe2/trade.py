@@ -172,7 +172,7 @@ RARITY_CHOICES = [("Any", None), ("Normal", "normal"), ("Magic", "magic"), ("Rar
 RARITY_OF_ITEM = {"Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
 
 
-GEAR_SINGLE = "Gear: use a single price check"
+GEAR_SINGLE = "Skipped: use a single price check"
 SINGLE_SRC = ("pc", "fav", "ledger")     # a single price check, a Favorite, a Farming Strategies setup item
 
 
