@@ -80,8 +80,9 @@ StashOfExile2. No game art ships with the app (3.1). Game images - item and curr
 runtime from Path of Exile's own image server (web.poecdn.com), through the image links poe.ninja and the trade site
 send with their prices, or, for base types without such a link, from RePoE's copy of the game's pictures on GitHub,
 and kept only on your PC (the art folder in your data folder), like a browser's cache. The screen
-helpers compare your screen with those pictures, and with pieces of your own screen they learned on your PC (a
-window's title, the stack numbers' digits); nothing of it is sent anywhere. Path of Exile 2 is a trademark of Grinding
+helpers compare your screen with those pictures, with window titles they learned from your own screen on your PC,
+and with the shapes of the twelve characters stack numbers use (0 to 9, K and the point), which ship with the app;
+nothing of it is sent anywhere. Path of Exile 2 is a trademark of Grinding
 Gear Games; StashOfExile2 is a fan-made tool and is not affiliated with or endorsed by Grinding Gear Games.
 
 ------------------------------------------------------------------------------

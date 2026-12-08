@@ -206,6 +206,7 @@ class NothingFound(Base):
         app.sek_ocr = False
         app.sek_area("Sanctum_1_Foyer_1")
         with mock.patch("soe2.features.on", lambda *_a: True), \
+                mock.patch("soe2.sekhemas.LOCKED", False), \
                 mock.patch("soe2.sekhemas.map_check", lambda *a, **k: {"open": False, "parts": 0, "of": 9, "seen": {}}), \
                 mock.patch.object(App, "sek_hide", lambda self, cards=True: None):
             self.assertEqual(self.press(app), ["Trial of the Sekhemas"])

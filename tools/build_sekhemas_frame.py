@@ -32,15 +32,14 @@ def main(path):
     img = Image.open(path).convert("RGB")
     frame = {"made_from": os.path.basename(path), "scale_h": SK.SCALE_H,
              "parts": {k: SK.make_part(img, rel(b)) for k, b in PARTS_1440.items()}}
-    dst = os.path.join(ROOT, "soe2", "sekhemas.json")
-    with open(dst, encoding="utf-8") as f:
-        d = json.load(f)
-    d["frame"] = frame
+    # owner, 8 Dec 2026: frame parts are game pixels, so they are never written into the app. They go beside the
+    # screenshot, in testdata/ (outside git), for the tests.
+    dst = os.path.join(ROOT, "testdata", "sekhemas_frame.json")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=1, ensure_ascii=False)
+        json.dump({"frame": frame}, f, indent=1, ensure_ascii=False)
         f.write("\n")
-    SK._DATA.clear()
-    got = SK.map_check(img)
+    got = SK.map_check(img, d={"frame": frame})
     print(f"{len(frame['parts'])} parts written to {os.path.relpath(dst, ROOT)}; the shot itself: {got['parts']} of "
           f"{got['of']} there -> {'open' if got['open'] else 'NOT open'}")
     return 0 if got["open"] else 1

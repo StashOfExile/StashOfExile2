@@ -478,6 +478,9 @@ class AlertsPage:
 
         # (2.132.2, feedback: Desecration moves up under the "play" settings, above Campaign)
         # (2.132.6, feedback: Temple is listed under Helpers, below Expedition)
+        from . import sekhemas as _SKl
+        shut = {"sekhemas"} if _SKl.LOCKED else set()
+
         def more(key, on):
             """What a helper has under its gray line: a warning when it needs you, its options, its Test button."""
             def fill(cell):
@@ -510,6 +513,10 @@ class AlertsPage:
                         Tooltip(tbt, test_tips[key])
                 else:
                     tbt = tk.Label(oc, text="-", bg=P2, fg=C["muted"])
+                if key in shut:                       # off for everyone: the line says so, nothing to test
+                    for w_ in oc.pack_slaves():
+                        w_.pack_forget()
+                    tk.Label(oc, text=LENS_LOCKED_LINE, bg=P2, fg=C["muted"], font=sm).pack(side="left")
                 if oc.pack_slaves():
                     oc.pack(anchor="w", fill="x", padx=(2, 0), pady=(4, 0))
                     flowify(oc, vgap=4)
@@ -531,6 +538,8 @@ class AlertsPage:
             g = self._ov_rows(body, items, prefix="helper:")
             for key in keys:                            # (the row is made after its extras: the switch is there now)
                 self.al_rows[key]["switch"] = self.tk_ov_switches["helper:" + helper_short(names[key])]
+                if key in shut:
+                    self.al_rows[key]["switch"].state(["disabled"])
             self.al_heads[group] = (outer, g)
         self.al_find = [(k, gr, w_, (ws[0], self.al_rows[k]["switch"]) + ws[2:]) for k, gr, w_, ws in self.al_find]
 

@@ -6,8 +6,8 @@ A new file fails this check until the owner adds it to OURS. Never add a crop of
 a game sound: those stay in testdata/, outside git (tests/artfixture.py).
 
 Pictures hidden in data count too: a long base64 text or a long list of 0 to 255 numbers inside a .json, .json.gz
-or .py file fails unless its place is in PIXELS. PIXELS holds our own art, and the two places that still wait for
-the owner's decision d53; nothing new goes on it without him."""
+or .py file fails unless its place is in PIXELS. PIXELS holds our own art and the one place the owner allowed;
+nothing new goes on it without him."""
 import gzip
 import json
 import os
@@ -29,8 +29,8 @@ OURS = frozenset((
 # file -> the places in it that may hold picture data ("" = anywhere in the file)
 PIXELS = {
     "soe2/winsys.py": ("",),                    # ICON_B64: the app's own icon (tools/make_icon.py)
-    "soe2/sekhemas.json": ("frame.parts",),     # WAITS FOR d53: 9 gray crops of the trial map's frame
-    "soe2/stashread.py": ("",),                 # WAITS FOR d53: 12 crops of the game's stack-number digits
+    "soe2/stashread.py": ("",),                 # GLYPHS: the 12 digit shapes of stack numbers. Owner, 8 Dec 2026:
+                                                # "The numbers are fine." Kept; THIRD_PARTY_NOTICES.txt says so.
 }
 B64 = re.compile(r"^[A-Za-z0-9+/=_-]{160,}$")
 B64_PY = re.compile(r"[A-Za-z0-9+/]{300,}")

@@ -33,8 +33,8 @@ class Media(unittest.TestCase):
         self.assertEqual(CM.pixel_places("tierdata.json", json.dumps({"arts": {"1HAxe01": [blob, 1.0]}})), ["arts.1HAxe01"])
         self.assertEqual(CM.pixel_places("x.json", json.dumps({"tpl": list(range(100))})), ["tpl"])
         self.assertEqual(CM.pixel_places("soe2/new.py", 'X = "' + "A" * 320 + '"'), [""])
-        self.assertEqual(CM.pixel_places("soe2/sekhemas.json", json.dumps({"other": list(range(100))})), ["other"],
-                         "only the named place of an allowed file passes")
+        self.assertEqual(CM.pixel_places("soe2/sekhemas.json", json.dumps({"frame": {"parts": {"a": {"tpl": list(range(100))}}}})),
+                         ["frame.parts.a.tpl"], "the trial map's frame parts never come back")
         self.assertEqual(CM.pixel_places("x.json", json.dumps({"ids": list(range(1000, 1100)), "w": "word"})), [])
 
 
