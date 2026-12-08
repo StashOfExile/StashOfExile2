@@ -416,6 +416,62 @@ def install(app):
     root.bind_class("Treeview", "<Control-C>", lambda e: copy_rows(e.widget) and "break", add="+")
     for ev in ("<<TreeviewOpen>>", "<<TreeviewClose>>"):
         root.bind_class("Treeview", ev, lambda e: schedule_restripe(e.widget), add="+")
+    excel_columns(root)
+
+
+# Owner, 7 Dec 2026: dragging a column's edge works like a spreadsheet. Tk's own drag keeps the table's total width,
+# so it shrinks or grows the columns to the right as you drag; and Tk fits every stretching column back into the
+# list's width, so the dragged one jumps back. Here nothing stretches while you drag, the drag changes that one
+# column only, and afterwards only the last column stretches to fill the space.
+_EXCEL_TCL = r"""
+namespace eval ttk::treeview {}
+proc ttk::treeview::soe2.cols {w} {
+    set cols [$w cget -displaycolumns]
+    if {$cols eq "#all" || $cols eq ""} { set cols [$w cget -columns] }
+    return [llength $cols]
+}
+proc ttk::treeview::resize.press {w x y} {
+    variable State
+    set State(pressMode) "resize"
+    set State(resizeColumn) [$w identify column $x $y]
+    set start [expr {[lsearch -exact [$w cget -show] tree] >= 0 ? 0 : 1}]
+    set last [soe2.cols $w]
+    for {set i $start} {$i <= $last} {incr i} { $w column #$i -stretch 0 }
+}
+proc ttk::treeview::resize.drag {w x} {
+    variable State
+    set col $State(resizeColumn)
+    set n [string range $col 1 end]
+    set start [expr {[lsearch -exact [$w cget -show] tree] >= 0 ? 0 : 1}]
+    set last [soe2.cols $w]
+    set left 0
+    set total 0
+    for {set i $start} {$i <= $last} {incr i} {
+        set cw [$w column #$i -width]
+        if {$i < $n} { incr left $cw }
+        incr total $cw
+    }
+    set xo [expr {round([lindex [$w xview] 0] * $total)}]
+    set new [expr {max([$w column $col -minwidth], $x - $left + $xo)}]
+    $w column $col -width $new
+}
+proc ttk::treeview::resize.release {w x} {
+    set start [expr {[lsearch -exact [$w cget -show] tree] >= 0 ? 0 : 1}]
+    set last [soe2.cols $w]
+    for {set i $start} {$i <= $last} {incr i} {
+        $w column #$i -stretch [expr {$i == $last}]
+    }
+}
+"""
+
+
+def excel_columns(root):
+    """Once per app: column edges drag like a spreadsheet's, in every list (Tk's own drag code, replaced)."""
+    try:
+        root.tk.eval("package require Ttk")
+        root.tk.eval(_EXCEL_TCL)
+    except tk.TclError:
+        buglog.caught()
 
 
 NINJA_URL = "https://poe.ninja/"

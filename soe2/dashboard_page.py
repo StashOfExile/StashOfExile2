@@ -388,7 +388,7 @@ class Dashboard(tk.Canvas):
         """The 3 newest patch posts. Click one: Steam's page with the full notes, in the browser."""
         from . import patchnotes as PN
         PN.refresh(done=lambda: self.after(0, self.redraw) if hasattr(self, "redraw") else None)
-        rows = PN.latest(3)
+        rows = [PN.PINNED] + PN.latest(3)
         t = TH.ST.theme
         mut, acc, brass = t.c("text_muted"), t.c("accent"), t.c("accent_2")
         plain_f, bold = ("Segoe UI", 10), ("Segoe UI", 10, "bold")
@@ -397,10 +397,6 @@ class Dashboard(tk.Canvas):
         h = top + max(1, len(rows)) * rh + 8
         self._card(x0, y, x1, y + h)
         _hid, up = self._head(x0, y, x1, "Patch Notes")
-        if not rows:
-            self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
-                             text="No patch notes yet.")
-            return y + h + GAP
         import webbrowser
         from . import newchip
         for i, n in enumerate(rows):
@@ -410,20 +406,21 @@ class Dashboard(tk.Canvas):
             tag = f"pn_{i}"
             lit = self.hover == tag
             tx = x0 + 20
-            if PN.is_new(n):                                 # 3.3.0 owner: NEW until you open it
+            if n is not PN.PINNED and PN.is_new(n):          # 3.3.0 owner: NEW until you open it
                 from .sidebar import ink_on                  # the same chip as the rail's
                 from .style import C
                 tx = newchip.draw(self, tx, ry + rh / 2, C["accent"], ink_on(C["accent"]), anchor="w", size=8) + 8
             # 3.3.0 owner: "<title> - Steam - Wed, September 2, 2026"
-            tail = " - ".join(p for p in (PN.source_of(n), PN.day_of(n)) if p)
+            tail = "" if n is PN.PINNED else " - ".join(p for p in (PN.source_of(n), PN.day_of(n)) if p)
             tid = self.create_text(tx, ry + rh / 2, anchor="w", text=n["title"], tags=(tag,),
                                    font=("Segoe UI", 10, "bold underline") if lit else bold, fill=acc if lit else brass)
             if tail:
                 self.create_text(self.bbox(tid)[2], ry + rh / 2, anchor="w", text=" - " + tail, font=plain_f,
                                  fill=mut, tags=(tag,))
 
-            def go(u=n["url"]):
-                PN.mark_seen(u)
+            def go(u=n["url"], pinned=n is PN.PINNED):
+                if not pinned:
+                    PN.mark_seen(u)
                 webbrowser.open(u)
                 self.later()
             self.acts[tag] = go
