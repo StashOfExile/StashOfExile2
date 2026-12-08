@@ -14,9 +14,9 @@ class Forge(unittest.TestCase):
         self.assertTrue(packcheck.CRAFT_TIP.startswith("The Forge's data:"))
 
     def test_the_old_name_still_opens_the_page(self):
-        self.assertEqual(names.PAGE_WAS["Craft Helper"], "crafthelper")
-        with open(os.path.join(ROOT, "soe2", "app.py"), encoding="utf-8") as f:
-            self.assertIn("for old, key in PAGE_WAS.items():", f.read())
+        self.assertEqual(names.OLD["Craft Helper"], "The Forge")
+        with open(os.path.join(ROOT, "TOS.md"), encoding="utf-8") as f:
+            self.assertNotIn("Craft Helper", f.read())
 
     def test_no_player_text_says_the_old_name(self):
         """Code comments and the version history may; a string a player reads may not."""

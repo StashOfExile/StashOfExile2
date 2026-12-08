@@ -196,23 +196,32 @@ class Tab(unittest.TestCase):
                     def features_picker(self, first=False):
                         pass
                 p = P()
+                from soe2.tracker_page import TrackerPage
+                P._ov_rows = TrackerPage._ov_rows
                 box = tk.Frame(root)
-                segs = p.features_tab(box, "#101010")
-                self.assertEqual(sorted(segs), sorted(k for k in F.page_keys() if k != "dashboard"))
-                words = [w.cget("text") for r in box.winfo_children() for w in ([r] + r.winfo_children())
-                         if isinstance(w, tk.Label)]
-                for want in ("Off hides the page and stops it listening.", "MAIN", "TRADE", "MODIFIERS", "STASH",
-                             "LEAGUE", "CODEX", "Always on", "The Forge", "Boss Ledger", "Rank every map",
-                             "The Overlay's helpers are switched in Overlay › Helpers."):
+                pvars = p.features_tab(box, "#101010")
+                self.assertEqual(sorted(pvars), sorted(F.page_keys()))
+
+                def walk(w):
+                    yield w
+                    for c in w.winfo_children():
+                        yield from walk(c)
+                kinds = [w.winfo_class() for w in walk(box)]
+                self.assertEqual(kinds.count("TCheckbutton"), len(F.page_keys()), "the app's tick box, one a page")
+                words = [str(w.cget("text")) for w in walk(box) if w.winfo_class() in ("Label", "TCheckbutton")]
+                for want in ("Off hides the page and stops it listening.", "Always on", "The Forge", "Boss Ledger",
+                             "Make an Item", "The Overlay's helpers are switched in Overlay › Helpers."):
                     self.assertIn(want, words, want)
-                self.assertEqual(words.count("4 pages"), 2)
-                p.features_page_set("wealth", "Off")
+                self.assertTrue(any(w.startswith("Beta · ") for w in words))
+                self.assertIn("disabled", p.tk_ov_switches["feat:Dashboard"].state())
+                pvars["wealth"].set(False)
+                p.features_page_set("wealth", False)
                 self.assertEqual((s["pages_off"], P.applied), (["wealth"], 1))
                 self.assertFalse(F.page_on("wealth"))
                 F.set_page("wealth", True)
                 p.features_paint()
-                self.assertEqual(segs["wealth"].get(), "On", "repainted in place")
-                self.assertIs(p.feat_pages, segs)
+                self.assertTrue(pvars["wealth"].get(), "repainted in place")
+                self.assertIs(p.feat_pages, pvars)
         finally:
             root.destroy()
 

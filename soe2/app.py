@@ -737,9 +737,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for old in OLD:                                           # 2.126.0: names used before (names.OLD) still
             if key_of(old):                                       # open their page (old saved layouts, links)
                 self.page_key.setdefault(old, key_of(old))
-        from .names import PAGE_WAS
-        for old, key in PAGE_WAS.items():                         # a renamed page's last name still opens it
-            self.page_key.setdefault(old, key)
         for m in self.mods:
             m.body = self.shell.register(m)
         self.shell.link_children()                                # 2.32.0: child tools under their parent

@@ -15,6 +15,7 @@ from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB, SHARE_TITLE as _CM_TIT
 
 SETUP_W = 780                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
+SETUP_HELPERS_LINE = "Overlay helpers: each one warns you or shows something on the Overlay."
 SETUP_UPDATES_LINE = "On: the app installs a new version by itself when it starts."
 
 
@@ -129,11 +130,10 @@ class FeaturesPage:
                     v.set(FEAT.shown(k))
             except tk.TclError:
                 pass
-        for k, seg in (getattr(self, "feat_pages", None) or {}).items():     # Settings › Features: in place
+        for k, v in (getattr(self, "feat_pages", None) or {}).items():       # Settings › Features: in place
             try:
-                want = "On" if FEAT.page_on(k) else "Off"
-                if seg.get() != want:
-                    seg.pick(want, notify=False)
+                if v.get() != FEAT.page_on(k):
+                    v.set(FEAT.page_on(k))
             except tk.TclError:
                 pass
 
@@ -141,51 +141,49 @@ class FeaturesPage:
     PAGES_INTRO = "Off hides the page and stops it listening."
     HELPERS_NOTE = "The Overlay's helpers are switched in Overlay › Helpers."
 
-    def features_page_set(self, key, word):
-        FEAT.set_page(key, word == "On")
+    def features_page_set(self, key, on):
+        FEAT.set_page(key, bool(on))
         save_json("settings.json", SETTINGS)
         self.features_apply()
 
     def features_tab(self, parent, bg):
-        """Every page with its own On / Off switch, grouped like the sidebar. -> {page key: its switch}."""
+        """Every page with its own switch, in sections named like the sidebar's groups: the look of Overlay › On the
+        Overlay. A switch is the app's tick box with its name and one gray line. -> {page key: its on / off var}."""
         from . import newchip
+        from .chrome import section as chrome_section
         from .names import PAGES
         from .overlay import key_label
-        from .style import SegBar
-        sm, bold = ("Segoe UI", 9), ("Segoe UI", 10, "bold")
+        sm = ("Segoe UI", 9)
         top = tk.Frame(parent, bg=bg)
         top.pack(fill="x", pady=(0, 8))
         tk.Label(top, text=self.PAGES_INTRO, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(side="left")
         ttk.Button(top, text="Run setup again", command=self.features_picker).pack(side="right")
         beta = {m for g in FEAT.BETA for m in g["modules"]} | {
             k for k, m in getattr(getattr(self, "shell", None), "modules", {}).items() if getattr(m, "beta", False)}
-        segs = {}
+        if not hasattr(self, "tk_ov_switches"):
+            self.tk_ov_switches = {}
+        pc = key_label(SETTINGS.get("pc_key") or "") or ""
+        pvars = {}
         for head, rows in FEAT.PAGE_ROWS:
-            hd = tk.Frame(parent, bg=bg)
-            hd.pack(fill="x", pady=(8, 4))
-            tk.Label(hd, text=head, bg=bg, fg=C["accent"], font=("Segoe UI", 9, "bold")).pack(side="left")
-            tk.Label(hd, text=f"{len(rows)} pages", bg=bg, fg=C["muted"], font=sm).pack(side="left", padx=(8, 0))
-            for key, what in rows:
-                r = tk.Frame(parent, bg=bg)
-                r.pack(fill="x", pady=2)
-                if key in FEAT.ALWAYS_ON:
-                    tk.Label(r, text="", bg=bg, width=12).pack(side="left")
-                else:
-                    seg = SegBar(r, ("On", "Off"), value="On" if FEAT.page_on(key) else "Off", size=9, pad=(8, 1),
-                                 command=lambda w, k=key: self.features_page_set(k, w), bg=bg)
-                    seg.pack(side="left")
-                    segs[key] = seg
-                name = PAGES.get(key, key)
-                tk.Label(r, text=name, bg=bg, fg=C["text"], font=bold).pack(side="left", padx=(12, 0))
-                if newchip.page_new(key):
-                    newchip.chip(r, name, bg).pack(side="left", padx=(8, 0))
-                what = FEAT.page_what(key, key_label(SETTINGS.get("pc_key") or "") or "")
+            outer, body = chrome_section(parent, head.title())
+            outer.pack(fill="x", pady=(0, 8))
+            items = []
+            for key, _what in rows:
+                what = FEAT.page_what(key, pc)
                 if key in beta:                       # one BETA chip a page: here Beta is a word in the gray line
                     what = "Beta · " + what
-                tk.Label(r, text=what, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(side="left", padx=(12, 0))
-        tk.Label(parent, text=self.HELPERS_NOTE, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(fill="x", pady=(12, 0))
-        self.feat_pages = segs
-        return segs
+                if newchip.page_new(key):
+                    what = newchip.WORD.title() + " · " + what
+                v = tk.BooleanVar(value=FEAT.page_on(key))
+                pvars[key] = v
+                items.append((PAGES.get(key, key), v, (lambda k=key, v=v: self.features_page_set(k, v.get())), what))
+            self._ov_rows(body, items, prefix="feat:")
+            for key, _what in rows:
+                if key in FEAT.ALWAYS_ON:             # Dashboard: ticked, and it can't be unticked
+                    self.tk_ov_switches["feat:" + PAGES.get(key, key)].state(["disabled"])
+        tk.Label(parent, text=self.HELPERS_NOTE, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(fill="x", pady=(4, 0))
+        self.feat_pages = pvars
+        return pvars
 
     # ---------------------------------------------------------------- Setup: asked once, one question a screen
     def features_maybe(self):
@@ -392,7 +390,7 @@ class FeaturesPage:
         def helpers_screen():
             clear()
             head(3, total(), setup_title(1, 1),
-                 "Each one warns you or shows something over the game.",
+                 SETUP_HELPERS_LINE,                               # owner, 8 Dec 2026: say what these are
                  "Each helper's switch and options: Overlay › Helpers. Beta helpers still have rough edges.")
             live_count(count_label(), st["helpers"], "helpers")
             cols = tk.Frame(body, bg=P2)

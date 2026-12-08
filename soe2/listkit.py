@@ -541,7 +541,24 @@ def fit_columns(tree, floor=lambda cid: 40):
     def soon(_e=None):
         if job[0] is None:
             job[0] = tree.after_idle(refit)
+
+    def dragged(_e=None):
+        """A heading border was dragged: the widths you set stay, the last column takes up the difference."""
+        try:
+            cols = [c for c in tree["displaycolumns"] if c != "#all"] or list(tree["columns"])
+            room = tree.winfo_width() - 4
+            now = [int(tree.column(c, "width")) for c in cols]
+            last = now[-1] + room - sum(now)
+            if room < 50 or sum(now) == room:
+                return
+            if last >= int(floor(cols[-1])):
+                tree.column(cols[-1], width=last)
+            else:
+                soon()
+        except tk.TclError:
+            pass
     tree.bind("<Configure>", soon, add="+")
+    tree.bind("<ButtonRelease-1>", lambda e: tree.after_idle(dragged), add="+")
     tree.fit_now = soon
     return soon
 

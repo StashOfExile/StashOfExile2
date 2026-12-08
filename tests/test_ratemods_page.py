@@ -45,13 +45,13 @@ class Saved(unittest.TestCase):
 
 
 class Sidebar(unittest.TestCase):
-    def test_mods_group_between_trade_and_stash(self):
+    def test_no_modifiers_group(self):
+        """Owner, 8 Dec 2026: Market Insights is in Trade under Exchange Rates; The Forge is in Codex."""
         names = [g for g, _k in SB.GROUPS]
-        self.assertEqual(names.index("Modifiers"), names.index("Trade") + 1)
-        self.assertEqual(names.index("Stash"), names.index("Modifiers") + 1)
+        self.assertNotIn("Modifiers", names)
+        self.assertEqual(names.index("Stash"), names.index("Trade") + 1)
         groups = dict(SB.GROUPS)
-        self.assertEqual(groups["Modifiers"], ("insights", "crafthelper"))
-        self.assertEqual(groups["Trade"], ("pricecheck", "checks", "rates"))
+        self.assertEqual(groups["Trade"], ("pricecheck", "checks", "rates", "insights"))
         self.assertEqual(groups["Stash"], ("wealth", "regex"))
 
     def test_codex_holds_the_places_to_look_things_up(self):
@@ -60,16 +60,15 @@ class Sidebar(unittest.TestCase):
         names = [g for g, _k in SB.GROUPS]
         self.assertEqual(names[-1], "Codex")
         self.assertNotIn("Tools", names)
-        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "bossledger", "maps", "library"))
+        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "crafthelper", "makeitem", "bossledger", "maps", "library"))
         self.assertEqual(SB.group_of("a page nobody listed"), "Codex")
         from soe2.modules.library import Library
         self.assertIsNone(Library.parent, "its own row, not under Price Checks")
         self.assertTrue(Library.advanced, "still hidden until Settings turns it on")
 
     def test_caption_follows_the_group(self):
-        for k in ("insights", "crafthelper"):
-            self.assertEqual(SB.group_of(k), "Modifiers")
-        for k in ("search", "ratemods", "bossledger", "maps", "library"):
+        self.assertEqual(SB.group_of("insights"), "Trade")
+        for k in ("search", "ratemods", "crafthelper", "makeitem", "bossledger", "maps", "library"):
             self.assertEqual(SB.group_of(k), "Codex")
 
 

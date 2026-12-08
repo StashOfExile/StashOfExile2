@@ -25,11 +25,10 @@ RAIL = 96                              # drawer-look: the Drawer's rail - a bigg
 # gone: a page named in no group is listed under Codex.
 LAST = "Codex"
 GROUPS = ((None, ("dashboard", "tracker")),
-          ("Trade", ("pricecheck", "checks", "rates")),
-          ("Modifiers", ("insights", "crafthelper")),
+          ("Trade", ("pricecheck", "checks", "rates", "insights")),   # owner, 8 Dec 2026: no Modifiers group
           ("Stash", ("wealth", "regex")),
           ("League", ("plan", "mapprofit", "money", "leaderboards")),
-          (LAST, ("search", "ratemods", "bossledger", "maps", "library")))   # owner, 7 Dec 2026: above Map Library
+          (LAST, ("search", "ratemods", "crafthelper", "makeitem", "bossledger", "maps", "library")))   # owner, 7 Dec 2026: above Map Library
 NO_GROUP = ("settings",)               # pages that live outside the groups (Settings sits at the bottom)
 
 
