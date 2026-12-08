@@ -64,6 +64,15 @@ class Wealth(unittest.TestCase):
         self.assertEqual(p.why_unpriced({"type": "Artificer's Shard", "base": ""}), "! Odd price")
         self.assertEqual(p.why_unpriced({"type": "Unknown Thing", "base": ""}), "not found on poe.ninja")
 
+    def test_the_weeks_middle_takes_its_place(self):
+        p = self.prices()
+        p.by_name["chaos orb"] = p.by_slug["chaos"] = (5.0, "poe.ninja Currency")      # 20 times its week
+        p.trend_by_slug = {"chaos": (1900.0, [0, 0, 0, 0, 0, 0, 1900])}
+        p._index_odd()
+        self.assertAlmostEqual(p.by_name["chaos orb"][0], 0.25)
+        self.assertAlmostEqual(p.by_slug["chaos"][0], 0.25)
+        self.assertEqual(p.odd["chaos orb"], 5.0)
+
     def test_no_request_is_made(self):
         import inspect
         src = inspect.getsource(O)

@@ -408,7 +408,7 @@ class WealthPrices:
             per_div = next((v for cid, _n, v, _vol in cur.get("lines", []) if cid == "divine"), None) or 0
         self.ok = per_div > 0
         self.primary = primary
-        self.by_name, self.uniques = {}, {}
+        self.by_name, self.uniques, self.odd = {}, {}, {}
         if not self.ok:
             return
         prim_name = (cur.get("names") or {}).get(primary) or {"exalted": "Exalted Orb", "divine": "Divine Orb",
@@ -439,8 +439,7 @@ class WealthPrices:
         """Owner, 8 Dec 2026: an odd price is not counted. The middle of the week poe.ninja sent takes its place,
         or the item has no price when there is none. self.odd: {name: the price poe.ninja gave}, for the flag."""
         from .core import oddprice
-        self.odd = {}
-        seen = dict(self.by_name)
+        seen, odd, swap = dict(self.by_name), {}, []
 
         def price_of(name):
             return (seen.get(str(name).lower()) or (None,))[0]
@@ -451,15 +450,17 @@ class WealthPrices:
                 if not hit:
                     continue
                 tr = self.trend_by_slug.get(str(cid).lower())
-                odd, fair = oddprice.check(name, hit[0], price_of, tr[1] if tr else None)
-                if not odd:
-                    continue
-                self.odd[key] = hit[0]
-                if fair:
-                    self.by_name[key] = self.by_slug[str(cid).lower()] = (fair, hit[1])
-                else:
-                    self.by_name.pop(key, None)
-                    self.by_slug.pop(str(cid).lower(), None)
+                is_odd, fair = oddprice.check(name, hit[0], price_of, tr[1] if tr else None)
+                if is_odd:
+                    odd[key] = hit[0]
+                    swap.append((key, str(cid).lower(), (fair, hit[1]) if fair else None))
+        for key, cid, new in swap:                # (every price judged first: a failure above changes nothing)
+            if new:
+                self.by_name[key] = self.by_slug[cid] = new
+            else:
+                self.by_name.pop(key, None)
+                self.by_slug.pop(cid, None)
+        self.odd = odd
 
     def _index_trends(self, primary, per_div):
         """3.0.4: each item's price change over the last 7 days, in divines -> trend_by_name / trend_by_slug:
