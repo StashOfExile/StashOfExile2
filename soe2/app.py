@@ -3,6 +3,7 @@
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
 from .pricefmt import sig
+from .core import leagues as LG
 from . import pricefmt as _pf
 import collections
 import csv
@@ -383,6 +384,7 @@ def whatsnew_rect(root, want_h=None):
     return ww, hh, x, y
 
 
+NEW_LEAGUE = "New league: {league}. Switch?"
 UPDATE_LATER = "Can't check for updates right now. Try again later."
 
 
@@ -3096,7 +3098,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._app_toast = t["win"]
         return t["win"]
 
-    def info_card(self, text, actions=(), secs=25):
+    def info_card(self, text, actions=(), secs=25, ok=True):
         """A note above the list you can't miss (the status line is easy to miss). Replaces the previous one; goes
         away by itself after `secs`, or with OK."""
         old = getattr(self, "_info_card", None)
@@ -3121,7 +3123,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 self._info_card = None
         for label, fn in actions:
             ttk.Button(btns, text=label, command=lambda f=fn: (close(), f())).pack(side="left", padx=(0, 8))
-        ttk.Button(btns, text="OK", command=close).pack(side="left")
+        if ok:
+            ttk.Button(btns, text="OK", command=close).pack(side="left")
         lbl = tk.Label(card, text=text, bg=C["panel2"], fg=C["text"], anchor="w", justify="left", font=("Segoe UI", 10))
         lbl.pack(side="left", fill="x", expand=True)
         lbl.bind("<Configure>", lambda e: lbl.config(wraplength=max(300, e.width - 10)))
@@ -3415,8 +3418,19 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 cb["values"] = leagues
             except tk.TclError:
                 self.league_combos.remove(cb)
+        newest = self.newest_league(leagues)
         if SETTINGS["league"] not in leagues:              # first start, or your old league is gone from the list:
-            self.league_changed(self.newest_league(leagues))   # the newest league (same handling as picking one)
+            self.league_changed(newest)                    # the newest league (same handling as picking one)
+        elif LG.ask_switch(SETTINGS["league"], leagues, newest, SETTINGS.get("league_newest")):
+            self.info_card(NEW_LEAGUE.format(league=newest), [("Switch", lambda n=newest: self.league_switch(n)),
+                                                              ("Not now", lambda: None)], secs=600, ok=False)
+        if SETTINGS.get("league_newest") != newest:        # (asked once: "Not now" never asks again for it)
+            SETTINGS["league_newest"] = newest
+            save_json("settings.json", SETTINGS)
+        self.league_var.set(SETTINGS["league"])
+
+    def league_switch(self, league):
+        self.league_changed(league)
         self.league_var.set(SETTINGS["league"])
 
     def league_combo(self, parent, width=24):
