@@ -25,6 +25,18 @@ def url_of(path):
 ART = os.environ.get("SOE2_TEST_ART") or os.path.join(os.path.dirname(os.path.dirname(HERE)), "testdata", "art")
 
 
+SCREENS = os.environ.get("SOE2_TEST_SCREENS") or os.path.join(os.path.dirname(os.path.dirname(HERE)), "testdata",
+                                                               "screens")
+
+
+def screen(name):
+    """A crop of a real game screen: its path. Game art too, so out of git; the test that asked skips without it."""
+    p = os.path.join(SCREENS, name)
+    if not os.path.isfile(p):
+        raise unittest.SkipTest("no game screen crops here (%s)" % SCREENS)
+    return p
+
+
 def picture(cid):
     """One game picture's path. It isn't here: the test that asked skips."""
     p = os.path.join(ART, cid + ".png")
