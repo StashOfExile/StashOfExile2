@@ -355,9 +355,14 @@ class Sidebar(tk.Canvas):
 
     def rail_wheel(self, e):
         """The rail's rows scroll with the wheel when they don't all fit (a short game window)."""
-        if not self.rail_look() or not getattr(self, "_rail_more", 0):
-            return
         d = -1 if (getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4) else 1
+        if not self.rail_look():                    # owner, 8 Dec 2026: the full sidebar scrolls in a short window too
+            if getattr(self, "_full_more", 0):
+                self._full_top = max(0, min(self._full_more, getattr(self, "_full_top", 0) + d * 60))
+                self.redraw()
+            return
+        if not getattr(self, "_rail_more", 0):
+            return
         self._rail_top = max(0, min(self._rail_more, getattr(self, "_rail_top", 0) + d * 60))
         self.redraw()
 
@@ -385,7 +390,8 @@ class Sidebar(tk.Canvas):
         txt, sel_txt = t.c(nav.get("text", "text")), t.c(nav.get("sel_text", "text_strong"))
         grp = t.c(nav.get("group", "text_muted"))
         mk = nav.get("marker", "bar")
-        rh, y = 30, 8
+        self._full_top = top = max(0, min(getattr(self, "_full_more", 0), getattr(self, "_full_top", 0)))
+        rh, y = 30, 8 - top                               # (a short window: the rows scroll, Settings stays put)
         self._rows = []
         active = self.shell.active
         rows = self.items()
@@ -396,7 +402,12 @@ class Sidebar(tk.Canvas):
         for it in rows + [{"group": None}] + bottom:
             if "group" in it:
                 if it["group"] is None:                       # the bottom: (Update,) Settings
-                    y = max(y + 8, h - len(bottom) * (rh + 2) - 12)
+                    pin = h - len(bottom) * (rh + 2) - 12
+                    self._full_more = max(0, y + top + 8 - pin)   # how far the rows run under the bottom part
+                    y = pin
+                    if self._full_more:                       # the rows scroll behind it: cover them, drop their hits
+                        self.create_rectangle(0, y - 6, w - 1, h, fill=bg, outline="")
+                        self._rows = [r for r in self._rows if r[2] <= y - 6]
                     self.create_line(10, y, w - 10, y, fill=C["line"])
                     y += 8
                     continue

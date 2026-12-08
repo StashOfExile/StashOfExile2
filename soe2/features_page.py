@@ -177,7 +177,7 @@ class FeaturesPage:
                 v = tk.BooleanVar(value=FEAT.page_on(key))
                 pvars[key] = v
                 items.append((PAGES.get(key, key), v, (lambda k=key, v=v: self.features_page_set(k, v.get())), what))
-            self._ov_rows(body, items, prefix="feat:", strong=True, most=4)
+            self._ov_rows(body, items, prefix="feat:", most=3, band=True)
             for key, _what in rows:
                 if key in FEAT.ALWAYS_ON:             # Dashboard: ticked, and it can't be unticked
                     self.tk_ov_switches["feat:" + PAGES.get(key, key)].state(["disabled"])

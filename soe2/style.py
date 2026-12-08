@@ -380,7 +380,7 @@ def switches(root, s):
         ("Checkbutton.focus", {"side": "left", "sticky": "w", "children": [
             ("Checkbutton.label", {"sticky": "nswe"})]})]})]
     for name in ("TCheckbutton", "Bar.TCheckbutton", "Mod.TCheckbutton", "Card.TCheckbutton",
-                 "Strong.Card.TCheckbutton"):
+                 "Strong.Card.TCheckbutton", "Row.Strong.Card.TCheckbutton"):
         s.layout(name, layout)
         s.configure(name, padding=(0, 2))
 
@@ -945,6 +945,10 @@ def _setup_style(root, TH):
     # owner, 8 Dec 2026: in a grid of switches the name is the heading of its cell - bold, the gray line under it
     s.configure("Strong.Card.TCheckbutton", background=C["panel2"], foreground=C["text"], font=("Segoe UI", 10, "bold"))
     s.map("Strong.Card.TCheckbutton", background=[("active", C["panel2"])])
+    # ... and on a row band (Overlay › Helpers, Settings › Features): a control takes its surface's background
+    s.configure("Row.Strong.Card.TCheckbutton", background=C["odd"], foreground=C["text"],
+                font=("Segoe UI", 10, "bold"))
+    s.map("Row.Strong.Card.TCheckbutton", background=[("active", C["odd"])])
     s.configure("Card.TRadiobutton", background=C["panel2"], foreground=C["text"], font=("Segoe UI", 10),
                 indicatorbackground=C["panel"], indicatorforeground=C["accent"])   # 2.70.0: on a section's panel
     s.map("Card.TRadiobutton", background=[("active", C["panel2"])])

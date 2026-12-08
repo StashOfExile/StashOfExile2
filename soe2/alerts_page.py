@@ -357,7 +357,7 @@ class AlertsPage:
                 if on and not dim:                      # (Round 18: the theme's accent in the Drawer too)
                     b.config(bg=C["accent"], fg=C["bg"], highlightbackground=C["accent"])
                 else:
-                    b.config(bg=P2, fg=C["muted"] if dim else (C["accent"] if on else C["text"]),
+                    b.config(bg=parent["bg"], fg=C["muted"] if dim else (C["accent"] if on else C["text"]),
                              highlightbackground=C["accent"] if on else C["line"])
 
             def flip(_e=None):
@@ -376,7 +376,7 @@ class AlertsPage:
             return b
 
         def info(parent, tip):
-            i = tk.Label(parent, text="ⓘ", bg=P2, fg=C["muted"], font=sm, cursor="question_arrow")
+            i = tk.Label(parent, text="ⓘ", bg=parent["bg"], fg=C["muted"], font=sm, cursor="question_arrow")
             Tooltip(i, tip)
             return i
 
@@ -426,7 +426,7 @@ class AlertsPage:
             """The options that aren't on / off chips: a list, a choice, a link. -> [(words, widget)]"""
             out = []
             if key == "ritual":                                   # Filter in the Ritual window: the one option
-                frow = tk.Frame(oc, bg=P2)
+                frow = tk.Frame(oc, bg=oc["bg"])
                 frow.pack(side="left")
                 fl = ttk.Button(frow, text="Filter in the Ritual window…", command=self.ritual_filter_open)
                 fl.pack(side="left")
@@ -434,7 +434,7 @@ class AlertsPage:
                 self.al_rfilter_link = fl
                 out.append("Filter in the Ritual window")
             elif key == "breaks":                                   # 2.131.0: break reminders, every N minutes
-                tk.Label(oc, text="every", bg=P2, fg=C["text"], font=sm).pack(side="left", padx=(0, 4))
+                tk.Label(oc, text="every", bg=oc["bg"], fg=C["text"], font=sm).pack(side="left", padx=(0, 4))
                 ev = tk.StringVar(value=f"{_BR.cfg()['every']} min")
                 # (owner: more choices, and your own - pick one, or type minutes and press Enter)
                 ecb = ttk.Combobox(oc, textvariable=ev, values=[f"{m} min" for m in _BR.EVERY], width=8)
@@ -481,15 +481,16 @@ class AlertsPage:
         def more(key, on):
             """What a helper has under its gray line: a warning when it needs you, its options, its Test button."""
             def fill(cell):
+                BG = cell["bg"]                                     # (the row band's own background)
                 bl = cell.winfo_children()[1]                       # (the gray line the shared row made)
                 bl.config(text=blurb[key])
                 self.al_blurbs[key] = (bl, "Beta · " if key in beta else "")
-                st = tk.Label(cell, text="", bg=P2, fg=C["muted"], font=sm, anchor="w", justify="left",
+                st = tk.Label(cell, text="", bg=BG, fg=C["muted"], font=sm, anchor="w", justify="left",
                               wraplength=300)                       # (shown only as a ⚠ line: alerts_refresh)
-                dot = tk.Label(cell, text="●", bg=P2, fg=DOT["off"])          # (kept for alerts_refresh; not shown)
+                dot = tk.Label(cell, text="●", bg=BG, fg=DOT["off"])          # (kept for alerts_refresh; not shown)
                 if names[key] in _NEW.FEATURES:                 # 3.0.0: NEW until opened or used (newchip.py)
                     _NEW.chip(cell, names[key]).pack(anchor="w", padx=(2, 0), pady=(2, 0))
-                oc = tk.Frame(cell, bg=P2)
+                oc = tk.Frame(cell, bg=BG)
                 mine, words = [], [names[key], blurb[key]]
                 for text, var, cmd, tip in opts.get(key, ()):
                     locked = text == "Vaal Lens" and _TMl.LENS_LOCKED
@@ -499,27 +500,27 @@ class AlertsPage:
                     mine.append(c)
                     words.append(text)
                     if locked:
-                        self.al_lens_note = tk.Label(oc, text=LENS_LOCKED_LINE, bg=P2, fg=C["muted"], font=sm)
+                        self.al_lens_note = tk.Label(oc, text=LENS_LOCKED_LINE, bg=BG, fg=C["muted"], font=sm)
                         self.al_lens_note.pack(side="left", padx=(0, 8), pady=2)
                 words += more_opts(key, oc)
                 if key in tests:                        # (a helper with nothing to test - Ritual - has no button)
                     # owner, 8 Dec 2026: on the name's own row, so a helper is two lines, not three
                     tbt = tk.Label(cell, text="Open" if key in ("focus", "campaign", "music", "mapprofit") else "Test",
-                                   bg=P2, fg=C["accent"], font=("Segoe UI", 9, "underline"), cursor="hand2")
+                                   bg=BG, fg=C["accent"], font=("Segoe UI", 9, "underline"), cursor="hand2")
                     tbt.bind("<Button-1>", lambda _e, fn=tests[key]: fn())
-                    tbt.configure(takefocus=1, highlightthickness=1, highlightbackground=P2,
+                    tbt.configure(takefocus=1, highlightthickness=1, highlightbackground=BG,
                                   highlightcolor=C["accent"])            # (keyboard: Tab reaches it, Enter runs it)
                     for ev_ in ("<Return>", "<space>"):
                         tbt.bind(ev_, lambda _e, fn=tests[key]: fn())
                     head = cell.winfo_children()[0]
                     tbt.place(in_=head, relx=1.0, x=12, rely=0.5, anchor="w")
                     # (the cell is as wide as its widest packed part: this keeps room for the link beside the name)
-                    tk.Frame(cell, bg=P2, height=1,
+                    tk.Frame(cell, bg=BG, height=1,
                              width=head.winfo_reqwidth() + tbt.winfo_reqwidth() + 16).pack(anchor="w")
                     if key in test_tips:
                         Tooltip(tbt, test_tips[key])
                 else:
-                    tbt = tk.Label(oc, text="-", bg=P2, fg=C["muted"])
+                    tbt = tk.Label(oc, text="-", bg=BG, fg=C["muted"])
                 if oc.pack_slaves():
                     oc.pack(anchor="w", fill="x", padx=(2, 0), pady=(4, 0))
                     flowify(oc, vgap=4)
@@ -538,7 +539,7 @@ class AlertsPage:
                 on = own.get(key) or tk.BooleanVar(value=False)
                 items.append((helper_short(names[key]), on, (lambda k=key: self.alerts_toggle(k)), blurb[key],
                               helper_tip(key, self.look_key_text()), more(key, on)))
-            g = self._ov_rows(body, items, prefix="helper:", min_w=360, strong=True, most=4)
+            g = self._ov_rows(body, items, prefix="helper:", min_w=360, most=3, band=True)
             for key in keys:                            # (the row is made after its extras: the switch is there now)
                 self.al_rows[key]["switch"] = self.tk_ov_switches["helper:" + helper_short(names[key])]
             self.al_heads[group] = (outer, g)
