@@ -3,6 +3,7 @@ from the prices the app read about an hour before. Reads only what Wealth's pric
 
 Hourly needs two reads an hour apart, so it shows once the app has been open that long. Thin markets are left out:
 only the busier half of what poe.ninja lists counts."""
+from .pricefmt import sig
 import time
 
 from . import buglog
@@ -59,7 +60,7 @@ def _rank(rows):
 
 
 def _g(x):
-    return f"{x:,.0f}" if x >= 100 else f"{x:.2f}".rstrip("0").rstrip(".") if x >= 1 else f"{x:.3g}"
+    return f"{x:,.0f}" if x >= 100 else f"{x:.2f}".rstrip("0").rstrip(".") if x >= 1 else sig(x)
 
 
 def daily(prices):

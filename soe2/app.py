@@ -2,6 +2,8 @@
 
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
+from .pricefmt import sig
+from . import pricefmt as _pf
 import collections
 import csv
 import json
@@ -377,6 +379,9 @@ def whatsnew_rect(root, want_h=None):
     ww, hh = 660, want_h or 600
     x, y = gamemon.center(root, ww, hh)
     return ww, hh, x, y
+
+
+UPDATE_LATER = "Can't check for updates right now. Try again later."
 
 
 class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
@@ -1533,6 +1538,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.ev_update_badge(data.get("tag_name"))
         mode = getattr(self, "_upd_mode", "ask")
         if kind == "later":                                 # GitHub's rate limit: the next app start checks again
+            if mode == "ask":
+                self._say(UPDATE_LATER)
             return
         if mode == "badge":                                 # 2.100.0: start-up look with the switches off: badge only
             return
@@ -2380,14 +2387,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.rates_win and self.rates_win.winfo_exists():
             self.draw_rates()
 
-    def refresh_rates_now(self):
-        lg = SETTINGS.get("league")
-        if lg and not self._rates_busy:
-            self._rates_busy = True
-            threading.Thread(target=self._rates_worker, args=(lg, True), daemon=True).start()
-            self.rates_lbl.config(text="Rates: updating…  ")
-            self.root.after(2500, lambda: self.rates_win and self.rates_win.winfo_exists() and self.draw_rates())
-
     def on_rates_auto(self):
         SETTINGS["rates_auto"] = self.rates_auto_var.get()
         save_json("settings.json", SETTINGS)
@@ -2554,7 +2553,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for i, (cur, v) in enumerate(rows[:120]):
             vol = RATES.vol.get(cur, 0)
             out.append((f"r{i}", dict(values=(cur_name(cur, names), fmt_worth(v),
-                                              (f"{1 / v:,.0f}" if 1 / v >= 10 else f"{1 / v:.2g}"), f"{vol:,.0f}"),
+                                              (f"{1 / v:,.0f}" if 1 / v >= 10 else _pf.sig(1 / v, 2)), f"{vol:,.0f}"),
                                       tags=("thin",) if vol < 5 else (("odd",) if i % 2 else ()))))
         # UI rule 22: a typed number only re-words the converter above - the table and the list are drawn again
         # only when the rates themselves changed
@@ -2624,7 +2623,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         hn, wn = self.ex_have.get(), self.ex_want.get()
 
         def num(x):
-            return _amt(x) if x >= 1 else f"{x:.3g}"
+            return _amt(x) if x >= 1 else sig(x)
         self.ex_market.config(text=f"1 {hn}  ≈  {num(r)} {wn}")
         self.ex_back.config(text=f"Market rate from poe.ninja.  1 {wn} ≈ {num(1 / r)} {hn}.")
         P1 = C["panel"]

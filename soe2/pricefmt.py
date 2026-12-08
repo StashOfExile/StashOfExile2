@@ -73,6 +73,22 @@ def price_unit():
     return u if u in UNIT_NAMES or u == "auto" else "auto"
 
 
+def sig(v, n=3):
+    """A number to n significant digits as people write it: "10,300", "0.52", "0.000048". Never "1.03e+04"."""
+    import math
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return "—"
+    if v == 0 or v != v or v in (float("inf"), float("-inf")):
+        return "0" if v == 0 else "—"
+    places = n - 1 - int(math.floor(math.log10(abs(v))))
+    if places <= 0:
+        return f"{round(v, places):,.0f}"
+    out = f"{v:,.{min(places, 12)}f}"
+    return out.rstrip("0").rstrip(".") if "." in out else out
+
+
 def fmt_div(x):
     """Show a value in the unit people actually trade it in: divine, chaos or exalted - or, 2.16.0, always in the
     currency picked under Show prices in (converted with poe.ninja's rates; divines when a rate isn't known)."""

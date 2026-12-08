@@ -21,6 +21,8 @@ TILES = (("runs", "Runs"), ("encounters", "Encounters"), ("best", "Fastest"), ("
 HEADS = (("#0", "boss", "Boss", "w"), ("area", "area", "Area", "w"), ("runs", "runs", "Runs", "center"),
          ("drops", "drops", "Drops", "center"))
 
+NO_LINES = "No boss lines found: check that Output Dialogue To Chat is on."
+
 HOW = {"encounters": "Runs where the log shows the boss speak."}
 
 
@@ -202,8 +204,8 @@ class BossLedgerView:
         self.d_name.pack(side="left")
         self.d_where = tk.Label(head, text="", bg=P2, fg=C["muted"], anchor="w")
         self.d_where.pack(side="left", padx=(12, 0))
-        self.d_page = ttk.Button(head, text="Boss page", command=self.open_page, state="disabled")
-        self.d_page.pack(side="right")
+        from ..ui.outlink import OutLink
+        self.d_page = OutLink(head, "poe2db", bg=P2)         # packed only for a boss with a page
         tiles = tk.Frame(d, bg=P2)
         tiles.pack(fill="x", pady=(8, 0))
         self.d_tiles = {}
@@ -216,6 +218,8 @@ class BossLedgerView:
             if k in HOW:
                 Tooltip(v, HOW[k])
             self.d_tiles[k] = (f, v)
+        self.d_hint = tk.Label(d, text="", bg=P2, fg=C["muted"], anchor="w")
+        self.d_hint.pack(fill="x", pady=(4, 0))
         cols = tk.Frame(d, bg=P2)
         cols.pack(fill="x", pady=(16, 0))
         cols.columnconfigure(0, weight=1, uniform="c")
@@ -314,17 +318,6 @@ class BossLedgerView:
         if r:
             self._show_runs(r)
 
-    def open_page(self):
-        from ..bosses import boss_page
-        r = self._row(self.boss)
-        u = boss_page(r["members"]) if r else ""
-        if u:
-            try:
-                import webbrowser
-                webbrowser.open(u)
-            except Exception:
-                buglog.caught()
-
     def _row(self, boss):
         return next((r for r in self.rows if r["boss"] == boss), None)
 
@@ -339,8 +332,11 @@ class BossLedgerView:
                 "deaths": r["deaths"], "clean": r["clean"], "last": _ago(r["last"])}
         for k, (_f, v) in self.d_tiles.items():       # owner, 8 Dec 2026: every boss shows the same tiles
             v.configure(text=str(vals[k]))
+        heard = [x["encounters"] for x in self.rows if x["encounters"] is not None]
+        self.d_hint.configure(text=NO_LINES if r["encounters"] == 0 and heard and not any(heard) else "")
         from ..bosses import boss_page
-        self.d_page.configure(state="normal" if boss_page(r["members"]) else "disabled")
+        self.d_page.set_url(boss_page(r["members"]))
+        self.d_page.pack(side="right") if self.d_page.url else self.d_page.pack_forget()
         self._show_info(r)
         self.d_chase.grid() if r["chase"] else self.d_chase.grid_remove()
         self._show_drops(r)

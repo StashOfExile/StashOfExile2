@@ -1,6 +1,7 @@
 """Exchange rates > Exchange Helper: Compare a currency - pick one and see what one of it is worth in every other
 currency, worked out from the poe.ninja rates the app already has. No requests and no routes: a price list
 in another currency."""
+from .pricefmt import sig
 import math
 import tkinter as tk
 from tkinter import ttk
@@ -147,4 +148,4 @@ def compare_rows(cid, tbl, names, vol=None):
 
 def _w(v):
     """A worth in divines, short: 0.52, 0.0021, 150."""
-    return f"{v:.4g}"
+    return sig(v, 4)

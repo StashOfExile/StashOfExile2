@@ -4,6 +4,7 @@ grip to change the order (ovrates_pick.py). Off until
 you turn it on (Overlay › On the Overlay); drag it where you like (the overlay's lock locks it too). The numbers
 are the Exchange rates table the app already keeps (poe.ninja, once an hour) - nothing extra is fetched.
 GGG ToS: a window on top that only shows numbers; nothing is sent to the game."""
+from .pricefmt import sig
 import tkinter as tk
 
 from . import buglog
@@ -29,7 +30,7 @@ def cur_name(cid, names=None):
 def fmt_worth(v):
     """2.114.0: a worth in divines as a plain number ("0.000048", never "4.762e-05")."""
     if v >= 0.001:
-        return f"{v:.4g}"
+        return sig(v, 4)
     import math
     places = min(10, 1 - int(math.floor(math.log10(v))))       # two significant digits
     return f"{v:.{places}f}"

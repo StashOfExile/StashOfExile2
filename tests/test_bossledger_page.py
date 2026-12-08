@@ -272,7 +272,7 @@ class Sorting(Base):
 
 class Sources(unittest.TestCase):
     """Each chase drop says how many sources name its boss; the list says which game version it is from."""
-    DATA = {"chase": {"Silent One": ["Voices", "Odd Thing"]}, "info": {"X": {"source": "https://poe2db.tw/us/X"}},
+    DATA = {"chase": {"Silent One": ["Voices", "Odd Thing"]}, "info": {"X": {"page": "https://poe2db.tw/us/X"}},
             "chase_meta": {"Voices": {"status": "verified"}, "Odd Thing": {"status": "single"}},
             "chase_game": "1.0.0", "chase_checked": "2026-12-08"}
 
@@ -311,15 +311,61 @@ class Sources(unittest.TestCase):
                 got = [(lab.cget("text"), src.cget("text")) for row, lab, src in v._known_rows if row.winfo_manager()]
                 self.assertEqual(got, [("Voices", "2 sources"), ("Odd Thing", "1 source")])
                 self.assertEqual(v.d_asof.cget("text"), "Drops as of 1.0.0, checked 8 Dec.")
-                self.assertEqual(str(v.d_page.cget("state")), "disabled", "no page known: grayed")
+                self.assertFalse(v.d_page.winfo_manager(), "no page known: no link")
                 v.select("X")
-                self.assertEqual((v.d_page.cget("text"), str(v.d_page.cget("state"))), ("Boss page", "normal"))
-                with mock.patch("webbrowser.open") as op:
-                    v.open_page()
+                self.assertEqual((v.d_page.cget("text"), v.d_page.winfo_manager()), ("poe2db ↗", "pack"))
+                from soe2.ui import outlink
+                with mock.patch.object(outlink.webbrowser, "open") as op:
+                    v.d_page.event_generate("<Button-1>")
+                    root.update()
+                    if not op.called:                 # (a window that never mapped takes no clicks)
+                        v.d_page.open()
                 op.assert_called_once_with("https://poe2db.tw/us/X")
         finally:
             for p in ps:
                 p.stop()
+            root.destroy()
+
+
+class RealData(unittest.TestCase):
+    """The shipped bossdata.json: the link works on real bosses, not only in a made-up list."""
+    def test_shipped_bosses_have_their_page(self):
+        from soe2 import bosses
+        self.assertTrue(bosses.boss_page(["The Arbiter of Ash"]).startswith("https://poe2db.tw/us/"))
+        import json
+        root = os.path.join(os.path.dirname(__file__), "..")
+        with open(os.path.join(root, "bossdata.json"), encoding="utf-8") as f:
+            info = json.load(f)["info"]
+        self.assertTrue(all("source" not in v for v in info.values()))
+        self.assertGreater(sum(1 for v in info.values() if v.get("page")), 90)
+
+
+class Hint(Base):
+    """No boss line in any tracked run: one line says which game setting to check."""
+    def view(self, tk, root, entries):
+        from soe2.pages import bossledger_page as P
+
+        class App:
+            tk_sessions, tk_session = None, None
+        v = P.BossLedgerView(App(), tk.Frame(root))
+        with mock.patch.object(v, "entries", lambda: entries):
+            v.refresh()
+            v.select("Brakka")
+        return v, P
+
+    def test_hint(self):
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        try:
+            v, P = self.view(tk, root, [run("Sump", seen={}), run("Sump", seen={})])
+            self.assertEqual(v.d_hint.cget("text"), P.NO_LINES)
+            self.assertEqual(P.NO_LINES, "No boss lines found: check that Output Dialogue To Chat is on.")
+            v, P = self.view(tk, root, [run("Sump", seen={"Brakka": {"fight": 1}}), run("Sump", seen={})])
+            self.assertEqual(v.d_hint.cget("text"), "", "a boss was heard: no hint")
+        finally:
             root.destroy()
 
 

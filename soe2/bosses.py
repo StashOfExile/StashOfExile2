@@ -63,9 +63,9 @@ def chase_asof():
 
 
 def boss_page(members):
-    """The first poe2db page among a fight's bosses (bossdata.json "info" source), or ""."""
+    """The first poe2db page among a fight's bosses (bossdata.json "info" page), or ""."""
     for m in members or ():
-        u = str((data()["info"].get(m) or {}).get("source") or "")
+        u = str((data()["info"].get(m) or {}).get("page") or "")
         if u.startswith("https://poe2db.tw/"):
             return u
     return ""

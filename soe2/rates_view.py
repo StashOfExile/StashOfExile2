@@ -4,6 +4,7 @@ Search first; sort by Most traded, Most valuable or A–Z.
 
 The pictures are poe.ninja's (the paths it sends with its prices), loaded once from the game's image server into
 the data folder's art cache and drawn small. GGG ToS: looks only - nothing here touches the game."""
+from .pricefmt import sig
 import hashlib
 import os
 import threading
@@ -301,7 +302,7 @@ class RatesList(tk.Frame):
         self.right = tk.Frame(bar, bg=C["panel"])
         self.right.pack(side="right")
         from .style import flowify
-        flowify(bar)                                       # D3: the sort chips and Refresh wrap at Drawer width
+        flowify(bar)                                       # D3: the sort chips wrap at Drawer width
         self.kinds = tk.Canvas(self, height=34, bg=C["panel"], highlightthickness=0, bd=0)  # All, Currency, Runes ...
         self.kinds.pack(fill="x", padx=16)
         self.kinds.bind("<Button-1>", self._kind_click)
@@ -638,7 +639,7 @@ class RatesList(tk.Frame):
                                 xy += [sx0 + j * (sx1 - sx0) / max(1, len(pts) - 1), cy + 8 - (p - lo) / span * 16]
                         cv.create_line(*xy, fill=col, width=2)
                 per = 1 / v
-                cv.create_text(cols[3] - 16, cy, text=f"{per:,.0f}" if per >= 10 else f"{per:.2g}", anchor="e",
+                cv.create_text(cols[3] - 16, cy, text=f"{per:,.0f}" if per >= 10 else sig(per, 2), anchor="e",
                                font=("Segoe UI", 10), fill=txt)
                 bx0, bx1 = cols[3], W - 70
                 if bx1 - bx0 > 30:

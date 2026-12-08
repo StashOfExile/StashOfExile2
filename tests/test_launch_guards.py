@@ -86,7 +86,28 @@ class GitHubRateLimit(unittest.TestCase):
         src = inspect.getsource(app.App.ev_update) if hasattr(app, "App") else open(app.__file__).read()
         at = src.index('kind == "later"')
         self.assertLess(at, src.index('mode == "badge"'))
-        self.assertIn("return", src[at:at + 160])
+        self.assertIn("return", src[at:at + 220])
+        self.assertEqual(app.UPDATE_LATER, "Can't check for updates right now. Try again later.")
+        self.assertIn('mode == "ask"', src[at:at + 160], "only a click on Check for updates says so")
+
+
+class PlainNumbers(unittest.TestCase):
+    """No number shows as 1.03e+04."""
+    def test_sig(self):
+        from soe2.pricefmt import sig
+        self.assertEqual([sig(10300, 4), sig(10345.6), sig(0.52, 4), sig(0.0000476), sig(150, 4), sig(0), sig(1 / 3, 2)],
+                         ["10,300", "10,300", "0.52", "0.0000476", "150", "0", "0.33"])
+        for v in (1e-9, 3.3e-5, 12345678.9, 1e12):
+            self.assertNotIn("e", sig(v))
+
+    def test_no_such_format_is_left(self):
+        import importlib.util
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        spec = importlib.util.spec_from_file_location("cn", os.path.join(root, "tools", "check_numbers.py"))
+        cn = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cn)
+        self.assertEqual(cn.hits(), [])
+        self.assertTrue(cn.BAD.search('f"{v:.3g} div"') and cn.BAD.search('"%.4g" % v'))
 
 
 if __name__ == "__main__":
