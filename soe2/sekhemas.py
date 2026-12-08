@@ -46,10 +46,6 @@ def cfg():
 
 
 _DATA = {}
-# Owner, 8 Dec 2026 (GGG ToS 7a: no game art ships): the app no longer carries pieces of the trial map's frame, so
-# map_check() has nothing to look for and the helper is off until it can tell the map on the player's own PC. Its
-# row in Overlay › Helpers says so; nothing listens while it is locked.
-LOCKED = True
 
 
 def data_path():

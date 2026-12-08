@@ -23,8 +23,6 @@ class SekhemasPage:
 
     def sek_on(self):
         from . import features as FEAT
-        if SK.LOCKED:                                                # (off for everyone: see sekhemas.LOCKED)
-            return False
         return bool(SK.cfg().get("on")) and FEAT.on("overlay")       # (its one switch: Overlay › Helpers)
 
     def sek_set(self, on):

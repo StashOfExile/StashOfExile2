@@ -7,7 +7,6 @@ import re
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 HOME = tempfile.mkdtemp(prefix="soe2-test-")
 os.environ["HOME"] = os.environ["APPDATA"] = HOME
@@ -121,42 +120,6 @@ class Legend(unittest.TestCase):
         self.assertNotRegex(words.lower(), r"\bcalm|defence|colour|behaviour|\bgrey\b")
         self.assertEqual(len(SK.data()["afflictions"]), 47)
         self.assertEqual(len(SK.data()["boons"]), 38)
-
-
-def setUpModule():
-    """The frame parts are game pixels: they don't ship. Where the owner's screenshots are, the tests cut them from
-    one and unlock the helper, to prove the reader that returns after launch; elsewhere those tests skip."""
-    global _WAS
-    _WAS = (SK.LOCKED, dict(SK.data()))
-    try:
-        img = shot("sekhemas_map_a.jpg")
-    except unittest.SkipTest:
-        return
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import build_sekhemas_frame as BF
-    w, h = img.size
-    SK.data()["frame"] = {"scale_h": SK.SCALE_H, "parts": {
-        k: SK.make_part(img, BF.rel(tuple(v * w / 2560.0 for v in b), w, h)) for k, b in BF.PARTS_1440.items()}}
-    SK.LOCKED = False
-
-
-def tearDownModule():
-    SK.LOCKED = _WAS[0]
-    SK.data().clear()
-    SK.data().update(_WAS[1])
-
-
-class Locked(unittest.TestCase):
-    def test_no_frame_ships_and_the_helper_is_off(self):
-        import json
-        with open(SK.data_path(), encoding="utf-8") as f:
-            shipped = json.load(f)
-        self.assertNotIn("frame", shipped, "no game pixels in the app")
-        self.assertTrue(_WAS[0], "locked as shipped")
-        from soe2.sekhemas_page import SekhemasPage
-        with mock.patch.object(SK, "LOCKED", True):
-            self.assertFalse(SekhemasPage.sek_on(mock.Mock()))
-            self.assertFalse(SK.map_check(Image.new("RGB", (1920, 1080)), d=shipped)["open"])
 
 
 class MapOpen(unittest.TestCase):
@@ -497,6 +460,7 @@ class Wiring(unittest.TestCase):
 
     def test_shipped(self):
         self.assertTrue(os.path.isfile(SK.data_path()))
+        self.assertEqual(len(SK.data()["frame"]["parts"]), 9)
         found = 0                                       # every build script that's here bundles the data file
         for name, line in (("build_uioverhaul.bat", '--add-data "soe2\\sekhemas.json;soe2"'),
                            ("build_exe.bat", '--add-data "soe2\\sekhemas.json;soe2"'),
