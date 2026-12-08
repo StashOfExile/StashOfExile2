@@ -43,6 +43,34 @@ def chase_items():
     return sorted({i for v in chase().values() for i in v}, key=str.lower)
 
 
+def chase_sources(item):
+    """How many sources name this chase drop's boss: 2 (poe2db and Path of Building agree), 1, or 0 when unknown."""
+    st = ((data().get("chase_meta") or {}).get(item) or {}).get("status")
+    return {"verified": 2, "single": 1}.get(st, 0)
+
+
+def chase_asof():
+    """(game version, day checked "8 Dec") of the chase drop list; ("", "") when the data has none."""
+    d = data()
+    day = str(d.get("chase_checked") or "")
+    try:
+        import datetime
+        t = datetime.date.fromisoformat(day)
+        day = f"{t.day} {t.strftime('%b')}"
+    except ValueError:
+        day = ""
+    return str(d.get("chase_game") or ""), day
+
+
+def boss_page(members):
+    """The first poe2db page among a fight's bosses (bossdata.json "info" source), or ""."""
+    for m in members or ():
+        u = str((data()["info"].get(m) or {}).get("source") or "")
+        if u.startswith("https://poe2db.tw/"):
+            return u
+    return ""
+
+
 def fights():
     """{area: fight name} for bosses fought together or as phases of one fight (Boss Ledger)."""
     return dict(data().get("fights") or {})

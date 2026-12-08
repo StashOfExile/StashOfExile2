@@ -218,6 +218,111 @@ class Page(Base):
             root.destroy()
 
 
+class Sorting(Base):
+    """A clicked heading: words A to Z, numbers high to low; the same heading again turns it around."""
+    ROWS = [{"boss": "b", "areas": ["Zed"], "runs": 3, "drops": [1], "chase": True},
+            {"boss": "A", "areas": ["Mid"], "runs": 0, "drops": [], "chase": False},
+            {"boss": "c", "areas": ["Arc"], "runs": 9, "drops": [1, 2], "chase": True}]
+
+    def names(self, col, desc=None):
+        return [r["boss"] for r in BL.sort_rows(self.ROWS, col, desc)]
+
+    def test_words_a_to_z_then_z_to_a(self):
+        self.assertEqual(self.names("boss"), ["A", "b", "c"])
+        self.assertEqual(self.names("boss", True), ["c", "b", "A"])
+        self.assertEqual(self.names("area"), ["c", "A", "b"])
+
+    def test_numbers_high_to_low_then_low_to_high(self):
+        self.assertEqual(self.names("runs"), ["c", "b", "A"])
+        self.assertEqual(self.names("runs", False), ["A", "b", "c"])
+        self.assertEqual(self.names("drops"), ["c", "b", "A"])
+
+    def test_headings_sort_the_page_in_place(self):
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        from soe2.pages import bossledger_page as P
+
+        class App:
+            tk_sessions, tk_session = None, None
+        try:
+            v = P.BossLedgerView(App(), tk.Frame(root))
+            with mock.patch.object(v, "entries", lambda: [run("Arena"), run("Arena"), run("Sekhemas")]):
+                v.refresh()
+                tree = v.tree
+                v.sort_by("boss")
+                self.assertEqual(tree.heading("#0", "text"), "Boss ▲")
+                self.assertEqual(tree.get_children("g:Pinnacle"), ("b:Silent One", "b:Simulacrum", "b:Zarokh"))
+                v.sort_by("boss")
+                self.assertEqual(tree.heading("#0", "text"), "Boss ▼")
+                self.assertEqual(tree.get_children("g:Pinnacle")[0], "b:Zarokh")
+                v.sort_by("runs")
+                self.assertEqual((tree.heading("runs", "text"), tree.heading("#0", "text")), ("Runs ▼", "Boss"))
+                self.assertEqual(tree.get_children("g:Pinnacle")[:2], ("b:Silent One", "b:Zarokh"))
+                self.assertIs(v.tree, tree)
+                v.sort_runs("deaths")
+                self.assertEqual(v.d_runs.heading("deaths", "text"), "Deaths ▼")
+                v.sort_runs("drop")
+                self.assertEqual(v.d_runs.heading("drop", "text"), "Drop logged ▲")
+        finally:
+            root.destroy()
+
+
+class Sources(unittest.TestCase):
+    """Each chase drop says how many sources name its boss; the list says which game version it is from."""
+    DATA = {"chase": {"Silent One": ["Voices", "Odd Thing"]}, "info": {"X": {"source": "https://poe2db.tw/us/X"}},
+            "chase_meta": {"Voices": {"status": "verified"}, "Odd Thing": {"status": "single"}},
+            "chase_game": "1.0.0", "chase_checked": "2026-12-08"}
+
+    def test_words(self):
+        from soe2 import bosses
+        with mock.patch.object(bosses, "data", lambda: self.DATA):
+            self.assertEqual((bosses.chase_sources("Voices"), bosses.chase_sources("Odd Thing"),
+                              bosses.chase_sources("Typed")), (2, 1, 0))
+            self.assertEqual(bosses.chase_asof(), ("1.0.0", "8 Dec"))
+            self.assertEqual(bosses.boss_page(["Nobody", "X"]), "https://poe2db.tw/us/X")
+            self.assertEqual(bosses.boss_page(["Nobody"]), "")
+
+    def test_page_shows_them(self):
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        from soe2 import bosses
+        from soe2.pages import bossledger_page as P
+
+        class App:
+            tk_sessions, tk_session = None, None
+        ps = [mock.patch.object(BL, "_maps", lambda: {"Arena": {"bosses": ["Silent One"], "kind": "Pinnacle"},
+                                                     "Sump": {"bosses": ["X"], "kind": "Map"}}),
+              mock.patch.object(BL, "_fights", lambda: {}), mock.patch.object(BL, "_kind", lambda b: "silent"),
+              mock.patch.object(BL, "load_json", lambda f, d=None: d), mock.patch.object(BL, "save_json", lambda f, v: None),
+              mock.patch.object(bosses, "data", lambda: self.DATA)]
+        for p in ps:
+            p.start()
+        try:
+            v = P.BossLedgerView(App(), tk.Frame(root))
+            with mock.patch.object(v, "entries", lambda: []):
+                v.refresh()
+                v.select("Silent One")
+                got = [(lab.cget("text"), src.cget("text")) for row, lab, src in v._known_rows if row.winfo_manager()]
+                self.assertEqual(got, [("Voices", "2 sources"), ("Odd Thing", "1 source")])
+                self.assertEqual(v.d_asof.cget("text"), "Drops as of 1.0.0, checked 8 Dec.")
+                self.assertEqual(str(v.d_page.cget("state")), "disabled", "no page known: grayed")
+                v.select("X")
+                self.assertEqual((v.d_page.cget("text"), str(v.d_page.cget("state"))), ("Boss page", "normal"))
+                with mock.patch("webbrowser.open") as op:
+                    v.open_page()
+                op.assert_called_once_with("https://poe2db.tw/us/X")
+        finally:
+            for p in ps:
+                p.stop()
+            root.destroy()
+
+
 class Chat(unittest.TestCase):
     """Owner, 7 Dec 2026: someone typing a boss's name in chat isn't the boss."""
     def test_a_player_named_like_a_one_word_boss(self):

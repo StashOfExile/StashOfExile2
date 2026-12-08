@@ -212,3 +212,21 @@ def csv_rows(rows):
                     "" if r["best"] is None else round(r["best"]), "" if r["usual"] is None else round(r["usual"]),
                     r["deaths"], r["clean"], last, "; ".join(drop_words(d) for d in r["drops"])])
     return out
+
+
+SORT_COLS = {"boss": False, "area": False, "runs": True, "drops": True}     # column: is it a number
+
+
+def sort_rows(rows, col, desc=None):
+    """The list sorted by a clicked column. Words go A to Z, numbers high to low; desc flips that."""
+    num = SORT_COLS[col]
+    if col == "boss":
+        key = lambda r: r["boss"].lower()
+    elif col == "area":
+        key = lambda r: (r["areas"][0].lower() if r["areas"] else "\uffff")
+    elif col == "runs":
+        key = lambda r: r["runs"] or 0
+    else:
+        key = lambda r: len(r["drops"]) if r["chase"] else -1
+    down = num if desc is None else desc
+    return sorted(sorted(rows, key=lambda r: r["boss"].lower()), key=key, reverse=down)

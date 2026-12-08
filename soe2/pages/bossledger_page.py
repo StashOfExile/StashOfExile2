@@ -18,6 +18,9 @@ RESISTS = ("Fire", "Cold", "Lightning", "Chaos")
 TILES = (("runs", "Runs"), ("encounters", "Encounters"), ("best", "Fastest"), ("usual", "Usual run"), ("deaths", "Deaths"),
          ("clean", "Runs without a death"), ("last", "Last run"))
 
+HEADS = (("#0", "boss", "Boss", "w"), ("area", "area", "Area", "w"), ("runs", "runs", "Runs", "center"),
+         ("drops", "drops", "Drops", "center"))
+
 HOW = {"encounters": "Runs where the log shows the boss speak."}
 
 
@@ -79,7 +82,7 @@ class BossLedgerView:
         sb = ttk.Combobox(bar, textvariable=self.sort, values=SORTS, state="readonly", width=12)
         sb.pack(side="right", padx=(0, 12))
         make_typeable(sb)
-        sb.bind("<<ComboboxSelected>>", lambda e: self.fill())
+        sb.bind("<<ComboboxSelected>>", lambda e: self._combo_sort())
         tk.Label(bar, text="Sort", bg=P, fg=C["muted"]).pack(side="right", padx=(0, 8))
 
     def _group(self, value):
@@ -99,10 +102,9 @@ class BossLedgerView:
         body.add(left, weight=9)
         u = _ui(body)
         self.tree = ttk.Treeview(left, columns=("area", "runs", "drops"), show="tree headings", selectmode="browse")
-        self.tree.heading("#0", text="Boss", anchor="w")
-        self.tree.heading("area", text="Area", anchor="w")              # owner, 8 Dec 2026
-        self.tree.heading("runs", text="Runs")
-        self.tree.heading("drops", text="Drops")
+        self.col_sort = None                         # (column, high to low or Z to A): a clicked heading
+        for cid, col, title, anc in HEADS:
+            self.tree.heading(cid, text=title, anchor=anc, command=lambda c=col: self.sort_by(c))
         self.tree.column("#0", width=int(240 * u), minwidth=int(120 * u), stretch=True)
         self.tree.column("area", width=int(170 * u), minwidth=int(80 * u), stretch=True)
         self.tree.column("runs", width=int(64 * u), minwidth=int(48 * u), anchor="e", stretch=False)
@@ -117,10 +119,27 @@ class BossLedgerView:
         for g, _k in BL.GROUPS:
             self.tree.insert("", "end", iid="g:" + g, text=g.upper(), open=True)
 
+    def sort_by(self, col):
+        """A clicked heading: words A to Z, numbers high to low; the same heading again turns it around."""
+        first = BL.SORT_COLS[col]
+        self.col_sort = (col, not self.col_sort[1]) if self.col_sort and self.col_sort[0] == col else (col, first)
+        for cid, c, title, anc in HEADS:
+            mark = (" ▼" if self.col_sort[1] else " ▲") if c == col else ""
+            self.tree.heading(cid, text=title + mark)
+        self.fill()
+
+    def _combo_sort(self):
+        self.col_sort = None
+        for cid, _c, title, _a in HEADS:
+            self.tree.heading(cid, text=title)
+        self.fill()
+
     def _shown(self):
         q = self.q.get().strip().lower()
         out = [r for r in self.rows if (self.group == ALL or r["group"] == self.group)
                and (not q or q in r["boss"].lower() or any(q in a.lower() for a in r["areas"]))]
+        if self.col_sort:
+            return BL.sort_rows(out, *self.col_sort)
         key = {"A to Z": lambda r: r["boss"].lower(), "Last run": lambda r: -r["last"]}.get(self.sort.get())
         return sorted(out, key=key) if key else out
 
@@ -183,6 +202,8 @@ class BossLedgerView:
         self.d_name.pack(side="left")
         self.d_where = tk.Label(head, text="", bg=P2, fg=C["muted"], anchor="w")
         self.d_where.pack(side="left", padx=(12, 0))
+        self.d_page = ttk.Button(head, text="Boss page", command=self.open_page, state="disabled")
+        self.d_page.pack(side="right")
         tiles = tk.Frame(d, bg=P2)
         tiles.pack(fill="x", pady=(8, 0))
         self.d_tiles = {}
@@ -235,6 +256,11 @@ class BossLedgerView:
         self.d_droplist = tk.Frame(f, bg=P2)
         self.d_droplist.pack(fill="x", pady=(4, 0))
         self._drop_rows = []
+        self.d_known = tk.Frame(f, bg=P2)            # this fight's chase drops, each with how many sources name it
+        self.d_known.pack(fill="x", pady=(8, 0))
+        self._known_rows = []
+        self.d_asof = tk.Label(f, text="", bg=P2, fg=C["muted"], anchor="w")
+        self.d_asof.pack(fill="x", pady=(4, 0))
         add = tk.Frame(f, bg=P2)
         add.pack(fill="x", pady=(8, 0))
         # owner, 8 Dec 2026: every chase drop in one list you can type in; a name not on it can still be typed
@@ -272,10 +298,32 @@ class BossLedgerView:
                 ("drop", "Drop logged", 200))
         self.d_runs = ttk.Treeview(d, columns=[c for c, _t, _w in cols], show="headings", height=8)
         for c, title, w in cols:
-            self.d_runs.heading(c, text=title, anchor="w")
+            self.d_runs.heading(c, text=title, anchor="w", command=lambda c=c: self.sort_runs(c))
             self.d_runs.column(c, width=int(w * _ui(d)), minwidth=int(40 * _ui(d)), anchor="w", stretch=True)
         self.d_runs.configure(displaycolumns=("no", "when", "time", "deaths", "drop"))
         self.d_runs.pack(fill="both", expand=True)
+        self._run_cols, self.run_sort = cols, None
+
+    def sort_runs(self, col):
+        """A clicked heading of Recent runs: numbers high to low, words A to Z; again turns it around."""
+        first = col != "drop"
+        self.run_sort = (col, not self.run_sort[1]) if self.run_sort and self.run_sort[0] == col else (col, first)
+        for c, title, _w in self._run_cols:
+            self.d_runs.heading(c, text=title + ((" ▼" if self.run_sort[1] else " ▲") if c == col else ""))
+        r = self._row(self.boss)
+        if r:
+            self._show_runs(r)
+
+    def open_page(self):
+        from ..bosses import boss_page
+        r = self._row(self.boss)
+        u = boss_page(r["members"]) if r else ""
+        if u:
+            try:
+                import webbrowser
+                webbrowser.open(u)
+            except Exception:
+                buglog.caught()
 
     def _row(self, boss):
         return next((r for r in self.rows if r["boss"] == boss), None)
@@ -291,9 +339,12 @@ class BossLedgerView:
                 "deaths": r["deaths"], "clean": r["clean"], "last": _ago(r["last"])}
         for k, (_f, v) in self.d_tiles.items():       # owner, 8 Dec 2026: every boss shows the same tiles
             v.configure(text=str(vals[k]))
+        from ..bosses import boss_page
+        self.d_page.configure(state="normal" if boss_page(r["members"]) else "disabled")
         self._show_info(r)
         self.d_chase.grid() if r["chase"] else self.d_chase.grid_remove()
         self._show_drops(r)
+        self._show_known(r)
         self._show_runs(r)
         self.d_log.configure(state="normal" if self.drop.get().strip() else "disabled")
 
@@ -328,6 +379,28 @@ class BossLedgerView:
             else:
                 row.pack_forget()
 
+    def _show_known(self, r):
+        from ..bosses import chase, chase_asof, chase_sources
+        P2 = C["panel2"]
+        items = chase().get(r["boss"]) or []
+        while len(self._known_rows) < len(items):
+            row = tk.Frame(self.d_known, bg=P2)
+            lab = tk.Label(row, text="", bg=P2, fg=C["text"], anchor="w")
+            lab.pack(side="left", fill="x", expand=True)
+            src = tk.Label(row, text="", bg=P2, fg=C["muted"], anchor="e")
+            src.pack(side="right")
+            self._known_rows.append((row, lab, src))
+        for i, (row, lab, src) in enumerate(self._known_rows):
+            if i < len(items):
+                n = chase_sources(items[i])
+                lab.configure(text=items[i])
+                src.configure(text={2: "2 sources", 1: "1 source"}.get(n, ""))
+                row.pack(fill="x")
+            else:
+                row.pack_forget()
+        game, day = chase_asof()
+        self.d_asof.configure(text=f"Drops as of {game}, checked {day}." if items and game and day else "")
+
     def _show_runs(self, r):
         t = self.d_runs
         cols = ("no", "when", "time", "deaths") + (("drop",) if r["chase"] else ())
@@ -335,7 +408,14 @@ class BossLedgerView:
             t.configure(displaycolumns=cols)
         t.delete(*t.get_children())
         by_run = {d.get("run"): d["item"] for d in r["drops"]}
-        for x in BL.recent(r["runs_list"]):
+        runs = list(BL.recent(r["runs_list"]))
+        if self.run_sort:
+            col, down = self.run_sort
+            key = {"no": lambda x: x["no"], "when": lambda x: x.get("at") or 0, "time": lambda x: x.get("secs") or 0,
+                   "deaths": lambda x: int(x.get("deaths") or 0),
+                   "drop": lambda x: str(by_run.get(x["no"], "\uffff")).lower()}[col]
+            runs.sort(key=key, reverse=down)
+        for x in runs:
             t.insert("", "end", values=(f"#{x['no']}", _ago(x.get("at")), _secs(x.get("secs")), int(x.get("deaths") or 0),
                                         by_run.get(x["no"], "-")))
 
