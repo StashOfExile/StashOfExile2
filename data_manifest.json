@@ -25,8 +25,8 @@
    "version": 1
   },
   "gamedb.json": {
-   "sha256": "f867bf27c818405d565df6266080fc3c89734fb432aa52b4f6ce46a1667f9995",
-   "version": 9
+   "sha256": "12b66df1aba6dc3c53531432c1e7a9a22f004f72c2f68e6a2cc96db9c0bd5592",
+   "version": 10
   },
   "gamedb_hide.json": {
    "sha256": "6574681fcee109a349df7a536db0f8dac61d10e72f6dc79ce85b010352060e64",
@@ -37,8 +37,8 @@
    "version": 2
   },
   "regexdata.json": {
-   "sha256": "12e2b47d49b4e52d956e9c7eace7b2bedad3d08229a9714371a87cec910e57a4",
-   "version": 7
+   "sha256": "d39f8640a0121e03dbd89a3a58af51f487e0a5e39fc0f1fbed6d492625dcdc2c",
+   "version": 8
   },
   "searchdata.json": {
    "sha256": "82144d6599cf2fa08b4ec5fcc1bd2f6cf9e4e68f39e5811d2c62cc6df4e2eeea",
