@@ -155,7 +155,7 @@ import_old_data()
 # replaces the one in the data folder (the old one is kept as a .bak); your own files (settings, rules, lists) are
 # never touched. Bump a number here when you ship a changed file.
 BUNDLED_DATA = {"modlists.json": 2, "gamedata.json": 1, "regexdata.json": 7, "default_rules.json": 5, "searchdata.json": 2, "anointdata.json": 2, "cxnames.json": 1,
-                "gamedb.json": 9, "gamedb_hide.json": 2, "atlasmasters.json": 2, "uniquedata.json": 2, "bossdata.json": 9, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
+                "gamedb.json": 9, "gamedb_hide.json": 2, "atlasmasters.json": 2, "uniquedata.json": 2, "bossdata.json": 10, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
 DATA_UPDATED = []
 
 

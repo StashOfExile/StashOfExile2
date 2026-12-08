@@ -2840,15 +2840,17 @@
   "Sealed Vault": "Ytzara and Maztli",
   "Simulacrum of Delusion": "Simulacrum"
  },
- "chase_note": "Owner, 7 and 8 Dec 2026: the Boss Ledger's chase drops, per fight. From poe2db (CC BY-NC-SA 3.0, credited): each boss page's '<boss> Unique /N' list, the Lineage Supports page's 'Dropped by' (Global ones left out), and Voices ('Drops in the Simulacrum'). Random global drops such as Mirror of Kalandra and Hinekora's Lock are never listed. Checked 8 Dec 2026. Players can still type any other name.",
+ "chase_note": "Owner, 7 and 8 Dec 2026: the Boss Ledger's chase drops, per fight. Hand-checked, never from memory: each name comes from a page read on the 'checked' date. verified = poe2db and Path of Building's 'Source:' line agree; single = one of them only. Unverified names are never listed (see the private research notes). Random global drops such as Mirror of Kalandra and Hinekora's Lock are left out. Players can type any other name.",
+ "chase_game": "0.5",
+ "chase_checked": "2026-12-08",
  "chase": {
   "The Arbiter of Ash": [
    "Ab Aeterno",
    "Morior Invictus",
-   "Prism of Belief",
    "Sacred Flame",
    "Sine Aequo",
    "Solus Ipse",
+   "Prism of Belief",
    "Arbiter's Ignition"
   ],
   "The Arbiter of Divinity": [
@@ -2901,7 +2903,11 @@
    "Olroth's Hubris"
   ],
   "Vessel of Kulemak": [
+   "Undying Hate",
    "The Master's Reach",
+   "Grip of Kulemak",
+   "The Unborn Lich",
+   "Darkness Enthroned",
    "Tecrod's Revenge"
   ],
   "The Raven Trickster": [
@@ -2921,13 +2927,13 @@
    "Olroth's Conviction"
   ],
   "Zarokh, the Temporal": [
-   "Against the Darkness",
    "Eshtera's Path",
-   "Grand Spectrum",
    "Safrin's Resolve",
    "Sandstorm Visage",
    "Temporalis",
    "Zaida's Longevity",
+   "Against the Darkness",
+   "Grand Spectrum",
    "The Burden of Leadership",
    "The Changing Seasons",
    "The Desperate Alliance",
@@ -2951,6 +2957,13 @@
    "Zerphi's Infamy",
    "Guatelitzi's Ablation",
    "Hayoxi's Fulmination"
+  ],
+  "Atziri's Vault": [
+   "Atziri's Contempt",
+   "Atziri's Rule",
+   "Atziri's Splendour",
+   "Atziri's Step",
+   "Drillneck"
   ],
   "Ytzara and Maztli": [
    "Atalui's Bloodletting",
@@ -2986,8 +2999,785 @@
    "Esh's Prowess",
    "Tul's Avalanche"
   ],
+  "Styrn, Fallen Knight of Aldur": [
+   "Styrn's Mountain",
+   "Styrn's Ferocity"
+  ],
   "Simulacrum": [
    "Voices"
+  ],
+  "Kosis, The Revelation": [
+   "Assailum",
+   "Collapsing Horizon",
+   "Melting Maelstrom",
+   "Perfidy",
+   "Megalomaniac",
+   "Strugglescream"
   ]
+ },
+ "chase_meta": {
+  "Ab Aeterno": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Ash",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Morior Invictus": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Ash",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Sacred Flame": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Ash",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Sine Aequo": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Ash",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Solus Ipse": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Ash",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Prism of Belief": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Ash"
+   ]
+  },
+  "Arbiter's Ignition": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Decree of Acuity": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Divinity"
+   ]
+  },
+  "Decree of Flight": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Divinity"
+   ]
+  },
+  "Decree of Loyalty": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Divinity"
+   ]
+  },
+  "Opportunity": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Divinity"
+   ]
+  },
+  "The Ordained": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Arbiter_of_Divinity"
+   ]
+  },
+  "Her Declaration": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Prototype Seventeen": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Beyond Reach": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Xesht%2C_We_That_Are_One",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Choir of the Storm": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Xesht%2C_We_That_Are_One",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Controlled Metamorphosis": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Xesht%2C_We_That_Are_One",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Hand of Wisdom and Action": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Xesht%2C_We_That_Are_One",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Skin of the Loyal": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Xesht%2C_We_That_Are_One",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "The Pandemonius": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Xesht%2C_We_That_Are_One",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Xoph's Blood": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Xesht%2C_We_That_Are_One",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Xoph's Pyre": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Esh's Radiance": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Tul's Stillness": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Uul-Netol's Embrace": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Beetlebite": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_King_in_the_Mists",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Ingenuity": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_King_in_the_Mists",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Pragmatism": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_King_in_the_Mists",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "The Burden of Shadows": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_King_in_the_Mists",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Forgotten Warden": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Bodach"
+   ]
+  },
+  "Liminal Coil": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Bodach"
+   ]
+  },
+  "Periphery": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Bodach"
+   ]
+  },
+  "Sylvan's Effigy": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Bodach"
+   ]
+  },
+  "Vestige of Darkness": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Bodach"
+   ]
+  },
+  "Paquate's Pact": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Catha's Brilliance": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Mórrigan's Insight": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Heroic Tragedy": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Olroth%2C_Origin_of_the_Fall",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Keeper of the Arc": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Olroth%2C_Origin_of_the_Fall",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Olroth's Resolve": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Olroth%2C_Origin_of_the_Fall",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Olrovasara": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Olroth%2C_Origin_of_the_Fall",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Svalinn": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Olroth%2C_Origin_of_the_Fall",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Uhtred's Exodus": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Uhtred's Omen": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Uhtred's Augury": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Olroth's Hubris": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Undying Hate": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Vessel_of_Kulemak",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "The Master's Reach": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Vessel_of_Kulemak"
+   ]
+  },
+  "Grip of Kulemak": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Vessel_of_Kulemak"
+   ]
+  },
+  "The Unborn Lich": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Vessel_of_Kulemak"
+   ]
+  },
+  "Darkness Enthroned": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Vessel_of_Kulemak"
+   ]
+  },
+  "Tecrod's Revenge": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Vessel_of_Kulemak",
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Horror's Flight": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Raven_Trickster"
+   ]
+  },
+  "Sadist's Mercy": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Raven_Trickster"
+   ]
+  },
+  "Split Personality": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Raven_Trickster"
+   ]
+  },
+  "The Auspex": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Raven_Trickster"
+   ]
+  },
+  "The Raven's Flock": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Raven_Trickster"
+   ]
+  },
+  "Veilpiercer": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Raven_Trickster"
+   ]
+  },
+  "Trickster's Shard": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Tangmazu's Thurible": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Eyes of the Runefather": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Aberration"
+   ]
+  },
+  "The Unleashed": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Aberration"
+   ]
+  },
+  "Twisted Empyrean": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/The_Aberration"
+   ]
+  },
+  "Olroth's Conviction": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Eshtera's Path": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Safrin's Resolve": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Sandstorm Visage": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Temporalis": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Zaida's Longevity": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Against the Darkness": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal"
+   ]
+  },
+  "Grand Spectrum": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal"
+   ]
+  },
+  "The Burden of Leadership": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal"
+   ]
+  },
+  "The Changing Seasons": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal"
+   ]
+  },
+  "The Desperate Alliance": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal"
+   ]
+  },
+  "The Last Flame": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal"
+   ]
+  },
+  "The Peacemaker's Draught": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Zarokh%2C_the_Temporal"
+   ]
+  },
+  "Zarokh's Refrain": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Varashta's Blessing": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Zarokh's Revolt": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Glimpse of Chaos": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Trialmaster",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Hateforge": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Trialmaster",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Mahuxotl's Machination": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Trialmaster",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "The Adorned": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Trialmaster",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Zerphi's Genesis": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/The_Trialmaster",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Ixchel's Torment": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Atziri's Communion": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Atziri's Impatience": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Zerphi's Infamy": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Guatelitzi's Ablation": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Hayoxi's Fulmination": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Atziri's Contempt": {
+   "status": "single",
+   "sources": [
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Atziri's Rule": {
+   "status": "single",
+   "sources": [
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Atziri's Splendour": {
+   "status": "single",
+   "sources": [
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Atziri's Step": {
+   "status": "single",
+   "sources": [
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Drillneck": {
+   "status": "single",
+   "sources": [
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Atalui's Bloodletting": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Atziri's Allure": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Xibaqua's Rending": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Einhar's Beastrite": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Ailith's Chimes": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Rigwald's Ferocity": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Kaom's Madness": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Tawhoa's Tending": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Rakiata's Flow": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Tasalio's Rhythm": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Garukhan's Resolve": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Khatal's Rejuvenation": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Uhtred's Rite": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Uhtred's Constellation": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Vorana's Siege": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Esh's Prowess": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Tul's Avalanche": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Styrn's Mountain": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Styrn's Ferocity": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Lineage_Supports"
+   ]
+  },
+  "Voices": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Voices"
+   ]
+  },
+  "Assailum": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Kosis%2C_The_Revelation",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Collapsing Horizon": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Kosis%2C_The_Revelation",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Melting Maelstrom": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Kosis%2C_The_Revelation",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Perfidy": {
+   "status": "verified",
+   "sources": [
+    "https://poe2db.tw/us/Kosis%2C_The_Revelation",
+    "PathOfBuilding-PoE2 src/Data/Uniques, 'Source:' lines, commit 85a2b8d (7 Dec 2026)"
+   ]
+  },
+  "Megalomaniac": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Kosis%2C_The_Revelation"
+   ]
+  },
+  "Strugglescream": {
+   "status": "single",
+   "sources": [
+    "https://poe2db.tw/us/Kosis%2C_The_Revelation"
+   ]
+  }
  }
 }

@@ -109,7 +109,8 @@ def build(src, audio):
     info = {b: {k: x for k, x in i.items() if k != "source"} for b, i in (src.get("info") or {}).items()}
     return {"version": 2, "game": src.get("game", ""),
             "note": "Built by tools/build_bossdata.py from tools/bossdata_src.json and the game's voice lines.",
-            "maps": src.get("maps", {}), "fights": src.get("fights") or {}, "chase": src.get("chase") or {}, "info": info, "voice": out_voice}
+            "maps": src.get("maps", {}), "fights": src.get("fights") or {}, "chase": src.get("chase") or {}, "chase_meta": src.get("chase_meta") or {},
+            "chase_game": src.get("chase_game", ""), "chase_checked": src.get("chase_checked", ""), "info": info, "voice": out_voice}
 
 
 def new_areas(src, areas):
