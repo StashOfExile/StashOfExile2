@@ -129,6 +129,64 @@ class FeaturesPage:
                     v.set(FEAT.on(k))
             except tk.TclError:
                 pass
+        for k, seg in (getattr(self, "feat_pages", None) or {}).items():     # Settings › Features: in place
+            try:
+                want = "On" if FEAT.page_on(k) else "Off"
+                if seg.get() != want:
+                    seg.pick(want, notify=False)
+            except tk.TclError:
+                pass
+
+    # ---------------------------------------------------------------- Settings › Features (owner, 8 Dec 2026)
+    PAGES_INTRO = "Off hides the page and stops it listening."
+    HELPERS_NOTE = "The Overlay's helpers are switched in Overlay › Helpers."
+
+    def features_page_set(self, key, word):
+        FEAT.set_page(key, word == "On")
+        save_json("settings.json", SETTINGS)
+        self.features_apply()
+
+    def features_tab(self, parent, bg):
+        """Every page with its own On / Off switch, grouped like the sidebar. -> {page key: its switch}."""
+        from . import newchip
+        from .names import PAGES
+        from .overlay import key_label
+        from .style import SegBar
+        sm, bold = ("Segoe UI", 9), ("Segoe UI", 10, "bold")
+        top = tk.Frame(parent, bg=bg)
+        top.pack(fill="x", pady=(0, 8))
+        tk.Label(top, text=self.PAGES_INTRO, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(side="left")
+        ttk.Button(top, text="Run setup again", command=self.features_picker).pack(side="right")
+        beta = {m for g in FEAT.BETA for m in g["modules"]} | {
+            k for k, m in getattr(getattr(self, "shell", None), "modules", {}).items() if getattr(m, "beta", False)}
+        segs = {}
+        for head, rows in FEAT.PAGE_ROWS:
+            hd = tk.Frame(parent, bg=bg)
+            hd.pack(fill="x", pady=(8, 4))
+            tk.Label(hd, text=head, bg=bg, fg=C["accent"], font=("Segoe UI", 9, "bold")).pack(side="left")
+            tk.Label(hd, text=f"{len(rows)} pages", bg=bg, fg=C["muted"], font=sm).pack(side="left", padx=(8, 0))
+            for key, what in rows:
+                r = tk.Frame(parent, bg=bg)
+                r.pack(fill="x", pady=2)
+                if key in FEAT.ALWAYS_ON:
+                    tk.Label(r, text="", bg=bg, width=12).pack(side="left")
+                else:
+                    seg = SegBar(r, ("On", "Off"), value="On" if FEAT.page_on(key) else "Off", size=9, pad=(8, 1),
+                                 command=lambda w, k=key: self.features_page_set(k, w), bg=bg)
+                    seg.pack(side="left")
+                    segs[key] = seg
+                name = PAGES.get(key, key)
+                tk.Label(r, text=name, bg=bg, fg=C["text"], font=bold).pack(side="left", padx=(12, 0))
+                if newchip.page_new(key):
+                    newchip.chip(r, name, bg).pack(side="left", padx=(8, 0))
+                if "{pc_key}" in what:
+                    what = what.format(pc_key=key_label(SETTINGS.get("pc_key") or "") or "Your price check key")
+                if key in beta:                       # one BETA chip a page: here Beta is a word in the gray line
+                    what = "Beta · " + what
+                tk.Label(r, text=what, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(side="left", padx=(12, 0))
+        tk.Label(parent, text=self.HELPERS_NOTE, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(fill="x", pady=(12, 0))
+        self.feat_pages = segs
+        return segs
 
     # ---------------------------------------------------------------- Setup: asked once, one question a screen
     def features_maybe(self):

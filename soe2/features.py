@@ -82,7 +82,11 @@ def cfg():
 
 
 def on(key):
-    return bool(cfg().get(key, True))
+    """Is this feature on? Its own switch, and the page its key belongs to (Settings › Features)."""
+    if not cfg().get(key, True):
+        return False
+    page = PRIMARY.get(key)
+    return page is None or page not in (SETTINGS.get("pages_off") or ())
 
 
 def group_of(module_key):
@@ -96,8 +100,10 @@ def module_on(module_key):
     """Is this page's feature on? (A page in no group - Settings, the Overlay page's own - always is.)"""
     if module_key in SHARED:
         return any(on(k) for k in SHARED[module_key])
+    if module_key in (SETTINGS.get("pages_off") or ()):
+        return False
     g = group_of(module_key)
-    return True if g is None else on(g)
+    return True if g is None else bool(cfg().get(g, True))
 
 
 def helper_on(key):
@@ -123,3 +129,98 @@ def asked():
     """Setup (features_page.py): None (ask at the next start), "done" (answered or skipped) or "never" (an older
     build's Never ask again)."""
     return SETTINGS.get("features_asked")
+
+
+# ---------------------------------------------------------------- one switch per page (owner, 8 Dec 2026)
+# Settings › Features: every page, grouped like the sidebar. (group head, ((page key, one line), ...)). Dashboard is
+# always on. A new page joins this list, and with it the Features tab. Child pages follow their parent's feature.
+PAGE_ROWS = (
+    ("MAIN", (("dashboard", "Always on"),
+              ("tracker", "Timer, Notes, Calc, Regex and the helpers"))),
+    ("TRADE", (("pricecheck", "{pc_key} prices the item under your mouse"),
+               ("checks", "Ctrl+Alt+C adds items to a priced list"),
+               ("rates", "Currency worth in divines, from poe.ninja"))),
+    ("MODIFIERS", (("insights", "Your priciest checks, by kind of item"),
+                   ("crafthelper", "A letter, S to F, for each mod"))),
+    ("STASH", (("wealth", "Your stash's worth over time"),
+               ("regex", "Stash search strings, pasted by a key"))),
+    ("LEAGUE", (("plan", "Your goals and farm plan"),
+                ("mapprofit", "What each map made"),
+                ("money", "Pick a strat, run it, see what it made"),
+                ("leaderboards", "Your fastest runs"))),
+    ("CODEX", (("search", "Any skill, item or mod in the game's data"),
+               ("ratemods", "Rate mods S to F"),
+               ("bossledger", "Runs and chase drops per boss"),
+               ("maps", "Rank every map"))),
+)
+ALWAYS_ON = ("dashboard",)
+# a feature with a key of its own listens only while this page is on
+PRIMARY = {"price": "pricecheck", "bulk": "checks", "rates": "rates", "wealth": "wealth", "insights": "insights",
+           "search": "search", "money": "money", "crafthelper": "crafthelper"}
+
+
+def pages_off():
+    off = SETTINGS.get("pages_off")
+    if not isinstance(off, list):
+        off = SETTINGS["pages_off"] = []
+    return off
+
+
+def page_keys():
+    return [k for _head, rows in PAGE_ROWS for k, _what in rows]
+
+
+def page_on(key):
+    """Is this page's switch on (Settings › Features)?"""
+    return key in ALWAYS_ON or module_on(key)
+
+
+def set_page(key, value):
+    """One page on or off. On: its feature comes on with it, and the feature's other pages keep the state they
+    showed. Off: the page hides; a feature whose key belongs to this page stops listening."""
+    if key in ALWAYS_ON:
+        return
+    off = pages_off()
+    if key in SHARED:                                   # the Overlay page is the Overlay feature
+        for k in SHARED[key]:
+            set_on(k, value)
+        return
+    g = group_of(key)
+    if value:
+        if g is not None and not cfg().get(g, True):
+            for sib in next(x["modules"] for x in ALL if x["key"] == g):
+                if sib != key and sib not in off:
+                    off.append(sib)                     # (they were hidden with the feature: they stay hidden)
+            set_on(g, True)
+        while key in off:
+            off.remove(key)
+    elif key not in off:
+        off.append(key)
+
+
+# ---------------------------------------------------------------- the new-feature line (owner, 8 Dec 2026)
+# Dashboard, top of the page: one line, once per new feature. It never opens over the game.
+def page_what(key):
+    return next((what for _h, rows in PAGE_ROWS for k, what in rows if k == key), "")
+
+
+def new_asks(new_pages):
+    """The new pages still to ask about, in the Features tab's order: [(page key, its one line)]. [] after ×."""
+    if SETTINGS.get("new_ask_never"):
+        return []
+    asked = SETTINGS.get("new_asked") or []
+    return [(k, page_what(k)) for k in page_keys() if k in new_pages and k not in asked]
+
+
+def new_answered(keys):
+    """Turn on or Not now: never asked about these again."""
+    asked = SETTINGS.setdefault("new_asked", [])
+    for k in keys:
+        if k not in asked:
+            asked.append(k)
+
+
+def new_never():
+    """×: never ask about new features again. Settings › Features still marks them NEW."""
+    SETTINGS["new_ask_never"] = True
+

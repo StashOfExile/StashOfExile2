@@ -308,7 +308,8 @@ class SettingsPage:
         self.set_nb.pack(fill="both", expand=True, padx=8, pady=(8, 0))
         pages = {}
         # (2.98.3: no Tools tab - its one switch is on Exchange rates; 2.116.0, P10: Hotkeys + Chat commands = Keys)
-        for name in ("General", "Appearance", "Keybinds", "Price checking", "Privacy & community", "Advanced", "About"):
+        for name in ("General", "Features", "Appearance", "Keybinds", "Price checking", "Privacy & community", "Advanced",
+                     "About"):
             sa = ScrollArea(self.set_nb, P1)
             wrap = tk.Frame(sa.inner, bg=P1, padx=8, pady=4)
             wrap.pack(fill="both", expand=True)
@@ -378,20 +379,8 @@ class SettingsPage:
         wrow.pack(fill="x", pady=(8, 0))                # they're about the app's windows, not prices
         self.build_fine_tuning(wrow, keys=self.FINE_WINDOW, defaults=False)
 
-        # 2.131.0: Features - each app feature on or off, and the Beta cluster (the overlay's helpers: Overlay ›
-        # Helpers, their one place)
-        row = section("General", "Features", "What shows in the app. Off: its pages leave the menu and its keys do "
-                                             "nothing; your data is kept.")
-        fbox = tk.Frame(row, bg=P2)
-        fbox.pack(side="left", fill="x", expand=True)
-        self.feat_vars = self.features_rows(fbox, P2, live=True)
-        srow = tk.Frame(row.master, bg=P2)
-        srow.pack(fill="x", pady=(4, 0))
-        sb = ttk.Button(srow, text="Run setup again", command=self.features_picker)
-        sb.pack(side="left")
-        Tooltip(sb, "Setup: your features, the Overlay and its helpers - one question a screen.")
-        tk.Label(srow, text="The Overlay's helpers are switched in Overlay › Helpers.", bg=P2, fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
+        # owner, 8 Dec 2026: Features is its own tab - one switch per page, grouped like the sidebar
+        self.features_tab(pages["Features"][1], P1)
 
         row = section("General", "Updates", f"You have {pretty_version()}. From GitHub; your settings and data are "
                                             "kept.")

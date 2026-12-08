@@ -463,6 +463,69 @@ class Dashboard(tk.Canvas):
             self.tips[tag] = tip
         return x0
 
+    # ---- owner, 8 Dec 2026: one line, once per new feature (mockup B)
+    NEW_NEVER_TIP = "Never ask about new features again"
+
+    def _new_pages(self):
+        from . import features as FEAT
+        from . import newchip
+        return FEAT.new_asks({page for name, (page, tab) in newchip.FEATURES.items()
+                              if tab is None and newchip.is_new(name)})
+
+    def _new_done(self, keys, never=False):
+        from . import features as FEAT
+        from .config import save_json
+        FEAT.new_never() if never else FEAT.new_answered(keys)
+        save_json("settings.json", SETTINGS)
+        self.later()
+
+    def _new_turn_on(self, key):
+        from . import features as FEAT
+        FEAT.set_page(key, True)
+        self._new_done([key])
+        try:
+            self.app.features_apply()
+            self.app.shell.open(key)
+        except Exception:
+            buglog.caught()
+
+    def _new_feature(self, x0, y, x1):
+        """-> the y under the line, or y unchanged when there is nothing to ask."""
+        try:
+            asks = self._new_pages()
+        except Exception:
+            buglog.caught()
+            return y
+        if not asks:
+            return y
+        from .names import PAGES
+        from . import newchip
+        t = TH.ST.theme
+        h = 60
+        self._card(x0, y, x1, y + h)
+        chip = self.create_text(x0 + 20, y + h // 2, text=newchip.WORD, anchor="w", font=("Segoe UI", 9, "bold"),
+                                fill=t.c("accent"))
+        tx = self.bbox(chip)[2] + 12
+        keys = [k for k, _w in asks]
+        xx = self.create_text(x1 - 28, y + h // 2, text="×", font=("Segoe UI", 14), fill=t.c("text_muted"),
+                              tags=("nf_never",))
+        self.acts["nf_never"] = lambda: self._new_done(keys, never=True)
+        self.tips["nf_never"] = self.NEW_NEVER_TIP
+        bx = self._button(self.bbox(xx)[0] - 16, y + 8, "Not now", "nf_later", lambda: self._new_done(keys)) - 12
+        if len(asks) == 1:
+            key, what = asks[0]
+            self._button(bx, y + 8, "Turn on", "nf_on", lambda: self._new_turn_on(key), strong=True)
+            name = self.create_text(tx, y + h // 2, text=PAGES.get(key, key), anchor="w",
+                                    font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
+            self.create_text(self.bbox(name)[2] + 12, y + h // 2, text=what + ".", anchor="w", font=("Segoe UI", 10),
+                             fill=t.c("text_muted"))
+        else:
+            many = self.create_text(tx, y + h // 2, text=f"{len(asks)} new features", anchor="w",
+                                    font=("Segoe UI", 12, "bold"), fill=t.c("accent"), tags=("nf_many",))
+            self.acts["nf_many"] = lambda: self.app.settings_open("Features")
+            del many
+        return y + h + GAP
+
     # ---- 3.3.0 owner: the one-time Count me as a user question
     def _usage_prompt(self, x0, y, x1, narrow):
         from .usage import SHORT as US_SHORT
@@ -870,7 +933,7 @@ class Dashboard(tk.Canvas):
         vis = visible_parts(wn is not None, bool(recs), any(on for _n, on in hs))
 
         # -- header: greeting, one line, the buttons
-        y = PAD
+        y = self._new_feature(PAD, PAD, W - PAD)             # owner, 8 Dec 2026: one line, once per new feature
         try:                                                 # your community name, if you gave one
             from . import board as B
             who = ((B.session().get("user") or {}).get("name") or "").strip()
