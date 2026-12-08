@@ -93,20 +93,11 @@ def main(src, out="tierdata.json"):
             continue
         dds = (b.get("visual_identity") or {}).get("dds_file") or ""
         aid = os.path.splitext(os.path.basename(dds))[0]
-        if aid and aid not in arts:
-            stem = os.path.join(src, os.path.splitext(dds)[0])
-            for ext in (".png", ".webp"):
-                if os.path.exists(stem + ext):
-                    try:
-                        fp = fingerprint(Image.open(stem + ext).convert("RGBA"))
-                        if fp:
-                            arts[aid] = fp_pack(fp)
-                    except Exception:
-                        pass
-                    break
+        # owner, 8 Dec 2026 (GGG ToS 7a): no fingerprint of a game picture is written. "arts" stays empty, so the
+        # Desecration Helper tells the item type from the options alone; "a" keeps the picture's id for later.
         blist.append({"n": b["name"], "c": b["item_class"], "t": sorted(set(b.get("tags") or [])),
-                      "a": aid if aid in arts else None})
-    blist.append(dict(HEART_BASE, a=HEART_BASE["a"] if HEART_BASE["a"] in arts else None))
+                      "a": aid or None})
+    blist.append(dict(HEART_BASE))
     data = {"version": 1, "source": {"name": "RePoE", "url": "https://github.com/repoe-fork/poe2"},
             "mods": table, "bases": blist, "arts": arts}
     with open(out, "w", encoding="utf-8") as f:

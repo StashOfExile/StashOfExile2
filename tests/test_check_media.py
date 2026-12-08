@@ -23,5 +23,20 @@ class Media(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(ROOT, p)), p + " is on the list but not in the repo")
 
 
+    def test_no_picture_hidden_in_data(self):
+        self.assertEqual(CM.hidden(ROOT, CM.tracked(ROOT)), [])
+
+    def test_planted_pixels_fail(self):
+        import base64
+        import json
+        blob = base64.b64encode(bytes(range(256))).decode()
+        self.assertEqual(CM.pixel_places("tierdata.json", json.dumps({"arts": {"1HAxe01": [blob, 1.0]}})), ["arts.1HAxe01"])
+        self.assertEqual(CM.pixel_places("x.json", json.dumps({"tpl": list(range(100))})), ["tpl"])
+        self.assertEqual(CM.pixel_places("soe2/new.py", 'X = "' + "A" * 320 + '"'), [""])
+        self.assertEqual(CM.pixel_places("soe2/sekhemas.json", json.dumps({"other": list(range(100))})), ["other"],
+                         "only the named place of an allowed file passes")
+        self.assertEqual(CM.pixel_places("x.json", json.dumps({"ids": list(range(1000, 1100)), "w": "word"})), [])
+
+
 if __name__ == "__main__":
     unittest.main()

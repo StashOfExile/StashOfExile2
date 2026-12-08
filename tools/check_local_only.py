@@ -49,6 +49,7 @@ def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import check_media
     bad += [f"{p}: a picture or sound that isn't our own art" for p in check_media.strays(files)]
+    bad += [f"{p}: picture data inside the file" + (f" at {w}" if w else "") for p, w in check_media.hidden(ROOT, files)]
     if bad:
         print("check_local_only: FAIL\n  " + "\n  ".join(bad))
         return 1
