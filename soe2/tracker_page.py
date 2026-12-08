@@ -517,7 +517,7 @@ class TrackerPage:
         self.build_overlay_look(self.ovh_areas["Appearance"].inner)
         self.tracker_campaign_card(self.ovh_areas["Options"].inner)        # 2.96.1: its own card, full width
 
-    def _ov_rows(self, parent, items, prefix="", min_w=330):
+    def _ov_rows(self, parent, items, prefix="", min_w=330, strong=False, most=3):
         """Switches with what each does in one gray line under it, in as many columns as fit (2.98.0: fewer when the
         page is narrow, so nothing is cut off). items: (label, var, command, line[, tip[, extra]]); extra(cell) adds
         what else that switch has, under its line. -> the grid frame."""
@@ -529,7 +529,8 @@ class TrackerPage:
         for it in items:
             label, v, fn, line = it[:4]
             cell = tk.Frame(g, bg=P2)
-            cb = ttk.Checkbutton(cell, text=label, variable=v, command=fn, style="Card.TCheckbutton")
+            cb = ttk.Checkbutton(cell, text=label, variable=v, command=fn,
+                                 style="Strong.Card.TCheckbutton" if strong else "Card.TCheckbutton")
             cb.pack(anchor="w")
             tk.Label(cell, text=line, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
                      wraplength=min_w - 24).pack(anchor="w", padx=(2, 0))
@@ -558,7 +559,7 @@ class TrackerPage:
 
         def fit(_e=None):
             w = g.winfo_width()
-            place(max(1, min(3, w // min_w)) if w > 1 else 2)
+            place(max(1, min(most, w // min_w)) if w > 1 else 2)
         place(2)
         g.bind("<Configure>", lambda e: fit(), add="+")
         g.replace = lambda: place(st["n"], again=True)

@@ -503,9 +503,19 @@ class AlertsPage:
                         self.al_lens_note.pack(side="left", padx=(0, 8), pady=2)
                 words += more_opts(key, oc)
                 if key in tests:                        # (a helper with nothing to test - Ritual - has no button)
-                    tbt = ttk.Button(oc, text="Open" if key in ("focus", "campaign", "music", "mapprofit") else "Test",
-                                     style="Quiet.TButton", command=tests[key], width=6)
-                    tbt.pack(side="left", padx=(8 if oc.pack_slaves() else 0, 0))
+                    # owner, 8 Dec 2026: on the name's own row, so a helper is two lines, not three
+                    tbt = tk.Label(cell, text="Open" if key in ("focus", "campaign", "music", "mapprofit") else "Test",
+                                   bg=P2, fg=C["accent"], font=("Segoe UI", 9, "underline"), cursor="hand2")
+                    tbt.bind("<Button-1>", lambda _e, fn=tests[key]: fn())
+                    tbt.configure(takefocus=1, highlightthickness=1, highlightbackground=P2,
+                                  highlightcolor=C["accent"])            # (keyboard: Tab reaches it, Enter runs it)
+                    for ev_ in ("<Return>", "<space>"):
+                        tbt.bind(ev_, lambda _e, fn=tests[key]: fn())
+                    head = cell.winfo_children()[0]
+                    tbt.place(in_=head, relx=1.0, x=12, rely=0.5, anchor="w")
+                    # (the cell is as wide as its widest packed part: this keeps room for the link beside the name)
+                    tk.Frame(cell, bg=P2, height=1,
+                             width=head.winfo_reqwidth() + tbt.winfo_reqwidth() + 16).pack(anchor="w")
                     if key in test_tips:
                         Tooltip(tbt, test_tips[key])
                 else:
@@ -528,7 +538,7 @@ class AlertsPage:
                 on = own.get(key) or tk.BooleanVar(value=False)
                 items.append((helper_short(names[key]), on, (lambda k=key: self.alerts_toggle(k)), blurb[key],
                               helper_tip(key, self.look_key_text()), more(key, on)))
-            g = self._ov_rows(body, items, prefix="helper:")
+            g = self._ov_rows(body, items, prefix="helper:", min_w=360, strong=True, most=4)
             for key in keys:                            # (the row is made after its extras: the switch is there now)
                 self.al_rows[key]["switch"] = self.tk_ov_switches["helper:" + helper_short(names[key])]
             self.al_heads[group] = (outer, g)
