@@ -31,7 +31,10 @@ _NUM = re.compile(r"[+-]?\d+(?:\.\d+)?(?:\s*\(\s*[+-]?\d+(?:\.\d+)?\s*[-—–]\
 
 def wording(text):
     """A mod line -> its wording with every number as "#", lower case, one space between words."""
-    return re.sub(r"\s+", " ", _NUM.sub("#", str(text or ""))).strip().lower()
+    from ..mods import strip_markup
+    t = re.sub(r"\s*\((?:augmented|unscalable value|crafted|fractured|desecrated)\)\s*$", "", strip_markup(str(text or "")),
+               flags=re.I)
+    return re.sub(r"\s+", " ", _NUM.sub("#", t)).strip().lower()
 
 
 def old_league(league):
@@ -41,6 +44,9 @@ def old_league(league):
     for lead in ("ssf ", "solo self-found ", "hc ssf ", "ssf hc "):
         if low.startswith(lead):
             low = low[len(lead):]
+    for tail in (" ssf", " solo self-found"):
+        if low.endswith(tail):
+            low = low[:-len(tail)]
     return low in ("standard", "hardcore", "hc standard", "hardcore standard", "standard hardcore")
 
 

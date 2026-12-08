@@ -38,7 +38,7 @@ MAX_BIG = 3
 # is enabled): notes in these areas show only with Settings › General › Beta features
 # on. Name a note's area after the
 # beta feature it's about (a Labs page, or a part of a page marked BETA).
-BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft Helper", "Stash tab", "Scan stash",
+BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft Helper", "The Forge", "Stash tab", "Scan stash",
               "Desecration Helper")
 
 # 2.131.0 (a full release after the 2.126-2.130 pre-releases): "rollup" holds those versions' notes, merged with no

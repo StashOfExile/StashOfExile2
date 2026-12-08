@@ -590,6 +590,7 @@ class Engine(threading.Thread):
                        priced_at=time.time())
             tell()
             return
+        rec.pop("single_only", None)             # (priced after all: a league switch, a rarity set to a base)
         rec["state"] = "pricing"
         tell()
         lost = [m for m in item["mods"] if m.get("skill") and not m.get("sid")] if item.get("gear") else []
@@ -607,7 +608,7 @@ class Engine(threading.Thread):
             tell()
             return
         impacts = [(m, mod_impact(rec, m)) for m in item["mods"]]
-        ignored = sum(1 for _, i in impacts if i == "ignore")
+        ignored = sum(1 for m, i in impacts if i == "ignore" and not m.get("unknown"))
         searchable = [(m, i) for m, i in impacts if i != "ignore" and m.get("sid")]
         unmatched = sum(1 for m, i in impacts if i != "ignore" and not m.get("sid"))
         note = f" · {ignored} low-impact mod{'s' if ignored != 1 else ''} ignored" if ignored else ""

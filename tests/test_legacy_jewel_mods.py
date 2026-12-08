@@ -16,7 +16,7 @@ JEWEL = ("Item Class: Jewels\nRarity: Rare\nGrim Eye\nEmerald\n--------\nItem Le
 
 class Leagues(unittest.TestCase):
     def test_old_leagues(self):
-        for lg in ("Standard", "Hardcore", "SSF Standard", "HC SSF Standard", "Standard (PL12345)"):
+        for lg in ("Standard", "Hardcore", "SSF Standard", "HC SSF Standard", "Standard (PL12345)", "Hardcore SSF"):
             self.assertTrue(L.old_league(lg), lg)
         for lg in ("Conquerors of Wraeclast", "HC Conquerors of Wraeclast", "SSF Conquerors of Wraeclast", ""):
             self.assertFalse(L.old_league(lg), lg)
@@ -48,6 +48,9 @@ class Marks(unittest.TestCase):
         self.assertFalse(L.removed("Jewel", "Minions have 12% increased Critical Hit Chance"))
         self.assertTrue(L.removed("Jewel", "Small Passive Skills in Radius also grant 1% chance to inflict Bleeding on Hit"))
         self.assertEqual(len(L.REMOVED_JEWEL), 14)
+        for line in ("12(5-15)% increased Critical Hit Chance", "+3(2—4)% increased Attack Speed with Bows",
+                     "7% chance to Daze on Hit (augmented)", "5% chance to [Poison|Poison] on Hit"):
+            self.assertTrue(L.removed("Jewel", line), line)
 
     def test_the_words(self):
         self.assertEqual((L.UNKNOWN, L.UNKNOWN_BULK), ("Unknown mod", "Unknown mod: price it with a single check"))
