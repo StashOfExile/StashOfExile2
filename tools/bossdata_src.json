@@ -1476,7 +1476,8 @@
    "kind": "Map",
    "ids": [
     "ExpeditionSubArea_BlackKnightBoss"
-   ]
+   ],
+   "chase": true
   },
   "Simulacrum of Delusion": {
    "bosses": [],

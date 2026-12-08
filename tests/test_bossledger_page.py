@@ -19,7 +19,8 @@ MAPS = {"Sump": {"bosses": ["Brakka"], "kind": "Map"},
         "Isles": {"bosses": ["Manoki A", "Manoki B"], "kind": "Anomaly map"},
         "Beach": {"bosses": ["Torrek"], "kind": "Unique map", "chase": False},
         "Sekhemas": {"bosses": ["Zarokh"], "kind": "Pinnacle"},
-        "Simul": {"bosses": [], "kind": "Pinnacle"}}
+        "Simul": {"bosses": [], "kind": "Pinnacle"},
+        "Tomb": {"bosses": ["Styrn"], "kind": "Map", "chase": True}}
 FIGHTS = {"Isles": "Manoki A", "Simul": "Simulacrum"}
 KIND = {"Brakka": "speaks", "Silent One": "silent", "Ignatia": "death", "Gelida": "speaks", "Lord": "death",
         "Manoki A": "speaks", "Manoki B": "death"}
@@ -48,7 +49,8 @@ class Groups(Base):
         g = {b["boss"]: b["group"] for b in BL.boss_list()}
         self.assertEqual(g, {"Brakka": "Map bosses", "Silent One": "Pinnacle", "Ignatia": "Towers",
                              "Gelida": "Towers", "Lord": "Special maps", "Manoki A": "Special maps",
-                             "Torrek": "Special maps", "Zarokh": "Pinnacle", "Simulacrum": "Pinnacle"})
+                             "Torrek": "Special maps", "Zarokh": "Pinnacle", "Simulacrum": "Pinnacle",
+                             "Styrn": "Map bosses"})
         self.assertEqual([x for x, _l in BL.GROUPS], ["Pinnacle", "Special maps", "Map bosses", "Towers"])
 
     def test_phases_are_one_fight(self):
@@ -65,7 +67,8 @@ class Groups(Base):
     def test_chase_drops_only_where_they_drop(self):
         c = {b["boss"]: b["chase"] for b in BL.boss_list()}
         self.assertEqual(c, {"Brakka": False, "Silent One": True, "Ignatia": False, "Gelida": False, "Lord": True,
-                             "Manoki A": True, "Torrek": False, "Zarokh": True, "Simulacrum": True})
+                             "Manoki A": True, "Torrek": False, "Zarokh": True, "Simulacrum": True,
+                             "Styrn": True})
 
 
 class Counting(Base):
@@ -184,9 +187,9 @@ class Page(Base):
             root.update_idletasks()
             tree, tiles = v.tree, dict(v.d_tiles)
             self.assertEqual(v.boss, "Silent One", "the most run boss opens first")
-            self.assertEqual(tree.item("b:Silent One", "values"), ("2", "-"))
-            self.assertEqual(tree.item("b:Brakka", "values"), ("1", ""), "no chase drops from a map boss")
-            self.assertEqual(v.count.cget("text"), "9 bosses · 2 with a run")
+            self.assertEqual(tree.item("b:Silent One", "values"), ("Arena", "2", "-"))
+            self.assertEqual(tree.item("b:Brakka", "values"), ("Sump", "1", ""), "no chase drops from a map boss")
+            self.assertEqual(v.count.cget("text"), "10 bosses · 2 with a run")
             v.q.set("spire")
             self.assertEqual(set(tree.get_children("g:Towers")), {"b:Ignatia", "b:Gelida"})
             self.assertFalse(tree.exists("g:Pinnacle") and tree.parent("g:Pinnacle") == "" and

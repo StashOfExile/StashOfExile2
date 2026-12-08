@@ -98,11 +98,13 @@ class BossLedgerView:
         left = tk.Frame(body, bg=C["panel"])
         body.add(left, weight=9)
         u = _ui(body)
-        self.tree = ttk.Treeview(left, columns=("runs", "drops"), show="tree headings", selectmode="browse")
+        self.tree = ttk.Treeview(left, columns=("area", "runs", "drops"), show="tree headings", selectmode="browse")
         self.tree.heading("#0", text="Boss", anchor="w")
+        self.tree.heading("area", text="Area", anchor="w")              # owner, 8 Dec 2026
         self.tree.heading("runs", text="Runs")
         self.tree.heading("drops", text="Drops")
-        self.tree.column("#0", width=int(260 * u), minwidth=int(120 * u), stretch=True)
+        self.tree.column("#0", width=int(240 * u), minwidth=int(120 * u), stretch=True)
+        self.tree.column("area", width=int(170 * u), minwidth=int(80 * u), stretch=True)
         self.tree.column("runs", width=int(64 * u), minwidth=int(48 * u), anchor="e", stretch=False)
         self.tree.column("drops", width=int(64 * u), minwidth=int(48 * u), anchor="e", stretch=False)
         sb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
@@ -133,7 +135,9 @@ class BossLedgerView:
         n = {g: 0 for g, _k in BL.GROUPS}
         for r in shown:
             iid, g = "b:" + r["boss"], "g:" + r["group"]
-            vals = (r["runs"] or "-", (len(r["drops"]) or "-") if r["chase"] else "")
+            more = len(r["areas"]) - 1
+            area = (r["areas"][0] + (f" +{more}" if more > 0 else "")) if r["areas"] else ""
+            vals = (area, r["runs"] or "-", (len(r["drops"]) or "-") if r["chase"] else "")
             text = r["boss"]
             if t.exists(iid):
                 if t.item(iid, "values") != tuple(str(v) for v in vals) or t.item(iid, "text") != text:
@@ -236,7 +240,7 @@ class BossLedgerView:
         # owner, 8 Dec 2026: every chase drop in one list you can type in; a name not on it can still be typed
         from ..bosses import chase_items
         from ..imagepick import ImagePick
-        self.d_pick = ImagePick(add, chase_items, None, textvariable=self.drop, width=28, bg=P2)
+        self.d_pick = ImagePick(add, chase_items, self._chase_pic, textvariable=self.drop, width=28, bg=P2)
         self.d_pick.pack(side="left", fill="x", expand=True)
         self.d_pick.entry.bind("<Return>", lambda ev: self.log_drop(), add="+")
         self.d_log = ttk.Button(add, text="Log a drop", style="Primary.TButton", command=self.log_drop,
@@ -244,6 +248,19 @@ class BossLedgerView:
         self.d_log.pack(side="left", padx=(8, 0))
         self.drop.trace_add("write", lambda *_: self.d_log.configure(
             state="normal" if self.drop.get().strip() and self.boss else "disabled"))
+
+    def _chase_pic(self, name):
+        """A chase drop's picture: the link poe.ninja sends with unique prices (Price Checks' picture list), loaded
+        from the game's image server once and kept on this PC. None: the name stands alone."""
+        try:
+            from ..pricecheck_page import icons
+            from ..rates_view import Icons
+            if getattr(self, "_icons", None) is None:
+                self._icons = Icons(self.page, lambda: self.d_pick.refresh_pictures(), size=24)
+            return self._icons.get(icons().get(name))
+        except Exception:
+            buglog.caught()
+            return None
 
     def _runs(self, d):
         P2 = C["panel2"]

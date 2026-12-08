@@ -17,6 +17,17 @@ PAD_LEFT = 36               # the field's left padding: the picture sits in it
 SHOW = 8                    # rows in view before it scrolls
 
 
+def _unbind(widget, seq, funcid):
+    """Take away one of our bindings and leave the others. (Python 3.12's unbind with a funcid drops every binding
+    for that event on the widget - another list's, or the window's own.)"""
+    try:
+        script = str(widget.tk.call("bind", widget._w, seq) or "")
+        widget.tk.call("bind", widget._w, seq, "\n".join(x for x in script.split("\n") if funcid not in x))
+        widget.deletecommand(funcid)
+    except (tk.TclError, AttributeError):
+        pass
+
+
 class ImagePick(tk.Frame):
     def __init__(self, master, names, icon, textvariable=None, width=26, on_pick=None, bg=None):
         bg = bg or C["panel2"]
@@ -138,7 +149,12 @@ class ImagePick(tk.Frame):
             self.cv.bind("<MouseWheel>", lambda e: self._wheel(-1 if e.delta > 0 else 1))
             self.cv.bind("<Button-4>", lambda _e: self._wheel(-1))
             self.cv.bind("<Button-5>", lambda _e: self._wheel(1))
-            self._away = self.winfo_toplevel().bind("<Button-1>", self._outside, add="+")
+            top = self.winfo_toplevel()
+            # owner, 8 Dec 2026: the list stayed open after a click elsewhere. It closes on a click anywhere else in
+            # the window, when the field loses focus (another app, another field) and when the window moves.
+            self._binds = [(top, "<Button-1>", top.bind("<Button-1>", self._outside, add="+")),
+                           (top, "<Configure>", top.bind("<Configure>", self._moved, add="+")),
+                           (self.entry, "<FocusOut>", self.entry.bind("<FocusOut>", self._blur, add="+"))]
         self.sel = max(0, next((i for i, n in enumerate(self.shown) if n == self.exact()), 0))
         self.top = max(0, min(self.sel, len(self.shown) - SHOW))
         self._place()
@@ -156,14 +172,34 @@ class ImagePick(tk.Frame):
     def close(self):
         pop, self.pop = self.pop, None
         if pop is not None:
-            try:
-                self.winfo_toplevel().unbind("<Button-1>", self._away)
-            except (tk.TclError, AttributeError):
-                pass
+            for w, seq, fid in getattr(self, "_binds", []):
+                _unbind(w, seq, fid)
+            self._binds = []
             try:
                 pop.destroy()
             except tk.TclError:
                 pass
+
+    def _moved(self, e):
+        if self.pop is not None and e.widget is self.winfo_toplevel():
+            self.close()
+
+    def _blur(self, _e):
+        self.after(1, self._blur_check)          # (focus lands after FocusOut: look once it has)
+
+    def _blur_check(self):
+        if self.pop is None:
+            return
+        try:
+            f = self.focus_get()
+        except (tk.TclError, KeyError):
+            f = None
+        w = f
+        while w is not None:
+            if w is self or w is self.pop:
+                return
+            w = getattr(w, "master", None)
+        self.close()
 
     def _outside(self, e):
         if self.pop is None:

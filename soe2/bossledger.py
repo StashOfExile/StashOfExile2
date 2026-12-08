@@ -110,7 +110,8 @@ GROUPS = (("Pinnacle", ("Pinnacle",)), ("Special maps", ("Citadel", "Unique map"
           ("Map bosses", ("Map",)), ("Towers", ("Tower",)))
 _GROUP_OF = {k: g for g, kinds in GROUPS for k in kinds}
 # Owner, 7 Dec 2026: chase drops come from pinnacles, citadels, anomaly maps like the Jade Isles, unique maps and
-# league areas, never from a regular map's boss or a tower's. An area with "chase": false has none either (Castaway).
+# league areas, never from a regular map's boss or a tower's. An area with "chase": false has none either (Castaway);
+# "chase": true gives one anyway (Styrn's Tomb of the Fallen Knight, owner 8 Dec).
 CHASE_KINDS = ("Pinnacle", "Citadel", "Unique map", "Anomaly map", "League area")
 
 
@@ -138,7 +139,7 @@ def boss_list():
     for area, e in _maps().items():
         bosses = list(e.get("bosses") or [])
         kind = e.get("kind") or "Map"
-        chase = kind in CHASE_KINDS and e.get("chase", True) is not False
+        chase = e.get("chase") is True or (kind in CHASE_KINDS and e.get("chase", True) is not False)
         for name, members in ([(fights[area], bosses)] if area in fights else [(b, [b]) for b in bosses]):
             r = rows.setdefault(name, {"boss": name, "members": [], "areas": [], "kinds": set(), "chase": False})
             r["members"] += [m for m in members if m not in r["members"]]
