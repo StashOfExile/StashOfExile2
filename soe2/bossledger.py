@@ -139,7 +139,7 @@ def boss_list():
         bosses = list(e.get("bosses") or [])
         kind = e.get("kind") or "Map"
         chase = kind in CHASE_KINDS and e.get("chase", True) is not False
-        for name, members in ([(fights[area], bosses)] if area in fights and bosses else [(b, [b]) for b in bosses]):
+        for name, members in ([(fights[area], bosses)] if area in fights else [(b, [b]) for b in bosses]):
             r = rows.setdefault(name, {"boss": name, "members": [], "areas": [], "kinds": set(), "chase": False})
             r["members"] += [m for m in members if m not in r["members"]]
             r["areas"].append(area)
@@ -154,12 +154,12 @@ def boss_list():
 
 
 def boss_runs(entries, boss, league=None, areas=None, members=None):
-    """Every run of this fight's areas, of one league ("" or None: every league)."""
+    """Every run of this fight's areas, of one league ("" or None: every league). A trial counts for its own boss:
+    the Trial of the Sekhemas for Zarokh, the Trial of Chaos for the Trialmaster (owner, 8 Dec 2026)."""
     members = list(members or [boss])
     areas = set(areas if areas is not None else (n for n, e in _maps().items()
                                                    if set(members) & set(e.get("bosses") or [])))
-    return [e for e in entries if e.get("cat") != "trial" and e.get("key") in areas
-            and (not league or e.get("league") == league)]
+    return [e for e in entries if e.get("key") in areas and (not league or e.get("league") == league)]
 
 
 def boss_stats(runs, boss, members=None):

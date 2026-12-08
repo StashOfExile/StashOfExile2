@@ -233,9 +233,12 @@ class BossLedgerView:
         self._drop_rows = []
         add = tk.Frame(f, bg=P2)
         add.pack(fill="x", pady=(8, 0))
-        e = ttk.Entry(add, textvariable=self.drop)
-        e.pack(side="left", fill="x", expand=True)
-        e.bind("<Return>", lambda ev: self.log_drop())
+        # owner, 8 Dec 2026: every chase drop in one list you can type in; a name not on it can still be typed
+        from ..bosses import chase_items
+        from ..imagepick import ImagePick
+        self.d_pick = ImagePick(add, chase_items, None, textvariable=self.drop, width=28, bg=P2)
+        self.d_pick.pack(side="left", fill="x", expand=True)
+        self.d_pick.entry.bind("<Return>", lambda ev: self.log_drop(), add="+")
         self.d_log = ttk.Button(add, text="Log a drop", style="Primary.TButton", command=self.log_drop,
                                 state="disabled")
         self.d_log.pack(side="left", padx=(8, 0))

@@ -17,8 +17,10 @@ MAPS = {"Sump": {"bosses": ["Brakka"], "kind": "Map"},
         "Spire": {"bosses": ["Ignatia", "Gelida"], "kind": "Tower"},
         "Keep": {"bosses": ["Lord"], "kind": "Citadel"},
         "Isles": {"bosses": ["Manoki A", "Manoki B"], "kind": "Anomaly map"},
-        "Beach": {"bosses": ["Torrek"], "kind": "Unique map", "chase": False}}
-FIGHTS = {"Isles": "Manoki A"}
+        "Beach": {"bosses": ["Torrek"], "kind": "Unique map", "chase": False},
+        "Sekhemas": {"bosses": ["Zarokh"], "kind": "Pinnacle"},
+        "Simul": {"bosses": [], "kind": "Pinnacle"}}
+FIGHTS = {"Isles": "Manoki A", "Simul": "Simulacrum"}
 KIND = {"Brakka": "speaks", "Silent One": "silent", "Ignatia": "death", "Gelida": "speaks", "Lord": "death",
         "Manoki A": "speaks", "Manoki B": "death"}
 
@@ -46,7 +48,7 @@ class Groups(Base):
         g = {b["boss"]: b["group"] for b in BL.boss_list()}
         self.assertEqual(g, {"Brakka": "Map bosses", "Silent One": "Pinnacle", "Ignatia": "Towers",
                              "Gelida": "Towers", "Lord": "Special maps", "Manoki A": "Special maps",
-                             "Torrek": "Special maps"})
+                             "Torrek": "Special maps", "Zarokh": "Pinnacle", "Simulacrum": "Pinnacle"})
         self.assertEqual([x for x, _l in BL.GROUPS], ["Pinnacle", "Special maps", "Map bosses", "Towers"])
 
     def test_phases_are_one_fight(self):
@@ -63,7 +65,7 @@ class Groups(Base):
     def test_chase_drops_only_where_they_drop(self):
         c = {b["boss"]: b["chase"] for b in BL.boss_list()}
         self.assertEqual(c, {"Brakka": False, "Silent One": True, "Ignatia": False, "Gelida": False, "Lord": True,
-                             "Manoki A": True, "Torrek": False})
+                             "Manoki A": True, "Torrek": False, "Zarokh": True, "Simulacrum": True})
 
 
 class Counting(Base):
@@ -82,9 +84,16 @@ class Counting(Base):
         self.assertEqual(len(r), 2)
         self.assertIsNone(BL.boss_stats(r, "Silent One")["encounters"])
 
-    def test_trials_and_other_maps_are_not_runs(self):
-        e = [run("Sump", cat="trial"), run("Elsewhere")]
-        self.assertEqual(BL.boss_runs(e, "Brakka"), [])
+    def test_other_areas_are_not_runs_a_trial_is_its_bosses(self):
+        self.assertEqual(BL.boss_runs([run("Elsewhere")], "Brakka"), [])
+        self.assertEqual(len(BL.boss_runs([run("Sekhemas", cat="trial")], "Zarokh")), 1)
+
+    def test_a_fight_with_no_named_boss(self):
+        rows = {b["boss"]: b for b in BL.boss_list()}
+        self.assertEqual((rows["Simulacrum"]["members"], rows["Simulacrum"]["group"], rows["Simulacrum"]["chase"]),
+                         ([], "Pinnacle", True))
+        r = BL.boss_runs([run("Simul", seen={})], "Simulacrum", members=[])
+        self.assertIsNone(BL.boss_stats(r, "Simulacrum", [])["encounters"])
 
     def test_league(self):
         e = [run("Arena", league="L"), run("Arena", league="Old")]
@@ -177,7 +186,7 @@ class Page(Base):
             self.assertEqual(v.boss, "Silent One", "the most run boss opens first")
             self.assertEqual(tree.item("b:Silent One", "values"), ("2", "-"))
             self.assertEqual(tree.item("b:Brakka", "values"), ("1", ""), "no chase drops from a map boss")
-            self.assertEqual(v.count.cget("text"), "7 bosses · 2 with a run")
+            self.assertEqual(v.count.cget("text"), "9 bosses · 2 with a run")
             v.q.set("spire")
             self.assertEqual(set(tree.get_children("g:Towers")), {"b:Ignatia", "b:Gelida"})
             self.assertFalse(tree.exists("g:Pinnacle") and tree.parent("g:Pinnacle") == "" and
@@ -185,6 +194,10 @@ class Page(Base):
             v.q.set("")
             v._group("Map bosses")
             self.assertEqual(tree.get_children(""), ("g:Map bosses",))
+            names = v.d_pick._names()
+            self.assertIn("Voices", names)
+            self.assertIn("Temporalis", names)
+            self.assertNotIn("Mirror of Kalandra", names, "random global drops are never listed")
             v.drop.set("Voices")
             self.assertEqual(str(v.d_log.cget("state")), "normal")
             d = v.log_drop()

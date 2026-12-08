@@ -1524,6 +1524,18 @@
    "ids": [
     "IncursionTemple"
    ]
+  },
+  "Trial of the Sekhemas": {
+   "bosses": [
+    "Zarokh, the Temporal"
+   ],
+   "kind": "Pinnacle"
+  },
+  "Trial of Chaos": {
+   "bosses": [
+    "The Trialmaster"
+   ],
+   "kind": "Pinnacle"
   }
  },
  "info": {
@@ -2825,6 +2837,157 @@
   "The Iron Citadel": "Count Geonor",
   "Hive Colony": "It That Was Tul and It That Was Esh",
   "Derelict Mansion": "Varloch and Avelyne",
-  "Sealed Vault": "Ytzara and Maztli"
+  "Sealed Vault": "Ytzara and Maztli",
+  "Simulacrum of Delusion": "Simulacrum"
+ },
+ "chase_note": "Owner, 7 and 8 Dec 2026: the Boss Ledger's chase drops, per fight. From poe2db (CC BY-NC-SA 3.0, credited): each boss page's '<boss> Unique /N' list, the Lineage Supports page's 'Dropped by' (Global ones left out), and Voices ('Drops in the Simulacrum'). Random global drops such as Mirror of Kalandra and Hinekora's Lock are never listed. Checked 8 Dec 2026. Players can still type any other name.",
+ "chase": {
+  "The Arbiter of Ash": [
+   "Ab Aeterno",
+   "Morior Invictus",
+   "Prism of Belief",
+   "Sacred Flame",
+   "Sine Aequo",
+   "Solus Ipse",
+   "Arbiter's Ignition"
+  ],
+  "The Arbiter of Divinity": [
+   "Decree of Acuity",
+   "Decree of Flight",
+   "Decree of Loyalty",
+   "Opportunity",
+   "The Ordained",
+   "Her Declaration",
+   "Prototype Seventeen"
+  ],
+  "Xesht, We That Are One": [
+   "Beyond Reach",
+   "Choir of the Storm",
+   "Controlled Metamorphosis",
+   "Hand of Wisdom and Action",
+   "Skin of the Loyal",
+   "The Pandemonius",
+   "Xoph's Blood",
+   "Xoph's Pyre",
+   "Esh's Radiance",
+   "Tul's Stillness",
+   "Uul-Netol's Embrace"
+  ],
+  "The King in the Mists": [
+   "Beetlebite",
+   "Ingenuity",
+   "Pragmatism",
+   "The Burden of Shadows"
+  ],
+  "The Bodach": [
+   "Forgotten Warden",
+   "Liminal Coil",
+   "Periphery",
+   "Sylvan's Effigy",
+   "Vestige of Darkness",
+   "Paquate's Pact",
+   "Catha's Brilliance",
+   "Mórrigan's Insight"
+  ],
+  "Olroth, Origin of the Fall": [
+   "Heroic Tragedy",
+   "Keeper of the Arc",
+   "Olroth's Resolve",
+   "Olrovasara",
+   "Svalinn",
+   "Uhtred's Exodus",
+   "Uhtred's Omen",
+   "Uhtred's Augury",
+   "Olroth's Hubris"
+  ],
+  "Vessel of Kulemak": [
+   "The Master's Reach",
+   "Tecrod's Revenge"
+  ],
+  "The Raven Trickster": [
+   "Horror's Flight",
+   "Sadist's Mercy",
+   "Split Personality",
+   "The Auspex",
+   "The Raven's Flock",
+   "Veilpiercer",
+   "Trickster's Shard",
+   "Tangmazu's Thurible"
+  ],
+  "The Aberration": [
+   "Eyes of the Runefather",
+   "The Unleashed",
+   "Twisted Empyrean",
+   "Olroth's Conviction"
+  ],
+  "Zarokh, the Temporal": [
+   "Against the Darkness",
+   "Eshtera's Path",
+   "Grand Spectrum",
+   "Safrin's Resolve",
+   "Sandstorm Visage",
+   "Temporalis",
+   "Zaida's Longevity",
+   "The Burden of Leadership",
+   "The Changing Seasons",
+   "The Desperate Alliance",
+   "The Last Flame",
+   "The Peacemaker's Draught",
+   "Zarokh's Refrain",
+   "Varashta's Blessing",
+   "Zarokh's Revolt"
+  ],
+  "The Trialmaster": [
+   "Glimpse of Chaos",
+   "Hateforge",
+   "Mahuxotl's Machination",
+   "The Adorned",
+   "Zerphi's Genesis",
+   "Ixchel's Torment"
+  ],
+  "Atziri": [
+   "Atziri's Communion",
+   "Atziri's Impatience",
+   "Zerphi's Infamy",
+   "Guatelitzi's Ablation",
+   "Hayoxi's Fulmination"
+  ],
+  "Ytzara and Maztli": [
+   "Atalui's Bloodletting",
+   "Paquate's Pact",
+   "Atziri's Allure",
+   "Xibaqua's Rending"
+  ],
+  "Varloch and Avelyne": [
+   "Einhar's Beastrite",
+   "Ailith's Chimes",
+   "Rigwald's Ferocity"
+  ],
+  "Manoki, the Chosen": [
+   "Kaom's Madness",
+   "Tawhoa's Tending",
+   "Rakiata's Flow",
+   "Tasalio's Rhythm"
+  ],
+  "Zahmir, the Blade Sovereign": [
+   "Zarokh's Refrain",
+   "Garukhan's Resolve",
+   "Varashta's Blessing",
+   "Khatal's Rejuvenation"
+  ],
+  "Uhtred, the Stardrinker": [
+   "Uhtred's Rite",
+   "Uhtred's Constellation"
+  ],
+  "Medved, the Fallen Seer": [
+   "Vorana's Siege"
+  ],
+  "It That Was Tul and It That Was Esh": [
+   "Esh's Prowess",
+   "Tul's Avalanche"
+  ],
+  "Simulacrum": [
+   "Voices"
+  ]
  }
 }

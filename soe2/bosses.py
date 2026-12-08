@@ -33,6 +33,16 @@ def maps():
     return data()["maps"]
 
 
+def chase():
+    """{fight name: [chase drops]} for the Boss Ledger, from poe2db with credit (bossdata.json "chase")."""
+    return {k: list(v) for k, v in (data().get("chase") or {}).items()}
+
+
+def chase_items():
+    """Every chase drop of every fight, once each, A to Z: the Boss Ledger's Log a drop list."""
+    return sorted({i for v in chase().values() for i in v}, key=str.lower)
+
+
 def fights():
     """{area: fight name} for bosses fought together or as phases of one fight (Boss Ledger)."""
     return dict(data().get("fights") or {})
