@@ -353,6 +353,7 @@ class TrackerPage:
         cols = (("map", "Map", 170, "w"), ("runs", "Runs", 50, "e"), ("best", "Best", 65, "e"),
                 ("avg", "Average", 70, "e"), ("deaths", "Deaths", 55, "e"), ("last", "Last run", 90, "w"))
         tv = ttk.Treeview(left, columns=[c[0] for c in cols], show="headings", height=6, selectmode="browse")
+        self.tk_stats_titles = {c[0]: c[1] for c in cols}
         for cid, title, w, a in cols:
             tv.heading(cid, text=title, command=lambda c=cid: self.tracker_stats_sort(c))
             tv.column(cid, width=w, anchor=a, stretch=(cid == "map"))
@@ -441,6 +442,8 @@ class TrackerPage:
     def tracker_stats_sort(self, col):
         self.tk_stats_rev = (not self.tk_stats_rev) if self.tk_stats_sort_col == col else (col != "map")
         self.tk_stats_sort_col = col
+        for cid, title in self.tk_stats_titles.items():
+            self.tk_stats.heading(cid, text=title + ((" ▼" if self.tk_stats_rev else " ▲") if cid == col else ""))
         self.tracker_fill_stats()
 
     def tracker_fill_stats(self):

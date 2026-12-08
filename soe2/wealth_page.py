@@ -838,8 +838,10 @@ class WealthPage:
         m.tk_popup(e.x_root, e.y_root)
 
     def wealth_sort(self, col):
-        self.w_sort_rev = not self.w_sort_rev if self.w_sort_col == col else col in ("qty", "each", "total")
+        self.w_sort_rev = not self.w_sort_rev if self.w_sort_col == col else col in ("qty", "each", "total", "chg", "wchg")
         self.w_sort_col = col
+        for cid, title, _w, _a in self.W_COLS:
+            self.w_items.heading(cid, text=title + ((" ▼" if self.w_sort_rev else " ▲") if cid == col else ""))
         self.wealth_fill_items()
 
     # ---------------- events from the price update's thread

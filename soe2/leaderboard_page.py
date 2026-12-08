@@ -21,6 +21,9 @@ TIMES = ("mine", "best", "time")
 SUB = "   ↳"
 
 
+HIGH_FIRST = ("n", "lvl", "deaths", "when")    # numbers and dates: the first click puts the highest first
+
+
 def cell_key(col, text):
     """3.1.0: a cell's sort value, like a spreadsheet. Times sort by seconds, numbers as numbers, the rest A to Z.
     None for an empty cell or "-", which always goes last."""
@@ -453,9 +456,10 @@ class LeaderboardPage:
                     done)
 
     def lb_sort_by(self, which, col):
-        """3.1.0: a click on a column's header sorts by it, smallest or A first; a second click turns it round."""
+        """A click on a column's header sorts by it: words A to Z, numbers high to low, and times and ranks best
+        first (the one exception, owner 8 Dec 2026). A second click turns it round."""
         cur = self.lb_sort.get(which)
-        self.lb_sort[which] = (col, not cur[1] if cur and cur[0] == col else False)
+        self.lb_sort[which] = (col, not cur[1] if cur and cur[0] == col else col in HIGH_FIRST)
         self.lb_sort_apply(which)
 
     def lb_sort_apply(self, which):
