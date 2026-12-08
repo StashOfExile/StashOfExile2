@@ -162,6 +162,8 @@ def plain_notes(md):
         # 2.134.1 (feedback: drop that from the update available screen): the release page's
         # "Check your download" block (SHA-256s, VirusTotal link) is for the GitHub page - the app checks the
         # checksum itself, and a link in this dialog can't be clicked
+        if t.startswith(">"):
+            continue        # the release page's "Coming from 2.x?" box: this app already updates by itself
         if t.startswith("**Check your download"):
             skip = "head"
             continue

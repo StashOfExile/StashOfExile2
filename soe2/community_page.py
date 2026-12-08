@@ -24,7 +24,7 @@ LEAVES_PC = ("Until you tick a box below, the community server gets only your IP
 LEAVES_PC_MORE = ("The app reads the game's log file, Client.txt, for zone changes, whispers, deaths and run times, "
                   "which Map Profit, Leaderboards and the helpers use. "
                   "It never changes the file, and the file never leaves your PC. The app downloads shared ratings, map "
-                  "ranks, events and patch notes from the community server. It contacts the "
+                  "ranks, events, patch notes and poe.ninja prices from the community server. It contacts the "
                   "trade site for price checks and the league list, poe.ninja for prices when the community server's "
                   "copy doesn't answer, GitHub for update checks and game data, and GGG's image server and GitHub for "
                   "item pictures. Your wealth, stash contents, account name and character names never leave this PC.")
