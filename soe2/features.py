@@ -121,8 +121,26 @@ def any_beta():
     return any(on(g["key"]) for g in BETA) or any(helper_on(k) for k in BETA_HELPERS)
 
 
+def shown(key):
+    """A feature as Setup shows it: on while its own switch is on and one of its pages still shows."""
+    if not cfg().get(key, True):
+        return False
+    mods = next((g["modules"] for g in ALL if g["key"] == key), ())
+    rows = [m for m in mods if m in page_keys()]
+    off = SETTINGS.get("pages_off") or ()
+    return not rows or any(m not in off for m in rows)
+
+
 def set_on(key, value):
+    """A feature's own switch (Setup). Turned on from off, all its pages come back."""
+    was = shown(key)
     cfg()[key] = bool(value)
+    if value and not was:
+        off = SETTINGS.get("pages_off")
+        if isinstance(off, list):
+            for m in next((g["modules"] for g in ALL if g["key"] == key), ()):
+                while m in off:
+                    off.remove(m)
 
 
 def asked():
@@ -188,10 +206,11 @@ def set_page(key, value):
     g = group_of(key)
     if value:
         if g is not None and not cfg().get(g, True):
+            rows = page_keys()
             for sib in next(x["modules"] for x in ALL if x["key"] == g):
-                if sib != key and sib not in off:
+                if sib != key and sib in rows and sib not in off:
                     off.append(sib)                     # (they were hidden with the feature: they stay hidden)
-            set_on(g, True)
+            cfg()[g] = True                             # (pages with no row of their own follow their feature)
         while key in off:
             off.remove(key)
     elif key not in off:
@@ -200,8 +219,10 @@ def set_page(key, value):
 
 # ---------------------------------------------------------------- the new-feature line (owner, 8 Dec 2026)
 # Dashboard, top of the page: one line, once per new feature. It never opens over the game.
-def page_what(key):
-    return next((what for _h, rows in PAGE_ROWS for k, what in rows if k == key), "")
+def page_what(key, pc_key=""):
+    """A page's one line. pc_key: the price check key's own name, for the line that says it."""
+    what = next((what for _h, rows in PAGE_ROWS for k, what in rows if k == key), "")
+    return what.replace("{pc_key}", pc_key or "Your price check key")
 
 
 def new_asks(new_pages):

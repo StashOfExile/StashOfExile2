@@ -1986,7 +1986,7 @@ class Shell:
             self.app._say(f"{self.modules[key].title} is for community board admins.", 8)
             return
         if not self.visible(self.modules[key]):            # 2.131.0: its feature is off
-            self.app._say(f"{self.modules[key].title} is off: turn it on in Settings › General › Features.", 8)
+            self.app._say(f"{self.modules[key].title} is off: turn it on in Settings › Features.", 8)
             return
         if PAGES and key not in OVER:                       # 2.62.0: one page at a time (2.131.0: Settings
             for k, w in self.windows.items():               # opens over it)

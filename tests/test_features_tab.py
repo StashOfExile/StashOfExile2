@@ -45,6 +45,24 @@ class Model(unittest.TestCase):
         self.assertTrue(F.page_on("maps"))
         self.assertFalse(F.page_on("plan") or F.page_on("leaderboards") or F.page_on("bossledger"))
 
+    def test_setup_and_the_tab_agree(self):
+        F.set_page("pricecheck", False)
+        self.assertTrue(F.shown("price"), "Setup still shows Price checking on: Mod Lab is on")
+        F.set_on("price", F.shown("price"))                      # Setup run and left untouched
+        self.assertTrue(F.module_on("ratemods") and F.module_on("modbook") and F.module_on("library"))
+        self.assertFalse(F.module_on("pricecheck"), "an untouched Setup changes nothing")
+        F.set_page("wealth", False)
+        self.assertFalse(F.shown("wealth"))
+        F.set_on("wealth", True)                                 # ticked on in Setup
+        self.assertTrue(F.module_on("wealth") and F.on("wealth"), "Setup can always turn a feature back on")
+
+    def test_pages_with_no_row_are_never_stranded(self):
+        F.set_on("price", False)
+        F.set_page("ratemods", True)
+        self.assertTrue(F.module_on("modbook") and F.module_on("library"), "they follow their feature")
+        self.assertFalse(F.module_on("pricecheck"))
+        self.assertTrue(all(k in F.page_keys() for k in self.s.get("pages_off", [])))
+
     def test_overlay_row_is_the_overlay_feature(self):
         F.set_page("tracker", False)
         self.assertFalse(F.on("overlay") or F.page_on("tracker"))
@@ -127,6 +145,18 @@ class NewFeatureAsk(unittest.TestCase):
                     self.assertIn(want, texts, want)
                 d.acts["nf_on"]()
                 self.assertEqual((opened, s["new_asked"]), (["bossledger"], ["bossledger"]))
+                d.delete("all")
+                d.delete("all")
+                d.acts, d.tips = {}, {}
+                with mock.patch.object(d, "_new_pages", lambda: [("search", "Any skill, item or mod in the game's data")]):
+                    d._new_feature(24, 24, 576)                  # the Drawer's width
+                boxes = [d.bbox(i) for i in d.find_all() if d.type(i) == "text"]
+                for a_ in boxes:
+                    for b_ in boxes:
+                        if a_ is not b_ and abs((a_[1] + a_[3]) - (b_[1] + b_[3])) < 20:
+                            self.assertTrue(a_[2] <= b_[0] or b_[2] <= a_[0] or
+                                            (a_[0] >= b_[0] and a_[2] <= b_[2]) or (b_[0] >= a_[0] and b_[2] <= a_[2]),
+                                            f"text overlaps at a narrow width: {a_} {b_}")
                 d.delete("all")
                 with mock.patch.object(d, "_new_pages", lambda: [("bossledger", "a"), ("maps", "b"), ("plan", "c")]):
                     d._new_feature(32, 32, 1168)

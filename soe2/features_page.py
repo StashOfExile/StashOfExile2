@@ -93,7 +93,7 @@ class FeaturesPage:
                 box.n += 1
                 r.grid(row=n // cols, column=n % cols, sticky="new", padx=(0 if n % cols == 0 else 16, 0),
                        pady=(0, gap))
-            v = tk.BooleanVar(value=FEAT.on(g["key"]))
+            v = tk.BooleanVar(value=FEAT.shown(g["key"]))
             vars_[g["key"]] = v
             cb = ttk.Checkbutton(r, text=g["name"], variable=v, style="Card.TCheckbutton",
                                  command=(lambda k=g["key"], v=v: self.features_set(k, v.get())) if live else None)
@@ -125,8 +125,8 @@ class FeaturesPage:
         vs = getattr(self, "feat_vars", None) or {}
         for k, v in vs.items():
             try:
-                if v.get() != FEAT.on(k):
-                    v.set(FEAT.on(k))
+                if v.get() != FEAT.shown(k):
+                    v.set(FEAT.shown(k))
             except tk.TclError:
                 pass
         for k, seg in (getattr(self, "feat_pages", None) or {}).items():     # Settings › Features: in place
@@ -179,8 +179,7 @@ class FeaturesPage:
                 tk.Label(r, text=name, bg=bg, fg=C["text"], font=bold).pack(side="left", padx=(12, 0))
                 if newchip.page_new(key):
                     newchip.chip(r, name, bg).pack(side="left", padx=(8, 0))
-                if "{pc_key}" in what:
-                    what = what.format(pc_key=key_label(SETTINGS.get("pc_key") or "") or "Your price check key")
+                what = FEAT.page_what(key, key_label(SETTINGS.get("pc_key") or "") or "")
                 if key in beta:                       # one BETA chip a page: here Beta is a word in the gray line
                     what = "Beta · " + what
                 tk.Label(r, text=what, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(side="left", padx=(12, 0))

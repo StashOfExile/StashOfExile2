@@ -180,7 +180,7 @@ class SetupCounts(unittest.TestCase):
                 return ttk.Combobox(parent, values=["Standard"], width=width)
         app = App()
         app.root = root
-        with mock.patch("soe2.features.on", lambda k: True), \
+        with mock.patch("soe2.features.on", lambda k: True), mock.patch("soe2.features.shown", lambda k: True), \
                 mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
             w = app.features_picker(first=True)
         return w, root

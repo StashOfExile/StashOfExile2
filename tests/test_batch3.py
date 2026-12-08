@@ -151,7 +151,8 @@ class Worth(unittest.TestCase):
             for w in ("powerful", "unlock", "seamless", "you should", "must"):
                 self.assertNotIn(w, text.lower())
         key = FEAT.ALL[0]["key"]
-        with mock.patch.object(FEAT, "on", lambda k: k != key), mock.patch.object(FEAT, "helper_on", lambda k: False):
+        with mock.patch.object(FEAT, "on", lambda k: k != key), mock.patch.object(FEAT, "shown", lambda k: k != key), \
+                mock.patch.object(FEAT, "helper_on", lambda k: False):
             more = DP.worth_items()
         heads = [i["head"] for i in more[len(DP.WORTH):]]
         self.assertIn(f"{FEAT.ALL[0]['name']} is switched off.", heads)

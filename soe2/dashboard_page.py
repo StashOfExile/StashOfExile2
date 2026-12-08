@@ -220,8 +220,8 @@ def worth_items():
     out = [{"page": p, "tab": tab, "icon": ic, "name": name, "head": head, "body": body, "punch": punch,
             "button": f"Open {name}"} for p, tab, ic, name, head, body, punch in WORTH]
     for g in FEAT.ALL:
-        if not FEAT.on(g["key"]):
-            out.append({"page": "settings", "tab": "General", "icon": "layers", "name": g["name"],
+        if not FEAT.shown(g["key"]):
+            out.append({"page": "settings", "tab": "Features", "icon": "layers", "name": g["name"],
                         "head": f"{g['name']} is switched off.", "body": g["what"], "punch": "",
                         "button": "Turn on in Settings"})
     if FEAT.on("overlay"):
@@ -469,8 +469,10 @@ class Dashboard(tk.Canvas):
     def _new_pages(self):
         from . import features as FEAT
         from . import newchip
-        return FEAT.new_asks({page for name, (page, tab) in newchip.FEATURES.items()
-                              if tab is None and newchip.is_new(name)})
+        from .overlay import key_label
+        pc = key_label(SETTINGS.get("pc_key") or "") or ""
+        return [(k, FEAT.page_what(k, pc)) for k, _w in FEAT.new_asks(
+            {page for name, (page, tab) in newchip.FEATURES.items() if tab is None and newchip.is_new(name)})]
 
     def _new_done(self, keys, never=False):
         from . import features as FEAT
@@ -514,14 +516,16 @@ class Dashboard(tk.Canvas):
         bx = self._button(self.bbox(xx)[0] - 16, y + 8, "Not now", "nf_later", lambda: self._new_done(keys)) - 12
         if len(asks) == 1:
             key, what = asks[0]
-            self._button(bx, y + 8, "Turn on", "nf_on", lambda: self._new_turn_on(key), strong=True)
+            bx = self._button(bx, y + 8, "Turn on", "nf_on", lambda: self._new_turn_on(key), strong=True)
             name = self.create_text(tx, y + h // 2, text=PAGES.get(key, key), anchor="w",
                                     font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-            self.create_text(self.bbox(name)[2] + 12, y + h // 2, text=what + ".", anchor="w", font=("Segoe UI", 10),
-                             fill=t.c("text_muted"))
+            line = self.create_text(self.bbox(name)[2] + 12, y + h // 2, text=what + ".", anchor="w",
+                                    font=("Segoe UI", 10), fill=t.c("text_muted"))
+            if self.bbox(line)[2] > bx - 12:               # a narrow window: the name alone, never under a button
+                self.delete(line)
         else:
             many = self.create_text(tx, y + h // 2, text=f"{len(asks)} new features", anchor="w",
-                                    font=("Segoe UI", 12, "bold"), fill=t.c("accent"), tags=("nf_many",))
+                                    font=("Segoe UI", 12, "bold", "underline"), fill=t.c("accent"), tags=("nf_many",))
             self.acts["nf_many"] = lambda: self.app.settings_open("Features")
             del many
         return y + h + GAP
@@ -994,8 +998,8 @@ class Dashboard(tk.Canvas):
             self.create_text(PAD + 24, y + 30, text="Your Dashboard shows the parts you turn on.", anchor="nw",
                              font=(head, 16), fill=strong)
             self._button(W - PAD - 24, y + 80, "Choose features", "b_feat",
-                         (lambda: sh.open_tab("settings", "General") if sh else None), primary=True,
-                         tip="Opens Settings › General › Features.")
+                         (lambda: sh.open_tab("settings", "Features") if sh else None), primary=True,
+                         tip="Opens Settings › Features.")
             self._h = y + 150 + PAD
             self.configure(scrollregion=(0, 0, W, self._h))
             return

@@ -25,7 +25,7 @@ FEATURE_AT = {
     "Layout": ("tracker", "Appearance"), "Style": ("tracker", "Appearance"), "Theme": ("settings", "Appearance"),
     "Regex keys": ("regex", None), "Data pack": ("crafthelper", None),
     "Scan stash": ("wealth", None), "Clear All": ("checks", None), "Manually Add": ("checks", None),
-    "Keybinds": ("settings", "Keybinds"), "Read Key": ("settings", "Keybinds"), "Features": ("settings", "Features"), "Setup": ("settings", "General"),
+    "Keybinds": ("settings", "Keybinds"), "Read Key": ("settings", "Keybinds"), "Features": ("settings", "Features"), "Setup": ("settings", "Features"),
     "Data folder": ("settings", "Advanced"), "Search Options": ("settings", "Price checking"),
     "Help improve Stash of Exile": ("settings", None), "Community data sharing": ("settings", None),
     "Drawer": ("settings", "General"), "Full window": ("settings", "General"), "Put away": ("settings", "General"),
