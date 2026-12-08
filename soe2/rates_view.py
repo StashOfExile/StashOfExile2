@@ -646,7 +646,10 @@ class RatesList(tk.Frame):
                     cv.create_rectangle(bx0, cy - 3, bx1, cy + 3, fill=t.c("surface_sunken"), outline="")
                     cv.create_rectangle(bx0, cy - 3, bx0 + (bx1 - bx0) * min(1, vol / top_vol) ** 0.5, cy + 3,
                                         fill=brass, outline="")
-                if vol < THIN:
+                if str(name).lower() in getattr(WPRICES, "odd", {}):   # owner, 8 Dec 2026: far off its usual range
+                    from .core.oddprice import ODD
+                    cv.create_text(W - 12, cy, text=ODD, anchor="e", font=("Segoe UI", 9, "bold"), fill=warn)
+                elif vol < THIN:
                     cv.create_text(W - 12, cy, text="! Thin", anchor="e", font=("Segoe UI", 9, "bold"), fill=warn)
                 else:
                     cv.create_text(W - 12, cy, text=f"{vol:,.0f}", anchor="e", font=("Segoe UI", 9), fill=mut)

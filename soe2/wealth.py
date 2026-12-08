@@ -429,6 +429,37 @@ class WealthPrices:
         except Exception:                                      # (a new answer shape never breaks the prices)
             buglog.caught()
             self.trend_by_name, self.trend_by_slug = {}, {}
+        try:
+            self._index_odd()
+        except Exception:
+            buglog.caught()
+            self.odd = {}
+
+    def _index_odd(self):
+        """Owner, 8 Dec 2026: an odd price is not counted. The middle of the week poe.ninja sent takes its place,
+        or the item has no price when there is none. self.odd: {name: the price poe.ninja gave}, for the flag."""
+        from .core import oddprice
+        self.odd = {}
+        seen = dict(self.by_name)
+
+        def price_of(name):
+            return (seen.get(str(name).lower()) or (None,))[0]
+        for typ in NINJA_EXCHANGE_TYPES:
+            for cid, name, _v, _vol in (self.parts.get(typ) or {}).get("lines", []):
+                key = str(name).lower()
+                hit = seen.get(key)
+                if not hit:
+                    continue
+                tr = self.trend_by_slug.get(str(cid).lower())
+                odd, fair = oddprice.check(name, hit[0], price_of, tr[1] if tr else None)
+                if not odd:
+                    continue
+                self.odd[key] = hit[0]
+                if fair:
+                    self.by_name[key] = self.by_slug[str(cid).lower()] = (fair, hit[1])
+                else:
+                    self.by_name.pop(key, None)
+                    self.by_slug.pop(str(cid).lower(), None)
 
     def _index_trends(self, primary, per_div):
         """3.0.4: each item's price change over the last 7 days, in divines -> trend_by_name / trend_by_slug:
@@ -542,6 +573,9 @@ class WealthPrices:
 
     def why_unpriced(self, it):
         """Why a stackable has no price (3.0.6: poe.ninja is the only source)."""
+        from .core import oddprice
+        if any(str(n).lower() in getattr(self, "odd", {}) for n in (it.get("type"), it.get("base")) if n):
+            return oddprice.ODD
         return "not found on poe.ninja"
 
 
