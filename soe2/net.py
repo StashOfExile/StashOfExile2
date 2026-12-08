@@ -301,6 +301,11 @@ def STATUS(s):
 SLOW_DOWN = "The trade site asked us to slow down"       # how every RateLimited message starts
 
 
+def trade_site(url):
+    """Is this address the trade site's?"""
+    return "pathofexile.com" in str(url).split("?", 1)[0]
+
+
 class RateLimited(RuntimeError):
     """3.0.7 (GGG policy): the trade site said 429, or it is still blocking us (Limiter.acquire). The request is NOT
     tried again by the app - the person presses Search again after the wait."""
@@ -316,7 +321,15 @@ def rate_blocked_text():
     return ratewatch.blocked_text(mmss(math.ceil(left))) if left > 0 else ""
 
 
+class TradeOff(RateLimited):
+    """The board said trade site requests are off for every install (online/tradeswitch.py). Nothing is sent."""
+
+
 def call(method, url, **kw):
+    from .online import tradeswitch
+    if tradeswitch.off() and trade_site(url):
+        STATUS(tradeswitch.OFF_TEXT)
+        raise TradeOff(tradeswitch.OFF_TEXT)
     cls = LIMITER.cls_of(method, url)
     # (one try: a 429 stops here, never an automatic retry)
     LIMITER.acquire(cls)

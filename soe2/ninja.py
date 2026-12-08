@@ -60,6 +60,9 @@ def get(path, params=None, headers=None, timeout=20):
             if i == len(tries) - 1:
                 raise
             continue
+        if base.endswith("/ninja"):                  # (the board's word on trade site requests rides on its answer)
+            from .online import tradeswitch
+            tradeswitch.heard(getattr(r, "headers", None))
         if r.status_code != 200 and i < len(tries) - 1:   # (3.3.0: a board without the route said 401 - any
                                                           # answer but a price list goes to the next address)
             last = r
