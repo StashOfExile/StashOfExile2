@@ -573,6 +573,13 @@ class Engine(threading.Thread):
             rec.update(state="error", label="pick a league first", total=0, prices=[], est=None, qid=None)
             tell()
             return
+        from .trade import GEAR_SINGLE, bulk_gear
+        if bulk_gear(rec):                       # Bulk Pricing: rare and unique gear goes to a single price check
+            rec.update(state="done", total=0, prices=[], est=None, qid=None, manual=False, nomatch=False, stages=[],
+                       partial=False, skip=False, thin=False, single_only=True, label=GEAR_SINGLE,
+                       priced_at=time.time())
+            tell()
+            return
         rec["state"] = "pricing"
         tell()
         lost = [m for m in item["mods"] if m.get("skill") and not m.get("sid")] if item.get("gear") else []

@@ -73,6 +73,9 @@ def price_unit():
     return u if u in UNIT_NAMES or u == "auto" else "auto"
 
 
+ESTIMATE = "Estimate: check the listings before you trade."     # under every price result (owner, 8 Dec 2026)
+
+
 def sig(v, n=3):
     """A number to n significant digits as people write it: "10,300", "0.52", "0.000048". Never "1.03e+04"."""
     import math

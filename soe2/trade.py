@@ -172,6 +172,21 @@ RARITY_CHOICES = [("Any", None), ("Normal", "normal"), ("Magic", "magic"), ("Rar
 RARITY_OF_ITEM = {"Normal": "normal", "Magic": "magic", "Rare": "rare", "Unique": "unique"}
 
 
+GEAR_SINGLE = "Gear: use a single price check"
+SINGLE_SRC = ("pc", "fav", "ledger")     # a single price check, a Favorite, a Farming Strategies setup item
+
+
+def bulk_gear(rec):
+    """Owner, 8 Dec 2026: Bulk Pricing prices jewels, tablets, waystones, normal and magic bases, gems and
+    socketables. Rare and unique gear is not searched there: its price needs a person choosing the mods."""
+    it = (rec or {}).get("item") or {}
+    if (rec or {}).get("src") in SINGLE_SRC or not it.get("gear") or it.get("waystone"):
+        return False
+    if it.get("gclass") in ("jewel", "tablet", "waystone") or str(it.get("class") or "").lower() in ("jewel", "jewels"):
+        return False
+    return it.get("rarity") in ("Rare", "Unique") and not as_base(rec)
+
+
 def as_base(rec):
     """Is this gear item searched as a plain base? True when Item rarity is set to Normal or Magic below the item's
     own rarity. A rare's mods and totals can't be on a white or blue item, so none of them is searched unless

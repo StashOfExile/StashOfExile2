@@ -1092,14 +1092,17 @@ class PriceCheckPage:
                        justify="left", bd=0, pady=0)
         why.pack(side="left", fill="x", expand=True)
         why.bind("<Configure>", lambda e, lab=why: self._pc_why_resized(e, lab))   # (2.128.0: only a real change)
-        try:                                             # one height for every state: the big line and two small ones
+        est = tk.Label(f, text="", bg=P2, fg=C["muted"], font=("Segoe UI", font_size(9, k)), anchor="w", bd=0,
+                       pady=0)                                # owner, 8 Dec 2026: under every price result
+        est.pack(fill="x")
+        try:                                             # one height for every state: the big line and three small
             bl = tkf.Font(font=big.cget("font")).metrics("linespace")
             sl = tkf.Font(font=why.cget("font")).metrics("linespace")
-            f.config(height=bl + 2 * sl + 2 * py + 2)
+            f.config(height=bl + 3 * sl + 2 * py + 2)
             f.pack_propagate(False)
         except tk.TclError:
             pass
-        return types.SimpleNamespace(frame=f, big=big, how=how, info=info, info_tip=info_tip, why=why, k=k)
+        return types.SimpleNamespace(frame=f, big=big, how=how, info=info, info_tip=info_tip, why=why, est=est, k=k)
 
     def _pc_foot_build(self, body):
         """3.3.0 owner: one row - Search again (the page's one orange button) | Trade Site | ☆ Favorite, Broaden Search
@@ -1271,6 +1274,9 @@ class PriceCheckPage:
             else:
                 ns.info.pack_forget()
             ns.why.config(text=(" · " + why) if info and why else why)
+            from .pricefmt import ESTIMATE
+            priced = st == "done" and rec.get("est") is not None and not rec.get("nomatch")
+            set_cfg(ns.est, text=ESTIMATE if priced else "")
         except tk.TclError:
             pass
         return fewer

@@ -4624,6 +4624,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 est = "NO MATCH"
             elif rec.get("manual"):
                 est = "CHECK BY HAND"
+            elif rec.get("single_only"):                      # Bulk Pricing doesn't search rare or unique gear
+                est = "—"
             elif self.price_manually(rec):
                 est = "Price manually"                        # 2.16.0: a low-confidence number isn't shown as a price
             else:

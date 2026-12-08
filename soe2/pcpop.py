@@ -702,6 +702,9 @@ class PricePopup:
             sub = f"from the {min(n, 5) or n} cheapest of {total} listing{'s' if total != 1 else ''}" + \
                 (f" · {conf}" if conf else "")
             tk.Label(box, text=sub, bg=box["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w").pack(
+                fill="x", padx=8)
+            from .pricefmt import ESTIMATE                    # owner, 8 Dec 2026: under every price result
+            tk.Label(box, text=ESTIMATE, bg=box["bg"], fg=P["muted"], font=(body, fz(P, 9)), anchor="w").pack(
                 fill="x", padx=8, pady=(0, 8))
         else:
             msg = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
@@ -858,7 +861,8 @@ class PricePopup:
         st, listings = rec.get("state"), []
         if st == "done" and rec.get("est") is not None:
             _e, total, n = self.pc_entries(rec)
-            price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}"
+            from .pricefmt import ESTIMATE
+            price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}\n{ESTIMATE}"
         else:
             price = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
                      "done": none_found(rec)}.get(st, waiting_text())
