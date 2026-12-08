@@ -1532,6 +1532,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if kind == "ok" and hasattr(self, "upd_badge"):            # 2.48.0: the taskbar badge follows every check
             self.ev_update_badge(data.get("tag_name"))
         mode = getattr(self, "_upd_mode", "ask")
+        if kind == "later":                                 # GitHub's rate limit: the next app start checks again
+            return
         if mode == "badge":                                 # 2.100.0: start-up look with the switches off: badge only
             return
         if mode != "ask":                                   # automatic check at start: quiet unless there is news
