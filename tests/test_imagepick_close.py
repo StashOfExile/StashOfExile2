@@ -56,3 +56,11 @@ class Close(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Pick(Close):
+    def test_a_pick_leaves_no_old_selection(self):
+        self.var.set("Vo")
+        self.pick.entry.selection_range(0, "end")
+        self.pick._pick("Temporalis")
+        self.assertFalse(self.pick.entry.selection_present())

@@ -298,6 +298,7 @@ class ImagePick(tk.Frame):
     def _pick(self, name):
         self.close()
         self.var.set(name)
+        self.entry.selection_clear()             # owner, 8 Dec 2026: the old text's selection stayed on part of the new
         self.entry.icursor("end")
         self.entry.focus_set()
         if self.on_pick:
