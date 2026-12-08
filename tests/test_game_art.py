@@ -4,7 +4,7 @@ readers' references are built here from them (gameart.py), and the game's window
 player's own screen the first time OCR reads them.
 
 The real-pixel checks use tests/fixtures/stash_stacks.png and waystone_cell.png (crops of real 1440p screens) against
-pictures as web.poecdn.com serves them (tests/fixtures/art, 'downloaded' by artfixture.py). tests/ is never built."""
+pictures as web.poecdn.com serves them (kept out of git: artfixture.py). tests/ is never built."""
 import os
 import sys
 import tempfile
