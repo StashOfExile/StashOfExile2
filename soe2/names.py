@@ -21,7 +21,7 @@ PAGES = {
     "wealth": "Wealth",
     "money": "Farming Strategies",          # UI overhaul: was Money Makers (Craft Helper moved to its own page)
     "crafthelper": "The Forge",         # owner, 8 Dec 2026: was Craft Helper
-    "makeitem": "Make an Item",         # owner, 8 Dec 2026: its own page in Codex
+    "makeitem": "Make an Item",         # owner, 8 Dec 2026: under The Forge
     "craftcost": "Craft Cost Tracker",  # 3.3.0 owner: BETA, under Craft Helper
     "playtime": "Play Time",            # 3.3.0 owner: active vs AFK time per day, from the session tracker (r75)
     "regex": "Regex",

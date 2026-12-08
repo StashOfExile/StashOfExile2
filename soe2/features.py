@@ -168,7 +168,6 @@ PAGE_ROWS = (
     ("CODEX", (("search", "Any skill, item or mod in the game's data"),
                ("ratemods", "Rate mods S to F"),
                ("crafthelper", "A letter, S to F, for each mod"),
-               ("makeitem", "Build an item from its base and mods"),
                ("bossledger", "Runs and chase drops per boss"),
                ("maps", "Rank every map"))),
 )

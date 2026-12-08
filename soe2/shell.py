@@ -178,7 +178,8 @@ class PageBar(GradientBar):
             kids = sh.children(top)
             if not kids:
                 return []
-            return [(top, sh.modules[top].title)] + [(c.key, c.title) for c in kids]
+            own = getattr(sh.modules[top], "own_row", None) or sh.modules[top].title
+            return [(top, own)] + [(c.key, c.title) for c in kids]
         except Exception:
             return []
 

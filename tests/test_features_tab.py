@@ -210,7 +210,7 @@ class Tab(unittest.TestCase):
                 self.assertEqual(kinds.count("TCheckbutton"), len(F.page_keys()), "the app's tick box, one a page")
                 words = [str(w.cget("text")) for w in walk(box) if w.winfo_class() in ("Label", "TCheckbutton")]
                 for want in ("Off hides the page and stops it listening.", "Always on", "The Forge", "Boss Ledger",
-                             "Make an Item", "The Overlay's helpers are switched in Overlay › Helpers."):
+                             "The Overlay's helpers are switched in Overlay › Helpers."):
                     self.assertIn(want, words, want)
                 self.assertTrue(any(w.startswith("Beta · ") for w in words))
                 self.assertIn("disabled", p.tk_ov_switches["feat:Dashboard"].state())

@@ -513,7 +513,7 @@ class TrackerPage:
         mo.pack(fill="x")
         self.look_needed(mb, C["panel2"]).pack(fill="x")      # (no Read Key yet: one line, Set the Read Key)
         self._helpers_howto(mb).pack(fill="x", pady=(0, 8))
-        self.build_alerts_panel(mb).pack(fill="x")
+        self.build_alerts_panel(mb, sections=self.ovh_areas["Helpers"].inner).pack(fill="x")
         self.build_overlay_look(self.ovh_areas["Appearance"].inner)
         self.tracker_campaign_card(self.ovh_areas["Options"].inner)        # 2.96.1: its own card, full width
 
@@ -540,14 +540,18 @@ class TrackerPage:
             self.tk_ov_switches[prefix + label] = cb
             cells.append(cell)
         st = {"n": 0}
+        g.hidden = set()                                  # cells a search filters out (Overlay › Helpers)
 
-        def place(n):
-            if n == st["n"]:
+        def place(n, again=False):
+            if n == st["n"] and not again:
                 return
             st["n"] = n
             for c in range(4):
                 g.columnconfigure(c, uniform="", weight=0, minsize=0)
-            for i, cell in enumerate(cells):
+            for cell in cells:
+                if cell in g.hidden:
+                    cell.grid_remove()
+            for i, cell in enumerate(c for c in cells if c not in g.hidden):
                 cell.grid(row=i // n, column=i % n, sticky="nw", padx=(0, 24), pady=(2, 8))
             for c in range(n):
                 g.columnconfigure(c, uniform="ovr", weight=1)
@@ -557,6 +561,7 @@ class TrackerPage:
             place(max(1, min(3, w // min_w)) if w > 1 else 2)
         place(2)
         g.bind("<Configure>", lambda e: fit(), add="+")
+        g.replace = lambda: place(st["n"], again=True)
         return g
 
     def _ov_on_overlay(self, po):

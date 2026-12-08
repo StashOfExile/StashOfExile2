@@ -1516,7 +1516,6 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.mm_ch_pack_lbl = tk.Label(pk, text=CH.pack_line(packcheck.state()), bg=C["panel2"], fg=C["muted"], font=("Segoe UI", 9),
                                        anchor="w")
         self.mm_ch_pack_lbl.pack(side="left")
-        Tooltip(self.mm_ch_pack_lbl, packcheck.tip(packcheck.CRAFT_TIP))
         self.mm_ch_paint()
         self.packs_status_refresh()                          # (the pack checks itself - see packcheck.py; no button)
 

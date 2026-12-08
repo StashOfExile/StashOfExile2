@@ -60,7 +60,7 @@ class Sidebar(unittest.TestCase):
         names = [g for g, _k in SB.GROUPS]
         self.assertEqual(names[-1], "Codex")
         self.assertNotIn("Tools", names)
-        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "crafthelper", "makeitem", "bossledger", "maps", "library"))
+        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "crafthelper", "bossledger", "maps", "library"))
         self.assertEqual(SB.group_of("a page nobody listed"), "Codex")
         from soe2.modules.library import Library
         self.assertIsNone(Library.parent, "its own row, not under Price Checks")
@@ -68,7 +68,7 @@ class Sidebar(unittest.TestCase):
 
     def test_caption_follows_the_group(self):
         self.assertEqual(SB.group_of("insights"), "Trade")
-        for k in ("search", "ratemods", "crafthelper", "makeitem", "bossledger", "maps", "library"):
+        for k in ("search", "ratemods", "crafthelper", "bossledger", "maps", "library"):
             self.assertEqual(SB.group_of(k), "Codex")
 
 

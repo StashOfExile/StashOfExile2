@@ -28,7 +28,7 @@ GROUPS = ((None, ("dashboard", "tracker")),
           ("Trade", ("pricecheck", "checks", "rates", "insights")),   # owner, 8 Dec 2026: no Modifiers group
           ("Stash", ("wealth", "regex")),
           ("League", ("plan", "mapprofit", "money", "leaderboards")),
-          (LAST, ("search", "ratemods", "crafthelper", "makeitem", "bossledger", "maps", "library")))   # owner, 7 Dec 2026: above Map Library
+          (LAST, ("search", "ratemods", "crafthelper", "bossledger", "maps", "library")))   # owner, 7 Dec 2026: above Map Library
 NO_GROUP = ("settings",)               # pages that live outside the groups (Settings sits at the bottom)
 
 
@@ -101,6 +101,8 @@ class Sidebar(tk.Canvas):
                 out.append({"key": m.key, "mod": m})
                 if m.key not in chain or m.key in self.folded:
                     continue
+                if getattr(m, "own_row", None) and not self.compact:      # the page itself, first under it
+                    out.append({"key": f"{m.key}::", "tab": m.own_row, "of": m.key, "depth": 1, "own": True})
                 tabs(m, 1)
                 kids(m.key, 1)
         return out
@@ -207,7 +209,10 @@ class Sidebar(tk.Canvas):
             self.shell.app.check_updates("ask")
         elif k and "::" in k:                                  # one of a page's tabs
             key, title = k.split("::", 1)
-            self.shell.open_tab(key, title)
+            if title:
+                self.shell.open_tab(key, title)
+            else:                                              # a page's own row
+                self.shell.open(key)
         elif k:
             sh = self.shell
             home = sh.tab_home(k)
@@ -425,7 +430,7 @@ class Sidebar(tk.Canvas):
             y0, y1 = y, y + rh
             x0, x1 = (6, w - 6) if not self.compact else (4, w - 4)
             on_tab = (mod is not None and not self.compact and k not in self.folded
-                      and self.shell.tab_current(k) in self.shell.tab_titles(k))
+                      and (self.shell.tab_current(k) in self.shell.tab_titles(k) or getattr(mod, "own_row", None)))
             sel = k == active and not on_tab
             if sel:
                 self._marker(mk, x0, y0, x1, y1, acc, sel_bg, bg)
@@ -523,7 +528,7 @@ class Sidebar(tk.Canvas):
         return y1 + 2
 
     def _tab_row(self, it, y, w, mk, acc, sel_bg, bg, hov_bg, txt, sel_txt, grp, t, nav):
-        sel = self.shell.active == it["of"] and self.shell.tab_current(it["of"]) == it["tab"]
+        sel = self.shell.active == it["of"] and (it.get("own") or self.shell.tab_current(it["of"]) == it["tab"])
         return self._nested_row(it["key"], it["tab"], it["depth"], y, w, acc, sel_bg, hov_bg, txt, sel_txt, grp, t,
                                 sel=sel)
 

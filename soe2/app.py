@@ -1480,7 +1480,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """The one-line status of each pack follows the last check (updated in place, no redraw)."""
         from . import crafthelper as CH
         st = packcheck.state()
-        for attr, text, tip in (("mm_ch_pack_lbl", CH.pack_line(st), packcheck.CRAFT_TIP),
+        for attr, text, tip in (("mm_ch_pack_lbl", CH.pack_line(st), ""),      # owner, 8 Dec 2026: no tip
                                 ("tk_camp_pack", self.camp_pack_text(), packcheck.CAMP_TIP)):
             lab = getattr(self, attr, None)
             if lab is None:

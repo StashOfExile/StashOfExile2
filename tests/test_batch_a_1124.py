@@ -64,7 +64,7 @@ class BatchB(unittest.TestCase):
         self.assertEqual(AP.helper_short("Temple Helper"), "Temple")
         self.assertEqual(AP.helper_short("Campaign Helper"), "Campaign")
         self.assertEqual(AP.helper_short("Trial of the Sekhemas"), "Trial of the Sekhemas")
-        self.assertIn("text=helper_short(names[key])", inspect.getsource(AP))
+        self.assertIn("items.append((helper_short(names[key])", inspect.getsource(AP))
 
     def test_regex_option_is_named_for_what_it_gives(self):
         from soe2 import regex_page, regex

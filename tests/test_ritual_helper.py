@@ -163,29 +163,27 @@ class Panel(unittest.TestCase):
             self.assertNotIn(name, self.app.al_chips, name)
         self.assertFalse(isinstance(tbt, ttk.Button), "nothing to test: no Test button")
 
-    def test_list_and_detail(self):
-        """Owner, 8 Dec 2026: a row is a switch, a name and its state; one helper's detail shows at a time, and a
-        pick changes it in place."""
+    def test_sections_like_features(self):
+        """Owner, 8 Dec 2026: Overlay › Helpers looks like Settings › Features: a titled section a group, each helper
+        the app's switch with one gray line. A search hides in place."""
+        from soe2.alerts_page import AlertsPage
         app = self.app
-        self.assertEqual(app.al_picked, "breach")
+        self.assertEqual(list(app.al_heads), [g for g, _k in AlertsPage.HELPER_GROUPS])
+        for key, r in app.al_rows.items():
+            self.assertEqual(r["switch"].winfo_class(), "TCheckbutton", key)
+            self.assertTrue(r["line"].cget("text"), key)
         cells = {k: r["row"] for k, r in app.al_rows.items()}
-        app.al_pick("temple")
+        app.al_q.set("ritual")
         self.root.update()
-        self.assertEqual([k for k, c in cells.items() if c.winfo_manager()], ["temple"])
-        self.assertEqual(app.al_rows["temple"]["mark"].cget("text"), "›")
-        self.assertEqual(app.al_rows["breach"]["mark"].cget("text"), "")
-        self.assertEqual({k: r["row"] for k, r in app.al_rows.items()}, cells, "the same widgets: nothing rebuilt")
-        for r in app.al_rows.values():
-            self.assertIn(r["state"].cget("text"), ("✓ On", "– Off", "⚠ Check"))
-        app.al_q.set("ritual")                          # the picked helper no longer matches: the detail follows
-        self.root.update()
-        self.assertEqual(app.al_picked, "ritual")
+        self.assertEqual([k for k, c in cells.items() if c.winfo_manager()], ["ritual"])
+        self.assertEqual([g for g, (o, _g) in app.al_heads.items() if o.winfo_manager()], ["In maps"])
         app.al_q.set("")
-        app.al_pick("breach")
+        self.root.update()
+        self.assertTrue(all(c.winfo_manager() for c in cells.values()))
+        self.assertEqual({k: r["row"] for k, r in app.al_rows.items()}, cells, "the same widgets: nothing rebuilt")
 
     def test_helpers_table_has_no_remind_column(self):
         said = [t for t in texts(self.app.al_table)]
-        self.assertIn("OPTIONS", said)
         self.assertNotIn("Remind", said)
         self.assertNotIn("leave_reminder", self.app.breach_cfg())
         self.assertFalse(hasattr(self.app, "al_leave"))

@@ -1239,6 +1239,9 @@ class PriceCheckPage:
             ns.big.config(text="○ No matching listings" if not rec.get("manual") else "Check by hand",
                           fg=C["text"], font=("Segoe UI", font_size(14, ns.k), "bold"))
             why = "Untick a mod or lower a Min." if not rec.get("manual") else ""
+            if rec.get("single_only"):                   # owner, 8 Dec 2026: a skipped row says why, where you look
+                ns.big.config(text=rec.get("label") or "")
+                why = ""
             if broaden_offer(rec):                       # owner: the next step, one click (3.0.6: every item)
                 why = f"Next: {broaden_offer(rec)['next']}"
         elif st == "error":

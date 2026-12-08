@@ -11,7 +11,7 @@ class Forge(unittest.TestCase):
     def test_the_name(self):
         self.assertEqual(names.PAGES["crafthelper"], "The Forge")
         self.assertEqual(next(f["name"] for f in features.ALL if f["key"] == "crafthelper"), "The Forge")
-        self.assertTrue(packcheck.CRAFT_TIP.startswith("The Forge's data:"))
+        self.assertFalse(hasattr(packcheck, "CRAFT_TIP"), "owner, 8 Dec 2026: the data line has no tip")
 
     def test_the_old_name_still_opens_the_page(self):
         self.assertEqual(names.OLD["Craft Helper"], "The Forge")

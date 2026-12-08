@@ -15,7 +15,7 @@ from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB, SHARE_TITLE as _CM_TIT
 
 SETUP_W = 780                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
-SETUP_HELPERS_LINE = "Overlay helpers: each one warns you or shows something on the Overlay."
+SETUP_HELPERS_LINE = "Overlay helpers: each one alerts you or shows something on the Overlay."
 SETUP_UPDATES_LINE = "On: the app installs a new version by itself when it starts."
 
 
