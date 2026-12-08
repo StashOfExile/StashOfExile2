@@ -81,6 +81,8 @@ def mod_impact(rec, mod):
     ov = (rec.get("ov") or {}).get(ov_key(mod))
     if ov in IMPACTS:
         return ov
+    if mod.get("unknown"):                  # a jewel mod 1.0 removed, in a league that has only 1.0 jewels: never
+        return "ignore"                     # searched unless you tick it (soe2/core/legacy_mods.py)
     if as_base(rec):                        # Item rarity Normal / Magic on a rare: its mods would find nothing
         return "ignore"
     if cultivated(rec) and mod.get("kind") not in ("Total", "Rune") and mod.get("sid"):

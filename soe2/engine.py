@@ -497,6 +497,8 @@ class Engine(threading.Thread):
                     m["lo"], m["hi"] = -m["hi"], -m["lo"]
             if not m["sid"]:
                 self.log_unmatched(m["text"], f"closest on trade site: {m['guess']}")
+        from .core import legacy_mods
+        legacy_mods.mark(item, SETTINGS.get("league"))
         rec["resolved"] = True
 
     def log_unmatched(self, text, where):
@@ -573,7 +575,15 @@ class Engine(threading.Thread):
             rec.update(state="error", label="pick a league first", total=0, prices=[], est=None, qid=None)
             tell()
             return
-        from .trade import GEAR_SINGLE, bulk_gear
+        from .core import legacy_mods
+        from .trade import GEAR_SINGLE, SINGLE_SRC, bulk_gear
+        if not item.get("gear") and legacy_mods.mark(item, league) and rec.get("src") not in SINGLE_SRC:
+            # Bulk Pricing: a jewel with a mod 1.0 removed, outside Standard, is not guessed at
+            rec.update(state="done", total=0, prices=[], est=None, qid=None, manual=False, nomatch=False, stages=[],
+                       partial=False, skip=True, thin=False, single_only=True, label=legacy_mods.UNKNOWN_BULK,
+                       priced_at=time.time())
+            tell()
+            return
         if bulk_gear(rec):                       # Bulk Pricing: rare and unique gear goes to a single price check
             rec.update(state="done", total=0, prices=[], est=None, qid=None, manual=False, nomatch=False, stages=[],
                        partial=False, skip=True, thin=False, single_only=True, label=GEAR_SINGLE,

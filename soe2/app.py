@@ -6101,6 +6101,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             nt = cv.create_text(tx, y1 - s_(2), text="not on the trade site", anchor="nw", font=_f(cv, 8),
                                 fill=C["red"], tags=(tag,))
             y1 = max(y1 + s_(14), (cv.bbox(nt) or (0, 0, 0, 0))[3] + 2)
+        elif m.get("unknown"):                               # a jewel mod 1.0 removed, outside Standard
+            from .core.legacy_mods import UNKNOWN
+            nt = cv.create_text(tx, y1 - s_(2), text=UNKNOWN, anchor="nw", font=_f(cv, 8), fill=C["muted"],
+                                tags=(tag,))
+            y1 = max(y1 + s_(14), (cv.bbox(nt) or (0, 0, 0, 0))[3] + 2)
         by = y + s_(2)
         rect = cv.create_rectangle(bx, by, bx + box, by + box, outline=_box_line(cv, can),
                                    fill=_tick_fill(cv, on and can), tags=("cardbox", tag))
