@@ -42,6 +42,8 @@ class Switch(unittest.TestCase):
         self.assertTrue(net.trade_site("https://www.pathofexile.com/api/trade2/search/poe2/x"))
         self.assertFalse(net.trade_site("https://poe.ninja/poe2/api/economy/leagues"))
         self.assertFalse(net.trade_site("https://example.org/?next=pathofexile.com"))
+        self.assertFalse(net.trade_site("https://pathofexile.com.example.org/api/trade2/search"))
+        self.assertFalse(net.trade_site("https://example.org/pathofexile.com/x"))
 
     def test_the_word_rides_on_board_answers(self):
         from soe2 import ninja

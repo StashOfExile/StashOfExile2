@@ -8,6 +8,7 @@ import requests
 import threading
 import time
 from datetime import datetime
+from urllib.parse import urlsplit
 from . import buglog, ratewatch
 from .config import APP_VERSION, HEADERS, load_json, save_json, SETTINGS
 
@@ -303,7 +304,11 @@ SLOW_DOWN = "The trade site asked us to slow down"       # how every RateLimited
 
 def trade_site(url):
     """Is this address the trade site's?"""
-    return "pathofexile.com" in str(url).split("?", 1)[0]
+    try:
+        host = (urlsplit(str(url)).hostname or "").lower()
+    except ValueError:
+        return False
+    return host == "pathofexile.com" or host.endswith(".pathofexile.com")
 
 
 class RateLimited(RuntimeError):
