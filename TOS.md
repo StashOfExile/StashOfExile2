@@ -47,7 +47,7 @@ Gray areas, said plainly (owner, 8 Dec 2026):
 
 - **Trade site.** Trade searches and the daily item, stat and filter lists use the trade site's own web endpoints.
   GGG's API Reference doesn't list them, and GGG asks desktop apps to use an OAuth client, which it isn't registering
-  now. Every price checker works this way. The app keeps to: one search per press of yours, a stop on any 429, a
+  now. Other price checkers use the same addresses. The app keeps to: one search per press of yours, a stop on any 429, a
   one-minute pause after 3 refused requests, and its name and contact on every request. If GGG objects, the app stops.
 - **Game data.** Mod, item and area data comes from RePoE and Path of Building, which read it from the game's files.
   GGG doesn't publish this data itself. Each source is named in THIRD_PARTY_NOTICES.txt.
