@@ -234,3 +234,26 @@ class Chat(unittest.TestCase):
         from soe2 import gamelog as G
         for mark in "#$&%@":
             self.assertIsNone(G.SAY.match(f"{mark}Brakka, the Withered Crone: Ackhh-tack, pok ta!"))
+
+
+class Pictures(unittest.TestCase):
+    """Owner, 8 Dec 2026: one picture list everywhere, no extra requests: Lineage gems from the exchange list and
+    uniques from Price Checks' list both reach every page."""
+    def test_one_list(self):
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        try:
+            from soe2 import rates_view as RV
+            from soe2 import wealth as W
+            parts = {"LineageSupportGems": {"names": {"g": "Kaom's Madness"}, "images": {"g": "/gen/image/gem.png"}}}
+            with mock.patch.object(W.WPRICES, "parts", parts), \
+                    mock.patch("soe2.pricecheck_page.icons", lambda: {"Voices": "https://web.poecdn.com/v.png"}):
+                li = RV.LocalIcons(root)
+                self.assertEqual(li.url("kaom's madness"), "https://web.poecdn.com/gen/image/gem.png")
+                self.assertEqual(li.url("Voices"), "https://web.poecdn.com/v.png")
+                self.assertIsNone(li.url("Mirror of Kalandra"))
+        finally:
+            root.destroy()

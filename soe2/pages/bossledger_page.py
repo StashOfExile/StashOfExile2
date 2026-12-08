@@ -251,14 +251,15 @@ class BossLedgerView:
             state="normal" if self.drop.get().strip() and self.boss else "disabled"))
 
     def _chase_pic(self, name):
-        """A chase drop's picture: the link poe.ninja sends with unique prices (Price Checks' picture list), loaded
-        from the game's image server once and kept on this PC. None: the name stands alone."""
+        """A chase drop's picture: the link poe.ninja already sent with its prices (uniques, Lineage gems and the
+        rest: the app's one picture list), from the game's image server, downloaded once and kept on this PC.
+        No extra poe.ninja request. None: the name stands alone."""
         try:
-            from ..pricecheck_page import icons
-            from ..rates_view import Icons
+            from ..rates_view import Icons, LocalIcons
             if getattr(self, "_icons", None) is None:
+                self._local = LocalIcons(self.page, size=24)
                 self._icons = Icons(self.page, lambda: self.d_pick.refresh_pictures(), size=24)
-            return self._icons.get(icons().get(name))
+            return self._icons.get(self._local.url(name))
         except Exception:
             buglog.caught()
             return None

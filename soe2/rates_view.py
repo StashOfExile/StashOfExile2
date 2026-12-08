@@ -64,17 +64,31 @@ class LocalIcons:
                     n, u = rn.get(cid), image_url(path)
                     if n and u:
                         out.setdefault(str(n).lower(), (str(n), u))
+                # owner, 8 Dec 2026: one picture list everywhere - the uniques' links poe.ninja already sent (Price
+                # Checks' icons.json) too, so no page asks for a picture another page already has
+                self._exchange = set(out)            # (names() lists only these: Top Up's and Stockpile's items)
+                from .pricecheck_page import icons
+                for n, u in (icons() or {}).items():
+                    if n and str(u or "").startswith("https://"):
+                        out.setdefault(str(n).lower(), (str(n), u))
             except Exception:
                 buglog.caught()
             self._map, self._at = out, time.time()
         return self._map
 
     def names(self):
-        """Every item poe.ninja sends a picture for, in the game's spelling."""
-        return sorted(n for n, _u in self._names().values())
+        """Every item on poe.ninja's exchange lists that has a picture, in the game's spelling."""
+        m = self._names()
+        ex = getattr(self, "_exchange", None)
+        return sorted(n for k, (n, _u) in m.items() if ex is None or k in ex)
 
     def has(self, name):
         return str(name or "").lower() in self._names()
+
+    def url(self, name):
+        """The picture link poe.ninja sent for this name, or None."""
+        got = self._names().get(str(name or "").lower())
+        return got[1] if got else None
 
     def get(self, name):
         got = self._names().get(str(name or "").lower())
