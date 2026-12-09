@@ -68,9 +68,12 @@ class SearchPage:
             tk.Label(help_row, text=f"Data: {stamp}", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(
                 side="right")
         if len(_snap.versions()) >= 2:                      # Old vs New in two columns, off by default
+            cmp_row = tk.Frame(top, bg=P1)                  # n20261207e: the pair and Side by side on a row of their own
+            cmp_row.pack(fill="x", pady=(8, 0))
+            self._gs_compare_bar(cmp_row, _snap)
             self.gs_sbs = tk.BooleanVar(value=bool(SETTINGS.get("gs_side_by_side", False)))
-            ttk.Checkbutton(help_row, text="Side by side", variable=self.gs_sbs,
-                            command=self.gs_side_by_side_set).pack(side="right", padx=(0, 12))
+            ttk.Checkbutton(cmp_row, text="Side by side", variable=self.gs_sbs,
+                            command=self.gs_side_by_side_set).pack(side="left", padx=(16, 0))
         mid = tk.Frame(body, bg=P1)
         mid.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.gs_side = tk.Frame(mid, bg=P1, width=240)
@@ -364,6 +367,37 @@ class SearchPage:
         if it["k"]:
             self._gs_put(it["k"] if opened else self._gs_cut(it["k"], terms, 160), terms, ("kw",))
             t.insert("end", "\n")
+
+    def _gs_compare_bar(self, row, snap):
+        """n20261207e: Compare <older version> with <newer version>, any two game versions there are snapshots of."""
+        from .ui.dropdown import dropdown
+        vs = snap.versions()
+        two = snap.pick_pair(vs, SETTINGS.get("gs_compare")) or (vs[-2], vs[-1])
+        self.gs_vlabels = {snap.label(v): v for v in reversed(vs)}
+        names = list(self.gs_vlabels)
+        self.gs_cmp = [tk.StringVar(value=snap.label(two[0])), tk.StringVar(value=snap.label(two[1]))]
+        P1 = C["panel"]
+        tk.Label(row, text="Compare", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 4))
+        old_box = dropdown(row, self.gs_cmp[0], names, on_pick=lambda _v: self.gs_compare_pick())
+        old_box.pack(side="left")
+        tk.Label(row, text="with", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=4)
+        new_box = dropdown(row, self.gs_cmp[1], names, on_pick=lambda _v: self.gs_compare_pick())
+        new_box.pack(side="left")
+        self.gs_cmp_boxes = (old_box, new_box)
+
+    def gs_compare_pick(self):
+        """A new pair: the Changed in rows are worked out again for it; the list stays where it is."""
+        picked = [self.gs_vlabels.get(v.get()) for v in self.gs_cmp]
+        if picked == SETTINGS.get("gs_compare"):
+            return
+        SETTINGS["gs_compare"] = picked
+        save_json("settings.json", SETTINGS)
+        was = getattr(self, "gs_active", None)
+        gamesearch.forget()
+        d = gamesearch.load()
+        if was and was not in d.get("order", ()):
+            self.gs_active = next((g for g in d.get("order", ()) if str(g).startswith("Changed in")), None)
+        self.gs_render()
 
     def gs_side_by_side_set(self):
         SETTINGS["gs_side_by_side"] = bool(self.gs_sbs.get())

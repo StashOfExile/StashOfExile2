@@ -177,13 +177,26 @@ def newest_label(path=None):
     return label(vs[-1]) if vs else ""
 
 
-def change_rows(path=None):
-    """Game Search rows for what changed between the two newest snapshots: each changed, new or removed unique
-    and gem. [] while there is only one snapshot."""
-    vs = versions(path)
+def pick_pair(vs, picked=None):
+    """n20261207e: the two versions Game Search compares, older first: the picked pair when both are there, else the
+    two newest. None with fewer than two versions, or when both picks are the same version."""
     if len(vs) < 2:
+        return None
+    a, b = (list(picked) + [None, None])[:2] if picked else (None, None)
+    if a not in vs or b not in vs:
+        return vs[-2], vs[-1]
+    if a == b:
+        return None
+    return tuple(sorted((a, b), key=_vkey))
+
+
+def change_rows(path=None, picked=None):
+    """Game Search rows for what changed between two snapshots, the two newest unless picked: each changed, new or
+    removed unique and gem. [] while there is only one snapshot."""
+    two = pick_pair(versions(path), picked)
+    if not two:
         return []
-    ov, nv = vs[-2], vs[-1]
+    ov, nv = two
     old, new = load(ov, path), load(nv, path)
     cmp = compare(old, new)
     group = f"Changed in {short(nv)}"

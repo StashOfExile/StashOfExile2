@@ -53,7 +53,8 @@ def load():
         rows = gamesearch_clean.clean_rows(rows, hidden_names())      # no developer-only entries, no placeholder text
         try:                                             # 3.3.0 owner: what the newest patch changed, first in the list
             from . import gamesnap
-            chg = gamesnap.change_rows()
+            from .config import SETTINGS
+            chg = gamesnap.change_rows(picked=SETTINGS.get("gs_compare"))    # n20261207e: the pair you picked
             if chg:
                 by = {r["n"]: r["labels"][1] for r in chg}
                 for r in rows:                           # r75 owner: the entry itself says it changed
