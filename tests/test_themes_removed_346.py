@@ -67,6 +67,7 @@ class WaitWindow(unittest.TestCase):
                 break
         self.assertEqual(seen, [(True, True)], "the window is up and holds every click while the theme is applied")
         self.assertIsNone(h._theme_wait)
+        self.assertIsNone(h._theme_dim, "the dimmed cover goes with it")
         self.assertEqual(root.grab_current(), None)
         labels = SP.SettingsPage.THEME_WAIT_TEXT
         self.assertEqual(labels, "Please wait while the theme is applied.")

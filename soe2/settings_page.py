@@ -780,18 +780,33 @@ class SettingsPage:
 
     def _theme_wait_show(self):
         """3.4.6 owner, 8 Dec: a small window over the app while a theme swap runs. It takes every click, so no
-        theme, page or button is pressed mid-swap. Built hidden, placed, then shown once."""
+        theme, page or button is pressed mid-swap. r183: it stood out too little, so the app behind it is dimmed
+        and the box has an accent edge. Built hidden, placed, then shown once."""
         if getattr(self, "_theme_wait", None) is not None:
             return
+        self._theme_dim = None
         try:
             from .style import center_over
-            w = tk.Toplevel(self.root, bg=C["line"], padx=1, pady=1)
+            over = self.dlg_parent()
+            try:                                               # the app dimmed behind the box
+                dim = tk.Toplevel(self.root, bg="#000000")
+                dim.withdraw()
+                dim.overrideredirect(True)
+                top = over.winfo_toplevel()
+                dim.geometry(f"{top.winfo_width()}x{top.winfo_height()}+{top.winfo_rootx()}+{top.winfo_rooty()}")
+                dim.attributes("-alpha", 0.55)
+                dim.attributes("-topmost", True)
+                dim.deiconify()
+                self._theme_dim = dim
+            except tk.TclError:
+                buglog.caught()
+            w = tk.Toplevel(self.root, bg=C["accent"], padx=2, pady=2)
             w.withdraw()
             w.overrideredirect(True)
-            tk.Label(w, text=self.THEME_WAIT_TEXT, bg=C["panel"], fg=C["text"], font=("Segoe UI", 12, "bold"),
-                     padx=24, pady=16).pack()
+            tk.Label(w, text=self.THEME_WAIT_TEXT, bg=C["panel2"], fg=C["text"], font=("Segoe UI", 13, "bold"),
+                     padx=32, pady=22).pack()
             w.update_idletasks()
-            center_over(w, self.dlg_parent())
+            center_over(w, over)
             w.attributes("-topmost", True)
             w.deiconify()
             w.lift()
@@ -804,13 +819,16 @@ class SettingsPage:
 
     def _theme_wait_hide(self):
         w, self._theme_wait = getattr(self, "_theme_wait", None), None
-        if w is None:
-            return
-        try:
-            w.grab_release()
-            w.destroy()
-        except tk.TclError:
-            pass
+        dim, self._theme_dim = getattr(self, "_theme_dim", None), None
+        for x in (w, dim):
+            if x is None:
+                continue
+            try:
+                if x is w:
+                    x.grab_release()
+                x.destroy()
+            except tk.TclError:
+                pass
 
     def _theme_done(self):
         self._theme_busy = False
