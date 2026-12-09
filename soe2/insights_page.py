@@ -153,7 +153,7 @@ class InsightsPage:
         mine.menu_actions = lambda sel: [("Show in Bulk Pricing", lambda: (self.ins_show("mine"), self.ins_open_record())),
                                          ("Price it again", lambda: (self.ins_show("mine"), self.ins_price_again())),
                                          ("Remove", lambda: self.ins_forget(sel), bool(sel), "Del")]
-        table(1, 0, "seen", "Most expensive listings seen", "The priciest listings your checks came across on the "
+        table(1, 0, "seen", "Highest listings seen", "The priciest listings your checks came across on the "
                                                      "trade site.",
               (("price", "Asking", 90, "e"), ("name", "Item", 200, "w"), ("mods", "Mods", 360, "w"),
                ("when", "Seen", 70, "w")), colspan=2)
@@ -496,7 +496,7 @@ class InsightsPage:
         return self.ins_forget(tv.selection()) if key == "mine" else self.ins_forget_seen(tv.selection())
 
     def ins_forget_seen(self, rows):
-        """2.73.2: Delete in Most expensive listings seen: hide those listings here (the Mod book keeps them)."""
+        """2.73.2: Delete in Highest listings seen: hide those listings here (the Mod book keeps them)."""
         xs = [self.ins_seenmap[r] for r in rows if r in self.ins_seenmap]
         if not xs:
             return None

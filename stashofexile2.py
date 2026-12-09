@@ -770,7 +770,7 @@ VERSION HISTORY
          gone).
        - Ritual watcher (its log: told to quit the moment it started, every start): started again when it's on but
          not running (at most every 30 s), and who stopped it is in the app's log.
-       - "dearest" is gone from the app (names.OLD: check_names finds it).
+       - an old word for most valuable is gone from the app (names.OLD: check_names finds it).
        - Every omen of the Ritual tab ships (templates/favours_omens.png + .json: slot pictures in the tab's order),
          so none has to be in your stash first; each cell is also compared cropped to its art (favours.art_box), which
          lines up a stash slot and a Favours cell. On the user's six windows: 8 of 8 omens right, none wrong. Wombgifts

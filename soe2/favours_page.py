@@ -124,7 +124,7 @@ class FavoursPage:
                 top = refs.ranked(f, 3)
                 if top and top[0][0] > 0.45:                  # (2.129.0: the log says how close it came)
                     seen.append(f"{r},{c}: " + " / ".join(f"{n} {s_:.2f} {k}" for s_, n, k in top))
-                maybe = FV.maybe_names(top)                  # 3.0.6: close, but not sure - "? up to" its dearest
+                maybe = FV.maybe_names(top)                  # 3.0.6: close, but not sure - "? up to" its highest
                 if maybe and not FV.has_stack_number(img, grid, r, c):
                     maybe = []                               # (owner: junk uniques need no identifying -
                 if maybe:                                    # gear and a big item's pieces show no stack number)
@@ -217,7 +217,7 @@ class FavoursPage:
         from .wealth import WPRICES
         priced = []
         for row in rows:
-            if row.get("maybe"):                          # 3.0.6: not sure - the dearest it could be
+            if row.get("maybe"):                          # 3.0.6: not sure - the highest it could be
                 ps = [p for p in (WPRICES.named(n) for n in row["maybe"]) if p is not None]
                 if ps:
                     priced.append(dict(row, each=None, upto=max(ps)))
