@@ -1423,8 +1423,8 @@ class DrawerHost:
 
 
 class DrawerTabs(tk.Canvas):
-    """A page's tabs in the Drawer (mockups.html .tabs): words in a row on the page, the open one in the text color
-    with a line under it; a click opens that tab (Shell.open_tab, as the sidebar does)."""
+    """A page's tabs in the Drawer: a row of boxed words on a raised strip, the open one filled and bold with the
+    accent under it; a click opens that tab, as the sidebar does."""
 
     H = 40
 
@@ -1471,22 +1471,29 @@ class DrawerTabs(tk.Canvas):
         w = max(self.winfo_width(), 2)
         cur = sh.tab_current(self.key)
         with TH.raw():
-            bg = t.c("surface")
+            # r185 owner, 9 Dec: the tab row blended into the page. It now sits on its own raised strip with a line
+            # under it; each tab is a box, the open one filled, bold and underlined in the accent
+            bg = t.c("surface_raised", t.c("surface"))
             self.configure(bg=bg)
-            self.create_line(24, self.H - 1, w - 24, self.H - 1, fill=t.c("border"))
-            x = 24
+            self.create_line(0, self.H - 1, w, self.H - 1, fill=t.c("border"))
+            x = 16
             for title in self.app._drawer_tab_list(self.key):
-                on = title == cur
-                tid = self.create_text(x + 12, self.H // 2, text=title, anchor="w",
+                on, over = title == cur, title == self.hover
+                tid = self.create_text(x + 16, self.H // 2, text=title, anchor="w",
                                        font=("Segoe UI", 10, "bold" if on else "normal"),
-                                       fill=t.c("text_strong") if on else t.c("text") if title == self.hover else
-                                       t.c("text_muted"))
+                                       fill=t.c("text_strong") if on else t.c("text"))
                 bb = self.bbox(tid) or (x, 0, x + 60, self.H)
-                x1 = bb[2] + 12
-                if on:                                     # (the open tab: bold, and the theme's accent under it)
-                    self.create_rectangle(x, self.H - 3, x1, self.H - 1, fill=t.c("accent"), outline="")
+                x1 = bb[2] + 16
+                face = t.c("surface_high", t.c("hover")) if on else t.c("hover") if over else None
+                if face:
+                    box = self.create_rectangle(x, 4, x1, self.H - 1, fill=face, outline=t.c("border"))
+                    self.tag_lower(box, tid)
+                else:
+                    self.create_rectangle(x, 4, x1, self.H - 1, fill="", outline=t.c("border"))
+                if on:                                     # the open tab: filled, bold, and the accent under it
+                    self.create_rectangle(x, self.H - 4, x1, self.H - 1, fill=t.c("accent"), outline="")
                 self.hits.append((x, x1, title))
-                x = x1 + 2
+                x = x1 + 4
 
 
 class IconButton(tk.Label):
