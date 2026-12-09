@@ -3,7 +3,6 @@
  "id": "tokyonight",
  "name": "Tokyo Night",
  "order": 17,
- "extends": "daybreak",
  "description": "Downtown Tokyo's lights at night: ink-blue dark, soft blue-white text, blue (Tokyo Night by enkia, MIT).",
  "colors": {
   "chassis": "#16161e",
@@ -92,7 +91,8 @@
    "top": "#24283b",
    "bottom": "#16161e",
    "text": "#7dcfff",
-   "texture": "none"
+   "texture": "none",
+   "texture_color": "#7cc9c0"
   }
  },
  "buttons": {
@@ -231,7 +231,8 @@
   "text": "text",
   "sel_text": "#c0caf5",
   "group": "#9aa5ce",
-  "texture": "none"
+  "texture": "none",
+  "texture_color": "#7cc9c0"
  },
  "panels": {
   "viewport": {

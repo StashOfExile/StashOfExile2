@@ -760,6 +760,7 @@ class SettingsPage:
                 return profiled("theme change", self.relook, P("slow_report.txt"), APP_VERSION)
             self._theme_busy, self._theme_next = True, None
             self._theme_cursor("watch")
+            self._theme_wait_show()
             try:
                 profiled("theme change", self.relook, P("slow_report.txt"), APP_VERSION)
             finally:                                             # a short rest after each swap (THEME_REST ms):
@@ -774,8 +775,45 @@ class SettingsPage:
 
     THEME_REST = 400                                             # 2.130.2: ms between two theme swaps
 
+    THEME_WAIT_TEXT = "Please wait while the theme is applied."
+
+    def _theme_wait_show(self):
+        """3.4.6 owner, 8 Dec: a small window over the app while a theme swap runs. It takes every click, so no
+        theme, page or button is pressed mid-swap. Built hidden, placed, then shown once."""
+        if getattr(self, "_theme_wait", None) is not None:
+            return
+        try:
+            from .style import center_over
+            w = tk.Toplevel(self.root, bg=C["line"], padx=1, pady=1)
+            w.withdraw()
+            w.overrideredirect(True)
+            tk.Label(w, text=self.THEME_WAIT_TEXT, bg=C["panel"], fg=C["text"], font=("Segoe UI", 12, "bold"),
+                     padx=24, pady=16).pack()
+            w.update_idletasks()
+            center_over(w, self.dlg_parent())
+            w.attributes("-topmost", True)
+            w.deiconify()
+            w.lift()
+            w.grab_set()
+            w.update()                                         # drawn before the swap blocks the loop
+            self._theme_wait = w
+        except tk.TclError:
+            buglog.caught()
+            self._theme_wait = None
+
+    def _theme_wait_hide(self):
+        w, self._theme_wait = getattr(self, "_theme_wait", None), None
+        if w is None:
+            return
+        try:
+            w.grab_release()
+            w.destroy()
+        except tk.TclError:
+            pass
+
     def _theme_done(self):
         self._theme_busy = False
+        self._theme_wait_hide()
         self._theme_cursor("hand2")
         nxt, self._theme_next = getattr(self, "_theme_next", None), None
         if nxt and nxt != SETTINGS.get("theme"):

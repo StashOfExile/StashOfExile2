@@ -242,7 +242,7 @@ class Look(unittest.TestCase):
             self.skipTest("no display")
         self.addCleanup(root.destroy)
         root.withdraw()
-        for theme in (TH.DEFAULT, "catppuccin_latte"):
+        for theme in (TH.DEFAULT, "gruvbox_light"):
             S.apply_look(theme, root)
             for right in (True, False):
                 with self.subTest(theme=theme, right=right):
