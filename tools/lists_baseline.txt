@@ -25,7 +25,6 @@ soe2/plan_page.py 0 8
 soe2/playtime_page.py 1 1
 soe2/pricecheck_page.py 0 1
 soe2/regex_page.py 2 0
-soe2/settings_page.py 2 4
 soe2/stashscan_page.py 1 0
 soe2/topup_page.py 0 1
 soe2/wealth_page.py 0 1

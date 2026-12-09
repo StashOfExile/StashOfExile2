@@ -16,6 +16,8 @@ from .config import (
 )
 from .inplace import set_cfg
 from .style import C, MONO, SegBook, KeyCapture, Tooltip
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 from .chrome import section as chrome_section
 
 
@@ -43,9 +45,8 @@ class SettingsPage:
         lab = dict(bg=P2, fg=C["text"])
 
         def combo(row, var, values, cmd, width):
-            cb = ttk.Combobox(row, textvariable=var, values=values, state="readonly", width=width)
-            cb.bind("<<ComboboxSelected>>", lambda e: (cmd(), self.root.after(20, self.root.focus_set)))
-            return cb
+            return dropdown(row, var, values, width=width,
+                            on_pick=lambda _v: (cmd(), self.root.after(20, self.root.focus_set)))
 
         # 2.123.0 (UX pass 3, p1, feedback: separate the settings that apply to all price checks, to bulk price
         # checks and to regular price checks): three groups, each saying which pages it changes.
@@ -219,10 +220,9 @@ class SettingsPage:
                                                                            pady=2)
             if kind == "below":                       # 2.123.1: "10% below" (like other price checkers)
                 v = tk.StringVar(value=self._below_text(SETTINGS.get(key, DEFAULTS[key])))
-                cb = ttk.Combobox(g, textvariable=v, state="readonly", width=12,
-                                  values=[self._below_text(1 - p / 100) for p in range(lo, hi + 1, step)])
+                cb = dropdown(g, v, [self._below_text(1 - p / 100) for p in range(lo, hi + 1, step)], width=12,
+                              on_pick=lambda _v, k=key: (self.on_fine(k), self.root.after(20, self.root.focus_set)))
                 cb.grid(row=r, column=1, sticky="w")
-                cb.bind("<<ComboboxSelected>>", lambda e, k=key: (self.on_fine(k), self.root.after(20, self.root.focus_set)))
             elif kind not in ("bool", "switch"):
                 cur = SETTINGS.get(key, DEFAULTS[key])
                 v = tk.StringVar(value=str(round(float(cur) * 100)) if kind == "pct" else str(cur))
@@ -405,10 +405,9 @@ class SettingsPage:
         if fmt not in ("12", "24"):
             fmt = "24" if windows_24h() else "12"
         self.clock_var = tk.StringVar(value={"12": "12-hour (3:45 PM)", "24": "24-hour (15:45)"}[fmt])
-        cb = ttk.Combobox(row, textvariable=self.clock_var, state="readonly", width=20,
-                          values=["12-hour (3:45 PM)", "24-hour (15:45)"])
+        cb = dropdown(row, self.clock_var, ["12-hour (3:45 PM)", "24-hour (15:45)"], width=20,
+                      on_pick=lambda _v: self.on_clock())
         cb.pack(side="left")
-        cb.bind("<<ComboboxSelected>>", lambda e: self.on_clock())
         # (2.120.0: the clock on the overlay's bar is switched in Overlay › On the Overlay, with the other
         # parts; this is the one place for how every clock reads)
 
@@ -477,10 +476,10 @@ class SettingsPage:
         # 3.3.0 owner: a box to type a window's title in was no way to find it. A list of the open windows, the
         # game's first, and Detect, which finds the game by its window class
         from . import gamewin
-        te = ttk.Combobox(g, textvariable=self.ov_vars["poe_title"], width=30, state="readonly",
-                          postcommand=lambda: te.configure(values=gamewin.titles() or [self.ov_vars["poe_title"].get()]))
+        te = dropdown(g, self.ov_vars["poe_title"], [], width=30,
+                      on_pick=lambda _v: (self.ov_save(), self.game_title_say("✓ Saved.")),
+                      postcommand=lambda: te.configure(values=gamewin.titles() or [self.ov_vars["poe_title"].get()]))
         te.grid(row=0, column=1, sticky="w")
-        te.bind("<<ComboboxSelected>>", lambda e: (self.ov_save(), self.game_title_say("✓ Saved.")))
         self.game_title_box = te
         db = ttk.Button(g, text="Detect", width=0, command=self.game_title_detect)
         db.grid(row=0, column=2, sticky="w", padx=(8, 0))
@@ -655,6 +654,7 @@ class SettingsPage:
         for cid, title, wd in (("mod", "Mod", 340), ("near", "Trade site", 420)):
             tv.heading(cid, text=title)
             tv.column(cid, width=wd, anchor="w", stretch=True)
+        sortable(tv, {"mod": "word", "near": "word"})
         sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         tv.pack(side="left", fill="both", expand=True)
@@ -707,6 +707,7 @@ class SettingsPage:
         for cid, title, w, st in (("when", "When", 90, False), ("kind", "", 34, False), ("msg", "Message", 520, True)):
             tv.heading(cid, text=title)
             tv.column(cid, width=w, minwidth=30, stretch=st, anchor="center" if cid == "kind" else "w")
+        sortable(tv, {"when": "time", "msg": "word"})
         tv.pack(side="left", fill="x", expand=True)
         btns = tk.Frame(box, bg=P2)
         btns.pack(side="left", anchor="n", padx=(8, 0))
