@@ -1,7 +1,9 @@
 """r188 owner, items 16 and 19: copy an item into The Forge. Make an Item and Craft Cost Tracker each have one.
 
-PasteBox: a small box the player pastes an item's text into with Ctrl+V, and a status line beside its title. It
-never reads the clipboard: the paste is the player's own key press into the box (GGG policy, TOS.md).
+PasteBox: the Tablets and Jewels check box for an item - click it, press Ctrl+V - and a status line beside its
+title. r189 owner, steps 12 and 14: the typing box before it filled nothing on the owner's PC. Each Ctrl+V or
+Shift+Insert on the box is one key press and one clipboard read through clipread.app_paste, as the tablet box does.
+A click never reads, and nothing runs on a timer: GGG policy, TOS.md.
 
 capturing(app) and take(app, text): while a Forge page with a paste box is the page shown and the app is in front
 of the player - not minimized, not in the tray, the Drawer not put away - the copy key's one read (app.clip_read_once)
@@ -11,15 +13,16 @@ attributes only, with the window's last Map / Unmap standing in for root.state()
 import tkinter as tk
 
 from .. import buglog
-from .. import cleanguard
 from ..drawer import AWAY
-from ..style import C, S_, XS, BODY, SMALL
+from ..style import C, S_, XS, SMALL
 
 PAGES = ("makeitem", "craftcost")                 # the module keys whose view has take_copy(text)
 
 TITLE = "Copy an item in"
-EMPTY = "Ctrl+C in the game, or paste here."
+EMPTY = ""
+BOX = "Click here and press Ctrl+V to check your item"   # r189 owner: his tablet line, for an item
 READING = "… Reading"
+PASTE_KEYS = ("<Control-v>", "<Control-V>", "<Shift-Insert>")
 
 
 class PasteBox:
@@ -27,20 +30,21 @@ class PasteBox:
 
     def __init__(self, parent, on_text, bg=None):
         bg = bg or parent["bg"]
-        self.on_text, self._job, self._last = on_text, None, ""
+        self.on_text = on_text
         self.frame = tk.Frame(parent, bg=bg)
         head = tk.Frame(self.frame, bg=bg)
         head.pack(fill="x")
         tk.Label(head, text=TITLE, bg=bg, fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").pack(side="left")
         self.status = tk.Label(head, text=EMPTY, bg=bg, fg=C["muted"], font=("Segoe UI", SMALL), anchor="w")
         self.status.pack(side="left", padx=(S_, 0))
-        self.box = tk.Text(self.frame, height=2, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                           relief="flat", highlightthickness=1, highlightbackground=C["line"],
-                           highlightcolor=C["accent"], font=("Segoe UI", BODY), wrap="none", undo=False)
-        cleanguard.free(self.box)                  # the game's own text, pasted
+        # the same box as Tablets and Jewels' check box: a label that takes the keyboard when clicked
+        self.box = tk.Label(self.frame, text=BOX, bg=C["panel"], fg=C["muted"], font=("Segoe UI", SMALL), pady=S_,
+                            cursor="xterm", highlightthickness=1, highlightbackground=C["gold_dim"],
+                            highlightcolor=C["accent"], takefocus=1)
         self.box.pack(fill="x", pady=(XS, 0))
-        self.box.bind("<<Paste>>", lambda e: self._soon(60), add="+")
-        self.box.bind("<KeyRelease>", lambda e: self._soon(400), add="+")   # a Tab in changes nothing, so nothing is read
+        self.box.bind("<Button-1>", lambda e: e.widget.focus_set())
+        for seq in PASTE_KEYS:
+            self.box.bind(seq, lambda e: (self.paste(e), "break")[-1])
 
     def pack(self, **kw):
         self.frame.pack(**kw)
@@ -50,23 +54,14 @@ class PasteBox:
         self.frame.grid(**kw)
         return self
 
-    def _soon(self, ms):
-        if self._job:
-            self.frame.after_cancel(self._job)
-        self._job = self.frame.after(ms, self._read)
-
-    def _read(self):
-        """The box's text, when it changed. Taken: the box empties for the next one. Not taken: it stays to fix."""
-        self._job = None
-        text = self.box.get("1.0", "end").strip()
-        if text == self._last:
-            return
-        self._last = text
+    def paste(self, event):
+        """Ctrl+V or Shift+Insert on the box: the clipboard, read once for that key press -> the page."""
+        from .. import clipread
+        text = (clipread.app_paste(self.box, event) or "").strip()
         if not text:
-            return
-        if self.feed(text):
-            self.box.delete("1.0", "end")
-            self._last = ""
+            self.say("✕ Not an item.", "red")
+            return False
+        return self.feed(text)
 
     def feed(self, text):
         """The item's text, pasted here or copied in game -> the page. -> True when the page took it."""

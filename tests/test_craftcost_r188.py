@@ -126,10 +126,16 @@ class Page(unittest.TestCase):
     def test_not_an_item_says_so_and_stays(self):
         cv = self.view()
         self.assertIsNone(cv.take_copy("hello"), "the copy key's read goes on to Price Checks")
-        cv.paste.box.insert("1.0", "hello")
-        cv.paste._read()
+        press(cv.paste, "hello")
         self.assertIn("Not an item", cv.paste.status_text())
-        self.assertEqual(cv.paste.box.get("1.0", "end").strip(), "hello")
+
+    def test_ctrl_v_on_the_box_copies_the_base_in(self):
+        """r189 step 14: click the box, press Ctrl+V: the craft takes the item's base, item level and mods."""
+        cv = self.view()
+        press(cv.paste, fixture("rare_belt_desecrated"))
+        self.assertEqual((cv.base.get(), cv.ilvl.get()), ("Heavy Belt", "82"))
+        self.assertEqual(len(cv.craft["mods"]), 3)
+        self.assertIn("✓ Heavy Belt", cv.paste.status_text())
 
     def test_copy_into_a_craft_with_steps_starts_a_new_one(self):
         cv = self.view()
@@ -156,6 +162,20 @@ class Page(unittest.TestCase):
         cv.add_step()
         self.assertEqual(cv.itemview.shown("Prefix"), ["+60 to maximum Mana"])
         self.assertFalse(any("#" in t for s in ("Prefix", "Suffix") for t in cv.itemview.shown(s)))
+
+
+
+def press(pastebox, text):
+    """Ctrl+V on the paste box: one key press, one clipboard read through clipread."""
+    from soe2 import clipread
+    reads = []
+    clipread.READER[0] = lambda: (reads.append(1), text)[1]
+    try:
+        out = pastebox.paste(types.SimpleNamespace(type="2", keysym="v"))
+    finally:
+        clipread.READER[0] = None
+    assert reads == [1], reads
+    return out
 
 
 if __name__ == "__main__":

@@ -257,23 +257,55 @@ class MakeItemPage(unittest.TestCase):
         before = (mv.base.get(), mv.paste.status_text())
         self.assertIsNone(mv.take_copy("hello"), "the copy key's read goes on to Price Checks")
         self.assertEqual((mv.base.get(), mv.paste.status_text()), before, "the page is unchanged")
-        mv.paste.box.insert("1.0", "hello")
-        mv.paste._read()
+        press(mv.paste, "hello")
         self.assertEqual(mv.paste.status_text(), "✕ Not an item.")
-        self.assertEqual(mv.paste.box.get("1.0", "end").strip(), "hello", "kept to fix")
-        mv.paste._read()                                 # (a Tab into the box: no change, no new read)
-        self.assertEqual(mv.paste.status_text(), "✕ Not an item.", "the last status stays")
+        self.assertEqual(mv.base.get(), before[0], "the page is unchanged")
 
-    def test_paste_into_the_box(self):
+    def test_ctrl_v_on_the_box_fills_base_ilvl_and_mods(self):
+        """r189 step 12: click the box, press Ctrl+V: the item's base, item level and mods fill the page."""
         import tkinter as tk
         import types
         from soe2.makeitem_page import MakeItemView
         mv = MakeItemView(types.SimpleNamespace(records={}, shell=None), tk.Frame(self.root))
-        mv.paste.box.insert("1.0", fixture("rare_ring_plain_copy"))
-        mv.paste._read()
-        self.assertEqual(len(mv.mods), 5)
-        self.assertEqual(mv.paste.box.get("1.0", "end").strip(), "", "the box empties for the next one")
+        self.assertEqual(str(mv.paste.box.cget("text")), "Click here and press Ctrl+V to check your item")
+        press(mv.paste, fixture("rare_belt_desecrated"))
+        self.assertEqual((mv.base.get(), mv.ilvl.get()), ("Heavy Belt", "82"))
+        self.assertEqual(len(mv.mods), 3)
+        self.assertTrue(mv.paste.status_text().startswith("✓ Heavy Belt · 3 mods"))
 
+    def test_plain_copy_pasted(self):
+        import tkinter as tk
+        import types
+        from soe2.makeitem_page import MakeItemView
+        mv = MakeItemView(types.SimpleNamespace(records={}, shell=None), tk.Frame(self.root))
+        press(mv.paste, fixture("rare_ring_plain_copy"))
+        self.assertEqual(len(mv.mods), 5)
+
+    def test_a_click_never_reads(self):
+        import tkinter as tk
+        import types
+        from soe2 import clipread
+        from soe2.makeitem_page import MakeItemView
+        mv = MakeItemView(types.SimpleNamespace(records={}, shell=None), tk.Frame(self.root))
+        reads = []
+        clipread.READER[0] = lambda: (reads.append(1), fixture("rare_ring"))[1]
+        self.addCleanup(lambda: clipread.READER.__setitem__(0, None))
+        self.assertEqual(mv.paste.paste(types.SimpleNamespace(type="4")), False)
+        self.assertEqual(reads, [], "a click is not a key press")
+
+
+def press(pastebox, text):
+    """Ctrl+V on the paste box: one key press, one clipboard read through clipread."""
+    import types
+    from soe2 import clipread
+    reads = []
+    clipread.READER[0] = lambda: (reads.append(1), text)[1]
+    try:
+        out = pastebox.paste(types.SimpleNamespace(type="2", keysym="v"))
+    finally:
+        clipread.READER[0] = None
+    assert reads == [1], reads
+    return out
 
 if __name__ == "__main__":
     unittest.main()
