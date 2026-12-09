@@ -19,6 +19,8 @@ from .stratview import StratViews, scroller
 from .stratnew import StratNewPage
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 ORIGIN = {"community": "Built-in", "mine": "Mine", "example": "Example", "board": "Community"}
 VIEWS = ("All", "Built-in", "Community", "Mine")             # 3.0.6: All by default (yours show with the rest)
@@ -1228,9 +1230,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
         cat = tk.StringVar(value=o.get("category", ""))
         typ = tk.StringVar(value=o.get("type", ""))
         tk.Label(row, text="Type", bg=P1, fg=C["muted"]).pack(side="left")
-        cb1 = ttk.Combobox(row, textvariable=cat, values=("",) + MM.CATEGORIES, state="readonly", width=12)
+        cb1 = dropdown(row, cat, ("",) + MM.CATEGORIES, width=12)
         cb1.pack(side="left", padx=(8, 4))
-        cb2 = ttk.Combobox(row, textvariable=typ, state="readonly", width=20)
+        cb2 = dropdown(row, typ, [], width=20)
         cb2.pack(side="left")
 
         def types(*_a):
@@ -1404,10 +1406,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.mm_ch_seg.pack(side="left", padx=(12, 0))
         tk.Label(bar, text="Type", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 8))
         self.mm_tab_type = tk.StringVar(value="All")
-        self.mm_tab_type_cb = cb = ttk.Combobox(bar, textvariable=self.mm_tab_type, values=CH.KINDS["tablet"]["types"],
-                                                state="readonly", width=11)
+        self.mm_tab_type_cb = cb = dropdown(bar, self.mm_tab_type, CH.KINDS["tablet"]["types"], width=11,
+                                            on_pick=lambda _v: (self.mm_tab_fill(),
+                                                                self.root.after(20, self.root.focus_set)))
         cb.pack(side="left")
-        cb.bind("<<ComboboxSelected>>", lambda e: (self.mm_tab_fill(), self.root.after(20, self.root.focus_set)))
         self.mm_tab_only = tk.BooleanVar(value=True)
         ttk.Checkbutton(bar, text="Only S and A", variable=self.mm_tab_only, command=self.mm_tab_fill).pack(
             side="left", padx=(12, 0))
@@ -1470,6 +1472,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         for cid, title, w, anchor in cols:
             self.mm_tab_tree.heading(cid, text=title)
             self.mm_tab_tree.column(cid, width=w, minwidth=30, anchor=anchor, stretch=cid == "mod")
+        sortable(self.mm_tab_tree, {"tier": "rank", "mod": "word", "where": "word", "side": "word", "from": "word"})
         self.mm_tab_tree.tag_configure("good", foreground="#ffd9a8")
         self.mm_tab_tree.tag_configure("plain", foreground=C["muted"])
         sb = ttk.Scrollbar(box, orient="vertical", command=self.mm_tab_tree.yview)
@@ -1494,6 +1497,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         for cid, title, w, anchor in pcols:
             pt.heading(cid, text=title)
             pt.column(cid, width=w, minwidth=w if cid == "from" else 30, anchor=anchor, stretch=cid == "mods")
+        sortable(pt, {"tier": "rank", "mods": "word", "from": "number"})     # From reads "price checks · 12 listings"
         pt.tag_configure("good", foreground="#ffd9a8")
         pt.tag_configure("plain", foreground=C["muted"])
         psb = ttk.Scrollbar(pbox, orient="vertical", command=pt.yview)

@@ -21,6 +21,9 @@ from .wealth import WEALTH, wealth_display_name, wealth_rows, WPRICES, parse_sta
 from .style import C, SegBar, Tooltip, autowrap
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .regex_page import in_sort_order
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 
 class _MenuItem:
@@ -133,11 +136,11 @@ class WealthPage:
         self.w_mode = SegBar(head, ["Total", "Daily"], command=lambda v: self.wealth_draw_chart(), size=9, pad=(8, 4))
         self.w_mode.pack(side="left", padx=(0, 8))
         self.w_range = tk.StringVar(value=SETTINGS.get("wealth_range", "7 days"))
-        rb = ttk.Combobox(head, textvariable=self.w_range, values=list(self.RANGES), state="readonly", width=10)
+        rb = dropdown(head, self.w_range, list(self.RANGES), width=10,
+                      on_pick=lambda _v: (SETTINGS.__setitem__("wealth_range", self.w_range.get()),
+                                          save_json("settings.json", SETTINGS), self.wealth_draw_chart(),
+                                          self.root.after(20, self.root.focus_set)))
         rb.pack(side="left")
-        rb.bind("<<ComboboxSelected>>", lambda e: (SETTINGS.__setitem__("wealth_range", self.w_range.get()),
-                                                    save_json("settings.json", SETTINGS), self.wealth_draw_chart(),
-                                                    self.root.after(20, self.root.focus_set)))
         # (UI overhaul: the total, the change and the Exalted / Chaos line are the number cards above - kept for their
         # callers, not shown twice)
         self.w_total = tk.Label(head, text="-", bg=P2, fg=C["good"], font=("Segoe UI", 22, "bold"))
@@ -266,6 +269,8 @@ class WealthPage:
                                  ("total", "Total", 100, "e"), ("change", "Change", 100, "e")):
             sv.heading(cid, text=title)
             sv.column(cid, width=w, anchor=a, stretch=cid == "why")
+        # When reads "Dec 03 14:05" and Total and Change mix div, exalted and chaos: those keep the newest-first order.
+        sortable(sv, {"why": "word"})
         sv.tag_configure("up", foreground=C["green"])
         sv.tag_configure("down", foreground=C["red"])
         sv.pack(fill="both", expand=True)
@@ -586,7 +591,7 @@ class WealthPage:
                                               self.SNAP_WHY.get(sn.get("why", ""), (sn.get("why") or "").capitalize()),
                                               fmt_div(sn["total"]),
                                               "" if d is None else f"{'▲ +' if d >= 0 else '▼ -'}{fmt_div(abs(d))}"))))
-        tv_sync(self.w_snaps, rows)                        # (UI rule 22: the picked row and the scroll stay)
+        tv_sync(self.w_snaps, in_sort_order(self.w_snaps, rows))   # (UI rule 22: the picked row and the scroll stay)
 
     def wealth_pick_tab(self, tid):
         self.w_tabfilter = tid

@@ -28,6 +28,7 @@ from .net import rate_blocked_text, SLOW_DOWN
 from .ratewatch import RL_WHY, RL_WORD
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui.dropdown import dropdown
 
 
 class PcTiming:
@@ -700,8 +701,7 @@ class PriceCheckPage:
         self._pc_verdict_row(left)                   # the price, how sure, how it was worked out
         self._pc_foot_build(left)
         self.pc_hist_var = tk.StringVar()                    # (the old dropdown: kept for its callers, never shown)
-        self.pc_hist_cb = ttk.Combobox(left, textvariable=self.pc_hist_var, state="readonly")
-        self.pc_hist_cb.bind("<<ComboboxSelected>>", lambda e: self.pc_pick_hist())
+        self.pc_hist_cb = dropdown(left, self.pc_hist_var, [], on_pick=lambda _v: self.pc_pick_hist(), width=20)
         # ---- left: the item card; in a narrow window the listings follow it in the same column
         self.pc_lcanvas, inner = self._pc_scroller(left, bg_key="panel")
         # 3.3.0 look pass: a titled panel - the Item strip, with Fold all at its right, over the card

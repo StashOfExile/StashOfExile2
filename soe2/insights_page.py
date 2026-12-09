@@ -15,6 +15,8 @@ from .mods import JEWEL_BASE, SIDTEXT
 from .pricefmt import fmt_div
 from .style import C, SegBar, trade_icon
 from .chrome import section as chrome_section
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 KINDS = ["All", "Gear", "Tablets", "Waystones", "Jewels", "Relics"]     # P2 (2.104.0): All and Gear (gear showed nowhere)
 ONE = {"All": "item", "Gear": "gear", "Tablets": "tablet", "Waystones": "waystone", "Jewels": "jewel", "Relics": "relic"}
@@ -90,8 +92,7 @@ class InsightsPage:
         self.ins_kind = SegBar(top, KINDS, command=lambda v: self.ins_kind_changed(), size=9, pad=(12, 4))
         self.ins_kind.pack(side="left")
         self.ins_sub = tk.StringVar(value=ALL_SUB)          # 2.105.0: Gear / Tablets - which slot / kind
-        self.ins_sub_box = ttk.Combobox(top, textvariable=self.ins_sub, state="readonly", width=18)
-        self.ins_sub_box.bind("<<ComboboxSelected>>", lambda e: self.refresh_insights())
+        self.ins_sub_box = dropdown(top, self.ins_sub, [], on_pick=lambda _v: self.refresh_insights(), width=18)
         tk.Label(top, text="Your price checks, this league - nothing is searched here", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="right")
         # 2.73.2: the picked row's item in a panel at the side (like Price checks) - it was a pop-up at the mouse
@@ -123,7 +124,7 @@ class InsightsPage:
         grid.rowconfigure(1, weight=1)
         self.ins_tables = {}
 
-        def table(r, c, key, title, hint, cols, colspan=1):
+        def table(r, c, key, title, hint, cols, kinds, colspan=1):
             fo, f = chrome_section(grid, title, padx=8, pady=8)                # 2.69.0
             fo.grid(row=r, column=c, columnspan=colspan, sticky="nsew", padx=4, pady=4)
             tk.Label(f, text=hint, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
@@ -134,6 +135,7 @@ class InsightsPage:
             for cid, t, w, a in cols:
                 tv.heading(cid, text=t)
                 tv.column(cid, width=w, anchor=a, stretch=(cid in ("name", "mod", "mods")))
+            sortable(tv, kinds)
             sb = ttk.Scrollbar(box, orient="vertical", command=tv.yview)
             tv.configure(yscrollcommand=sb.set)
             sb.pack(side="right", fill="y")
@@ -147,7 +149,7 @@ class InsightsPage:
         mine = table(0, 0, "mine", "Your most valuable", "Everything you've priced. Delete hides a row here; Ctrl+Z "
                                                          "brings it back.",
                      (("name", "Item", 120, "w"), ("base", "Type", 110, "w"), ("est", "Worth", 72, "e")),
-                     colspan=2)
+                     {"name": "word", "base": "word"}, colspan=2)
         mine.bind("<Double-1>", lambda e: self.ins_open_record())
         self.list_register("insights", mine, delete=self.ins_forget)
         mine.menu_actions = lambda sel: [("Show in Bulk Pricing", lambda: (self.ins_show("mine"), self.ins_open_record())),
@@ -156,7 +158,7 @@ class InsightsPage:
         table(1, 0, "seen", "Most expensive listings seen", "The priciest listings your checks came across on the "
                                                      "trade site.",
               (("price", "Asking", 90, "e"), ("name", "Item", 200, "w"), ("mods", "Mods", 360, "w"),
-               ("when", "Seen", 70, "w")), colspan=2)
+               ("when", "Seen", 70, "w")), {"name": "word", "mods": "word"}, colspan=2)
         self.list_register("insights", self.ins_tables["seen"][0], delete=self.ins_forget_seen)    # 2.73.2: Delete
         self.ins_tables["seen"][0].menu_actions = lambda sel: [            # 2.36.0
             ("Trade Site", lambda: (self.ins_show("seen"), self.ins_open_search())),

@@ -6,6 +6,8 @@ from tkinter import ttk
 
 from . import playtime as PT
 from .style import C, M, S_, XS, BODY, SMALL, Tooltip
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 RANGES = (("Last 7 days", 7), ("Last 30 days", 30), ("All time", None))
 COLS = (("played", "Played", 90), ("active", "Active", 90), ("afk", "AFK", 80), ("map", "Maps", 80),
@@ -30,9 +32,8 @@ class PlayTimeView:
         se.pack(side="left")
         Tooltip(se, "Search days, like 2026-11")
         self.q.trace_add("write", lambda *_: self.show())
-        cb = ttk.Combobox(bar, textvariable=self.rng, values=[r for r, _d in RANGES], state="readonly", width=14)
+        cb = dropdown(bar, self.rng, [r for r, _d in RANGES], on_pick=lambda _v: self.show(), width=14)
         cb.pack(side="left", padx=(S_, 0))
-        cb.bind("<<ComboboxSelected>>", lambda e: self.show())
         self.status = tk.Label(bar, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", SMALL))
         self.status.pack(side="left", padx=(M, 0))
 
@@ -54,6 +55,9 @@ class PlayTimeView:
         for c, t, w in COLS:
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor="e", stretch=c == "perhour")
+        # The hour columns read "1 h 05 min", which the shared time key can't read yet: they stay unsorted for now.
+        sortable(self.tree, {"#0": "date", "runs": "number", "deaths": "number", "worth": "number", "gain": "number",
+                             "perhour": "number"})
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.pack(side="left", fill="both", expand=True)
