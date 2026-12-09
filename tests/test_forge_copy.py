@@ -267,7 +267,7 @@ class MakeItemPage(unittest.TestCase):
         import types
         from soe2.makeitem_page import MakeItemView
         mv = MakeItemView(types.SimpleNamespace(records={}, shell=None), tk.Frame(self.root))
-        self.assertEqual(str(mv.paste.box.cget("text")), "Click here and press Ctrl+V to check your item")
+        self.assertEqual(str(mv.paste.box.cget("text")), "Ctrl+Alt+C your item in game, then click here and press Ctrl+V.")
         press(mv.paste, fixture("rare_belt_desecrated"))
         self.assertEqual((mv.base.get(), mv.ilvl.get()), ("Heavy Belt", "82"))
         self.assertEqual(len(mv.mods), 3)

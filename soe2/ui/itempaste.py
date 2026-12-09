@@ -20,7 +20,7 @@ PAGES = ("makeitem", "craftcost")                 # the module keys whose view h
 
 TITLE = "Copy an item in"
 EMPTY = ""
-BOX = "Click here and press Ctrl+V to check your item"   # r189 owner: his tablet line, for an item
+BOX = "Ctrl+Alt+C your item in game, then click here and press Ctrl+V."   # owner 9 Dec, word for word
 READING = "… Reading"
 PASTE_KEYS = ("<Control-v>", "<Control-V>", "<Shift-Insert>")
 
