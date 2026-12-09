@@ -126,6 +126,19 @@ class AppTables(unittest.TestCase):
             on_cat.assert_called_once_with(changed="rar")
             add.assert_not_called()
 
+    # ---- Leaderboards: its two lists keep their own best-first heading sort; the three boxes are the one dropdown
+    def test_leaderboard_boxes(self):
+        from unittest import mock
+        a = self.app
+        if not hasattr(a, "lb_league_box"):
+            a.shell.open("leaderboard")
+            self.root.update()
+        self.is_dropdown(a.lb_league_box, 28)
+        self.is_dropdown(a.lb_cls_box, 16)
+        with mock.patch.object(a, "lb_refresh") as r:
+            a.lb_cls_box.event_generate("<<ComboboxSelected>>")
+            r.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
