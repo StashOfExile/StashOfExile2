@@ -65,7 +65,7 @@ class BossLedgerView:
     # ---------------------------------------------------------------- the toolbar
     def _bar(self):
         from ..style import SegBar
-        from ..ui.typeahead import make_typeable
+        from ..ui.dropdown import dropdown
         P = C["panel"]
         bar = tk.Frame(self.page, bg=P)
         bar.pack(fill="x", padx=16, pady=(12, 8))
@@ -75,16 +75,12 @@ class BossLedgerView:
         self.q.trace_add("write", lambda *_: self.fill())
         self.seg = SegBar(bar, (ALL,) + tuple(g for g, _k in BL.GROUPS), command=self._group, bg=P)
         self.seg.pack(side="left", padx=(12, 0))
-        self.lb = lb = ttk.Combobox(bar, textvariable=self.league, state="readonly", width=18,
-                                    postcommand=self._leagues)
+        self.lb = lb = dropdown(bar, self.league, [], on_pick=lambda _v: self.refresh(), width=18,
+                                postcommand=self._leagues)
         lb.pack(side="left", padx=(12, 0))
-        make_typeable(lb)
-        lb.bind("<<ComboboxSelected>>", lambda e: self.refresh())
         ttk.Button(bar, text="Export CSV", command=self.export).pack(side="right")
-        sb = ttk.Combobox(bar, textvariable=self.sort, values=SORTS, state="readonly", width=12)
+        sb = dropdown(bar, self.sort, SORTS, on_pick=lambda _v: self._combo_sort(), width=12)
         sb.pack(side="right", padx=(0, 12))
-        make_typeable(sb)
-        sb.bind("<<ComboboxSelected>>", lambda e: self._combo_sort())
         tk.Label(bar, text="Sort", bg=P, fg=C["muted"]).pack(side="right", padx=(0, 8))
 
     def _group(self, value):

@@ -7,6 +7,15 @@ from tkinter import ttk
 from . import craftcost as CC
 from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, Tooltip
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
+
+
+def by_value(sorter, col, hidden):
+    """Cost cells mix units, 1.5 div and 30 exalted: col sorts by the divine value kept in the hidden column."""
+    cell = sorter._cell
+    sorter._cell = lambda iid: sorter.tree.set(iid, hidden) if sorter.col == col else cell(iid)
+    return sorter
 
 
 def _num(text):
@@ -43,10 +52,9 @@ class CraftCostView:
         p = self.page
         top = tk.Frame(p, bg=C["panel"])
         top.pack(fill="x", padx=M, pady=(M, S_))
-        self.picker = ttk.Combobox(top, textvariable=self.pick, state="readonly", width=34)
+        self.picker = dropdown(top, self.pick, [], on_pick=lambda _v: self._open_picked(), width=34)
         self.picker.pack(side="left")
         Tooltip(self.picker, "Craft")
-        self.picker.bind("<<ComboboxSelected>>", lambda e: self._open_picked())
         ttk.Button(top, text="New craft", style="Quiet.TButton", command=self.new).pack(side="left", padx=(S_, 0))
         ttk.Button(top, text="Delete craft", style="Quiet.TButton", command=self.delete).pack(side="left",
                                                                                             padx=(S_, 0))
@@ -71,21 +79,22 @@ class CraftCostView:
         for col, (label, var, values, w) in enumerate(fields):
             tk.Label(start, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").grid(
                 row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
-            e = ttk.Combobox(start, textvariable=var, values=values, width=w) if values else \
-                ttk.Entry(start, textvariable=var, width=w)
+            e = dropdown(start, var, values, on_pick=lambda _v: self._save_start(), width=w, free=True) if values \
+                else ttk.Entry(start, textvariable=var, width=w)
             e.grid(row=1, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
             e.bind("<FocusOut>", lambda ev: self._save_start())
             e.bind("<Return>", lambda ev: self._save_start())
             if values:
-                e.bind("<<ComboboxSelected>>", lambda ev: self._save_start())
                 e.bind("<KeyRelease>", lambda ev, cb=e, allv=values: self._filter_bases(ev, cb, allv))
 
         wrap = tk.Frame(left, bg=C["panel2"])
         wrap.pack(fill="both", expand=True, padx=S_)
-        self.tree = ttk.Treeview(wrap, columns=("used", "result", "cost"), show="headings", selectmode="browse")
+        self.tree = ttk.Treeview(wrap, columns=("used", "result", "cost", "cost_div"), show="headings",
+                                 displaycolumns=("used", "result", "cost"), selectmode="browse")
         for c, t, w, a in (("used", "Used", 240, "w"), ("result", "Result", 240, "w"), ("cost", "Cost", 90, "e")):
             self.tree.heading(c, text=t, anchor=a)
             self.tree.column(c, width=w, anchor=a, stretch=c != "cost")
+        by_value(sortable(self.tree, {"used": "word", "result": "word", "cost": "number"}), "cost", "cost_div")
         self.tree.pack(side="left", fill="both", expand=True)
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
@@ -100,7 +109,7 @@ class CraftCostView:
         for col, label in enumerate(("Currency used", "How many", "What it gave")):
             tk.Label(add, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").grid(
                 row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
-        cb = ttk.Combobox(add, textvariable=self.cur, values=CC.CURRENCY, width=28)
+        cb = dropdown(add, self.cur, CC.CURRENCY, width=28, free=True)
         cb.grid(row=1, column=0, sticky="w")
         sp = ttk.Spinbox(add, from_=1, to=9999, textvariable=self.qty, width=5)
         sp.grid(row=1, column=1, sticky="w", padx=(S_, 0))
@@ -136,6 +145,7 @@ class CraftCostView:
             self.scan.heading(c, text=t)
             self.scan.column(c, width=64, anchor="e", stretch=False)
         self.scan.column("#0", width=180)
+        sortable(self.scan, {"#0": "word", "before": "number", "now": "number", "used": "number"})
         self.scan.pack(fill="both", expand=True, padx=S_)
         row = tk.Frame(right, bg=C["panel2"])
         row.pack(fill="x", padx=S_, pady=S_)
@@ -158,7 +168,8 @@ class CraftCostView:
         for i, s in enumerate(c.get("steps") or []):
             cost, _parts = CC.step_cost(s)
             used = " · ".join(f"{u['name']} ×{u['qty']}" if u["qty"] != 1 else u["name"] for u in s["used"])
-            t.insert("", "end", iid=str(i), values=(used, s.get("result") or "", self._fmt(cost)))
+            t.insert("", "end", iid=str(i), values=(used, s.get("result") or "", self._fmt(cost),
+                                                    "" if cost is None else f"{float(cost):.9f}"))
         tot, missing = CC.total(c)
         n = len(c.get("steps") or [])
         self.total_lbl.configure(text=f"Total {self._fmt(tot)} · {n} step{'s' if n != 1 else ''}"

@@ -10,6 +10,7 @@ from .core import leagues as LG
 from .style import over_app
 from .style import C, Tooltip, place_near
 from .chrome import SectionBar, Viewport
+from .ui.dropdown import dropdown
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 
 RANK_TAG = {"S": "s", "A": "a", "B": "b", "C": "c", "D": "d", "Avoid": "avoid"}
@@ -30,9 +31,9 @@ class MapLibraryPage:
 
         def pick(label, var, values, width):
             tk.Label(bar, text=label, bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 8))
-            cb = ttk.Combobox(bar, textvariable=var, values=values, state="readonly", width=width)
+            cb = dropdown(bar, var, values, width=width,
+                          on_pick=lambda _v: (self.ml_fill(), self.root.after(20, self.root.focus_set)))
             cb.pack(side="left")
-            cb.bind("<<ComboboxSelected>>", lambda e: (self.ml_fill(), self.root.after(20, self.root.focus_set)))
             return cb
         self.ml_kind, self.ml_rankf = tk.StringVar(value="All"), tk.StringVar(value="Any")
         pick("Kind", self.ml_kind, ("All",) + ML.KINDS, 11)

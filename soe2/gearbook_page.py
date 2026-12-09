@@ -14,6 +14,8 @@ from . import gearbook as GB
 from .mods import RULES, SHOWN_TIERS, TIER_F, F_TIP, impact_key
 from .chrome import BarNote, SectionBar, Viewport
 from .style import C, Tooltip
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 IMPACT_LABEL = {"high": "High", "normal": "Normal", "ignore": "Ignore"}
 GRADE_TIP = "S and A are High and always searched. B, C and D are Normal. F is Ignore and never searched."
@@ -52,9 +54,9 @@ class GearBookPage:
         mbar = tk.Frame(lf, bg=C["panel"], padx=8, pady=8)
         mbar.pack(fill="x")
         tk.Label(mbar, text="Show", bg=C["panel"], fg=C["muted"]).pack(side="left", padx=(0, 8))
-        mv = ttk.Combobox(mbar, textvariable=self.mem_view, values=self.MEM_VIEWS, state="readonly", width=18)
+        mv = dropdown(mbar, self.mem_view, self.MEM_VIEWS, width=18,
+                      on_pick=lambda _v: (self.refresh_memory(True), self.root.after(20, self.root.focus_set)))
         mv.pack(side="left")
-        mv.bind("<<ComboboxSelected>>", lambda e: (self.refresh_memory(True), self.root.after(20, self.root.focus_set)))
         tk.Label(mbar, text="Filter", bg=C["panel"], fg=C["muted"]).pack(side="left", padx=(16, 8))
         ttk.Entry(mbar, textvariable=self.mem_filter, width=24).pack(side="left")
         ttk.Button(mbar, text="Refresh", command=lambda: self.refresh_memory(True)).pack(side="left", padx=8)
@@ -89,12 +91,12 @@ class GearBookPage:
             names = [n for _c, n in GB.classes()]
             tk.Label(bar, text="Item class", bg=P, fg=C["muted"]).pack(side="left", padx=(0, 8))
             ns.pick = tk.StringVar(value=names[0] if names else "")
-            cb = ttk.Combobox(bar, textvariable=ns.pick, values=names, state="readonly", width=18)
+            cb = dropdown(bar, ns.pick, names, width=18)
         else:
             tk.Label(bar, text="Unique", bg=P, fg=C["muted"]).pack(side="left", padx=(0, 8))
             ns.pick = tk.StringVar()
-            cb = ttk.Combobox(bar, textvariable=ns.pick, values=self.gb_unique_list(), state="readonly", width=26,
-                              postcommand=lambda: cb.configure(values=self.gb_unique_list()))
+            cb = dropdown(bar, ns.pick, self.gb_unique_list(), width=26,
+                          postcommand=lambda: cb.configure(values=self.gb_unique_list()))
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", lambda e: (self.gb_picked(cat), self.root.after(20, self.root.focus_set)))
         ns.picker = cb
@@ -131,6 +133,10 @@ class GearBookPage:
         for cid, title, w, anchor in cols:
             ns.tv.heading(cid, text=title)
             ns.tv.column(cid, width=w, anchor=anchor, stretch=(cid == "mod"))
+        kinds = {"rate": "rank", "type": "word", "mod": "word"}
+        if cat == "gear":
+            kinds["on"] = "number"                  # Unique rules: that column has no heading and no cells
+        sortable(ns.tv, kinds)
         sb = ttk.Scrollbar(vp.body, orient="vertical", command=ns.tv.yview)
         ns.tv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
