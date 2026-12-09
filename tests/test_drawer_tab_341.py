@@ -208,9 +208,9 @@ class Handle(unittest.TestCase):
             self.assertFalse(a.drawer_tab_front())
         with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: True):
             self.assertTrue(a.drawer_tab_front())
-        a.app_in_front = lambda: True
+        a.app_in_front = lambda: True                    # r188 owner: not over the app's own windows, such as Setup
         with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: False):
-            self.assertTrue(a.drawer_tab_front())
+            self.assertFalse(a.drawer_tab_front())
 
     def test_hidden_while_the_mouse_is_down(self):
         """r126 owner: a tab window lagged a fast drag - it hides while dragging, the next tick puts it back."""

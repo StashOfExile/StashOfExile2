@@ -1128,13 +1128,13 @@ class DrawerHost:
             return self.drawer_ad.outer_rect()
 
     def drawer_tab_front(self):
-        """May the handle show now? r185 owner, 9 Dec: it showed over other programs. Only while the game, the app or
-        one of the app's over-the-game windows is the window in front."""
+        """May the handle show now? r185 owner, 9 Dec: it showed over other programs; r188: and over the app's own
+        windows, such as Setup. Only while the game or one of the app's over-the-game windows is in front."""
         if sys.platform != "win32":
             return True
         try:
             from .overlaywin import foreground_ok
-            return bool(foreground_ok() or self.app_in_front())
+            return bool(foreground_ok())
         except Exception:
             buglog.caught()
             return True
