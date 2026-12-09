@@ -122,3 +122,22 @@ def reapply(tree):
         s.apply()
     except Exception:
         buglog.caught()
+
+
+def in_sort_order(tree, rows):
+    """rows for a fill, [(iid, {text=, values=, ...})], put in the order the picked heading sorts them, so a page
+    that updates its rows in place (inplace.tv_sync) finds them already in order and changes only the cells. A
+    column sorted by its own values= function can't be read before the rows exist: those rows come back as given."""
+    s = getattr(tree, "sorter", None)
+    if s is None or s.col is None or s.col in s.values:
+        return rows
+    if s.col == "#0":
+        cell = lambda kw: kw.get("text", "")                                  # noqa: E731
+    else:
+        cols = list(tree["columns"] or ())
+        if s.col not in cols:
+            return rows
+        at = cols.index(s.col)
+        cell = lambda kw: (list(kw.get("values") or ()) + [""] * (at + 1))[at]  # noqa: E731
+    by_id = dict(rows)
+    return [(i, by_id[i]) for i in SK.order([(i, cell(kw)) for i, kw in rows], s.kinds[s.col], s.desc)]

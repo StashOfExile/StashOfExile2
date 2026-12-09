@@ -18,6 +18,9 @@ def tv_sync(tv, rows, parent=""):
     The same rows in the same order: only the cells that differ are changed (nothing is deleted, so the scroll
     position, the selection and the focus stay). Other rows: they are built again, with the selection and the scroll
     position kept. -> True when it was done in place."""
+    if getattr(tv, "sorter", None) is not None:          # 3.4.6: a sorted list keeps its order and updates in place
+        from .ui.sortable import in_sort_order
+        rows = in_sort_order(tv, rows)
     have = list(tv.get_children(parent))
     if have == [i for i, _kw in rows]:
         for iid, kw in rows:

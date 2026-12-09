@@ -138,6 +138,18 @@ class Headings(unittest.TestCase):
         sortable(tv, {"cost": "number"}, values={"cost": lambda i: tv.set(i, "div")}).click("cost")
         self.assertEqual([tv.set(i, "cost") for i in tv.get_children()], ["1.5 div", "400 chaos", "30 exalted"])
 
+    def test_an_in_place_refill_stays_in_place(self):
+        from soe2.inplace import tv_sync
+        from soe2.ui.sortable import sortable
+        tv = self.make()
+        sortable(tv, {"name": "word", "worth": "number"}, first="worth")
+        self.root.update()
+        rows = [(i, {"values": (tv.set(i, "name"), tv.set(i, "worth"))}) for i in tv.get_children()]
+        rows.reverse()                                  # a page refills in its own order
+        rows = [(i, {"values": (kw["values"][0], kw["values"][1])}) for i, kw in rows]
+        self.assertTrue(tv_sync(tv, rows), "same rows: updated in place, not rebuilt")
+        self.assertEqual(self.names(tv), ["a", "b", "c"])
+
 
 class Dropdown(unittest.TestCase):
     def test_one_look(self):
