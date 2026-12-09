@@ -140,8 +140,8 @@ class StratNewPage:
             self._mm_draft_last = None
             save_json(self.DRAFT_FILE, {})
         try:
-            self.app_toast(self.DRAFT_ASK, actions=[("Continue", go_on), ("Start over", start_over)], secs=30,
-                           kind="info")
+            from .ui.askbox import ask                     # r188 owner: in the middle of the window, not the corner
+            self._mm_draft_box = ask(self.root, self.DRAFT_ASK, [("Continue", go_on), ("Start over", start_over)])
         except Exception:
             buglog.caught()
 
@@ -191,6 +191,13 @@ class StratNewPage:
     def mm_new_close(self):
         """Cancel (or after Save): back to where you were - Find, or the opened strat."""
         self.mm_new_draft_clear()
+        box = getattr(self, "_mm_draft_box", None)       # the ask is about this page: it closes with it
+        if box is not None:
+            try:
+                box.destroy()
+            except tk.TclError:
+                pass
+            self._mm_draft_box = None
         d = getattr(self, "mm_nd", None) or {}
         if d.get("job"):
             try:

@@ -372,7 +372,10 @@ class Page(unittest.TestCase):
         self.assertEqual((kept.get("name"), kept.get("type")), ("Breach rush", "Breach"))
         a.mm_new_on = False                               # the app stopped here: no Cancel, no Save
         asked = []
-        a.app_toast = lambda text, **k: asked.append((text, dict(k.get("actions") or [])))
+        from soe2.ui import askbox                        # r188 owner: asked in the middle of the window
+        real = askbox.ask
+        askbox.ask = lambda root, text, actions, **k: asked.append((text, dict(actions)))
+        self.addCleanup(setattr, askbox, "ask", real)
         a.mm_add()
         self.assertEqual(a.mm_nd["mechs"], [], "it opens empty and asks")
         self.assertEqual([t for t, _a in asked], ["Continue where you left off?"])
