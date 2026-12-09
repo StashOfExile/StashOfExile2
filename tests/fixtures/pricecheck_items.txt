@@ -825,3 +825,28 @@ Item Level: 81
 5(4-6)% increased Area of Effect
 { Suffix Modifier "of Reach" (Tier: 1) — Attack }
 8(5-10)% increased Projectile Speed
+=== unique_runeseekers_call_runemastered
+Item Class: Wands
+Rarity: Unique
+Runeseeker's Call
+Runemastered Runic Fork
+--------
+Quality: +20% (augmented)
+--------
+Requires: Level 65, 114 Int
+--------
+Sockets: S S S S S S 
+--------
+Item Level: 86
+--------
++1080 to maximum Mana (rune)
++9 to Level of all Spell Skills (rune)
+--------
+50(30-50)% increased Mana Regeneration Rate (implicit)
+--------
+Grants Skill: Level 19 The Stars Answer
+--------
+Only Runes can be Socketed in this item
+200% increased effect of Socketed Runes
+--------
+Corrupted

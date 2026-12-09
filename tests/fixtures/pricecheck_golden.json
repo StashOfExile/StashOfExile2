@@ -10682,6 +10682,307 @@
   },
   "route": "gear: unique"
  },
+ "unique_runeseekers_call_runemastered": {
+  "advanced": false,
+  "copy_problem": null,
+  "item": {
+   "base": "Runemastered Runic Fork",
+   "class": "Wands",
+   "corrupted": true,
+   "gclass": "wand",
+   "gear": true,
+   "group_id": "wand",
+   "ilvl": 86,
+   "name": "Runeseeker's Call",
+   "notes": [
+    "corrupted with 6 sockets: searched at least that",
+    "corrupted"
+   ],
+   "quality": 20,
+   "rarity": "Unique",
+   "search": {
+    "category": null,
+    "corrupted": true,
+    "name": "Runeseeker's Call",
+    "rarity": "unique",
+    "sockets_min": 6,
+    "type": "Runemastered Runic Fork"
+   },
+   "socket_types": "SSSSSS",
+   "sockets": 6,
+   "tier": null,
+   "uses": null,
+   "waystone": null
+  },
+  "item_copy": true,
+  "label": "no listings match - not priced (searched by name (runeseeker's call), 6+ sockets)",
+  "mods": [
+   {
+    "covered": "socketed rune: can be swapped",
+    "group": "rune",
+    "ids": [
+     "rune.stat_1050105434"
+    ],
+    "impact": "ignore",
+    "kind": "Rune",
+    "min_max": {
+     "min": 972
+    },
+    "note": "socketed rune: can be swapped",
+    "shown": "+1080 to maximum Mana",
+    "sid": "rune.stat_1050105434",
+    "text": "+1080 to maximum Mana",
+    "value": 1080
+   },
+   {
+    "covered": "socketed rune: can be swapped",
+    "group": "rune",
+    "ids": [
+     "rune.stat_124131830"
+    ],
+    "impact": "ignore",
+    "kind": "Rune",
+    "min_max": {
+     "min": 8
+    },
+    "note": "socketed rune: can be swapped",
+    "shown": "+9 to Level of all Spell Skills",
+    "sid": "rune.stat_124131830",
+    "text": "+9 to Level of all Spell Skills",
+    "value": 9
+   },
+   {
+    "covered": "implicit: comes with the base",
+    "group": "implicit",
+    "hi": 50,
+    "ids": [
+     "implicit.stat_789117908"
+    ],
+    "impact": "high",
+    "kind": "Implicit",
+    "lo": 30,
+    "min_max": {
+     "min": 45
+    },
+    "note": "implicit: comes with the base",
+    "shown": "50% increased Mana Regeneration Rate",
+    "sid": "implicit.stat_789117908",
+    "text": "50(30-50)% increased Mana Regeneration Rate",
+    "value": 50
+   },
+   {
+    "auto": "high",
+    "covered": "uniques are searched by name - tick it to search on its roll too",
+    "group": "explicit",
+    "ids": [
+     "skill.the_stars_answer"
+    ],
+    "impact": "ignore",
+    "kind": "Explicit",
+    "min_max": null,
+    "note": "uniques are searched by name - tick it to search on its roll too",
+    "novalue": true,
+    "shown": "Grants Skill: Level 19 The Stars Answer",
+    "sid": "skill.the_stars_answer",
+    "text": "Grants Skill: Level 19 The Stars Answer",
+    "value": 19
+   },
+   {
+    "covered": "uniques are searched by name - tick it to search on its roll too",
+    "group": "explicit",
+    "ids": [
+     "explicit.stat_326412910"
+    ],
+    "impact": "ignore",
+    "kind": "Explicit",
+    "min_max": null,
+    "note": "uniques are searched by name - tick it to search on its roll too",
+    "novalue": true,
+    "shown": "Only Runes can be Socketed in this item",
+    "sid": "explicit.stat_326412910",
+    "text": "Only Runes can be Socketed in this item"
+   },
+   {
+    "covered": "uniques are searched by name - tick it to search on its roll too",
+    "group": "explicit",
+    "ids": [
+     "explicit.stat_704409219"
+    ],
+    "impact": "ignore",
+    "kind": "Explicit",
+    "min_max": {
+     "min": 180
+    },
+    "note": "uniques are searched by name - tick it to search on its roll too",
+    "shown": "200% increased effect of Socketed Runes",
+    "sid": "explicit.stat_704409219",
+    "text": "200% increased effect of Socketed Runes",
+    "value": 200
+   }
+  ],
+  "queries": [
+   {
+    "filters": {
+     "equipment_filters": {
+      "filters": {
+       "rune_sockets": {
+        "min": 6
+       }
+      }
+     },
+     "misc_filters": {
+      "filters": {}
+     },
+     "trade_filters": {
+      "filters": {
+       "indexed": {
+        "option": "3days"
+       }
+      }
+     },
+     "type_filters": {
+      "filters": {
+       "rarity": {
+        "option": "unique"
+       }
+      }
+     }
+    },
+    "name": "Runeseeker's Call",
+    "stats": [
+     {
+      "filters": [
+       {
+        "id": "implicit.stat_789117908",
+        "value": {
+         "min": 45
+        }
+       }
+      ],
+      "type": "and"
+     }
+    ],
+    "status": {
+     "option": "securable"
+    },
+    "type": "Runemastered Runic Fork"
+   }
+  ],
+  "read": {
+   "base": "Runemastered Runic Fork",
+   "class": "wand",
+   "class_text": "Wands",
+   "corrupted": true,
+   "flags": [
+    "corrupted"
+   ],
+   "flavour": [],
+   "mods": [
+    {
+     "affix": null,
+     "kind": "rune",
+     "range": null,
+     "source": null,
+     "stat": "# to maximum Mana",
+     "text": "+1080 to maximum Mana (rune)",
+     "tier": null,
+     "trade": [
+      "rune.stat_1050105434"
+     ],
+     "values": [
+      1080
+     ]
+    },
+    {
+     "affix": null,
+     "kind": "rune",
+     "range": null,
+     "source": null,
+     "stat": "# to Level of all Spell Skills",
+     "text": "+9 to Level of all Spell Skills (rune)",
+     "tier": null,
+     "trade": [
+      "rune.stat_124131830"
+     ],
+     "values": [
+      9
+     ]
+    },
+    {
+     "affix": null,
+     "kind": "implicit",
+     "range": [
+      30,
+      50
+     ],
+     "source": null,
+     "stat": "#% increased Mana Regeneration Rate",
+     "text": "50(30-50)% increased Mana Regeneration Rate (implicit)",
+     "tier": null,
+     "trade": [
+      "implicit.stat_789117908"
+     ],
+     "values": [
+      50
+     ]
+    },
+    {
+     "affix": null,
+     "kind": "explicit",
+     "range": null,
+     "source": null,
+     "stat": "Grants Skill: Level # The Stars Answer",
+     "text": "Grants Skill: Level 19 The Stars Answer",
+     "tier": null,
+     "trade": [
+      "skill.the_stars_answer"
+     ],
+     "values": [
+      19
+     ]
+    },
+    {
+     "affix": null,
+     "kind": "explicit",
+     "range": null,
+     "source": null,
+     "stat": "Only Runes can be Socketed in this item",
+     "text": "Only Runes can be Socketed in this item",
+     "tier": null,
+     "trade": [
+      "explicit.stat_326412910"
+     ],
+     "values": []
+    },
+    {
+     "affix": null,
+     "kind": "explicit",
+     "range": null,
+     "source": null,
+     "stat": "#% increased effect of Socketed Runes",
+     "text": "200% increased effect of Socketed Runes",
+     "tier": null,
+     "trade": [
+      "explicit.stat_704409219"
+     ],
+     "values": [
+      200
+     ]
+    }
+   ],
+   "name": "Runeseeker's Call",
+   "props": {
+    "ilvl": 86,
+    "quality": 20
+   },
+   "rarity": "Unique",
+   "socket_types": "SSSSSS",
+   "sockets": 6,
+   "stack": null,
+   "unknown": []
+  },
+  "route": "gear: unique"
+ },
  "unknown_class_item": {
   "advanced": false,
   "copy_problem": null,
