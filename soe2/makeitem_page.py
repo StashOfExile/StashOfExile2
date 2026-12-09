@@ -9,8 +9,11 @@ from . import buglog
 from . import makeitem as MI
 from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, HEAD, Tooltip
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 KINDS = ("All", "Prefix", "Suffix", "Desecrated", "Crafted")
+GROUPS = ("PREFIXES", "SUFFIXES", "DESECRATED", "CRAFTED")         # the mod list's groups, in the order fill() adds them
 ART_PX = 72
 
 
@@ -61,14 +64,13 @@ class MakeItemView:
         form.columnconfigure(0, weight=1)
         for col, text in enumerate(("Base", "Item level", "Quality %", "Sockets")):
             self._label(form, text).grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
-        cb = ttk.Combobox(form, textvariable=self.base, values=sorted(MI.bases()))
+        cb = dropdown(form, self.base, sorted(MI.bases()), on_pick=lambda _v: self.reload(), width=20, free=True)
         cb.grid(row=1, column=0, sticky="ew")
         for col, (var, lo, hi) in enumerate(((self.ilvl, 1, 100), (self.quality, 0, 20), (self.sockets, 0, 6)), 1):
             sp = ttk.Spinbox(form, from_=lo, to=hi, textvariable=var, width=5, command=self.reload)
             sp.grid(row=1, column=col, sticky="w", padx=(S_, 0))
             sp.bind("<Return>", lambda e: self.reload())
             sp.bind("<FocusOut>", lambda e: self.reload())
-        cb.bind("<<ComboboxSelected>>", lambda e: self.reload())
         cb.bind("<Return>", lambda e: self.reload())
 
         self._label(right, "Search mods").pack(fill="x", padx=S_, pady=(S_, 0))
@@ -101,6 +103,7 @@ class MakeItemView:
             except tk.TclError:
                 pass
         self.tree.bind("<Configure>", fit, add="+")
+        self._sortable()
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")                  # (first: the list never pushes it, or Chance, out of sight)
@@ -117,6 +120,21 @@ class MakeItemView:
         low.pack(fill="x", padx=S_, pady=(0, S_))
         self.add_btn = ttk.Button(low, text="+ Add mod", style="Quiet.TButton", command=self.add, state="disabled")
         self.add_btn.pack(side="left")
+
+    def _sortable(self):
+        """Headings sort the mods inside each group; the groups keep their own order."""
+        s = sortable(self.tree, {"#0": "word", "tier": "rank", "ilvl": "number", "chance": "number"})
+        inner = s.apply
+
+        def apply():
+            inner()
+            heads = self.tree.get_children("")
+            want = sorted(heads, key=lambda i: GROUPS.index(self.tree.item(i, "text"))
+                          if self.tree.item(i, "text") in GROUPS else len(GROUPS))
+            if list(heads) != want:
+                for n, iid in enumerate(want):
+                    self.tree.move(iid, "", n)
+        s.apply = apply
 
     # ---- data
     def _int(self, var, lo, hi, dflt):
