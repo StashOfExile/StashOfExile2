@@ -112,8 +112,8 @@ class DrawerHost:
         self.root.after(9000, self.drawer_startup)               # (if the start-up screen never says it closed)
 
     def drawer_startup(self):
-        """Once the start-up screen has closed: the Drawer shape starts put away, with one toast saying how to
-        open it. A Full window (or a Full window for this session) stays where it is."""
+        """Once the start-up screen has closed: the Drawer shape starts shown on the game's edge. A Full window (or
+        a Full window for this session) stays where it is."""
         if self._drawer_started:
             return
         self._drawer_started = True
@@ -124,9 +124,11 @@ class DrawerHost:
             return
         if self._drawer_user_shown:                   # (already shown on purpose - a price check, a test)
             return self.drawer_redock(force=True)
-        self.drawer_put_away("start")
-        k = self.drawer_key_label()
-        self.root.after(400, lambda: self.app_toast(f"Stash of Exile 2 is running: {k} shows it.", "Drawer"))
+        self.drawer_start_shown()
+
+    def drawer_start_shown(self):
+        """The Drawer shape starts shown on the game's edge. The game keeps the keyboard when it is open."""
+        self.app_show(focus=not D.GAME_OPEN[0], why="restore")
 
     # ---------------------------------------------------------------- questions: when they may be asked
     def asks_open(self):
@@ -172,7 +174,7 @@ class DrawerHost:
 
     def _drawer_asks_done(self):
         """Everything that had to be asked at this start has been: the first run is over, and a Drawer that started
-        as a Full window for it takes over now (put away - the key shows it)."""
+        as a Full window for it takes over now, shown."""
         c = self.drawer_cfg()
         if not c.get("first_run_done"):
             c["first_run_done"] = True
@@ -181,7 +183,7 @@ class DrawerHost:
         st = self.drawer_st
         if st.session_full and st.shape == "drawer" and self.drawer_key_label():
             st.session_full = False
-            self.drawer_put_away("start")
+            self.drawer_start_shown()
             k = self.drawer_key_label()
             self.root.after(400, lambda: self.app_toast(f"This is the Drawer. {k} or Esc puts it away; the same "
                                                         "key brings it back.", "Drawer"))

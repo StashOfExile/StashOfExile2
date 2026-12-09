@@ -3509,7 +3509,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             SPLASH[0] = None
             s.close()
         _show_ready(self.root)                               # 3.0.6: the window comes up as the start-up screen goes
-        self.root.after(200, self.drawer_startup)            # drawer build: the Drawer shape starts put away
+        self.root.after(200, self.drawer_startup)            # drawer build: the Drawer shape starts shown
 
     def ev_ready(self):
         self.close_splash()

@@ -230,7 +230,7 @@ def _near(a, b, tol=40):
 
 
 def a_T3(ctx):
-    """T3 (D1): (a) shape drawer starts put away; (b) ev_drawer("key") -> normal, rect (1536,0,1024,1270) +-40,
+    """T3 (D1): (a) shape drawer starts shown, then is put away; (b) ev_drawer("key") -> normal, rect (1536,0,1024,1270) +-40,
     topmost, sidebar.compact; (c) hk_esc -> put away; (d) key then Full -> main_window geometry, Drawer left it alone;
     (e) SETTINGS["on_top"] unchanged; (f) restart: shape remembered, Full starts shown; (g) Keybinds row + Defaults;
     (h) on_any_key(0x20, True, False, True) True and queues the event; (i) on_unmap after our put-away: no unminimize."""
@@ -243,8 +243,12 @@ def a_T3(ctx):
     yield from _until(lambda: app._drawer_started, 12000)
     yield 500
     ctx.check(app._drawer_started, "(a) drawer_startup ran")
-    ctx.check(_away(root), f"(a) starts put away: state {root.state()!r}")
-    ctx.check(app.drawer_st.visible == D.AWAY, "(a) state AWAY")
+    ctx.check(root.state() == "normal", f"(a) starts shown: state {root.state()!r}")
+    ctx.check(app.drawer_st.visible == D.SHOWN and D.SHOWN_DRAWER[0], "(a) state SHOWN, as the Drawer")
+    ctx.check(_near(_rect(root), (1536, 0, 1024, 1270)), f"(a) rect {_rect(root)} ~ (1536, 0, 1024, 1270)")
+    app.drawer_put_away("key")
+    yield from _until(lambda: _away(root), 3000)
+    ctx.check(_away(root) and app.drawer_st.visible == D.AWAY, "(a) put away by you")
     # (b)
     app.ev_drawer("key")
     yield from _until(lambda: root.state() == "normal", 3000)
@@ -565,6 +569,7 @@ def a_T9b(ctx):
     was chosen before), as a Full window; closing Setup with x -> after_asks -> the Drawer takes over (put away) and
     first_run_done is set."""
     from soe2.config import SETTINGS
+    from soe2 import drawer as D
     app, root = ctx.app, ctx.root
     yield from _until(lambda: app._drawer_started, 12000)
     ctx.check(app.drawer_st.eff == "full" and not _away(root), "first run: a Full window while it asks")
@@ -577,8 +582,9 @@ def a_T9b(ctx):
     yield 3500
     ctx.check(not _away(root) and not SETTINGS["drawer"].get("first_run_done"), "still asking: not put away yet")
     app.features_close(app.feat_win)
-    yield from _until(lambda: _away(root), 14000)
-    ctx.check(_away(root), f"the Drawer took over: put away ({root.state()!r})")
+    yield from _until(lambda: app.drawer_st.eff == "drawer" and D.SHOWN_DRAWER[0], 14000)
+    yield 600
+    ctx.check(root.state() == "normal" and D.SHOWN_DRAWER[0], f"the Drawer took over: shown ({root.state()!r})")
     ctx.check(SETTINGS["drawer"].get("first_run_done"), "first_run_done set")
     ctx.check(app.drawer_st.eff == "drawer", "the shape is the Drawer")
 
