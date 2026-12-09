@@ -40,7 +40,7 @@ class PasteBox:
         cleanguard.free(self.box)                  # the game's own text, pasted
         self.box.pack(fill="x", pady=(XS, 0))
         self.box.bind("<<Paste>>", lambda e: self._soon(60), add="+")
-        self.box.bind("<KeyRelease>", lambda e: self._soon(400), add="+")   # (no change, as a Tab in: no read)
+        self.box.bind("<KeyRelease>", lambda e: self._soon(400), add="+")   # a Tab in changes nothing, so nothing is read
 
     def pack(self, **kw):
         self.frame.pack(**kw)
@@ -146,7 +146,7 @@ def capturing(app, live=False):
 
 
 def take(app, text, gid=None):
-    """(the window thread) The copy key's one read -> the Forge page shown. -> where it went, or None: no Forge page
+    """On the window thread: the copy key's one read -> the Forge page shown. -> where it went, or None: no Forge page
     in front, the read was the price check key's, or the page didn't take it. None: the caller goes on as before."""
     tm = getattr(app, "pc_timing", None)
     if gid is not None and tm is not None and getattr(tm, "gid", None) == gid:

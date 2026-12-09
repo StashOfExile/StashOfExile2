@@ -205,7 +205,7 @@ class UtilitiesPage:
         if getattr(self, "w_counting", False):
             return True
         from .ui import itempaste                          # r188 owner: Make an Item or Craft Cost Tracker in front
-        if itempaste.capturing(self) is not None:          # takes either copy key, Listen on or off (attributes only)
+        if itempaste.capturing(self) is not None:          # takes either copy key, Listen on or off, reading attributes only
             return True
         if alt:
             if SETTINGS.get("listen", True):
@@ -220,7 +220,7 @@ class UtilitiesPage:
         if pc_key_is_copy() and SETTINGS.get("pc_ctrl_c", True) and FEAT.on("price"):
             return True
         try:                                               # 3.0.6: New strat is open - your plain Ctrl+C on a
-            if self.mm_new_capturing():                    # tablet or waystone counts too (attributes only)
+            if self.mm_new_capturing():                    # tablet or waystone counts too, attributes only
                 return True
         except Exception:
             pass

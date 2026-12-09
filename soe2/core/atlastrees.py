@@ -83,6 +83,10 @@ def load(key, dirs=None):
         dirs = (RESOURCE_DIR, APP_DIR)
     path = next((p for p in _paths(key, dirs) if os.path.isfile(p)), None)
     if not path:
+        if key not in _MISSED:                         # a build without the tree files says so once in the log
+            _MISSED.add(key)
+            from .. import buglog                      # record never raises
+            buglog.record("caught", "atlastrees.py:load", detail=f"no tree file for {key}")
         return None
     try:
         stamp = (path, os.path.getmtime(path))
@@ -151,7 +155,7 @@ def toggle(saved, key, nid, tree):
     n = tree.nodes.get(str(nid))
     if n is None or n["kind"] == "start":
         return saved, None
-    ids = [i for i in (saved or {}).get(key) or [] if i in tree.nodes]
+    ids = list((saved or {}).get(key) or [])         # ids the tree no longer has stay: updates never remove
     taken = str(nid) not in ids
     ids = ids + [str(nid)] if taken else [i for i in ids if i != str(nid)]
     out = {k: list(v) for k, v in (saved or {}).items() if k != key}
