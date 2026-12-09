@@ -1,27 +1,16 @@
 # file  tables-without-sort  raw-dropdowns   (only shrinks: tools/check_lists.py)
-soe2/alerts_page.py 1 4
-soe2/app.py 3 4
-soe2/boardmod_page.py 3 0
 soe2/bulk_page.py 0 3
-soe2/calendar_page.py 2 4
-soe2/campaign_ui.py 0 1
-soe2/datareports_page.py 1 0
 soe2/exchange_page.py 1 0
 soe2/favorites_page.py 1 3
-soe2/feed_page.py 2 0
 soe2/insights_page.py 1 1
 soe2/leaderboard_page.py 0 3
 soe2/ledger_page.py 0 6
 soe2/mapprofit_page.py 2 1
 soe2/moneymakers_page.py 2 3
-soe2/ovquick.py 0 2
-soe2/ovrates_pick.py 0 1
 soe2/pcpop.py 0 1
 soe2/plan_page.py 0 8
 soe2/playtime_page.py 1 1
 soe2/pricecheck_page.py 0 1
 soe2/regex_page.py 2 0
-soe2/settings_page.py 2 4
 soe2/stashscan_page.py 1 0
-soe2/topup_page.py 0 1
 soe2/wealth_page.py 0 1

@@ -54,6 +54,8 @@ from . import gear, waystone
 from .toasts import Toasts
 from .style import C, MOD_COL, FONT_TITLE, hotkey_blocked, MONO, Plate, SegBook, SegBar, setup_style, Toast, TagTip, Tooltip, flowify, trade_icon, bind_own_configure
 from .chrome import BarNote, SectionBar, Viewport, section as chrome_section
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 from .winsys import ICON_B64, KeyWatch, Tray
 from .wealth_page import WealthPage
 from .listkeys import ListKeys
@@ -2467,9 +2469,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             pic = tk.Label(er, bg=C["panel2"], image=self.ex_blank, bd=0)
             pic.pack(side="left", padx=(0, 4))
             self.ex_pics.append(pic)
-            cb = ttk.Combobox(er, textvariable=var, state="readonly", width=22)
+            cb = dropdown(er, var, [], width=22, on_pick=lambda _v: self.draw_exchange())
             cb.pack(side="left")
-            cb.bind("<<ComboboxSelected>>", lambda e: self.draw_exchange())
             self.ex_boxes.append(cb)
         flowify(er)                                         # D3: the pickers wrap at Drawer width
         self.ex_page = hp
@@ -2514,6 +2515,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for cid, title, width, anchor in cols:
             tv.heading(cid, text=title)
             tv.column(cid, width=width, anchor=anchor, stretch=(cid == "cur"))
+        sortable(tv, {"cur": "word", "worth": "number", "per": "number", "vol": "number"})
         sb = ttk.Scrollbar(rvp.body, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -3453,8 +3455,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         vals = vals or list(BUILTIN_LEAGUES)
         if not self.league_var.get():
             self.league_var.set(SETTINGS.get("league") or self.newest_league(vals))
-        cb = ttk.Combobox(parent, textvariable=self.league_var, state="readonly", width=width, values=vals,
-                          postcommand=lambda: self.league_list_refresh(cb))
+        cb = dropdown(parent, self.league_var, vals, width=width, postcommand=lambda: self.league_list_refresh(cb))
         cb.bind("<<ComboboxSelected>>", self.on_league)
         self.league_combos = [c for c in getattr(self, "league_combos", []) if self._alive(c)] + [cb]
         return cb
@@ -4212,6 +4213,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                       ("learned", "Learned", 210, "w")):
             ns.tv.heading(cid, text=title)
             ns.tv.column(cid, width=w, anchor=anchor, stretch=(cid == "mod"))
+        sortable(ns.tv, {"tier": "rank", "type": "word", "mod": "word", "on": "word", "learned": "word"})
         rsb = ttk.Scrollbar(rtab, orient="vertical", command=ns.tv.yview)
         ns.tv.configure(yscrollcommand=rsb.set)
         rsb.pack(side="right", fill="y")
@@ -5484,8 +5486,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                             from .trade import listed_default
                             want_ = listed_default()
                         var = tk.StringVar(value=next((n for n, v in choices if v == want_), names[0]))
-                        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
-                                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+                        cb = dropdown(cv, var, names, width=20, **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
                         cb.bind("<<ComboboxSelected>>", lambda e, k=key, v=var, c=choices: (
                             self.search_opt_set(rec, k, dict(c)[v.get()], redraw=False), self._card_mark(rec)))
                         cx_ = s_(110) if i == 0 else lx + s_(56)
@@ -5716,8 +5717,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cur = {**default_opts(it), **(rec.get("opts") or {})}.get("rarity")
         names = [n for n, _v in RARITY_CHOICES]
         var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur), names[0]))
-        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
-                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+        cb = dropdown(cv, var, names, width=20, **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
         bw, bh = combo_fit(cb, names)
         bh = max(bh, _s(cv, 26))                     # (the Trade filters' boxes: the same height)
         if not inline:
@@ -6935,6 +6935,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for cid, title, w, anchor in cols:
             tv.heading(cid, text=title)
             tv.column(cid, width=w, anchor=anchor, stretch=(cid in ("mods", "mod", "text")))
+        # Price cells mix units, "2 div" beside "50 exalted", so they don't sort until a kind reads them
+        kinds = {"base": "word", "mod": "word", "mods": "word", "text": "word", "data": "word", "mine": "word",
+                 "check": "word", "n": "number", "seen": "number", "total": "number", "lift": "number", "age": "time"}
+        kinds = {k: v for k, v in kinds.items() if k in tv["columns"]}
+        col, desc = getattr(self, "_mem_sort", None) or (None, None)      # the order you picked, kept on a redraw
+        sortable(tv, kinds, first=col if col in kinds else None, desc=desc,
+                 on_sort=lambda c, d: setattr(self, "_mem_sort", (c, d)))
         tv.tag_configure("warn", foreground=C["orange"])
         tv.tag_configure("great", foreground=C["good"])
         self.list_register("modbook", tv)

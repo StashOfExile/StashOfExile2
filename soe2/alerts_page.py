@@ -23,6 +23,8 @@ from . import buglog
 from .config import P, save_json, SETTINGS
 from .gamelog import area_kind as gl_area_kind, find_log, LogReader
 from .style import C, Tooltip
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 from . import cleanguard as _cleanguard
 
 REPEAT_SECS = 45          # the game repeats a warning (twice in 2 s, then every ~15 s when full): one banner per level
@@ -305,15 +307,13 @@ class AlertsPage:
         acf = _AC.cfg()
         tk.Label(top, text="Alerts show:", bg=P2, fg=C["text"], font=sm).pack(side="left")
         wv = tk.StringVar(value=_AC.WHERE[acf["where"]])
-        wcb = ttk.Combobox(top, textvariable=wv, values=list(_AC.WHERE.values()), state="readonly", width=14)
-        wcb.pack(side="left", padx=(8, 0))
-        wcb.bind("<<ComboboxSelected>>", lambda _e: self.alert_card_set(
+        wcb = dropdown(top, wv, list(_AC.WHERE.values()), width=14, on_pick=lambda _v: self.alert_card_set(
             "where", next(k for k, v in _AC.WHERE.items() if v == wv.get())))
+        wcb.pack(side="left", padx=(8, 0))
         sv = tk.StringVar(value=_AC.SIZES[acf["size"]][0])
-        scb = ttk.Combobox(top, textvariable=sv, values=[v[0] for v in _AC.SIZES.values()], state="readonly", width=8)
-        scb.pack(side="left", padx=(8, 0))
-        scb.bind("<<ComboboxSelected>>", lambda _e: self.alert_card_set(
+        scb = dropdown(top, sv, [v[0] for v in _AC.SIZES.values()], width=8, on_pick=lambda _v: self.alert_card_set(
             "size", next(k for k, v in _AC.SIZES.items() if v[0] == sv.get())))
+        scb.pack(side="left", padx=(8, 0))
         tb = ttk.Button(top, text="Test", command=self.alert_card_test, width=6)
         tb.pack(side="left", padx=(8, 0))
         flowify(top)                                           # D3: wraps at Drawer width
@@ -437,7 +437,7 @@ class AlertsPage:
                 tk.Label(oc, text="every", bg=oc["bg"], fg=C["text"], font=sm).pack(side="left", padx=(0, 4))
                 ev = tk.StringVar(value=f"{_BR.cfg()['every']} min")
                 # (owner: more choices, and your own - pick one, or type minutes and press Enter)
-                ecb = ttk.Combobox(oc, textvariable=ev, values=[f"{m} min" for m in _BR.EVERY], width=8)
+                ecb = dropdown(oc, ev, [f"{m} min" for m in _BR.EVERY], width=8, free=True)
                 ecb.pack(side="left")
 
                 def every_set(_e=None):
@@ -1346,6 +1346,7 @@ class AlertsPage:
         tv.column("#0", width=320)
         tv.column("every", width=80, anchor="e")
         tv.pack(fill="both", expand=True, padx=12)
+        sortable(tv, {"#0": "word", "every": "time"})
         form = tk.Frame(win, bg=C["panel2"])
         form.pack(fill="x", padx=12, pady=8)
         form.columnconfigure(0, weight=1)
@@ -1354,8 +1355,7 @@ class AlertsPage:
                                                                                    sticky="w", padx=(8, 0))
         txt, every = tk.StringVar(), tk.StringVar(value=BR.preset_text(30))
         ttk.Entry(form, textvariable=txt).grid(row=1, column=0, sticky="ew")
-        ttk.Combobox(form, textvariable=every, values=[BR.preset_text(m) for m in BR.PRESETS], state="readonly",
-                     width=10).grid(row=1, column=1, padx=(8, 0))
+        dropdown(form, every, [BR.preset_text(m) for m in BR.PRESETS], width=10).grid(row=1, column=1, padx=(8, 0))
 
         def fill():
             tv.delete(*tv.get_children())
