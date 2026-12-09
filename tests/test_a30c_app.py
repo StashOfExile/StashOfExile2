@@ -114,6 +114,18 @@ class AppTables(unittest.TestCase):
             a.pc_hist_cb.event_generate("<<ComboboxSelected>>")
             pick.assert_called_once()
 
+    # ---- Bulk Pricing: the list sorts with its own headings (by each item's own values); the filters are the one
+    # dropdown, and a pick never starts a search
+    def test_bulk_filter_boxes(self):
+        from unittest import mock
+        a = self.app
+        for box in (a.cat_box, a.rar_box, a.type_box):
+            self.is_dropdown(box, 18)
+        with mock.patch.object(a, "on_cat") as on_cat, mock.patch.object(a.engine, "add") as add:
+            a.rar_box.event_generate("<<ComboboxSelected>>")
+            on_cat.assert_called_once_with(changed="rar")
+            add.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

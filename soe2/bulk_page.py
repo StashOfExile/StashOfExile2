@@ -18,6 +18,7 @@ from .pricecheck_page import CONF_CHIP, WIDE_PX, search_tip
 from .style import C, Splitter, Tooltip, flowify, trade_icon
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui.dropdown import dropdown
 
 ITEM_W = 480            # the picked item's side in a wide window, at first (drag the grip; remembered: panel_w) -
                         # owner: about 10% narrower than Price Checks' card side
@@ -204,16 +205,13 @@ class BulkPage:
                                           highlightbackground=C["line"])
         self.cat_var, self.rar_var, self.type_var = tk.StringVar(value=self.ALL_CATS), tk.StringVar(value="All"), \
             tk.StringVar(value="All")
-        self.cat_box = ttk.Combobox(pop, textvariable=self.cat_var, state="readonly", width=18)
-        self.rar_box = ttk.Combobox(pop, textvariable=self.rar_var, state="readonly", width=18)
-        self.type_box = ttk.Combobox(pop, textvariable=self.type_var, state="readonly", width=18)
+        self.cat_box = dropdown(pop, self.cat_var, [], on_pick=lambda _v: self.on_cat(changed="cat"), width=18)
+        self.rar_box = dropdown(pop, self.rar_var, [], on_pick=lambda _v: self.on_cat(changed="rar"), width=18)
+        self.type_box = dropdown(pop, self.type_var, [], on_pick=lambda _v: self.on_cat(changed="type"), width=18)
         for r, (label, box) in enumerate((("Category", self.cat_box), ("Rarity", self.rar_box), ("Type", self.type_box))):
             tk.Label(pop, text=label, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").grid(
                 row=r, column=0, sticky="w", padx=(0, 8), pady=(0, 8))
             box.grid(row=r, column=1, sticky="ew", pady=(0, 8))
-        self.cat_box.bind("<<ComboboxSelected>>", lambda e: self.on_cat(changed="cat"))
-        self.rar_box.bind("<<ComboboxSelected>>", lambda e: self.on_cat(changed="rar"))
-        self.type_box.bind("<<ComboboxSelected>>", lambda e: self.on_cat(changed="type"))
         self.star_var = tk.BooleanVar(value=False)          # 2.74.5: the "Only ★" switch is gone (kept off)
         foot = tk.Frame(pop, bg=P2)
         foot.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
