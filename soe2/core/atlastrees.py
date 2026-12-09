@@ -13,6 +13,7 @@ TREES = {"ritual": "Ritual", "delirium": "Delirium", "breach": "Breach", "abyss"
 FOLDER = os.path.join("data", "atlas_trees")
 FORMAT = 1
 _CACHE = {}
+_MISSED = set()
 
 
 class Tree:
@@ -90,17 +91,25 @@ def load(key, dirs=None):
         with open(path, encoding="utf-8-sig") as f:
             doc = json.load(f)
         tree = Tree(doc) if doc.get("format") == FORMAT and doc.get("key") == key else None
-    except (OSError, ValueError, KeyError, TypeError, IndexError):
-        _log_miss()
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+        _log_miss(path, e)
         return None
     _CACHE[key] = (stamp, tree)
     return tree
 
 
-def _log_miss():
+def _log_miss(path, err):
+    """Write a broken tree file to the bug log once per file: the code place it failed at and the error's type."""
+    if path in _MISSED:
+        return
+    _MISSED.add(path)
+    import traceback
+    frames = traceback.extract_tb(err.__traceback__)
+    last = frames[-1] if frames else None
+    where = f"{os.path.basename(last.filename)}:{last.name}:{last.lineno}" if last else "atlastrees.py:load"
     try:
         from .. import buglog
-        buglog.caught()
+        buglog.record("caught", where, detail=f"{type(err).__name__} in {os.path.basename(path)}")
     except ImportError:
         return
 
@@ -118,18 +127,34 @@ def used_nodes(strat, key):
 
 
 def saved_ok(saved):
-    """A strat's saved nodes are well formed: {tree key: [node id as digits, ...]}, 60 ids a tree at most."""
+    """A strat's saved nodes are well formed: {tree key: [node id as digits, ...]}, 60 ids a tree at most, no repeats; the board checks the same."""
     return isinstance(saved, dict) and all(
-        k in TREES and isinstance(v, list) and len(v) <= 60
-        and all(isinstance(i, str) and i.isdigit() and len(i) <= 6 for i in v) for k, v in saved.items())
+        k in TREES and isinstance(v, list) and len(v) <= 60 and len(set(map(str, v))) == len(v)
+        and all(isinstance(i, str) and i.isascii() and i.isdigit() and len(i) <= 6 for i in v)
+        for k, v in saved.items())
 
 
-def tree_keys(strat, mechanics):
-    """The trees a strat shows, in order: the ones it saved nodes for, then its mechanics' trees."""
-    saved = (strat or {}).get("atlas_trees") or {}
-    out = [k for k in TREES if isinstance(saved, dict) and k in saved]
-    for m in mechanics:
-        k = key_for(m)
-        if k and k not in out:
-            out.append(k)
-    return out
+def saved_keys(strat):
+    """The trees a strat saved nodes for, in TREES order. A tree with no nodes saved isn't one."""
+    return [k for k in TREES if used_nodes(strat, k)]
+
+
+def editor_keys(mechanics):
+    """Every tree for the editor: the strat's mechanics' trees first, then the rest."""
+    first = [k for k in (key_for(m) for m in mechanics) if k]
+    return list(dict.fromkeys(first + list(TREES)))
+
+
+def toggle(saved, key, nid, tree):
+    """Take or drop one node. saved: {tree key: [ids]}. -> (new saved, taken?), or (saved, None) for the start
+    node or an id not in the tree."""
+    n = tree.nodes.get(str(nid))
+    if n is None or n["kind"] == "start":
+        return saved, None
+    ids = [i for i in (saved or {}).get(key) or [] if i in tree.nodes]
+    taken = str(nid) not in ids
+    ids = ids + [str(nid)] if taken else [i for i in ids if i != str(nid)]
+    out = {k: list(v) for k, v in (saved or {}).items() if k != key}
+    if ids:
+        out[key] = ids
+    return out, taken

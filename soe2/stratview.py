@@ -1046,7 +1046,7 @@ class StratViews:
     def _mm_tree_card(self, cv, s, mine, x0, x1, y):
         """Atlas Tree, read only: soe2/ui/atlastree.py."""
         from .ui.atlastree import tree_card
-        return tree_card(self, cv, s, x0, x1, y, self._mm_mechs_of(s))
+        return tree_card(self, cv, s, x0, x1, y)
 
     def _mm_atlas_panel(self, cv, x0, x1, y, cur, picks, tab, act):
         """Atlas master as the approved mockup (v3): the master list (name, SPECIALTY, 4 pips, "N of 4"; the shown

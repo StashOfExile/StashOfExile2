@@ -1,18 +1,20 @@
-"""A mechanic Atlas tree drawn on a Farming Strategies canvas: one circle per node in two sizes, a line or curve per
-link, laid out as in the game. Plain shapes in theme colors only: no game icons, frames or background art.
+"""The mechanic Atlas trees on a Farming Strategies canvas: one circle per node in two sizes, a line or curve per link,
+laid out as in the game. Plain shapes in theme colors only: no game icons, frames or background art.
 
-Read only. A node the strat uses is filled and ringed in the accent; one it doesn't use is hollow. Hover a node for its
-name and what it does, in the game's own words."""
+A taken node is filled and ringed in the accent, and its hover says Taken; one not taken is hollow. Hover a node for
+its name and what it does, in the game's own words. Every tree is drawn once; a tab shows one and hides the others,
+and a pick restyles only that node and its links, so nothing is redrawn."""
 from .. import themes as TH
 from ..core import atlastrees as AT
 
 NOTABLE_R, SMALL_R, START_R = 9, 5, 7          # px on screen at any scale: the two node sizes and the start
 MAX_H = 420                                    # px: the tree never grows taller than this
 TITLE = "Atlas Tree"
+TAKEN = "✓ Taken"
 
 
 def fit(tree, x0, x1, max_h=MAX_H, pad=NOTABLE_R + 4):
-    """(scale, offset x, offset y, height) so the whole tree fits x0..x1 and max_h, centerd."""
+    """(scale, offset x, offset y, height) so the whole tree fits x0..x1 and max_h, centered."""
     bx0, by0, bx1, by1 = tree.bounds()
     w, h = max(1.0, bx1 - bx0), max(1.0, by1 - by0)
     room_w = max(40.0, x1 - x0 - 2 * pad)
@@ -22,98 +24,185 @@ def fit(tree, x0, x1, max_h=MAX_H, pad=NOTABLE_R + 4):
     return k, ox, pad - by0 * k, h * k + 2 * pad
 
 
-def draw_tree(cv, tree, x0, x1, y, used=(), tag="at"):
-    """Draws the tree between x0 and x1 from y down. -> y under it. Every node gets the tag f"{tag}_{id}" and a
-    tip; every drawn node is listed on cv as cv.at_nodes[tag] for tests."""
+def tip_text(n, on):
+    tip = (n["name"] or "Start") + (f" · {TAKEN}" if on else "")
+    return tip + ("\n" + "\n".join(n["stats"]) if n["stats"] else "")
+
+
+def _lit(tree, a, b, used):
+    """A link is lit when both ends are taken; the start counts as taken."""
+    def on(i):
+        return i in used or tree.nodes[i]["kind"] == "start"
+    return on(a) and on(b)
+
+
+def draw_tree(cv, tree, x0, x1, y, used=(), tag="at", group=None, hidden=False):
+    """Draws the tree between x0 and x1 from y down. -> y under it. A node's items carry f"{tag}_{id}"; a link's
+    carry f"{tag}_l_{a}" and f"{tag}_l_{b}"; all carry group when given. cv.at_nodes[tag] lists the drawn ids."""
     k, ox, oy, h = fit(tree, x0, x1)
     used = set(used)
+    extra = (group,) if group else ()
+    state = "hidden" if hidden else "normal"
 
     def at(px, py):
         return ox + px * k, y + oy + py * k
 
-    line, lit = cv.c("border_light"), cv.c("accent")
     for a, b, arc in tree.edges():
         na, nb = tree.nodes[a], tree.nodes[b]
-        on = a in used and b in used
-        col, wid = (lit, 2) if on else (line, 1)
-        (ax, ay), (bx, by) = at(na["x"], na["y"]), at(nb["x"], nb["y"])
+        col, wid = _edge_look(cv, _lit(tree, a, b, used))
+        tags = (f"{tag}_l_{a}", f"{tag}_l_{b}") + extra
         if arc:
             cx, cy = at(arc[0], arc[1])
             r = arc[2] * k
             start, sweep = AT.arc_angles(arc, (na["x"], na["y"]), (nb["x"], nb["y"]))
             cv.create_arc(cx - r, cy - r, cx + r, cy + r, start=start, extent=sweep, style="arc",
-                          outline=col, width=wid)
+                          outline=col, width=wid, tags=tags, state=state)
         else:
-            cv.create_line(ax, ay, bx, by, fill=col, width=wid)
+            (ax, ay), (bx, by) = at(na["x"], na["y"]), at(nb["x"], nb["y"])
+            cv.create_line(ax, ay, bx, by, fill=col, width=wid, tags=tags, state=state)
     drawn = []
     for nid, n in tree.nodes.items():
-        drawn.append(_node(cv, n, at(n["x"], n["y"]), nid in used, f"{tag}_{nid}"))
+        drawn.append(_node(cv, n, at(n["x"], n["y"]), nid in used, f"{tag}_{nid}", extra, state))
     if not hasattr(cv, "at_nodes"):
         cv.at_nodes = {}
     cv.at_nodes[tag] = drawn
     return y + h
 
 
-def _node(cv, n, xy, on, tg):
+def _edge_look(cv, on):
+    return (cv.c("accent"), 2) if on else (cv.c("border_light"), 1)
+
+
+def _node_look(cv, on):
+    acc = cv.c("accent")
+    if on:
+        return {"fill": acc, "outline": TH.mix(acc, cv.c("text_strong"), .35), "width": 2}
+    return {"fill": cv.c("surface_sunken"), "outline": cv.c("text_muted"), "width": 1}
+
+
+def _node(cv, n, xy, on, tg, extra, state):
     x, y = xy
     r = {"notable": NOTABLE_R, "start": START_R}.get(n["kind"], SMALL_R)
-    acc, edge = cv.c("accent"), cv.c("text_muted")
+    acc = cv.c("accent")
+    tags = (tg,) + extra
     if n["kind"] == "start":
-        cv.create_oval(x - r, y - r, x + r, y + r, fill=cv.c("surface_sunken"), outline=acc, width=2, tags=(tg,))
-        cv.create_oval(x - 2, y - 2, x + 2, y + 2, fill=acc, outline=acc, tags=(tg,))
-    elif on:
-        cv.create_oval(x - r, y - r, x + r, y + r, fill=acc, outline=TH.mix(acc, cv.c("text_strong"), .35),
-                       width=2, tags=(tg,))
+        cv.create_oval(x - r, y - r, x + r, y + r, fill=cv.c("surface_sunken"), outline=acc, width=2, tags=tags,
+                       state=state)
+        cv.create_oval(x - 2, y - 2, x + 2, y + 2, fill=acc, outline=acc, tags=tags, state=state)
     else:
-        cv.create_oval(x - r, y - r, x + r, y + r, fill=cv.c("surface_sunken"), outline=edge, width=1, tags=(tg,))
-    tip = n["name"] or "Start"
-    if n["stats"]:
-        tip += "\n" + "\n".join(n["stats"])
-    cv.tips[tg] = tip
+        cv.create_oval(x - r, y - r, x + r, y + r, tags=tags, state=state, **_node_look(cv, on))
+    cv.tips[tg] = tip_text(n, on)
     return n["id"]
 
 
-def tree_card(view, cv, s, x0, x1, y, mechanics):
-    """The strat's Atlas Tree box: a tab per tree when there are several, then the open tree with its used nodes.
-    Hidden when the strat has no tree or the tree files are missing. -> y under it."""
-    keys = [k for k in AT.tree_keys(s, mechanics) if AT.load(k) is not None]
-    if not keys:
+def restyle(cv, tree, nid, used, tag):
+    """After a pick: only this node and its links change, in place."""
+    used = set(used)
+    n = tree.nodes[nid]
+    tg = f"{tag}_{nid}"
+    for i in cv.find_withtag(tg):
+        cv.itemconfigure(i, **_node_look(cv, nid in used))
+    cv.tips[tg] = tip_text(n, nid in used)
+    mine = set(cv.find_withtag(f"{tag}_l_{nid}"))
+    for b in n["connections"]:
+        col, wid = _edge_look(cv, _lit(tree, nid, b, used))
+        for i in mine & set(cv.find_withtag(f"{tag}_l_{b}")):
+            key = "outline" if cv.type(i) == "arc" else "fill"
+            cv.itemconfigure(i, **{key: col, "width": wid})
+
+
+def count_text(tree, used):
+    taken = sum(1 for n in used if n in tree.nodes and tree.nodes[n]["kind"] != "start")
+    return f"{tree.name} · {taken} of {tree.points()}"
+
+
+def tree_panel(cv, x0, x1, y, keys, saved, cur, on_tab, pick=None, tag="at"):
+    """Tabs, one count line and every tree in keys, drawn once; only cur's tree shows. saved: {key: ids}.
+    on_tab(key) keeps the open tab. pick: None for read only, else fn(key, node id) -> the tree's new ids or None.
+    -> y under the panel."""
+    trees = {k: AT.load(k) for k in keys}
+    trees = {k: t for k, t in trees.items() if t is not None}
+    if not trees:
         return y
-    want = getattr(view, "_mm_tree_tab", None)
-    key = want if want in keys else keys[0]
-    tree = AT.load(key)
-    used = AT.used_nodes(s, key) & set(tree.nodes)
-    taken = sum(1 for n in used if tree.nodes[n]["kind"] != "start")
-    note = f"{tree.name} · {taken} of {tree.points()}"
-    card, yy = view._mm_box(cv, x0, x1, y, TITLE, note=note)
-    if len(keys) > 1:
-        yy = _tabs(view, cv, keys, key, x0 + 20, yy - 6) + 10
-    yy = draw_tree(cv, tree, x0 + 20, x1 - 20, yy, used, tag=f"at_{key}") + 16
-    from ..stratview import R, _rr_points
-    cv.coords(card, *_rr_points(x0, y, x1, yy, R))
-    return yy
+    cur = cur if cur in trees else next(iter(trees))
+    box = {"cur": cur}
+    if len(trees) > 1:
+        y = _tabs(cv, list(trees), cur, x0, y, tag, lambda k: _show(cv, box, k, on_tab, tag)) + 10
+    for k, t in trees.items():
+        cv.text(x0, y, count_text(t, set(saved.get(k) or ())), ("Segoe UI", 9), fill=cv.c("text_muted"),
+                tags=(f"{tag}_count_{k}", f"{tag}_g_{k}"))
+        if k != cur:
+            cv.itemconfigure(f"{tag}_count_{k}", state="hidden")
+    y += 20
+    bottom = y
+    for k, t in trees.items():
+        ttag = f"{tag}_{k}"
+        bottom = max(bottom, draw_tree(cv, t, x0, x1, y, saved.get(k) or (), tag=ttag, group=f"{tag}_g_{k}",
+                                       hidden=k != cur))
+        if pick:
+            for nid, n in t.nodes.items():
+                if n["kind"] != "start":
+                    cv.acts[f"{ttag}_{nid}"] = lambda k=k, t=t, nid=nid: _pick(cv, t, k, nid, pick, tag)
+    return bottom
 
 
-def _tabs(view, cv, keys, cur, x, y):
+def _pick(cv, tree, key, nid, pick, tag):
+    ids = pick(key, nid)
+    if ids is None:
+        return
+    restyle(cv, tree, nid, ids, f"{tag}_{key}")
+    cv.itemconfigure(f"{tag}_count_{key}", text=count_text(tree, set(ids)))
+
+
+def _show(cv, box, key, on_tab, tag):
+    if key == box["cur"]:
+        return
+    old, box["cur"] = box["cur"], key
+    cv.itemconfigure(f"{tag}_g_{old}", state="hidden")
+    cv.itemconfigure(f"{tag}_g_{key}", state="normal")
+    _tab_look(cv, old, False, tag)
+    _tab_look(cv, key, True, tag)
+    if on_tab:
+        on_tab(key)
+
+
+def _tab_look(cv, k, on, tag):
+    for i in cv.find_withtag(f"{tag}_tab_{k}"):
+        if cv.type(i) == "text":
+            cv.itemconfigure(i, font=("Segoe UI", 9, "bold") if on else ("Segoe UI", 9),
+                             fill=cv.c("text_strong") if on else cv.c("text"))
+        else:
+            cv.itemconfigure(i, fill=cv.c("surface_high") if on else cv.c("surface"),
+                             outline=cv.c("text_muted") if on else cv.c("border"))
+
+
+def _tabs(cv, keys, cur, x, y, tag, show):
     """One small box per tree; the open one filled and bold. -> y under the row."""
     h = 26
     for k in keys:
         name = AT.TREES[k]
-        on = k == cur
-        f = ("Segoe UI", 9, "bold") if on else ("Segoe UI", 9)
-        w = cv.tw(name, f) + 20
-        tg = f"at_tab_{k}"
-        fill = cv.c("surface_high") if on else cv.c("surface")
-        TH.round_rect(cv, x, y, x + w, y + h, 4, fill=fill,
-                      outline=cv.c("text_muted") if on else cv.c("border"), tags=(tg,))
-        cv.text(x + w / 2, y + h / 2, name, f, fill=cv.c("text_strong") if on else cv.c("text"), anchor="center",
-                tags=(tg,))
-        if not on:
-            cv.acts[tg] = lambda k=k: _open(view, cv, k)
+        w = cv.tw(name, ("Segoe UI", 9, "bold")) + 20
+        tg = f"{tag}_tab_{k}"
+        cv.create_rectangle(x, y, x + w, y + h, tags=(tg,))          # square: restyled in place on a tab switch
+        cv.text(x + w / 2, y + h / 2, name, ("Segoe UI", 9), anchor="center", tags=(tg,))
+        _tab_look(cv, k, k == cur, tag)
+        cv.acts[tg] = lambda k=k: show(k)
         x += w + 6
     return y + h
 
 
-def _open(view, cv, key):
-    view._mm_tree_tab = key
-    cv.later()
+def tree_card(view, cv, s, x0, x1, y):
+    """An opened strat's Atlas Tree box, read only: only the trees it saved nodes for. Hidden when it saved none or
+    the tree files are missing. -> y under it."""
+    saved = {k: AT.used_nodes(s, k) & set(t.nodes) for k, t in ((k, AT.load(k)) for k in AT.saved_keys(s)) if t}
+    keys = [k for k, ids in saved.items() if ids]
+    if not keys:
+        return y
+    card, yy = view._mm_box(cv, x0, x1, y, TITLE)
+
+    def keep(k):
+        view._mm_tree_tab = k
+    yy = tree_panel(cv, x0 + 20, x1 - 20, yy - 6, keys, saved, getattr(view, "_mm_tree_tab", None), keep) + 16
+    from ..stratview import R, _rr_points
+    cv.coords(card, *_rr_points(x0, y, x1, yy, R))
+    return yy

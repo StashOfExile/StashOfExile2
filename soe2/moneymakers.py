@@ -1054,9 +1054,9 @@ def hand_card(kind, base=None, tier=None, props=None, mods=(), uses=10, props_ma
 
 
 def board_compat(data):
-    """A strat for a community board from before 3.0.6: without the league, the Atlas masters and the copies' other
-    lines (it refuses fields it doesn't know)."""
-    out = {k: v for k, v in data.items() if k not in ("league", "masters")}
+    """A strat for an older community board: without the league, the Atlas masters, the Atlas tree nodes and the
+    copies' other lines. An older board refuses fields it doesn't know."""
+    out = {k: v for k, v in data.items() if k not in ("league", "masters", "atlas_trees")}
     if out.get("items"):
         out["items"] = [{k: v for k, v in it.items() if k not in ("mods", "rarity")} for it in out["items"]]
     return out

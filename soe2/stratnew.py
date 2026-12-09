@@ -25,6 +25,7 @@ import webbrowser
 
 from . import buglog
 from . import moneymakers as MM
+from .core import atlastrees as AT
 from . import themes as TH
 from .config import SETTINGS
 from .style import C
@@ -91,6 +92,7 @@ class StratNewPage:
             "mtab": MM.master_of(s.get("masters"))[0] or next(iter(MM.MASTERS)),
             # 3.0.6 (owner): some strats need no atlas master - a saved strat with none picked had said so
             "no_master": bool(not new and s.get("name") and not any((s.get("masters") or {}).values())),
+            "trees": {k: list(v) for k, v in (s.get("atlas_trees") or {}).items() if v}, "ttab": None,
             "loot": list(s.get("loot") or []),
             "league": s.get("league") or own, "msg": None,
             "gen": 0, "job": None,
@@ -943,6 +945,7 @@ class StratNewPage:
                                        list(d["maptype"]) + list(d["content"]) + list(d["bosses"]) +
                                        list(d["keep_tags"])))
         s["masters"] = {m: list(v) for m, v in d["masters"].items() if v}
+        s["atlas_trees"] = {k: list(v) for k, v in d["trees"].items() if v}
         s["items"] = self.mm_new_items()
         src = f["source"]
         if src:
@@ -1052,8 +1055,8 @@ class StratNewPage:
         top = y
         card = cv.card(mx0, y, mx1, y + 10, None, lift=False)
         yy = y + 26
-        parts = (self._nw_part_what, self._nw_part_device, self._nw_part_masters, self._nw_part_how,
-                 self._nw_part_notes)
+        parts = (self._nw_part_what, self._nw_part_device, self._nw_part_masters, self._nw_part_trees,
+                 self._nw_part_how, self._nw_part_notes)
         for n, part in enumerate(parts, 1):
             if n > 1:
                 cv.create_line(mx0 + 24, yy, mx1 - 24, yy, fill=cv.c("border"))
@@ -1655,6 +1658,26 @@ class StratNewPage:
         return self._mm_atlas_panel(cv, px0, cr, y, cur, picks, tab,
                                     {"tab": self.mm_new_master_tab, "pick": self.mm_new_master,
                                      "clear": self.mm_new_masters_clear})
+
+    def _nw_part_trees(self, cv, d, x0, x1, y, n):
+        """Atlas Tree: every mechanic tree, the strat's own first; a click takes or drops a node, in place."""
+        from .ui import atlastree as AV
+        self._nw_head(cv, n, any(d["trees"].values()), AV.TITLE, x0, x1, y, note="optional")
+        return AV.tree_panel(cv, x0 + 24, x1 - 24, y + 42, AT.editor_keys(d["mechs"]), d["trees"], d["ttab"],
+                             self.mm_new_tree_tab, pick=self.mm_new_tree_pick, tag="nwt")
+
+    def mm_new_tree_tab(self, key):
+        self.mm_nd["ttab"] = key
+
+    def mm_new_tree_pick(self, key, nid):
+        """Take or drop one node of a tree. -> that tree's ids now, or None when nothing changed."""
+        d = self.mm_nd
+        tree = AT.load(key)
+        if tree is None:
+            return None
+        d["trees"], taken = AT.toggle(d["trees"], key, nid, tree)
+        d["ttab"] = key
+        return None if taken is None else list(d["trees"].get(key) or [])
 
     # ---- 4 How it goes
     def _nw_part_how(self, cv, d, x0, x1, y, n):

@@ -115,14 +115,25 @@ class Strats(unittest.TestCase):
     def test_saved_ok(self):
         self.assertTrue(AT.saved_ok({"ritual": ["5933"], "temple": []}))
         for bad in ([], {"essence": []}, {"ritual": "5933"}, {"ritual": [5933]}, {"ritual": ["x"]},
-                    {"ritual": ["1"] * 61}):
+                    {"ritual": [str(i) for i in range(61)]}, {"ritual": ["1", "1"]}, {"ritual": ["١٢"]}):
             self.assertFalse(AT.saved_ok(bad), bad)
 
     def test_tree_keys(self):
-        self.assertEqual(AT.tree_keys({}, ["Ritual", "Breach"]), ["ritual", "breach"])
-        self.assertEqual(AT.tree_keys({}, ["Temple"]), ["temple"])
-        self.assertEqual(AT.tree_keys({"atlas_trees": {"abyss": []}}, ["Ritual"]), ["abyss", "ritual"])
-        self.assertEqual(AT.tree_keys({}, ["Overseer", "Essence"]), [])
+        self.assertEqual(AT.saved_keys({"atlas_trees": {"abyss": ["1"], "ritual": [], "breach": ["2"]}}),
+                         ["breach", "abyss"])
+        self.assertEqual(AT.saved_keys({}), [])
+        self.assertEqual(AT.editor_keys(["Temple", "Ritual"])[:2], ["temple", "ritual"])
+        self.assertEqual(sorted(AT.editor_keys(["Overseer"])), sorted(AT.TREES))
+
+    def test_toggle_takes_and_drops(self):
+        t = tree("ritual")
+        saved, taken = AT.toggle({}, "ritual", "5933", t)
+        self.assertEqual((saved, taken), ({"ritual": ["5933"]}, True))
+        saved, taken = AT.toggle(saved, "ritual", "5933", t)
+        self.assertEqual((saved, taken), ({}, False))
+        self.assertEqual(AT.toggle({"breach": ["9"]}, "ritual", t.root, t), ({"breach": ["9"]}, None))
+        self.assertEqual(AT.toggle({}, "ritual", "424242", t)[1], None)
+        self.assertEqual(AT.toggle({"breach": ["9"]}, "ritual", "5933", t)[0], {"breach": ["9"], "ritual": ["5933"]})
 
     def test_strat_format_takes_the_field(self):
         from soe2 import moneymakers as MM
@@ -180,39 +191,176 @@ class View(unittest.TestCase):
         t = tree("ritual")
         cv = self.canvas()
         cv.c = lambda role, fallback=None: {"accent": "#ff8000", "surface_sunken": "#101010"}.get(role, "#808080")
-        small = next(n for n, v in t.nodes.items() if v["kind"] == "notable")
-        other = next(n for n, v in t.nodes.items() if v["kind"] == "notable" and n != small)
-        V.draw_tree(cv, t, 0, 600, 0, {small}, tag="t")
-        self.assertEqual(cv.itemcget(cv.find_withtag(f"t_{small}")[0], "fill"), "#ff8000")
+        taken = next(n for n, v in t.nodes.items() if v["kind"] == "notable")
+        other = next(n for n, v in t.nodes.items() if v["kind"] == "notable" and n != taken)
+        V.draw_tree(cv, t, 0, 600, 0, {taken}, tag="t")
+        self.assertEqual(cv.itemcget(cv.find_withtag(f"t_{taken}")[0], "fill"), "#ff8000")
         self.assertEqual(cv.itemcget(cv.find_withtag(f"t_{other}")[0], "fill"), "#101010")
+        self.assertIn(V.TAKEN, cv.tips[f"t_{taken}"])
+        self.assertNotIn(V.TAKEN, cv.tips[f"t_{other}"])
         cv.destroy()
 
-    def test_card_shows_the_strats_trees_and_hides_without_one(self):
-        import tkinter as tk
-        from soe2.ui import atlastree as V
+    def stratcanvas(self):
         cv = self.canvas()
         cv.acts = {}
         cv.tw = lambda text, font: 8 * len(text)
         cv.text = lambda x, y, text, font=None, fill=None, anchor="nw", tags=(): cv.create_text(
             x, y, text=text, anchor=anchor, tags=tags)
-        cv.later = lambda ms=40: None
+        cv.later = lambda ms=40: (_ for _ in ()).throw(AssertionError("no full redraw"))
+        return cv
 
-        class View:
-            def _mm_box(self, cv, x0, x1, y, title, note=None):
-                self.title, self.note = title, note
-                return cv.create_rectangle(x0, y, x1, y + 10), y + 40
-        v = View()
-        self.assertEqual(V.tree_card(v, cv, {}, 0, 600, 100, ["Overseer"]), 100)
-        s = {"atlas_trees": {"ritual": ["5933", "18887"]}}
-        y = V.tree_card(v, cv, s, 0, 600, 100, ["Ritual", "Breach"])
+    class Box:
+        def _mm_box(self, cv, x0, x1, y, title, note=None):
+            self.title = title
+            return cv.create_polygon(x0, y, x1, y, x1, y + 10, outline=""), y + 40
+
+    def test_card_shows_only_trees_with_saved_nodes(self):
+        from soe2.ui import atlastree as V
+        cv, v = self.stratcanvas(), self.Box()
+        self.assertEqual(V.tree_card(v, cv, {"type": "Ritual"}, 0, 600, 100), 100)
+        self.assertEqual(V.tree_card(v, cv, {"atlas_trees": {"ritual": []}}, 0, 600, 100), 100)
+        self.assertEqual(V.tree_card(v, cv, {"atlas_trees": {"ritual": ["424242"]}}, 0, 600, 100), 100,
+                         "ids the tree doesn't have count as none")
+        s = {"atlas_trees": {"ritual": ["5933"], "breach": [next(iter(tree("breach").nodes))]}}
+        y = V.tree_card(v, cv, s, 0, 600, 100)
         self.assertGreater(y, 140)
         self.assertEqual(v.title, "Atlas Tree")
-        self.assertEqual(v.note, "Ritual · 1 of 36")
+        self.assertEqual(cv.itemcget("at_count_ritual", "text"), "Ritual · 1 of 36")
         self.assertTrue(cv.find_withtag("at_tab_breach"))
+        self.assertFalse(cv.find_withtag("at_tab_delirium"))
+        self.assertFalse([k for k in cv.acts if k.startswith("at_ritual_")], "read only: no node clicks")
+
+    def test_tab_switch_hides_and_shows_without_a_redraw(self):
+        from soe2.ui import atlastree as V
+        cv, v = self.stratcanvas(), self.Box()
+        s = {"atlas_trees": {"ritual": ["5933"], "breach": [next(iter(tree("breach").nodes))]}}
+        V.tree_card(v, cv, s, 0, 600, 0)
+        n = len(cv.find_all())
+        states = lambda k: {cv.itemcget(i, "state") or "normal" for i in cv.find_withtag(f"at_g_{k}")}
+        self.assertEqual((states("ritual"), states("breach")), ({"normal"}, {"hidden"}))
         cv.acts["at_tab_breach"]()
+        self.assertEqual((states("ritual"), states("breach")), ({"hidden"}, {"normal"}))
+        self.assertEqual(len(cv.find_all()), n, "nothing drawn again")
         self.assertEqual(v._mm_tree_tab, "breach")
-        self.assertIsInstance(cv, tk.Canvas)
+
+    def test_card_hides_when_the_data_folder_is_missing(self):
+        from unittest import mock
+        from soe2.ui import atlastree as V
+        empty = tempfile.mkdtemp(prefix="soe2-at-none-")
+        load = AT.load
+        AT._CACHE.clear()
+        with mock.patch.object(AT, "load", lambda k, dirs=None: load(k, dirs=(empty,))):
+            cv = self.stratcanvas()
+            self.assertEqual(V.tree_card(self.Box(), cv, {"atlas_trees": {"ritual": ["5933"]}}, 0, 600, 50), 50)
+            self.assertFalse(cv.find_all())
+        AT._CACHE.clear()
+
+    def test_editor_pick_restyles_in_place(self):
+        from soe2.ui import atlastree as V
+        cv = self.stratcanvas()
+        cv.c = lambda role, fallback=None: {"accent": "#ff8000", "surface_sunken": "#101010"}.get(role, "#808080")
+        t = tree("ritual")
+        saved = {}
+
+        def pick(key, nid):
+            nonlocal saved
+            saved, taken = AT.toggle(saved, key, nid, t)
+            return None if taken is None else saved.get(key, [])
+        V.tree_panel(cv, 0, 600, 0, ["ritual", "temple"], saved, "ritual", None, pick=pick, tag="nwt")
+        n, items = len(cv.find_all()), set(cv.find_all())
+        root_link = next(c for c in t.nodes[t.root]["connections"])
+        self.assertNotIn(f"nwt_ritual_{t.root}", cv.acts, "the start can't be picked")
+        cv.acts[f"nwt_ritual_{root_link}"]()
+        self.assertEqual(saved, {"ritual": [root_link]})
+        self.assertEqual(cv.itemcget(cv.find_withtag(f"nwt_ritual_{root_link}")[0], "fill"), "#ff8000")
+        self.assertIn(V.TAKEN, cv.tips[f"nwt_ritual_{root_link}"])
+        link = set(cv.find_withtag(f"nwt_ritual_l_{t.root}")) & set(cv.find_withtag(f"nwt_ritual_l_{root_link}"))
+        i = next(iter(link))
+        self.assertEqual(cv.itemcget(i, "outline" if cv.type(i) == "arc" else "fill"), "#ff8000")
+        self.assertEqual(cv.itemcget("nwt_count_ritual", "text"), "Ritual · 1 of 36")
+        self.assertEqual((len(cv.find_all()), set(cv.find_all())), (n, items), "same items, no redraw")
+        cv.acts[f"nwt_ritual_{root_link}"]()
+        self.assertEqual(saved, {})
+        self.assertEqual(cv.itemcget(cv.find_withtag(f"nwt_ritual_{root_link}")[0], "fill"), "#101010")
+        self.assertNotIn(V.TAKEN, cv.tips[f"nwt_ritual_{root_link}"])
         cv.destroy()
+
+
+
+STRAT = {"id": "x", "name": "X", "author": "a", "updated": "2026-12-09", "patch": "0.4", "category": "Mapping",
+         "type": "Ritual", "summary": "s", "thoughts_per_click": 2, "clicks_per_hour": "Steady", "steps": ["one"],
+         "masters": {}, "atlas_trees": {"ritual": ["5933"]}}
+
+
+class Board(unittest.TestCase):
+    def send_twice(self, answer):
+        from soe2.moneymakers_page import MoneyMakersPage
+        sent = []
+
+        def send(x):
+            sent.append(x)
+            return answer if len(sent) == 1 else (True, "ok")
+        MoneyMakersPage.mm_board_send(None, send, dict(STRAT))
+        return sent
+
+    def test_a_new_board_gets_the_nodes(self):
+        sent = self.send_twice((True, "ok"))
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]["atlas_trees"], {"ritual": ["5933"]})
+
+    def test_an_old_board_gets_the_strat_without_them(self):
+        sent = self.send_twice((False, "unknown field(s): atlas_trees"))
+        self.assertEqual(len(sent), 2)
+        self.assertNotIn("atlas_trees", sent[1])
+
+    def test_strat_tracker_upload_takes_the_same_path(self):
+        from unittest import mock
+        from soe2 import board as B
+        from soe2.ledger_page import LedgerPage
+        from soe2.moneymakers_page import MoneyMakersPage
+        posted = []
+
+        class Fake:
+            fl_setup = lambda self: {"name": "X"}
+            fl_pub_missing = lambda self, g: False
+            fl_guide_of = lambda self, s: {}
+            cm_need_sharing = lambda self, fn: True
+            fl_keep_mine = lambda self, s: dict(STRAT)
+            mm_need_login = lambda self, why: False
+            mm_board_result = lambda self, r, msg: None
+            fl_show_in_mm = lambda self, sid: None
+            _say = lambda self, *a: None
+            mm_board_send = MoneyMakersPage.mm_board_send
+            _mm_bg = lambda self, work, done: done(work())
+            fl_upload = LedgerPage.fl_upload
+
+        def post(kind, data, based_on=None):
+            posted.append(data)
+            return (False, "unknown field(s): atlas_trees") if len(posted) == 1 else (True, {})
+        with mock.patch.object(B, "post", post):
+            self.assertEqual(LedgerPage.fl_upload(Fake()), "posted")
+        self.assertEqual(posted[0]["atlas_trees"], {"ritual": ["5933"]})
+        self.assertNotIn("atlas_trees", posted[1])
+
+
+class Log(unittest.TestCase):
+    def test_a_broken_file_is_logged_once_with_its_place(self):
+        from unittest import mock
+        from soe2 import buglog
+        d = tempfile.mkdtemp(prefix="soe2-at-log-")
+        os.makedirs(os.path.join(d, AT.FOLDER))
+        with open(os.path.join(d, AT.FOLDER, "ritual.json"), "w", encoding="utf-8") as f:
+            f.write("{broken")
+        AT._CACHE.clear()
+        AT._MISSED.clear()
+        got = []
+        with mock.patch.object(buglog, "record", lambda kind, where, detail="", exc=None: got.append((where, detail))):
+            self.assertIsNone(AT.load("ritual", dirs=(d,)))
+            self.assertIsNone(AT.load("ritual", dirs=(d,)))
+        self.assertEqual(len(got), 1)
+        self.assertNotIn("atlastrees.py:_log_miss", got[0][0])
+        self.assertIn("JSONDecodeError in ritual.json", got[0][1])
+        self.assertNotIn(d, got[0][1], "no folder names in the log")
 
 
 if __name__ == "__main__":

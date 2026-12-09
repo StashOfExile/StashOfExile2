@@ -289,7 +289,8 @@ class Page(unittest.TestCase):
             self.assertTrue(cv.tips.get(tag), tag)
         self.assertEqual(cv.tips["nw_eff_i"], "How much thinking and clicking a map takes.")
         words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
-        for w in ("1 · What you farm", "2 · In your map device", "3 · Atlas master", "4 · How it goes", "5 · Notes",
+        for w in ("1 · What you farm", "2 · In your map device", "3 · Atlas master", "4 · Atlas Tree", "5 · How it goes",
+                  "6 · Notes",
                   "HOW IT SHOWS IN FIND", "COST PER MAP", "PARTS", "MAP TYPE", "MAP CONTENT", "BOSSES"):
             self.assertIn(w, words, "the mockup's parts, in its words")
         self.assertNotIn("More details", " ".join(words))
@@ -406,6 +407,31 @@ class Page(unittest.TestCase):
         a.mm_new_close()
         self.assertEqual(load_json(a.DRAFT_FILE, {}).get("name"), "Kept")
         save_json(a.DRAFT_FILE, {})
+
+    def test_atlas_tree_picks_in_place_and_save(self):
+        """The author clicks nodes on the tree: taken or dropped in place, saved in atlas_trees, shown on the strat."""
+        from soe2.core import atlastrees as AT
+        a = self.app
+        a.mm_new_open(dict(NOW, type="Ritual"))
+        self.pump()
+        cv = a.mm_new_cv
+        t = AT.load("ritual")
+        nid = t.nodes[t.root]["connections"][0]
+        tg = f"nwt_ritual_{nid}"
+        self.assertIn(tg, cv.acts, "the strat's own tree shows first and takes clicks")
+        self.assertTrue(cv.find_withtag("nwt_tab_temple"), "every tree in the editor")
+        before = set(cv.find_all())
+        cv.acts[tg]()
+        self.assertIsNone(cv._job, "a pick draws nothing again")
+        self.assertEqual(set(cv.find_all()), before)
+        self.assertEqual(a.mm_nd["trees"], {"ritual": [nid]})
+        self.assertEqual(a.mm_new_build()["atlas_trees"], {"ritual": [nid]})
+        cv.acts[tg]()
+        self.assertNotIn("atlas_trees", a.mm_new_build(), "nothing taken: no field")
+        a.mm_new_close()
+        a.mm_new_open(dict(NOW, atlas_trees={"breach": ["1"]}))
+        self.assertEqual(a.mm_nd["trees"], {"breach": ["1"]}, "an edit starts from the saved nodes")
+        a.mm_new_close()
 
     def test_mechanics_multi(self):
         a = self.app
