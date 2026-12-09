@@ -55,6 +55,7 @@ from .toasts import Toasts
 from .style import C, MOD_COL, FONT_TITLE, hotkey_blocked, MONO, Plate, SegBook, SegBar, setup_style, Toast, TagTip, Tooltip, flowify, trade_icon, bind_own_configure
 from .chrome import BarNote, SectionBar, Viewport, section as chrome_section
 from .ui.dropdown import dropdown
+from .ui import itempaste as _itempaste     # r188 owner: a copied item into The Forge
 from .ui.sortable import sortable
 from .winsys import ICON_B64, KeyWatch, Tray
 from .wealth_page import WealthPage
@@ -2820,6 +2821,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 if self.mm_new_wants(text):                  # 3.0.6: Farming Strategies › New strat is open: a
                     self.mm_new_take_clip(text)              # tablet / waystone goes there, whichever copy key you
                     where = "New strat"                      # pressed (Ctrl+Alt+C, Ctrl+C, the price check key)
+                elif forge := _itempaste.take(self, text, gid):   # r188 owner: Make an Item or Craft Cost Tracker in
+                    where = forge                            # front takes a base it knows; else on as before
                 elif self.wealth_takes(text):                # Count by hand: a copied stack, while counting
                     self.wealth_clip(text)
                     where = "Wealth"

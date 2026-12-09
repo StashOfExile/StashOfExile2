@@ -5,9 +5,13 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import craftcost as CC
+from . import makeitem as MI
 from .config import SETTINGS
+from .core import itemfill as IF
 from .style import C, M, S_, XS, BODY, SMALL, Tooltip
 from .ui.dropdown import dropdown
+from .ui import itempaste
+from .ui.itempaste import PasteBox
 from .ui.sortable import sortable
 
 
@@ -18,9 +22,56 @@ def _num(text):
         return None
 
 
+class ItemView:
+    """r188 owner: the item so far, beside Stash Scan - its base, then the prefixes and suffixes it was copied in with
+    and the changes its steps made. A panel like the others: the theme's header strip, then its rows. Rows are kept
+    and reused: a new step changes their text in place."""
+
+    def __init__(self, parent):
+        from .chrome import PanelHead
+        bg = C["panel2"]
+        self.frame = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=C["line"])
+        self.head = PanelHead(self.frame, "Item")
+        self.head.pack(fill="x")
+        body = self.body = tk.Frame(self.frame, bg=bg)
+        body.pack(fill="x", padx=S_, pady=(XS, S_))
+        self.base = tk.Label(body, text="", bg=bg, fg=C["rare"], font=("Segoe UI", BODY, "bold"), anchor="w")
+        self.base.pack(fill="x")
+        self.sides = {}
+        for side, word, col in (("Prefix", "PREFIXES", C["red"]), ("Suffix", "SUFFIXES", C["blue"])):
+            head = tk.Label(body, text="", bg=bg, fg=col, font=("Segoe UI", SMALL, "bold"), anchor="w")
+            head.pack(fill="x", pady=(XS, 0))
+            rows = tk.Frame(body, bg=bg)
+            rows.pack(fill="x")
+            self.sides[side] = {"word": word, "head": head, "rows": rows, "labels": []}
+
+    def show(self, base, ilvl, view):
+        self.head.configure(text=f"ITEM · Item level {ilvl}" if base and ilvl else "ITEM")
+        self.base.configure(text=base or "No base yet.", fg=C["rare"] if base else C["muted"])
+        for side, part in self.sides.items():
+            texts = view.get(side) or []
+            part["head"].configure(text=f"{part['word']} · {len(texts)} of {MI.MAX_SIDE}")
+            labels = part["labels"]
+            while len(labels) < len(texts):
+                labels.append(tk.Label(part["rows"], text="", bg=C["panel2"], fg=C["magic"],
+                                       font=("Segoe UI", BODY), anchor="w", justify="left"))
+            for i, lab in enumerate(labels):
+                if i < len(texts):
+                    lab.configure(text=texts[i].replace(" / ", "\n"))
+                    if not lab.winfo_manager():
+                        lab.pack(fill="x")
+                elif lab.winfo_manager():
+                    lab.pack_forget()
+
+    def shown(self, side):
+        return [str(lab.cget("text")).replace("\n", " / ") for lab in self.sides[side]["labels"]
+                if lab.winfo_manager()]
+
+
 class CraftCostView:
     def __init__(self, app, parent):
         self.app, self.d = app, CC.load()
+        self._pool_key, self._pool_opts, self._pool_names = None, [], []
         if not CC.current(self.d):
             CC.new_craft(self.d)
         self.name, self.base, self.ilvl, self.base_cost = tk.StringVar(), tk.StringVar(), tk.StringVar(), \
@@ -29,6 +80,7 @@ class CraftCostView:
             tk.StringVar()
         self.page = tk.Frame(parent, bg=C["panel"])
         self.page.pack(fill="both", expand=True)
+        itempaste.watch(app)                             # r188: the copy key fills this page only while it's in front
         self._build()
         self.show()
 
@@ -66,7 +118,6 @@ class CraftCostView:
                  fg=C["text"], font=("Segoe UI", BODY), anchor="w").pack(fill="x", padx=S_, pady=(S_, 0))
         start = tk.Frame(left, bg=C["panel2"])
         start.pack(fill="x", padx=S_, pady=S_)
-        from . import makeitem as MI
         fields = (("Craft name", self.name, None, 22), ("Base", self.base, sorted(MI.bases()), 24),
                   ("Item level", self.ilvl, None, 6), ("Base cost, divines", self.base_cost, None, 10))
         for col, (label, var, values, w) in enumerate(fields):
@@ -79,6 +130,8 @@ class CraftCostView:
             e.bind("<Return>", lambda ev: self._save_start())
             if values:
                 e.bind("<KeyRelease>", lambda ev, cb=e, allv=values: self._filter_bases(ev, cb, allv))
+
+        self.paste = PasteBox(left, self._fill_from).pack(fill="x", padx=S_, pady=(0, S_))   # r188 owner
 
         wrap = tk.Frame(left, bg=C["panel2"])
         wrap.pack(fill="both", expand=True, padx=S_)
@@ -98,6 +151,11 @@ class CraftCostView:
         self.why = tk.Label(left, text="", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w")
         self.why.pack(fill="x", padx=S_)
 
+        self._build_add(left)
+        self._build_right(body)
+
+    def _build_add(self, left):
+        """Under the steps: the Add step row, then the total."""
         add = tk.Frame(left, bg=C["panel2"])
         add.pack(fill="x", padx=S_, pady=S_)
         add.columnconfigure(2, weight=1)
@@ -108,8 +166,10 @@ class CraftCostView:
         cb.grid(row=1, column=0, sticky="w")
         sp = ttk.Spinbox(add, from_=1, to=9999, textvariable=self.qty, width=5)
         sp.grid(row=1, column=1, sticky="w", padx=(S_, 0))
-        re_ = ttk.Entry(add, textvariable=self.res)
-        re_.grid(row=1, column=2, sticky="ew", padx=(S_, 0))
+        # r188 owner: the mods the base can roll, searchable as you type; any other words still work
+        self.res_box = dropdown(add, self.res, [], width=30, free=True)
+        self.res_box.grid(row=1, column=2, sticky="ew", padx=(S_, 0))
+        self.res_box.bind("<KeyRelease>", self._filter_results, add="+")
         ttk.Button(add, text="Add step", style="Primary.TButton", command=self.add_step).grid(row=1, column=3,
                                                                                               padx=(S_, 0))
         foot = tk.Frame(left, bg=C["panel2"])
@@ -121,8 +181,12 @@ class CraftCostView:
                                   state="disabled")
         self.del_btn.pack(side="right")
 
+    def _build_right(self, body):
+        """Right: the item so far, then Stash Scan."""
         right = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
         right.grid(row=0, column=1, sticky="nsew", padx=(S_, 0))
+        self.itemview = ItemView(right)
+        self.itemview.frame.pack(fill="x", padx=S_, pady=(S_, S_))
         tk.Label(right, text="STASH SCAN", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL, "bold"),
                  anchor="w").pack(fill="x", padx=S_, pady=(S_, XS))
         tk.Label(right, text="Count your currency before a craft and after it.", bg=C["panel2"], fg=C["text"],
@@ -165,6 +229,7 @@ class CraftCostView:
             used = " · ".join(f"{u['name']} ×{u['qty']}" if u["qty"] != 1 else u["name"] for u in s["used"])
             t.insert("", "end", iid=str(i), values=(used, s.get("result") or "", self._fmt(cost),
                                                     "" if cost is None else f"{float(cost):.9f}"))
+        self._show_item(c)
         tot, missing = CC.total(c)
         n = len(c.get("steps") or [])
         self.total_lbl.configure(text=f"Total {self._fmt(tot)} · {n} step{'s' if n != 1 else ''}"
@@ -189,6 +254,52 @@ class CraftCostView:
         s = self.craft["steps"][int(sel[0])]
         _c, parts = CC.step_cost(s)
         self.why.configure(text="  ·  ".join(f"{q} × {n} at {self._fmt(p)}" for n, q, p in parts))
+
+    # ---- r188 owner: the base's mod pool, the item so far, and copying a base in
+    def _pool(self, c):
+        """The mods this craft's base can roll at its item level, the same list Make an Item uses."""
+        key = (c.get("base") or "", c.get("ilvl") or 82)
+        if key != self._pool_key:
+            self._pool_key = key
+            opts = MI.options(key[0], key[1]) if key[0] in MI.bases() else []
+            self._pool_opts, self._pool_names = opts, IF.pool_names(opts)
+        return self._pool_opts
+
+    def _show_item(self, c):
+        opts = self._pool(c)
+        self.res_box.configure(values=IF.filter_names(self._pool_names, ""))
+        view = IF.item_view(c.get("mods"), c.get("steps"), opts)
+        self.itemview.show(c.get("base") or "", c.get("ilvl"), view)
+
+    def _filter_results(self, ev):
+        if ev.keysym in ("Return", "Up", "Down", "Escape", "Tab"):
+            return
+        self.res_box.configure(values=IF.filter_names(self._pool_names, self.res_box.get()))
+
+    def take_copy(self, text):
+        """The copy key's one read -> this page, only when it is a base this page knows. -> "Craft Cost Tracker" when
+        it took it, else None and the page is unchanged: the copy goes on to Price Checks."""
+        if IF.read_copy(text, MI.bases())["error"]:
+            return None
+        return "Craft Cost Tracker" if self.paste.feed(text) else None
+
+    def _fill_from(self, text):
+        """A copied base -> the open craft's base, item level and mods. A craft with steps keeps them: the copy starts
+        a new craft; one with none starts over from the copy. -> (took it, the status line)."""
+        got = IF.read_copy(text, MI.bases())
+        if got["error"]:
+            return False, f"✕ {got['error']}."
+        if self.craft.get("steps"):
+            CC.new_craft(self.d)
+        opts = MI.options(got["base"], got["ilvl"] or 82)
+        mods, missed = IF.match_mods(got["mods"], opts + MI.crafted_options(opts))
+        CC.fill_from_copy(self.craft, got["base"], got["ilvl"], mods,
+                          got["name"] if got["name"] != got["base"] else "")
+        CC.save(self.d)
+        self.show()
+        n = len(mods)
+        line = f"✓ {got['base']} · {n} mod{'s' if n != 1 else ''}"
+        return True, line + (f" · ✕ {len(missed)} not found" if missed else "")
 
     # ---- edit
     def _filter_bases(self, ev, cb, allv):

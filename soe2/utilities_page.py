@@ -204,6 +204,9 @@ class UtilitiesPage:
         from .pricecheck_page import pc_key_is_copy
         if getattr(self, "w_counting", False):
             return True
+        from .ui import itempaste                          # r188 owner: Make an Item or Craft Cost Tracker in front
+        if itempaste.capturing(self) is not None:          # takes either copy key, Listen on or off (attributes only)
+            return True
         if alt:
             if SETTINGS.get("listen", True):
                 return True
