@@ -1153,6 +1153,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
             data = dict(data, items=[{k: v for k, v in it.items() if k != "key_max"} if isinstance(it, dict) else it
                                      for it in data["items"]])
         res = send(data)
+        if not res[0] and isinstance(data, dict):        # first drop only the fields the board names, so the rest stays
+            named = MM.unknown_fields(res[1])
+            if named and all(k in data for k in named):
+                res = send({k: v for k, v in data.items() if k not in named})
         if not res[0] and ("unknown field" in str(res[1]) or "items must be" in str(res[1])):
             res = send(MM.board_compat(data))
         return res

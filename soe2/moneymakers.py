@@ -1053,6 +1053,12 @@ def hand_card(kind, base=None, tier=None, props=None, mods=(), uses=10, props_ma
     return card
 
 
+def unknown_fields(answer):
+    """The top-level fields an older board names as unknown in its answer, "unknown field(s): a, b" -> {"a", "b"}."""
+    m = re.search(r"unknown field\(s\): ([\w, ]+)", str(answer or ""))
+    return {f.strip() for f in m.group(1).split(",") if f.strip()} if m else set()
+
+
 def board_compat(data):
     """A strat for an older community board: without the league, the Atlas masters, the Atlas tree nodes and the
     copies' other lines. An older board refuses fields it doesn't know."""

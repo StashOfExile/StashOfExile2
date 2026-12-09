@@ -365,3 +365,11 @@ class Log(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BoardAnswer(unittest.TestCase):
+    def test_only_the_named_fields_are_dropped_first(self):
+        from soe2 import moneymakers as MM
+        self.assertEqual(MM.unknown_fields("unknown field(s): atlas_trees"), {"atlas_trees"})
+        self.assertEqual(MM.unknown_fields("unknown field(s): a, genesis_tree"), {"a", "genesis_tree"})
+        self.assertEqual(MM.unknown_fields("name too long"), set())
