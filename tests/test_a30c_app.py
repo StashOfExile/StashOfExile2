@@ -88,6 +88,23 @@ class AppTables(unittest.TestCase):
         self.root.update()
         self.assertEqual(col(tv, "name"), ["Bravo", "Charlie", "Delta", "alpha"])
 
+    # ---- Favorites: its list keeps your own order (drag to reorder); the group box is the one dropdown
+    def test_favorites_group_box(self):
+        a = self.app
+        seen = {}
+
+        def answer():
+            dlg = next(w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel)
+                       and w.title() == "Move to group")
+            cb = next(w for w in dlg.winfo_children() if w.winfo_class() == "TCombobox")
+            seen["typeable"] = getattr(cb, "_typeahead", False)
+            seen["width"] = int(cb.cget("width"))
+            cb.set("(no group)")
+            dlg.event_generate("<Return>")
+        self.root.after(300, answer)
+        self.assertEqual(a.fav_group_choice("Move to group"), "")
+        self.assertEqual(seen, {"typeable": True, "width": 32})
+
 
 if __name__ == "__main__":
     unittest.main()

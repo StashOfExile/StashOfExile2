@@ -20,6 +20,7 @@ from . import favorites as FV
 from .config import SETTINGS
 from .style import over_app, trade_icon
 from .style import C
+from .ui.dropdown import dropdown
 
 KEY = "favorites"
 GROUP_PRE = "grp:"
@@ -641,7 +642,7 @@ class FavoritesPage:
         tk.Label(dlg, text="Group:", bg=C["panel2"], fg=C["text"]).pack(anchor="w")
         cur = st.group(current)
         var = tk.StringVar(value=cur["name"] if cur else names[0])
-        cb = ttk.Combobox(dlg, textvariable=var, values=names, state="readonly", width=32)
+        cb = dropdown(dlg, var, names, width=32)
         cb.pack(fill="x", pady=(4, 8))
         out = {"v": None}
 
@@ -806,7 +807,7 @@ class FavoritesPage:
         gnames = ["(no group)"] + [g["name"] for g in st.groups]
         cur = st.group(f.get("group", ""))
         gv = tk.StringVar(value=cur["name"] if cur else gnames[0])
-        ttk.Combobox(dlg, textvariable=gv, values=gnames, state="readonly").pack(fill="x", pady=(2, 8))
+        dropdown(dlg, gv, gnames, width=20).pack(fill="x", pady=(2, 8))
         msg = tk.Label(dlg, text="", bg=P2, fg=C["red"], anchor="w")
         msg.pack(fill="x")
 
@@ -1366,10 +1367,10 @@ class FavoritesPage:
                 st = self.fav_status(f)
                 names = [nm for nm, _v in STATUS_CHOICES]
                 var = tk.StringVar(value=next((nm for nm, val in STATUS_CHOICES if val == st.get("option")), names[0]))
-                cb = ttk.Combobox(row, textvariable=var, values=names, state="readonly")
+                cb = dropdown(row, var, names, width=20,
+                              on_pick=lambda _v: (st.__setitem__("option", dict(STATUS_CHOICES)[var.get()]),
+                                                  f.__setitem__("status_own", True), changed()))
                 cb.pack(side="left", fill="x", expand=True)
-                cb.bind("<<ComboboxSelected>>", lambda e: (st.__setitem__("option", dict(STATUS_CHOICES)[var.get()]),
-                                                           f.__setitem__("status_own", True), changed()))
             else:
                 gs = [g for g in gnames if g in groups]
                 if gs:
