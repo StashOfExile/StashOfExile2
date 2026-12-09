@@ -3,7 +3,6 @@ soe2/app.py 3 4
 soe2/boardmod_page.py 3 0
 soe2/bulk_page.py 0 3
 soe2/calendar_page.py 2 4
-soe2/campaign_ui.py 0 1
 soe2/craftcost_page.py 2 3
 soe2/datareports_page.py 1 0
 soe2/exchange_page.py 1 0
@@ -26,5 +25,4 @@ soe2/playtime_page.py 1 1
 soe2/pricecheck_page.py 0 1
 soe2/regex_page.py 2 0
 soe2/stashscan_page.py 1 0
-soe2/topup_page.py 0 1
 soe2/wealth_page.py 0 1
