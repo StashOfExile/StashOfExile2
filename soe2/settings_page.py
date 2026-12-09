@@ -982,9 +982,21 @@ class SettingsPage:
         """The opacity of the windows over the game (2.56.1: one for all; the timer's is the one kept)."""
         return int(self.tracker_cfg().get("opacity", OPACITY_DEFAULT))
 
-    def on_ov_opacity(self, _key=None):
-        v = int(float(self.ov_op_vars["all"].get()))
-        self.ov_op_pct["all"].config(text=f"{round(v * 100 / 255)}%")
+    def on_ov_opacity(self, _key=None, value=None):
+        """The one opacity, from Overlay › Appearance's slider or Quick settings': both sliders and their
+        percent read the same after either moves."""
+        vars_ = getattr(self, "ov_op_vars", None) or {}
+        v = int(float(value if value is not None else vars_["all"].get()))
+        text = f"{round(v * 100 / 255)}%"
+        for var, pct in ((vars_.get("all"), (getattr(self, "ov_op_pct", None) or {}).get("all")),
+                         (getattr(self, "ovq_op_var", None), getattr(self, "ovq_op_pct", None))):
+            try:
+                if var is not None and int(float(var.get())) != v:
+                    var.set(v)
+                if pct is not None and pct.winfo_exists():
+                    pct.config(text=text)
+            except tk.TclError:
+                pass
         t = self.tracker_cfg()
         t["opacity"] = t["hopacity"] = v
         self.overlay.cfg["notes_opacity"] = v

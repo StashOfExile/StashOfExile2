@@ -594,7 +594,10 @@ class TrackerPage:
         nums.append((SES_OWN, self.tk_ses_own_var, self.ses_own_switch, SES_OWN_TIP))
         self.ingame_clock_var = tk.BooleanVar(value=bool(cfg.get("clock", True)))     # 2.39.0 (2.52.0: was in Settings)
         nums.append(("Clock", self.ingame_clock_var, self.on_ingame_clock,
-                     "The time of day. Settings › Appearance › Clock sets how it reads."))
+                     "The time of day. Settings › Appearance › Clock sets how it reads.", None,
+                     lambda cell: ttk.Button(cell, text="Clock settings",          # 3.4.6 owner, 1 Dec: straight there
+                                             command=lambda: self.open_settings_tab("Appearance")).pack(
+                         anchor="w", padx=(2, 0), pady=(4, 0))))
         no, nb = chrome_section(po, "Numbers", "The Session timer's numbers on the overlay.")
         no.pack(fill="x", pady=(0, 8))
         self._ov_rows(nb, nums)

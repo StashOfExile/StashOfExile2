@@ -251,6 +251,17 @@ class OverlayQuick:
             next((k for k, v in self.ov_spots().items() if v == self.ovq_place.get()), None)))
         Tooltip(prow, QUICK_TIPS["Place"])
         self.ovq_place_box = pc
+        # 3.4.6 owner, 1 Dec: the one opacity, here too - the same slider as Overlay › Appearance's
+        from .overlaywin import OPACITY_MIN
+        orow = tk.Frame(body, bg=P1)
+        orow.pack(fill="x", pady=(0, 8))
+        tk.Label(orow, text="Opacity", bg=P1, fg=Q["text"], font=(F, 10)).pack(side="left")
+        self.ovq_op_var = ov = tk.IntVar(value=max(OPACITY_MIN, self.ov_opacity_get("session")))
+        self.ovq_op_pct = tk.Label(orow, text=f"{round(ov.get() * 100 / 255)}%", bg=P1, fg=Q["muted"],
+                                   font=(F, 9), width=5, anchor="e")
+        self.ovq_op_pct.pack(side="right")
+        ttk.Scale(orow, from_=OPACITY_MIN, to=255, variable=ov, orient="horizontal", length=150,
+                  command=lambda _v: self.on_ov_opacity(value=ov.get())).pack(side="right")
         row("Sound", SETTINGS.get("helpers_sound", True), self.helpers_sound_set)
         # 2.120.1: Lock position and Click-through, as in Options (Hide from captures is in Settings › Advanced)
         self.ovq_lock = row("Lock position", cfg.get("mlocked"), self._ovq_lock)
