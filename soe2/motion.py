@@ -55,10 +55,38 @@ def _label_enter(e):
         except tk.TclError:
             pass
         return
-    lit = _mix(fg, "#ffffff", 0.45)
+    lit = _lit(w, fg)
     if lit and lit != fg:
         w._hover_fg = (fg, lit)
-        w.configure(fg=lit)
+        _set_fg(w, lit)
+
+
+def _light(w, color):
+    """Is this color light, as Tk shows it: a pale text or surface?"""
+    try:
+        r, g, b = w.winfo_rgb(color)
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 65535 > 0.5
+    except tk.TclError:
+        return False
+
+
+def _lit(w, fg):
+    """A label's text under the mouse: brighter on a dark surface, darker on a light one. r189 owner: on a light
+    theme the hover took the text toward white and it vanished."""
+    try:
+        bg = w.cget("bg")
+    except tk.TclError:
+        bg = None
+    if bg and _light(w, bg):
+        return _mix(fg, "#000000", 0.35)
+    return _mix(fg, "#ffffff", 0.45)
+
+
+def _set_fg(w, color):
+    """Set a color worked out from what is on screen: shown as it is, never re-toned by the theme a second time."""
+    from . import themes as TH
+    with TH.raw():
+        w.configure(fg=color)
 
 
 def _is_link(w, fg):
@@ -84,7 +112,7 @@ def _label_leave(e):
     w._hover_fg = None
     try:
         if _hex(w, w.cget("fg")) == old[1]:        # (code changed it meanwhile: leave theirs)
-            w.configure(fg=old[0])
+            _set_fg(w, old[0])
     except tk.TclError:
         pass
 
@@ -120,7 +148,9 @@ def _tree_motion(e):
     if not iid:
         return
     try:
-        tv.tag_configure("_hover", background=_row_color())        # (cheap; follows a theme swap)
+        from . import themes as TH
+        with TH.raw():                       # r189 owner: on a light theme the mix was re-toned to near-black
+            tv.tag_configure("_hover", background=_row_color())    # cheap, and follows a theme swap
         old = tuple(tv.item(iid, "tags") or ())
         # Tk paints the background of the tag created FIRST - a stripe always beat a hover tag, so the row's
         # background tags step aside while the mouse is on it

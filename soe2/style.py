@@ -2012,6 +2012,22 @@ def theme_color(c):
     return _themes.tone(c)
 
 
+class own_colors:
+    """with own_colors(): ttk styles whose colors are final already - the overlay style's, or shades worked out
+    from them. Tk gets them as they are, and a theme change does not tone them again. r189 owner: on a light theme
+    the New Campaign window's picked button turned pale with pale text."""
+
+    def __enter__(self):
+        self._quiet = _STYLE_LOG["quiet"]
+        _STYLE_LOG["quiet"] = True
+        _themes.raw.depth += 1
+        return self
+
+    def __exit__(self, *a):
+        _themes.raw.depth -= 1
+        _STYLE_LOG["quiet"] = self._quiet
+
+
 def apply_look(theme=None, root=None):
     """Call once at start-up, before any window is built. relook() swaps it later, live. (2.119.0: a theme keeps its
     own accent and the text size is fixed - Settings › Appearance had both.)"""

@@ -222,7 +222,10 @@ HISTORY = History()
 # ================================================================ the menus
 def _menu(widget):
     from .style import menu_colors                      # 3.3.0 owner: one menu look, the drop-down list's
-    return tk.Menu(widget, tearoff=0, **{k.lower(): v for k, v in menu_colors().items()})
+    from . import themes as TH
+    # r189 owner: the theme's own colors go to Tk as they are. Toned again, a light theme's hover text went pale
+    with TH.raw():
+        return tk.Menu(widget, tearoff=0, **{k.lower(): v for k, v in menu_colors().items()})
 
 
 def _own_menu(widget):
