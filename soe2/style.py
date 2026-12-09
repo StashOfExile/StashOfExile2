@@ -2024,6 +2024,8 @@ def apply_look(theme=None, root=None):
 
         def _options(self, cnf, kw=None):
             res = orig(self, cnf, kw)
+            if _themes.RAW_TOPS and _themes.raw_widget(getattr(self, "_w", "")):
+                return res                                   # owner d60: a window with its own design
             return tuple(theme_color(v) if isinstance(v, str) else v for v in res)
         tk.Misc._options = _options
         oa = tk.Misc.option_add

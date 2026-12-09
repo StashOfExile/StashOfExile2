@@ -24,6 +24,18 @@ KINDS = {"frame": (T.BG_PANEL, 0, False, False), "raised": ("#1c1b1d", 5, True, 
 _CACHE = {}
 
 
+def _keep_tokens():
+    """owner d60: the Card design's colors are never re-colored by an app theme, in ttk styles too."""
+    from .. import themes as _th
+    for v in vars(T).values():
+        for c in (v if isinstance(v, (tuple, list)) else v.values() if isinstance(v, dict) else (v,)):
+            if isinstance(c, str) and _th.is_hex(c) and c.lower() not in ("#000000", "#ffffff"):
+                _th.KEEP.add(c.lower())
+
+
+_keep_tokens()
+
+
 def palette(P):
     """The Card layout's colors and type over the overlay style's (owner, 5 Dec: the locked design system in
     tokens.py). The other layouts keep the overlay style."""
