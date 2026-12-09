@@ -1,7 +1,11 @@
 """Typeable dropdowns: in a ttk.Combobox's open list, letters jump to the first entry that starts with them.
 
 Owner, 4 Dec 2026: every dropdown is typeable. Letters typed within a second add up, so "gr" goes past "Gold" to
-"Greater Chaos Orb"; a pause starts over. Enter picks the marked entry, as the list already does."""
+"Greater Chaos Orb"; a pause starts over. Enter picks the marked entry, as the list already does.
+
+3.4.6 owner, r185: dropdowns stopped opening on Windows once every box was made typeable at start. The list window
+is now never made by us: Tk makes it when you open the box, as it always has, and the typing is hooked on after that,
+through a bind tag that runs after the box's own class binding."""
 import time
 
 PAUSE = 1.0                                  # seconds between keys before the typed prefix starts over
@@ -18,8 +22,12 @@ def match(values, prefix, start=0):
     return None
 
 
+TAG = "SoeTypeahead"                         # runs after TCombobox's own bindings: the list exists by then
+_ready = set()                               # the Tcl interpreters that have the tag's bindings
+
+
 def everywhere(root):
-    """Every dropdown in the app is typeable: each ttk.Combobox gets type-ahead the first time it shows.
+    """Every dropdown in the app is typeable: each ttk.Combobox gets the tag the first time it shows.
     Owner, 6 Dec 2026: one pass so they all work the same. Called once, at start."""
     def shown(e):
         try:
@@ -30,21 +38,50 @@ def everywhere(root):
     root.bind_class("TCombobox", "<Map>", shown, add="+")
 
 
+def _ensure_tag(w):
+    key = str(w.tk)
+    if key in _ready:
+        return
+    _ready.add(key)
+
+    def opened(e):
+        try:
+            _hook_list(e.widget)
+        except Exception:
+            from .. import buglog
+            buglog.caught()
+    for seq in ("<ButtonPress-1>", "<KeyPress-Down>", "<Alt-KeyPress-Down>", "<<Invoke>>"):
+        w.bind_class(TAG, seq, opened, add="+")
+
+
 def make_typeable(cb):
-    """Bind type-ahead to cb's drop-down list. -> None. Safe to call more than once."""
+    """Make cb's drop-down list typeable. Nothing is made now: the hook runs when the list opens. Safe to call more
+    than once. -> None."""
     if getattr(cb, "_typeahead", False):
         return
     cb._typeahead = True
-    state = {"prefix": "", "at": 0.0}
-
     try:
-        pop = cb.tk.call("ttk::combobox::PopdownWindow", cb)
-    except Exception:                         # a Tk without the stock popdown: the entry still takes typing
+        _ensure_tag(cb)
+        tags = list(cb.bindtags())
+        if TAG not in tags:
+            at = tags.index("TCombobox") + 1 if "TCombobox" in tags else 1
+            cb.bindtags(tuple(tags[:at] + [TAG] + tags[at:]))
+    except Exception:
         from .. import buglog
         buglog.caught()
+
+
+def _hook_list(cb):
+    """The list is open (Tk made it): bind the typing to it, once."""
+    if getattr(cb, "_typeahead_list", False):
         return
-    lb = f"{pop}.f.l"                         # a Tcl-made listbox: Python has no widget object for it
     tk_ = cb.tk
+    pop = f"{cb}.popdown"
+    if not int(tk_.call("winfo", "exists", pop)):
+        return                                # (not opened after all - disabled, or a press on the text part)
+    cb._typeahead_list = True
+    state = {"prefix": "", "at": 0.0}
+    lb = f"{pop}.f.l"                         # a Tcl-made listbox: Python has no widget object for it
 
     def on_key(ch):
         if not ch or not ch.isprintable() or not ch.strip():

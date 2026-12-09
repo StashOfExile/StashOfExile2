@@ -23,7 +23,11 @@ class Everywhere(unittest.TestCase):
         cb2.pack()
         root.update()
         self.assertTrue(getattr(cb2, "_typeahead", False), "a dropdown in another window too")
-        pop = root.tk.call("ttk::combobox::PopdownWindow", cb)
+        self.assertFalse(int(root.tk.call("winfo", "exists", f"{cb}.popdown")), "nothing made before it opens")
+        cb.event_generate("<ButtonPress-1>", x=cb.winfo_width() - 6, y=4)
+        root.update()
+        pop = f"{cb}.popdown"
+        self.assertTrue(int(root.tk.call("winfo", "ismapped", pop)), "a click opens it")
         self.assertIn("break", root.tk.call("bind", f"{pop}.f.l", "<KeyPress>"))
 
 

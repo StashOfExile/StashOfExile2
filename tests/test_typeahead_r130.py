@@ -43,12 +43,12 @@ class TypeAhead(unittest.TestCase):
         cb.pack()
         TA.make_typeable(cb)
         root.update()
-        pop = cb.tk.call("ttk::combobox::PopdownWindow", cb)
+        self.assertFalse(int(cb.tk.call("winfo", "exists", f"{cb}.popdown")), "the list isn't made before it opens")
+        cb.event_generate("<ButtonPress-1>", x=cb.winfo_width() - 6, y=4)    # opened as a click opens it
+        root.update()
+        pop = f"{cb}.popdown"
+        self.assertTrue(int(cb.tk.call("winfo", "ismapped", pop)), "a click opens the list")
         lb = f"{pop}.f.l"
-        cb.tk.call(lb, "delete", 0, "end")
-        for v in cb["values"]:
-            cb.tk.call(lb, "insert", "end", v)
-        cb.tk.call("ttk::combobox::Post", cb)
         cb.tk.call("focus", "-force", lb)
         root.update()
         cb.tk.call("event", "generate", lb, "<KeyPress>", "-keysym", "o")
