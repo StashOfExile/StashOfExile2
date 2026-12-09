@@ -111,8 +111,8 @@ LISTS = ("tags", "requirements", "tablets", "waystones", "atlas", "craft_steps",
          "risks")
 ORDER = ("id", "name", "author", "updated", "patch", "league", "category", "type", "summary", "thoughts_per_click",
          "clicks_per_hour", "tags", "waystone_tiers", "est_cost", "est_profit",
-         "requirements", "tablets", "waystones", "atlas", "masters", "craft_steps", "setup", "steps", "loot", "tips",
-         "risks", "regex", "sources", "items", "ledger", "atlas_image")
+         "requirements", "tablets", "waystones", "atlas", "masters", "atlas_trees", "craft_steps", "setup", "steps", "loot",
+         "tips", "risks", "regex", "sources", "items", "ledger", "atlas_image")
 # Quick tips (3.0.6: was the Lucrative Strats tab): one-liners
 ONE_ORDER = ("id", "text", "author", "updated", "category", "type", "tags")
 
@@ -209,6 +209,10 @@ def validate(s):
         out.append("league: a league name, 60 characters at most")
     if s.get("masters") is not None and not masters_ok(s["masters"]):
         out.append(f"masters must be one master with up to {MASTER_PICKS} of its choices - " + ", ".join(MASTERS))
+    if s.get("atlas_trees") is not None:
+        from .core import atlastrees as AT
+        if not AT.saved_ok(s["atlas_trees"]):
+            out.append("atlas_trees must be {tree: [node id, ...]} for " + ", ".join(AT.TREES))
     img = s.get("atlas_image")                # 2.78.0: a screenshot of the atlas (l: on this PC, b: on the board)
     if img is not None and not (isinstance(img, str) and re.fullmatch(r"(l:[A-Za-z0-9._-]{1,80}|b:[0-9a-f]{32})", img)):
         out.append("atlas_image must be \"b:<board image id>\" (or \"l:<file>\" on your PC)")

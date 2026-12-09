@@ -47,6 +47,11 @@ are built from those files and from gamedata.json, searchdata.json and regexdata
 The game data belongs to Grinding Gear Games.
 
 ------------------------------------------------------------------------------
+data/atlas_trees/*.json (the Atlas trees in Farming Strategies, tools/build_atlastrees.py): each mechanic Atlas tree's
+nodes, names, stat text, positions and links, from RePoE's export (above), passive_skill_trees/Atlas.json. No pictures.
+The game data belongs to Grinding Gear Games.
+
+------------------------------------------------------------------------------
 cxnames.json (Exchange Helper's flip check, 2.26.0, tools/build_cxnames.py): the names of the items traded on the Currency
 Exchange, by their game id, from RePoE's export (above).
 

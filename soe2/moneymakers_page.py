@@ -1149,6 +1149,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
         """Post / update / suggest on the board. 3.0.6: a board from before New strat answers "unknown field" for
         the league, Atlas masters and the copies' every line - then it is sent without them (they stay on this PC).
         -> (ok, answer). Max values stay on this PC: the board keeps each line's own number only."""
+        if isinstance(data, dict) and "atlas_trees" in data:     # the board doesn't take Atlas tree nodes yet
+            data = {k: v for k, v in data.items() if k != "atlas_trees"}
         if isinstance(data, dict) and data.get("items"):
             data = dict(data, items=[{k: v for k, v in it.items() if k != "key_max"} if isinstance(it, dict) else it
                                      for it in data["items"]])
