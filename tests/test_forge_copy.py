@@ -126,20 +126,24 @@ class Match(unittest.TestCase):
 
 
 class Pool(unittest.TestCase):
-    def test_pool_names_are_the_base_types_mods(self):
+    def test_pool_names_are_the_base_types_mods_with_ranges(self):
         names = IF.pool_names(ring_opts())
-        self.assertIn("+# to maximum Life", names)
-        self.assertEqual(names, sorted(set(names), key=str.lower))
+        self.assertIn("+(10–119) to maximum Life", names)
+        self.assertFalse(any("#" in n for n in names), "never a bare #")
+        self.assertEqual(len(names), len(set(names)))
         self.assertFalse(any(n.startswith("c:") for n in names))
 
     def test_ring_pool_has_no_weapon_mods(self):
-        names = [n.lower() for n in IF.pool_names(ring_opts())]
-        self.assertFalse(any("adds # to # physical damage" == n for n in names))
+        names = [IF.line_key(n) for n in IF.pool_names(ring_opts())]
+        self.assertNotIn("adds # to # physical damage", names)
+
+    def test_range_entry_reads_as_one_roll(self):
+        self.assertEqual(IF.line_key("+(10–119) to maximum Life"), "# to maximum life")
 
     def test_side_of(self):
         opts = ring_opts()
         self.assertEqual(IF.side_of("+# to maximum Life", opts), "Prefix")
-        self.assertEqual(IF.side_of("+# to dexterity", opts), "Suffix")
+        self.assertEqual(IF.side_of("+(10–119) to maximum Life", opts), "Prefix")
         self.assertEqual(IF.side_of("+30 to Dexterity", opts), "Suffix", "a rolled line works too")
         self.assertIsNone(IF.side_of("+3 int", opts), "free text stays free")
 
@@ -150,20 +154,49 @@ class Pool(unittest.TestCase):
         self.assertEqual(IF.filter_names(names, ""), names)
 
 
+def step(result, used="Exalted Orb"):
+    return {"used": [{"name": used, "qty": 1}], "result": result}
+
+
 class ItemView(unittest.TestCase):
     def test_copied_mods_then_results(self):
         opts = ring_opts()
         start = [{"text": "+95 to maximum Life", "side": "Prefix"}]
-        view = IF.item_view(start, ["+# to Dexterity", "+3 int", "", "+# to maximum Mana"], opts)
-        self.assertEqual(view["Prefix"], ["+95 to maximum Life", "+# to maximum Mana"])
-        self.assertEqual(view["Suffix"], ["+# to Dexterity"])
+        view = IF.item_view(start, [step("+(5–33) to Dexterity"), step("+3 int"), step(""),
+                                    step("+60 to maximum Mana")], opts)
+        self.assertEqual(view["Prefix"], ["+95 to maximum Life", "+60 to maximum Mana"])
+        self.assertEqual(view["Suffix"], ["+(5–33) to Dexterity"])
+
+    def test_never_a_bare_hash(self):
+        view = IF.item_view([], [step("+# to Accuracy Rating")], ring_opts())
+        self.assertEqual(len(view["Prefix"]), 1)
+        self.assertNotIn("#", view["Prefix"][0])
+        self.assertIn("Accuracy Rating", view["Prefix"][0])
+
+    def test_annulment_takes_a_mod_off(self):
+        start = [{"text": "+95 to maximum Life", "side": "Prefix"}, {"text": "+60 to maximum Mana", "side": "Prefix"}]
+        view = IF.item_view(start, [step("+(10–119) to maximum Life", "Orb of Annulment")], ring_opts())
+        self.assertEqual(view["Prefix"], ["+60 to maximum Mana"])
+
+    def test_chaos_swaps_one_for_another(self):
+        start = [{"text": "+8 to Dexterity", "side": "Suffix"}]
+        view = IF.item_view(start, [step("+8 to Dexterity → +32% to Fire Resistance", "Chaos Orb")], ring_opts())
+        self.assertEqual(view["Suffix"], ["+32% to Fire Resistance"])
+        self.assertEqual(IF.step_change(step("a -> b")), ("a", "b"))
+
+    def test_each_side_capped_at_three(self):
+        start = [{"text": t, "side": "Prefix"} for t in ("+95 to maximum Life", "+60 to maximum Mana",
+                                                         "+100 to Accuracy Rating")]
+        view = IF.item_view(start, [step("+20 to maximum Mana")], ring_opts())
+        self.assertEqual(len(view["Prefix"]), 3)
+        self.assertEqual(view["Prefix"][-1], "+20 to maximum Mana", "the newest stays")
 
     def test_empty(self):
         self.assertEqual(IF.item_view([], [], []), {"Prefix": [], "Suffix": []})
 
 
 class CopyKeyRoute(unittest.TestCase):
-    """The copy key's one read goes to the Forge page shown, and only then."""
+    """The copy key's one read goes to the Forge page shown, and only then. More in test_forge_copykey."""
 
     def app(self, active, state="open"):
         import types
@@ -171,7 +204,8 @@ class CopyKeyRoute(unittest.TestCase):
         win = types.SimpleNamespace(state_=state)
         shell = types.SimpleNamespace(active=active, windows={active: win},
                                       modules={active: types.SimpleNamespace(view=view)})
-        return types.SimpleNamespace(shell=shell)
+        root = types.SimpleNamespace(state=lambda: "normal")
+        return types.SimpleNamespace(shell=shell, root=root)
 
     def test_shown_page_takes_it(self):
         from soe2.ui import itempaste
@@ -220,8 +254,15 @@ class MakeItemPage(unittest.TestCase):
         import types
         from soe2.makeitem_page import MakeItemView
         mv = MakeItemView(types.SimpleNamespace(records={}, shell=None), tk.Frame(self.root))
-        self.assertIsNone(mv.take_copy("hello"))
+        before = (mv.base.get(), mv.paste.status_text())
+        self.assertIsNone(mv.take_copy("hello"), "the copy key's read goes on to Price Checks")
+        self.assertEqual((mv.base.get(), mv.paste.status_text()), before, "the page is unchanged")
+        mv.paste.box.insert("1.0", "hello")
+        mv.paste._read()
         self.assertEqual(mv.paste.status_text(), "✕ Not an item.")
+        self.assertEqual(mv.paste.box.get("1.0", "end").strip(), "hello", "kept to fix")
+        mv.paste._read()                                 # (a Tab into the box: no change, no new read)
+        self.assertEqual(mv.paste.status_text(), "✕ Not an item.", "the last status stays")
 
     def test_paste_into_the_box(self):
         import tkinter as tk

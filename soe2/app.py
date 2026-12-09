@@ -2821,8 +2821,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 if self.mm_new_wants(text):                  # 3.0.6: Farming Strategies › New strat is open: a
                     self.mm_new_take_clip(text)              # tablet / waystone goes there, whichever copy key you
                     where = "New strat"                      # pressed (Ctrl+Alt+C, Ctrl+C, the price check key)
-                elif _itempaste.capturing(self):             # r188 owner: Make an Item or Craft Cost Tracker shows:
-                    where = _itempaste.take(self, text)      # the item fills that page
+                elif forge := _itempaste.take(self, text, gid):   # r188 owner: Make an Item or Craft Cost Tracker in
+                    where = forge                            # front takes a base it knows; else on as before
                 elif self.wealth_takes(text):                # Count by hand: a copied stack, while counting
                     self.wealth_clip(text)
                     where = "Wealth"

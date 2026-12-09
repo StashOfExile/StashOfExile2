@@ -6,6 +6,7 @@ prices (wealth.WPRICES). r74 (Worm): each step keeps the prices of the day it wa
 then"), so an old craft shows what it cost then. Each currency's price is one hover away."""
 import time
 
+from . import buglog
 from .config import load_json, save_json
 
 FILE = "craftcost.json"
@@ -26,17 +27,35 @@ CURRENCY = ("Orb of Transmutation", "Orb of Augmentation", "Regal Orb", "Exalted
 
 def load():
     d = load_json(FILE, {})
-    d.setdefault("crafts", [])
+    if not isinstance(d, dict):
+        buglog.record("debug", "craftcost.json: not a craft list", type(d).__name__)
+        d = {}
     migrate_item_mods(d)
     return d
 
 
 def migrate_item_mods(d):
     """Migration 2, r188: every craft gets "mods" - [{"text", "side"}], the mods its base had when copied in. A
-    craft saved before has none. Safe to run again."""
-    for c in d.get("crafts") or []:
+    craft saved before has none. Fails soft: a crafts dict becomes a list, an entry that isn't a craft is left out
+    and logged. Safe to run again."""
+    crafts = d.get("crafts")
+    if isinstance(crafts, dict):
+        crafts = list(crafts.values())
+        buglog.record("debug", "craftcost.json: crafts was a dict", "read as a list")
+    if not isinstance(crafts, list):
+        if crafts is not None:
+            buglog.record("debug", "craftcost.json: crafts was not a list", type(crafts).__name__)
+        crafts = []
+    good = [c for c in crafts if isinstance(c, dict) and "id" in c]
+    if len(good) != len(crafts):
+        buglog.record("debug", "craftcost.json: entries that are not crafts left out", str(len(crafts) - len(good)))
+    for c in good:
         if not isinstance(c.get("mods"), list):
             c["mods"] = []
+        if not isinstance(c.get("steps"), list):
+            c["steps"] = []
+        c.setdefault("ts", 0)
+    d["crafts"] = good
     d["v"] = VERSION
     return d
 
@@ -45,12 +64,13 @@ def save(d):
     save_json(FILE, {"v": VERSION, "crafts": d.get("crafts", [])[-200:], "open": d.get("open")})
 
 
-def fill_from_copy(craft, base, ilvl, mods, missed=()):
-    """A copied base -> this craft's base, item level and starting mods: the copy's own lines, each with its side.
-    Lines not found in the base's mod list are left off: the caller says how many."""
+def fill_from_copy(craft, base, ilvl, mods, name=""):
+    """A copied base -> this craft starts over from it: name, base, item level and starting mods, each the copy's
+    own line with its side; no base cost yet. The caller only does this to a craft with no steps."""
+    craft["name"] = name or ""
     craft["base"] = base
-    if ilvl:
-        craft["ilvl"] = int(ilvl)
+    craft["ilvl"] = int(ilvl) if ilvl else None
+    craft["base_cost"] = None
     craft["mods"] = [{"text": m.get("copied") or m.get("text") or "", "side": m["side"]} for m in mods
                      if m.get("side") in ("Prefix", "Suffix")]
     return craft

@@ -11,6 +11,7 @@ from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, HEAD, Tooltip
 from .core import itemfill as IF
 from .ui.dropdown import dropdown
+from .ui import itempaste
 from .ui.itempaste import PasteBox
 from .ui.sortable import sortable
 
@@ -30,6 +31,7 @@ class MakeItemView:
         self.q, self.kind = tk.StringVar(), tk.StringVar(value="All")
         self.page = tk.Frame(parent, bg=C["panel"])
         self.page.pack(fill="both", expand=True)
+        itempaste.watch(app)                             # r188: the copy key fills this page only while it's in front
         self._build()
         self.reload()
 
@@ -235,7 +237,10 @@ class MakeItemView:
 
     # ---- r188 owner: copy any item in, then change its mods
     def take_copy(self, text):
-        """The copy key's one read, or a paste -> this page. -> "Make an Item" when it took the item, else None."""
+        """The copy key's one read -> this page, only when it is a base this page knows. -> "Make an Item" when it
+        took the item, else None and the page is unchanged: the copy goes on to Price Checks."""
+        if IF.read_copy(text, MI.bases())["error"]:
+            return None
         return "Make an Item" if self.paste.feed(text) else None
 
     def _fill_from(self, text):

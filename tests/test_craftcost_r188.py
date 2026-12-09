@@ -60,12 +60,26 @@ class Migration(unittest.TestCase):
         with open(P(CC.FILE), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["v"], CC.VERSION)
 
-    def test_fill_from_copy(self):
-        c = {"base": "", "ilvl": None, "mods": []}
-        CC.fill_from_copy(c, "Sapphire Ring", 82, [{"copied": "+95 to maximum Life", "side": "Prefix"}],
-                          ["Grants a Wish"])
-        self.assertEqual((c["base"], c["ilvl"]), ("Sapphire Ring", 82))
+    def test_fill_from_copy_starts_the_craft_over(self):
+        c = {"name": "old", "base": "Gold Ring", "ilvl": 40, "base_cost": 3.0, "mods": []}
+        CC.fill_from_copy(c, "Sapphire Ring", 82, [{"copied": "+95 to maximum Life", "side": "Prefix"}], "Doom Grasp")
+        self.assertEqual((c["name"], c["base"], c["ilvl"], c["base_cost"]), ("Doom Grasp", "Sapphire Ring", 82, None))
         self.assertEqual(c["mods"], [{"text": "+95 to maximum Life", "side": "Prefix"}])
+        CC.fill_from_copy(c, "Sapphire Ring", None, [])
+        self.assertEqual((c["name"], c["ilvl"]), ("", None))
+
+    def test_bad_shapes_fail_soft(self):
+        d = {"crafts": {"a": {"id": 1, "steps": None}, "b": "junk"}}
+        CC.migrate_item_mods(d)
+        self.assertEqual([c["id"] for c in d["crafts"]], [1])
+        self.assertEqual((d["crafts"][0]["steps"], d["crafts"][0]["mods"]), ([], []))
+        d = {"crafts": [1, None, {"id": 2}]}
+        CC.migrate_item_mods(d)
+        self.assertEqual([c["id"] for c in d["crafts"]], [2])
+        self.assertEqual(CC.migrate_item_mods({"crafts": "x"})["crafts"], [])
+        with open(P(CC.FILE), "w", encoding="utf-8") as f:
+            json.dump([1, 2], f)
+        self.assertEqual(CC.load()["crafts"], [])
 
 
 class Page(unittest.TestCase):
@@ -93,11 +107,11 @@ class Page(unittest.TestCase):
         cv.base.set("Sapphire Ring")
         cv.ilvl.set("82")
         cv._save_start()
-        self.assertIn("+# to maximum Life", list(cv.res_box.cget("values")))
+        self.assertIn("+(10–119) to maximum Life", list(cv.res_box.cget("values")))
 
     def test_copy_in_fills_base_and_item_view_in_place(self):
         cv = self.view()
-        before = (cv.res_box, cv.itemview.frame, cv.scan)
+        before = (cv.res_box, cv.itemview.frame, cv.itemview.head, cv.scan)
         where = cv.take_copy(fixture("rare_ring"))
         self.assertEqual(where, "Craft Cost Tracker")
         self.assertEqual(cv.base.get(), "Sapphire Ring")
@@ -106,13 +120,42 @@ class Page(unittest.TestCase):
         cv.cur.set("Exalted Orb")
         cv.res.set("+# to Accuracy Rating")
         cv.add_step()
-        self.assertIn("+# to Accuracy Rating", cv.itemview.shown("Prefix"))
-        self.assertEqual(before, (cv.res_box, cv.itemview.frame, cv.scan), "same widgets after a change")
+        self.assertTrue(any("Accuracy Rating" in t and "#" not in t for t in cv.itemview.shown("Prefix")))
+        self.assertEqual(before, (cv.res_box, cv.itemview.frame, cv.itemview.head, cv.scan), "same widgets")
 
-    def test_not_an_item_says_so(self):
+    def test_not_an_item_says_so_and_stays(self):
         cv = self.view()
-        self.assertIsNone(cv.take_copy("hello"))
+        self.assertIsNone(cv.take_copy("hello"), "the copy key's read goes on to Price Checks")
+        cv.paste.box.insert("1.0", "hello")
+        cv.paste._read()
         self.assertIn("Not an item", cv.paste.status_text())
+        self.assertEqual(cv.paste.box.get("1.0", "end").strip(), "hello")
+
+    def test_copy_into_a_craft_with_steps_starts_a_new_one(self):
+        cv = self.view()
+        cv.cur.set("Exalted Orb")
+        cv.add_step()
+        old, n = cv.craft["id"], len(cv.craft["steps"])
+        cv.take_copy(fixture("rare_ring"))
+        self.assertNotEqual(cv.craft["id"], old)
+        self.assertEqual(len(next(c for c in cv.d["crafts"] if c["id"] == old)["steps"]), n, "its steps stay")
+
+    def test_copy_into_an_empty_craft_resets_it(self):
+        cv = self.view()
+        cv.name.set("my craft")
+        cv.base_cost.set("5")
+        cv._save_start()
+        cv.take_copy(fixture("rare_ring"))
+        self.assertEqual((cv.name.get(), cv.base_cost.get(), cv.ilvl.get()), ("Doom Grasp", "", "82"))
+
+    def test_annul_step_takes_the_mod_off_the_item_view(self):
+        cv = self.view()
+        cv.take_copy(fixture("rare_ring"))
+        cv.cur.set("Orb of Annulment")
+        cv.res.set("+95 to maximum Life")
+        cv.add_step()
+        self.assertEqual(cv.itemview.shown("Prefix"), ["+60 to maximum Mana"])
+        self.assertFalse(any("#" in t for s in ("Prefix", "Suffix") for t in cv.itemview.shown(s)))
 
 
 if __name__ == "__main__":

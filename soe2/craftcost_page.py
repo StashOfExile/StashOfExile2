@@ -10,6 +10,7 @@ from .config import SETTINGS
 from .core import itemfill as IF
 from .style import C, M, S_, XS, BODY, SMALL, Tooltip
 from .ui.dropdown import dropdown
+from .ui import itempaste
 from .ui.itempaste import PasteBox
 from .ui.sortable import sortable
 
@@ -23,42 +24,37 @@ def _num(text):
 
 class ItemView:
     """r188 owner: the item so far, beside Stash Scan - its base, then the prefixes and suffixes it was copied in with
-    and the ones its steps gave. Rows are kept and reused: a new step changes their text in place."""
+    and the changes its steps made. A panel like the others: the theme's header strip, then its rows. Rows are kept
+    and reused: a new step changes their text in place."""
 
     def __init__(self, parent):
-        bg = parent["bg"]
-        self.frame = tk.Frame(parent, bg=bg)
-        tk.Label(self.frame, text="ITEM", bg=bg, fg=C["muted"], font=("Segoe UI", SMALL, "bold"),
-                 anchor="w").pack(fill="x", pady=(0, XS))
-        card = tk.Frame(self.frame, bg=C["bg"], highlightthickness=1, highlightbackground=C["line"])
-        card.pack(fill="x")
-        self.base = tk.Label(card, text="", bg=C["bg"], fg=C["rare"], font=("Segoe UI", BODY, "bold"), anchor="w")
-        self.base.pack(fill="x", padx=S_, pady=(S_, 0))
-        self.props = tk.Label(card, text="", bg=C["bg"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w")
-        self.props.pack(fill="x", padx=S_)
+        from .chrome import PanelHead
+        bg = C["panel2"]
+        self.frame = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=C["line"])
+        self.head = PanelHead(self.frame, "Item")
+        self.head.pack(fill="x")
+        body = self.body = tk.Frame(self.frame, bg=bg)
+        body.pack(fill="x", padx=S_, pady=(XS, S_))
+        self.base = tk.Label(body, text="", bg=bg, fg=C["rare"], font=("Segoe UI", BODY, "bold"), anchor="w")
+        self.base.pack(fill="x")
         self.sides = {}
         for side, word, col in (("Prefix", "PREFIXES", C["red"]), ("Suffix", "SUFFIXES", C["blue"])):
-            head = tk.Label(card, text="", bg=C["bg"], fg=col, font=("Segoe UI", SMALL, "bold"), anchor="w")
-            head.pack(fill="x", padx=S_, pady=(XS, 0))
-            rows = tk.Frame(card, bg=C["bg"])
-            rows.pack(fill="x", padx=S_)
+            head = tk.Label(body, text="", bg=bg, fg=col, font=("Segoe UI", SMALL, "bold"), anchor="w")
+            head.pack(fill="x", pady=(XS, 0))
+            rows = tk.Frame(body, bg=bg)
+            rows.pack(fill="x")
             self.sides[side] = {"word": word, "head": head, "rows": rows, "labels": []}
-        tk.Frame(card, bg=C["bg"], height=S_).pack(fill="x")
 
     def show(self, base, ilvl, view):
+        self.head.configure(text=f"ITEM · Item level {ilvl}" if base and ilvl else "ITEM")
         self.base.configure(text=base or "No base yet.", fg=C["rare"] if base else C["muted"])
-        self.props.configure(text=f"Item level {ilvl}" if base and ilvl else "")
-        if base and ilvl and not self.props.winfo_manager():
-            self.props.pack(fill="x", padx=S_, after=self.base)
-        elif not (base and ilvl) and self.props.winfo_manager():
-            self.props.pack_forget()
         for side, part in self.sides.items():
             texts = view.get(side) or []
             part["head"].configure(text=f"{part['word']} · {len(texts)} of {MI.MAX_SIDE}")
             labels = part["labels"]
             while len(labels) < len(texts):
-                labels.append(tk.Label(part["rows"], text="", bg=C["bg"], fg=C["magic"], font=("Segoe UI", BODY),
-                                       anchor="w", justify="left"))
+                labels.append(tk.Label(part["rows"], text="", bg=C["panel2"], fg=C["magic"],
+                                       font=("Segoe UI", BODY), anchor="w", justify="left"))
             for i, lab in enumerate(labels):
                 if i < len(texts):
                     lab.configure(text=texts[i].replace(" / ", "\n"))
@@ -68,7 +64,8 @@ class ItemView:
                     lab.pack_forget()
 
     def shown(self, side):
-        return [str(lab.cget("text")).replace("\n", " / ") for lab in self.sides[side]["labels"] if lab.winfo_manager()]
+        return [str(lab.cget("text")).replace("\n", " / ") for lab in self.sides[side]["labels"]
+                if lab.winfo_manager()]
 
 
 class CraftCostView:
@@ -83,6 +80,7 @@ class CraftCostView:
             tk.StringVar()
         self.page = tk.Frame(parent, bg=C["panel"])
         self.page.pack(fill="both", expand=True)
+        itempaste.watch(app)                             # r188: the copy key fills this page only while it's in front
         self._build()
         self.show()
 
@@ -153,6 +151,11 @@ class CraftCostView:
         self.why = tk.Label(left, text="", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w")
         self.why.pack(fill="x", padx=S_)
 
+        self._build_add(left)
+        self._build_right(body)
+
+    def _build_add(self, left):
+        """Under the steps: the Add step row, then the total."""
         add = tk.Frame(left, bg=C["panel2"])
         add.pack(fill="x", padx=S_, pady=S_)
         add.columnconfigure(2, weight=1)
@@ -177,8 +180,6 @@ class CraftCostView:
         self.del_btn = ttk.Button(foot, text="Remove step", style="Quiet.TButton", command=self.del_step,
                                   state="disabled")
         self.del_btn.pack(side="right")
-
-        self._build_right(body)
 
     def _build_right(self, body):
         """Right: the item so far, then Stash Scan."""
@@ -267,7 +268,7 @@ class CraftCostView:
     def _show_item(self, c):
         opts = self._pool(c)
         self.res_box.configure(values=IF.filter_names(self._pool_names, ""))
-        view = IF.item_view(c.get("mods"), [s.get("result") or "" for s in c.get("steps") or []], opts)
+        view = IF.item_view(c.get("mods"), c.get("steps"), opts)
         self.itemview.show(c.get("base") or "", c.get("ilvl"), view)
 
     def _filter_results(self, ev):
@@ -276,12 +277,15 @@ class CraftCostView:
         self.res_box.configure(values=IF.filter_names(self._pool_names, self.res_box.get()))
 
     def take_copy(self, text):
-        """The copy key's one read, or a paste -> this page. -> "Craft Cost Tracker" when it took it, else None."""
+        """The copy key's one read -> this page, only when it is a base this page knows. -> "Craft Cost Tracker" when
+        it took it, else None and the page is unchanged: the copy goes on to Price Checks."""
+        if IF.read_copy(text, MI.bases())["error"]:
+            return None
         return "Craft Cost Tracker" if self.paste.feed(text) else None
 
     def _fill_from(self, text):
         """A copied base -> the open craft's base, item level and mods. A craft with steps keeps them: the copy starts
-        a new craft. -> (took it, the status line)."""
+        a new craft; one with none starts over from the copy. -> (took it, the status line)."""
         got = IF.read_copy(text, MI.bases())
         if got["error"]:
             return False, f"✕ {got['error']}."
@@ -289,7 +293,8 @@ class CraftCostView:
             CC.new_craft(self.d)
         opts = MI.options(got["base"], got["ilvl"] or 82)
         mods, missed = IF.match_mods(got["mods"], opts + MI.crafted_options(opts))
-        CC.fill_from_copy(self.craft, got["base"], got["ilvl"], mods, missed)
+        CC.fill_from_copy(self.craft, got["base"], got["ilvl"], mods,
+                          got["name"] if got["name"] != got["base"] else "")
         CC.save(self.d)
         self.show()
         n = len(mods)

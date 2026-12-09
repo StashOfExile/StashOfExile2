@@ -3,7 +3,8 @@
 read_copy(text) reads the item with the game-data reader every price check uses (gamedata.read_item). match_mods
 finds each copied mod in Make an Item's mod list for that base (makeitem.options): its tier from the copy's own
 header when it has one, else from where its numbers sit. Craft Cost Tracker uses the same list as its mod pool:
-pool_names, side_of, filter_names and item_view."""
+pool_names, side_of, filter_names and item_view. No entry ever shows a bare "#": a pool entry shows its range over
+every tier the base rolls, "+(10–119) to maximum Life", as Make an Item does."""
 import re
 
 from .. import gamedata
@@ -17,12 +18,16 @@ _SKIP_KINDS = ("implicit", "rune", "enchant", "unique")
 _RANGE = re.compile(r"\(\s*[-+−]?\d+(?:\.\d+)?\s*[-–—]+\s*[-+−]?\d+(?:\.\d+)?\s*\)")
 _TAG = re.compile(r"\s*\((implicit|rune|enchant|crafted|desecrated|fractured|augmented)\)\s*$", re.I)
 _NUM = re.compile(r"[-+−]?\d+(?:[.,]\d+)?")
+_RANGE_ALONE = re.compile(r"(?<![\d.])\(\s*[-+−]?\d+(?:\.\d+)?\s*[-–—]+\s*[-+−]?\d+(?:\.\d+)?\s*\)")
+_SWAP = re.compile(r"\s*(?:→|->)\s*")
+ANNUL = "Annulment"                               # a step that used one takes its result off the item
 
 
 def line_key(text):
     """A mod line's wording without its numbers: "+95(85-99) to maximum Life" -> "# to maximum life"."""
     t = _TAG.sub("", strip_markup(gamedata.plain_minus(text or "")))
-    t = _RANGE.sub("", t)
+    t = _RANGE_ALONE.sub("#", t)                  # "+(10–119) to ..." is one roll: "#"
+    t = _RANGE.sub("", t)                         # "+95(85-99) to ...": the roll's number stays, its range goes
     t = _NUM.sub("#", t)
     return re.sub(r"\s+", " ", t).strip().lower().lstrip("+")
 
@@ -40,14 +45,15 @@ def read_copy(text, known=None):
     """A copied item -> {"base", "ilvl", "quality", "sockets", "rarity", "mods", "error"}. mods: its explicit mods
     from the reader, implicits and runes left out. error is NOT_ITEM, or NO_BASE when the base isn't one of known
     (Make an Item's bases), else None."""
-    out = {"base": None, "ilvl": None, "quality": 0, "sockets": 0, "rarity": "", "mods": [], "error": NOT_ITEM}
+    out = {"base": None, "name": "", "ilvl": None, "quality": 0, "sockets": 0, "rarity": "", "mods": [],
+           "error": NOT_ITEM}
     try:
         it = gamedata.read_item(text or "")
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         it = None
     if not it:
         return out
-    out.update(base=it.get("base"), ilvl=it.get("ilvl"), quality=it.get("quality") or 0,
+    out.update(base=it.get("base"), name=it.get("name") or "", ilvl=it.get("ilvl"), quality=it.get("quality") or 0,
                sockets=it.get("sockets") or 0, rarity=it.get("rarity") or "", error=None)
     if not it.get("base") or (known is not None and it["base"] not in known):
         out["error"] = NO_BASE
@@ -156,44 +162,110 @@ def _clean(text):
 
 # ---- Craft Cost Tracker: the base type's mod pool
 
+def _num(x):
+    return str(int(x)) if float(x).is_integer() else f"{float(x):g}"
+
+
+def range_text(tpl, opts):
+    """A pool entry's words with each "#" as its range over every tier listed: "+(10–119) to maximum Life"."""
+    rngs = [o.get("r") or [] for o in opts if o["tpl"] == tpl and not o.get("crafted")]
+    parts = iter(range(tpl.count("#")))
+
+    def one(_m):
+        i = next(parts)
+        vals = [v for r in rngs if i < len(r) for v in r[i]]
+        if not vals:
+            return "#"
+        lo, hi = min(vals), max(vals)
+        return _num(lo) if lo == hi else f"({_num(lo)}–{_num(hi)})"
+    return re.sub(r"#", one, tpl)
+
+
 def pool_names(opts):
-    """Every mod this base can roll, by its words, A to Z: one entry for all its tiers. Crafted mods left out."""
+    """Every mod this base can roll, one entry for all its tiers, with its range, A to Z. Crafted mods left out."""
     seen = {}
     for o in opts:
         if not o.get("crafted"):
             seen.setdefault(o["tpl"].lower(), o["tpl"])
-    return sorted(seen.values(), key=str.lower)
+    return sorted((range_text(t, opts) for t in seen.values()), key=lambda n: _sort_key(n))
 
 
-def side_of(name, opts):
-    """"Prefix" or "Suffix" for a pool entry or a rolled line of one; None for free text."""
+def _sort_key(name):
+    return re.sub(r"[^a-z ]", "", name.lower()).strip()
+
+
+def _entry(name, opts):
+    """The pool option a pool entry or a rolled line stands for, or None for free text."""
     n = (name or "").strip()
     if not n:
         return None
     key = sorted(line_key(p) for p in n.split(" / "))
     for o in opts:
         if not o.get("crafted") and (o["tpl"].lower() == n.lower() or sorted(_parts(o)) == key):
-            return o["side"]
+            return o
     return None
 
 
+def side_of(name, opts):
+    """"Prefix" or "Suffix" for a pool entry or a rolled line of one; None for free text."""
+    o = _entry(name, opts)
+    return o["side"] if o else None
+
+
+def shown_text(name, opts):
+    """What the item view shows for a result: the rolled line as typed, else the pool's range for each "#"."""
+    n = (name or "").strip()
+    o = _entry(n, opts)
+    if o is not None and "#" in n:
+        return range_text(o["tpl"], opts)
+    return n
+
+
 def filter_names(names, typed):
-    """The entries holding every typed word: "fire res" finds "+#% to Fire Resistance"."""
+    """The entries holding every typed word: "fire res" finds "+(10–45)% to Fire Resistance"."""
     words = [w for w in (typed or "").lower().split() if w]
     if not words:
         return list(names)
     return [n for n in names if all(w in n.lower() for w in words)]
 
 
-def item_view(start_mods, results, opts):
-    """The item so far: the mods it was copied in with, then each step's result that is a mod of this base.
-    -> {"Prefix": [text], "Suffix": [text]}."""
+def step_change(step):
+    """A logged step -> (the mod it took off or "", the mod it added or ""). "A → B" takes A off and adds B, as a
+    Chaos Orb does; a step that used an Annulment takes its result off."""
+    res = (step.get("result") or "").strip()
+    bits = _SWAP.split(res, maxsplit=1)
+    if len(bits) == 2:
+        return bits[0].strip(), bits[1].strip()
+    if any(ANNUL.lower() in (u.get("name") or "").lower() for u in step.get("used") or []):
+        return res, ""
+    return "", res
+
+
+def _take_off(side_list, name):
+    key = sorted(line_key(p) for p in name.split(" / "))
+    for i in range(len(side_list) - 1, -1, -1):
+        if sorted(line_key(p) for p in side_list[i].split(" / ")) == key:
+            del side_list[i]
+            return True
+    return False
+
+
+def item_view(start_mods, steps, opts):
+    """The item so far: the mods it was copied in with, then each step's change, in order. A side keeps its last
+    MAX_SIDE mods. -> {"Prefix": [text], "Suffix": [text]}."""
     out = {"Prefix": [], "Suffix": []}
     for m in start_mods or []:
         if m.get("side") in out and m.get("text"):
             out[m["side"]].append(m["text"])
-    for r in results or []:
-        side = side_of(r, opts)
+    for st in steps or []:
+        if not isinstance(st, dict):
+            st = {"result": str(st or "")}
+        old, new = step_change(st)
+        if old:
+            for side in out.values():
+                if _take_off(side, old):
+                    break
+        side = side_of(new, opts) if new else None
         if side in out:
-            out[side].append(r.strip())
-    return out
+            out[side].append(shown_text(new, opts))
+    return {k: v[-MAX_SIDE:] for k, v in out.items()}
