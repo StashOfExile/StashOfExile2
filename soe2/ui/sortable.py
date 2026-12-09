@@ -17,11 +17,13 @@ UP, DOWN = " ▲", " ▼"
 
 
 class Sorter:
-    def __init__(self, tree, kinds, first=None, desc=None, on_sort=None):
+    def __init__(self, tree, kinds, first=None, desc=None, on_sort=None, top=True, values=None):
         for col, kind in kinds.items():
             if kind not in SK.KINDS:
                 raise ValueError(f"{col}: unknown column kind {kind!r}")
         self.tree, self.kinds, self.on_sort = tree, dict(kinds), on_sort
+        self.top = bool(top)                     # False: the groups at the top keep the page's order; rows sort inside
+        self.values = dict(values or {})         # col -> fn(iid): what that column sorts by, when the cell text isn't it
         self.col, self.desc = None, False
         self.titles = {}
         for col in self.kinds:
@@ -66,6 +68,8 @@ class Sorter:
                 pass
 
     def _cell(self, iid):
+        if self.col in self.values:
+            return self.values[self.col](iid)
         if self.col == "#0":
             return self.tree.item(iid, "text")
         return self.tree.set(iid, self.col)
@@ -80,6 +84,10 @@ class Sorter:
             kids = tree.get_children(parent)
             if not kids:
                 return
+            if parent == "" and not self.top:
+                for iid in kids:
+                    walk(iid)
+                return
             want = SK.order([(i, self._cell(i)) for i in kids], kind, self.desc)
             if list(kids) != want:
                 for n, iid in enumerate(want):
@@ -93,10 +101,12 @@ class Sorter:
         self.marks()
 
 
-def sortable(tree, kinds, first=None, desc=None, on_sort=None):
+def sortable(tree, kinds, first=None, desc=None, on_sort=None, top=True, values=None):
     """Make tree's headings sort by the kinds given (column id -> word, number, time, date or rank). first: the
-    column sorted when the list opens. on_sort(col, desc): to save the choice. -> the Sorter (also tree.sorter)."""
-    s = Sorter(tree, kinds, first, desc, on_sort)
+    column sorted when the list opens. on_sort(col, desc): to save the choice. top=False: a tree of groups keeps its
+    groups in the page's order and sorts the rows inside each. values: {col: fn(row id)} for a column whose shown
+    text isn't what it sorts by, such as prices in mixed currencies. -> the Sorter (also tree.sorter)."""
+    s = Sorter(tree, kinds, first, desc, on_sort, top, values)
     tree.sorter = s
     if first:
         s.apply()

@@ -109,6 +109,26 @@ class Headings(unittest.TestCase):
         sortable(tv, {"n": "number"}).click("n")
         self.assertEqual([tv.set(i, "n") for i in tv.get_children(g)], ["3", "2", "1"])
 
+    def test_groups_keep_their_order_with_top_false(self):
+        from soe2.ui.sortable import sortable
+        tv = ttk.Treeview(self.root, columns=("n",), show="tree headings")
+        tv.heading("n", text="N")
+        heads = [tv.insert("", "end", text=t, values=(t,)) for t in ("PREFIXES", "SUFFIXES", "CRAFTED")]
+        for v in ("1", "3", "2"):
+            tv.insert(heads[1], "end", values=(v,))
+        sortable(tv, {"n": "word"}, top=False).click("n")
+        self.assertEqual(list(tv.get_children("")), heads, "the groups stay in the page's order")
+        self.assertEqual([tv.set(i, "n") for i in tv.get_children(heads[1])], ["1", "2", "3"])
+
+    def test_a_column_can_sort_by_its_own_value(self):
+        from soe2.ui.sortable import sortable
+        tv = ttk.Treeview(self.root, columns=("cost", "div"), show="headings")
+        tv.heading("cost", text="Cost")
+        for shown, div in (("30 exalted", "0.2"), ("1.5 div", "1.5"), ("400 chaos", "0.9")):
+            tv.insert("", "end", values=(shown, div))
+        sortable(tv, {"cost": "number"}, values={"cost": lambda i: tv.set(i, "div")}).click("cost")
+        self.assertEqual([tv.set(i, "cost") for i in tv.get_children()], ["1.5 div", "400 chaos", "30 exalted"])
+
 
 class Dropdown(unittest.TestCase):
     def test_one_look(self):
