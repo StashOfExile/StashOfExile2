@@ -12,6 +12,7 @@ from . import focus as F
 from .chrome import section as chrome_section
 from . import inplace as IP
 from .style import C, FONT_TITLE, ScrollArea, SegBar, Tooltip, autowrap
+from .ui.dropdown import dropdown
 
 
 def _num(text):
@@ -490,21 +491,19 @@ class GamePlanPage:
         elif key == "act":
             from . import campaign as CP
             n = sum(1 for a in CP.acts() if str(a.get("key") or "").isdigit()) or 4
-            self._gp_field(0, "Done when", ttk.Combobox(self.gp_form, textvariable=self.gp_pick, state="readonly",
-                                                        width=24, values=[self.WHOLE] + [f"Act {i}" for i in
-                                                                                         range(1, n + 1)]))
+            self._gp_field(0, "Done when", dropdown(self.gp_form, self.gp_pick,
+                                                    [self.WHOLE] + [f"Act {i}" for i in range(1, n + 1)], width=24))
             self.gp_pick.set(self.WHOLE)
             note = "An act is done when the log shows you in the one after it."
         elif key == "maps":
-            self._gp_field(0, "Done when", ttk.Combobox(self.gp_form, textvariable=self.gp_mode, state="readonly",
-                                                        width=24, values=[n for _k, n in self.MAP_MODES]))
+            self._gp_field(0, "Done when", dropdown(self.gp_form, self.gp_mode, [n for _k, n in self.MAP_MODES],
+                                                    width=24))
             self._gp_field(1, "Number", self._gp_numbox())
             self.gp_mode.set(self.MAP_MODES[0][1])
             note = "Maps run are counted from the day you add the goal. A tier is the highest the log has shown."
         elif key == "boss":
             self.gp_bosses = self.gp_boss_names()
-            self._gp_field(0, "Boss", ttk.Combobox(self.gp_form, textvariable=self.gp_pick, state="readonly", width=38,
-                                                   values=list(self.gp_bosses)))
+            self._gp_field(0, "Boss", dropdown(self.gp_form, self.gp_pick, list(self.gp_bosses), width=38))
             self._gp_field(1, "Kills", self._gp_numbox())
             self.gp_num.set("1")
             note = ("The list is the bosses Leaderboards knows. The log shows a run of the arena, not the kill: "
@@ -517,8 +516,7 @@ class GamePlanPage:
             note = f"Worked out over your last {F.DIVHOUR_MAPS} maps in Map Profit."
         elif key == "farm":
             self.gp_strats = self.gp_strat_names()
-            self._gp_field(0, "Strat", ttk.Combobox(self.gp_form, textvariable=self.gp_pick, state="readonly", width=38,
-                                                    values=list(self.gp_strats)))
+            self._gp_field(0, "Strat", dropdown(self.gp_form, self.gp_pick, list(self.gp_strats), width=38))
             self._gp_field(1, "Hours", self._gp_numbox())
             note = ("Hours of play while it is Next up. Leave Hours empty to tick it yourself."
                     if self.gp_strats else "No strats yet. Make one in Farming Strategies.")
@@ -638,15 +636,12 @@ class GamePlanPage:
         self.gp_s_cat, self.gp_s_pick, self.gp_s_unit = tk.StringVar(value="All"), tk.StringVar(), tk.StringVar(value="div")
         from .imagepick import ImagePick
         from .rates_view import LocalIcons
-        from .ui.typeahead import make_typeable
         self._gp_label(form, 0, "Item")
         r0 = tk.Frame(form, bg=P2)
         r0.grid(row=0, column=1, sticky="ew", pady=2)
-        self.gp_s_catbox = ttk.Combobox(r0, textvariable=self.gp_s_cat, state="readonly", width=14,
-                                        postcommand=self.gp_stock_catalog)
+        self.gp_s_catbox = dropdown(r0, self.gp_s_cat, [], on_pick=lambda _v: self.gp_s_pick.set(""), width=14,
+                                    postcommand=self.gp_stock_catalog)
         self.gp_s_catbox.pack(side="left")
-        make_typeable(self.gp_s_catbox)
-        self.gp_s_catbox.bind("<<ComboboxSelected>>", lambda e: self.gp_s_pick.set(""))
         # owner, 7 Dec 2026: the item box takes typing and lists only items the app can price
         self.gp_s_pickbox = ImagePick(r0, self.gp_stock_filter, LocalIcons(self.root, size=24).get,
                                       textvariable=self.gp_s_pick, width=30, bg=P2)
@@ -661,9 +656,8 @@ class GamePlanPage:
         bu.pack(side="left", padx=(12, 0))
         tk.Label(bu, text="Buy under", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
         ttk.Entry(bu, textvariable=self.gp_s_under, width=7, validate="key", validatecommand=price).pack(side="left")
-        ub = ttk.Combobox(bu, textvariable=self.gp_s_unit, values=F.UNITS, state="readonly", width=6)
+        ub = dropdown(bu, self.gp_s_unit, F.UNITS, width=6)
         ub.pack(side="left", padx=(4, 0))
-        make_typeable(ub)
         self.gp_s_add = ttk.Button(r2, text="+ Add", command=self.gp_add_stock, state="disabled")
         self.gp_s_add.pack(side="right")
         self.gp_s_pick.trace_add("write", lambda *a: self.gp_s_add.configure(
@@ -822,11 +816,9 @@ class GamePlanPage:
         a, b = (pk.get("quiet") or [23, 8])[:2]
         self.gp_quiet = (tk.StringVar(value=f"{int(a):02d}:00"), tk.StringVar(value=f"{int(b):02d}:00"))
         hours = [f"{h:02d}:00" for h in range(24)]
-        ttk.Combobox(qr, textvariable=self.gp_quiet[0], values=hours, state="readonly", width=6).pack(
-            side="left", padx=8)
+        dropdown(qr, self.gp_quiet[0], hours, width=6).pack(side="left", padx=8)
         tk.Label(qr, text="to", bg=P2, fg=C["text"]).pack(side="left")
-        ttk.Combobox(qr, textvariable=self.gp_quiet[1], values=hours, state="readonly", width=6).pack(
-            side="left", padx=8)
+        dropdown(qr, self.gp_quiet[1], hours, width=6).pack(side="left", padx=8)
         self.gp_quiet_to = qr.winfo_children()[-1]
         tk.Label(qr, text=" · at least an hour", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
         self._gp_quiet_fit()
