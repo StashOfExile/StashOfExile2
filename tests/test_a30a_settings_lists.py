@@ -32,7 +32,7 @@ class Lists(unittest.TestCase):
                                                 ("+#% to Cold Resistance", "Not listed")]
         self.p.unmatched_open()
         tv = self.p.unm_tv
-        self.assertEqual(tv.sorter.kinds, {"mod": "word", "near": "word"})
+        self.assertEqual(tv.sorter.kinds, {"mod": "word", "near": "word", "shared": "word"})
         tv.tk.call(tv.heading("mod", "command"))
         self.assertEqual([tv.set(i, "mod") for i in tv.get_children()],
                          ["+# to Spirit", "+#% to Cold Resistance", "Adds # Fire Damage"])

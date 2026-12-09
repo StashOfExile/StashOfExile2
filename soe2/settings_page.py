@@ -24,6 +24,9 @@ from .chrome import section as chrome_section
 # 2.125.5: two choices, as on Price Checks. Drawer build: each names one place - "In the app" (the Drawer or your full
 # window opens quietly on Price Checks) or "Price check overlay" (the card over the game). Stored as before.
 UNMATCHED_NOT_LISTED = "Not on the trade site's filter list"      # 3.4.0: Unmatched mods, no exact match
+UNMATCHED_SHARED = "Shared"                                 # r188 owner: safe to clear, the board has it
+UNMATCHED_WAITING = "Not shared yet"                         # sharing is on: it goes with the next hourly batch
+UNMATCHED_NOT_SHARED = "Not shared"                          # sharing is off, or the line has nothing to share
 PC_SHOW = {"both": "Price check overlay", "front": "In the app"}
 
 
@@ -633,6 +636,24 @@ class SettingsPage:
             out.append((mod, cell))
         return out
 
+    @staticmethod
+    def unmatched_shared_words(mods):
+        """r188 owner: each unmatched mod says whether the board has it, so the list is safe to clear.
+        mod -> ✓ Shared / Not shared yet / Not shared, with the mark and the word, never color alone."""
+        from . import communitymods as CM
+        try:
+            done = set(CM.sent_state().get("unmatched") or [])
+            on = bool(CM.sharing())
+        except Exception:
+            buglog.caught()
+            return {}
+        out = {}
+        for m in mods:
+            u = CM.unmatched_line(m)
+            out[m] = "✓ " + UNMATCHED_SHARED if u and u["text"] in done else \
+                UNMATCHED_WAITING if u and on else UNMATCHED_NOT_SHARED
+        return out
+
     def unmatched_open(self):
         """2.116.0 (roadmap): Problems › Unmatched mods - every mod the app couldn't find on the trade site.
         3.4.0: a mod with no exact match says so; the nearest wording is only a hint."""
@@ -650,17 +671,18 @@ class SettingsPage:
                  font=("Segoe UI", 9), anchor="w", justify="left", wraplength=640).pack(fill="x", pady=(2, 8))
         f = tk.Frame(w, bg=P1)
         f.pack(fill="both", expand=True)
-        tv = ttk.Treeview(f, columns=("mod", "near"), show="headings", height=min(18, max(6, len(rows))))
-        for cid, title, wd in (("mod", "Mod", 340), ("near", "Trade site", 420)):
+        tv = ttk.Treeview(f, columns=("mod", "near", "shared"), show="headings", height=min(18, max(6, len(rows))))
+        for cid, title, wd in (("mod", "Mod", 340), ("near", "Trade site", 420), ("shared", "Shared", 150)):
             tv.heading(cid, text=title)
-            tv.column(cid, width=wd, anchor="w", stretch=True)
-        sortable(tv, {"mod": "word", "near": "word"})
+            tv.column(cid, width=wd, anchor="w", stretch=cid != "shared")
+        sortable(tv, {"mod": "word", "near": "word", "shared": "word"})
+        shared = self.unmatched_shared_words([m for m, _n in rows])
         sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         tv.pack(side="left", fill="both", expand=True)
         sb.pack(side="left", fill="y")
         for mod, near in rows:
-            tv.insert("", "end", values=(mod, near))
+            tv.insert("", "end", values=(mod, near, shared.get(mod, "")))
         if not rows:
             tv.insert("", "end", values=("No unmatched mods.", ""))
         b = tk.Frame(w, bg=P1)
