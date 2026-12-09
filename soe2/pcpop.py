@@ -948,6 +948,11 @@ class PricePopup:
             from .ovcard.cardart import combo_style, combo_list
             cb.configure(style=combo_style(self.root))
             combo_list(cb, body)
+        else:                                          # owner d64: the Overlay look on every theme, never white
+            ov = getattr(self, "ov_combo", None)
+            if ov:
+                ov(cb)
+            cb.configure(font=(body, fz(P, 9)))
         return cb
 
     def _pcpop_listed(self, inner, P, rec, body):
