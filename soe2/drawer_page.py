@@ -1145,16 +1145,31 @@ class DrawerHost:
             return self.drawer_ad.outer_rect()
 
     def drawer_tab_front(self):
-        """May the handle show now? r185 owner, 9 Dec: it showed over other programs; r188: and over the app's own
-        windows, such as Setup. Only while the game or one of the app's over-the-game windows is in front."""
+        """May the handle show now? r185 owner, 9 Dec: it showed over other programs; r188: and over the app's
+        pop-up windows, such as Setup. r189 owner: it was gone while the Drawer itself was in front, so it showed
+        only some of the time. It shows while the game, one of the app's windows over the game or the app's main
+        window is in front."""
         if sys.platform != "win32":
             return True
         try:
             from .overlaywin import foreground_ok
-            return bool(foreground_ok())
+            return bool(foreground_ok() or self.drawer_main_in_front())
         except Exception:
             buglog.caught()
             return True
+
+    def drawer_main_in_front(self):
+        """Is the app's main window, the Drawer, the window in front? A dialog or picker of the app is not."""
+        if sys.platform != "win32":
+            return False
+        try:
+            import ctypes
+            fg = ctypes.windll.user32.GetForegroundWindow()
+            own = self.drawer_ad.hwnd()
+        except Exception:
+            buglog.caught()
+            return False
+        return bool(fg) and bool(own) and int(fg) == int(own)
 
     def drawer_tab_place(self):
         where = self.drawer_tab_where()
