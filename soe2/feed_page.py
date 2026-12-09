@@ -18,6 +18,7 @@ from .market import MARKET
 from .mods import MIN_WITH, HIGH_LIFT, SCOPED_CATS, norm, rule_key, sid_for_line
 from .pricefmt import parse_price
 from .style import C, Tooltip
+from .ui.sortable import sortable
 from .chrome import section as chrome_section
 from . import cleanguard as _cleanguard
 
@@ -91,6 +92,7 @@ class FeedPage:
         for cid, title, w, a in cols:
             self.fd_tv.heading(cid, text=title)
             self.fd_tv.column(cid, width=w, anchor=a, stretch=cid in ("mod", "before", "after"))
+        sortable(self.fd_tv, {"mod": "word", "before": "number", "after": "number"})
         self.fd_tv.pack(fill="x")
         self.fd_tv.tag_configure("unknown", foreground=C["muted"])
         self.fd_tv.tag_configure("up", foreground=C["green"])
@@ -107,6 +109,7 @@ class FeedPage:
         for cid, title, w, a in fcols:
             self.fd_list.heading(cid, text=title)
             self.fd_list.column(cid, width=w, anchor=a, stretch=cid == "mods")
+        sortable(self.fd_list, {"item": "word", "price": "number", "mods": "word"})
         self.fd_list.pack(fill="both", expand=True)
         self.fd_list.bind("<Delete>", lambda e: self.fd_forget())
         self.fd_item, self.fd_rows, self._fd_job = None, [], None

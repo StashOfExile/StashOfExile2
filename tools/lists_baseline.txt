@@ -4,10 +4,8 @@ soe2/boardmod_page.py 3 0
 soe2/bulk_page.py 0 3
 soe2/calendar_page.py 2 4
 soe2/craftcost_page.py 2 3
-soe2/datareports_page.py 1 0
 soe2/exchange_page.py 1 0
 soe2/favorites_page.py 1 3
-soe2/feed_page.py 2 0
 soe2/gearbook_page.py 1 3
 soe2/imagepick.py 0 1
 soe2/insights_page.py 1 1

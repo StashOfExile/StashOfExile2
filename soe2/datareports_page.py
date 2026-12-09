@@ -9,6 +9,7 @@ from tkinter import ttk
 from . import buglog
 from . import datareports as DR
 from .style import C, over_app
+from .ui.sortable import sortable
 
 PULL_SECS = 1800
 
@@ -209,6 +210,8 @@ class DataReportsPage:
         for c, t, w in cols:
             tv.heading(c, text=t)
             tv.column(c, width=w, anchor="w", stretch=c in ("line", "note"))
+        sortable(tv, {"page": "word", "item": "word", "line": "word", "kind": "word", "n": "number",
+                      "status": "word", "note": "word"})
         tv.pack(fill="both", expand=True)
         msg = tk.Label(dlg, text="Loading…", bg=P2, fg=C["muted"], anchor="w")
         msg.pack(fill="x", pady=(8, 8))
