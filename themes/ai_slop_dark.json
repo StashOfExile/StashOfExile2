@@ -1,0 +1,266 @@
+{
+ "schema": 1,
+ "id": "ai_slop_dark",
+ "name": "AI Slop Dark",
+ "order": 30,
+ "description": "",
+ "light": false,
+ "colors": {
+  "chassis": "#0b0c10",
+  "surface": "#121319",
+  "surface_raised": "#191b23",
+  "surface_sunken": "#0e0f14",
+  "surface_high": "#232633",
+  "border": "#363a4c",
+  "border_light": "#454b60",
+  "border_dark": "#050608",
+  "shadow": "#000000",
+  "text": "#e7e8ef",
+  "text_muted": "#9ba0b3",
+  "text_strong": "#fafaff",
+  "text_disabled": "#5b6072",
+  "accent": "#a796ff",
+  "accent_2": "#62cfee",
+  "selection": "#2b2650",
+  "selection_text": "#f4f2ff",
+  "hover": "#1f212b",
+  "stripe": "#15161d",
+  "good": "#5fdb9b",
+  "warn": "#ffc24f",
+  "bad": "#ff6e7c",
+  "money": "#ffd36b",
+  "link": "#62cfee",
+  "normal": "#c8c8c8",
+  "magic": "#8f9bff",
+  "rare": "#ffff77",
+  "unique": "#af6025",
+  "currency": "#aa9e82",
+  "gem": "#1ba29b",
+  "purple": "#c6a2ff",
+  "orange": "#ff9e5c"
+ },
+ "fonts": {
+  "head": [
+   "Segoe UI Semibold",
+   "Segoe UI",
+   "DejaVu Sans"
+  ],
+  "num": [
+   "Segoe UI",
+   "DejaVu Sans"
+  ]
+ },
+ "bars": {
+  "title": {
+   "fill": [
+    [
+     0,
+     "#1b1d26"
+    ],
+    [
+     1,
+     "#15161d"
+    ]
+   ],
+   "top": "#2c3040",
+   "bottom": "#050608",
+   "text": "#f2f2f8",
+   "texture": "none"
+  },
+  "title_off": {
+   "fill": [
+    [
+     0,
+     "#15161d"
+    ],
+    [
+     1,
+     "#121319"
+    ]
+   ],
+   "top": "#232633",
+   "bottom": "#050608",
+   "text": "text_muted",
+   "texture": "none"
+  },
+  "section": {
+   "fill": [
+    [
+     0,
+     "#1e2029"
+    ],
+    [
+     1,
+     "#1a1c24"
+    ]
+   ],
+   "top": "#2c3040",
+   "bottom": "#050608",
+   "text": "accent",
+   "texture": "none"
+  }
+ },
+ "buttons": {
+  "normal": {
+   "fill": [
+    [
+     0,
+     "#262938"
+    ],
+    [
+     1,
+     "#232633"
+    ]
+   ],
+   "hover": [
+    [
+     0,
+     "#2d2a48"
+    ],
+    [
+     1,
+     "#29273f"
+    ]
+   ],
+   "pressed": [
+    [
+     0,
+     "#191b23"
+    ],
+    [
+     1,
+     "#1f212b"
+    ]
+   ],
+   "border": "#454b60",
+   "hover_border": "#a796ff",
+   "inner": "#363a4c",
+   "radius": 6,
+   "text": "text",
+   "text_hover": "text_strong"
+  },
+  "primary": {
+   "fill": [
+    [
+     0,
+     "#a796ff"
+    ],
+    [
+     1,
+     "#a796ff"
+    ]
+   ],
+   "hover": [
+    [
+     0,
+     "#b6a8ff"
+    ],
+    [
+     1,
+     "#b6a8ff"
+    ]
+   ],
+   "pressed": [
+    [
+     0,
+     "#8678cc"
+    ],
+    [
+     1,
+     "#8678cc"
+    ]
+   ],
+   "border": "#a796ff",
+   "hover_border": "#c9bfff",
+   "inner": "#c9bfff",
+   "radius": 6,
+   "text": "#120e26",
+   "text_hover": "#120e26"
+  },
+  "heading": {
+   "fill": [
+    [
+     0,
+     "#191b23"
+    ],
+    [
+     1,
+     "#191b23"
+    ]
+   ],
+   "hover": [
+    [
+     0,
+     "#232633"
+    ],
+    [
+     1,
+     "#232633"
+    ]
+   ],
+   "pressed": [
+    [
+     0,
+     "#0e0f14"
+    ],
+    [
+     1,
+     "#0e0f14"
+    ]
+   ],
+   "border": "#363a4c",
+   "hover_border": "#363a4c",
+   "inner": "#363a4c",
+   "radius": 0,
+   "text": "text_muted",
+   "text_hover": "text"
+  }
+ },
+ "card": {
+  "header": "plate",
+  "border": "#454b60",
+  "sep": "#363a4c"
+ },
+ "meter": {
+  "style": "bar",
+  "on": "accent",
+  "off": "#232633",
+  "lcd_bg": "#0e0f14"
+ },
+ "nav": {
+  "bg": "surface_raised",
+  "marker": "pill",
+  "marker_color": "accent",
+  "sel_bg": "#2b2650",
+  "sel_border": "#4a4280",
+  "hover_bg": "#1f212b",
+  "hover_border": "#363a4c",
+  "text": "text",
+  "sel_text": "#fafaff",
+  "group": "text_muted"
+ },
+ "panels": {
+  "viewport": {
+   "edges": [
+    [
+     "#050608",
+     "#363a4c"
+    ],
+    [
+     "#0e0f14",
+     "#15161d"
+    ]
+   ]
+  }
+ },
+ "window": {
+  "caption": "#15161d",
+  "text": "#f2f2f8",
+  "border": "#363a4c"
+ },
+ "box": {
+  "shape": "round",
+  "head": "strip",
+  "caps": false
+ }
+}

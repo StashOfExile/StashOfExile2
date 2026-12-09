@@ -1,4 +1,4 @@
-"""3.4.6 owner, 8 Dec: ten themes are gone; a saved one moves to the default; a wait window covers a theme swap."""
+"""3.4.6 owner, 8 Dec: ten themes are gone; a saved one moves to the default; a wait window covers a theme swap. A30: two new packs make sixteen."""
 import os
 import unittest
 
@@ -9,10 +9,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class Gone(unittest.TestCase):
-    def test_the_ten_are_gone_and_fourteen_stay(self):
+    def test_the_ten_are_gone_and_sixteen_ship(self):
         packs = T.load_packs([os.path.join(ROOT, "themes")])
         self.assertEqual(sorted(set(packs) & set(M.THEMES_GONE_346)), [])
-        self.assertEqual(len(packs), 14)
+        self.assertEqual(len(packs), 16)
         self.assertIn(T.DEFAULT, packs)
 
     def test_no_theme_leans_on_a_removed_one(self):
