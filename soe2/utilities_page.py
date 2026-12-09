@@ -116,7 +116,8 @@ class UtilitiesPage:
             if i is not None:                          # Picker says - "its keys"; the Regex page itself always shows)
                 from .overlay import game_active, POE_TITLE
                 if game_active((getattr(self, "overlay", None) and self.overlay.cfg.get("poe_title")) or POE_TITLE):
-                    self.ui_q.put(("regexkey", i))
+                    if self.rx_first_press(vk):       # GGG policy: a held key's auto-repeat pastes nothing more
+                        self.ui_q.put(("regexkey", i))
                     return True
         except Exception:
             buglog.caught()
@@ -162,11 +163,24 @@ class UtilitiesPage:
             self.ui_q.put(("look_clear",))
         return False
 
+    def rx_first_press(self, vk):
+        """A Regex key went down. -> True on the first press, False for a held key's auto-repeat: one paste a press."""
+        if getattr(self, "rx_key_held", None) == vk:
+            return False
+        self.rx_key_held = vk
+        return True
+
+    def rx_key_up(self, vk):
+        """A key went up: a held Regex key may paste again on its next press."""
+        if getattr(self, "rx_key_held", None) == vk:
+            self.rx_key_held = None
+
     def on_any_key_up(self, vk):
         """(keyboard thread) A key went up: the screen and clipboard gates hear it (a held key isn't pressed again)."""
         from . import clipread, screenread
         screenread.release(vk)
         clipread.release(vk)
+        self.rx_key_up(vk)
         if vk == getattr(self, "pc_key_held", None):      # 3.3.2: the price check key is up
             self.pc_key_held = None
             # 3.4.1 owner: your release of the price check key lets go of Alt once more (the game can miss the
