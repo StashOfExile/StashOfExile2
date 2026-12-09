@@ -11,6 +11,9 @@ from . import mapprofit as MP
 from .core import leagues as LG
 from .config import SETTINGS, save_json
 from .style import C, SegBar, Tooltip, autowrap
+from .regex_page import in_sort_order
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 REFS_SECS = 600                     # Scan stash's pictures are built again at most this often
 ART_GAP = 0.5                       # 3.0.6: seconds between two of poe.ninja's pictures downloaded for Map Profit
@@ -310,6 +313,7 @@ class MapProfitPage:
         for cid, title, wd in (("qty", "Got", 60), ("each", "Each", 90), ("worth", "Worth", 90)):
             tv.heading(cid, text=title)
             tv.column(cid, width=wd, anchor="e", stretch=False)
+        sortable(tv, {"#0": "word", "qty": "number"})     # (Each and Worth mix div, exalted and chaos: as filled)
         sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         tv.pack(side="left", fill="both", expand=True)
@@ -767,10 +771,9 @@ class MapProfitPage:
         self.mp_view.pack(side="left", padx=(12, 0))
         tk.Label(bar, text="League", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 8))
         self.mp_lg = tk.StringVar(value=SETTINGS.get("league") or LG.ALL_LEAGUES)
-        lcb = ttk.Combobox(bar, textvariable=self.mp_lg, values=self.mp_league_choices(), state="readonly", width=18)
-        lcb.configure(postcommand=lambda: lcb.configure(values=self.mp_league_choices()))
+        lcb = dropdown(bar, self.mp_lg, self.mp_league_choices(), on_pick=lambda _v: self.mp_list_refresh(), width=18,
+                       postcommand=lambda: lcb.configure(values=self.mp_league_choices()))
         lcb.pack(side="left")
-        lcb.bind("<<ComboboxSelected>>", lambda _e: self.mp_list_refresh())
         self.mp_clear_btn = ttk.Button(bar, text="Clear all…", command=self.mp_clear_all)
         self.mp_clear_btn.pack(side="right")
         Tooltip(self.mp_clear_btn, "Hides or deletes every map in the list; asks first and offers a CSV.")
@@ -1029,6 +1032,10 @@ class MapProfitPage:
             for c, (title, wd, anc) in zip(("a", "b", "c", "d", "e"), cols):
                 tv.heading(c, text=title)
                 tv.column(c, width=wd, anchor=anc, stretch=c == "a")
+                tv.heading(c, command="")
+            # Profit mixes div, exalted and chaos, and When and the day labels aren't dates the shared keys read:
+            # those columns keep the order they're filled in.
+            sortable(tv, {"a": "word", "b": "time"} if view == "All Time" else {"b": "number"})
         if view == "All Time":
             for i, r in enumerate(runs):
                 iid = f"r{i}"
@@ -1048,7 +1055,7 @@ class MapProfitPage:
                 out.append((iid, dict(values=(label, n, MP.signed(div, fmt_div), MP.signed(div / n, fmt_div),
                                               MP.signed(div * 3600 / secs, fmt_div) if secs >= 60 else "–"))))
         from .inplace import tv_sync
-        tv_sync(tv, out)
+        tv_sync(tv, in_sort_order(tv, out))
         total = sum(r["div"] for r in runs)
         secs = sum(r["secs"] for r in runs)
         t = self.mp_totals()

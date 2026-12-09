@@ -93,14 +93,20 @@ class AppTables(unittest.TestCase):
         a = self.app
         seen = {}
 
-        def answer():
-            dlg = next(w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel)
-                       and w.title() == "Move to group")
-            cb = next(w for w in dlg.winfo_children() if w.winfo_class() == "TCombobox")
-            seen["typeable"] = getattr(cb, "_typeahead", False)
-            seen["width"] = int(cb.cget("width"))
-            cb.set("(no group)")
-            dlg.event_generate("<Return>")
+        def answer(tries=30):
+            dlg = next((w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel)
+                        and w.title() == "Move to group"), None)
+            if dlg is None:                              # (not up yet: look again; never leave the test waiting)
+                return self.root.after(100, answer, tries - 1) if tries else None
+            try:
+                cb = next(w for w in dlg.winfo_children() if w.winfo_class() == "TCombobox")
+                seen["typeable"] = getattr(cb, "_typeahead", False)
+                seen["width"] = int(cb.cget("width"))
+                cb.set("(no group)")
+                dlg.event_generate("<Return>")
+            finally:
+                if dlg.winfo_exists():
+                    dlg.destroy()
         self.root.after(300, answer)
         self.assertEqual(a.fav_group_choice("Move to group"), "")
         self.assertEqual(seen, {"typeable": True, "width": 32})
@@ -138,6 +144,53 @@ class AppTables(unittest.TestCase):
         with mock.patch.object(a, "lb_refresh") as r:
             a.lb_cls_box.event_generate("<<ComboboxSelected>>")
             r.assert_called_once()
+
+    # ---- Map Profit: the maps list and the check window
+    def test_map_profit_list(self):
+        from unittest import mock
+        a = self.app
+        runs = [{"id": "1", "map": "Bluff", "t": 1_700_000_300, "secs": 200, "div": 2.0, "rows": {}, "unknown": 0},
+                {"id": "2", "map": "abyss", "t": 1_700_000_200, "secs": 65, "div": 0.5, "rows": {}, "unknown": 0},
+                {"id": "3", "map": "Cenotes", "t": 1_700_000_100, "secs": 600, "div": 1.0, "rows": {}, "unknown": 0}]
+        tv = a.mp_tv
+        with mock.patch.object(a, "mp_runs", return_value=runs):
+            a.mp_view.pick("All Time", notify=False)
+            a.mp_list_refresh()
+            self.root.update()
+            self.assertEqual(tv.sorter.kinds, {"a": "word", "b": "time"})
+            self.click(tv, "b")
+            self.assertEqual(col(tv, "a"), ["Cenotes", "Bluff", "abyss"], "longest first")
+            self.assertEqual(tv.heading("b", "text"), "Time ▼")
+            self.click(tv, "a")
+            self.assertEqual(col(tv, "a"), ["abyss", "Bluff", "Cenotes"])
+            self.assertEqual(self.mark(tv, "a"), "▲")
+            a.mp_list_refresh()                          # a refill keeps the order, in place
+            self.root.update()
+            self.assertEqual(col(tv, "a"), ["abyss", "Bluff", "Cenotes"])
+            a.mp_view.pick("Daily", notify=False)        # another view: its own columns and kinds
+            a.mp_list_refresh()
+            self.root.update()
+            self.assertEqual(tv.sorter.kinds, {"b": "number"})
+            self.assertEqual(str(tv.heading("a", "command")), "")
+            self.assertEqual(tv.heading("a", "text"), "Day")
+            a.mp_view.pick("All Time", notify=False)
+            a.mp_list_refresh()
+
+    def test_map_profit_check_window(self):
+        from unittest import mock
+        a = self.app
+        with mock.patch.object(a, "_mp_gain", return_value={"Gold": 50, "Chaos Orb": 3, "Alchemy Orb": 12}), \
+                mock.patch.object(a, "mp_price", return_value=0.01):
+            dlg = a.mp_review({})
+        self.root.update()
+        self.addCleanup(dlg.destroy)
+        tv = next(w for w in dlg.winfo_children()[2].winfo_children() if w.winfo_class() == "Treeview")
+        self.click(tv, "#0")
+        self.assertEqual(col(tv, "#0"), ["Alchemy Orb", "Chaos Orb", "Gold"])
+        self.assertEqual(tv.heading("#0", "text"), "Item ▲")
+        self.click(tv, "qty")
+        self.assertEqual(col(tv, "qty"), ["+50", "+12", "+3"])
+        self.assertEqual(self.mark(tv, "qty"), "▼")
 
 
 if __name__ == "__main__":
