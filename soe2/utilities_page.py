@@ -180,7 +180,7 @@ class UtilitiesPage:
         from . import clipread, screenread
         screenread.release(vk)
         clipread.release(vk)
-        self.rx_key_up(vk)
+        UtilitiesPage.rx_key_up(self, vk)
         if vk == getattr(self, "pc_key_held", None):      # 3.3.2: the price check key is up
             self.pc_key_held = None
             # 3.4.1 owner: your release of the price check key lets go of Alt once more (the game can miss the
