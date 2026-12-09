@@ -36,10 +36,10 @@ class Lists(unittest.TestCase):
                                            "learned": "word"})
         for i, (tier, mod) in enumerate((("C  · auto", "b"), ("S", "c"), ("F", "a"), ("A", "d"))):
             tv.insert("", "end", iid=str(i), values=(tier, "Prefix", mod, "All tablets", "-"))
-        tv.sorter.click("tier")
+        tv.tk.call(tv.heading("tier", "command"))
         self.assertEqual(list(tv.get_children()), ["1", "3", "0", "2"], "S first, F last")
         self.assertEqual(tv.heading("tier", "text"), "Rating ▲")
-        tv.sorter.click("mod")
+        tv.tk.call(tv.heading("mod", "command"))
         self.assertEqual(list(tv.get_children()), ["2", "0", "1", "3"])
 
     def test_learned_list_keeps_your_order(self):
@@ -57,7 +57,7 @@ class Lists(unittest.TestCase):
             a.refresh_memory(True)
             tv = a.mem_tv
             self.assertNotIn("med", tv.sorter.kinds, "prices in mixed units don't sort")
-            tv.sorter.click("n")
+            tv.tk.call(tv.heading("n", "command"))
             self.assertEqual([tv.set(i, "n") for i in tv.get_children()], ["40", "12", "3"])
             a.refresh_memory(True)
             self.root.update()

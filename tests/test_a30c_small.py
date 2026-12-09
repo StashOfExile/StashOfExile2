@@ -30,7 +30,7 @@ class Base(unittest.TestCase):
         listkit._patch_treeview()                        # the app does this at start-up: listkit.install
 
     def click(self, tv, c):
-        tv.sorter.click(c)
+        tv.tk.call(tv.heading(c, "command"))
         self.root.update()
 
     def mark(self, tv, c):

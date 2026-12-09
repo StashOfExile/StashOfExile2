@@ -707,7 +707,7 @@ class SettingsPage:
         for cid, title, w, st in (("when", "When", 90, False), ("kind", "", 34, False), ("msg", "Message", 520, True)):
             tv.heading(cid, text=title)
             tv.column(cid, width=w, minwidth=30, stretch=st, anchor="center" if cid == "kind" else "w")
-        sortable(tv, {"when": "time", "msg": "word"})
+        sortable(tv, {"msg": "word"})      # When is a time of day over several days: the list stays newest first
         tv.pack(side="left", fill="x", expand=True)
         btns = tk.Frame(box, bg=P2)
         btns.pack(side="left", anchor="n", padx=(8, 0))

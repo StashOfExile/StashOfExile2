@@ -13,18 +13,8 @@ from .style import C, MONO, SegBar, Tooltip, flowify
 from .chrome import section as chrome_section
 from . import cleanguard as _cleanguard
 from .core import sortkeys as SK
-from .ui.sortable import sortable
+from .ui.sortable import in_sort_order, sortable
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
-
-
-def in_sort_order(tv, rows):
-    """rows for tv_sync, in the order the picked heading sorts them, so a refill stays in place."""
-    s = getattr(tv, "sorter", None)
-    if s is None or s.col is None or s.col == "#0":
-        return rows
-    at = list(tv["columns"]).index(s.col)
-    by_id = dict(rows)
-    return [(i, by_id[i]) for i in SK.order([(i, kw["values"][at]) for i, kw in rows], s.kinds[s.col], s.desc)]
 
 
 MAX_KEYS = 4                             # 2.132.7 Regex keys: one favorite each, pressed = copied

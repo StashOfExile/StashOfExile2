@@ -61,23 +61,23 @@ class Sorts(unittest.TestCase):
     def test_your_most_valuable(self):
         tv = self.h.ins_tables["mine"][0]
         self.assertEqual(col(tv, "name"), ["Doom Coil", "Apex Band", "Mire Grip"], "worth first, as filled")
-        tv.sorter.click("name")
+        tv.tk.call(tv.heading("name", "command"))
         self.root.update()
         self.assertEqual(col(tv, "name"), ["Apex Band", "Doom Coil", "Mire Grip"])
         self.assertEqual(tv.heading("name", "text"), "Item ▲")
-        tv.sorter.click("base")
-        tv.sorter.click("base")
+        tv.tk.call(tv.heading("base", "command"))
+        tv.tk.call(tv.heading("base", "command"))
         self.assertEqual(col(tv, "base"), ["Ring", "Gloves", "Amulet"])
         self.assertEqual(tv.heading("base", "text"), "Type ▼")
         self.assertNotIn("est", tv.sorter.kinds, "Worth mixes div, exalted and chaos: left as filled")
 
     def test_listings_seen(self):
         tv = self.h.ins_tables["seen"][0]
-        tv.sorter.click("name")
+        tv.tk.call(tv.heading("name", "command"))
         self.root.update()
         self.assertEqual(col(tv, "name"), ["Bold Loop", "Zeal Loop"])
         self.assertEqual(tv.heading("name", "text"), "Item ▲")
-        tv.sorter.click("mods")
+        tv.tk.call(tv.heading("mods", "command"))
         self.assertEqual(col(tv, "name"), ["Zeal Loop", "Bold Loop"])
 
     def test_slot_box_is_the_one_dropdown(self):

@@ -66,10 +66,10 @@ class Page(unittest.TestCase):
     def test_list_sorts_by_name_and_kind(self):
         tv = self.h.cal_tv
         self.assertEqual(tv.sorter.kinds, {"#0": "word", "kind": "word"})
-        tv.sorter.click("#0")
+        tv.tk.call(tv.heading("#0", "command"))
         self.assertEqual(list(tv.get_children()), ["b3", "b1", "b2"])
         self.assertEqual(tv.heading("#0", "text"), "Name ▲")
-        tv.sorter.click("#0")
+        tv.tk.call(tv.heading("#0", "command"))
         self.assertEqual(list(tv.get_children()), ["b2", "b1", "b3"])
         self.assertEqual(tv.heading("#0", "text"), "Name ▼")
         self.h.cal_refresh()

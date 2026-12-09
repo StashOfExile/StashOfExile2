@@ -21,7 +21,7 @@ from .wealth import WEALTH, wealth_display_name, wealth_rows, WPRICES, parse_sta
 from .style import C, SegBar, Tooltip, autowrap
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
-from .regex_page import in_sort_order
+from .ui.sortable import in_sort_order
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 

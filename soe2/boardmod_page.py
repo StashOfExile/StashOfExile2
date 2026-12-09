@@ -403,7 +403,7 @@ class BoardModPage:
         for c, w, txt in (("what", 200, "Strat"), ("by", 100, "By"), ("votes", 90, "Votes")):
             tv.heading(c, text=txt)
             tv.column(c, width=w)
-        sortable(tv, {"what": "word", "by": "word", "votes": "number"})
+        sortable(tv, {"what": "word", "by": "word"})     # Votes holds two counts: it doesn't sort
         tv.pack(fill="both", expand=True)
         pw.add(left, width=540)
         right = tk.Frame(pw, bg=P1)

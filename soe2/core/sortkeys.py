@@ -98,8 +98,8 @@ def key(kind, text):
         raise ValueError(f"unknown column kind: {kind!r}")
     if is_empty(text):
         return (1, "")
-    if kind == "word":                          # a leading mark, "◆ League", doesn't decide the order
-        return (0, re.sub(r"^[^\w]+", "", str(text).strip()).casefold() or str(text).strip())
+    if kind == "word":                          # a leading mark, "◆ League", doesn't decide the order; "+#" does
+        return (0, re.sub(r"^[^\w\x00-\x7f]+\s*", "", str(text).strip()).casefold() or str(text).strip())
     v = {"number": number, "time": seconds, "date": date_key, "rank": rank_key}[kind](text)
     return (1, str(text).casefold()) if v is None else (0, v)
 

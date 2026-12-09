@@ -6937,7 +6937,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             tv.column(cid, width=w, anchor=anchor, stretch=(cid in ("mods", "mod", "text")))
         # Price cells mix units, "2 div" beside "50 exalted", so they don't sort until a kind reads them
         kinds = {"base": "word", "mod": "word", "mods": "word", "text": "word", "data": "word", "mine": "word",
-                 "check": "word", "n": "number", "seen": "number", "total": "number", "lift": "number", "age": "time"}
+                 "check": "word", "n": "number", "seen": "number", "total": "number", "lift": "number"}
         kinds = {k: v for k, v in kinds.items() if k in tv["columns"]}
         col, desc = getattr(self, "_mem_sort", None) or (None, None)      # the order you picked, kept on a redraw
         sortable(tv, kinds, first=col if col in kinds else None, desc=desc,

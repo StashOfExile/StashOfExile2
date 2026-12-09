@@ -41,7 +41,7 @@ class AppTables(unittest.TestCase):
         lineicons._CACHE.clear()
 
     def click(self, tv, c):
-        tv.sorter.click(c)
+        tv.tk.call(tv.heading(c, "command"))
         self.root.update()
 
     def mark(self, tv, c):

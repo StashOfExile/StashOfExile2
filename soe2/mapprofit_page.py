@@ -11,7 +11,7 @@ from . import mapprofit as MP
 from .core import leagues as LG
 from .config import SETTINGS, save_json
 from .style import C, SegBar, Tooltip, autowrap
-from .regex_page import in_sort_order
+from .ui.sortable import in_sort_order
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 

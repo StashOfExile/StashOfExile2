@@ -33,11 +33,11 @@ class Lists(unittest.TestCase):
         self.p.unmatched_open()
         tv = self.p.unm_tv
         self.assertEqual(tv.sorter.kinds, {"mod": "word", "near": "word"})
-        tv.sorter.click("mod")
+        tv.tk.call(tv.heading("mod", "command"))
         self.assertEqual([tv.set(i, "mod") for i in tv.get_children()],
                          ["+# to Spirit", "+#% to Cold Resistance", "Adds # Fire Damage"])
         self.assertEqual(tv.heading("mod", "text"), "Mod ▲")
-        tv.sorter.click("mod")
+        tv.tk.call(tv.heading("mod", "command"))
         self.assertEqual(tv.set(tv.get_children()[0], "mod"), "Adds # Fire Damage")
         self.assertEqual(tv.heading("mod", "text"), "Mod ▼")
 
@@ -48,11 +48,9 @@ class Lists(unittest.TestCase):
         self.p.toasts = types.SimpleNamespace(history=hist, on_history=None)
         self.p.build_toast_log(self.root)
         tv = self.p.toast_tv
-        self.assertEqual(tv.sorter.kinds, {"when": "time", "msg": "word"})
-        tv.sorter.click("when")
-        self.assertEqual([tv.set(i, "msg") for i in tv.get_children()], ["Alpha", "Charlie", "Bravo"])
-        self.assertEqual(tv.heading("when", "text"), "When ▼")
-        tv.sorter.click("msg")
+        self.assertEqual(tv.sorter.kinds, {"msg": "word"}, "When is a time of day over several days")
+        self.assertEqual([tv.set(i, "msg") for i in tv.get_children()], ["Charlie", "Alpha", "Bravo"], "the last one shown first")
+        tv.tk.call(tv.heading("msg", "command"))
         self.assertEqual([tv.set(i, "msg") for i in tv.get_children()], ["Alpha", "Bravo", "Charlie"])
         self.assertEqual((tv.heading("msg", "text"), tv.heading("when", "text")), ("Message ▲", "When"))
         hist.append({"ts": base + 7200, "title": "Aardvark", "kind": "info"})

@@ -42,10 +42,10 @@ class Lists(unittest.TestCase):
             dlg = h.dr_reports()
         tv = dlg.dr_parts["tv"]
         self.assertEqual(tv.sorter.kinds["n"], "number")
-        tv.sorter.click("n")
+        tv.tk.call(tv.heading("n", "command"))
         self.assertEqual(list(tv.get_children()), ["2", "1", "3"])
         self.assertEqual(tv.heading("n", "text"), "Reports ▼")
-        tv.sorter.click("item")
+        tv.tk.call(tv.heading("item", "command"))
         self.assertEqual(list(tv.get_children()), ["2", "3", "1"])
         self.assertEqual((tv.heading("item", "text"), tv.heading("n", "text")), ("Item ▲", "Reports"))
         dlg.destroy()
@@ -62,22 +62,20 @@ class Lists(unittest.TestCase):
             p.build_feed(tab)
         tv = p.fd_list
         self.assertEqual(tv.sorter.kinds, {"item": "word", "price": "number", "mods": "word"})
-        tv.sorter.click("price")
+        tv.tk.call(tv.heading("price", "command"))
         self.assertEqual(list(tv.get_children()), ["c", "a", "b"], "high first, no price last")
         self.assertEqual(tv.heading("price", "text"), "Price ▼")
-        tv.sorter.click("price")
+        tv.tk.call(tv.heading("price", "command"))
         self.assertEqual(list(tv.get_children()), ["a", "c", "b"])
-        tv.sorter.click("item")
+        tv.tk.call(tv.heading("item", "command"))
         self.assertEqual(list(tv.get_children()), ["b", "a", "c"])
         self.assertEqual(tv.heading("item", "text"), "Item ▲")
         mods = p.fd_tv
-        self.assertEqual(mods.sorter.kinds, {"mod": "word", "before": "number", "after": "number"})
+        self.assertEqual(mods.sorter.kinds, {"mod": "word"}, "the Mod Book cells start with a count, not the median")
         for i, (mod, before) in enumerate((("b mod", "3 listings"), ("a mod", "the trade site doesn't know it"),
                                            ("c mod", "12 listings"))):
             mods.insert("", "end", iid=str(i), values=("☐", mod, before, ""))
-        mods.sorter.click("before")
-        self.assertEqual(list(mods.get_children()), ["2", "0", "1"])
-        mods.sorter.click("mod")
+        mods.tk.call(mods.heading("mod", "command"))
         self.assertEqual(list(mods.get_children()), ["1", "0", "2"])
         self.assertEqual(mods.heading("mod", "text"), "Mod ▲")
 

@@ -92,7 +92,7 @@ class FeedPage:
         for cid, title, w, a in cols:
             self.fd_tv.heading(cid, text=title)
             self.fd_tv.column(cid, width=w, anchor=a, stretch=cid in ("mod", "before", "after"))
-        sortable(self.fd_tv, {"mod": "word", "before": "number", "after": "number"})
+        sortable(self.fd_tv, {"mod": "word"})    # the two Mod Book cells start with a listing count, not the median
         self.fd_tv.pack(fill="x")
         self.fd_tv.tag_configure("unknown", foreground=C["muted"])
         self.fd_tv.tag_configure("up", foreground=C["green"])

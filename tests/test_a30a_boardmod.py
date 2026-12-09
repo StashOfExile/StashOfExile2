@@ -38,10 +38,10 @@ class Lists(unittest.TestCase):
         with mock.patch.object(B, "revisions", lambda _pid: (True, {"revisions": revs})):
             self.p.bm_history({"id": 9, "data": {"name": "X"}})
         tv = self.p.bm_hist_tv
-        tv.sorter.click("when")
+        tv.tk.call(tv.heading("when", "command"))
         self.assertEqual(list(tv.get_children()), ["2", "3", "1"], "newest first")
         self.assertEqual(tv.heading("when", "text"), "When ▼")
-        tv.sorter.click("by")
+        tv.tk.call(tv.heading("by", "command"))
         self.assertEqual(list(tv.get_children()), ["2", "1", "3"])
         self.assertEqual((tv.heading("by", "text"), tv.heading("when", "text")), ("By ▲", "When"))
 
@@ -53,7 +53,7 @@ class Lists(unittest.TestCase):
             self.p.bm_inbox()
         tv = self.p.bm_inbox_tv
         self.assertNotIn("#0", tv.sorter.kinds)
-        tv.sorter.click("strat")
+        tv.tk.call(tv.heading("strat", "command"))
         self.assertEqual(list(tv.get_children()), ["sug", "mine"], "the groups stay")
         self.assertEqual(list(tv.get_children("sug")), ["s2", "s1"])
         self.assertEqual(list(tv.get_children("mine")), ["m4", "m3"])
@@ -66,9 +66,9 @@ class Lists(unittest.TestCase):
                 mock.patch.object(B, "review_queue", lambda: (True, d)):
             self.p.bm_review_queue()
         tv = self.p.bm_rq_tv
-        tv.sorter.click("votes")
-        self.assertEqual(list(tv.get_children("revs")), ["r2", "r3", "r1"])
-        self.assertEqual(tv.heading("votes", "text"), "Votes ▼")
+        self.assertNotIn("votes", tv.sorter.kinds, "Votes holds two counts: it doesn't sort")
+        tv.tk.call(tv.heading("by", "command"))
+        self.assertEqual(tv.heading("by", "text"), "By ▲")
 
 
 if __name__ == "__main__":
