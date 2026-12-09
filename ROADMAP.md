@@ -706,7 +706,7 @@ Features on the Feature Tree:
   _new feature_
 - Most valuable items and mods  
   _upgrade_
-- Highest listings seen  
+- Most expensive listings seen  
   _upgrade_
 - Item Forge: Build or find an item; log what each craft step cost.  
   _new feature · beta_

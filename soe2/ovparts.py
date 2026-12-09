@@ -97,12 +97,8 @@ class OverlayParts:
             self.maprank_btns[rk] = b
         row2 = tk.Frame(body, bg=bg)
         row2.pack(fill="x", pady=(8, 0))
-        from .config import SETTINGS, save_json
-        opts = [("later", "Not now"), ("never", "Never for this map")]
-        if not SETTINGS.get("rank_card_seen"):              # 2.98.5: the first card you see: a way out of ranking
-            SETTINGS["rank_card_seen"] = True
-            save_json("settings.json", SETTINGS)
-            opts.append(("optout", "Opt out"))
+        # 3.4.6 owner, 1 Dec: every card offers Never ask again; it turns off Ask me to rank a map I haven't ranked
+        opts = [("later", "Not now"), ("never", "Never for this map"), ("optout", "Never ask again")]
         for key, label in opts:
             b = ttk.Button(row2, text=label, style=self.ov_btn("Quiet.TButton"), command=lambda k=key: self.maprank_skip(name, k))
             b.pack(side="left", padx=(0, 8))
@@ -143,7 +139,7 @@ class OverlayParts:
             buglog.caught()
 
     def maprank_skip(self, name, how):
-        if how == "optout":                                  # 2.98.5: no more rank cards (Map Library brings them back)
+        if how == "optout":                                  # Never ask again: Map Library brings the cards back
             self.tracker_cfg()["rank_ask"] = False
             self.tracker_save()
             v = getattr(self, "ml_rank_ask", None)
