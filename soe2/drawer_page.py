@@ -496,7 +496,7 @@ class DrawerHost:
                 self.log_error(f"opening {page}")
         if hasattr(self, "shell"):
             self.root.after(30, self.shell.show_all)
-        self.root.after(300, lambda: self._drawer_check_shown(focus, fg))
+        self.root.after(300, lambda: self._drawer_check_shown(focus, fg, why))
         self.drawer_asks_soon(1500)                 # (held questions: once the app has the keyboard)
 
     def _drawer_crumbs_on(self):
@@ -523,14 +523,23 @@ class DrawerHost:
             buglog.caught()
         return D.flip_for_cursor(side, D.cursor_pos(self.root, self.drawer_ad.hwnd()), self.drawer_target, game)
 
-    def _drawer_check_shown(self, focus, fg):
-        """Risk 1 (PLAN): Tk must think the window is shown 300 ms later."""
+    def _drawer_check_shown(self, focus, fg, why=""):
+        """Risk 1 (PLAN): Tk must think the window is shown 300 ms later. 9 Dec owner: the Drawer key left the app
+        behind the game, blinking in the taskbar, with its handle on the hidden Drawer's edge mid-screen. Windows:
+        a Drawer the key showed that still isn't in front is brought forward once more, else put away again, so the
+        handle goes back to the game's edge and the next press shows it."""
         try:
             if self.drawer_st.visible != D.SHOWN:
                 return
             if focus:
                 if self.root.state() in ("iconic", "withdrawn"):
                     self.root.deiconify()
+                win = getattr(self.drawer_ad, "win", False)
+                if why == "key" and win and self.drawer_st.as_drawer() and not self.drawer_app_front():
+                    if not D.force_foreground(self.drawer_ad.hwnd()):
+                        buglog.record("debug", "drawer key show", "not in front")
+                        self.drawer_st.away()
+                        self._drawer_away_now("refused")
             else:
                 self.drawer_ad.quiet_check(fg)
         except tk.TclError:
