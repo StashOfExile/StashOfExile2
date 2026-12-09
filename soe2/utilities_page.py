@@ -221,7 +221,8 @@ class UtilitiesPage:
                 return True
         except Exception:
             pass
-        return False
+        from .ui import itempaste                          # r188 owner: Make an Item or Craft Cost Tracker shows
+        return itempaste.capturing(self) is not None
 
     def ev_goto(self):
         self.shell.goto()

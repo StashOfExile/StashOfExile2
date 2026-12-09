@@ -9,7 +9,9 @@ from . import buglog
 from . import makeitem as MI
 from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, HEAD, Tooltip
+from .core import itemfill as IF
 from .ui.dropdown import dropdown
+from .ui.itempaste import PasteBox
 from .ui.sortable import sortable
 
 KINDS = ("All", "Prefix", "Suffix", "Desecrated", "Crafted")
@@ -59,6 +61,7 @@ class MakeItemView:
 
         right = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
         right.grid(row=0, column=1, sticky="nsew", padx=(S_, 0))
+        self.paste = PasteBox(right, self._fill_from).pack(fill="x", padx=S_, pady=(S_, 0))   # r188 owner
         form = tk.Frame(right, bg=C["panel2"])
         form.pack(fill="x", padx=S_, pady=(S_, XS))
         form.columnconfigure(0, weight=1)
@@ -83,6 +86,10 @@ class MakeItemView:
             ttk.Radiobutton(chips, text=k, value=k, variable=self.kind, style="Toolbutton",
                             command=self.fill).pack(side="left", padx=(0, XS))
 
+        self._build_list(right)
+
+    def _build_list(self, right):
+        """The mods the base can roll, with their tier, item level and chance."""
         wrap = tk.Frame(right, bg=C["panel2"])
         wrap.pack(fill="both", expand=True, padx=S_, pady=(0, XS))
         self.tree = ttk.Treeview(wrap, columns=("tier", "ilvl", "chance"), show="tree headings", selectmode="browse")
@@ -225,6 +232,31 @@ class MakeItemView:
         self.rid = None
         self.fill()
         self.draw_card()
+
+    # ---- r188 owner: copy any item in, then change its mods
+    def take_copy(self, text):
+        """The copy key's one read, or a paste -> this page. -> "Make an Item" when it took the item, else None."""
+        return "Make an Item" if self.paste.feed(text) else None
+
+    def _fill_from(self, text):
+        """A copied item -> its base, item level, quality, sockets and mods here. -> (took it, the status line)."""
+        got = IF.read_copy(text, MI.bases())
+        if got["error"]:
+            return False, f"✕ {got['error']}."
+        self.base.set(got["base"])
+        if got["ilvl"]:
+            self.ilvl.set(str(got["ilvl"]))
+        self.quality.set(str(min(20, int(got["quality"] or 0))))
+        self.sockets.set(str(min(6, int(got["sockets"] or 0))))
+        self.mods = []
+        self.reload()
+        self.mods, missed = IF.match_mods(got["mods"], self.opts)
+        self.open_key, self.rid = None, None
+        self.fill()
+        self.draw_card()
+        n = len(self.mods)
+        line = f"✓ {got['base']} · {n} mod{'s' if n != 1 else ''}"
+        return True, line + (f" · ✕ {len(missed)} not found" if missed else "")
 
     # ---- the item, as the game shows it
     def draw_card(self):
