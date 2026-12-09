@@ -88,7 +88,7 @@ class AppTables(unittest.TestCase):
         self.root.update()
         self.assertEqual(col(tv, "name"), ["Bravo", "Charlie", "Delta", "alpha"])
 
-    # ---- Favorites: its list keeps your own order (drag to reorder); the group box is the one dropdown
+    # ---- Favorites: its list keeps your own order, set by dragging; the group box is the one dropdown
     def test_favorites_group_box(self):
         a = self.app
         seen = {}
@@ -96,7 +96,7 @@ class AppTables(unittest.TestCase):
         def answer(tries=30):
             dlg = next((w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel)
                         and w.title() == "Move to group"), None)
-            if dlg is None:                              # (not up yet: look again; never leave the test waiting)
+            if dlg is None:                              # not up yet: look again, never leave the test waiting
                 return self.root.after(100, answer, tries - 1) if tries else None
             try:
                 cb = next(w for w in dlg.winfo_children() if w.winfo_class() == "TCombobox")
@@ -120,7 +120,7 @@ class AppTables(unittest.TestCase):
             a.pc_hist_cb.event_generate("<<ComboboxSelected>>")
             pick.assert_called_once()
 
-    # ---- Bulk Pricing: the list sorts with its own headings (by each item's own values); the filters are the one
+    # ---- Bulk Pricing: the list sorts with its own headings, by each item's own values; the filters are the one
     # dropdown, and a pick never starts a search
     def test_bulk_filter_boxes(self):
         from unittest import mock
@@ -217,6 +217,42 @@ class AppTables(unittest.TestCase):
         with mock.patch.object(a, "wealth_draw_chart") as draw, mock.patch("soe2.wealth_page.save_json"):
             rb.event_generate("<<ComboboxSelected>>")
             draw.assert_called_once()
+
+    # ---- Farming Strategies › the Forge: the mods and the pairs sort; the Type box is the one dropdown
+    def test_forge_mods_and_pairs(self):
+        from unittest import mock
+        from soe2 import crafthelper as CH
+        a = self.app
+        def mod(i, text, side):
+            return {"id": f"m{i}", "text": text, "tags": ["Any"], "side": side}
+        data = [(mod(1, "more rare monsters", "Prefix"), True, ("A", "market", 3), None),
+                (mod(2, "increased pack size", "Suffix"), True, ("S", "you", 0), None),
+                (mod(3, "Delirious maps", "Prefix"), False, ("C", "market", 9), None)]
+        pairs = [{"letter": "B", "base": "tablet", "n": 4}, {"letter": "S", "base": "tablet", "n": 30},
+                 {"letter": "A", "base": "tablet", "n": 12}]
+        a.mm_tab_only.set(False)
+        a.mm_tab_type.set("All")
+        with mock.patch.object(a, "mm_tab_data", return_value=data), mock.patch.object(CH, "pairs", return_value=pairs), \
+                mock.patch.object(CH, "sid_names", return_value={}), \
+                mock.patch.object(CH, "pair_text", side_effect=lambda k, pr, n: f"pair {pr['n']}"):
+            a.mm_tab_fill()
+        self.root.update()
+        tv, pt = a.mm_tab_tree, a.mm_ch_ptree
+        self.click(tv, "tier")
+        self.assertEqual(col(tv, "tier"), ["S", "A", "C"], "best first")
+        self.assertEqual(tv.heading("tier", "text"), "Rating ▲")
+        self.click(tv, "mod")
+        self.assertEqual(col(tv, "mod"), ["Delirious maps", "Increased pack size", "More rare monsters"])
+        self.click(pt, "from")
+        self.assertEqual(col(pt, "tier"), ["S", "A", "B"], "most listings first")
+        self.assertEqual(self.mark(pt, "from"), "▼")
+        self.click(pt, "tier")
+        self.click(pt, "tier")
+        self.assertEqual(col(pt, "tier"), ["B", "A", "S"])
+        self.is_dropdown(a.mm_tab_type_cb, 11)
+        with mock.patch.object(a, "mm_tab_fill") as fill:
+            a.mm_tab_type_cb.event_generate("<<ComboboxSelected>>")
+            fill.assert_called_once()
 
 
 if __name__ == "__main__":

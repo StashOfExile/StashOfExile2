@@ -313,7 +313,7 @@ class MapProfitPage:
         for cid, title, wd in (("qty", "Got", 60), ("each", "Each", 90), ("worth", "Worth", 90)):
             tv.heading(cid, text=title)
             tv.column(cid, width=wd, anchor="e", stretch=False)
-        sortable(tv, {"#0": "word", "qty": "number"})     # (Each and Worth mix div, exalted and chaos: as filled)
+        sortable(tv, {"#0": "word", "qty": "number"})     # Each and Worth mix div, exalted and chaos: as filled
         sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         tv.pack(side="left", fill="both", expand=True)

@@ -27,7 +27,7 @@ class Base(unittest.TestCase):
         except tk.TclError:
             self.skipTest("no display")
         self.addCleanup(self.root.destroy)
-        listkit._patch_treeview()                        # (the app does this at start-up: listkit.install)
+        listkit._patch_treeview()                        # the app does this at start-up: listkit.install
 
     def click(self, tv, c):
         tv.sorter.click(c)
