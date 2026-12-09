@@ -677,8 +677,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._top_label()
         self.hdr_layout()
         self.apply_topmost()
-        self._say("Always on top is " + ("on: the Drawer and the full window stay in front of other windows."
-                                         if SETTINGS["on_top"] else "off."), 8)
+        self._say("Always on top is " + ("on." if SETTINGS["on_top"] else "off."), 8)   # owner d60: the label says it
 
     def on_x(self):
         """3.4.0 owner: the window's X keeps the app running in the tray, unless Close to system tray is off

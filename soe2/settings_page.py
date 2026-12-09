@@ -360,8 +360,6 @@ class SettingsPage:
         self.top_btn = ttk.Checkbutton(trow, text="Always on top", variable=self.top_var,      # r185 owner: both shapes
                                        command=self.on_top_toggle)
         self.top_btn.pack(side="left")
-        tk.Label(trow, text="The Drawer and the full window stay in front of other windows.", bg=P2, fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
         from .style import flowify
         flowify(trow)                                   # D3: wraps at Drawer width
         drow = tk.Frame(row.master, bg=P2)              # 3.3.0 owner: the Dashboard's Feature Spotlight card
