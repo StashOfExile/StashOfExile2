@@ -116,24 +116,29 @@ def count_text(tree, used):
     return f"{tree.name} · {taken} of {tree.points()}"
 
 
-def tree_panel(cv, x0, x1, y, keys, saved, cur, on_tab, pick=None, tag="at"):
+def tree_panel(cv, x0, x1, y, keys, saved, cur, on_tab, pick=None, tag="at", clear=None, changed=None):
     """Tabs, one count line and every tree in keys, drawn once; only cur's tree shows. saved: {key: ids}.
     on_tab(key) keeps the open tab. pick: None for read only, else fn(key, node id) -> the tree's new ids or None.
-    -> y under the panel."""
+    clear: fn(key) -> the ids it dropped, drawn as Clear picks for the shown tree. changed: fn() after a pick or a
+    clear. -> y under the panel."""
     trees = {k: AT.load(k) for k in keys}
     trees = {k: t for k, t in trees.items() if t is not None}
     if not trees:
         return y
     cur = cur if cur in trees else next(iter(trees))
-    box = {"cur": cur}
+    box = {"cur": cur, "ids": {k: set(saved.get(k) or ()) for k in trees}, "trees": trees, "changed": changed}
     if len(trees) > 1:
         y = _tabs(cv, list(trees), cur, x0, y, tag, lambda k: _show(cv, box, k, on_tab, tag)) + 10
+    row = 36 if clear else 20
     for k, t in trees.items():
-        cv.text(x0, y, count_text(t, set(saved.get(k) or ())), ("Segoe UI", 9), fill=cv.c("text_muted"),
-                tags=(f"{tag}_count_{k}", f"{tag}_g_{k}"))
+        cv.text(x0, y + row / 2, count_text(t, box["ids"][k]), ("Segoe UI", 9), fill=cv.c("text_muted"),
+                anchor="w", tags=(f"{tag}_count_{k}", f"{tag}_g_{k}"))
         if k != cur:
             cv.itemconfigure(f"{tag}_count_{k}", state="hidden")
-    y += 20
+    if clear:
+        box["clear"] = (clear, x1, y)
+        _clear_button(cv, box, tag)
+    y += row + 4
     bottom = y
     for k, t in trees.items():
         ttag = f"{tag}_{k}"
@@ -142,22 +147,56 @@ def tree_panel(cv, x0, x1, y, keys, saved, cur, on_tab, pick=None, tag="at"):
         if pick:
             for nid, n in t.nodes.items():
                 if n["kind"] != "start":
-                    cv.acts[f"{ttag}_{nid}"] = lambda k=k, t=t, nid=nid: _pick(cv, t, k, nid, pick, tag)
+                    cv.acts[f"{ttag}_{nid}"] = lambda k=k, t=t, nid=nid: _pick(cv, box, t, k, nid, pick, tag)
     return bottom
 
 
-def _pick(cv, tree, key, nid, pick, tag):
+def _pick(cv, box, tree, key, nid, pick, tag):
     ids = pick(key, nid)
     if ids is None:
         return
+    box["ids"][key] = set(ids)
     restyle(cv, tree, nid, ids, f"{tag}_{key}")
-    cv.itemconfigure(f"{tag}_count_{key}", text=count_text(tree, set(ids)))
+    _after(cv, box, key, tag)
+
+
+def _after(cv, box, key, tag):
+    cv.itemconfigure(f"{tag}_count_{key}", text=count_text(box["trees"][key], box["ids"][key]))
+    if "clear" in box:
+        _clear_button(cv, box, tag)
+    if box["changed"]:
+        box["changed"]()
+
+
+def _clear(cv, box, tag):
+    """Clear picks: drops every taken node of the shown tree, each restyled in place."""
+    key = box["cur"]
+    dropped = box["clear"][0](key) or ()
+    box["ids"][key] = set()
+    for nid in dropped:
+        if nid in box["trees"][key].nodes:
+            restyle(cv, box["trees"][key], nid, (), f"{tag}_{key}")
+    _after(cv, box, key, tag)
+
+
+def _clear_button(cv, box, tag):
+    """The shown tree's Clear picks, grayed while it has none. Only its own items are drawn again."""
+    btag = f"{tag}_clear"
+    cv.delete(btag)
+    for table in (cv.acts, cv.lifts, cv.tips):
+        table.pop(btag, None)
+    _fn, x1, y = box["clear"]
+    on = bool(box["ids"][box["cur"]])
+    cv.button(x1, y, "Clear picks", btag, lambda: _clear(cv, box, tag), h=32, anchor="e", enabled=on,
+              tip="Untick the picks" if on else "Nothing picked yet")
 
 
 def _show(cv, box, key, on_tab, tag):
     if key == box["cur"]:
         return
     old, box["cur"] = box["cur"], key
+    if "clear" in box:
+        _clear_button(cv, box, tag)
     cv.itemconfigure(f"{tag}_g_{old}", state="hidden")
     cv.itemconfigure(f"{tag}_g_{key}", state="normal")
     _tab_look(cv, old, False, tag)
