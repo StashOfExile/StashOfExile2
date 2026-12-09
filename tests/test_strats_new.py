@@ -346,7 +346,7 @@ class Page(unittest.TestCase):
         self.pump()
         cv = a.mm_new_cv
         words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
-        self.assertIn("League", words)
+        self.assertIn("LEAGUE", words)
         self.assertIn("✓ Forbidden Rites", words)
         a.mm_new_pick("league", "Standard")
         self.assertEqual(a.mm_nd["league"], "Standard")
