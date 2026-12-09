@@ -135,7 +135,7 @@ class GearBookPage:
             ns.tv.column(cid, width=w, anchor=anchor, stretch=(cid == "mod"))
         kinds = {"rate": "rank", "type": "word", "mod": "word"}
         if cat == "gear":
-            kinds["on"] = "number"                  # Unique rules: that column has no heading and no cells
+            kinds["on"] = "number"                  # Gear rules only: on Unique rules that column is empty
         sortable(ns.tv, kinds)
         sb = ttk.Scrollbar(vp.body, orient="vertical", command=ns.tv.yview)
         ns.tv.configure(yscrollcommand=sb.set)

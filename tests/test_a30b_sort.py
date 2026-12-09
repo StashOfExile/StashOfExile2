@@ -197,5 +197,25 @@ class UnderTheHood(Gui):
         self.assertEqual(mods, sorted(mods, reverse=True))
 
 
+
+
+class CopyShownOnly(unittest.TestCase):
+    def test_a_hidden_column_is_never_copied(self):
+        import tkinter as tk
+        from tkinter import ttk
+        from soe2.listkit import rows_text
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        tv = ttk.Treeview(root, columns=("used", "cost", "cost_div"), displaycolumns=("used", "cost"), show="headings")
+        i = tv.insert("", "end", values=("Chaos Orb", "1.5 div", "1.5"))
+        self.assertEqual(rows_text(tv, [i]), "Chaos Orb\t1.5 div")
+        tv2 = ttk.Treeview(root, columns=("a", "b"), show="headings")
+        j = tv2.insert("", "end", text="", values=("x", "y"))
+        self.assertEqual(rows_text(tv2, [j]), "x\ty")
+
+
 if __name__ == "__main__":
     unittest.main()

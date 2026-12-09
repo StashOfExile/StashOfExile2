@@ -117,9 +117,16 @@ def _patch_treeview():
 
 # ================================================================ copying rows
 def rows_text(tree, iids):
+    """The rows as tab-separated text: only the columns the list shows, in the order it shows them (3.4.6: a hidden
+    sort column never reaches the clipboard)."""
     lines = []
+    cols = list(tree["columns"] or ())
+    shown = list(tree["displaycolumns"] or ())
+    if not shown or shown == ["#all"]:
+        shown = cols
     for iid in iids:
-        vals = list(tree.item(iid, "values") or ())
+        allv = list(tree.item(iid, "values") or ())
+        vals = [allv[cols.index(c)] if c in cols and cols.index(c) < len(allv) else "" for c in shown]
         txt = tree.item(iid, "text")
         if txt:
             vals.insert(0, txt)
