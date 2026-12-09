@@ -11,9 +11,12 @@ cached numbers."""
 LINE = ("While the app runs, sends this PC's random ID to the StashOfExile2 community server every 10 minutes, so "
         "the Dashboard can show how many people use the app. It is the same ID each time. Never your name, character "
         "or account.")
-DETAIL = ("A separate ID, used only for Count me as a user. It is not the install ID. The server stores it hashed with "
-          "the time it was last seen, and deletes it after 30 days without hearing from this PC. Leave and delete my "
-          "data deletes it immediately.")
+# n20261201f owner: a privacy ⓘ says one fact per line, each at most 15 words
+DETAIL = ("A separate ID, used only for Count me as a user.\n"
+          "It is not the install ID.\n"
+          "The server keeps it hashed, with the time it was last seen.\n"
+          "The server deletes it after 30 days without hearing from this PC.\n"
+          "Leave and delete my data deletes it immediately.")
 SHORT = ("This PC's random ID, every 10 minutes while the app runs, so the Dashboard can count users. Never your name, "
          "character or account.")
 import threading

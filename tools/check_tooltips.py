@@ -38,6 +38,57 @@ def text_of(node):
     return None
 
 
+_CONSTS = {}
+
+
+def _consts(path):
+    """A module's string constants and its relative imports -> ({NAME: text}, {alias: (file, name or None)})."""
+    if path in _CONSTS:
+        return _CONSTS[path]
+    c, imp = {}, {}
+    try:
+        tree = ast.parse(open(path, encoding="utf-8").read())
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        _CONSTS[path] = (c, imp)
+        return _CONSTS[path]
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+            t = text_of(n.value)
+            if t:
+                c[n.targets[0].id] = t
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom) and n.level >= 1:
+            base = os.path.dirname(path)
+            for _ in range(n.level - 1):
+                base = os.path.dirname(base)
+            for a in n.names:
+                if n.module:
+                    imp[a.asname or a.name] = (os.path.join(base, *n.module.split(".")) + ".py", a.name)
+                else:
+                    imp[a.asname or a.name] = (os.path.join(base, a.name) + ".py", None)
+    _CONSTS[path] = (c, imp)
+    return _CONSTS[path]
+
+
+def resolve(path, node):
+    """n20261201f owner: a tooltip given as a constant, here or imported, is checked too."""
+    t = text_of(node)
+    if t is not None:
+        return t
+    c, imp = _consts(path)
+    if isinstance(node, ast.Name):
+        if node.id in c:
+            return c[node.id]
+        src = imp.get(node.id)
+        if src and src[1]:
+            return _consts(src[0])[0].get(src[1])
+    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+        src = imp.get(node.value.id)
+        if src and src[1] is None:
+            return _consts(src[0])[0].get(node.attr)
+    return None
+
+
 def tooltips(path):
     """-> [(line, text)] of the tooltips written in one file."""
     try:
@@ -50,12 +101,12 @@ def tooltips(path):
             f = n.func
             name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
             if name == "Tooltip" and len(n.args) >= 2:
-                t = text_of(n.args[1])
+                t = resolve(path, n.args[1])
                 if t:
                     out.append((n.lineno, t))
             for k in n.keywords:
                 if k.arg == "tip":
-                    t = text_of(k.value)
+                    t = resolve(path, k.value)
                     if t:
                         out.append((n.lineno, t))
         if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Subscript):
@@ -68,7 +119,8 @@ def tooltips(path):
 
 
 def problems(text):
-    words = len(text.split())
+    """n20261201f owner: a privacy ⓘ may hold one fact per line; each line is at most 15 words."""
+    words = max(len(ln.split()) for ln in str(text).split("\n"))
     out = []
     if words > MAX_WORDS:
         out.append(f"{words} words")
@@ -79,7 +131,8 @@ def problems(text):
 
 def scan():
     rows = []
-    files = [os.path.join("soe2", f) for f in sorted(os.listdir(os.path.join(ROOT, "soe2"))) if f.endswith(".py")]
+    files = sorted(os.path.relpath(os.path.join(d, f), ROOT) for d, _s, fs in os.walk(os.path.join(ROOT, "soe2"))
+                   for f in fs if f.endswith(".py"))             # n20261201f: the subfolders too
     files.append("stashofexile2.py")
     for rel in files:
         if rel.replace("\\", "/") in SKIP:

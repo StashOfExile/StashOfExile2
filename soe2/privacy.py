@@ -110,4 +110,4 @@ def public_league(league):
 # account or character names): the one line every community-name ask shows, and its ⓘ
 # r93 (owner, 2026-11-30): shown as a line, not only on hover
 NAME_RULE = "Choose a name that is not your in-game account or character name to prevent potential abuse."   # r97 owner
-NAME_TIP = "Other players see it beside your strats and leaderboard times. 2-24 letters, numbers, spaces, _ . or -."
+NAME_TIP = "Shown beside your strats and leaderboard times: 2-24 letters, numbers, spaces, _ . or -."
