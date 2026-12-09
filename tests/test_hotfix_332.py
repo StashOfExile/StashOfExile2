@@ -149,6 +149,8 @@ class SetupCounts(unittest.TestCase):
 
         class App(FeaturesPage):
             HELPER_GROUPS = [("In maps", ["breach", "ritual"]), ("Misc", ["music"])]
+            from soe2.tracker_page import TrackerPage as _TP
+            _ov_rows = _TP._ov_rows                # Setup lists pages on the shared switch rows
             HELPER_NAMES = {"breach": "Breach", "ritual": "Ritual", "music": "Music"}
 
             def helper_switch_on(self, k):
@@ -202,14 +204,14 @@ class SetupCounts(unittest.TestCase):
         vars_ = w.setup_state["feats"]
         n = len(vars_)
         root.update_idletasks()
-        self.assertEqual(self._count_line(w), [f"✓ {n} of {n} features on"])
+        self.assertEqual(self._count_line(w), [f"✓ {n} of {n} pages on"])
         keys = list(vars_)
         vars_[keys[0]].set(False)
         vars_[keys[1]].set(False)
-        self.assertEqual(self._count_line(w), [f"✓ {n - 2} of {n} features on"])
+        self.assertEqual(self._count_line(w), [f"✓ {n - 2} of {n} pages on"])
         for v in vars_.values():
             v.set(False)
-        self.assertEqual(self._count_line(w), [f"✖ 0 of {n} features on"])
+        self.assertEqual(self._count_line(w), [f"✖ 0 of {n} pages on"])
 
     def test_helpers_count_follows_the_ticks(self):
         w, root = self._setup()
@@ -238,7 +240,7 @@ class SetupCounts(unittest.TestCase):
                 walk(c)
         walk(w)
         self.assertIn("Everything is on. Untick what you don't need.", texts)
-        self.assertIn("An unticked feature leaves the menu. The Overlay is next.", texts)
+        self.assertIn("An unticked page leaves the menu. The Overlay is next.", texts)
 
 
 class SetupTitleOnlyWhenAllOn(SetupCounts):

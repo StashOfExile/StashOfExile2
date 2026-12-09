@@ -49,6 +49,8 @@ def make_app(root):
 
     class A(FeaturesPage):
         HELPER_GROUPS = [("In maps", ["breach", "ritual"]), ("Misc", ["music"])]
+        from soe2.tracker_page import TrackerPage as _TP
+        _ov_rows = _TP._ov_rows                # Setup lists pages on the shared switch rows
         HELPER_NAMES = {"breach": "Breach", "ritual": "Ritual", "music": "Music"}
         league_combo = App.league_combo
         _alive, newest_league = staticmethod(App._alive), staticmethod(App.newest_league)
