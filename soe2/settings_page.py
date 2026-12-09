@@ -962,8 +962,11 @@ class SettingsPage:
         row = section("Opacity", "How see-through the overlay windows are: 100% is solid.")
         v = tk.IntVar(value=max(OPACITY_MIN, self.ov_opacity_get("session")))
         self.ov_op_vars = {"all": v}
-        ttk.Scale(row, from_=OPACITY_MIN, to=255, variable=v, orient="horizontal", length=260,
-                  command=lambda _v: self.on_ov_opacity()).pack(side="left")
+        sc = ttk.Scale(row, from_=OPACITY_MIN, to=255, variable=v, orient="horizontal", length=260,
+                       command=lambda _v: self.on_ov_opacity())
+        sc.pack(side="left")
+        from .ui.slider import as_percent
+        as_percent(sc)
         pct = tk.Label(row, text=f"{round(v.get() * 100 / 255)}%", bg=P2, fg=C["muted"], font=(MONO, 9), width=5,
                        anchor="e")
         pct.pack(side="left", padx=(8, 0))

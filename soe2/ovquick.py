@@ -259,8 +259,11 @@ class OverlayQuick:
         self.ovq_op_pct = tk.Label(orow, text=f"{round(ov.get() * 100 / 255)}%", bg=P1, fg=Q["muted"],
                                    font=(F, 9), width=5, anchor="e")
         self.ovq_op_pct.pack(side="right")
-        ttk.Scale(orow, from_=OPACITY_MIN, to=255, variable=ov, orient="horizontal", length=150,
-                  command=lambda _v: self.on_ov_opacity(value=ov.get())).pack(side="right")
+        sc = ttk.Scale(orow, from_=OPACITY_MIN, to=255, variable=ov, orient="horizontal", length=150,
+                       command=lambda _v: self.on_ov_opacity(value=ov.get()))
+        sc.pack(side="right")
+        from .ui.slider import as_percent
+        as_percent(sc)
         row("Sound", SETTINGS.get("helpers_sound", True), self.helpers_sound_set)
         # 2.120.1: Lock position and Click-through, as in Options (Hide from captures is in Settings › Advanced)
         self.ovq_lock = row("Lock position", cfg.get("mlocked"), self._ovq_lock)
