@@ -12,8 +12,14 @@ RANKS = ("S", "A", "B", "C", "D", "E", "F")             # tiers S to F; F means 
 
 _NUM = re.compile(r"[-+]?\d[\d,]*(?:\.\d+)?|[-+]?\.\d+")
 _SUFFIX = {"k": 1e3, "m": 1e6, "b": 1e9}
-_UNITS = {"d": 86400, "h": 3600, "m": 60, "s": 1}
+_UNITS = {"d": 86400, "day": 86400, "days": 86400, "h": 3600, "hr": 3600, "hrs": 3600, "hour": 3600, "hours": 3600,
+          "m": 60, "min": 60, "mins": 60, "minute": 60, "minutes": 60, "s": 1, "sec": 1, "secs": 1}
+_UNIT = re.compile(r"(\d+(?:\.\d+)?)\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|secs?|s)\b")
 _DATE = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?")
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_MON = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", re.I)
+_CLOCK = re.compile(r"\b(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?", re.I)
+_MINUS = "\u2212\u2013"                      # the minus sign and the en dash some pages write for negatives
 
 
 def is_empty(text):
@@ -23,6 +29,8 @@ def is_empty(text):
 def number(text):
     """"1,234" -> 1234; "12.5k" -> 12500; "+3.5 div" -> 3.5; "75%" -> 75. None when there is no number."""
     s = str(text).strip().lower()
+    for ch in _MINUS:
+        s = s.replace(ch, "-")
     m = _NUM.search(s)
     if not m:
         return None
@@ -42,7 +50,7 @@ def seconds(text):
         for p in clock.group(0).split(":"):
             total = total * 60 + int(p)
         return float(total)
-    units = re.findall(r"(\d+(?:\.\d+)?)\s*([dhms])\b", s)
+    units = _UNIT.findall(s)
     if units:
         return float(sum(float(n) * _UNITS[u] for n, u in units))
     n = number(s)
@@ -52,9 +60,24 @@ def seconds(text):
 def date_key(text):
     """"2026-12-09 14:05" -> a number that grows with time. Other text: None."""
     m = _DATE.search(str(text))
-    if not m:
-        return None
-    y, mo, d, h, mi, se = (int(x) if x else 0 for x in m.groups())
+    if m:
+        y, mo, d, h, mi, se = (int(x) if x else 0 for x in m.groups())
+    else:                                       # "Dec 09 14:05", "Fri 11 Dec, 18:00", "11 Dec 2026"
+        s = str(text)
+        mon = _MON.search(s)
+        if not mon:
+            return None
+        mo = _MONTHS.index(mon.group(1).lower()) + 1
+        rest = _CLOCK.sub(" ", s[:mon.start()] + " " + s[mon.end():])
+        nums = [int(x) for x in re.findall(r"\d+", rest)]
+        y = next((n for n in nums if n >= 1000), 0)
+        d = next((n for n in nums if 1 <= n <= 31), 0)
+        h = mi = se = 0
+        c = _CLOCK.search(s)
+        if c:
+            h, mi, se = int(c.group(1)), int(c.group(2)), int(c.group(3) or 0)
+            if c.group(4):
+                h = h % 12 + (12 if c.group(4).lower() == "pm" else 0)
     return float(((((y * 12 + mo) * 31 + d) * 24 + h) * 60 + mi) * 60 + se)
 
 
@@ -75,8 +98,8 @@ def key(kind, text):
         raise ValueError(f"unknown column kind: {kind!r}")
     if is_empty(text):
         return (1, "")
-    if kind == "word":
-        return (0, str(text).strip().casefold())
+    if kind == "word":                          # a leading mark, "◆ League", doesn't decide the order
+        return (0, re.sub(r"^[^\w]+", "", str(text).strip()).casefold() or str(text).strip())
     v = {"number": number, "time": seconds, "date": date_key, "rank": rank_key}[kind](text)
     return (1, str(text).casefold()) if v is None else (0, v)
 

@@ -45,6 +45,15 @@ class Keys(unittest.TestCase):
         self.assertEqual(self.ids(["5", "5", "9", "5"], "number", True), [2, 0, 1, 3])
         self.assertEqual(self.ids(["5", "5", "1"], "number", False), [2, 0, 1])
 
+    def test_what_the_pages_write(self):
+        self.assertEqual(SK.number("\u22123.5 div"), -3.5, "the minus sign Map Profit writes")
+        self.assertEqual(SK.seconds("1 h 05 min"), 3900)
+        self.assertEqual(SK.seconds("1 h 30 min"), 5400)
+        self.assertLess(SK.date_key("Dec 03 14:05"), SK.date_key("Dec 09 14:05"))
+        self.assertLess(SK.date_key("Fri 11 Dec, 09:00"), SK.date_key("Fri 11 Dec, 18:00"))
+        self.assertLess(SK.date_key("Mon 30 Nov"), SK.date_key("Tue 01 Dec"))
+        self.assertEqual(self.ids(["◆ League", "● Event", "Drop"], "word", False), [2, 1, 0])
+
     def test_unknown_kind_fails_loud(self):
         with self.assertRaises(ValueError):
             SK.key("guess", "1")
