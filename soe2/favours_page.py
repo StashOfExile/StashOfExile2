@@ -34,6 +34,25 @@ def fv_log(line):
         buglog.caught()
 
 
+
+def tag_fit(text, short, room, px, measure, resize, smallest=9):
+    """A price tag's text and type size so it stays inside its cell: the type shrinks a pixel at a time down to
+    `smallest`; if it is still too wide and there is a short form, the short form at the first size.
+    measure(text) -> width at the current size; resize(px) sets the size. -> (text, px)."""
+    first = px
+    while measure(text) > room and px > smallest:
+        px -= 1
+        resize(px)
+    if measure(text) > room and short:
+        px = first
+        resize(px)
+        text = short
+        while measure(text) > room and px > smallest:
+            px -= 1
+            resize(px)
+    return text, px
+
+
 class FavoursPage:
     def favours_on(self):
         from . import features as FEAT
@@ -261,6 +280,9 @@ class FavoursPage:
                 pass
             bold = row is best
             f = tkfont.Font(root=t, family="Segoe UI", size=size, weight="bold" if bold else "normal")
+            # 3.4.6 owner, 6 Dec: a tag never covers the next cell - smaller type first, then the short form
+            short = "? " + fmt_short(row["upto"]) if row.get("upto") is not None and not row.get("belt") else None
+            txt, px = tag_fit(txt, short, w - 10, -size, f.measure, lambda n: f.configure(size=-n))
             tk.Label(t, text=txt, fg=fg, bg=BG, font=f, padx=4, pady=0, highlightthickness=1,
                      highlightbackground=edge).pack()
             t.update_idletasks()
