@@ -500,7 +500,7 @@ class FeaturesPage:
             it."""
             clear()
             k = self.drawer_key_label()
-            head(total(), total(), "How should the app sit with the game?",
+            head(total() - 1, total(), "How should the app sit with the game?",
                  "The Drawer is a panel over the side of the game that one key shows and puts away. A Full window is "
                  "a normal window.",
                  "Change it any time: Settings › General › Window. The key: Settings › Keybinds.")

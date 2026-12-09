@@ -506,7 +506,7 @@ def _closeall(app):
 
 
 def a_T9(ctx):
-    """T9 (D4): Setup has 4 steps with the Overlay, 3 without; the last screen asks Drawer / Full window and shows
+    """T9 (D4): Setup has 5 steps with the Overlay, 4 without, sharing last; the window screen asks Drawer / Full window and shows
     the key; Done with Drawer -> shape drawer, shown as the Drawer (and Full -> shape full)."""
     from soe2.config import SETTINGS
     app, root = ctx.app, ctx.root
@@ -519,20 +519,20 @@ def a_T9(ctx):
     st["overlay"].set("yes")
     w.setup_go(0)
     yield 100
-    ctx.check(_label_text(w, "Step 1 of 4"), "with the Overlay: Step 1 of 4")
+    ctx.check(_label_text(w, "Step 1 of 5"), "with the Overlay: Step 1 of 5")
     st["overlay"].set("no")
     w.setup_go(0)
     yield 100
-    ctx.check(_label_text(w, "Step 1 of 3"), "without the Overlay: Step 1 of 3")
+    ctx.check(_label_text(w, "Step 1 of 4"), "without the Overlay: Step 1 of 4")
     w.setup_go(3)
     yield 100
     ctx.check(_label_text(w, "How should the app sit with the game?"), "the last screen asks how the app sits")
     ctx.check(_label_text(w, "Ctrl+Shift+Space"), "the last screen shows the key")
-    ctx.check(_label_text(w, "Step 3 of 3"), "the last screen is Step 3 of 3 (no Overlay)")
+    ctx.check(_label_text(w, "Step 3 of 4"), "the window screen is Step 3 of 4 with no Overlay")
     st["overlay"].set("yes")
     w.setup_go(3)
     yield 100
-    ctx.check(_label_text(w, "Step 4 of 4"), "the last screen is Step 4 of 4 (with the Overlay)")
+    ctx.check(_label_text(w, "Step 4 of 5"), "the window screen is Step 4 of 5 with the Overlay")
     st["shape"].set("full")
     w.setup_done()
     yield 800
