@@ -1,7 +1,7 @@
 """3.3.0 owner: Craft Cost Tracker (BETA, under Craft Helper) - log a craft step by step and see what it cost.
 
-craftcost.json: {"crafts": [{"id", "ts", "base", "ilvl", "base_cost", "steps": [{"used": [{"name", "qty"}],
-"result"}], "before": {name: qty} or None}], "open": id}. Costs are worked out when shown, from poe.ninja's
+craftcost.json: {"v": 2, "crafts": [{"id", "ts", "base", "ilvl", "base_cost", "steps": [{"used": [{"name", "qty"}],
+"result"}], "before": {name: qty} or None, "mods": [{"text", "side"}]}], "open": id}. Costs are worked out when shown, from poe.ninja's
 prices (wealth.WPRICES). r74 (Worm): each step keeps the prices of the day it was logged ("here's what it cost me
 then"), so an old craft shows what it cost then. Each currency's price is one hover away."""
 import time
@@ -9,6 +9,7 @@ import time
 from .config import load_json, save_json
 
 FILE = "craftcost.json"
+VERSION = 2                     # 2: each craft keeps "mods", the mods its base was copied in with (r188)
 
 # The currency a craft step usually spends - the Add step box offers these first; any other name works too.
 CURRENCY = ("Orb of Transmutation", "Orb of Augmentation", "Regal Orb", "Exalted Orb", "Chaos Orb", "Orb of Annulment",
@@ -26,17 +27,39 @@ CURRENCY = ("Orb of Transmutation", "Orb of Augmentation", "Regal Orb", "Exalted
 def load():
     d = load_json(FILE, {})
     d.setdefault("crafts", [])
+    migrate_item_mods(d)
+    return d
+
+
+def migrate_item_mods(d):
+    """Migration 2, r188: every craft gets "mods" - [{"text", "side"}], the mods its base had when copied in. A
+    craft saved before has none. Safe to run again."""
+    for c in d.get("crafts") or []:
+        if not isinstance(c.get("mods"), list):
+            c["mods"] = []
+    d["v"] = VERSION
     return d
 
 
 def save(d):
-    save_json(FILE, {"crafts": d.get("crafts", [])[-200:], "open": d.get("open")})
+    save_json(FILE, {"v": VERSION, "crafts": d.get("crafts", [])[-200:], "open": d.get("open")})
+
+
+def fill_from_copy(craft, base, ilvl, mods, missed=()):
+    """A copied base -> this craft's base, item level and starting mods: the copy's own lines, each with its side.
+    Lines not found in the base's mod list are left off: the caller says how many."""
+    craft["base"] = base
+    if ilvl:
+        craft["ilvl"] = int(ilvl)
+    craft["mods"] = [{"text": m.get("copied") or m.get("text") or "", "side": m["side"]} for m in mods
+                     if m.get("side") in ("Prefix", "Suffix")]
+    return craft
 
 
 def new_craft(d, base="", ilvl=None, base_cost=None):
     from .config import SETTINGS
     c = {"id": int(time.time() * 1000), "ts": time.time(), "base": base, "ilvl": ilvl, "base_cost": base_cost,
-         "steps": [], "before": None, "league": SETTINGS.get("league") or ""}
+         "steps": [], "before": None, "league": SETTINGS.get("league") or "", "mods": []}
     d["crafts"].append(c)
     d["open"] = c["id"]
     return c
