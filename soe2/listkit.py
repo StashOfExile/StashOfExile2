@@ -72,6 +72,9 @@ def schedule_restripe(tree):
 def _run_restripe(tree):
     tree._restriping = True
     try:
+        if getattr(tree, "sorter", None) is not None:      # 3.4.6: a refilled list keeps the order you picked
+            from .ui.sortable import reapply
+            reapply(tree)
         restripe(tree)
     finally:
         tree._restriping = False
