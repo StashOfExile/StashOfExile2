@@ -89,9 +89,10 @@ def _patch_treeview():
         orig = getattr(ttk.Treeview, name)
 
         def wrapped(self, *a, _orig=orig, **k):
-            res = _orig(self, *a, **k)
+            # 3.4.6: queued before the change, so it runs before the list's own redraw: a sorted list refilled by
+            # delete and insert is never drawn for one frame in its fill order
             schedule_restripe(self)
-            return res
+            return _orig(self, *a, **k)
         setattr(ttk.Treeview, name, wrapped)
     orig_item = ttk.Treeview.item
 
