@@ -25,7 +25,7 @@ import time
 import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DISPLAY = ":12"
+DISPLAY = os.environ.get("SOE2_DRAWER_DISPLAY", ":12")     # (A30: each worktree its own screen)
 SCREEN = (2560, 1440)
 DATA = "/tmp/h2/.stashofexile2"
 OFFLINE = "http://127.0.0.1:9"
