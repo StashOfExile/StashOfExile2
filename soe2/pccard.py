@@ -47,7 +47,11 @@ def flag_words(flags, P):
 
 def price_box_colors(P):
     """(background, border) for the price box: the accent, strong enough to find at a glance (owner, 3.4.1)."""
-    return tint(P["accent"], P.get("field", P["bg"]), 0.16), P["accent"]
+    fill = tint(P["accent"], P.get("field", P["bg"]), 0.16)
+    from .overlaywin import _seed                     # r189 owner: a shade of the card's own colors, shown as it is.
+    from . import themes as TH                        # The theme toned it again: a light box on a dark card
+    _seed(TH, {"fill": fill})
+    return fill, P["accent"]
 
 
 def tint(col, bg, part):
