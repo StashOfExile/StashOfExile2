@@ -1775,7 +1775,8 @@ def leave_lines(account):
     """The dialog's lines, with or without a community account (FINAL_LINES_V2 items 19 and 20)."""
     if account:
         out = ["Deleted: your name, leaderboard times, Count me ID and the error reports only your install sent.",
-               "Stay as 'Former member': your strats and suggestions."]
+               "Stay as 'Former member': your strats and suggestions.",
+               "Stay without your name: your votes and reviews on strats."]     # n20261201f, as PRIVACY.md says
     else:
         out = ["Deleted: your Count me ID and the error reports only your install sent."]
     return out + ["Stay, without your install ID: Mod Book ratings, map ranks, campaign zones and unrecognized "
