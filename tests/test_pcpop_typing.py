@@ -263,7 +263,7 @@ class WindowsKeyboard(unittest.TestCase):
         front = []
         u = types.SimpleNamespace(GetParent=lambda h: 100, GetWindowLongW=lambda h, i: style["ex"],
                                   SetWindowLongW=lambda h, i, v: style.update(ex=v))
-        du = types.SimpleNamespace(GetForegroundWindow=lambda: fg[0],
+        du = types.SimpleNamespace(GetForegroundWindow=lambda: fg[0], IsIconic=lambda h: False,
                                    SetForegroundWindow=lambda h: (front.append(h), fg.__setitem__(0, h)))
         pids = {555: -1, 100: os.getpid()}
         with mock.patch.object(OW, "sys", types.SimpleNamespace(platform="win32")), \

@@ -523,7 +523,7 @@ def force_foreground(hwnd):
     if not hwnd:
         return False
     try:
-        u, k = _user32(), _kernel32()
+        u = _user32()
         if u.IsIconic(hwnd):
             u.ShowWindow(hwnd, 9)                          # SW_RESTORE
         fg = u.GetForegroundWindow()
@@ -533,7 +533,7 @@ def force_foreground(hwnd):
         if u.GetForegroundWindow() == hwnd:
             return True
         them = u.GetWindowThreadProcessId(fg, None) if fg else 0
-        me = k.GetCurrentThreadId()
+        me = _kernel32().GetCurrentThreadId()     # only when the plain call was refused
         if them and them != me and u.AttachThreadInput(me, them, True):
             try:
                 u.BringWindowToTop(hwnd)
