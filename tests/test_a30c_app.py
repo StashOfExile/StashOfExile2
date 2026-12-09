@@ -192,6 +192,32 @@ class AppTables(unittest.TestCase):
         self.assertEqual(col(tv, "qty"), ["+50", "+12", "+3"])
         self.assertEqual(self.mark(tv, "qty"), "▼")
 
+    # ---- Wealth: Items keeps its own heading sort; Snapshots sorts by what happened; the range is the one dropdown
+    def test_wealth_snapshots_and_range(self):
+        from unittest import mock
+        from soe2.config import SETTINGS
+        from soe2.wealth import WEALTH
+        a = self.app
+        old = list(WEALTH.snapshots)
+        self.addCleanup(lambda: WEALTH.snapshots.__setitem__(slice(None), old))
+        lg = SETTINGS.get("league", "")
+        WEALTH.snapshots[:] = [{"league": lg, "ts": 1_700_000_000 + i, "total": 1.0 + i, "why": w}
+                               for i, w in enumerate(("session start", "counted", "scanned"))]
+        a.wealth_side()
+        self.root.update()
+        tv = a.w_snaps
+        self.click(tv, "why")
+        self.assertEqual(col(tv, "why"), ["Counted currency", "Scanned stash", "Session start"])
+        self.assertEqual(tv.heading("why", "text"), "What happened ▲")
+        a.wealth_side()
+        self.root.update()
+        self.assertEqual(col(tv, "why"), ["Counted currency", "Scanned stash", "Session start"])
+        rb = next(w for w in a.w_mode.master.winfo_children() if w.winfo_class() == "TCombobox")
+        self.is_dropdown(rb, 10)
+        with mock.patch.object(a, "wealth_draw_chart") as draw, mock.patch("soe2.wealth_page.save_json"):
+            rb.event_generate("<<ComboboxSelected>>")
+            draw.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
