@@ -254,6 +254,54 @@ class AppTables(unittest.TestCase):
             a.mm_tab_type_cb.event_generate("<<ComboboxSelected>>")
             fill.assert_called_once()
 
+    # ---- Farming Strategies › Ledger: the sheet keeps its own heading sort; its boxes are the one dropdown
+    def test_ledger_boxes(self):
+        from unittest import mock
+        a = self.app
+        self.is_dropdown(a.fl_ver_box, 16)
+        with mock.patch.object(a, "fl_ver_picked") as picked:
+            a.fl_ver_box.event_generate("<<ComboboxSelected>>")
+            picked.assert_called_once()
+
+        def boxes(w):
+            for c in w.winfo_children():
+                if c.winfo_class() == "TCombobox":
+                    yield c
+                yield from boxes(c)
+        lg = next(c for c in boxes(self.root) if str(c.cget("textvariable")) == str(a.fl_league))
+        self.is_dropdown(lg, 18)
+        with mock.patch.object(a, "fl_refresh_league") as ref:
+            lg.event_generate("<<ComboboxSelected>>")
+            ref.assert_called_once()
+
+    def test_ledger_setup_window_boxes(self):
+        from soe2 import moneymakers as MM
+        a = self.app
+        a.fl_edit()
+        self.root.update()
+        win = next(w for w in self.root.winfo_children() if isinstance(w, tk.Toplevel)
+                   and w.title().startswith("Strat Tracker"))
+        self.addCleanup(win.destroy)
+
+        def boxes(w):
+            for c in w.winfo_children():
+                if c.winfo_class() == "TCombobox":
+                    yield c
+                yield from boxes(c)
+        by_var = {str(c.cget("textvariable")): c for c in boxes(win)}
+        strat = by_var[str(a.fl_ed_strat)]
+        self.is_dropdown(strat, 40)
+        tree = by_var[str(a.fl_ed_tree_name)]
+        self.is_dropdown(tree, 18)
+        self.assertEqual(str(tree.cget("state")), "normal", "your own tree name can be typed")
+        cat = by_var[str(a.fl_pub_cat)]
+        self.is_dropdown(cat, 12)
+        self.is_dropdown(a.fl_pub_type_box, 20)
+        first = list(MM.CATEGORIES)[0]
+        cat.set(first)
+        cat.event_generate("<<ComboboxSelected>>")
+        self.assertEqual(list(a.fl_pub_type_box.cget("values")), list(MM.TAXONOMY.get(first, ())))
+
 
 if __name__ == "__main__":
     unittest.main()

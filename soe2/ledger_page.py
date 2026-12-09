@@ -19,6 +19,7 @@ from .style import over_app
 from .style import C, MONO, ScrollArea, SegBar, Tooltip
 from .trade import listing_rules
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui.dropdown import dropdown
 
 
 def _hms(secs):
@@ -245,10 +246,9 @@ class LedgerPage:
         self.fl_upload_btn.pack(side="right", padx=(0, 8))         # 2.69.1: to the community strats
         tk.Label(btns, text="Numbers from", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
         self.fl_ver_var = tk.StringVar()
-        self.fl_ver_box = ttk.Combobox(btns, textvariable=self.fl_ver_var, state="readonly", width=16)
+        self.fl_ver_box = dropdown(btns, self.fl_ver_var, [], width=16,
+                                   on_pick=lambda _v: (self.fl_ver_picked(), self.root.after(20, self.root.focus_set)))
         self.fl_ver_box.pack(side="left", padx=(8, 8))
-        self.fl_ver_box.bind("<<ComboboxSelected>>", lambda e: (self.fl_ver_picked(),
-                                                               self.root.after(20, self.root.focus_set)))
         Tooltip(self.fl_ver_box, "A changed tablet or atlas makes a new version: show one version's numbers, or all")
         # ---- counting runs
         st = tk.Frame(main, bg="#10203a", padx=12, pady=8, highlightthickness=1, highlightbackground="#22426e")
@@ -319,11 +319,9 @@ class LedgerPage:
         Tooltip(fe, "Search notes and loot, or type >1 or <0 for profit per run.")
         tk.Label(bar, text="League", bg=P1, fg=C["muted"]).pack(side="left", padx=(16, 4))
         self.fl_league = tk.StringVar(value=SETTINGS.get("league") or LG.ALL_LEAGUES)
-        lcb = ttk.Combobox(bar, textvariable=self.fl_league, values=self.fl_league_choices(), state="readonly",
-                           width=18)
-        lcb.configure(postcommand=lambda: lcb.configure(values=self.fl_league_choices()))
+        lcb = dropdown(bar, self.fl_league, self.fl_league_choices(), on_pick=lambda _v: self.fl_refresh_league(),
+                       width=18, postcommand=lambda: lcb.configure(values=self.fl_league_choices()))
         lcb.pack(side="left")
-        lcb.bind("<<ComboboxSelected>>", lambda _e: self.fl_refresh_league())
         tk.Label(bar, text="Double-click a cell to change it · Ctrl+C copies rows", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="right")
         box = tk.Frame(main, bg=P1)
@@ -1721,9 +1719,9 @@ class LedgerPage:
         self.fl_ed_strats = {"(none - my own idea)": None, **{x["name"]: x["id"] for x in strats}}
         cur = next((n for n, i in self.fl_ed_strats.items() if i == s.get("strat")), "(none - my own idea)")
         self.fl_ed_strat = tk.StringVar(value=cur)
-        cb = ttk.Combobox(r, textvariable=self.fl_ed_strat, values=list(self.fl_ed_strats), state="readonly", width=40)
+        cb = dropdown(r, self.fl_ed_strat, list(self.fl_ed_strats), on_pick=lambda _v: self.root.after(20, win.focus_set),
+                      width=40)
         cb.pack(side="left", padx=(8, 0))
-        cb.bind("<<ComboboxSelected>>", lambda e: self.root.after(20, win.focus_set))
         # ---- 2 + 3: the items (Ctrl+Alt+C in game goes to the right step by itself)
         self.fl_ed_cols = {}
         for f, kind, title, hint in ((f2, "waystones", "Waystone", "One copy of the kind of waystone you run - "
@@ -1768,7 +1766,7 @@ class LedgerPage:
         add = tk.Frame(a, bg=P2)
         add.pack(fill="x")
         self.fl_ed_tree_name = tk.StringVar(value=L.ATLAS_TREES[1])
-        ttk.Combobox(add, textvariable=self.fl_ed_tree_name, values=list(L.ATLAS_TREES), width=18).pack(side="left")
+        dropdown(add, self.fl_ed_tree_name, list(L.ATLAS_TREES), width=18, free=True).pack(side="left")
         self.fl_ed_tree_pts = tk.StringVar(value="10")
         ttk.Spinbox(add, from_=0, to=400, textvariable=self.fl_ed_tree_pts, width=4).pack(side="left", padx=4)
         tk.Label(add, text="points", bg=P2, fg=C["muted"]).pack(side="left")
@@ -1903,21 +1901,18 @@ class LedgerPage:
         tk.Label(row, text="What it is", bg=P2, fg=C["muted"], width=14, anchor="w").pack(side="left")
         self.fl_pub_cat = tk.StringVar(value=gd.get("category", ""))
         self.fl_pub_type = tk.StringVar(value=gd.get("type", ""))
-        cb = ttk.Combobox(row, textvariable=self.fl_pub_cat, values=list(MM.CATEGORIES), state="readonly", width=12)
-        cb.pack(side="left")
-        tk.Label(row, text="›", bg=P2, fg=C["muted"]).pack(side="left", padx=4)
-        self.fl_pub_type_box = ttk.Combobox(row, textvariable=self.fl_pub_type, state="readonly", width=20,
-                                            values=list(MM.TAXONOMY.get(self.fl_pub_cat.get(), ())))
-        self.fl_pub_type_box.pack(side="left")
-
         def cat_changed(_e=None):
             types = list(MM.TAXONOMY.get(self.fl_pub_cat.get(), ()))
             self.fl_pub_type_box.config(values=types)
             if self.fl_pub_type.get() not in types:
                 self.fl_pub_type.set("")
             self.fl_pub_check()
-        cb.bind("<<ComboboxSelected>>", cat_changed)
-        self.fl_pub_type_box.bind("<<ComboboxSelected>>", lambda e: self.fl_pub_check())
+        cb = dropdown(row, self.fl_pub_cat, list(MM.CATEGORIES), on_pick=cat_changed, width=12)
+        cb.pack(side="left")
+        tk.Label(row, text="›", bg=P2, fg=C["muted"]).pack(side="left", padx=4)
+        self.fl_pub_type_box = dropdown(row, self.fl_pub_type, list(MM.TAXONOMY.get(self.fl_pub_cat.get(), ())),
+                                        on_pick=lambda _v: self.fl_pub_check(), width=20)
+        self.fl_pub_type_box.pack(side="left")
         row = tk.Frame(a, bg=P2)
         row.pack(fill="x", pady=(0, 8))
         tk.Label(row, text="One line", bg=P2, fg=C["muted"], width=14, anchor="w").pack(side="left")

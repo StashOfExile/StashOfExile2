@@ -10,7 +10,6 @@ soe2/favorites_page.py 1 0
 soe2/feed_page.py 2 0
 soe2/gearbook_page.py 1 3
 soe2/imagepick.py 0 1
-soe2/ledger_page.py 0 6
 soe2/library_page.py 2 0
 soe2/makeitem_page.py 1 1
 soe2/maplib_page.py 0 1
