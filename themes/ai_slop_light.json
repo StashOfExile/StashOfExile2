@@ -237,7 +237,7 @@
   "hover_border": "#d3d7e2",
   "text": "text",
   "sel_text": "#1a1240",
-  "group": "text_muted"
+  "group": "accent"
  },
  "panels": {
   "viewport": {
