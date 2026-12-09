@@ -123,18 +123,7 @@ class MakeItemView:
 
     def _sortable(self):
         """Headings sort the mods inside each group; the groups keep their own order."""
-        s = sortable(self.tree, {"#0": "word", "tier": "rank", "ilvl": "number", "chance": "number"})
-        inner = s.apply
-
-        def apply():
-            inner()
-            heads = self.tree.get_children("")
-            want = sorted(heads, key=lambda i: GROUPS.index(self.tree.item(i, "text"))
-                          if self.tree.item(i, "text") in GROUPS else len(GROUPS))
-            if list(heads) != want:
-                for n, iid in enumerate(want):
-                    self.tree.move(iid, "", n)
-        s.apply = apply
+        sortable(self.tree, {"#0": "word", "tier": "rank", "ilvl": "number", "chance": "number"}, top=False)
 
     # ---- data
     def _int(self, var, lo, hi, dflt):

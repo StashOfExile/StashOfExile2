@@ -11,13 +11,6 @@ from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 
 
-def by_value(sorter, col, hidden):
-    """Cost cells mix units, 1.5 div and 30 exalted: col sorts by the divine value kept in the hidden column."""
-    cell = sorter._cell
-    sorter._cell = lambda iid: sorter.tree.set(iid, hidden) if sorter.col == col else cell(iid)
-    return sorter
-
-
 def _num(text):
     try:
         return float(str(text).replace(",", ".").strip())
@@ -94,7 +87,9 @@ class CraftCostView:
         for c, t, w, a in (("used", "Used", 240, "w"), ("result", "Result", 240, "w"), ("cost", "Cost", 90, "e")):
             self.tree.heading(c, text=t, anchor=a)
             self.tree.column(c, width=w, anchor=a, stretch=c != "cost")
-        by_value(sortable(self.tree, {"used": "word", "result": "word", "cost": "number"}), "cost", "cost_div")
+        # Cost cells mix units, 1.5 div and 30 exalted: Cost sorts by the divine value kept in the hidden column
+        sortable(self.tree, {"used": "word", "result": "word", "cost": "number"},
+                 values={"cost": lambda iid: self.tree.set(iid, "cost_div")})
         self.tree.pack(side="left", fill="both", expand=True)
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
