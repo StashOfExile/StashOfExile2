@@ -628,8 +628,8 @@ class DrawerHost:
         on = self.drawer_look_on()
         for key, w in list(getattr(sh, "windows", {}).items()):
             row = getattr(w, "_dtabs", None)
-            want = on and key in getattr(sh, "tabs", {}) and len(self._drawer_tab_list(key)) > 1
-            try:
+            try:                                           # a page with no header, the Dashboard, has no tab row
+                want = on and len(self._drawer_tab_list(key)) > 1 and bool(w.bar.winfo_manager())
                 if not want:
                     if row is not None and row.winfo_manager():
                         row.pack_forget()
@@ -644,8 +644,25 @@ class DrawerHost:
 
     def _drawer_tab_list(self, key):
         sh = self.shell
+        if key not in getattr(sh, "tabs", {}):           # r189 owner: The Forge's pages are its tabs, in the same row
+            return [title for _k, title in sh.family(key)]
         home = sh.tab_home(key)
         return ([home] if home else []) + list(sh.tab_titles(key))
+
+    def _drawer_tab_now(self, key):
+        """The tab that is open: a page's own tab, or for a page of a section such as The Forge, that page."""
+        sh = self.shell
+        if key in getattr(sh, "tabs", {}):
+            return sh.tab_current(key)
+        return next((title for k, title in sh.family(key) if k == key), None)
+
+    def _drawer_tab_open(self, key, title):
+        sh = self.shell
+        if key in getattr(sh, "tabs", {}):
+            return sh.open_tab(key, title)
+        page = next((k for k, t in sh.family(key) if t == title), None)
+        if page is not None and page != key:
+            sh.open(page)
 
     # ---------------------------------------------------------------- put away
     def drawer_put_away(self, why=""):
@@ -1456,7 +1473,7 @@ class DrawerTabs(tk.Canvas):
         t = self._at(e.x)
         if t:
             try:
-                self.app.shell.open_tab(self.key, t)
+                self.app._drawer_tab_open(self.key, t)
             except Exception:
                 buglog.caught()
 
@@ -1465,11 +1482,10 @@ class DrawerTabs(tk.Canvas):
         t = TH.ST.theme
         if t is None:
             return
-        sh = self.app.shell
         self.delete("all")
         self.hits = []
         w = max(self.winfo_width(), 2)
-        cur = sh.tab_current(self.key)
+        cur = self.app._drawer_tab_now(self.key)
         with TH.raw():
             # r185 owner, 9 Dec: the tab row blended into the page. It now sits on its own raised strip with a line
             # under it; each tab is a box, the open one filled, bold and underlined in the accent
