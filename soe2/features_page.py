@@ -312,7 +312,7 @@ class FeaturesPage:
             clear()
             head(1, total(), setup_title(1, 1),
                  "An unticked page leaves the menu. The Overlay is next.",
-                 "What a page saved on this PC is kept while it's off. Change these any time: Settings › Features.")
+                 "Your saved data stays on this PC while a page is off. Change these any time: Settings › Features.")
             # 3.4.0 owner: the league, on this page: every league the trade site lists, the current one picked
             lg = tk.Frame(body, bg=P2)
             lg.pack(fill="x", pady=(0, 4 if st["compact"] else 12))

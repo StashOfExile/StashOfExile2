@@ -349,9 +349,8 @@ class MergedOverlay:
         """The overlay's parts that show (Options › On the overlay) - in a campaign zone without the map's rank, its
         name, Maps and Avg."""
         ln = dict(self.tracker_cfg()["lines"])
-        # 2.132.6 (feedback: remove the map name from the bar - it only needs registering internally): the map's name
-        # is never on the overlay (it's still known - the rank, Map Library, the logs)
-        ln["where"] = False
+        # 3.4.6 owner, 1 Dec: Map name has its own switch (it was forced off here since 2.132.6, yet the Bar and the
+        # Panel still showed the name under Map timer's switch)
         if self.ov_camp_mode():
             ln.update(rank=False, where=False, maps=False, avg=False)
         return ln

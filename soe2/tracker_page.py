@@ -37,9 +37,10 @@ DEFAULT_HOTKEYS = {"checks:pc_key": "Ctrl+D", "checks:pc_close_key": "Esc", "che
                    "checks:drawer_key": "Ctrl+Shift+Space"}   # (drawer build: the Drawer key)
 # 2.54.0: the Session timer times your play; money lives in one place, Money Makers › Strat Tracker.
 # Profit (Wealth at Stop minus at Start) is gone from here: its tiles, overlay line, options and Stop count.
-LINE_NAMES = [("session", "Session timer"), ("map", "Map timer"), ("maps", "Maps done"), ("avg", "Average map time"),
-              ("rank", "Map rank: S-D")]                                         # 2.76.0: its own part
-# (2.132.6: "Map name" is gone - the map's name is never on the overlay)
+LINE_NAMES = [("session", "Session timer"), ("map", "Map timer"), ("where", "Map name"), ("maps", "Maps done"),
+              ("avg", "Average map time"), ("rank", "Map rank: S-D")]                  # 2.76.0: its own part
+# (3.4.6 owner, 1 Dec: Map name has its own switch again, apart from Map timer. The Bar and the Panel had kept
+# showing it under Map timer's switch since 2.132.6.)
 
 
 class _BarTitle:
@@ -582,7 +583,8 @@ class TrackerPage:
         self.tk_line_vars = {}
         lines = {"session": "How long this session has run.", "map": "Time in the map you're in.",
                  "maps": "Maps run this session.", "avg": "Your average time per map this session.",
-                 "rank": "Your rank for the map you're in - click it to rank the map."}
+                 "rank": "Your rank for the map you're in - click it to rank the map.",
+                 "where": "The name of the map you're in, or your last map."}
         nums = []
         for k, label in LINE_NAMES:
             v = self.tk_timer_var if k == "session" and getattr(self, "tk_timer_var", None) is not None else \

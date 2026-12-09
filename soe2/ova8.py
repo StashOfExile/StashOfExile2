@@ -202,6 +202,10 @@ class OverlayA8:
             buglog.caught()
         if rank and label == "THIS MAP":
             label = rank if getattr(self, "_a8_short_label", False) else f"THIS MAP · {rank}"
+        if not camp:                                        # 3.4.6 owner, 1 Dec: Map name and Map timer, one switch each
+            ln = self.ov_lines()
+            place = place if ln.get("where", True) else ""
+            timer = timer if ln.get("map", True) else ""
         out = {"a8_chip": chip_text(chip_key(s, camp)), "a8_label": label, "a8_place": place, "a8_timer": timer}
         if camp:                                            # the Campaign Bar's parts
             try:
