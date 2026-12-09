@@ -172,8 +172,9 @@ class NoSlide(unittest.TestCase):
 
 
 class Handle(unittest.TestCase):
-    def _place(self, mouse_down):
+    def _place(self, mouse_down, front=True):
         a = App(St(visible=D.SHOWN))
+        a.drawer_tab_front = lambda: front
         a.root = types.SimpleNamespace()
         seen = []
         tab = type("T", (), {"hide": lambda s: seen.append("hide"), "geometry": lambda s, g: seen.append(g),
@@ -194,6 +195,22 @@ class Handle(unittest.TestCase):
         self.assertIn("show", seen)
         geo = next(g for g in seen if isinstance(g, str) and g.startswith(f"{a.TAB_W}x"))
         self.assertTrue(geo.split("+")[1] == str(1800 - a.TAB_W), geo)
+
+    def test_hidden_while_another_program_is_in_front(self):
+        """r185 owner: the handle showed over other programs. It hides unless the game or the app is in front."""
+        a, seen = self._place(False, front=False)
+        self.assertEqual(seen, ["hide"])
+
+    def test_front_reads_the_window_in_front_on_windows(self):
+        a = App(St(visible=D.SHOWN))
+        a.app_in_front = lambda: False
+        with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: False):
+            self.assertFalse(a.drawer_tab_front())
+        with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: True):
+            self.assertTrue(a.drawer_tab_front())
+        a.app_in_front = lambda: True
+        with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: False):
+            self.assertTrue(a.drawer_tab_front())
 
     def test_hidden_while_the_mouse_is_down(self):
         """r126 owner: a tab window lagged a fast drag - it hides while dragging, the next tick puts it back."""

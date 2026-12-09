@@ -283,9 +283,12 @@ class DrawerHost:
     def drawer_topmost_wanted(self):
         """Is the app's window on top now? (apply_topmost's rule - Windows' own answer isn't read back: on Linux
         it depends on the window manager.) The Drawer unless the game is known to be closed; a Full window with Keep on top."""
+        # r185 owner, 9 Dec: Settings › General › Always on top is for both shapes; off by default for the Drawer too
+        if not SETTINGS.get("on_top", False):
+            return False
         if self.drawer_shown_as_drawer():                 # 3.3.0 owner: the Drawer is on top over the game only
             return not D.GAME_CLOSED[0]
-        return bool(SETTINGS.get("on_top", True))
+        return True
 
     def drawer_lift_dialogs(self):
         """After the app's window was put on top again (shown, re-docked): its open pop-ups go over it."""
@@ -465,7 +468,7 @@ class DrawerHost:
             self.root.minsize(*D.DRAWER_MIN)
             self._drawer_geom = "drawer"
         D.SHOWN_DRAWER[0] = shape == "drawer"
-        topmost = not D.GAME_CLOSED[0] if shape == "drawer" else bool(SETTINGS.get("on_top", True))
+        topmost = bool(SETTINGS.get("on_top", False)) and (not D.GAME_CLOSED[0] if shape == "drawer" else True)
         fg = None
         if focus:
             self.drawer_ad.show_focused(rect)
@@ -1124,8 +1127,22 @@ class DrawerHost:
         except tk.TclError:
             return self.drawer_ad.outer_rect()
 
+    def drawer_tab_front(self):
+        """May the handle show now? r185 owner, 9 Dec: it showed over other programs. Only while the game, the app or
+        one of the app's over-the-game windows is the window in front."""
+        if sys.platform != "win32":
+            return True
+        try:
+            from .overlaywin import foreground_ok
+            return bool(foreground_ok() or self.app_in_front())
+        except Exception:
+            buglog.caught()
+            return True
+
     def drawer_tab_place(self):
         where = self.drawer_tab_where()
+        if where is not None and not self.drawer_tab_front():
+            where = None                                  # another program is in front, so the handle hides
         tab = getattr(self, "drawer_tab", None)
         st = self.drawer_st
         self._drawer_inner_tab_hide()

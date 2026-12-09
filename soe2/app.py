@@ -547,7 +547,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         drawer = self.drawer_on_unmap()  # drawer build: True in the Drawer shape - put away is never undone here
         if hasattr(self, "shell") and sys.platform != "win32":
             self.shell.hide_all()        # (Windows hides and brings back a minimized window's own windows itself)
-        if not drawer and SETTINGS.get("on_top", True) and not self.user_minimized():
+        if not drawer and SETTINGS.get("on_top", False) and not self.user_minimized():
             self.root.after(80, self.unminimize)    # minimized without you asking: bring it straight back
             return
         # (3.4.0 owner: one tray setting, Close to system tray - a minimize stays on the taskbar)
@@ -628,7 +628,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                   "Esc) and it will stay minimized.", 10)
 
     def apply_topmost(self):
-        # drawer build: the Drawer is on top while the game is open (SETTINGS["on_top"] = the Full window's own setting)
+        # r185 owner, 9 Dec: Always on top covers the Drawer and the full window, and is off by default
         on = self.drawer_topmost_wanted()
         try:
             self.root.attributes("-topmost", on)
@@ -672,8 +672,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._top_label()
         self.hdr_layout()
         self.apply_topmost()
-        self._say("Keep the full window on top is " + ("on: the full window stays in front and comes back if "
-                                                       "something minimizes it." if SETTINGS["on_top"] else "off."), 8)
+        self._say("Always on top is " + ("on: the Drawer and the full window stay in front of other windows."
+                                         if SETTINGS["on_top"] else "off."), 8)
 
     def on_x(self):
         """3.4.0 owner: the window's X keeps the app running in the tray, unless Close to system tray is off
@@ -730,7 +730,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.PAGES = [PAGE_CHECKS, "Wealth", "Mod Book", "Regex", "Notes",
                       "Settings"]
         self.page_var = tk.StringVar(value=PAGE_CHECKS)           # the window in front (kept for older code)
-        self.top_var = tk.BooleanVar(value=SETTINGS.get("on_top", True))
+        self.top_var = tk.BooleanVar(value=SETTINGS.get("on_top", False))
         self.league_var = tk.StringVar(value=SETTINGS["league"])
         self.total_txt = ""
         self.shell = Shell(self, r, SETTINGS, lambda: save_json("settings.json", SETTINGS))
@@ -2700,7 +2700,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         w = OverlayWindow(self.root, "Trade site rate limits", "⏱",
                           (self.root.winfo_rootx() + 220, self.root.winfo_rooty() + 180, None, None),
                           opacity=255, body_bg=C["panel"], app_colours=True, lockable=False)
-        w.attributes("-topmost", bool(SETTINGS.get("on_top", True)))     # stays above the main window (1.35)
+        w.attributes("-topmost", bool(SETTINGS.get("on_top", False)))     # stays above the main window (1.35)
         self.limit_win = w
         self.limit_body = tk.Frame(w.body, bg=C["panel"], padx=16, pady=16)
         self.limit_body.pack()

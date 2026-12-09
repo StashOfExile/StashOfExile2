@@ -255,7 +255,7 @@ def a_T3(ctx):
     yield 600
     ctx.check(root.state() == "normal", f"(b) shown: state {root.state()!r}")
     ctx.check(_near(_rect(root), (1536, 0, 1024, 1270)), f"(b) rect {_rect(root)} ~ (1536, 0, 1024, 1270)")
-    ctx.check(ctx.topmost() == 1, "(b) topmost")
+    ctx.check(ctx.topmost() == int(bool(SETTINGS.get("on_top"))), "(b) topmost = Always on top")
     ctx.check(app.shell.sidebar.compact, "(b) sidebar compact")
     ctx.check(app.drawer_st.opened_by == "key" and D.SHOWN_DRAWER[0], "(b) opened_by key, SHOWN_DRAWER")
     ctx.check(app.drawer_strip.say.cget("text").startswith("Drawer · right"),
@@ -819,6 +819,8 @@ def a_T15(ctx):
     import tkinter as tk
     app, root = ctx.app, ctx.root
     yield from _until(lambda: app._drawer_started, 12000)
+    on0 = SETTINGS.get("on_top")
+    SETTINGS["on_top"] = True                            # r185: the Drawer is on top only with Always on top
     yield from _shown_drawer(ctx)
     ctx.check(app.drawer_topmost_wanted(), "the Drawer is on top")     # (Linux reads -topmost back from the WM)
     d = tk.Toplevel(root)
@@ -832,7 +834,6 @@ def a_T15(ctx):
     ctx.check(not getattr(t, "_drawer_on_top", False), "a window over the game is left to its own rules")
     t.destroy()
     d.destroy()
-    on0 = SETTINGS.get("on_top")
     SETTINGS["on_top"] = False
     app.drawer_full()
     yield 1000

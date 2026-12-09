@@ -865,7 +865,7 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
             return
         try:
             from .config import SETTINGS
-            self.attributes("-topmost", bool(SETTINGS.get("on_top", True)))
+            self.attributes("-topmost", bool(SETTINGS.get("on_top", False)))
         except tk.TclError:
             pass
 
