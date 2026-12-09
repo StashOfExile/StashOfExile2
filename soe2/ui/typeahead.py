@@ -18,6 +18,18 @@ def match(values, prefix, start=0):
     return None
 
 
+def everywhere(root):
+    """Every dropdown in the app is typeable: each ttk.Combobox gets type-ahead the first time it shows.
+    Owner, 6 Dec 2026: one pass so they all work the same. Called once, at start."""
+    def shown(e):
+        try:
+            make_typeable(e.widget)
+        except Exception:
+            from .. import buglog
+            buglog.caught()
+    root.bind_class("TCombobox", "<Map>", shown, add="+")
+
+
 def make_typeable(cb):
     """Bind type-ahead to cb's drop-down list. -> None. Safe to call more than once."""
     if getattr(cb, "_typeahead", False):

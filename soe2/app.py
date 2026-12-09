@@ -512,6 +512,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.tray = Tray(lambda what: self.ui_q.put(("tray", what)))
         self.in_tray = False
         root.bind("<Unmap>", self.on_unmap)
+        from .ui.typeahead import everywhere as _typeable_everywhere
+        _typeable_everywhere(root)                        # 3.4.6: every dropdown takes typing
         root.bind("<Map>", self.on_map, add="+")          # 1.35: always (also guards against minimizes you didn't ask for)
         bind_own_configure(root, self._remember_rect)    # 1.42: where the title bar was BEFORE a minimize
         self._last_rect = None
