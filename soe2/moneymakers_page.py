@@ -1146,8 +1146,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
         return None
 
     def mm_board_send(self, send, data):
-        """Post / update / suggest on the board. 3.0.6: a board from before New strat answers "unknown field" for
-        the league, Atlas masters and the copies' every line - then it is sent without them (they stay on this PC).
+        """Post / update / suggest on the board. An older board answers "unknown field" for the league, Atlas
+        masters, Atlas tree nodes and the copies' every line - then it is sent without them; they stay on this PC.
         -> (ok, answer). Max values stay on this PC: the board keeps each line's own number only."""
         if isinstance(data, dict) and data.get("items"):
             data = dict(data, items=[{k: v for k, v in it.items() if k != "key_max"} if isinstance(it, dict) else it

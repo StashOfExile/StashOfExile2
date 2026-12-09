@@ -137,6 +137,7 @@ FEATURES = (
     "Quick tips",
     "How it goes",
     "Where your money came from",
+    "Atlas Tree",               # an opened strat and New strat: the mechanic Atlas trees and the nodes the strat takes
     # 3.0.6 New strat (was the Add my own form): one page in five parts - What it is, Your tablets, Your waystone,
     # Atlas masters, How it goes - with Made for you (a regex and a trade search from the ticked mods of your copies)
     # and Cost per map; Find's League filter (your league, or All leagues). Never another tool's words for these

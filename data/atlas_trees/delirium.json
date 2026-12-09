@@ -1,0 +1,761 @@
+{
+ "format": 1,
+ "key": "delirium",
+ "name": "Delirium",
+ "game_tree": "Delirium",
+ "root": "30679",
+ "game_version": "0.5.5.10",
+ "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
+ "nodes": [
+  {
+   "id": "317",
+   "game_id": "AtlasDeliriumSmall11",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": 833.1,
+   "y": -808.9,
+   "connections": [
+    "25235",
+    "39508"
+   ],
+   "arcs": {
+    "25235": [
+     0.0,
+     -662.0,
+     846
+    ]
+   }
+  },
+  {
+   "id": "2311",
+   "game_id": "AtlasDeliriumNotable5",
+   "name": "Come on! Face me!",
+   "stats": [
+    "25% increased chance to manifest additional Unique Boss Shards within Delirium Fog",
+    "Slaying Unique Monsters pauses the Delirium Mirror Timer for 10 seconds"
+   ],
+   "kind": "notable",
+   "x": -323.6,
+   "y": -748.7,
+   "connections": [
+    "10793",
+    "52982",
+    "62149"
+   ],
+   "arcs": {
+    "10793": [
+     -533.8,
+     -302.8,
+     493
+    ],
+    "52982": [
+     0.0,
+     -662.0,
+     335
+    ],
+    "62149": [
+     0.0,
+     -662.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "2479",
+   "game_id": "AtlasDeliriumSmall10",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": 167.5,
+   "y": -952.1,
+   "connections": [
+    "35968",
+    "55251"
+   ],
+   "arcs": {
+    "35968": [
+     -166.5,
+     -977.8,
+     335
+    ],
+    "55251": [
+     0.0,
+     -662.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "10544",
+   "game_id": "AtlasDeliriumSmall16",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": 827.3,
+   "y": -1356.2,
+   "connections": [
+    "11083",
+    "43672"
+   ],
+   "arcs": {
+    "11083": [
+     0.0,
+     -662.0,
+     1080
+    ],
+    "43672": [
+     0.0,
+     -662.0,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "10793",
+   "game_id": "AtlasDeliriumSmall14__",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": -156.5,
+   "y": -620.1,
+   "connections": [
+    "21420",
+    "2311"
+   ]
+  },
+  {
+   "id": "11083",
+   "game_id": "AtlasDeliriumNotable13",
+   "name": "You thought you were free?",
+   "stats": [
+    "25% chance an additional Simulacrum is transformed when Delirium Fog reaches 100% Deliriousness"
+   ],
+   "kind": "notable",
+   "x": 1014.9,
+   "y": -1031.4,
+   "connections": [
+    "10544",
+    "16491"
+   ],
+   "arcs": {
+    "10544": [
+     0.0,
+     -662.0,
+     1080
+    ],
+    "16491": [
+     0.0,
+     -662.0,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "15334",
+   "game_id": "AtlasDeliriumSmall13",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": 156.5,
+   "y": -620.1,
+   "connections": [
+    "21420",
+    "55251"
+   ]
+  },
+  {
+   "id": "16491",
+   "game_id": "AtlasDeliriumSmall4_",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": 1080.0,
+   "y": -662.0,
+   "connections": [
+    "11083",
+    "39508"
+   ],
+   "arcs": {
+    "11083": [
+     0.0,
+     -662.0,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "17779",
+   "game_id": "AtlasDeliriumSmall3",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": 573.3,
+   "y": -331.0,
+   "connections": [
+    "30679",
+    "39508"
+   ],
+   "arcs": {
+    "39508": [
+     1225.3,
+     -216.0,
+     662
+    ]
+   }
+  },
+  {
+   "id": "21420",
+   "game_id": "AtlasDeliriumNotable10",
+   "name": "Recurring Nightmares",
+   "stats": [
+    "Adjust the way Delirium Fog spreads from Grand Mirrors throughout the world"
+   ],
+   "kind": "notable",
+   "x": 0.0,
+   "y": -744.0,
+   "connections": [
+    "10793",
+    "15334"
+   ]
+  },
+  {
+   "id": "22753",
+   "game_id": "AtlasDeliriumSmall18",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": -573.3,
+   "y": -331.0,
+   "connections": [
+    "30679",
+    "58666"
+   ],
+   "arcs": {
+    "58666": [
+     -1225.3,
+     -216.0,
+     662
+    ]
+   }
+  },
+  {
+   "id": "25235",
+   "game_id": "AtlasDeliriumNotable16",
+   "name": "I know your childhood fears...",
+   "stats": [
+    "Liquid Emotions found have a 20% chance to be Ancient Liquid Emotions",
+    "25% increased Liquid Emotions dropped by Monsters"
+   ],
+   "kind": "notable",
+   "x": 732.7,
+   "y": -1085.0,
+   "connections": [
+    "317"
+   ],
+   "arcs": {
+    "317": [
+     0.0,
+     -662.0,
+     846
+    ]
+   }
+  },
+  {
+   "id": "25571",
+   "game_id": "AtlasDeliriumNotable17",
+   "name": "You can't scare me anymore!",
+   "stats": [
+    "Unique Monsters have a chance to drop Potent Emotions when slain within Delirium Fog:\n5% chance for Humanoids to drop Potent Liquid Melancholy\n5% chance for Beasts to drop Potent Liquid Ferocity\n5% chance for Constructs to drop Potent Liquid Contempt"
+   ],
+   "kind": "notable",
+   "x": -127.6,
+   "y": -1138.2,
+   "connections": [
+    "62149"
+   ]
+  },
+  {
+   "id": "30679",
+   "game_id": "AtlasDeliriumStart",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": 0.0,
+   "y": 0.0,
+   "connections": [
+    "17779",
+    "22753",
+    "52982",
+    "55157",
+    "56053",
+    "61491"
+   ],
+   "arcs": {
+    "17779": [
+     800.7,
+     724.8,
+     1080
+    ],
+    "22753": [
+     -675.9,
+     508.8,
+     846
+    ],
+    "52982": [
+     -1037.6,
+     299.6,
+     1080
+    ],
+    "55157": [
+     -305.3,
+     1296.5,
+     1332
+    ],
+    "56053": [
+     1037.6,
+     299.6,
+     1080
+    ],
+    "61491": [
+     305.3,
+     1296.5,
+     1332
+    ]
+   }
+  },
+  {
+   "id": "35619",
+   "game_id": "AtlasDeliriumSmall2_",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": -827.3,
+   "y": -1356.2,
+   "connections": [
+    "41958",
+    "62042"
+   ],
+   "arcs": {
+    "41958": [
+     0.0,
+     -662.0,
+     1080
+    ],
+    "62042": [
+     0.0,
+     -662.0,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "35968",
+   "game_id": "AtlasDeliriumNotable15",
+   "name": "Are you sure you want to do that?",
+   "stats": [
+    "Areas with Grand Mirrors also have a Delirium Mirror",
+    "20% chance Shards within Simulacrums allow multiple selections"
+   ],
+   "kind": "notable",
+   "x": 127.6,
+   "y": -1138.2,
+   "connections": [
+    "2479"
+   ]
+  },
+  {
+   "id": "36773",
+   "game_id": "AtlasDeliriumSmall9",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": -833.1,
+   "y": -808.9,
+   "connections": [
+    "47144",
+    "58666"
+   ],
+   "arcs": {
+    "47144": [
+     0.0,
+     -662.0,
+     846
+    ]
+   }
+  },
+  {
+   "id": "39508",
+   "game_id": "AtlasDeliriumNotable14",
+   "name": "There's nowhere to hide...",
+   "stats": [
+    "Delirium Fog always spreads to all maps surrounding Simulacrums"
+   ],
+   "kind": "notable",
+   "x": 651.9,
+   "y": -547.0,
+   "connections": [
+    "16491",
+    "17779",
+    "317"
+   ],
+   "arcs": {
+    "317": [
+     984.9,
+     -510.3,
+     335
+    ],
+    "16491": [
+     525.3,
+     -1873.0,
+     1332
+    ]
+   }
+  },
+  {
+   "id": "41113",
+   "game_id": "AtlasDeliriumNotable6",
+   "name": "Get out of my head!",
+   "stats": [
+    "Magic Monsters within Delirium Fog have 25% chance to have an additional Delirium Modifier"
+   ],
+   "kind": "notable",
+   "x": -766.7,
+   "y": -304.5,
+   "connections": [
+    "55157"
+   ],
+   "arcs": {
+    "55157": [
+     0.0,
+     -662.0,
+     846
+    ]
+   }
+  },
+  {
+   "id": "41958",
+   "game_id": "AtlasDeliriumNotable12",
+   "name": "I see your true nature now!",
+   "stats": [
+    "Delirium Fog may now manifest Shards which add an additional Boss to the Map Boss arena or a guaranteed Grand Mirror"
+   ],
+   "kind": "notable",
+   "x": -1014.9,
+   "y": -1031.4,
+   "connections": [
+    "35619",
+    "45796"
+   ],
+   "arcs": {
+    "35619": [
+     0.0,
+     -662.0,
+     1080
+    ],
+    "45796": [
+     0.0,
+     -662.0,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "43672",
+   "game_id": "AtlasDeliriumNotable11_",
+   "name": "Is this about me... or you?",
+   "stats": [
+    "Megalomaniac Jewels found have a 10% chance to allocate 3 notable passive skills",
+    "Simulacrum Splinters can drop from Delirium Monsters in level 75+ Map Areas"
+   ],
+   "kind": "notable",
+   "x": 619.5,
+   "y": -1546.7,
+   "connections": [
+    "10544"
+   ],
+   "arcs": {
+    "10544": [
+     0.0,
+     -662.0,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "45796",
+   "game_id": "AtlasDeliriumSmall1",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": -1080.0,
+   "y": -662.0,
+   "connections": [
+    "41958",
+    "58666"
+   ],
+   "arcs": {
+    "41958": [
+     0.0,
+     -662.0,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "47144",
+   "game_id": "AtlasDeliriumNotable9",
+   "name": "I'm not alone anymore!",
+   "stats": [
+    "Azmeri Spirits within Delirium Fog manifest a Fracturing Mirror every 10 seconds"
+   ],
+   "kind": "notable",
+   "x": -732.7,
+   "y": -1085.0,
+   "connections": [
+    "36773"
+   ],
+   "arcs": {
+    "36773": [
+     0.0,
+     -662.0,
+     846
+    ]
+   }
+  },
+  {
+   "id": "52982",
+   "game_id": "AtlasDeliriumSmall8",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": -236.9,
+   "y": -425.1,
+   "connections": [
+    "2311",
+    "30679"
+   ],
+   "arcs": {
+    "2311": [
+     0.0,
+     -662.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "55157",
+   "game_id": "AtlasDeliriumSmall6_",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": -543.8,
+   "y": -13.9,
+   "connections": [
+    "30679",
+    "41113"
+   ],
+   "arcs": {
+    "41113": [
+     0.0,
+     -662.0,
+     846
+    ]
+   }
+  },
+  {
+   "id": "55251",
+   "game_id": "AtlasDeliriumNotable3",
+   "name": "You can't just wake up from this one.",
+   "stats": [
+    "Delirium Fog dissipates 30% slower",
+    "Simulacrums now spawn Shards between Waves, allowing a single selection:\n- Escalating Threats\n- Apex Predators\n- Pure Emotions"
+   ],
+   "kind": "notable",
+   "x": 323.6,
+   "y": -748.7,
+   "connections": [
+    "15334",
+    "2479",
+    "56053"
+   ],
+   "arcs": {
+    "2479": [
+     0.0,
+     -662.0,
+     335
+    ],
+    "15334": [
+     533.8,
+     -302.8,
+     493
+    ],
+    "56053": [
+     0.0,
+     -662.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "55418",
+   "game_id": "AtlasDeliriumNotable7_",
+   "name": "These demons are all your own...",
+   "stats": [
+    "Rare Monsters always Manifest Delirium Demons when within Fog"
+   ],
+   "kind": "notable",
+   "x": 766.7,
+   "y": -304.5,
+   "connections": [
+    "61491"
+   ]
+  },
+  {
+   "id": "56053",
+   "game_id": "AtlasDeliriumSmall5",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": 236.9,
+   "y": -425.1,
+   "connections": [
+    "30679",
+    "55251"
+   ],
+   "arcs": {
+    "55251": [
+     0.0,
+     -662.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "58666",
+   "game_id": "AtlasDeliriumNotable1",
+   "name": "The mirrors... the mirrors!",
+   "stats": [
+    "50% increased Fracturing Mirrors manifested within Delirium Fog"
+   ],
+   "kind": "notable",
+   "x": -651.9,
+   "y": -547.0,
+   "connections": [
+    "22753",
+    "36773",
+    "45796"
+   ],
+   "arcs": {
+    "36773": [
+     -984.9,
+     -510.3,
+     335
+    ],
+    "45796": [
+     -525.3,
+     -1873.0,
+     1332
+    ]
+   }
+  },
+  {
+   "id": "61491",
+   "game_id": "AtlasDeliriumSmall7",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": 543.8,
+   "y": -13.9,
+   "connections": [
+    "30679",
+    "55418"
+   ],
+   "arcs": {
+    "55418": [
+     1160.0,
+     228.1,
+     662
+    ]
+   }
+  },
+  {
+   "id": "62042",
+   "game_id": "AtlasDeliriumNotable2",
+   "name": "Is that the best you've got?!",
+   "stats": [
+    "50% increased chance to manifest additional Escalation Shards within Delirium Fog"
+   ],
+   "kind": "notable",
+   "x": -619.5,
+   "y": -1546.7,
+   "connections": [
+    "35619"
+   ],
+   "arcs": {
+    "35619": [
+     0.0,
+     -662.0,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "62149",
+   "game_id": "AtlasDeliriumSmall12",
+   "name": "Grand Mirror Chance",
+   "stats": [
+    "5% increased chance for a Grand Mirror to appear on a nearby\nMap when Map Bosses are slain within Fog"
+   ],
+   "kind": "small",
+   "x": -167.5,
+   "y": -952.1,
+   "connections": [
+    "2311",
+    "25571"
+   ],
+   "arcs": {
+    "2311": [
+     0.0,
+     -662.0,
+     335
+    ],
+    "25571": [
+     79.6,
+     -996.5,
+     251
+    ]
+   }
+  }
+ ]
+}

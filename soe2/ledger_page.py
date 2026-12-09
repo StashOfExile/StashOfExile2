@@ -990,8 +990,8 @@ class LedgerPage:
         data = {k: v for k, v in MM.tidy(st).items() if k not in ("id", "author", "atlas_image")}
         from . import board as B
 
-        def work():
-            return B.post("strat", data)
+        def work():                                     # the same path as Share: an older board drops new fields
+            return self.mm_board_send(lambda x: B.post("strat", x), data)
 
         def done(r):
             self.mm_board_result(r, f"Uploaded \"{st['name']}\" to the community strats.")

@@ -25,6 +25,7 @@ import webbrowser
 
 from . import buglog
 from . import moneymakers as MM
+from .core import atlastrees as AT
 from . import themes as TH
 from .config import SETTINGS
 from .style import C
@@ -91,6 +92,7 @@ class StratNewPage:
             "mtab": MM.master_of(s.get("masters"))[0] or next(iter(MM.MASTERS)),
             # 3.0.6 (owner): some strats need no atlas master - a saved strat with none picked had said so
             "no_master": bool(not new and s.get("name") and not any((s.get("masters") or {}).values())),
+            "trees": {k: list(v) for k, v in (s.get("atlas_trees") or {}).items() if v}, "ttab": None,
             "loot": list(s.get("loot") or []),
             "league": s.get("league") or own, "msg": None,
             "gen": 0, "job": None,
@@ -943,6 +945,7 @@ class StratNewPage:
                                        list(d["maptype"]) + list(d["content"]) + list(d["bosses"]) +
                                        list(d["keep_tags"])))
         s["masters"] = {m: list(v) for m, v in d["masters"].items() if v}
+        s["atlas_trees"] = {k: list(v) for k, v in d["trees"].items() if v}
         s["items"] = self.mm_new_items()
         src = f["source"]
         if src:
@@ -1052,8 +1055,8 @@ class StratNewPage:
         top = y
         card = cv.card(mx0, y, mx1, y + 10, None, lift=False)
         yy = y + 26
-        parts = (self._nw_part_what, self._nw_part_device, self._nw_part_masters, self._nw_part_how,
-                 self._nw_part_notes)
+        parts = (self._nw_part_what, self._nw_part_device, self._nw_part_masters, self._nw_part_trees,
+                 self._nw_part_how, self._nw_part_notes)
         for n, part in enumerate(parts, 1):
             if n > 1:
                 cv.create_line(mx0 + 24, yy, mx1 - 24, yy, fill=cv.c("border"))
@@ -1068,18 +1071,11 @@ class StratNewPage:
         return ys + pad
 
     # ---- pieces
-    def _nw_head(self, cv, n, done, title, x0, x1, y, info=None, note=None):
-        """A part's number (✓ when it's done) and title (and a muted note) -> x where they end."""
-        cx, cy = x0 + 38, y + 12
-        if done:
-            col = cv.c("good")
-            cv.create_oval(cx - 13, cy - 13, cx + 13, cy + 13, fill=TH.mix(cv.c("surface_raised"), col, .2),
-                           outline=TH.mix(col, cv.c("surface_raised"), .3))
-            cv.text(cx, cy, "✓", ("Segoe UI Symbol", 10, "bold"), fill=col, anchor="center")
-        else:
-            col = cv.c("accent")
-            cv.create_oval(cx - 13, cy - 13, cx + 13, cy + 13, fill=cv.c("surface_high"), outline="")
-            cv.text(cx, cy, str(n), ("Segoe UI", 9, "bold"), fill=col, anchor="center")
+    def _nw_head(self, cv, n, done, title, x0, x1, y, info=None, note=None, tags=()):
+        """A part's number (✓ when it's done) and title (and a muted note) -> x where they end. tags: on the mark
+        only, so it can be drawn again on its own."""
+        self._nw_mark(cv, n, done, x0 + 38, y + 12, tags)
+        cy = y + 12
         t = cv.text(x0 + 72, cy, f"{n} · {title}", ("Segoe UI", 12, "bold"), fill=cv.c("text_strong"), anchor="w")
         x = cv.bbox(t)[2]
         if note:
@@ -1087,6 +1083,18 @@ class StratNewPage:
         if info:
             x = cv.info(x + 8, cy, f"nw_i{n}", info)
         return x
+
+    def _nw_mark(self, cv, n, done, cx, cy, tags=()):
+        """A part's mark: ✓ in a green ring when it's done, else its number."""
+        if done:
+            col = cv.c("good")
+            cv.create_oval(cx - 13, cy - 13, cx + 13, cy + 13, fill=TH.mix(cv.c("surface_raised"), col, .2),
+                           outline=TH.mix(col, cv.c("surface_raised"), .3), tags=tags)
+            cv.text(cx, cy, "✓", ("Segoe UI Symbol", 10, "bold"), fill=col, anchor="center", tags=tags)
+        else:
+            col = cv.c("accent")
+            cv.create_oval(cx - 13, cy - 13, cx + 13, cy + 13, fill=cv.c("surface_high"), outline="", tags=tags)
+            cv.text(cx, cy, str(n), ("Segoe UI", 9, "bold"), fill=col, anchor="center", tags=tags)
 
     def _nw_label(self, cv, x, y, text, info=None, tag=None, width=None):
         """A row's name (small capitals); a long one wraps onto a second line inside its column."""
@@ -1656,6 +1664,49 @@ class StratNewPage:
                                     {"tab": self.mm_new_master_tab, "pick": self.mm_new_master,
                                      "clear": self.mm_new_masters_clear})
 
+    def _nw_part_trees(self, cv, d, x0, x1, y, n):
+        """Atlas Tree: every mechanic tree, the strat's own first; a click takes or drops a node, in place."""
+        from .ui import atlastree as AV
+        self._nw_tree_mark = (n, x0 + 38, y + 12)
+        self._nw_head(cv, n, any(d["trees"].values()), AV.TITLE, x0, x1, y, note="optional", tags=("nw_tree_mark",))
+        return AV.tree_panel(cv, x0 + 24, x1 - 24, y + 42, AT.editor_keys(d["mechs"]), d["trees"], d["ttab"],
+                             self.mm_new_tree_tab, pick=self.mm_new_tree_pick, tag="nwt",
+                             clear=self.mm_new_tree_clear, changed=lambda: self.mm_new_tree_changed(cv))
+
+    def mm_new_tree_tab(self, key):
+        self.mm_nd["ttab"] = key
+
+    def mm_new_tree_clear(self, key):
+        """Clear picks on one tree. -> the node ids it dropped."""
+        d = self.mm_nd
+        dropped = list(d["trees"].get(key) or [])
+        d["trees"] = {k: v for k, v in d["trees"].items() if k != key}
+        return dropped
+
+    def _nw_tree_parts_line(self):
+        d = self.mm_nd
+        n = sum(len(v) for v in d["trees"].values())
+        return n > 0, f"Atlas Tree · {n} node{'s' if n != 1 else ''} · optional"
+
+    def mm_new_tree_changed(self, cv):
+        """After a pick or Clear picks: the part's mark and its Parts line, in place."""
+        n, cx, cy = self._nw_tree_mark
+        cv.delete("nw_tree_mark")
+        done, word = self._nw_tree_parts_line()
+        self._nw_mark(cv, n, done, cx, cy, ("nw_tree_mark",))
+        for i in cv.find_withtag("nw_parts_tree"):
+            cv.itemconfigure(i, text=("✓ " if done else "○ ") + word, fill=cv.c("good") if done else cv.c("text_muted"))
+
+    def mm_new_tree_pick(self, key, nid):
+        """Take or drop one node of a tree. -> that tree's ids now, or None when nothing changed."""
+        d = self.mm_nd
+        tree = AT.load(key)
+        if tree is None:
+            return None
+        d["trees"], taken = AT.toggle(d["trees"], key, nid, tree)
+        d["ttab"] = key
+        return None if taken is None else list(d["trees"].get(key) or [])
+
     # ---- 4 How it goes
     def _nw_part_how(self, cv, d, x0, x1, y, n):
         f = self.mm_new_fields()
@@ -1817,12 +1868,13 @@ class StratNewPage:
                 (bool(picks) or bool(d.get("no_master")),
                  "Atlas master · none needed" if d.get("no_master") else
                  f"Atlas master · {len(picks)} of {MM.MASTER_PICKS} (optional)"),
+                self._nw_tree_parts_line(),
                 (bool(f["steps"]), f"How it goes · {len(f['steps'])} step{'s' if len(f['steps']) != 1 else ''}"),
                 (bool(f["tips"] or f["risks"] or f["source"]), "Notes (optional)"))
         for ok, word in rows:
             cv.text(x0 + 16, yy + 6, ("✓ " if ok else "○ ") + word, F9,
                     fill=cv.c("good") if ok else cv.c("text") if "optional" not in word else cv.c("text_muted"),
-                    anchor="w")
+                    anchor="w", tags=("nw_parts_tree",) if word.startswith("Atlas Tree") else ())
             yy += 24
         yy += 6
         cv.coords(card, *_rr_points(x0, y, x1, yy, R))

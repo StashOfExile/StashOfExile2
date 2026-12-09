@@ -104,7 +104,7 @@ export function textProblem(text) {
 // 3.2.1 owner: "anything that accepts text input and can leave a person's computer" - every typed text in a post.
 // Left out: game text and patterns - item mods and bases, a regex, a trade query - and the fields the board sets.
 const NOT_TYPED = new Set(["id", "updated", "author", "regex", "query", "patch", "mods", "key_mods", "base", "rarity",
-  "kind", "atlas_image", "masters", "ledger", "category", "type", "tags", "items_raw"]);
+  "kind", "atlas_image", "masters", "atlas_trees", "ledger", "category", "type", "tags", "items_raw"]);
 export function postProblem(data, key = "") {
   if (NOT_TYPED.has(key)) return null;
   if (typeof data === "string") return textProblem(data);
@@ -142,6 +142,16 @@ function amountProblems(d) {
   if (typeof d.low === "number" && typeof d.high === "number" && d.low > d.high) out.push("low is bigger than high");
   return out;
 }
+
+// The nodes a strat takes on each mechanic Atlas tree: the game's node ids as short digit strings, no repeats.
+const ATLAS_TREES = ["ritual", "delirium", "breach", "abyss", "expedition", "temple"];
+const ATLAS_TREE_MAX = 60;
+export function atlasTreesOk(t) {
+  return !!t && typeof t === "object" && !Array.isArray(t) && Object.entries(t).every(([k, v]) =>
+    ATLAS_TREES.includes(k) && Array.isArray(v) && v.length <= ATLAS_TREE_MAX && new Set(v).size === v.length &&
+    v.every((x) => typeof x === "string" && /^[0-9]{1,6}$/.test(x)));
+}
+// end atlasTreesOk
 
 export function validateStrat(s) {
   if (!s || typeof s !== "object" || Array.isArray(s)) return ["a strat must be an object"];
@@ -188,6 +198,8 @@ export function validateStrat(s) {
       v.every((x) => M[k].includes(x)));
     if (!ok) out.push(`masters must be one master with up to ${RULES.master_picks || 4} of its choices`);
   }
+  if (s.atlas_trees !== undefined && !atlasTreesOk(s.atlas_trees))
+    out.push(`atlas_trees must be {tree: [node id, ...]}, up to ${ATLAS_TREE_MAX} ids a tree, for ` + ATLAS_TREES.join(", "));
   if (s.ledger !== undefined) {
     const lg = s.ledger;
     if (!lg || typeof lg !== "object" || Array.isArray(lg) || !Object.entries(lg).every(([k, v]) =>

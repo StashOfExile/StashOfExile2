@@ -1,0 +1,564 @@
+{
+ "format": 1,
+ "key": "temple",
+ "name": "Temple",
+ "game_tree": "Incursion",
+ "root": "14255",
+ "game_version": "0.5.5.10",
+ "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
+ "nodes": [
+  {
+   "id": "1126",
+   "game_id": "AtlasIncursionNotable19",
+   "name": "The Lost Architect",
+   "stats": [
+    "Zantipi's Medallion can be found from Unique Monsters in the Temple"
+   ],
+   "kind": "notable",
+   "x": 574.1,
+   "y": -996.2,
+   "connections": [
+    "14166"
+   ]
+  },
+  {
+   "id": "2270",
+   "game_id": "AtlasIncursionNotable3",
+   "name": "Xipocado's Machinations",
+   "stats": [
+    "1% increased effect of Room Temple Modifiers for each different Room in the Temple"
+   ],
+   "kind": "notable",
+   "x": -145.7,
+   "y": -1489.3,
+   "connections": [
+    "64039"
+   ]
+  },
+  {
+   "id": "6151",
+   "game_id": "AtlasIncursionNotable10",
+   "name": "Atziri's Assets",
+   "stats": [
+    "Atziri's Vault will contain an additional reward"
+   ],
+   "kind": "notable",
+   "x": 361.6,
+   "y": -1259.8,
+   "connections": [
+    "57157"
+   ]
+  },
+  {
+   "id": "9471",
+   "game_id": "AtlasIncursionNotable5_",
+   "name": "Transcendent Progress",
+   "stats": [
+    "Temple Rooms may now be upgraded to Tier 4"
+   ],
+   "kind": "notable",
+   "x": -400.2,
+   "y": -1259.8,
+   "connections": [
+    "65378"
+   ]
+  },
+  {
+   "id": "9667",
+   "game_id": "AtlasIncursionSmall18",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -419.8,
+   "y": -754.4,
+   "connections": [
+    "14731",
+    "63159"
+   ]
+  },
+  {
+   "id": "13222",
+   "game_id": "AtlasIncursionNotable16",
+   "name": "Riches of the Empire",
+   "stats": [
+    "Temple Currency found inside the Temple has 15% chance to be duplicated"
+   ],
+   "kind": "notable",
+   "x": 138.7,
+   "y": -1489.0,
+   "connections": [
+    "16576"
+   ]
+  },
+  {
+   "id": "14166",
+   "game_id": "AtlasIncursionSmall7_",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 433.1,
+   "y": -751.4,
+   "connections": [
+    "1126",
+    "50623"
+   ]
+  },
+  {
+   "id": "14255",
+   "game_id": "AtlasIncursionStart_",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": 0.0,
+   "y": 0.0,
+   "connections": [
+    "24536",
+    "28832",
+    "29154",
+    "62361"
+   ]
+  },
+  {
+   "id": "14731",
+   "game_id": "AtlasIncursionNotable4",
+   "name": "Power Relays",
+   "stats": [
+    "10% increased effect of Room Temple Modifiers"
+   ],
+   "kind": "notable",
+   "x": -661.9,
+   "y": -754.4,
+   "connections": [
+    "9667"
+   ]
+  },
+  {
+   "id": "16211",
+   "game_id": "AtlasIncursionNotable14",
+   "name": "Offerings to the Queen",
+   "stats": [
+    "A Rare or Unique Monster in the Area is Corrupted when Vaal Beacons are activated"
+   ],
+   "kind": "notable",
+   "x": 776.0,
+   "y": -3.2,
+   "connections": [
+    "24536",
+    "56570",
+    "60900"
+   ]
+  },
+  {
+   "id": "16576",
+   "game_id": "AtlasIncursionSmall12",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 138.7,
+   "y": -1259.8,
+   "connections": [
+    "13222",
+    "20973"
+   ]
+  },
+  {
+   "id": "18154",
+   "game_id": "AtlasIncursionNotable13",
+   "name": "Military Reinforcements",
+   "stats": [
+    "50% increased chance Vaal Beacons summon additional Monsters"
+   ],
+   "kind": "notable",
+   "x": 512.3,
+   "y": -478.4,
+   "connections": [
+    "56570",
+    "57669"
+   ]
+  },
+  {
+   "id": "18741",
+   "game_id": "AtlasIncursionSmall19",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -145.7,
+   "y": -751.4,
+   "connections": [
+    "62606",
+    "63159"
+   ]
+  },
+  {
+   "id": "20160",
+   "game_id": "AtlasIncursionNotable18",
+   "name": "Patrolling Legions",
+   "stats": [
+    "20% chance each Vaal Beacon adds a Vaal Unique Monster to the Area"
+   ],
+   "kind": "notable",
+   "x": 940.0,
+   "y": -252.6,
+   "connections": [
+    "57669",
+    "60900"
+   ]
+  },
+  {
+   "id": "20479",
+   "game_id": "AtlasIncursionNotable15",
+   "name": "Loyal Gatekeepers",
+   "stats": [
+    "50% chance Vaal Beacon Unique Monsters have an Essence Modifier"
+   ],
+   "kind": "notable",
+   "x": 651.7,
+   "y": -751.4,
+   "connections": [
+    "57669"
+   ]
+  },
+  {
+   "id": "20973",
+   "game_id": "AtlasIncursionNotable11",
+   "name": "Bloodrite Vestments",
+   "stats": [
+    "Atziri's Vault will drop a Sacrificial Regalia"
+   ],
+   "kind": "notable",
+   "x": 138.7,
+   "y": -996.2,
+   "connections": [
+    "16576",
+    "46849",
+    "57157"
+   ]
+  },
+  {
+   "id": "24536",
+   "game_id": "AtlasIncursionSmall9",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 348.0,
+   "y": -3.1,
+   "connections": [
+    "14255",
+    "16211"
+   ]
+  },
+  {
+   "id": "28832",
+   "game_id": "AtlasIncursionSmall1",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -145.8,
+   "y": -252.5,
+   "connections": [
+    "14255",
+    "63159"
+   ]
+  },
+  {
+   "id": "29154",
+   "game_id": "AtlasIncursionSmall16",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 145.9,
+   "y": -252.7,
+   "connections": [
+    "14255",
+    "50623"
+   ]
+  },
+  {
+   "id": "32210",
+   "game_id": "AtlasIncursionNotable6_",
+   "name": "Secrets of the Ancients",
+   "stats": [
+    "Adds Terraforming Research Restricted Rooms which add Biome Bonuses to the Temple"
+   ],
+   "kind": "notable",
+   "x": -405.0,
+   "y": -249.4,
+   "connections": [
+    "50279",
+    "62081"
+   ]
+  },
+  {
+   "id": "40651",
+   "game_id": "AtlasIncursionNotable7",
+   "name": "Protected Treasures",
+   "stats": [
+    "Restricted Rooms have 50% chance to contain additional chests or drop additional items"
+   ],
+   "kind": "notable",
+   "x": -737.0,
+   "y": 0.0,
+   "connections": [
+    "59707",
+    "62361"
+   ]
+  },
+  {
+   "id": "46849",
+   "game_id": "AtlasIncursionSmall5",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 138.7,
+   "y": -751.4,
+   "connections": [
+    "20973",
+    "63159"
+   ]
+  },
+  {
+   "id": "48293",
+   "game_id": "AtlasIncursionNotable8",
+   "name": "Royal Prerogative",
+   "stats": [
+    "Restricted Rooms have 15% chance to avoid Destabilisation"
+   ],
+   "kind": "notable",
+   "x": -816.1,
+   "y": -478.4,
+   "connections": [
+    "62081"
+   ]
+  },
+  {
+   "id": "50279",
+   "game_id": "AtlasIncursionSmall4",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -673.0,
+   "y": -249.4,
+   "connections": [
+    "32210",
+    "56804"
+   ]
+  },
+  {
+   "id": "50623",
+   "game_id": "AtlasIncursionNotable2",
+   "name": "Stolen Authority",
+   "stats": [
+    "35% increased Medallions found"
+   ],
+   "kind": "notable",
+   "x": 275.8,
+   "y": -478.4,
+   "connections": [
+    "14166",
+    "29154"
+   ]
+  },
+  {
+   "id": "56570",
+   "game_id": "AtlasIncursionSmall13",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 632.0,
+   "y": -252.6,
+   "connections": [
+    "16211",
+    "18154"
+   ]
+  },
+  {
+   "id": "56804",
+   "game_id": "AtlasIncursionNotable9",
+   "name": "Expanded Designs",
+   "stats": [
+    "Defeating the Architect allows placement of an additional Restricted Room"
+   ],
+   "kind": "notable",
+   "x": -941.0,
+   "y": -249.4,
+   "connections": [
+    "50279",
+    "59707"
+   ]
+  },
+  {
+   "id": "57157",
+   "game_id": "AtlasIncursionSmall10",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 361.5,
+   "y": -996.2,
+   "connections": [
+    "20973",
+    "6151"
+   ]
+  },
+  {
+   "id": "57669",
+   "game_id": "AtlasIncursionSmall15",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 806.8,
+   "y": -478.4,
+   "connections": [
+    "18154",
+    "20160",
+    "20479"
+   ]
+  },
+  {
+   "id": "59707",
+   "game_id": "AtlasIncursionSmall2",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -1085.0,
+   "y": 0.0,
+   "connections": [
+    "40651",
+    "56804"
+   ]
+  },
+  {
+   "id": "60900",
+   "game_id": "AtlasIncursionSmall11__",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": 1084.0,
+   "y": -3.2,
+   "connections": [
+    "16211",
+    "20160"
+   ]
+  },
+  {
+   "id": "62081",
+   "game_id": "AtlasIncursionSmall6",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -548.1,
+   "y": -478.4,
+   "connections": [
+    "32210",
+    "48293"
+   ]
+  },
+  {
+   "id": "62361",
+   "game_id": "AtlasIncursionSmall8",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -349.0,
+   "y": 0.0,
+   "connections": [
+    "14255",
+    "40651"
+   ]
+  },
+  {
+   "id": "62606",
+   "game_id": "AtlasIncursionNotable17_",
+   "name": "Efficient Arteries",
+   "stats": [
+    "15% increased effect of Room Temple Modifiers from Rooms with 4 adjacent rooms"
+   ],
+   "kind": "notable",
+   "x": -145.7,
+   "y": -996.2,
+   "connections": [
+    "18741",
+    "64039",
+    "65378"
+   ]
+  },
+  {
+   "id": "63159",
+   "game_id": "AtlasIncursionNotable1",
+   "name": "Training and Preparation",
+   "stats": [
+    "Atziri's Temple has +1 Area Level"
+   ],
+   "kind": "notable",
+   "x": -145.7,
+   "y": -480.4,
+   "connections": [
+    "18741",
+    "28832",
+    "46849",
+    "9667"
+   ]
+  },
+  {
+   "id": "64039",
+   "game_id": "AtlasIncursionSmall3",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -145.7,
+   "y": -1259.8,
+   "connections": [
+    "2270",
+    "62606"
+   ]
+  },
+  {
+   "id": "65378",
+   "game_id": "AtlasIncursionSmall17_",
+   "name": "Reduced Destabilization",
+   "stats": [
+    "1% reduced Temple Destabilisation"
+   ],
+   "kind": "small",
+   "x": -400.2,
+   "y": -996.2,
+   "connections": [
+    "62606",
+    "9471"
+   ]
+  }
+ ]
+}

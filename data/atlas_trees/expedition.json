@@ -1,0 +1,541 @@
+{
+ "format": 1,
+ "key": "expedition",
+ "name": "Expedition",
+ "game_tree": "Expedition",
+ "root": "25844",
+ "game_version": "0.5.5.10",
+ "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
+ "nodes": [
+  {
+   "id": "182",
+   "game_id": "AtlasExpeditionNotable8",
+   "name": "Strategic Advantage",
+   "stats": [
+    "Improve Explosives used within Expeditions and Grand Expeditions"
+   ],
+   "kind": "notable",
+   "x": 210.7,
+   "y": 619.9,
+   "connections": [
+    "37138"
+   ]
+  },
+  {
+   "id": "379",
+   "game_id": "AtlasExpeditionNotable1",
+   "name": "Cultivate the Sea",
+   "stats": [
+    "Ocean and Island Areas are also considered to be another Biome"
+   ],
+   "kind": "notable",
+   "x": 224.0,
+   "y": -781.7,
+   "connections": [
+    "22997"
+   ]
+  },
+  {
+   "id": "2098",
+   "game_id": "AtlasExpeditionNotable12",
+   "name": "Gaining Traction",
+   "stats": [
+    "Verisium Remnants have 50% increased Monster Rarity per Remnant Completed in Area"
+   ],
+   "kind": "notable",
+   "x": -795.5,
+   "y": 562.3,
+   "connections": [
+    "17995",
+    "5892"
+   ],
+   "arcs": {
+    "5892": [
+     -1045.9,
+     578.7,
+     251
+    ]
+   }
+  },
+  {
+   "id": "5892",
+   "game_id": "AtlasExpeditionSmall12",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": -957.7,
+   "y": 343.8,
+   "connections": [
+    "2098",
+    "51877"
+   ],
+   "arcs": {
+    "51877": [
+     -839.4,
+     233.0,
+     162
+    ]
+   }
+  },
+  {
+   "id": "9360",
+   "game_id": "AtlasExpeditionSmall8__",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": -241.6,
+   "y": 139.5,
+   "connections": [
+    "25844",
+    "33248"
+   ],
+   "arcs": {
+    "33248": [
+     -692.2,
+     339.5,
+     493
+    ]
+   }
+  },
+  {
+   "id": "9419",
+   "game_id": "AtlasExpeditionSmall10",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": 752.0,
+   "y": 600.6,
+   "connections": [
+    "11918",
+    "41292"
+   ],
+   "arcs": {
+    "41292": [
+     592.6,
+     629.6,
+     162
+    ]
+   }
+  },
+  {
+   "id": "11295",
+   "game_id": "AtlasExpeditionNotable3_",
+   "name": "The Quest Continues",
+   "stats": [
+    "Grand Expeditions may have up to 3 Modifiers",
+    "Grand Expeditions have +1 Area Level"
+   ],
+   "kind": "notable",
+   "x": -416.8,
+   "y": -341.6,
+   "connections": [
+    "45535",
+    "62418"
+   ],
+   "arcs": {
+    "45535": [
+     -1207.2,
+     -643.1,
+     846
+    ]
+   }
+  },
+  {
+   "id": "11918",
+   "game_id": "AtlasExpeditionNotable10",
+   "name": "Sown Seeds",
+   "stats": [
+    "Runic Monsters have 50% increased chance to drop Logbooks per Runic Modifier"
+   ],
+   "kind": "notable",
+   "x": 838.5,
+   "y": 341.2,
+   "connections": [
+    "63183",
+    "9419"
+   ],
+   "arcs": {
+    "9419": [
+     877.7,
+     498.4,
+     162
+    ]
+   }
+  },
+  {
+   "id": "12090",
+   "game_id": "AtlasExpeditionNotable9_",
+   "name": "Expanding Territory",
+   "stats": [
+    "Select additional Verisium Remnant or Expedition chance"
+   ],
+   "kind": "notable",
+   "x": -167.8,
+   "y": 481.0,
+   "connections": [
+    "17995",
+    "18733"
+   ],
+   "arcs": {
+    "17995": [
+     -169.0,
+     974.0,
+     493
+    ]
+   }
+  },
+  {
+   "id": "16035",
+   "game_id": "AtlasExpeditionNotable5",
+   "name": "Buried Ambition",
+   "stats": [
+    "Expeditions may now contain Verisium Sentries"
+   ],
+   "kind": "notable",
+   "x": 399.1,
+   "y": -553.1,
+   "connections": [
+    "18339"
+   ]
+  },
+  {
+   "id": "17995",
+   "game_id": "AtlasExpeditionSmall11",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": -498.2,
+   "y": 607.1,
+   "connections": [
+    "12090",
+    "2098"
+   ],
+   "arcs": {
+    "2098": [
+     -716.8,
+     1049.0,
+     493
+    ]
+   }
+  },
+  {
+   "id": "18339",
+   "game_id": "AtlasExpeditionSmall4",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": -72.2,
+   "y": -269.5,
+   "connections": [
+    "16035",
+    "25844"
+   ],
+   "arcs": {
+    "16035": [
+     -47.5,
+     -761.9,
+     493
+    ]
+   }
+  },
+  {
+   "id": "18733",
+   "game_id": "AtlasExpeditionSmall7",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": 72.2,
+   "y": 269.5,
+   "connections": [
+    "12090",
+    "25844"
+   ],
+   "arcs": {
+    "12090": [
+     260.6,
+     725.1,
+     493
+    ]
+   }
+  },
+  {
+   "id": "22997",
+   "game_id": "AtlasExpeditionSmall3",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": 91.8,
+   "y": -1014.6,
+   "connections": [
+    "379",
+    "42673"
+   ],
+   "arcs": {
+    "379": [
+     237.2,
+     -943.1,
+     162
+    ]
+   }
+  },
+  {
+   "id": "25844",
+   "game_id": "AtlasExpeditionStart",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": 0.0,
+   "y": 0.0,
+   "connections": [
+    "18339",
+    "18733",
+    "37138",
+    "53148",
+    "62418",
+    "9360"
+   ],
+   "arcs": {
+    "9360": [
+     115.6,
+     479.3,
+     493
+    ],
+    "18339": [
+     -330.3,
+     -55.9,
+     335
+    ],
+    "18733": [
+     237.7,
+     80.7,
+     251
+    ],
+    "37138": [
+     213.6,
+     -258.1,
+     335
+    ],
+    "53148": [
+     -116.7,
+     -314.0,
+     335
+    ],
+    "62418": [
+     -213.6,
+     258.1,
+     335
+    ]
+   }
+  },
+  {
+   "id": "33248",
+   "game_id": "AtlasExpeditionNotable4",
+   "name": "Feeling Lucky?",
+   "stats": [
+    "Farrow now sells Liquid Verisium in exchange for Verisium"
+   ],
+   "kind": "notable",
+   "x": -707.2,
+   "y": -153.2,
+   "connections": [
+    "9360"
+   ]
+  },
+  {
+   "id": "37138",
+   "game_id": "AtlasExpeditionSmall6",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": 269.5,
+   "y": 72.2,
+   "connections": [
+    "182",
+    "25844"
+   ],
+   "arcs": {
+    "182": [
+     838.7,
+     410.3,
+     662
+    ]
+   }
+  },
+  {
+   "id": "41292",
+   "game_id": "AtlasExpeditionNotable11",
+   "name": "Face the Past",
+   "stats": [
+    "The Tomb of the Fallen Knight can be found in Expeditions"
+   ],
+   "kind": "notable",
+   "x": 518.2,
+   "y": 485.7,
+   "connections": [
+    "9419"
+   ]
+  },
+  {
+   "id": "42673",
+   "game_id": "AtlasExpeditionNotable2_",
+   "name": "Double or Nothing",
+   "stats": [
+    "Adjust how Verisium Remnants within Expeditions and Grand Expeditions add Runic Modifiers to future Remnants"
+   ],
+   "kind": "notable",
+   "x": -138.5,
+   "y": -897.0,
+   "connections": [
+    "22997",
+    "45535"
+   ],
+   "arcs": {
+    "22997": [
+     -67.7,
+     -1042.7,
+     162
+    ]
+   }
+  },
+  {
+   "id": "45535",
+   "game_id": "AtlasExpeditionSmall2",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": -361.4,
+   "y": -624.5,
+   "connections": [
+    "11295",
+    "42673"
+   ],
+   "arcs": {
+    "42673": [
+     -606.5,
+     -1052.3,
+     493
+    ]
+   }
+  },
+  {
+   "id": "51877",
+   "game_id": "AtlasExpeditionNotable6",
+   "name": "Calculated Investment",
+   "stats": [
+    "Select an additional bonus for Runic Modifiers"
+   ],
+   "kind": "notable",
+   "x": -677.9,
+   "y": 245.3,
+   "connections": [
+    "5892"
+   ]
+  },
+  {
+   "id": "52933",
+   "game_id": "AtlasExpeditionNotable7_",
+   "name": "Steady Development",
+   "stats": [
+    "Add an Explosive or Verisium Remnant to Expeditions"
+   ],
+   "kind": "notable",
+   "x": 504.3,
+   "y": -204.6,
+   "connections": [
+    "53148",
+    "63183"
+   ],
+   "arcs": {
+    "63183": [
+     1235.2,
+     -630.8,
+     846
+    ]
+   }
+  },
+  {
+   "id": "53148",
+   "game_id": "AtlasExpeditionSmall5",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": 197.3,
+   "y": -197.3,
+   "connections": [
+    "25844",
+    "52933"
+   ],
+   "arcs": {
+    "52933": [
+     343.7,
+     -498.6,
+     335
+    ]
+   }
+  },
+  {
+   "id": "62418",
+   "game_id": "AtlasExpeditionSmall1",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": -269.5,
+   "y": -72.2,
+   "connections": [
+    "11295",
+    "25844"
+   ],
+   "arcs": {
+    "11295": [
+     -754.2,
+     17.9,
+     493
+    ]
+   }
+  },
+  {
+   "id": "63183",
+   "game_id": "AtlasExpeditionSmall9",
+   "name": "Logbook Chance",
+   "stats": [
+    "5% increased Quantity of Expedition Logbooks dropped by Runic Monsters"
+   ],
+   "kind": "small",
+   "x": 729.0,
+   "y": 47.1,
+   "connections": [
+    "11918",
+    "52933"
+   ],
+   "arcs": {
+    "11918": [
+     1562.8,
+     -95.9,
+     846
+    ]
+   }
+  }
+ ]
+}

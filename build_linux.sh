@@ -29,7 +29,7 @@ for t in tesseract grim socat xdotool; do command -v "$t" >/dev/null || echo "no
   --add-data "modlists.json:." --add-data "gamedata.json:." --add-data "uniquedata.json:." --add-data "snapshots:snapshots" --add-data "regexdata.json:." \
   --add-data "default_rules.json:." --add-data "searchdata.json:." --add-data "anointdata.json:." \
   --add-data "cxnames.json:." --add-data "gamedb.json:." --add-data "gamedb_hide.json:." --add-data "atlasmasters.json:." --add-data "moneymakers.json:." --add-data "mapdata.json:." --add-data "bossdata.json:." --add-data "weightdata.json:." --add-data "campaign.json:." \
-  --add-data "crafthelper.json:." --add-data "tierdata.json:." --add-data "themes:themes" \
+  --add-data "crafthelper.json:." --add-data "tierdata.json:." --add-data "themes:themes" --add-data "data/atlas_trees:data/atlas_trees" \
   --add-data "stashofexile2.ico:." \
   --add-data "soe2/sekhemas.json:soe2" --add-data "soe2/cleanwords.json:soe2" --add-data "soe2/fonts:soe2/fonts" --add-data "soe2/sounds:soe2/sounds" --add-data "linux/fonts.conf:linux" \
   --hidden-import PIL._tkinter_finder --hidden-import cv2 --hidden-import mss --hidden-import numpy \
