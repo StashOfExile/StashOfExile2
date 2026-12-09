@@ -9,6 +9,7 @@ from tkinter import ttk
 
 from . import buglog
 from .config import SETTINGS, save_json
+from .ui.dropdown import dropdown
 
 GRIP = "⋮⋮"
 HELP = "Pick up to 10 currencies to watch. Drag ⋮⋮ to change the order."
@@ -194,9 +195,8 @@ class RatesPicker:
         tk.Label(bot, text="Show rates in", bg=C["panel"], fg=C["text"]).pack(side="left")
         self.vs = tk.StringVar(value=self.name(against(app.ovr_cfg())))
         names = [self.name(c) for c in self._against_ids()]
-        self.vs_box = ttk.Combobox(bot, textvariable=self.vs, values=names, state="readonly", width=24)
+        self.vs_box = dropdown(bot, self.vs, names, width=24, on_pick=lambda _v: self.pick_against())
         self.vs_box.pack(side="left", padx=8)
-        self.vs_box.bind("<<ComboboxSelected>>", lambda e: self.pick_against(), add="+")
         self.note = tk.Label(bot, text="", bg=C["panel"], fg=C["orange"])
         self.note.pack(side="left", padx=8)
         ttk.Button(bot, text="Done", style="Primary.TButton", command=self.close).pack(side="right")

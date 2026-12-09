@@ -11,6 +11,7 @@ from . import buglog
 from .config import SETTINGS, save_json
 from .ova8 import SES_OWN, SES_OWN_TIP
 from .style import Tooltip
+from .ui.dropdown import dropdown
 
 # (label, key): the helpers switched on / off, then the tools' menus on the bar
 # 2.131.1: every helper, as a chip. Owner: in the same groups and order as Overlay › Helpers (AlertsPage.HELPER_GROUPS)
@@ -226,9 +227,8 @@ class OverlayQuick:
         tk.Label(srow, text="Style", bg=P1, fg=Q["text"], font=(F, 10)).pack(side="left")
         names = list(STYLES.values())
         self.ovq_style = tk.StringVar(value=STYLES.get(self.ov_look(), names[0]))
-        cb = ttk.Combobox(srow, textvariable=self.ovq_style, values=names, state="readonly", width=24)
+        cb = dropdown(srow, self.ovq_style, names, width=24, on_pick=lambda _v: self._ovq_style())
         cb.pack(side="right")
-        cb.bind("<<ComboboxSelected>>", lambda _e: self._ovq_style())
         try:
             self.ov_combo(cb)                                       # (in the overlay's style)
         except Exception:
@@ -241,14 +241,13 @@ class OverlayQuick:
         tk.Label(prow, text="Place", bg=P1, fg=Q["text"], font=(F, 10)).pack(side="left")
         opts = self.ov_spots()
         self.ovq_place = tk.StringVar(value=opts.get(self.ov_spot(), next(iter(opts.values()))))
-        pc = ttk.Combobox(prow, textvariable=self.ovq_place, values=list(opts.values()), state="readonly", width=24)
+        pc = dropdown(prow, self.ovq_place, list(opts.values()), width=24, on_pick=lambda _v: self.ov_spot_set(
+            next((k for k, v in self.ov_spots().items() if v == self.ovq_place.get()), None)))
         pc.pack(side="right")
         try:
             self.ov_combo(pc)
         except Exception:
             buglog.caught()
-        pc.bind("<<ComboboxSelected>>", lambda _e: self.ov_spot_set(
-            next((k for k, v in self.ov_spots().items() if v == self.ovq_place.get()), None)))
         Tooltip(prow, QUICK_TIPS["Place"])
         self.ovq_place_box = pc
         # 3.4.6 owner, 1 Dec: the one opacity, here too - the same slider as Overlay › Appearance's

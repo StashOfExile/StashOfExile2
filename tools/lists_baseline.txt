@@ -19,8 +19,6 @@ soe2/makeitem_page.py 1 1
 soe2/maplib_page.py 0 1
 soe2/mapprofit_page.py 2 1
 soe2/moneymakers_page.py 2 3
-soe2/ovquick.py 0 2
-soe2/ovrates_pick.py 0 1
 soe2/pages/bossledger_page.py 0 2
 soe2/pcpop.py 0 1
 soe2/plan_page.py 0 8
