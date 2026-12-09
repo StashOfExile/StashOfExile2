@@ -22,6 +22,7 @@ from tkinter import ttk
 from . import board as B
 from .config import SETTINGS, save_json
 from .style import C
+from .ui.sortable import sortable
 
 STATUS_WORDS = {"live": "live now", "old": "earlier version", "suggested": "suggested", "pending": "waiting for reviewers",
                 "declined": "declined", "withdrawn": "withdrawn", "new": "new"}
@@ -224,6 +225,7 @@ class BoardModPage:
         for c, w, txt in (("when", 110, "When"), ("by", 110, "By"), ("status", 140, "Status")):
             tv.heading(c, text=txt)
             tv.column(c, width=w, stretch=c == "status")
+        sortable(tv, {"when": "date", "by": "word", "status": "word"})
         tv.pack(fill="both", expand=True)
         pw.add(left, width=380)
         right = tk.Frame(pw, bg=P1)
@@ -312,6 +314,7 @@ class BoardModPage:
         for c, w, txt in (("strat", 170, "Strat"), ("who", 100, "By"), ("status", 120, "Status")):
             tv.heading(c, text=txt)
             tv.column(c, width=w)
+        sortable(tv, {"strat": "word", "who": "word", "status": "word"})
         tv.pack(fill="both", expand=True)
         pw.add(left, width=520)
         right = tk.Frame(pw, bg=P1)
@@ -400,6 +403,7 @@ class BoardModPage:
         for c, w, txt in (("what", 200, "Strat"), ("by", 100, "By"), ("votes", 90, "Votes")):
             tv.heading(c, text=txt)
             tv.column(c, width=w)
+        sortable(tv, {"what": "word", "by": "word", "votes": "number"})
         tv.pack(fill="both", expand=True)
         pw.add(left, width=540)
         right = tk.Frame(pw, bg=P1)

@@ -1,6 +1,5 @@
 # file  tables-without-sort  raw-dropdowns   (only shrinks: tools/check_lists.py)
 soe2/app.py 3 4
-soe2/boardmod_page.py 3 0
 soe2/bulk_page.py 0 3
 soe2/calendar_page.py 2 4
 soe2/craftcost_page.py 2 3
