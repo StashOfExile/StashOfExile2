@@ -60,9 +60,12 @@ class StratNewPage:
     def mm_new_open(self, s=None, suggest=False):
         """New strat (s None), or one of yours to edit (s), or someone else's Community strat to suggest an edit to
         (suggest=True): the same page, filled in."""
+        if s is None and not suggest:                    # 3.4.6: New strat picks up what a crash or power cut left
+            s = self.mm_new_draft_load()
         s = dict(s or {})
         s.pop("origin", None)
-        new = not s.get("name")
+        draft = bool(s.pop("_draft", False))
+        new = draft or not s.get("name")
         tags = list(s.get("tags") or [])
         items = s.get("items") or []
         cards = [c for c in (MM.item_card(it) for it in items if it.get("kind") == "tablet") if c]
@@ -79,7 +82,7 @@ class StratNewPage:
             "bosses": [t for t in tags if t in BOSS_TAGS], "maptype": [t for t in tags if t in MAP_TYPES],
             "content": [t for t in tags if t in content], "city_auto": False,
             "keep_tags": [t for t in tags if t not in handled],
-            "effort": "Easy" if new else MM.effort_of(s), "effort0": None if new else MM.effort_of(s),
+            "effort": "Easy" if new and not draft else MM.effort_of(s), "effort0": None if new else MM.effort_of(s),
             "budget": MM.budget_of(s), "play": [t for t in tags if t in PLAY],
             "cards": cards[:MM.TABLETS_MAX], "way": way, "sel": None,
             "others": [it for it in items if it.get("kind") not in ("tablet", "waystone")],
@@ -99,10 +102,70 @@ class StratNewPage:
         cv = self.mm_new_cv
         cv.yview_moveto(0)
         cv.later(10)
+        self._mm_draft_last = None
+        self.mm_new_draft_tick()
         return d
+
+    # ---- 3.4.6 owner, 20 Nov: a new strat is kept on this PC as you go, so a crash or power cut loses nothing
+    DRAFT_FILE = "strat_draft.json"
+    DRAFT_EVERY_MS = 5000
+
+    def mm_new_draft_load(self):
+        """The strat New strat was holding when the app last stopped, marked as a draft - or None."""
+        from .config import load_json
+        try:
+            d = load_json(self.DRAFT_FILE, {})
+        except Exception:
+            buglog.caught()
+            return None
+        if not isinstance(d, dict) or not MM.draft_worth(d):
+            return None
+        return dict({k: v for k, v in d.items() if k not in ("id", "author")}, _draft=True)
+
+    def mm_new_draft_save(self):
+        """Write the new strat as the page shows it now, when it changed. Only a new strat of yours: an edit and a
+        suggestion keep their saved copy."""
+        from .config import save_json
+        d = getattr(self, "mm_nd", None)
+        if not d or not getattr(self, "mm_new_on", False) or not d.get("new") or d.get("suggest") or d.get("post"):
+            return False
+        try:
+            s = self.mm_new_build()
+        except Exception:
+            buglog.caught()
+            return False
+        if s == self._mm_draft_last or not MM.draft_worth(s):
+            return False
+        self._mm_draft_last = s
+        save_json(self.DRAFT_FILE, s)
+        return True
+
+    def mm_new_draft_tick(self):
+        job = getattr(self, "_mm_draft_job", None)
+        if job is not None:
+            try:
+                self.root.after_cancel(job)
+            except (tk.TclError, ValueError):
+                pass
+        self._mm_draft_job = None
+        if not getattr(self, "mm_new_on", False):
+            return
+        self.mm_new_draft_save()
+        try:
+            self._mm_draft_job = self.root.after(self.DRAFT_EVERY_MS, self.mm_new_draft_tick)
+        except tk.TclError:
+            pass
+
+    def mm_new_draft_clear(self):
+        from .config import save_json
+        d = getattr(self, "mm_nd", None) or {}
+        if d.get("new") and not d.get("suggest") and not d.get("post"):
+            self._mm_draft_last = None
+            save_json(self.DRAFT_FILE, {})
 
     def mm_new_close(self):
         """Cancel (or after Save): back to where you were - Find, or the opened strat."""
+        self.mm_new_draft_clear()
         d = getattr(self, "mm_nd", None) or {}
         if d.get("job"):
             try:
@@ -110,6 +173,7 @@ class StratNewPage:
             except (tk.TclError, ValueError):
                 pass
         self.mm_new_on = False
+        self.mm_new_draft_tick()                          # (stops the saving)
         self._mm_frames()
 
     def _mm_frames(self):

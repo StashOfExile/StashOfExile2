@@ -196,6 +196,7 @@ class Page(unittest.TestCase):
         SETTINGS["league"] = "Forbidden Rites"
         save_json(MM.FILE, {"schema": MM.SCHEMA, "revision": 999, "strats": TF.STRATS + [OLD, NOW], "oneliners": []})
         save_json(MM.MINE, [])
+        save_json("strat_draft.json", {})                 # each test starts with no draft kept
         for w in self.root.winfo_children():
             w.destroy()
         self.app = TF.make_app(self.root)
@@ -353,6 +354,43 @@ class Page(unittest.TestCase):
         self.pump()
         words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
         self.assertIn("✓ Standard", words)
+
+    def test_new_strat_is_kept_as_you_go(self):
+        """3.4.6 owner, 20 Nov: a crash loses nothing - New strat comes back as it was; Cancel and Save end it."""
+        from soe2.config import load_json
+        a = self.app
+        save_json(a.DRAFT_FILE, {})
+        a.mm_add()
+        self.assertFalse(a.mm_new_draft_save(), "an empty page is not kept")
+        a.mm_new_pick("mech", "Breach")
+        a.mm_new_pick("effort", "Hard")
+        a.mm_nw["name"].delete(0, "end") if hasattr(a.mm_nw["name"], "delete") else None
+        a.mm_nw["name"].insert(0, "Breach rush")
+        self.assertTrue(a.mm_new_draft_save())
+        self.assertFalse(a.mm_new_draft_save(), "nothing changed: nothing written")
+        kept = load_json(a.DRAFT_FILE, {})
+        self.assertEqual((kept.get("name"), kept.get("type")), ("Breach rush", "Breach"))
+        a.mm_new_on = False                               # the app stopped here: no Cancel, no Save
+        a.mm_add()
+        self.assertTrue(a.mm_nd["new"], "still a new strat, not an edit")
+        self.assertEqual(a.mm_nd["mechs"], ["Breach"])
+        self.assertEqual(a.mm_nd["effort"], "Hard")
+        self.assertEqual(a._mm_val(a.mm_nw["name"]).strip(), "Breach rush")
+        a.mm_new_close()                                  # Cancel
+        self.assertEqual(load_json(a.DRAFT_FILE, {}), {})
+        a.mm_add()
+        self.assertEqual(a.mm_nd["mechs"], [], "after Cancel New strat starts empty")
+        a.mm_new_close()
+
+    def test_an_edit_never_touches_the_draft(self):
+        from soe2.config import load_json
+        a = self.app
+        save_json(a.DRAFT_FILE, {"name": "Kept", "type": "Breach", "category": "Mapping"})
+        a.mm_new_open(dict(NOW))
+        self.assertFalse(a.mm_new_draft_save())
+        a.mm_new_close()
+        self.assertEqual(load_json(a.DRAFT_FILE, {}).get("name"), "Kept")
+        save_json(a.DRAFT_FILE, {})
 
     def test_mechanics_multi(self):
         a = self.app

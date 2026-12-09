@@ -592,6 +592,11 @@ TAB_STRATS = "All Strats"                  # 3.3.0 owner: Farming Strategies' li
 _LEAGUE_HEAD = re.compile(r"^(hardcore|hc|ssf|solo self-found)\s+", re.I)
 
 
+def draft_worth(s):
+    """Is there anything in a new strat worth keeping as a draft? A name, a mechanic, a step, an item or loot."""
+    return bool((s.get("name") or "").strip() or s.get("type") or s.get("steps") or s.get("items") or s.get("loot"))
+
+
 def league_base(name):
     """"HC SSF Forbidden Rites (PL123)" -> "Forbidden Rites" (one league for its trade, hardcore and SSF sides)."""
     n = re.sub(r"\s*\(PL\d+\)\s*$", "", str(name or "").strip(), flags=re.I)
