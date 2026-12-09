@@ -804,7 +804,7 @@ class SettingsPage:
             w.withdraw()
             w.overrideredirect(True)
             tk.Label(w, text=self.THEME_WAIT_TEXT, bg=C["panel2"], fg=C["text"], font=("Segoe UI", 12, "bold"),
-                     padx=48, pady=24).pack()
+                     padx=24, pady=24).pack()
             w.update_idletasks()
             center_over(w, over)
             w.attributes("-topmost", True)
