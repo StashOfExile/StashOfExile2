@@ -312,7 +312,8 @@ class FavoursPage:
         """2.129.3 (feedback: omens, idols and Sacred Bloom went unpriced): any copy of a reward's text (Ctrl+C or
         your price check key) while the Favours window is open teaches its picture - exchange items (priced), and the
         uniques that get a ★ (FV.STARS). -> True if learned."""
-        if not getattr(self, "fv_last", None) or time.time() - self.fv_last[0] > LEARN_SECS:
+        last = getattr(self, "fv_last", None)
+        if not last:
             return False
         lines = [ln.strip() for ln in str(text or "").splitlines()]
         i = next((k for k, ln in enumerate(lines) if ln.startswith("Rarity:")), None)
@@ -322,6 +323,11 @@ class FavoursPage:
         if rarity == "Unique" and name not in FV.STARS:
             return False
         if rarity not in ("Currency", "Unique", "Gem"):
+            return False
+        if time.time() - last[0] > LEARN_SECS:        # r184 owner: a teach that did nothing said nothing either
+            if time.time() - last[0] < 15 * 60:         # only near a read, so other copies stay out of the log
+                fv_log(f"not learned: {name}, copied {int(time.time() - last[0])} s after the last Read Key press, "
+                       f"over {LEARN_SECS} s")
             return False
         return self.favours_learn(name)
 
@@ -340,11 +346,14 @@ class FavoursPage:
         cs = grid[2]
         c, r = int((mx - g[0] - grid[0]) // cs), int((my - g[1] - grid[1]) // cs)
         if not (0 <= r < FV.ROWS and 0 <= c < FV.COLS):
+            fv_log(f"not learned: {name}, the mouse was outside the Favours grid")
             return False
         x, y, w, h = FV.cell_rect(grid, r, c)
         if FV.backing(img[y + 6:y + int(h * FV.TOP), x + 6:x + w - 6]) is None:
+            fv_log(f"not learned: {name}, cell {r},{c} showed no item in the last Read Key picture")
             return False
         if not FV.learn(name, FV.cell_crop(img, grid, r, c), FV.cell_inside(img, grid, r, c)):
+            fv_log(f"not learned: {name}, cell {r},{c}: the picture couldn't be kept")
             return False
         fv_log(f"learned the picture of {name} (cell {r},{c})")
         threading.Thread(target=lambda: self.favours_refs(fetch=False), daemon=True).start()
