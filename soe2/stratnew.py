@@ -60,8 +60,9 @@ class StratNewPage:
     def mm_new_open(self, s=None, suggest=False):
         """New strat (s None), or one of yours to edit (s), or someone else's Community strat to suggest an edit to
         (suggest=True): the same page, filled in."""
-        if s is None and not suggest:                    # 3.4.6: New strat picks up what a crash or power cut left
-            s = self.mm_new_draft_load()
+        ask = None
+        if s is None and not suggest:                    # 3.4.6: a crash or power cut left a draft: r184 owner, ask
+            ask = self.mm_new_draft_load()
         s = dict(s or {})
         s.pop("origin", None)
         draft = bool(s.pop("_draft", False))
@@ -98,11 +99,14 @@ class StratNewPage:
             d["others"] += [it for it in items if it.get("kind") == "tablet"][MM.TABLETS_MAX:]
         self._mm_new_widgets(s)
         self.mm_new_on = True
+        if ask:
+            self.mm_new_draft_ask(ask)
         self._mm_frames()
         cv = self.mm_new_cv
         cv.yview_moveto(0)
         cv.later(10)
         self._mm_draft_last = None
+        self._mm_draft_mine = draft                       # the kept draft is this page's now: Cancel or Save end it
         self.mm_new_draft_tick()
         return d
 
@@ -122,6 +126,25 @@ class StratNewPage:
             return None
         return dict({k: v for k, v in d.items() if k not in ("id", "author")}, _draft=True)
 
+    DRAFT_ASK = "Continue where you left off?"
+
+    def mm_new_draft_ask(self, draft):
+        """New strat opened empty while a draft is kept: ask once. Continue fills the page with the draft; Start over
+        lets it go. No answer keeps it for next time."""
+        def go_on():
+            if getattr(self, "mm_new_on", False) and (getattr(self, "mm_nd", None) or {}).get("new"):
+                self.mm_new_open(dict(draft))
+
+        def start_over():
+            from .config import save_json
+            self._mm_draft_last = None
+            save_json(self.DRAFT_FILE, {})
+        try:
+            self.app_toast(self.DRAFT_ASK, actions=[("Continue", go_on), ("Start over", start_over)], secs=30,
+                           kind="info")
+        except Exception:
+            buglog.caught()
+
     def mm_new_draft_save(self):
         """Write the new strat as the page shows it now, when it changed. Only a new strat of yours: an edit and a
         suggestion keep their saved copy."""
@@ -137,6 +160,7 @@ class StratNewPage:
         if s == self._mm_draft_last or not MM.draft_worth(s):
             return False
         self._mm_draft_last = s
+        self._mm_draft_mine = True
         save_json(self.DRAFT_FILE, s)
         return True
 
@@ -159,8 +183,9 @@ class StratNewPage:
     def mm_new_draft_clear(self):
         from .config import save_json
         d = getattr(self, "mm_nd", None) or {}
-        if d.get("new") and not d.get("suggest") and not d.get("post"):
-            self._mm_draft_last = None
+        if d.get("new") and not d.get("suggest") and not d.get("post") and getattr(self, "_mm_draft_mine", False):
+            self._mm_draft_last = None                    # (a draft left unanswered on the ask stays for next time)
+            self._mm_draft_mine = False
             save_json(self.DRAFT_FILE, {})
 
     def mm_new_close(self):
@@ -242,6 +267,10 @@ class StratNewPage:
         nw = self.mm_nw = {"name": self._mm_new_entry(s.get("name", ""), "for example Delirium into Simulacrums")}
         nw["steps"] = [self._mm_new_entry(x) for x in s.get("steps") or []]
         nw["steps"].append(self._mm_new_entry("", "Next step…"))
+        from .ui.dropdown import dropdown                 # r184 owner: League as a dropdown, as everywhere else
+        lg = self.mm_new_leagues()
+        nw["league_var"] = tk.StringVar(value=(getattr(self, "mm_nd", None) or {}).get("league") or (lg[0] if lg else ""))
+        nw["league"] = dropdown(cv, nw["league_var"], lg, on_pick=lambda v: self.mm_new_pick("league", v), width=24)
         nw["loot"] = self._mm_new_entry("", "Add an item…")
         nw["loot"].bind("<Return>", lambda e: self.mm_new_loot_add())
         nw["loot"].bind("<FocusOut>", lambda e: self.mm_new_loot_add(), add="+")
@@ -1134,9 +1163,9 @@ class StratNewPage:
         y = self._nw_row(cv, cx, cr, y, "Name", name, mid=19) + 16
 
         def leagues(ix, yy):                             # 3.4.6 owner, 3 Dec: the league it's for, yours first
-            return self._nw_chips(cv, ix, cr, yy, [(lg, f"nw_lg_{n}", d["league"] == lg,
-                                                    lambda lg=lg: self.mm_new_pick("league", lg))
-                                                   for n, lg in enumerate(self.mm_new_leagues())])
+            nw["league_var"].set(d["league"] or "")
+            self._nw_place(cv, nw["league"], ix, yy, min(280, cr - ix), 30)
+            return yy + 30
         y = self._nw_row(cv, cx, cr, y, "League", leagues) + 16
 
         def acts(ix, yy):

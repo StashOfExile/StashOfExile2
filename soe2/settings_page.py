@@ -803,8 +803,8 @@ class SettingsPage:
             w = tk.Toplevel(self.root, bg=C["accent"], padx=2, pady=2)
             w.withdraw()
             w.overrideredirect(True)
-            tk.Label(w, text=self.THEME_WAIT_TEXT, bg=C["panel2"], fg=C["text"], font=("Segoe UI", 13, "bold"),
-                     padx=32, pady=22).pack()
+            tk.Label(w, text=self.THEME_WAIT_TEXT, bg=C["panel2"], fg=C["text"], font=("Segoe UI", 12, "bold"),
+                     padx=48, pady=24).pack()
             w.update_idletasks()
             center_over(w, over)
             w.attributes("-topmost", True)

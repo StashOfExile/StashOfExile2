@@ -338,25 +338,26 @@ class Page(unittest.TestCase):
         self.assertEqual(a.mm_nd["masters"], {})
 
     def test_league_picker_yours_first(self):
-        """3.4.6 owner, 3 Dec: New strat has a League row; your set league is picked, another can be."""
+        """3.4.6 owner, 3 Dec and r184: New strat has a League dropdown, as everywhere else; your league is picked."""
         a = self.app
         a.league_list = ["Forbidden Rites", "HC Forbidden Rites", "Standard", "Hardcore"]
         a.mm_add()
         self.assertEqual(a.mm_new_leagues(), ["Forbidden Rites", "Standard", "Hardcore"], "one name per league, yours first")
         self.assertEqual(a.mm_nd["league"], "Forbidden Rites")
         self.pump()
-        cv = a.mm_new_cv
-        words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
-        self.assertIn("LEAGUE", words)
-        self.assertIn("✓ Forbidden Rites", words)
-        a.mm_new_pick("league", "Standard")
-        self.assertEqual(a.mm_nd["league"], "Standard")
+        box = a.mm_nw["league"]
+        self.assertEqual(str(box.cget("state")), "readonly")
+        self.assertEqual(list(box["values"]), ["Forbidden Rites", "Standard", "Hardcore"])
+        self.assertEqual(box.get(), "Forbidden Rites")
+        self.assertTrue(getattr(box, "_typeahead", False), "typeable, the one dropdown")
+        box.set("Standard")
+        box.event_generate("<<ComboboxSelected>>")
         self.pump()
-        words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
-        self.assertIn("✓ Standard", words)
+        self.assertEqual(a.mm_nd["league"], "Standard")
+        self.assertEqual(a.mm_nw["league"].get(), "Standard")
 
     def test_new_strat_is_kept_as_you_go(self):
-        """3.4.6 owner, 20 Nov: a crash loses nothing - New strat comes back as it was; Cancel and Save end it."""
+        """3.4.6 owner, 20 Nov: a crash loses nothing; r184: New strat asks "Continue where you left off?" first."""
         from soe2.config import load_json
         a = self.app
         save_json(a.DRAFT_FILE, {})
@@ -364,22 +365,33 @@ class Page(unittest.TestCase):
         self.assertFalse(a.mm_new_draft_save(), "an empty page is not kept")
         a.mm_new_pick("mech", "Breach")
         a.mm_new_pick("effort", "Hard")
-        a.mm_nw["name"].delete(0, "end") if hasattr(a.mm_nw["name"], "delete") else None
         a.mm_nw["name"].insert(0, "Breach rush")
         self.assertTrue(a.mm_new_draft_save())
         self.assertFalse(a.mm_new_draft_save(), "nothing changed: nothing written")
         kept = load_json(a.DRAFT_FILE, {})
         self.assertEqual((kept.get("name"), kept.get("type")), ("Breach rush", "Breach"))
         a.mm_new_on = False                               # the app stopped here: no Cancel, no Save
+        asked = []
+        a.app_toast = lambda text, **k: asked.append((text, dict(k.get("actions") or [])))
         a.mm_add()
+        self.assertEqual(a.mm_nd["mechs"], [], "it opens empty and asks")
+        self.assertEqual([t for t, _a in asked], ["Continue where you left off?"])
+        a.mm_new_close()                                  # Cancel without an answer: the draft stays for next time
+        self.assertEqual(load_json(a.DRAFT_FILE, {}).get("name"), "Breach rush")
+        asked.clear()
+        a.mm_add()
+        asked[0][1]["Continue"]()
         self.assertTrue(a.mm_nd["new"], "still a new strat, not an edit")
         self.assertEqual(a.mm_nd["mechs"], ["Breach"])
         self.assertEqual(a.mm_nd["effort"], "Hard")
         self.assertEqual(a._mm_val(a.mm_nw["name"]).strip(), "Breach rush")
-        a.mm_new_close()                                  # Cancel
+        a.mm_new_close()                                  # Cancel after Continue: the draft is done
         self.assertEqual(load_json(a.DRAFT_FILE, {}), {})
+        save_json(a.DRAFT_FILE, {"name": "Old", "type": "Breach", "category": "Mapping"})
+        asked.clear()
         a.mm_add()
-        self.assertEqual(a.mm_nd["mechs"], [], "after Cancel New strat starts empty")
+        asked[0][1]["Start over"]()
+        self.assertEqual(load_json(a.DRAFT_FILE, {}), {}, "Start over lets it go")
         a.mm_new_close()
 
     def test_an_edit_never_touches_the_draft(self):
