@@ -1354,24 +1354,26 @@ class MergedOverlay:
         face = P.get("cell_bg") or P["bg"]
         on = kind == "Primary"
         bg = mix(face, acc, 0.22) if on else face
+        from .style import own_colors
         try:
             st = ttk.Style(self.root)
             # (the app's buttons are drawn from images in its colors - these use the plain frame in the overlay's)
             st.layout(name, [("Button.border", {"sticky": "nswe", "border": "1", "children": [
                 ("Button.focus", {"sticky": "nswe", "children": [("Button.padding", {"sticky": "nswe", "children": [
                     ("Button.label", {"sticky": "nswe"})]})]})]})])
-            st.configure(name, font=(P.get("body") or P.get("font") or "Segoe UI", size, "bold" if on else "normal"),
-                         anchor="center",
-                         padding=(self.ov_px(8), self.ov_px(4)), background=bg,
-                         foreground=P["text"] if on else (P["text"] if kind != "Quiet" else P["text"]),
-                         bordercolor=acc if on else P["line"], lightcolor=bg, darkcolor=bg,
-                         focuscolor=acc, relief="solid", borderwidth=1)
-            hov = mix(bg, P["text"], 0.10)
-            st.map(name, background=[("disabled", P["bg"]), ("pressed", mix(bg, acc, 0.35)), ("active", hov),
-                                     ("!disabled", bg)],          # (the last: the app's own Primary orange never shows)
-                   foreground=[("disabled", P["muted"]), ("!disabled", P["text"])],
-                   bordercolor=[("active", acc), ("!disabled", acc if on else P["line"])],
-                   lightcolor=[("active", hov), ("!disabled", bg)], darkcolor=[("active", hov), ("!disabled", bg)])
+            with own_colors():                    # r189 owner: the mixed shades stay the overlay style's
+                st.configure(name, font=(P.get("body") or P.get("font") or "Segoe UI", size, "bold" if on else "normal"),
+                             anchor="center",
+                             padding=(self.ov_px(8), self.ov_px(4)), background=bg,
+                             foreground=P["text"] if on else (P["text"] if kind != "Quiet" else P["text"]),
+                             bordercolor=acc if on else P["line"], lightcolor=bg, darkcolor=bg,
+                             focuscolor=acc, relief="solid", borderwidth=1)
+                hov = mix(bg, P["text"], 0.10)
+                st.map(name, background=[("disabled", P["bg"]), ("pressed", mix(bg, acc, 0.35)), ("active", hov),
+                                         ("!disabled", bg)],          # (the last: the app's own Primary orange never shows)
+                       foreground=[("disabled", P["muted"]), ("!disabled", P["text"])],
+                       bordercolor=[("active", acc), ("!disabled", acc if on else P["line"])],
+                       lightcolor=[("active", hov), ("!disabled", bg)], darkcolor=[("active", hov), ("!disabled", bg)])
         except tk.TclError:
             return style
         return name
