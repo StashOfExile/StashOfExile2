@@ -155,31 +155,34 @@ class CraftCostView:
         self._build_right(body)
 
     def _build_add(self, left):
-        """Under the steps: the Add step row, then the total."""
+        """Under the steps: Currency used and How many, What it gave on a row of its own, then the total and the
+        buttons. r189 owner, step 13: What it gave is as wide as the panel, so its list shows whole mod lines."""
         add = tk.Frame(left, bg=C["panel2"])
         add.pack(fill="x", padx=S_, pady=S_)
         add.columnconfigure(2, weight=1)
-        for col, label in enumerate(("Currency used", "How many", "What it gave")):
+        for col, label in enumerate(("Currency used", "How many")):
             tk.Label(add, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").grid(
                 row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
         cb = dropdown(add, self.cur, CC.CURRENCY, width=28, free=True)
         cb.grid(row=1, column=0, sticky="w")
         sp = ttk.Spinbox(add, from_=1, to=9999, textvariable=self.qty, width=5)
         sp.grid(row=1, column=1, sticky="w", padx=(S_, 0))
+        tk.Label(add, text="What it gave", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").grid(
+            row=2, column=0, columnspan=3, sticky="w", pady=(S_, 0))
         # r188 owner: the mods the base can roll, searchable as you type; any other words still work
         self.res_box = dropdown(add, self.res, [], width=30, free=True)
-        self.res_box.grid(row=1, column=2, sticky="ew", padx=(S_, 0))
+        self.res_box.grid(row=3, column=0, columnspan=3, sticky="ew")
         self.res_box.bind("<KeyRelease>", self._filter_results, add="+")
-        ttk.Button(add, text="Add step", style="Primary.TButton", command=self.add_step).grid(row=1, column=3,
-                                                                                              padx=(S_, 0))
         foot = tk.Frame(left, bg=C["panel2"])
         foot.pack(fill="x", padx=S_, pady=(0, S_))
         self.total_lbl = tk.Label(foot, text="", bg=C["panel2"], fg=C["text"], font=("Segoe UI", BODY, "bold"),
                                   anchor="w")
         self.total_lbl.pack(side="left", fill="x", expand=True)
+        self.add_btn = ttk.Button(foot, text="Add step", style="Primary.TButton", command=self.add_step)
+        self.add_btn.pack(side="right")
         self.del_btn = ttk.Button(foot, text="Remove step", style="Quiet.TButton", command=self.del_step,
                                   state="disabled")
-        self.del_btn.pack(side="right")
+        self.del_btn.pack(side="right", padx=(0, S_))
 
     def _build_right(self, body):
         """Right: the item so far, then Stash Scan."""

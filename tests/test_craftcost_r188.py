@@ -123,6 +123,22 @@ class Page(unittest.TestCase):
         self.assertTrue(any("Accuracy Rating" in t and "#" not in t for t in cv.itemview.shown("Prefix")))
         self.assertEqual(before, (cv.res_box, cv.itemview.frame, cv.itemview.head, cv.scan), "same widgets")
 
+    def test_what_it_gave_has_a_full_width_row(self):
+        """r189 step 13: What it gave sits on its own row under Currency used and How many, as wide as the row."""
+        cv = self.view()
+        info = cv.res_box.grid_info()
+        add = cv.res_box.master
+        cur_row = max(int(w.grid_info()["row"]) for w in add.grid_slaves(column=0) if w is not cv.res_box
+                      and w.winfo_class() == "TCombobox")
+        self.assertGreater(int(info["row"]), cur_row)
+        self.assertEqual(int(info["columnspan"]), add.grid_size()[0])
+        self.assertIn("e", str(info["sticky"]))
+        self.assertIn("w", str(info["sticky"]))
+        self.root.geometry("900x700")
+        cv.page.master.pack(fill="both", expand=True)
+        self.root.update()
+        self.assertGreaterEqual(cv.res_box.winfo_width(), add.winfo_width() - 2)
+
     def test_not_an_item_says_so_and_stays(self):
         cv = self.view()
         self.assertIsNone(cv.take_copy("hello"), "the copy key's read goes on to Price Checks")
