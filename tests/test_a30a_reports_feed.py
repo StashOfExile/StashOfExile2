@@ -71,7 +71,8 @@ class Lists(unittest.TestCase):
         self.assertEqual(list(tv.get_children()), ["b", "a", "c"])
         self.assertEqual(tv.heading("item", "text"), "Item ▲")
         mods = p.fd_tv
-        self.assertEqual(mods.sorter.kinds, {"mod": "word"}, "the Mod Book cells start with a count, not the median")
+        self.assertEqual(mods.sorter.kinds, {"mod": "word", "before": "number", "after": "number"},
+                         "r188: the Mod Book cells sort by their median")
         for i, (mod, before) in enumerate((("b mod", "3 listings"), ("a mod", "the trade site doesn't know it"),
                                            ("c mod", "12 listings"))):
             mods.insert("", "end", iid=str(i), values=("☐", mod, before, ""))

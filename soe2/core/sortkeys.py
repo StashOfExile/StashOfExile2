@@ -1,12 +1,12 @@
 """Sort keys for list columns, by the kind each column states (sorting plan, step 1). No tkinter.
 
-A column says its kind by hand: word, number, time, date or rank. The kind is never guessed from the cell text, so
+A column says its kind by hand: word, number, time, date, rank or price. The kind is never guessed from the cell text, so
 "10m" never sorts before "2m". Words read A to Z first; numbers, times and dates high to low first; ranks best first.
 An empty cell ("", "-", "—", "?") always sorts last, whichever way the column is turned."""
 import re
 
-KINDS = ("word", "number", "time", "date", "rank")
-FIRST_DESC = {"word": False, "number": True, "time": True, "date": True, "rank": False}
+KINDS = ("word", "number", "time", "date", "rank", "price")
+FIRST_DESC = {"word": False, "number": True, "time": True, "date": True, "rank": False, "price": True}
 EMPTY = ("", "-", "—", "–", "?", "n/a", "none")
 RANKS = ("S", "A", "B", "C", "D", "E", "F")             # tiers S to F; F means ignore (CLAUDE.md)
 
@@ -91,6 +91,31 @@ def rank_key(text):
     return None if n is None else 100.0 + n
 
 
+# A price cell names its currency: "3 div", "40 exalted", "-2 ex". It sorts by its worth in divines, from the rate
+# the app has, so 40 exalted and 2 divine land in the right order. RATE[0](currency word) -> divines for one, or None.
+RATE = [None]
+_CUR = {"d": "divine", "div": "divine", "divs": "divine", "divine": "divine", "divines": "divine",
+        "ex": "exalted", "exa": "exalted", "exalt": "exalted", "exalts": "exalted", "exalted": "exalted",
+        "c": "chaos", "chaos": "chaos", "mirror": "mirror", "mirrors": "mirror"}
+_PRICE = re.compile(r"([-+]?\d[\d,]*(?:\.\d+)?)\s*([a-z]+)?", re.I)
+
+
+def price(text):
+    """"40 exalted" -> its worth in divines; a bare number counts as divines; an unknown currency -> None."""
+    s = str(text).strip().lower()
+    for ch in _MINUS:
+        s = s.replace(ch, "-")
+    m = _PRICE.search(s)
+    if not m:
+        return None
+    n = float(m.group(1).replace(",", ""))
+    cur = _CUR.get(m.group(2) or "div", m.group(2))
+    if cur == "divine":
+        return n
+    rate = RATE[0](cur) if RATE[0] else None
+    return None if rate is None else n * rate
+
+
 def key(kind, text):
     """A key that sorts the cell by its column's kind. Empty and unreadable cells are marked so a caller can keep them
     last: (0, value) for a real value, (1, text) for an empty or unreadable one."""
@@ -100,7 +125,7 @@ def key(kind, text):
         return (1, "")
     if kind == "word":                          # a leading mark, "◆ League", doesn't decide the order; "+#" does
         return (0, re.sub(r"^[^\w\x00-\x7f]+\s*", "", str(text).strip()).casefold() or str(text).strip())
-    v = {"number": number, "time": seconds, "date": date_key, "rank": rank_key}[kind](text)
+    v = {"number": number, "time": seconds, "date": date_key, "rank": rank_key, "price": price}[kind](text)
     return (1, str(text).casefold()) if v is None else (0, v)
 
 

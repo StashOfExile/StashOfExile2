@@ -149,7 +149,7 @@ class InsightsPage:
         mine = table(0, 0, "mine", "Your most valuable", "Everything you've priced. Delete hides a row here; Ctrl+Z "
                                                          "brings it back.",
                      (("name", "Item", 120, "w"), ("base", "Type", 110, "w"), ("est", "Worth", 72, "e")),
-                     {"name": "word", "base": "word"}, colspan=2)
+                     {"name": "word", "base": "word", "est": "price"}, colspan=2)
         mine.bind("<Double-1>", lambda e: self.ins_open_record())
         self.list_register("insights", mine, delete=self.ins_forget)
         mine.menu_actions = lambda sel: [("Show in Bulk Pricing", lambda: (self.ins_show("mine"), self.ins_open_record())),
@@ -158,7 +158,7 @@ class InsightsPage:
         table(1, 0, "seen", "Most expensive listings seen", "The priciest listings your checks came across on the "
                                                      "trade site.",
               (("price", "Asking", 90, "e"), ("name", "Item", 200, "w"), ("mods", "Mods", 360, "w"),
-               ("when", "Seen", 70, "w")), {"name": "word", "mods": "word"}, colspan=2)
+               ("when", "Seen", 70, "w")), {"price": "price", "name": "word", "mods": "word"}, colspan=2)
         self.list_register("insights", self.ins_tables["seen"][0], delete=self.ins_forget_seen)    # 2.73.2: Delete
         self.ins_tables["seen"][0].menu_actions = lambda sel: [            # 2.36.0
             ("Trade Site", lambda: (self.ins_show("seen"), self.ins_open_search())),

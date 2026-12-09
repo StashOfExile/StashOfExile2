@@ -518,6 +518,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         _typeable_everywhere(root)                        # 3.4.6: every dropdown takes typing
         from .ui import slider as _slider
         _slider.install(root)                             # r188 owner: a left click jumps, arrows step
+        from .core import sortkeys as _sk
+        from .rates import RATES as _rates
+        _sk.RATE[0] = _rates.value                        # price columns sort by worth in divines, from the cached rates
         root.bind("<Map>", self.on_map, add="+")          # 1.35: always (also guards against minimizes you didn't ask for)
         bind_own_configure(root, self._remember_rect)    # 1.42: where the title bar was BEFORE a minimize
         self._last_rect = None

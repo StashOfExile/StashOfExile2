@@ -269,8 +269,7 @@ class WealthPage:
                                  ("total", "Total", 100, "e"), ("change", "Change", 100, "e")):
             sv.heading(cid, text=title)
             sv.column(cid, width=w, anchor=a, stretch=cid == "why")
-        # When reads "Dec 03 14:05" and Total and Change mix div, exalted and chaos: those keep the newest-first order.
-        sortable(sv, {"why": "word"})
+        sortable(sv, {"when": "date", "why": "word", "total": "price", "change": "price"})   # prices by worth in divines
         sv.tag_configure("up", foreground=C["green"])
         sv.tag_configure("down", foreground=C["red"])
         sv.pack(fill="both", expand=True)

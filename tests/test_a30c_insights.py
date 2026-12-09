@@ -69,7 +69,7 @@ class Sorts(unittest.TestCase):
         tv.tk.call(tv.heading("base", "command"))
         self.assertEqual(col(tv, "base"), ["Ring", "Gloves", "Amulet"])
         self.assertEqual(tv.heading("base", "text"), "Type ▼")
-        self.assertNotIn("est", tv.sorter.kinds, "Worth mixes div, exalted and chaos: left as filled")
+        self.assertEqual(tv.sorter.kinds.get("est"), "price", "r188: Worth sorts by its worth in divines")
 
     def test_listings_seen(self):
         tv = self.h.ins_tables["seen"][0]
