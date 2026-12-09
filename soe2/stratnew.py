@@ -241,12 +241,25 @@ class StratNewPage:
         self.mm_new_cv.later(1)
 
     # ------------------------------------------------------------------ what's picked
+    def mm_new_leagues(self):
+        """The leagues New strat offers: yours first, then this strat's own, then each league the trade site lists,
+        one name for a league's trade, hardcore and SSF sides."""
+        names = [MM.league_base(SETTINGS.get("league")), MM.league_base(self.mm_nd.get("league"))]
+        names += [MM.league_base(x) for x in (getattr(self, "league_list", None) or [])]
+        out = []
+        for n in names:
+            if n and n not in out:
+                out.append(n)
+        return out
+
     def mm_new_pick(self, what, value):
         """A chip or tile: cat (Mapping / Bossing), mech (several - the first is the main one), maptype, content,
         boss, effort, budget, play."""
         d = self.mm_nd
         if what == "cat":
             d["cat"] = value
+        elif what == "league":
+            d["league"] = value
         elif what == "mech":
             d["mechs"] = [m for m in d["mechs"] if m != value] + ([] if value in d["mechs"] else [value])
         elif what == "bosses":                           # r74 owner: one boss at a time - you can't run them all at the same time
@@ -1055,6 +1068,12 @@ class StratNewPage:
             self._nw_place(cv, nw["name"], ix, yy, cr - ix, 38)
             return yy + 38
         y = self._nw_row(cv, cx, cr, y, "Name", name, mid=19) + 16
+
+        def leagues(ix, yy):                             # 3.4.6 owner, 3 Dec: the league it's for, yours first
+            return self._nw_chips(cv, ix, cr, yy, [(lg, f"nw_lg_{n}", d["league"] == lg,
+                                                    lambda lg=lg: self.mm_new_pick("league", lg))
+                                                   for n, lg in enumerate(self.mm_new_leagues())])
+        y = self._nw_row(cv, cx, cr, y, "League", leagues) + 16
 
         def acts(ix, yy):
             return self._nw_chips(cv, ix, cr, yy, [(c, f"nw_cat_{c}", d["cat"] == c,

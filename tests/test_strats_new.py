@@ -336,6 +336,24 @@ class Page(unittest.TestCase):
         cv.acts["am_clear"]()
         self.assertEqual(a.mm_nd["masters"], {})
 
+    def test_league_picker_yours_first(self):
+        """3.4.6 owner, 3 Dec: New strat has a League row; your set league is picked, another can be."""
+        a = self.app
+        a.league_list = ["Forbidden Rites", "HC Forbidden Rites", "Standard", "Hardcore"]
+        a.mm_add()
+        self.assertEqual(a.mm_new_leagues(), ["Forbidden Rites", "Standard", "Hardcore"], "one name per league, yours first")
+        self.assertEqual(a.mm_nd["league"], "Forbidden Rites")
+        self.pump()
+        cv = a.mm_new_cv
+        words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
+        self.assertIn("League", words)
+        self.assertIn("✓ Forbidden Rites", words)
+        a.mm_new_pick("league", "Standard")
+        self.assertEqual(a.mm_nd["league"], "Standard")
+        self.pump()
+        words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
+        self.assertIn("✓ Standard", words)
+
     def test_mechanics_multi(self):
         a = self.app
         a.mm_add()
