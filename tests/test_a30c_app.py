@@ -105,6 +105,15 @@ class AppTables(unittest.TestCase):
         self.assertEqual(a.fav_group_choice("Move to group"), "")
         self.assertEqual(seen, {"typeable": True, "width": 32})
 
+    # ---- Price Checks: the history box, kept for its callers, is the one dropdown
+    def test_price_checks_history_box(self):
+        from unittest import mock
+        a = self.app
+        self.is_dropdown(a.pc_hist_cb, 20)
+        with mock.patch.object(a, "pc_pick_hist") as pick:
+            a.pc_hist_cb.event_generate("<<ComboboxSelected>>")
+            pick.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
