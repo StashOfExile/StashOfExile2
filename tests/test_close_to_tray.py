@@ -212,7 +212,7 @@ class QuitFromTheLoop(unittest.TestCase):
             ev_tray=lambda what: close() if what == "quit" else calls.append("tray " + what),
             ev_status=lambda s: calls.append("status " + s),
             copy_mark_check=lambda: calls.append("step"), update_status=lambda: calls.append("step"),
-            update_limit_ui=lambda: calls.append("step"), lang_check=lambda: None,
+            update_limit_ui=lambda: calls.append("step"), lang_check=lambda: None, search_buttons=types.SimpleNamespace(paint=lambda: None),
             log_error=lambda where: calls.append("error " + where),
             root=SimpleNamespace(after=lambda ms, f: calls.append("again")), poll_events=None)
         A.App.poll_events(me)
