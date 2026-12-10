@@ -610,6 +610,15 @@ def league_base(name):
     return n.strip()
 
 
+def default_league(league, strats):
+    """The League filter's start: your league when it has a farming strat, else All leagues, so a new league
+    never opens on an empty list."""
+    base = league_base(league)
+    if base and any(is_farming(s) and league_of(s) == base for s in strats):
+        return base
+    return ALL_LEAGUES
+
+
 def league_version(league):
     return LEAGUE_VERSIONS.get(league_base(league))
 

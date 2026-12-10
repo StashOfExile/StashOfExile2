@@ -236,7 +236,11 @@ class MoneyMakersPage(StratViews, StratNewPage):
 
     # ---------------- 3.0.6: the League filter (first): your league from Settings, or All leagues
     def mm_league_default(self):
-        """Your league (its trade, hardcore and SSF sides are one), or All leagues when none is set."""
+        """Your league (its trade, hardcore and SSF sides are one) when it has a strat, else All leagues."""
+        return MM.default_league(SETTINGS.get("league"), getattr(self, "mm_strats", None) or [])
+
+    def mm_league_mine(self):
+        """Your league from Settings, strats or not: the League menu marks it yours."""
         return MM.league_base(SETTINGS.get("league")) or MM.ALL_LEAGUES
 
     def mm_league_set(self, value):
@@ -326,7 +330,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             have = {}
             for s in rows:
                 have[MM.league_of(s)] = have.get(MM.league_of(s), 0) + 1
-            mine = self.mm_league_default()
+            mine = self.mm_league_mine()
             m.add_radiobutton(label=f"{MM.ALL_LEAGUES}  ({len(rows)})", variable=self.mm_league,
                               value=MM.ALL_LEAGUES, command=lambda: self.mm_league_set(MM.ALL_LEAGUES))
             m.add_separator()
@@ -531,6 +535,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
 
     def mm_reload(self, keep=None):
         self.mm_strats = self.mm_view_list()
+        if not getattr(self, "_mm_league_touched", True) and self.mm_league.get() != self.mm_league_default():
+            self.mm_league.set(self.mm_league_default())          # the strats came: your league has some, or none
+            self.mm_drops_paint()
         self.mm_fill(keep)
 
     def mm_rows(self, league=None):
