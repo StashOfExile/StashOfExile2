@@ -107,6 +107,16 @@ class Data(unittest.TestCase):
         self.assertEqual(MM.league_text("Forbidden Rites"), "Forbidden Rites · 0.5.5")
         self.assertEqual(MM.league_text("Standard"), "Standard")
 
+    def test_default_league(self):
+        """1.0 launch: the League filter starts on your league only when it has a strat, else on All leagues."""
+        self.assertEqual(MM.default_league("Forbidden Rites", [NOW, OLD]), "Forbidden Rites")
+        self.assertEqual(MM.default_league("HC SSF Forbidden Rites", [NOW]), "Forbidden Rites")
+        self.assertEqual(MM.default_league("Conquerors of Wraeclast", [NOW, OLD]), MM.ALL_LEAGUES)
+        self.assertEqual(MM.default_league("", [NOW]), MM.ALL_LEAGUES)
+        self.assertEqual(MM.default_league("Forbidden Rites", []), MM.ALL_LEAGUES)
+        new = dict(NOW, id="cow", league="Conquerors of Wraeclast")
+        self.assertEqual(MM.default_league("Conquerors of Wraeclast", [NOW, new]), "Conquerors of Wraeclast")
+
     def test_cards_and_made_for_you(self):
         c = MM.copied_card(TABLET)
         self.assertEqual((c["kind"], c["base"], c["uses"], c["ticked"]), ("tablet", "Breach Tablet", 10, []))
@@ -196,6 +206,7 @@ class Page(unittest.TestCase):
         SETTINGS["league"] = "Forbidden Rites"
         save_json(MM.FILE, {"schema": MM.SCHEMA, "revision": 999, "strats": TF.STRATS + [OLD, NOW], "oneliners": []})
         save_json(MM.MINE, [])
+        save_json("strat_draft.json", {})                 # each test starts with no draft kept
         for w in self.root.winfo_children():
             w.destroy()
         self.app = TF.make_app(self.root)
@@ -241,10 +252,19 @@ class Page(unittest.TestCase):
         fm = self.app.mm_drop_menu("filters")
         self.assertTrue(fm.entrycget(0, "label").startswith("League: "), "the Drawer's Filters ▾ has it first")
 
+    def test_league_with_no_strats_shows_all_leagues(self):
+        SETTINGS["league"] = "Some New League"
+        self.app.mm_on_show()
+        self.pump()
+        self.assertEqual(self.app.mm_league.get(), MM.ALL_LEAGUES, "your league has no strats: All leagues")
+        self.assertEqual(len(self.app.mm_find_rows), 5)
+        m = self.app.mm_drop_menu("league")
+        labels = [m.entrycget(i, "label") for i in range(m.index("end") + 1) if m.type(i) != "separator"]
+        self.assertTrue(any(lab.startswith("Some New League  (yours)  (0)") for lab in labels), labels)
+
     def test_league_empty_state(self):
         SETTINGS["league"] = "Some New League"
-        self.app.mm_league.set(self.app.mm_league_default())
-        self.app.mm_filters_changed()
+        self.app.mm_league_set("Some New League")
         self.pump()
         self.assertEqual(self.app.mm_find_rows, [])
         cv = self.app.mm_find_cv
@@ -288,7 +308,8 @@ class Page(unittest.TestCase):
             self.assertTrue(cv.tips.get(tag), tag)
         self.assertEqual(cv.tips["nw_eff_i"], "How much thinking and clicking a map takes.")
         words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
-        for w in ("1 · What you farm", "2 · In your map device", "3 · Atlas master", "4 · How it goes", "5 · Notes",
+        for w in ("1 · What you farm", "2 · In your map device", "3 · Atlas master", "4 · Atlas Tree", "5 · How it goes",
+                  "6 · Notes",
                   "HOW IT SHOWS IN FIND", "COST PER MAP", "PARTS", "MAP TYPE", "MAP CONTENT", "BOSSES"):
             self.assertIn(w, words, "the mockup's parts, in its words")
         self.assertNotIn("More details", " ".join(words))
@@ -335,6 +356,118 @@ class Page(unittest.TestCase):
         self.assertIn("one more point", self.words(cv))
         cv.acts["am_clear"]()
         self.assertEqual(a.mm_nd["masters"], {})
+
+    def test_league_picker_yours_first(self):
+        """3.4.6 owner, 3 Dec and r184: New strat has a League dropdown, as everywhere else; your league is picked."""
+        a = self.app
+        a.league_list = ["Forbidden Rites", "HC Forbidden Rites", "Standard", "Hardcore"]
+        a.mm_add()
+        self.assertEqual(a.mm_new_leagues(), ["Forbidden Rites", "Standard", "Hardcore"], "one name per league, yours first")
+        self.assertEqual(a.mm_nd["league"], "Forbidden Rites")
+        self.pump()
+        box = a.mm_nw["league"]
+        self.assertEqual(str(box.cget("state")), "readonly")
+        self.assertEqual(list(box["values"]), ["Forbidden Rites", "Standard", "Hardcore"])
+        self.assertEqual(box.get(), "Forbidden Rites")
+        self.assertTrue(getattr(box, "_typeahead", False), "typeable, the one dropdown")
+        box.set("Standard")
+        box.event_generate("<<ComboboxSelected>>")
+        self.pump()
+        self.assertEqual(a.mm_nd["league"], "Standard")
+        self.assertEqual(a.mm_nw["league"].get(), "Standard")
+
+    def test_new_strat_is_kept_as_you_go(self):
+        """3.4.6 owner, 20 Nov: a crash loses nothing; r184: New strat asks "Continue where you left off?" first."""
+        from soe2.config import load_json
+        a = self.app
+        save_json(a.DRAFT_FILE, {})
+        a.mm_add()
+        self.assertFalse(a.mm_new_draft_save(), "an empty page is not kept")
+        a.mm_new_pick("mech", "Breach")
+        a.mm_new_pick("effort", "Hard")
+        a.mm_nw["name"].insert(0, "Breach rush")
+        self.assertTrue(a.mm_new_draft_save())
+        self.assertFalse(a.mm_new_draft_save(), "nothing changed: nothing written")
+        kept = load_json(a.DRAFT_FILE, {})
+        self.assertEqual((kept.get("name"), kept.get("type")), ("Breach rush", "Breach"))
+        a.mm_new_on = False                               # the app stopped here: no Cancel, no Save
+        asked = []
+        from soe2.ui import askbox                        # r188 owner: asked in the middle of the window
+        real = askbox.ask
+        askbox.ask = lambda root, text, actions, **k: asked.append((text, dict(actions)))
+        self.addCleanup(setattr, askbox, "ask", real)
+        a.mm_add()
+        self.assertEqual(a.mm_nd["mechs"], [], "it opens empty and asks")
+        self.assertEqual([t for t, _a in asked], ["Continue where you left off?"])
+        a.mm_new_close()                                  # Cancel without an answer: the draft stays for next time
+        self.assertEqual(load_json(a.DRAFT_FILE, {}).get("name"), "Breach rush")
+        asked.clear()
+        a.mm_add()
+        asked[0][1]["Continue"]()
+        self.assertTrue(a.mm_nd["new"], "still a new strat, not an edit")
+        self.assertEqual(a.mm_nd["mechs"], ["Breach"])
+        self.assertEqual(a.mm_nd["effort"], "Hard")
+        self.assertEqual(a._mm_val(a.mm_nw["name"]).strip(), "Breach rush")
+        a.mm_new_close()                                  # Cancel after Continue: the draft is done
+        self.assertEqual(load_json(a.DRAFT_FILE, {}), {})
+        save_json(a.DRAFT_FILE, {"name": "Old", "type": "Breach", "category": "Mapping"})
+        asked.clear()
+        a.mm_add()
+        asked[0][1]["Start over"]()
+        self.assertEqual(load_json(a.DRAFT_FILE, {}), {}, "Start over lets it go")
+        a.mm_new_close()
+
+    def test_an_edit_never_touches_the_draft(self):
+        from soe2.config import load_json
+        a = self.app
+        save_json(a.DRAFT_FILE, {"name": "Kept", "type": "Breach", "category": "Mapping"})
+        a.mm_new_open(dict(NOW))
+        self.assertFalse(a.mm_new_draft_save())
+        a.mm_new_close()
+        self.assertEqual(load_json(a.DRAFT_FILE, {}).get("name"), "Kept")
+        save_json(a.DRAFT_FILE, {})
+
+    def test_atlas_tree_picks_in_place_and_save(self):
+        """The author clicks nodes on the tree: taken or dropped in place, saved in atlas_trees, shown on the strat."""
+        from soe2.core import atlastrees as AT
+        a = self.app
+        a.mm_new_open(dict(NOW, type="Ritual"))
+        self.pump()
+        cv = a.mm_new_cv
+        t = AT.load("ritual")
+        nid = t.nodes[t.root]["connections"][0]
+        tg = f"nwt_ritual_{nid}"
+        self.assertIn(tg, cv.acts, "the strat's own tree shows first and takes clicks")
+        self.assertTrue(cv.find_withtag("nwt_tab_temple"), "every tree in the editor")
+        texts = lambda tag_: [cv.itemcget(i, "text") for i in cv.find_withtag(tag_) if cv.type(i) == "text"]
+        self.assertEqual(texts("nw_tree_mark"), ["4"])
+        self.assertEqual(texts("nw_parts_tree"), ["○ Atlas Tree · 0 nodes · optional"])
+        self.assertNotIn("nwt_clear", cv.acts, "Clear picks is grayed with nothing picked")
+        before = len(cv.find_all())
+        cv.acts[tg]()
+        self.assertIsNone(cv._job, "a pick draws nothing again")
+        self.assertEqual(len(cv.find_all()), before)
+        self.assertEqual(texts("nw_tree_mark"), ["✓"], "the part's mark, in place")
+        self.assertEqual(texts("nw_parts_tree"), ["✓ Atlas Tree · 1 node · optional"])
+        self.assertIn("nwt_clear", cv.acts)
+        self.assertEqual(a.mm_nd["trees"], {"ritual": [nid]})
+        self.assertEqual(a.mm_new_build()["atlas_trees"], {"ritual": [nid]})
+        cv.acts[tg]()
+        self.assertNotIn("atlas_trees", a.mm_new_build(), "nothing taken: no field")
+        other = next(c for c in t.nodes[nid]["connections"] if t.nodes[c]["kind"] != "start")
+        for n_ in (nid, other):
+            cv.acts[f"nwt_ritual_{n_}"]()
+        cv.acts["nwt_clear"]()
+        self.assertIsNone(cv._job, "Clear picks draws nothing again")
+        self.assertEqual(a.mm_nd["trees"], {})
+        self.assertEqual(texts("nw_tree_mark"), ["4"])
+        self.assertEqual(cv.itemcget("nwt_count_ritual", "text"), "Ritual · 0 of 36")
+        self.assertNotIn("nwt_clear", cv.acts)
+        self.assertNotIn("Taken", cv.tips[f"nwt_ritual_{other}"])
+        a.mm_new_close()
+        a.mm_new_open(dict(NOW, atlas_trees={"breach": ["1"]}))
+        self.assertEqual(a.mm_nd["trees"], {"breach": ["1"]}, "an edit starts from the saved nodes")
+        a.mm_new_close()
 
     def test_mechanics_multi(self):
         a = self.app

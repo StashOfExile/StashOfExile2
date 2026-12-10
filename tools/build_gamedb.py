@@ -483,12 +483,13 @@ class Build:
         G = "Leagues"
         # 3.3.0 owner: every league so far, with its game version, update and dates
         hist = py_const(self.root, "soe2/moneymakers.py", "LEAGUE_HISTORY")
+        # the current league: the newest one with no end date; Standard never counts
+        current = next((h[0] for h in reversed(hist) if not h[4] and h[0] != "Standard"), "")
         for name, ver, update, start, end in hist:
-            now = name in self.league
+            now = name == current
             self.add(f"league/{slug(name)}", name, G, "Current League" if now else "League",
                      f"league, game version, {update.lower()}",
-                     [("Game version", ver), ("Update", update), ("Started", start),
-                      ("Ended", end or ("Still running" if now or name in ("Standard", "Runes of Aldur") else ""))],
+                     [("Game version", ver), ("Update", update), ("Started", start), ("Ended", end or "Still running")],
                      "soe2/moneymakers.py LEAGUE_HISTORY", ver)
         for name, ver in self.league.items():
             if not any(h[0] == name for h in hist):

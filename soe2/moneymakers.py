@@ -111,8 +111,8 @@ LISTS = ("tags", "requirements", "tablets", "waystones", "atlas", "craft_steps",
          "risks")
 ORDER = ("id", "name", "author", "updated", "patch", "league", "category", "type", "summary", "thoughts_per_click",
          "clicks_per_hour", "tags", "waystone_tiers", "est_cost", "est_profit",
-         "requirements", "tablets", "waystones", "atlas", "masters", "craft_steps", "setup", "steps", "loot", "tips",
-         "risks", "regex", "sources", "items", "ledger", "atlas_image")
+         "requirements", "tablets", "waystones", "atlas", "masters", "atlas_trees", "craft_steps", "setup", "steps", "loot",
+         "tips", "risks", "regex", "sources", "items", "ledger", "atlas_image")
 # Quick tips (3.0.6: was the Lucrative Strats tab): one-liners
 ONE_ORDER = ("id", "text", "author", "updated", "category", "type", "tags")
 
@@ -209,6 +209,10 @@ def validate(s):
         out.append("league: a league name, 60 characters at most")
     if s.get("masters") is not None and not masters_ok(s["masters"]):
         out.append(f"masters must be one master with up to {MASTER_PICKS} of its choices - " + ", ".join(MASTERS))
+    if s.get("atlas_trees") is not None:
+        from .core import atlastrees as AT
+        if not AT.saved_ok(s["atlas_trees"]):
+            out.append("atlas_trees must be {tree: [node id, ...]} for " + ", ".join(AT.TREES))
     img = s.get("atlas_image")                # 2.78.0: a screenshot of the atlas (l: on this PC, b: on the board)
     if img is not None and not (isinstance(img, str) and re.fullmatch(r"(l:[A-Za-z0-9._-]{1,80}|b:[0-9a-f]{32})", img)):
         out.append("atlas_image must be \"b:<board image id>\" (or \"l:<file>\" on your PC)")
@@ -585,11 +589,17 @@ LEAGUE_HISTORY = (
     ("Rise of the Abyssal", "0.3.0", "The Third Edict", "2025-08-29", "2025-12-09"),
     ("Fate of the Vaal", "0.4.0", "The Last of the Druids", "2025-12-12", "2026-05-25"),
     ("Runes of Aldur", "0.5.0", "Return of the Ancients", "2026-05-29", ""),
-    ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", ""),
+    ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", "2026-12-11"),
+    ("Conquerors of Wraeclast", "1.0.0", "1.0 Release", "2026-12-11", ""),
 )
 ALL_LEAGUES = "All leagues"
 TAB_STRATS = "All Strats"                  # 3.3.0 owner: Farming Strategies' list tab (was Find)
 _LEAGUE_HEAD = re.compile(r"^(hardcore|hc|ssf|solo self-found)\s+", re.I)
+
+
+def draft_worth(s):
+    """Is there anything in a new strat worth keeping as a draft? A name, a mechanic, a step, an item or loot."""
+    return bool((s.get("name") or "").strip() or s.get("type") or s.get("steps") or s.get("items") or s.get("loot"))
 
 
 def league_base(name):
@@ -598,6 +608,15 @@ def league_base(name):
     while _LEAGUE_HEAD.match(n):
         n = _LEAGUE_HEAD.sub("", n, count=1)
     return n.strip()
+
+
+def default_league(league, strats):
+    """The League filter's start: your league when it has a farming strat, else All leagues, so a new league
+    never opens on an empty list."""
+    base = league_base(league)
+    if base and any(is_farming(s) and league_of(s) == base for s in strats):
+        return base
+    return ALL_LEAGUES
 
 
 def league_version(league):
@@ -1044,10 +1063,16 @@ def hand_card(kind, base=None, tier=None, props=None, mods=(), uses=10, props_ma
     return card
 
 
+def unknown_fields(answer):
+    """The top-level fields an older board names as unknown in its answer, "unknown field(s): a, b" -> {"a", "b"}."""
+    m = re.search(r"unknown field\(s\): ([\w, ]+)", str(answer or ""))
+    return {f.strip() for f in m.group(1).split(",") if f.strip()} if m else set()
+
+
 def board_compat(data):
-    """A strat for a community board from before 3.0.6: without the league, the Atlas masters and the copies' other
-    lines (it refuses fields it doesn't know)."""
-    out = {k: v for k, v in data.items() if k not in ("league", "masters")}
+    """A strat for an older community board: without the league, the Atlas masters, the Atlas tree nodes and the
+    copies' other lines. An older board refuses fields it doesn't know."""
+    out = {k: v for k, v in data.items() if k not in ("league", "masters", "atlas_trees")}
     if out.get("items"):
         out["items"] = [{k: v for k, v in it.items() if k not in ("mods", "rarity")} for it in out["items"]]
     return out

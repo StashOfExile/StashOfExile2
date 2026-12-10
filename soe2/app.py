@@ -54,6 +54,9 @@ from . import gear, waystone
 from .toasts import Toasts
 from .style import C, MOD_COL, FONT_TITLE, hotkey_blocked, MONO, Plate, SegBook, SegBar, setup_style, Toast, TagTip, Tooltip, flowify, trade_icon, bind_own_configure
 from .chrome import BarNote, SectionBar, Viewport, section as chrome_section
+from .ui.dropdown import dropdown
+from .ui import itempaste as _itempaste     # r188 owner: a copied item into The Forge
+from .ui.sortable import sortable
 from .winsys import ICON_B64, KeyWatch, Tray
 from .wealth_page import WealthPage
 from .listkeys import ListKeys
@@ -512,6 +515,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.tray = Tray(lambda what: self.ui_q.put(("tray", what)))
         self.in_tray = False
         root.bind("<Unmap>", self.on_unmap)
+        from .ui.typeahead import everywhere as _typeable_everywhere
+        _typeable_everywhere(root)                        # 3.4.6: every dropdown takes typing
+        from .ui import slider as _slider
+        _slider.install(root)                             # r188 owner: a left click jumps, arrows step
+        from .core import sortkeys as _sk
+        from .rates import RATES as _rates
+        _sk.RATE[0] = _rates.value                        # price columns sort by worth in divines, from the cached rates
         root.bind("<Map>", self.on_map, add="+")          # 1.35: always (also guards against minimizes you didn't ask for)
         bind_own_configure(root, self._remember_rect)    # 1.42: where the title bar was BEFORE a minimize
         self._last_rect = None
@@ -543,7 +553,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         drawer = self.drawer_on_unmap()  # drawer build: True in the Drawer shape - put away is never undone here
         if hasattr(self, "shell") and sys.platform != "win32":
             self.shell.hide_all()        # (Windows hides and brings back a minimized window's own windows itself)
-        if not drawer and SETTINGS.get("on_top", True) and not self.user_minimized():
+        if not drawer and SETTINGS.get("on_top", False) and not self.user_minimized():
             self.root.after(80, self.unminimize)    # minimized without you asking: bring it straight back
             return
         # (3.4.0 owner: one tray setting, Close to system tray - a minimize stays on the taskbar)
@@ -624,7 +634,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                   "Esc) and it will stay minimized.", 10)
 
     def apply_topmost(self):
-        # drawer build: the Drawer is on top while the game is open (SETTINGS["on_top"] = the Full window's own setting)
+        # r185 owner, 9 Dec: Always on top covers the Drawer and the full window, and is off by default
         on = self.drawer_topmost_wanted()
         try:
             self.root.attributes("-topmost", on)
@@ -668,8 +678,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._top_label()
         self.hdr_layout()
         self.apply_topmost()
-        self._say("Keep the full window on top is " + ("on: the full window stays in front and comes back if "
-                                                       "something minimizes it." if SETTINGS["on_top"] else "off."), 8)
+        self._say("Always on top is " + ("on." if SETTINGS["on_top"] else "off."), 8)   # owner d60: the label says it
 
     def on_x(self):
         """3.4.0 owner: the window's X keeps the app running in the tray, unless Close to system tray is off
@@ -726,7 +735,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.PAGES = [PAGE_CHECKS, "Wealth", "Mod Book", "Regex", "Notes",
                       "Settings"]
         self.page_var = tk.StringVar(value=PAGE_CHECKS)           # the window in front (kept for older code)
-        self.top_var = tk.BooleanVar(value=SETTINGS.get("on_top", True))
+        self.top_var = tk.BooleanVar(value=SETTINGS.get("on_top", False))
         self.league_var = tk.StringVar(value=SETTINGS["league"])
         self.total_txt = ""
         self.shell = Shell(self, r, SETTINGS, lambda: save_json("settings.json", SETTINGS))
@@ -2465,9 +2474,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             pic = tk.Label(er, bg=C["panel2"], image=self.ex_blank, bd=0)
             pic.pack(side="left", padx=(0, 4))
             self.ex_pics.append(pic)
-            cb = ttk.Combobox(er, textvariable=var, state="readonly", width=22)
+            cb = dropdown(er, var, [], width=22, on_pick=lambda _v: self.draw_exchange())
             cb.pack(side="left")
-            cb.bind("<<ComboboxSelected>>", lambda e: self.draw_exchange())
             self.ex_boxes.append(cb)
         flowify(er)                                         # D3: the pickers wrap at Drawer width
         self.ex_page = hp
@@ -2512,6 +2520,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for cid, title, width, anchor in cols:
             tv.heading(cid, text=title)
             tv.column(cid, width=width, anchor=anchor, stretch=(cid == "cur"))
+        sortable(tv, {"cur": "word", "worth": "number", "per": "number", "vol": "number"})
         sb = ttk.Scrollbar(rvp.body, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -2696,7 +2705,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         w = OverlayWindow(self.root, "Trade site rate limits", "⏱",
                           (self.root.winfo_rootx() + 220, self.root.winfo_rooty() + 180, None, None),
                           opacity=255, body_bg=C["panel"], app_colours=True, lockable=False)
-        w.attributes("-topmost", bool(SETTINGS.get("on_top", True)))     # stays above the main window (1.35)
+        w.attributes("-topmost", bool(SETTINGS.get("on_top", False)))     # stays above the main window (1.35)
         self.limit_win = w
         self.limit_body = tk.Frame(w.body, bg=C["panel"], padx=16, pady=16)
         self.limit_body.pack()
@@ -2812,6 +2821,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 if self.mm_new_wants(text):                  # 3.0.6: Farming Strategies › New strat is open: a
                     self.mm_new_take_clip(text)              # tablet / waystone goes there, whichever copy key you
                     where = "New strat"                      # pressed (Ctrl+Alt+C, Ctrl+C, the price check key)
+                elif forge := _itempaste.take(self, text, gid):   # r188 owner: Make an Item or Craft Cost Tracker in
+                    where = forge                            # front takes a base it knows; else on as before
                 elif self.wealth_takes(text):                # Count by hand: a copied stack, while counting
                     self.wealth_clip(text)
                     where = "Wealth"
@@ -3389,7 +3400,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                         return
                     self.log_error("handling " + ev[0])
             for step in (self.copy_mark_check, self.update_status, self.update_limit_ui,    # (the copy mark: no read)
-                         self.lang_check):              # (a failure here never stops the loop)
+                         self.lang_check, self.search_buttons.paint):              # (a failure here never stops the loop)
                 try:
                     step()
                 except Exception:
@@ -3451,8 +3462,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         vals = vals or list(BUILTIN_LEAGUES)
         if not self.league_var.get():
             self.league_var.set(SETTINGS.get("league") or self.newest_league(vals))
-        cb = ttk.Combobox(parent, textvariable=self.league_var, state="readonly", width=width, values=vals,
-                          postcommand=lambda: self.league_list_refresh(cb))
+        cb = dropdown(parent, self.league_var, vals, width=width, postcommand=lambda: self.league_list_refresh(cb))
         cb.bind("<<ComboboxSelected>>", self.on_league)
         self.league_combos = [c for c in getattr(self, "league_combos", []) if self._alive(c)] + [cb]
         return cb
@@ -3509,7 +3519,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             SPLASH[0] = None
             s.close()
         _show_ready(self.root)                               # 3.0.6: the window comes up as the start-up screen goes
-        self.root.after(200, self.drawer_startup)            # drawer build: the Drawer shape starts put away
+        self.root.after(200, self.drawer_startup)            # drawer build: the Drawer shape starts shown
 
     def ev_ready(self):
         self.close_splash()
@@ -3988,6 +3998,29 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             except Exception:
                 buglog.caught()
 
+    @property
+    def search_buttons(self):
+        """r194: every Search button's look while its search runs or waits (ui/searchbtn.py), made on first use."""
+        sb = self.__dict__.get("_search_buttons")
+        if sb is None:
+            from .ui.searchbtn import SearchButtons
+            sb = self.__dict__["_search_buttons"] = SearchButtons(self.search_busy, LIMITER.state)
+        return sb
+
+    def search_busy(self, rid):
+        """This item's search is waiting or running: its Search buttons are gray and another press does nothing."""
+        busy = getattr(getattr(self, "engine", None), "busy", None)
+        return bool(busy(rid)) if busy is not None else False
+
+    def search_press(self, rids):
+        """A Search button, key or menu item: items whose search already waits or runs are left out, so a second
+        press sends and queues nothing (online/searchgate.py). The rest go to reprice, which keeps every rate rule."""
+        from .online import searchgate
+        todo = [r for r in rids if searchgate.may_start(self.search_busy(r))]
+        if todo:
+            self.reprice(todo)
+        return todo
+
     def reprice(self, rids):
         said = rate_blocked_text()
         if said:                                                 # rate limited: nothing is sent or queued - the
@@ -4210,6 +4243,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                                       ("learned", "Learned", 210, "w")):
             ns.tv.heading(cid, text=title)
             ns.tv.column(cid, width=w, anchor=anchor, stretch=(cid == "mod"))
+        sortable(ns.tv, {"tier": "rank", "type": "word", "mod": "word", "on": "word", "learned": "word"})
         rsb = ttk.Scrollbar(rtab, orient="vertical", command=ns.tv.yview)
         ns.tv.configure(yscrollcommand=rsb.set)
         rsb.pack(side="right", fill="y")
@@ -4925,7 +4959,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return [(f"⏫ Price next{n}", lambda: self.pricing_move(waiting, 0), bool(waiting)),
                 (f"⏬ Price last{n}", lambda: self.pricing_move(waiting, 90), bool(waiting)),
                 None,
-                ("Re-price", lambda: self.reprice(rids[:1]), len(rids) == 1),   # 3.4.1: one item per press
+                ("Re-price", lambda: self.search_press(rids[:1]),                # 3.4.1: one item per press;
+                 len(rids) == 1 and not self.search_busy(rids[0])),      # r194: gray while it searches
                 ("Copy name", lambda: self.copy_name(one, True), one is not None, "C"),
                 ("Trade Site", self.open_trade, bool(one and one.get("qid")), "O")]   # (2.105.0: no Mark ...)
 
@@ -5482,8 +5517,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                             from .trade import listed_default
                             want_ = listed_default()
                         var = tk.StringVar(value=next((n for n, v in choices if v == want_), names[0]))
-                        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
-                                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+                        cb = dropdown(cv, var, names, width=20, **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
                         cb.bind("<<ComboboxSelected>>", lambda e, k=key, v=var, c=choices: (
                             self.search_opt_set(rec, k, dict(c)[v.get()], redraw=False), self._card_mark(rec)))
                         cx_ = s_(110) if i == 0 else lx + s_(56)
@@ -5648,6 +5682,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         btn = getattr(self, "pc_search_btn", None) if rec.get("src") == "pc" else getattr(v, "search_btn", None)
         if btn is not None:
             try:
+                if self.search_busy(rec["id"]):                  # r194: Searching… stays while it searches
+                    from .online.searchgate import SEARCHING
+                    return btn.config(text=SEARCHING)
                 if rec.get("src") not in ("pc", "fav"):
                     return btn.config(text=self._bulk_search_text(rec))
                 if rec.get("src") == "pc":                       # (Price Checks: ↔ Broaden Search when offered)
@@ -5714,8 +5751,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         cur = {**default_opts(it), **(rec.get("opts") or {})}.get("rarity")
         names = [n for n, _v in RARITY_CHOICES]
         var = tk.StringVar(value=next((n for n, v in RARITY_CHOICES if v == cur), names[0]))
-        cb = ttk.Combobox(cv, textvariable=var, values=names, state="readonly",
-                          **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
+        cb = dropdown(cv, var, names, width=20, **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
         bw, bh = combo_fit(cb, names)
         bh = max(bh, _s(cv, 26))                     # (the Trade filters' boxes: the same height)
         if not inline:
@@ -6504,7 +6540,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return True
         for e in boxes.values():
             e.bind("<KeyRelease>", keep)
-            e.bind("<Return>", lambda _e: (self.reprice([rec["id"]]) if keep() else None, "break")[-1])
+            e.bind("<Return>", lambda _e: (self.search_press([rec["id"]]) if keep() else None, "break")[-1])
         self.card_vals[id(m)] = boxes
         return boxes
 
@@ -6877,7 +6913,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
         for key, (v, e) in boxes.items():
             e.bind("<KeyRelease>", keep)
-            e.bind("<Return>", lambda _e: (keep(), self.reprice([rec["id"]]), "break")[-1])
+            e.bind("<Return>", lambda _e: (keep(), self.search_press([rec["id"]]), "break")[-1])
         edited.bind("<Button-1>", reset)
         mark_edited()
 
@@ -6933,6 +6969,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for cid, title, w, anchor in cols:
             tv.heading(cid, text=title)
             tv.column(cid, width=w, anchor=anchor, stretch=(cid in ("mods", "mod", "text")))
+        # Price cells mix units, "2 div" beside "50 exalted", so they don't sort until a kind reads them
+        kinds = {"base": "word", "mod": "word", "mods": "word", "text": "word", "data": "word", "mine": "word",
+                 "check": "word", "n": "number", "seen": "number", "total": "number", "lift": "number"}
+        kinds = {k: v for k, v in kinds.items() if k in tv["columns"]}
+        col, desc = getattr(self, "_mem_sort", None) or (None, None)      # the order you picked, kept on a redraw
+        sortable(tv, kinds, first=col if col in kinds else None, desc=desc,
+                 on_sort=lambda c, d: setattr(self, "_mem_sort", (c, d)))
         tv.tag_configure("warn", foreground=C["orange"])
         tv.tag_configure("great", foreground=C["good"])
         self.list_register("modbook", tv)

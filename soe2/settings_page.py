@@ -16,12 +16,17 @@ from .config import (
 )
 from .inplace import set_cfg
 from .style import C, MONO, SegBook, KeyCapture, Tooltip
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 from .chrome import section as chrome_section
 
 
 # 2.125.5: two choices, as on Price Checks. Drawer build: each names one place - "In the app" (the Drawer or your full
 # window opens quietly on Price Checks) or "Price check overlay" (the card over the game). Stored as before.
 UNMATCHED_NOT_LISTED = "Not on the trade site's filter list"      # 3.4.0: Unmatched mods, no exact match
+UNMATCHED_SHARED = "Shared"                                 # r188 owner: safe to clear, the board has it
+UNMATCHED_WAITING = "Not shared yet"                         # sharing is on: it goes with the next hourly batch
+UNMATCHED_NOT_SHARED = "Not shared"                          # sharing is off, or the line has nothing to share
 PC_SHOW = {"both": "Price check overlay", "front": "In the app"}
 
 
@@ -43,9 +48,8 @@ class SettingsPage:
         lab = dict(bg=P2, fg=C["text"])
 
         def combo(row, var, values, cmd, width):
-            cb = ttk.Combobox(row, textvariable=var, values=values, state="readonly", width=width)
-            cb.bind("<<ComboboxSelected>>", lambda e: (cmd(), self.root.after(20, self.root.focus_set)))
-            return cb
+            return dropdown(row, var, values, width=width,
+                            on_pick=lambda _v: (cmd(), self.root.after(20, self.root.focus_set)))
 
         # 2.123.0 (UX pass 3, p1, feedback: separate the settings that apply to all price checks, to bulk price
         # checks and to regular price checks): three groups, each saying which pages it changes.
@@ -219,10 +223,9 @@ class SettingsPage:
                                                                            pady=2)
             if kind == "below":                       # 2.123.1: "10% below" (like other price checkers)
                 v = tk.StringVar(value=self._below_text(SETTINGS.get(key, DEFAULTS[key])))
-                cb = ttk.Combobox(g, textvariable=v, state="readonly", width=12,
-                                  values=[self._below_text(1 - p / 100) for p in range(lo, hi + 1, step)])
+                cb = dropdown(g, v, [self._below_text(1 - p / 100) for p in range(lo, hi + 1, step)], width=12,
+                              on_pick=lambda _v, k=key: (self.on_fine(k), self.root.after(20, self.root.focus_set)))
                 cb.grid(row=r, column=1, sticky="w")
-                cb.bind("<<ComboboxSelected>>", lambda e, k=key: (self.on_fine(k), self.root.after(20, self.root.focus_set)))
             elif kind not in ("bool", "switch"):
                 cur = SETTINGS.get(key, DEFAULTS[key])
                 v = tk.StringVar(value=str(round(float(cur) * 100)) if kind == "pct" else str(cur))
@@ -354,11 +357,9 @@ class SettingsPage:
         self.drawer_settings_rows(wbox, P2)
         trow = tk.Frame(row.master, bg=P2)
         trow.pack(fill="x", pady=(8, 0))
-        self.top_btn = ttk.Checkbutton(trow, text="Keep the full window on top", variable=self.top_var,
+        self.top_btn = ttk.Checkbutton(trow, text="Always on top", variable=self.top_var,      # r185 owner: both shapes
                                        command=self.on_top_toggle)
         self.top_btn.pack(side="left")
-        tk.Label(trow, text="The Drawer is on top while the game is open.", bg=P2, fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
         from .style import flowify
         flowify(trow)                                   # D3: wraps at Drawer width
         drow = tk.Frame(row.master, bg=P2)              # 3.3.0 owner: the Dashboard's Feature Spotlight card
@@ -405,10 +406,9 @@ class SettingsPage:
         if fmt not in ("12", "24"):
             fmt = "24" if windows_24h() else "12"
         self.clock_var = tk.StringVar(value={"12": "12-hour (3:45 PM)", "24": "24-hour (15:45)"}[fmt])
-        cb = ttk.Combobox(row, textvariable=self.clock_var, state="readonly", width=20,
-                          values=["12-hour (3:45 PM)", "24-hour (15:45)"])
+        cb = dropdown(row, self.clock_var, ["12-hour (3:45 PM)", "24-hour (15:45)"], width=20,
+                      on_pick=lambda _v: self.on_clock())
         cb.pack(side="left")
-        cb.bind("<<ComboboxSelected>>", lambda e: self.on_clock())
         # (2.120.0: the clock on the overlay's bar is switched in Overlay › On the Overlay, with the other
         # parts; this is the one place for how every clock reads)
 
@@ -477,10 +477,10 @@ class SettingsPage:
         # 3.3.0 owner: a box to type a window's title in was no way to find it. A list of the open windows, the
         # game's first, and Detect, which finds the game by its window class
         from . import gamewin
-        te = ttk.Combobox(g, textvariable=self.ov_vars["poe_title"], width=30, state="readonly",
-                          postcommand=lambda: te.configure(values=gamewin.titles() or [self.ov_vars["poe_title"].get()]))
+        te = dropdown(g, self.ov_vars["poe_title"], [], width=30,
+                      on_pick=lambda _v: (self.ov_save(), self.game_title_say("✓ Saved.")),
+                      postcommand=lambda: te.configure(values=gamewin.titles() or [self.ov_vars["poe_title"].get()]))
         te.grid(row=0, column=1, sticky="w")
-        te.bind("<<ComboboxSelected>>", lambda e: (self.ov_save(), self.game_title_say("✓ Saved.")))
         self.game_title_box = te
         db = ttk.Button(g, text="Detect", width=0, command=self.game_title_detect)
         db.grid(row=0, column=2, sticky="w", padx=(8, 0))
@@ -634,6 +634,24 @@ class SettingsPage:
             out.append((mod, cell))
         return out
 
+    @staticmethod
+    def unmatched_shared_words(mods):
+        """r188 owner: each unmatched mod says whether the board has it, so the list is safe to clear.
+        mod -> ✓ Shared / Not shared yet / Not shared, with the mark and the word, never color alone."""
+        from . import communitymods as CM
+        try:
+            done = set(CM.sent_state().get("unmatched") or [])
+            on = bool(CM.sharing())
+        except Exception:
+            buglog.caught()
+            return {}
+        out = {}
+        for m in mods:
+            u = CM.unmatched_line(m)
+            out[m] = "✓ " + UNMATCHED_SHARED if u and u["text"] in done else \
+                UNMATCHED_WAITING if u and on else UNMATCHED_NOT_SHARED
+        return out
+
     def unmatched_open(self):
         """2.116.0 (roadmap): Problems › Unmatched mods - every mod the app couldn't find on the trade site.
         3.4.0: a mod with no exact match says so; the nearest wording is only a hint."""
@@ -651,16 +669,18 @@ class SettingsPage:
                  font=("Segoe UI", 9), anchor="w", justify="left", wraplength=640).pack(fill="x", pady=(2, 8))
         f = tk.Frame(w, bg=P1)
         f.pack(fill="both", expand=True)
-        tv = ttk.Treeview(f, columns=("mod", "near"), show="headings", height=min(18, max(6, len(rows))))
-        for cid, title, wd in (("mod", "Mod", 340), ("near", "Trade site", 420)):
+        tv = ttk.Treeview(f, columns=("mod", "near", "shared"), show="headings", height=min(18, max(6, len(rows))))
+        for cid, title, wd in (("mod", "Mod", 340), ("near", "Trade site", 420), ("shared", "Shared", 150)):
             tv.heading(cid, text=title)
-            tv.column(cid, width=wd, anchor="w", stretch=True)
+            tv.column(cid, width=wd, anchor="w", stretch=cid != "shared")
+        sortable(tv, {"mod": "word", "near": "word", "shared": "word"})
+        shared = self.unmatched_shared_words([m for m, _n in rows])
         sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         tv.pack(side="left", fill="both", expand=True)
         sb.pack(side="left", fill="y")
         for mod, near in rows:
-            tv.insert("", "end", values=(mod, near))
+            tv.insert("", "end", values=(mod, near, shared.get(mod, "")))
         if not rows:
             tv.insert("", "end", values=("No unmatched mods.", ""))
         b = tk.Frame(w, bg=P1)
@@ -707,6 +727,7 @@ class SettingsPage:
         for cid, title, w, st in (("when", "When", 90, False), ("kind", "", 34, False), ("msg", "Message", 520, True)):
             tv.heading(cid, text=title)
             tv.column(cid, width=w, minwidth=30, stretch=st, anchor="center" if cid == "kind" else "w")
+        sortable(tv, {"msg": "word"})      # When is a time of day over several days: the list stays newest first
         tv.pack(side="left", fill="x", expand=True)
         btns = tk.Frame(box, bg=P2)
         btns.pack(side="left", anchor="n", padx=(8, 0))
@@ -760,6 +781,7 @@ class SettingsPage:
                 return profiled("theme change", self.relook, P("slow_report.txt"), APP_VERSION)
             self._theme_busy, self._theme_next = True, None
             self._theme_cursor("watch")
+            self._theme_wait_show()
             try:
                 profiled("theme change", self.relook, P("slow_report.txt"), APP_VERSION)
             finally:                                             # a short rest after each swap (THEME_REST ms):
@@ -774,8 +796,63 @@ class SettingsPage:
 
     THEME_REST = 400                                             # 2.130.2: ms between two theme swaps
 
+    THEME_WAIT_TEXT = "Please wait while the theme is applied."
+
+    def _theme_wait_show(self):
+        """3.4.6 owner, 8 Dec: a small window over the app while a theme swap runs. It takes every click, so no
+        theme, page or button is pressed mid-swap. r183: it stood out too little, so the app behind it is dimmed
+        and the box has an accent edge. Built hidden, placed, then shown once."""
+        if getattr(self, "_theme_wait", None) is not None:
+            return
+        self._theme_dim = None
+        try:
+            from .style import center_over
+            over = self.dlg_parent()
+            try:                                               # the app dimmed behind the box
+                dim = tk.Toplevel(self.root, bg="#000000")
+                dim.withdraw()
+                dim.overrideredirect(True)
+                top = over.winfo_toplevel()
+                dim.geometry(f"{top.winfo_width()}x{top.winfo_height()}+{top.winfo_rootx()}+{top.winfo_rooty()}")
+                dim.attributes("-alpha", 0.55)
+                dim.attributes("-topmost", True)
+                dim.deiconify()
+                self._theme_dim = dim
+            except tk.TclError:
+                buglog.caught()
+            w = tk.Toplevel(self.root, bg=C["accent"], padx=2, pady=2)
+            w.withdraw()
+            w.overrideredirect(True)
+            tk.Label(w, text=self.THEME_WAIT_TEXT, bg=C["panel2"], fg=C["text"], font=("Segoe UI", 12, "bold"),
+                     padx=24, pady=24).pack()
+            w.update_idletasks()
+            center_over(w, over)
+            w.attributes("-topmost", True)
+            w.deiconify()
+            w.lift()
+            w.grab_set()
+            w.update()                                         # drawn before the swap blocks the loop
+            self._theme_wait = w
+        except tk.TclError:
+            buglog.caught()
+            self._theme_wait = None
+
+    def _theme_wait_hide(self):
+        w, self._theme_wait = getattr(self, "_theme_wait", None), None
+        dim, self._theme_dim = getattr(self, "_theme_dim", None), None
+        for x in (w, dim):
+            if x is None:
+                continue
+            try:
+                if x is w:
+                    x.grab_release()
+                x.destroy()
+            except tk.TclError:
+                pass
+
     def _theme_done(self):
         self._theme_busy = False
+        self._theme_wait_hide()
         self._theme_cursor("hand2")
         nxt, self._theme_next = getattr(self, "_theme_next", None), None
         if nxt and nxt != SETTINGS.get("theme"):
@@ -905,8 +982,11 @@ class SettingsPage:
         row = section("Opacity", "How see-through the overlay windows are: 100% is solid.")
         v = tk.IntVar(value=max(OPACITY_MIN, self.ov_opacity_get("session")))
         self.ov_op_vars = {"all": v}
-        ttk.Scale(row, from_=OPACITY_MIN, to=255, variable=v, orient="horizontal", length=260,
-                  command=lambda _v: self.on_ov_opacity()).pack(side="left")
+        sc = ttk.Scale(row, from_=OPACITY_MIN, to=255, variable=v, orient="horizontal", length=260,
+                       command=lambda _v: self.on_ov_opacity())
+        sc.pack(side="left")
+        from .ui.slider import as_percent
+        as_percent(sc)
         pct = tk.Label(row, text=f"{round(v.get() * 100 / 255)}%", bg=P2, fg=C["muted"], font=(MONO, 9), width=5,
                        anchor="e")
         pct.pack(side="left", padx=(8, 0))
@@ -944,9 +1024,21 @@ class SettingsPage:
         """The opacity of the windows over the game (2.56.1: one for all; the timer's is the one kept)."""
         return int(self.tracker_cfg().get("opacity", OPACITY_DEFAULT))
 
-    def on_ov_opacity(self, _key=None):
-        v = int(float(self.ov_op_vars["all"].get()))
-        self.ov_op_pct["all"].config(text=f"{round(v * 100 / 255)}%")
+    def on_ov_opacity(self, _key=None, value=None):
+        """The one opacity, from Overlay › Appearance's slider or Quick settings': both sliders and their
+        percent read the same after either moves."""
+        vars_ = getattr(self, "ov_op_vars", None) or {}
+        v = int(float(value if value is not None else vars_["all"].get()))
+        text = f"{round(v * 100 / 255)}%"
+        for var, pct in ((vars_.get("all"), (getattr(self, "ov_op_pct", None) or {}).get("all")),
+                         (getattr(self, "ovq_op_var", None), getattr(self, "ovq_op_pct", None))):
+            try:
+                if var is not None and int(float(var.get())) != v:
+                    var.set(v)
+                if pct is not None and pct.winfo_exists():
+                    pct.config(text=text)
+            except tk.TclError:
+                pass
         t = self.tracker_cfg()
         t["opacity"] = t["hopacity"] = v
         self.overlay.cfg["notes_opacity"] = v

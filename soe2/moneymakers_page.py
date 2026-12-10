@@ -19,6 +19,8 @@ from .stratview import StratViews, scroller
 from .stratnew import StratNewPage
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 ORIGIN = {"community": "Built-in", "mine": "Mine", "example": "Example", "board": "Community"}
 VIEWS = ("All", "Built-in", "Community", "Mine")             # 3.0.6: All by default (yours show with the rest)
@@ -234,7 +236,11 @@ class MoneyMakersPage(StratViews, StratNewPage):
 
     # ---------------- 3.0.6: the League filter (first): your league from Settings, or All leagues
     def mm_league_default(self):
-        """Your league (its trade, hardcore and SSF sides are one), or All leagues when none is set."""
+        """Your league (its trade, hardcore and SSF sides are one) when it has a strat, else All leagues."""
+        return MM.default_league(SETTINGS.get("league"), getattr(self, "mm_strats", None) or [])
+
+    def mm_league_mine(self):
+        """Your league from Settings, strats or not: the League menu marks it yours."""
         return MM.league_base(SETTINGS.get("league")) or MM.ALL_LEAGUES
 
     def mm_league_set(self, value):
@@ -324,7 +330,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             have = {}
             for s in rows:
                 have[MM.league_of(s)] = have.get(MM.league_of(s), 0) + 1
-            mine = self.mm_league_default()
+            mine = self.mm_league_mine()
             m.add_radiobutton(label=f"{MM.ALL_LEAGUES}  ({len(rows)})", variable=self.mm_league,
                               value=MM.ALL_LEAGUES, command=lambda: self.mm_league_set(MM.ALL_LEAGUES))
             m.add_separator()
@@ -529,6 +535,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
 
     def mm_reload(self, keep=None):
         self.mm_strats = self.mm_view_list()
+        if not getattr(self, "_mm_league_touched", True) and self.mm_league.get() != self.mm_league_default():
+            self.mm_league.set(self.mm_league_default())          # the strats came: your league has some, or none
+            self.mm_drops_paint()
         self.mm_fill(keep)
 
     def mm_rows(self, league=None):
@@ -1144,13 +1153,17 @@ class MoneyMakersPage(StratViews, StratNewPage):
         return None
 
     def mm_board_send(self, send, data):
-        """Post / update / suggest on the board. 3.0.6: a board from before New strat answers "unknown field" for
-        the league, Atlas masters and the copies' every line - then it is sent without them (they stay on this PC).
+        """Post / update / suggest on the board. An older board answers "unknown field" for the league, Atlas
+        masters, Atlas tree nodes and the copies' every line - then it is sent without them; they stay on this PC.
         -> (ok, answer). Max values stay on this PC: the board keeps each line's own number only."""
         if isinstance(data, dict) and data.get("items"):
             data = dict(data, items=[{k: v for k, v in it.items() if k != "key_max"} if isinstance(it, dict) else it
                                      for it in data["items"]])
         res = send(data)
+        if not res[0] and isinstance(data, dict):        # first drop only the fields the board names, so the rest stays
+            named = MM.unknown_fields(res[1])
+            if named and all(k in data for k in named):
+                res = send({k: v for k, v in data.items() if k not in named})
         if not res[0] and ("unknown field" in str(res[1]) or "items must be" in str(res[1])):
             res = send(MM.board_compat(data))
         return res
@@ -1228,9 +1241,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
         cat = tk.StringVar(value=o.get("category", ""))
         typ = tk.StringVar(value=o.get("type", ""))
         tk.Label(row, text="Type", bg=P1, fg=C["muted"]).pack(side="left")
-        cb1 = ttk.Combobox(row, textvariable=cat, values=("",) + MM.CATEGORIES, state="readonly", width=12)
+        cb1 = dropdown(row, cat, ("",) + MM.CATEGORIES, width=12)
         cb1.pack(side="left", padx=(8, 4))
-        cb2 = ttk.Combobox(row, textvariable=typ, state="readonly", width=20)
+        cb2 = dropdown(row, typ, [], width=20)
         cb2.pack(side="left")
 
         def types(*_a):
@@ -1404,10 +1417,10 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.mm_ch_seg.pack(side="left", padx=(12, 0))
         tk.Label(bar, text="Type", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 8))
         self.mm_tab_type = tk.StringVar(value="All")
-        self.mm_tab_type_cb = cb = ttk.Combobox(bar, textvariable=self.mm_tab_type, values=CH.KINDS["tablet"]["types"],
-                                                state="readonly", width=11)
+        self.mm_tab_type_cb = cb = dropdown(bar, self.mm_tab_type, CH.KINDS["tablet"]["types"], width=11,
+                                            on_pick=lambda _v: (self.mm_tab_fill(),
+                                                                self.root.after(20, self.root.focus_set)))
         cb.pack(side="left")
-        cb.bind("<<ComboboxSelected>>", lambda e: (self.mm_tab_fill(), self.root.after(20, self.root.focus_set)))
         self.mm_tab_only = tk.BooleanVar(value=True)
         ttk.Checkbutton(bar, text="Only S and A", variable=self.mm_tab_only, command=self.mm_tab_fill).pack(
             side="left", padx=(12, 0))
@@ -1470,6 +1483,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         for cid, title, w, anchor in cols:
             self.mm_tab_tree.heading(cid, text=title)
             self.mm_tab_tree.column(cid, width=w, minwidth=30, anchor=anchor, stretch=cid == "mod")
+        sortable(self.mm_tab_tree, {"tier": "rank", "mod": "word", "where": "word", "side": "word", "from": "word"})
         self.mm_tab_tree.tag_configure("good", foreground="#ffd9a8")
         self.mm_tab_tree.tag_configure("plain", foreground=C["muted"])
         sb = ttk.Scrollbar(box, orient="vertical", command=self.mm_tab_tree.yview)
@@ -1494,6 +1508,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         for cid, title, w, anchor in pcols:
             pt.heading(cid, text=title)
             pt.column(cid, width=w, minwidth=w if cid == "from" else 30, anchor=anchor, stretch=cid == "mods")
+        sortable(pt, {"tier": "rank", "mods": "word", "from": "number"})     # From reads "price checks · 12 listings"
         pt.tag_configure("good", foreground="#ffd9a8")
         pt.tag_configure("plain", foreground=C["muted"])
         psb = ttk.Scrollbar(pbox, orient="vertical", command=pt.yview)
@@ -1771,7 +1786,8 @@ def leave_lines(account):
     """The dialog's lines, with or without a community account (FINAL_LINES_V2 items 19 and 20)."""
     if account:
         out = ["Deleted: your name, leaderboard times, Count me ID and the error reports only your install sent.",
-               "Stay as 'Former member': your strats and suggestions."]
+               "Stay as 'Former member': your strats and suggestions.",
+               "Stay without your name: your votes and reviews on strats."]     # n20261201f, as PRIVACY.md says
     else:
         out = ["Deleted: your Count me ID and the error reports only your install sent."]
     return out + ["Stay, without your install ID: Mod Book ratings, map ranks, campaign zones and unrecognized "

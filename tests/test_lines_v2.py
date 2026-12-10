@@ -33,10 +33,11 @@ class Lines(unittest.TestCase):
 
     def test_count_me(self):
         self.assertTrue(US.LINE.endswith("It is the same ID each time. Never your name, character or account."))
-        self.assertEqual(US.DETAIL, (
-            "A separate ID, used only for Count me as a user. It is not the install ID. The server stores it hashed "
-            "with the time it was last seen, and deletes it after 30 days without hearing from this PC. Leave and "
-            "delete my data deletes it immediately."))
+        lines = US.DETAIL.split("\n")                    # n20261201f: one fact per line, each at most 15 words
+        self.assertEqual(len(lines), 5)
+        self.assertTrue(all(len(ln.split()) <= 15 for ln in lines), lines)
+        self.assertIn("30 days", US.DETAIL)
+        self.assertIn("Leave and delete my data deletes it immediately.", US.DETAIL)
 
     def test_error_report_details_one_fact_per_line(self):
         self.assertEqual([k for k, _t in ER.DETAILS],

@@ -74,6 +74,13 @@ def rl_log(text):
 class Limiter:
     def __init__(self):
         self.lock = threading.RLock()
+        # Held only for quick counting: never a file write, a log line, Tk or STATUS. The window reads with a short
+        # wait and keeps the last answer, so a stuck worker can't freeze the app - the 9 Dec "Not Responding".
+        self._save_lock = threading.Lock()           # one rate_state.json write at a time, newest data last
+        self._last_state = {"blocked_until": 0.0, "wait_until": 0.0, "why": "", "cooldown_until": 0.0,
+                            "penalties": 0, "hidden": None}
+        self._last_usage = {}
+        self._last_own = {}
         self.rules = {k: list(v) for k, v in DEFAULT_RULES.items()}
         self.hits = {k: [] for k in DEFAULT_RULES}
         self.last = {k: 0.0 for k in DEFAULT_RULES}
@@ -114,16 +121,20 @@ class Limiter:
             buglog.caught()
 
     def _save(self, force=False):
+        """Write rate_state.json. Never call it while holding self.lock: the copy is taken under the lock, the file
+        is written outside it, so a slow disk never holds up the window."""
         now = time.time()
         if not force and now - self.saved_at < 5:
             return
         self.saved_at = now
-        with self.lock:
-            data = {"hits": {k: [t for t in v if now - t < 21600] for k, v in self.hits.items()},
-                    "blocked_until": self.blocked_until, "cooldown_until": self.cooldown_until,
-                    "penalties": self.penalties, "extra_margin": self.extra_margin, "last_penalty": self.last_penalty,
-                    "hidden_cap": dict(self.hidden_cap)}
-        save_json("rate_state.json", data)
+        with self._save_lock:
+            with self.lock:
+                now = time.time()
+                data = {"hits": {k: [t for t in v if now - t < 21600] for k, v in self.hits.items()},
+                        "blocked_until": self.blocked_until, "cooldown_until": self.cooldown_until,
+                        "penalties": self.penalties, "extra_margin": self.extra_margin,
+                        "last_penalty": self.last_penalty, "hidden_cap": dict(self.hidden_cap)}
+            save_json("rate_state.json", data)
 
     @staticmethod
     def cls_of(method, url):
@@ -181,12 +192,14 @@ class Limiter:
                     self.hits[cls].append(now)
                     self.sent_total += 1
                     self.last[cls] = now
-                    self._save()
                     self.wait_until, self.wait_reason = 0.0, ""
                     cut = now - 21700
                     self.hits[cls] = [t for t in self.hits[cls] if t > cut]
-                    return
-                self.wait_until, self.wait_reason = now + wait, why
+                else:
+                    self.wait_until, self.wait_reason = now + wait, why
+            if wait <= 0:
+                self._save()                        # after the lock is let go: the reservation above is already made
+                return
             time.sleep(min(wait, 0.5))
 
     def update(self, cls, headers):
@@ -197,13 +210,14 @@ class Limiter:
             if not parsed:
                 return
             rules, states = ratewatch.by_window(parsed)
+            note = ""
             with self.lock:
                 self.recent.append((now, cls, {k: v for k, v in headers.items() if k.lower().startswith("x-rate-limit")}))
                 if rules:
                     self.rules[cls] = sorted(rules.values(), key=lambda r: r[1])
                     if self.seen_rules.get(cls) != self.rules[cls]:
                         self.seen_rules[cls] = list(self.rules[cls])
-                        rl_log(f"limits the site reports for {cls}: " + ", ".join(f"{mx} per {per}s (penalty {pen}s)" for mx, per, pen in self.rules[cls]))
+                        note = f"limits the site reports for {cls}: " + ", ".join(f"{mx} per {per}s (penalty {pen}s)" for mx, per, pen in self.rules[cls])
                 prev = 0
                 for per in sorted(states):
                     cur, restricted = states[per]
@@ -214,6 +228,8 @@ class Limiter:
                         stamp = now if prev == 0 else now - prev - 1
                         self.hits[cls].extend([stamp] * (cur - own))
                     prev = per
+            if note:
+                rl_log(note)                        # the log file is written outside the lock
         except Exception:
             buglog.caught()
 
@@ -265,31 +281,56 @@ class Limiter:
                 return BAD_4XX_PAUSE
         return 0
 
+    # The window's reads: wait at most READ_WAIT for the lock, else answer with the last known numbers. The lock is
+    # only ever held for quick counting, so this is a guard, never the usual path.
+    READ_WAIT = 0.05
+
     def usage(self, cls):
         """[(hits in window, max, period)] for every rule of this kind of request."""
         now = time.time()
-        with self.lock:
-            return [(len(self._window(cls, per, now)), mx, per) for mx, per, _ in self.rules[cls]]
+        if not self.lock.acquire(timeout=self.READ_WAIT):
+            return list(self._last_usage.get(cls, []))
+        try:
+            out = [(len(self._window(cls, per, now)), mx, per) for mx, per, _ in self.rules[cls]]
+            self._last_usage[cls] = out
+            return out
+        finally:
+            self.lock.release()
 
     def own_use(self, cls="search"):
         """(searches sent in the last 5 minutes, the most the app allows itself there now) - r140 owner: the card
         warns before the app has to hold a search back."""
         now = time.time()
-        with self.lock:
-            return len(self._window(cls, 300, now)), self._pace(cls)["cap300"]
+        if not self.lock.acquire(timeout=self.READ_WAIT):
+            return self._last_own.get(cls, (0, PACE["cap300"]))
+        try:
+            out = len(self._window(cls, 300, now)), self._pace(cls)["cap300"]
+            self._last_own[cls] = out
+            return out
+        finally:
+            self.lock.release()
 
     def usage_ratio(self, cls="search"):
         return max((h / mx for h, mx, _ in self.usage(cls)), default=0)
 
     def state(self):
+        """Read from the window on every poll: never waits long on the lock - see READ_WAIT."""
+        if self.lock.acquire(timeout=self.READ_WAIT):
+            try:
+                self._last_state = {"blocked_until": self.blocked_until, "wait_until": self.wait_until,
+                                    "why": self.wait_reason, "cooldown_until": self.cooldown_until,
+                                    "penalties": self.penalties,
+                                    "hidden": min(self.hidden_cap.values()) if self.hidden_cap else None}
+            finally:
+                self.lock.release()
+        s = self._last_state
         now = time.time()
-        with self.lock:
-            cool = max(0, self.cooldown_until - now)
-            careful = (f"at most {COOLDOWN_CAP300} searches per 5 min for {int(cool // 60) + 1} min" if cool else "")
-            if self.hidden_cap and not careful:
-                careful = f"at most {min(self.hidden_cap.values())} per 5 min today"
-            return {"blocked": max(0, self.blocked_until - now), "wait": max(0, self.wait_until - now),
-                    "why": self.wait_reason, "cooldown": cool, "penalties": self.penalties, "careful": careful}
+        cool = max(0, s["cooldown_until"] - now)
+        careful = (f"at most {COOLDOWN_CAP300} searches per 5 min for {int(cool // 60) + 1} min" if cool else "")
+        if s["hidden"] is not None and not careful:
+            careful = f"at most {s['hidden']} per 5 min today"
+        return {"blocked": max(0, s["blocked_until"] - now), "wait": max(0, s["wait_until"] - now),
+                "why": s["why"], "cooldown": cool, "penalties": s["penalties"], "careful": careful}
 
 
 _STATUS_HOOK = [lambda s: None]     # the window puts its own function here
@@ -314,6 +355,25 @@ def trade_site(url):
 class RateLimited(RuntimeError):
     """3.0.7 (GGG policy): the trade site said 429, or it is still blocking us (Limiter.acquire). The request is NOT
     tried again by the app - the person presses Search again after the wait."""
+
+
+class Refused(RuntimeError):
+    """The site said 4xx or 5xx. status: the HTTP status; code: GGG's error code from the reply's JSON, or None.
+    GGG's developer guidelines: decide on the code, never on the message."""
+
+    def __init__(self, note, status=None, code=None):
+        super().__init__(note)
+        self.status, self.code = status, code
+
+
+def error_code(r):
+    """GGG's error code in a refused reply, {"error": {"code": 2, ...}} -> 2; None when there is none."""
+    try:
+        code = (r.json().get("error") or {}).get("code")
+    except Exception:
+        buglog.caught()                                 # a reply that isn't JSON: no code
+        return None
+    return code if isinstance(code, int) else None
 
 
 LIMITER = Limiter()
@@ -380,5 +440,5 @@ def call(method, url, **kw):
             buglog.record("net", f"HTTP {r.status_code}", detail=note + f"  | headers: {keep}")
         except Exception:
             buglog.caught()
-        raise RuntimeError(note)
+        raise Refused(note, r.status_code, error_code(r))
     return r.json()

@@ -21,6 +21,7 @@ from tkinter import ttk
 from . import buglog, packcheck
 from . import campaign as CP
 from .overlaywin import CanvasText
+from .ui.dropdown import dropdown
 
 PAGES = ("Route", "Rewards", "Act times")
 # the pop-ups' edge colors (the Alert card): done, left a fight, too low - each also has its mark and its words
@@ -745,12 +746,12 @@ class CampaignUI:
         self.camp_act_cb = None
         if names:
             self.camp_act_var = tk.StringVar(value=CP.act_name(self.camp_view))
-            cb = self.ov_combo(ttk.Combobox(top, values=names, textvariable=self.camp_act_var, state="readonly",
-                                            width=12))
             # 2.124.0: after the list has closed - the card is built again, and the list went with it while its
             # own dropdown still held the mouse
-            cb.bind("<<ComboboxSelected>>", lambda e: self.root.after(1, lambda: self.camp_route_show(
-                act_key=next((a["key"] for a in CP.acts() if a["name"] == self.camp_act_var.get()), None))))
+            cb = self.ov_combo(dropdown(top, self.camp_act_var, names, width=12,
+                                        on_pick=lambda _v: self.root.after(1, lambda: self.camp_route_show(
+                                            act_key=next((a["key"] for a in CP.acts()
+                                                          if a["name"] == self.camp_act_var.get()), None)))))
             self.camp_act_cb = cb
         # 2.125.3 (feedback: pick the route and the options from that screen itself): Routes ▾
         # and Options ▾, each a small panel inside the card (a window of its own sent the card behind the game)

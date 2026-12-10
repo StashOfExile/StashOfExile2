@@ -205,6 +205,32 @@ class InterludeKeys(unittest.TestCase):
         self.assertEqual(g.run["zone"], "Jungle Ruins")
 
 
+class NewActs(unittest.TestCase):
+    """1.0 launch: Acts 5 and 6 are not in campaign.json yet. Their zones are recorded as unknown, and each act still
+    closes when the next one begins, in order."""
+
+    def test_unknown_acts_rank_in_order(self):
+        Game()
+        self.assertLess(CP.act_order("4"), CP.act_order("5"))
+        self.assertLess(CP.act_order("i3"), CP.act_order("5"))
+        self.assertLess(CP.act_order("5"), CP.act_order("6"))
+        self.assertLess(CP.act_order("6"), CP.act_order("7"))
+
+    def test_acts_5_and_6_close_in_order(self):
+        g = Game()
+        g.enter("G4_10", "Excavation", 50)
+        g.enter("G5_1", "A New Act Five Zone", 66)
+        self.assertEqual(g.run["act"], "5")
+        self.assertEqual(g.run["unknown"], "A New Act Five Zone", "recorded as a zone the guide doesn't know")
+        self.assertIn("4", g.run["closed"])
+        g.enter("G6_1", "A New Act Six Zone", 72)
+        self.assertEqual(g.run["act"], "6")
+        self.assertIn("5", g.run["closed"])
+        self.assertNotIn("6", g.run["closed"])
+        g.enter("G5_1", "A New Act Five Zone", 66)
+        self.assertNotIn("6", g.run["closed"], "back in Act 5 never closes Act 6")
+
+
 class BossDeath(unittest.TestCase):
     def test_boss_down_ticks_and_moves_on(self):
         g = Game()

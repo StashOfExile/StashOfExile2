@@ -14,6 +14,8 @@ from . import buglog
 from . import calendar_data as CD
 from .config import SETTINGS, save_json
 from .style import C, over_app
+from .ui.dropdown import dropdown
+from .ui.sortable import sortable
 
 KEY = "calendar"
 TICK_MS = 20000
@@ -107,6 +109,7 @@ class CalendarPage:
         for cid, text, weight in (("#0", "Name", 5), ("kind", "Kind", 3), ("starts", "Starts", 4), ("away", "When", 3)):
             tv.heading(cid, text=text)
             tv.column(cid, width=weight * 40, minwidth=60, stretch=True, anchor="w")
+        sortable(tv, {"#0": "word", "kind": "word"})
         sb = ttk.Scrollbar(lst, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -533,11 +536,11 @@ class CalendarPage:
             mins = sorted(set(mins) | {m})
         row = tk.Frame(parent, bg=P2)
         hv, mv, av = tk.StringVar(value=h), tk.StringVar(value=m), tk.StringVar(value=half)
-        ttk.Combobox(row, textvariable=hv, values=hours, state="readonly", width=3).pack(side="left")
+        dropdown(row, hv, hours, width=3).pack(side="left")
         tk.Label(row, text=":", bg=P2, fg=C["text"]).pack(side="left", padx=2)
-        ttk.Combobox(row, textvariable=mv, values=mins, state="readonly", width=3).pack(side="left")
+        dropdown(row, mv, mins, width=3).pack(side="left")
         if halves:
-            ttk.Combobox(row, textvariable=av, values=halves, state="readonly", width=4).pack(side="left", padx=(8, 0))
+            dropdown(row, av, halves, width=4).pack(side="left", padx=(8, 0))
         row.cal_vars = (hv, mv, av)
         return row, lambda: CD.clock_from_parts(hv.get(), mv.get(), av.get())
 
@@ -655,6 +658,7 @@ class CalendarPage:
         for cid, text, w in (("#0", "Name", 340), ("kind", "Kind", 120), ("starts", "Its guess for the start", 180)):
             tv.heading(cid, text=text)
             tv.column(cid, width=w, anchor="w", stretch=cid == "#0")
+        sortable(tv, {"#0": "word", "kind": "word"})
         tv.pack(fill="both", expand=True)
         msg = tk.Label(dlg, text="Loading…", bg=P2, fg=C["muted"], anchor="w", justify="left", wraplength=560)
         msg.pack(fill="x", pady=(8, 8))
@@ -743,7 +747,7 @@ class CalendarPage:
         words = {f"{CD.mark(k)} {CD.word(k)}": k for k in CD.BOARD_KINDS}
         tk.Label(dlg, text="Kind", bg=P2, fg=C["text"]).pack(anchor="w")
         kind = tk.StringVar(value=next((w for w, k in words.items() if ev and k == ev["kind"]), ""))
-        ttk.Combobox(dlg, textvariable=kind, values=list(words), state="readonly", width=24).pack(anchor="w", pady=(2, 8))
+        dropdown(dlg, kind, list(words), width=24).pack(anchor="w", pady=(2, 8))
         tk.Label(dlg, text="Name", bg=P2, fg=C["text"]).pack(anchor="w")
         name = tk.StringVar(value=ev["name"] if ev else "")
         ent = ttk.Entry(dlg, textvariable=name, width=48)

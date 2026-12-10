@@ -18,7 +18,6 @@ from . import buglog
 from .style import C, bind_own_configure
 from . import cleanguard as _cleanguard
 
-KIDS_H = 30                     # 3.3.0 owner: the row of tabs under a Drawer page's title (its section's pages)
 
 TITLE_ON = ("#34508a", "#1a2a4c")
 UTIL_TITLE = ("#3a3020", "#1e1810")
@@ -163,23 +162,14 @@ class PageBar(GradientBar):
             except Exception:
                 base = 108
         lines = self._rich_layout()[1]
-        extra = KIDS_H if self.drawer_look() and len(self.family()) > 1 else 0
         if not lines:
-            return base + extra
-        return base + 8 + (len(lines) - 1) * self._rich_fonts()[2] + extra
+            return base
+        return base + 8 + (len(lines) - 1) * self._rich_fonts()[2]
 
     def family(self):
-        """3.3.0 owner (Drawer option 2): this page, its parent and its siblings - [(key, title)] - for the tabs under
-        the title. One page alone: []."""
+        """3.3.0 owner, Drawer option 2: this page, its parent and its siblings - [(key, title)]. One page alone: []."""
         try:
-            sh = self.win.shell
-            mod = sh.modules.get(self.win.key)
-            top = getattr(mod, "parent", None) or self.win.key
-            kids = sh.children(top)
-            if not kids:
-                return []
-            own = getattr(sh.modules[top], "own_row", None) or sh.modules[top].title
-            return [(top, own)] + [(c.key, c.title) for c in kids]
+            return self.win.shell.family(self.win.key)
         except Exception:
             return []
 
@@ -290,23 +280,6 @@ class PageBar(GradientBar):
                                      tags=("pg", "pgtip"))
                     self._blurb_tip_bind(mod)
             self._report_links(mod, w, y_name, t)
-            fam = self.family() if small else []
-            if len(fam) > 1:                                        # 3.3.0 owner: the section's pages, as tabs
-                x, ty = 24, h - KIDS_H // 2 - 2
-                for key, title_ in fam:
-                    on = key == self.win.key
-                    tid = self.create_text(x, ty, text=("✓ " if on else "") + title_, anchor="w",
-                                           font=("Segoe UI", 9, "bold" if on else "normal"),
-                                           fill=title if on else mut, tags=("pg", f"pgkid_{key}"))
-                    bb = self.bbox(tid) or (x, ty, x + 40, ty)
-                    if on:
-                        self.create_rectangle(bb[0], h - 3, bb[2], h - 1, fill=t.c("accent"), outline="",
-                                              tags="pg")
-                    if not on:
-                        self.tag_bind(f"pgkid_{key}", "<Button-1>", lambda e, k=key: self.win.shell.open(k))
-                        self.tag_bind(f"pgkid_{key}", "<Enter>", lambda e: self.configure(cursor="hand2"))
-                        self.tag_bind(f"pgkid_{key}", "<Leave>", lambda e: self.configure(cursor=""))
-                    x = bb[2] + 18
         self.tag_lower("grad")
 
     def redraw(self):
@@ -865,7 +838,7 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
             return
         try:
             from .config import SETTINGS
-            self.attributes("-topmost", bool(SETTINGS.get("on_top", True)))
+            self.attributes("-topmost", bool(SETTINGS.get("on_top", False)))
         except tk.TclError:
             pass
 
@@ -1720,6 +1693,20 @@ class Shell:
         elif title in bar.btns:
             bar.pick(title)
         self._tabs_changed()
+
+    def family(self, key):
+        """3.3.0 owner: a page, its parent and its siblings - [(key, title)], the parent first under its own row's name.
+        The Drawer shows them as the page's tabs, drawer_page.DrawerTabs. One page alone: []."""
+        try:
+            mod = self.modules.get(key)
+            top = getattr(mod, "parent", None) or key
+            kids = self.children(top)
+            if not kids:
+                return []
+            own = getattr(self.modules[top], "own_row", None) or self.modules[top].title
+            return [(top, own)] + [(c.key, c.title) for c in kids]
+        except (KeyError, AttributeError):
+            return []
 
     def children(self, key):
         """2.33.0: the child tools of a module (visible ones, in order)."""

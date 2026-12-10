@@ -34,6 +34,25 @@ def fv_log(line):
         buglog.caught()
 
 
+
+def tag_fit(text, short, room, px, measure, resize, smallest=9):
+    """A price tag's text and type size so it stays inside its cell: the type shrinks a pixel at a time down to
+    `smallest`; if it is still too wide and there is a short form, the short form at the first size.
+    measure(text) -> width at the current size; resize(px) sets the size. -> (text, px)."""
+    first = px
+    while measure(text) > room and px > smallest:
+        px -= 1
+        resize(px)
+    if measure(text) > room and short:
+        px = first
+        resize(px)
+        text = short
+        while measure(text) > room and px > smallest:
+            px -= 1
+            resize(px)
+    return text, px
+
+
 class FavoursPage:
     def favours_on(self):
         from . import features as FEAT
@@ -124,7 +143,7 @@ class FavoursPage:
                 top = refs.ranked(f, 3)
                 if top and top[0][0] > 0.45:                  # (2.129.0: the log says how close it came)
                     seen.append(f"{r},{c}: " + " / ".join(f"{n} {s_:.2f} {k}" for s_, n, k in top))
-                maybe = FV.maybe_names(top)                  # 3.0.6: close, but not sure - "? up to" its dearest
+                maybe = FV.maybe_names(top)                  # 3.0.6: close, but not sure - "? up to" its highest
                 if maybe and not FV.has_stack_number(img, grid, r, c):
                     maybe = []                               # (owner: junk uniques need no identifying -
                 if maybe:                                    # gear and a big item's pieces show no stack number)
@@ -217,7 +236,7 @@ class FavoursPage:
         from .wealth import WPRICES
         priced = []
         for row in rows:
-            if row.get("maybe"):                          # 3.0.6: not sure - the dearest it could be
+            if row.get("maybe"):                          # 3.0.6: not sure - the highest it could be
                 ps = [p for p in (WPRICES.named(n) for n in row["maybe"]) if p is not None]
                 if ps:
                     priced.append(dict(row, each=None, upto=max(ps)))
@@ -261,6 +280,9 @@ class FavoursPage:
                 pass
             bold = row is best
             f = tkfont.Font(root=t, family="Segoe UI", size=size, weight="bold" if bold else "normal")
+            # 3.4.6 owner, 6 Dec: a tag never covers the next cell - smaller type first, then the short form
+            short = "? " + fmt_short(row["upto"]) if row.get("upto") is not None and not row.get("belt") else None
+            txt, px = tag_fit(txt, short, w - 10, -size, f.measure, lambda n: f.configure(size=-n))
             tk.Label(t, text=txt, fg=fg, bg=BG, font=f, padx=4, pady=0, highlightthickness=1,
                      highlightbackground=edge).pack()
             t.update_idletasks()
@@ -290,7 +312,8 @@ class FavoursPage:
         """2.129.3 (feedback: omens, idols and Sacred Bloom went unpriced): any copy of a reward's text (Ctrl+C or
         your price check key) while the Favours window is open teaches its picture - exchange items (priced), and the
         uniques that get a ★ (FV.STARS). -> True if learned."""
-        if not getattr(self, "fv_last", None) or time.time() - self.fv_last[0] > LEARN_SECS:
+        last = getattr(self, "fv_last", None)
+        if not last:
             return False
         lines = [ln.strip() for ln in str(text or "").splitlines()]
         i = next((k for k, ln in enumerate(lines) if ln.startswith("Rarity:")), None)
@@ -300,6 +323,11 @@ class FavoursPage:
         if rarity == "Unique" and name not in FV.STARS:
             return False
         if rarity not in ("Currency", "Unique", "Gem"):
+            return False
+        if time.time() - last[0] > LEARN_SECS:        # r184 owner: a teach that did nothing said nothing either
+            if time.time() - last[0] < 15 * 60:         # only near a read, so other copies stay out of the log
+                fv_log(f"not learned: {name}, copied {int(time.time() - last[0])} s after the last Read Key press, "
+                       f"over {LEARN_SECS} s")
             return False
         return self.favours_learn(name)
 
@@ -318,11 +346,14 @@ class FavoursPage:
         cs = grid[2]
         c, r = int((mx - g[0] - grid[0]) // cs), int((my - g[1] - grid[1]) // cs)
         if not (0 <= r < FV.ROWS and 0 <= c < FV.COLS):
+            fv_log(f"not learned: {name}, the mouse was outside the Favours grid")
             return False
         x, y, w, h = FV.cell_rect(grid, r, c)
         if FV.backing(img[y + 6:y + int(h * FV.TOP), x + 6:x + w - 6]) is None:
+            fv_log(f"not learned: {name}, cell {r},{c} showed no item in the last Read Key picture")
             return False
         if not FV.learn(name, FV.cell_crop(img, grid, r, c), FV.cell_inside(img, grid, r, c)):
+            fv_log(f"not learned: {name}, cell {r},{c}: the picture couldn't be kept")
             return False
         fv_log(f"learned the picture of {name} (cell {r},{c})")
         threading.Thread(target=lambda: self.favours_refs(fetch=False), daemon=True).start()

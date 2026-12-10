@@ -10,46 +10,53 @@ from .style import C, FONT_TITLE, ScrollArea
 from .chrome import SectionBar, Viewport
 from .cardlist import CardList, ICON
 from . import cleanguard as _cleanguard
+from .pages.gs_tabs import GameSearchTabs
 
 PAGE = 60
 
 
 
-class SearchPage:
+class SearchPage(GameSearchTabs):
     def build_search_window(self, body):
+        """a37: the tabs, the patch row, then the shown tab's search; each tab is built by _gs_tab_build."""
+        self._gs_tabs_build(body)
+
+    def _gs_tab_build(self, host):
+        """One tab's search box, categories and results, in a frame of its own (packed by the caller) -> the frame."""
         P1, P2 = C["panel"], C["panel2"]
+        body = tk.Frame(host, bg=P1)
         self.gs_active, self.gs_shown, self.gs_job, self.gs_last = None, PAGE, None, []
+        self.gs_open, self._gs_chip_rows = set(), None
         # UI overhaul: one big search box first (what to type is under it), the categories down the left with their
         # counts, the results on the right
         from .style import Tooltip
         top = tk.Frame(body, bg=P1, padx=16, pady=12)
         top.pack(fill="x")
-        d = gamesearch.load()
         row = tk.Frame(top, bg=P1)
         row.pack(fill="x")
         box = tk.Frame(row, bg=C["odd"], highlightthickness=1, highlightbackground=C["line"])
         box.pack(side="left", fill="x", expand=True)
         tk.Label(box, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 12)).pack(side="left", padx=(12, 0))
-        self.gs_q = tk.StringVar()
-        self.gs_entry = tk.Entry(box, textvariable=self.gs_q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                                 relief="flat", highlightthickness=0, bd=0, font=("Segoe UI", 12))
-        _cleanguard.free(self.gs_entry)        # 3.3.0: a search of the game's own text
-        self.gs_entry.pack(side="left", fill="x", expand=True, ipady=8, padx=(8, 8))
+        q = self.gs_q = tk.StringVar()
+        entry = self.gs_entry = tk.Entry(box, textvariable=q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+                                         relief="flat", highlightthickness=0, bd=0, font=("Segoe UI", 12))
+        _cleanguard.free(entry)        # 3.3.0: a search of the game's own text
+        entry.pack(side="left", fill="x", expand=True, ipady=8, padx=(8, 8))
         ph = tk.Label(box, text="Search skills, supports, uniques, bases, currency, runes, mods and keywords",
                       bg=C["odd"], fg=C["muted"], font=("Segoe UI", 12))
-        ph.bind("<Button-1>", lambda e: self.gs_entry.focus_set())
+        ph.bind("<Button-1>", lambda e: entry.focus_set())
 
-        def placeholder(*_a):
+        def placeholder(*_a):                              # this tab's box, not the shown tab's
             try:
-                if self.gs_q.get() or self.root.focus_get() is self.gs_entry:
+                if q.get() or self.root.focus_get() is entry:
                     ph.place_forget()
                 else:
-                    ph.place(in_=self.gs_entry, x=0, rely=0.5, anchor="w")
+                    ph.place(in_=entry, x=0, rely=0.5, anchor="w")
             except (tk.TclError, KeyError):
                 pass
         for ev in ("<FocusIn>", "<FocusOut>"):
-            self.gs_entry.bind(ev, placeholder, add="+")
-        self.gs_q.trace_add("write", placeholder)
+            entry.bind(ev, placeholder, add="+")
+        q.trace_add("write", placeholder)
         self.root.after(300, placeholder)
         clr = tk.Label(box, text="✕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 10), cursor="hand2", padx=12)
         clr.pack(side="right")
@@ -62,15 +69,6 @@ class SearchPage:
         info = tk.Label(help_row, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
         info.pack(side="left", padx=(8, 0))
         Tooltip(info, "The game's own data, searched on this PC.")
-        from . import gamesnap as _snap                     # r75 owner: which league and patch the data is from
-        stamp = _snap.newest_label()
-        if stamp:
-            tk.Label(help_row, text=f"Data: {stamp}", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(
-                side="right")
-        if len(_snap.versions()) >= 2:                      # Old vs New in two columns, off by default
-            self.gs_sbs = tk.BooleanVar(value=bool(SETTINGS.get("gs_side_by_side", False)))
-            ttk.Checkbutton(help_row, text="Side by side", variable=self.gs_sbs,
-                            command=self.gs_side_by_side_set).pack(side="right", padx=(0, 12))
         mid = tk.Frame(body, bg=P1)
         mid.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.gs_side = tk.Frame(mid, bg=P1, width=240)
@@ -131,12 +129,13 @@ class SearchPage:
                                  on_more=self.gs_more,
                                  on_report=lambda r: self.dr_report("search", _GS.report_ref(r), r.get("n") or "",
                                                                     (r.get("t") or "").split("\n")[0][:200]))
-        self._art_hooks = getattr(self, "_art_hooks", []) + [lambda done: self.gs_cards.refresh_art()]
+        self.gs_cards.patchview = self._gs_patchview          # a37: the patch picked, and Compare
         self.gs_save_job = None
         # (UI overhaul: Anoints is a category again, in the column on the left - not a page of its own)
-        self.gs_q.trace_add("write", lambda *a: self._gs_later())
-        self.gs_entry.bind("<Escape>", lambda e: self.gs_clear())
-        self.gs_render()
+        q.trace_add("write", lambda *a: self._gs_typed())
+        entry.bind("<Escape>", lambda e: self.gs_clear())
+        self._gs_tab_keys(entry)
+        return body
 
     def _gs_art(self, row):
         """The card's picture when the app knows one (the trade site's art: a tablet, a waystone, an item you priced)."""
@@ -176,7 +175,7 @@ class SearchPage:
         self.gs_render()
         if getattr(self, "gs_save_job", None):
             self.root.after_cancel(self.gs_save_job)
-        self.gs_save_job = self.root.after(2000, self.gs_recent_add)
+        self.gs_save_job = self.root.after(2000, self._gs_saved)
 
     # ---- P7 (2.108.0): Try examples and your recent searches on the empty page
     TRY = (("spirit", "every word must match"), ("cold -support", "-word leaves things out"),
@@ -245,6 +244,7 @@ class SearchPage:
         self.gs_active = group
         self.gs_shown = PAGE
         self.gs_render()
+        self._gs_tabs_save()
 
     def gs_more(self):
         self.gs_shown += PAGE
@@ -364,14 +364,6 @@ class SearchPage:
         if it["k"]:
             self._gs_put(it["k"] if opened else self._gs_cut(it["k"], terms, 160), terms, ("kw",))
             t.insert("end", "\n")
-
-    def gs_side_by_side_set(self):
-        SETTINGS["gs_side_by_side"] = bool(self.gs_sbs.get())
-        save_json("settings.json", SETTINGS)
-        cl = getattr(self, "gs_cards", None)
-        if cl is not None:
-            cl.layouts.clear()
-            cl._redraw()
 
     def _gs_db(self, it, terms, n, opened):
         """A gamedb.json row: its first line; opened, every line, its tags, and where it comes from."""

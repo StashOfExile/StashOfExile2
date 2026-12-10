@@ -37,9 +37,10 @@ DEFAULT_HOTKEYS = {"checks:pc_key": "Ctrl+D", "checks:pc_close_key": "Esc", "che
                    "checks:drawer_key": "Ctrl+Shift+Space"}   # (drawer build: the Drawer key)
 # 2.54.0: the Session timer times your play; money lives in one place, Money Makers › Strat Tracker.
 # Profit (Wealth at Stop minus at Start) is gone from here: its tiles, overlay line, options and Stop count.
-LINE_NAMES = [("session", "Session timer"), ("map", "Map timer"), ("maps", "Maps done"), ("avg", "Average map time"),
-              ("rank", "Map rank: S-D")]                                         # 2.76.0: its own part
-# (2.132.6: "Map name" is gone - the map's name is never on the overlay)
+LINE_NAMES = [("session", "Session timer"), ("map", "Map timer"), ("where", "Map name"), ("maps", "Maps done"),
+              ("avg", "Average map time"), ("rank", "Map rank: S-D")]                  # 2.76.0: its own part
+# (3.4.6 owner, 1 Dec: Map name has its own switch again, apart from Map timer. The Bar and the Panel had kept
+# showing it under Map timer's switch since 2.132.6.)
 
 
 class _BarTitle:
@@ -517,10 +518,11 @@ class TrackerPage:
         self.build_overlay_look(self.ovh_areas["Appearance"].inner)
         self.tracker_campaign_card(self.ovh_areas["Options"].inner)        # 2.96.1: its own card, full width
 
-    def _ov_rows(self, parent, items, prefix="", min_w=330, strong=False, most=3, band=False):
+    def _ov_rows(self, parent, items, prefix="", min_w=330, strong=False, most=3, band=False, start=2):
         """Switches with what each does in one gray line under it, in as many columns as fit (2.98.0: fewer when the
         page is narrow, so nothing is cut off). items: (label, var, command, line[, tip[, extra]]); extra(cell) adds
-        what else that switch has, under its line. -> the grid frame."""
+        what else that switch has, under its line. start: the columns before the page has a width, for a window
+        that is measured before it shows. -> the grid frame."""
         from .style import Tooltip
         P2 = C["panel2"]
         # band (owner, 8 Dec 2026, from his UI references): each switch is its own row band - a darker strip the
@@ -567,8 +569,8 @@ class TrackerPage:
 
         def fit(_e=None):
             w = g.winfo_width()
-            place(max(1, min(most, w // min_w)) if w > 1 else 2)
-        place(2)
+            place(max(1, min(most, w // min_w)) if w > 1 else start)
+        place(start)
         g.bind("<Configure>", lambda e: fit(), add="+")
         g.replace = lambda: place(st["n"], again=True)
         return g
@@ -581,7 +583,8 @@ class TrackerPage:
         self.tk_line_vars = {}
         lines = {"session": "How long this session has run.", "map": "Time in the map you're in.",
                  "maps": "Maps run this session.", "avg": "Your average time per map this session.",
-                 "rank": "Your rank for the map you're in - click it to rank the map."}
+                 "rank": "Your rank for the map you're in - click it to rank the map.",
+                 "where": "The name of the map you're in, or your last map."}
         nums = []
         for k, label in LINE_NAMES:
             v = self.tk_timer_var if k == "session" and getattr(self, "tk_timer_var", None) is not None else \
@@ -593,7 +596,10 @@ class TrackerPage:
         nums.append((SES_OWN, self.tk_ses_own_var, self.ses_own_switch, SES_OWN_TIP))
         self.ingame_clock_var = tk.BooleanVar(value=bool(cfg.get("clock", True)))     # 2.39.0 (2.52.0: was in Settings)
         nums.append(("Clock", self.ingame_clock_var, self.on_ingame_clock,
-                     "The time of day. Settings › Appearance › Clock sets how it reads."))
+                     "The time of day. Settings › Appearance › Clock sets how it reads.", None,
+                     lambda cell: ttk.Button(cell, text="Clock settings",          # 3.4.6 owner, 1 Dec: straight there
+                                             command=lambda: self.open_settings_tab("Appearance")).pack(
+                         anchor="w", padx=(2, 0), pady=(4, 0))))
         no, nb = chrome_section(po, "Numbers", "The Session timer's numbers on the overlay.")
         no.pack(fill="x", pady=(0, 8))
         self._ov_rows(nb, nums)

@@ -348,6 +348,22 @@ def _pc_height_341(S):
         S["pc_pop_geo_341"] = g[:3] + [0]
 
 
+THEMES_GONE_346 = ("crypt", "scavenger", "daybreak", "nord", "rosepine", "rosepine_dawn", "solarized", "ashen",
+                   "catppuccin_latte", "solarized_light")
+
+
+def _rank_card_seen_gone_346(S):
+    """3.4.6: the Rank this map card offers Never ask again every time, so the first-card mark is not kept."""
+    S.pop("rank_card_seen", None)
+
+
+def _themes_removed_346(S):
+    """3.4.6 owner, 8 Dec: ten themes are gone, for low contrast. A saved one moves to the default theme once."""
+    if S.get("theme") in THEMES_GONE_346:
+        from .themes import DEFAULT
+        S["theme"] = DEFAULT
+
+
 def _no_stash_reading_307(S):
     """3.0.7 (GGG policy audit): reading a stash tab through the trade site (Bulk Pricing's Add from stash tab, Wealth's
     synced tabs) is gone, and the app keeps no account name. Deleted: the account name, every stash-tab price and
@@ -511,6 +527,8 @@ STEPS = (
     ("mapboss_key_gone_341", "3.4.1", "settings", _mapboss_key_gone_341, None),
     ("card_layout_341", "3.4.1", "settings", _card_layout_341, None),
     ("pc_height_341", "3.4.1", "settings", _pc_height_341, None),
+    ("themes_removed_346", "3.4.6", "settings", _themes_removed_346, None),
+    ("rank_card_seen_gone_346", "3.4.6", "settings", _rank_card_seen_gone_346, None),
 )
 
 

@@ -3,7 +3,6 @@
  "id": "dracula",
  "name": "Dracula",
  "order": 16,
- "extends": "daybreak",
  "description": "The dark vampire scheme: purple-gray night, bright text, purple and pink (Dracula, MIT).",
  "colors": {
   "chassis": "#191a21",
@@ -92,7 +91,8 @@
    "top": "#343746",
    "bottom": "#191a21",
    "text": "#ff79c6",
-   "texture": "none"
+   "texture": "none",
+   "texture_color": "#7cc9c0"
   }
  },
  "buttons": {
@@ -231,7 +231,8 @@
   "text": "text",
   "sel_text": "#ffffff",
   "group": "#8894ba",
-  "texture": "none"
+  "texture": "none",
+  "texture_color": "#7cc9c0"
  },
  "panels": {
   "viewport": {

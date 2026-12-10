@@ -68,6 +68,9 @@ class App(PAGE):
     def drawer_target(self):
         return getattr(self, "want", None)
 
+    def drawer_handle_on(self):                            # r193: off by default; these tests place a switched-on handle
+        return True
+
 
 class Where(unittest.TestCase):
     def at(self, st, game=GAME):
@@ -172,8 +175,9 @@ class NoSlide(unittest.TestCase):
 
 
 class Handle(unittest.TestCase):
-    def _place(self, mouse_down):
+    def _place(self, mouse_down, front=True):
         a = App(St(visible=D.SHOWN))
+        a.drawer_tab_front = lambda: front
         a.root = types.SimpleNamespace()
         seen = []
         tab = type("T", (), {"hide": lambda s: seen.append("hide"), "geometry": lambda s, g: seen.append(g),
@@ -194,6 +198,61 @@ class Handle(unittest.TestCase):
         self.assertIn("show", seen)
         geo = next(g for g in seen if isinstance(g, str) and g.startswith(f"{a.TAB_W}x"))
         self.assertTrue(geo.split("+")[1] == str(1800 - a.TAB_W), geo)
+
+    def test_hidden_while_another_program_is_in_front(self):
+        """r185 owner: the handle showed over other programs. It hides unless the game or the app is in front."""
+        a, seen = self._place(False, front=False)
+        self.assertEqual(seen, ["hide"])
+
+    def test_front_reads_the_window_in_front_on_windows(self):
+        a = App(St(visible=D.SHOWN))
+        a.app_in_front = lambda: False
+        with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: False):
+            self.assertFalse(a.drawer_tab_front())
+        with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: True):
+            self.assertTrue(a.drawer_tab_front())
+        a.app_in_front = lambda: True                    # r188 owner: not over the app's pop-up windows, such as Setup
+        a.drawer_main_in_front = lambda: False
+        with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: False):
+            self.assertFalse(a.drawer_tab_front())
+
+    def test_shown_while_the_drawer_itself_is_in_front(self):
+        """r189 owner: the handle was gone while the Drawer had the keyboard, so it showed only some of the time.
+        It shows while the app's main window is in front, and hides for its pop-up windows and other programs."""
+        a = App(St(visible=D.SHOWN))
+        a.drawer_ad.hwnd = lambda: 0x1234
+        for fg, want in ((0x1234, True), (0x5678, False), (0, False)):
+            user32 = types.SimpleNamespace(GetForegroundWindow=lambda fg=fg: fg)
+            with self.subTest(fg=fg), mock.patch.object(sys, "platform", "win32"), \
+                    mock.patch("ctypes.windll", types.SimpleNamespace(user32=user32), create=True), \
+                    mock.patch("soe2.overlaywin.foreground_ok", lambda: False):
+                self.assertIs(a.drawer_main_in_front(), want)
+                self.assertIs(a.drawer_tab_front(), want)
+        with mock.patch.object(sys, "platform", "win32"), mock.patch("soe2.overlaywin.foreground_ok", lambda: False):
+            a.drawer_main_in_front = lambda: True
+            a._drawer_mouse_down = lambda: False
+            self.assertTrue(a.drawer_tab_front())
+
+    def test_the_tab_fills_its_own_window(self):
+        """r189 owner: the handle looked cut off. Its drawing covers its whole window, no frame padding inside."""
+        from soe2 import style as S, themes as TH
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        S.apply_look(TH.DEFAULT, root)
+        a = App(St(visible=D.SHOWN))
+        a.root = root
+        w = a._drawer_tab_build()
+        a._drawer_tab_paint(w, "‹", True)
+        w.geometry(f"{a.TAB_W}x{a.TAB_H}+300+200")
+        w.show()
+        root.update()
+        self.assertEqual((w.winfo_width(), w.winfo_height()), (a.TAB_W, a.TAB_H))
+        self.assertEqual((w.cv.winfo_rootx() - w.winfo_rootx(), w.cv.winfo_rooty() - w.winfo_rooty()), (0, 0))
+        self.assertEqual((w.cv.winfo_width(), w.cv.winfo_height()), (a.TAB_W, a.TAB_H))
+        w.destroy()
 
     def test_hidden_while_the_mouse_is_down(self):
         """r126 owner: a tab window lagged a fast drag - it hides while dragging, the next tick puts it back."""
@@ -242,7 +301,7 @@ class Look(unittest.TestCase):
             self.skipTest("no display")
         self.addCleanup(root.destroy)
         root.withdraw()
-        for theme in (TH.DEFAULT, "catppuccin_latte"):
+        for theme in (TH.DEFAULT, "gruvbox_light"):
             S.apply_look(theme, root)
             for right in (True, False):
                 with self.subTest(theme=theme, right=right):

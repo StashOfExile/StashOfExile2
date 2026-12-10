@@ -129,7 +129,8 @@ def _low_text(tpl, rng):
 
 def options(base, ilvl):
     """Every tier this base can roll at this item level: [{"key", "tpl", "text", "side", "tier", "ilvl", "weight",
-    "group", "desecrated"}], tier 1 the best. weight is None when the sheet has none for it."""
+    "group", "desecrated", "r"}], tier 1 the best; r is the tier's number ranges. weight is None when the sheet has
+    none for it."""
     info = bases().get(base)
     if not info:
         return []
@@ -153,7 +154,8 @@ def options(base, ilvl):
                 words = names.get(tpl) or names.setdefault(tpl, nice(tpl))
                 out.append({"key": e.get("id") or f"{g}{n}", "tpl": words,
                             "text": _range_text(words, e.get("r")), "low": _low_text(words, e.get("r")), "side": side, "tier": n,
-                            "ilvl": e["l"], "weight": w, "group": g, "desecrated": bool(e.get("a"))})
+                            "ilvl": e["l"], "weight": w, "group": g, "desecrated": bool(e.get("a")),
+                            "r": e.get("r")})
     return out
 
 

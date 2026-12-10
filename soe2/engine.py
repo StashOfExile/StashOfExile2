@@ -11,7 +11,7 @@ import time
 from . import buglog
 from .config import BASE, load_json, P, save_json, SETTINGS
 from .util import mmss
-from .net import call, STATUS, RateLimited
+from .net import call, STATUS, RateLimited, Refused
 from .rates import RATES
 from .mods import DUPS, OPTS, find_stat, norm, pretty, unmatched_text, vfilter
 from . import gear, waystone
@@ -194,6 +194,8 @@ def _game_data_id(text):
 
 
 BUILTIN_LEAGUES = ("Standard", "Hardcore")      # 3.4.0 owner: when the trade site's list can't be had
+STATS_FRESH_S = 600                              # 1.0 launch: a refused search gets a new mod list at most this often
+LEAGUE_KEEP_S = 3600                             # 1.0 launch: a saved league list is asked again at start after 1 hour
 
 
 def fetch_leagues():
@@ -318,7 +320,31 @@ class Engine(threading.Thread):
                 if job[1] in self.held:
                     self.held[job[1]].append((prio, job))          # paused: parked until Resume
                     return None
+                self._running = job                                # (busy() sees it with no gap after the pop)
         return job
+
+    def busy(self, rid):
+        """This item's search is waiting in the queue or running now: another Search press for it does nothing
+        (online/searchgate.py). A paused item's parked job doesn't count."""
+        with self.lock:
+            run = self.__dict__.get("_running")
+            if run and len(run) > 1 and run[0] in self.ITEM_JOBS and run[1] == rid:
+                return True
+            return any(k[1] == rid and v[2] > 0 for k, v in self.latest.items())
+
+    def run_one(self, job):
+        self._running = job
+        try:
+            getattr(self, "do_" + job[0])(*job[1:])
+        except RateLimited as e:                           # 3.0.7: stop - the person presses Resume / Search again
+            self.paused = self.rate_stopped = True
+            self.ui_q.put(("error", job[0], str(e), job[1] if len(job) > 1 else None))
+            self.ui_q.put(("rate_stop", str(e)))
+        except Exception as e:
+            self.ui_q.put(("error", job[0], str(e), job[1] if len(job) > 1 else None))
+        finally:
+            self._running = None
+        self.ui_q.put(("queue",))
 
     def run(self):
         while True:
@@ -327,19 +353,11 @@ class Engine(threading.Thread):
             job = self.take()
             if job is None:
                 continue
-            try:
-                getattr(self, "do_" + job[0])(*job[1:])
-            except RateLimited as e:                       # 3.0.7: stop - the person presses Resume / Search again
-                self.paused = self.rate_stopped = True
-                self.ui_q.put(("error", job[0], str(e), job[1] if len(job) > 1 else None))
-                self.ui_q.put(("rate_stop", str(e)))
-            except Exception as e:
-                self.ui_q.put(("error", job[0], str(e), job[1] if len(job) > 1 else None))
-            self.ui_q.put(("queue",))
+            self.run_one(job)
 
     # ---- jobs
     def _load_leagues(self):
-        """The trade site's league list: once per start, kept on disk for 6 hours (3.0.7: the one automatic request
+        """The trade site's league list: once per start, kept on disk for 1 hour (3.0.7: the one automatic request
         at the start, like the other lists). One try: failing or a 429, the saved list, else BUILTIN_LEAGUES - never
         empty, so Setup and Settings always have a league to pick."""
         return self._load_leagues_once() or list(BUILTIN_LEAGUES)
@@ -347,7 +365,7 @@ class Engine(threading.Thread):
     def _load_leagues_once(self):
         cache = P("trade_leagues.json")
         try:
-            if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < 6 * 3600:
+            if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < LEAGUE_KEEP_S:
                 data = load_json("trade_leagues.json", {})
                 if data.get("result"):
                     return [l["id"] for l in data["result"]]
@@ -421,9 +439,9 @@ class Engine(threading.Thread):
         except Exception:
             buglog.caught()
 
-    def _load_stats(self):
+    def _load_stats(self, force=False):
         cache = P("stats_cache.json")
-        if os.path.exists(cache) and os.path.exists(P("stats_dups.json")) and os.path.exists(P("stats_options.json")) \
+        if not force and os.path.exists(cache) and os.path.exists(P("stats_dups.json")) and os.path.exists(P("stats_options.json")) \
                 and time.time() - os.path.getmtime(cache) < 86400:
             DUPS.clear()
             DUPS.update(load_json("stats_dups.json", {}))
@@ -556,11 +574,41 @@ class Engine(threading.Thread):
         """Price a record (its mods resolved first). tell() is called whenever its state changes.
         2.4.1: the item's own search filters (rec["opts"], set in the item panel) apply to every search for it."""
         from .trade import listing_rules, use_opts
+        self._stats_refresh(rec)
         use_opts(rec.get("opts"))
         try:
             return self._price_rec(rec, tell)             # one press, one search: older listings are the Listed pick
+        except Refused as e:
+            if e.status == 400 and e.code == 2:           # GGG's code 2, an invalid query: a stat id the site
+                self._stats_stale = True                  # dropped, or too many filters. Nothing is sent again now
+            raise
         finally:
             use_opts(None)
+
+    def _stats_refresh(self, rec):
+        """After a search refused with code 2, this Search press first downloads the trade site's mod list again,
+        unless it is under STATS_FRESH_S old, and matches the item's mods to it. A stat the site no longer knows is
+        then left out of the search with its note."""
+        if not getattr(self, "_stats_stale", False):
+            return
+        from . import net
+        st = net.LIMITER.state()
+        if st["blocked"] > 0 or st["wait"] > 0:           # compliance review: a list request would wait out the
+            return                                        # block and the search would follow with no new press
+        self._stats_stale = False
+        try:
+            if time.time() - os.path.getmtime(P("stats_cache.json")) < STATS_FRESH_S:
+                return
+        except OSError:
+            buglog.caught()                               # no saved list: download it
+        try:
+            self.table = self._load_stats(force=True)
+        except RateLimited:
+            raise
+        except Exception:
+            buglog.caught()                               # offline: the saved list stays, the search goes on
+            return
+        self.resolve_rec(rec)
 
     @staticmethod
     def _none_found(rec):

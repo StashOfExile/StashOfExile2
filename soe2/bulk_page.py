@@ -18,6 +18,7 @@ from .pricecheck_page import CONF_CHIP, WIDE_PX, search_tip
 from .style import C, Splitter, Tooltip, flowify, trade_icon
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui.dropdown import dropdown
 
 ITEM_W = 480            # the picked item's side in a wide window, at first (drag the grip; remembered: panel_w) -
                         # owner: about 10% narrower than Price Checks' card side
@@ -204,16 +205,13 @@ class BulkPage:
                                           highlightbackground=C["line"])
         self.cat_var, self.rar_var, self.type_var = tk.StringVar(value=self.ALL_CATS), tk.StringVar(value="All"), \
             tk.StringVar(value="All")
-        self.cat_box = ttk.Combobox(pop, textvariable=self.cat_var, state="readonly", width=18)
-        self.rar_box = ttk.Combobox(pop, textvariable=self.rar_var, state="readonly", width=18)
-        self.type_box = ttk.Combobox(pop, textvariable=self.type_var, state="readonly", width=18)
+        self.cat_box = dropdown(pop, self.cat_var, [], on_pick=lambda _v: self.on_cat(changed="cat"), width=18)
+        self.rar_box = dropdown(pop, self.rar_var, [], on_pick=lambda _v: self.on_cat(changed="rar"), width=18)
+        self.type_box = dropdown(pop, self.type_var, [], on_pick=lambda _v: self.on_cat(changed="type"), width=18)
         for r, (label, box) in enumerate((("Category", self.cat_box), ("Rarity", self.rar_box), ("Type", self.type_box))):
             tk.Label(pop, text=label, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").grid(
                 row=r, column=0, sticky="w", padx=(0, 8), pady=(0, 8))
             box.grid(row=r, column=1, sticky="ew", pady=(0, 8))
-        self.cat_box.bind("<<ComboboxSelected>>", lambda e: self.on_cat(changed="cat"))
-        self.rar_box.bind("<<ComboboxSelected>>", lambda e: self.on_cat(changed="rar"))
-        self.type_box.bind("<<ComboboxSelected>>", lambda e: self.on_cat(changed="type"))
         self.star_var = tk.BooleanVar(value=False)          # 2.74.5: the "Only ★" switch is gone (kept off)
         foot = tk.Frame(pop, bg=P2)
         foot.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
@@ -413,6 +411,8 @@ class BulkPage:
                                      command=lambda: self.shown_rec and self.pc_add_fav(self.shown_rec, self.bk_fav_btn))
         self.bk_fav_btn.pack(side="left", padx=(8, 0))
         Tooltip(self.bk_fav_btn, "Keeps this item and its filters in Price Checks › Favorites")
+        self.bk_wait_line = self.search_line_add(btn, foot, P2, 0, self._bk_search_rec, self._bulk_search_text,
+                                                 padx=12, pady=(0, 8))
         self.item_trade_btn, self.item_mark_btn = self.bk_trade_btn, self.mark_btn     # (older callers)
         flowify(f)
         # no row picked: what this side is, and one button (it picks the first row)
@@ -532,6 +532,17 @@ class BulkPage:
             return True
         except tk.TclError:
             return False
+
+    def _bk_search_rec(self):
+        """The item the Search again button searches, or None while No item picked shows."""
+        rec = getattr(self, "shown_rec", None)
+        e = getattr(self, "bk_none", None)
+        try:
+            if rec is None or self.records.get(rec.get("id")) is not rec or (e is not None and e.winfo_manager()):
+                return None
+        except tk.TclError:
+            return None
+        return rec
 
     def bk_none_paint(self, on):
         """No row picked: the side says what it is (one button: Show the first item - grayed out while the list is
@@ -689,7 +700,8 @@ class BulkPage:
         """The picked item's price card, buttons, listings and Advanced - in place (the card stays)."""
         self.price_card_paint(self.bk_price, rec)
         try:
-            self.bk_search_btn.config(text=self._bulk_search_text(rec))
+            from .online.searchgate import SEARCHING
+            self.bk_search_btn.config(text=SEARCHING if self.search_busy(rec["id"]) else self._bulk_search_text(rec))
             self.bk_search_btn._search_tip.text = search_tip(rec)
             self.bk_trade_btn.config(state="normal" if rec.get("qid") else "disabled")
         except tk.TclError:

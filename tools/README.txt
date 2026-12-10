@@ -73,3 +73,11 @@ anything and the status bar; records tracebacks, blank pages, titles, sidebar ro
 
   python3.12 tools/smoke_pages.py --run NAME [--checks]     (outputs/smoke/NAME/report.json, exit 1 on a failure)
   python3.12 tools/smoke_pages.py --compare baseline NAME   (failures vs. expected changes: titles, sidebar order)
+
+tools/build_atlastrees.py rebuilds data/atlas_trees/ (the six mechanic Atlas trees in Farming Strategies: Ritual,
+Delirium, Breach, Abyss, Expedition, Temple). After a game patch that changes the trees, once RePoE has published
+updated data:
+
+  1. Get RePoE's PoE 2 data:  git clone --depth 1 https://github.com/repoe-fork/poe2 repoe2
+  2. Next to the launcher:    py tools/build_atlastrees.py repoe2\data
+  3. Run tests/test_atlastrees.py. Its point counts come from the game's counters; fix them from a new screenshot.

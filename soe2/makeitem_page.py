@@ -9,8 +9,14 @@ from . import buglog
 from . import makeitem as MI
 from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, HEAD, Tooltip
+from .core import itemfill as IF
+from .ui.dropdown import dropdown
+from .ui import itempaste
+from .ui.itempaste import PasteBox
+from .ui.sortable import sortable
 
 KINDS = ("All", "Prefix", "Suffix", "Desecrated", "Crafted")
+GROUPS = ("PREFIXES", "SUFFIXES", "DESECRATED", "CRAFTED")         # the mod list's groups, in the order fill() adds them
 ART_PX = 72
 
 
@@ -25,6 +31,7 @@ class MakeItemView:
         self.q, self.kind = tk.StringVar(), tk.StringVar(value="All")
         self.page = tk.Frame(parent, bg=C["panel"])
         self.page.pack(fill="both", expand=True)
+        itempaste.watch(app)                             # r188: the copy key fills this page only while it's in front
         self._build()
         self.reload()
 
@@ -56,19 +63,19 @@ class MakeItemView:
 
         right = tk.Frame(body, bg=C["panel2"], highlightthickness=1, highlightbackground=C["line"])
         right.grid(row=0, column=1, sticky="nsew", padx=(S_, 0))
+        self.paste = PasteBox(right, self._fill_from).pack(fill="x", padx=S_, pady=(S_, 0))   # r188 owner
         form = tk.Frame(right, bg=C["panel2"])
         form.pack(fill="x", padx=S_, pady=(S_, XS))
         form.columnconfigure(0, weight=1)
         for col, text in enumerate(("Base", "Item level", "Quality %", "Sockets")):
             self._label(form, text).grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
-        cb = ttk.Combobox(form, textvariable=self.base, values=sorted(MI.bases()))
+        cb = dropdown(form, self.base, sorted(MI.bases()), on_pick=lambda _v: self.reload(), width=20, free=True)
         cb.grid(row=1, column=0, sticky="ew")
         for col, (var, lo, hi) in enumerate(((self.ilvl, 1, 100), (self.quality, 0, 20), (self.sockets, 0, 6)), 1):
             sp = ttk.Spinbox(form, from_=lo, to=hi, textvariable=var, width=5, command=self.reload)
             sp.grid(row=1, column=col, sticky="w", padx=(S_, 0))
             sp.bind("<Return>", lambda e: self.reload())
             sp.bind("<FocusOut>", lambda e: self.reload())
-        cb.bind("<<ComboboxSelected>>", lambda e: self.reload())
         cb.bind("<Return>", lambda e: self.reload())
 
         self._label(right, "Search mods").pack(fill="x", padx=S_, pady=(S_, 0))
@@ -81,6 +88,10 @@ class MakeItemView:
             ttk.Radiobutton(chips, text=k, value=k, variable=self.kind, style="Toolbutton",
                             command=self.fill).pack(side="left", padx=(0, XS))
 
+        self._build_list(right)
+
+    def _build_list(self, right):
+        """The mods the base can roll, with their tier, item level and chance."""
         wrap = tk.Frame(right, bg=C["panel2"])
         wrap.pack(fill="both", expand=True, padx=S_, pady=(0, XS))
         self.tree = ttk.Treeview(wrap, columns=("tier", "ilvl", "chance"), show="tree headings", selectmode="browse")
@@ -101,6 +112,7 @@ class MakeItemView:
             except tk.TclError:
                 pass
         self.tree.bind("<Configure>", fit, add="+")
+        self._sortable()
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")                  # (first: the list never pushes it, or Chance, out of sight)
@@ -117,6 +129,10 @@ class MakeItemView:
         low.pack(fill="x", padx=S_, pady=(0, S_))
         self.add_btn = ttk.Button(low, text="+ Add mod", style="Quiet.TButton", command=self.add, state="disabled")
         self.add_btn.pack(side="left")
+
+    def _sortable(self):
+        """Headings sort the mods inside each group; the groups keep their own order."""
+        sortable(self.tree, {"#0": "word", "tier": "rank", "ilvl": "number", "chance": "number"}, top=False)
 
     # ---- data
     def _int(self, var, lo, hi, dflt):
@@ -218,6 +234,34 @@ class MakeItemView:
         self.rid = None
         self.fill()
         self.draw_card()
+
+    # ---- r188 owner: copy any item in, then change its mods
+    def take_copy(self, text):
+        """The copy key's one read -> this page, only when it is a base this page knows. -> "Make an Item" when it
+        took the item, else None and the page is unchanged: the copy goes on to Price Checks."""
+        if IF.read_copy(text, MI.bases())["error"]:
+            return None
+        return "Make an Item" if self.paste.feed(text) else None
+
+    def _fill_from(self, text):
+        """A copied item -> its base, item level, quality, sockets and mods here. -> (took it, the status line)."""
+        got = IF.read_copy(text, MI.bases())
+        if got["error"]:
+            return False, f"✕ {got['error']}."
+        self.base.set(got["base"])
+        if got["ilvl"]:
+            self.ilvl.set(str(got["ilvl"]))
+        self.quality.set(str(min(20, int(got["quality"] or 0))))
+        self.sockets.set(str(min(6, int(got["sockets"] or 0))))
+        self.mods = []
+        self.reload()
+        self.mods, missed = IF.match_mods(got["mods"], self.opts)
+        self.open_key, self.rid = None, None
+        self.fill()
+        self.draw_card()
+        n = len(self.mods)
+        line = f"✓ {got['base']} · {n} mod{'s' if n != 1 else ''}"
+        return True, line + (f" · ✕ {len(missed)} not found" if missed else "")
 
     # ---- the item, as the game shows it
     def draw_card(self):

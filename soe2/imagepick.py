@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from .style import C
+from .ui.dropdown import dropdown
 
 ROW = 28                    # one row's height
 ICON_PX = 24                # the picture's room
@@ -41,7 +42,7 @@ class ImagePick(tk.Frame):
         if icon is not None:
             style = "Pick.TCombobox"
             ttk.Style(self).configure(style, padding=(PAD_LEFT, 4, 4, 4))     # room for the picture
-        self.entry = ttk.Combobox(self, textvariable=self.var, width=width, style=style)
+        self.entry = dropdown(self, self.var, [], width=width, free=True, style=style)   # typing narrows our own list
         self.entry.pack(fill="x", expand=True)
         self.pic = tk.Label(self.entry, bd=0, highlightthickness=0)
         self.pic.place(x=6, rely=0.5, anchor="w")

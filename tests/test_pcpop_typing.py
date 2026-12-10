@@ -85,6 +85,28 @@ class Pop(PricePopup, SearchOptsPage):
     def reprice(self, ids):
         self.calls.append(("reprice", list(ids)))
 
+    busy = ()
+
+    def search_press(self, ids):                       # d66 A: the app's one-press gate, as App.search_press
+        todo = [i for i in ids if i not in self.busy]
+        if todo:
+            self.reprice(todo)
+        return todo
+
+    class _Buttons:
+        def __init__(self):
+            self.added = []
+
+        def add(self, btn, rec_fn, word_fn, **kw):
+            self.added.append((btn, rec_fn, word_fn))
+
+    @property
+    def search_buttons(self):
+        sb = self.__dict__.get("_sb")
+        if sb is None:
+            sb = self.__dict__["_sb"] = self._Buttons()
+        return sb
+
     def pc_search_go(self, rec):
         self.calls.append(("search", rec["id"]))
 
@@ -161,6 +183,25 @@ class Typing(unittest.TestCase):
         e.event_generate("<Return>")
         self.root.update()
         self.assertEqual(p.calls[-1], ("reprice", [rec["id"]]))
+
+    def test_enter_while_its_search_runs_sends_nothing(self):
+        """d66 A: Enter in a Min / Max box goes through the same one-press gate as the Search buttons."""
+        p, rec, _took = self.card("normal_body_armour_base")
+        e = p.pp_boxes[("prop", "ilvl", "min")]
+        self.click(e)
+        p.busy = (rec["id"],)
+        n = len(p.calls)
+        e.event_generate("<Return>")
+        self.root.update()
+        self.assertEqual(p.calls[n:], [], "a running search queues no second one")
+        p.busy = ()
+
+    def test_card_search_button_joins_the_shared_look(self):
+        """d66 A: the card's Search turns gray and reads Searching… while its search runs, like the app's buttons."""
+        p, rec, _took = self.card("normal_body_armour_base")
+        added = p.search_buttons.added
+        self.assertTrue(added and added[-1][0] is p.pp_go)
+        self.assertIs(added[-1][1](), rec)
 
     def test_gray_box_ticks_its_row(self):
         p, rec, took = self.card("normal_body_armour_base")
@@ -263,7 +304,7 @@ class WindowsKeyboard(unittest.TestCase):
         front = []
         u = types.SimpleNamespace(GetParent=lambda h: 100, GetWindowLongW=lambda h, i: style["ex"],
                                   SetWindowLongW=lambda h, i, v: style.update(ex=v))
-        du = types.SimpleNamespace(GetForegroundWindow=lambda: fg[0],
+        du = types.SimpleNamespace(GetForegroundWindow=lambda: fg[0], IsIconic=lambda h: False,
                                    SetForegroundWindow=lambda h: (front.append(h), fg.__setitem__(0, h)))
         pids = {555: -1, 100: os.getpid()}
         with mock.patch.object(OW, "sys", types.SimpleNamespace(platform="win32")), \

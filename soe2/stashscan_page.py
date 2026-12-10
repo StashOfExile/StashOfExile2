@@ -16,6 +16,7 @@ from . import stashread as SR
 from .config import SETTINGS, save_json
 from .stashlayouts import ORDER, TABS, tab_title
 from .style import C
+from .ui.sortable import sortable
 
 
 def gone_rows(ss):
@@ -345,6 +346,7 @@ class StashScanPage:
         for cid, title, wd, anc in (("item", "Item", 280, "w"), ("qty", "Count", 90, "e"), ("tab", "Tab", 100, "w")):
             tv.heading(cid, text=title)
             tv.column(cid, width=wd, anchor=anc, stretch=cid == "item")
+        sortable(tv, {"item": "word", "qty": "number", "tab": "word"})
         sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         tv.pack(side="left", fill="both", expand=True)

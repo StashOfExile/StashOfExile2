@@ -3,7 +3,6 @@
  "id": "kanagawa",
  "name": "Kanagawa",
  "order": 21,
- "extends": "daybreak",
  "description": "After Hokusai's Great Wave: sumi-ink dark, old-paper text, wave blue and carp yellow (Kanagawa by rebelot, MIT).",
  "colors": {
   "chassis": "#16161d",
@@ -92,7 +91,8 @@
    "top": "#363646",
    "bottom": "#16161d",
    "text": "#e6c384",
-   "texture": "none"
+   "texture": "none",
+   "texture_color": "#7cc9c0"
   }
  },
  "buttons": {
@@ -231,7 +231,8 @@
   "text": "text",
   "sel_text": "#dcd7ba",
   "group": "#95948e",
-  "texture": "none"
+  "texture": "none",
+  "texture_color": "#7cc9c0"
  },
  "panels": {
   "viewport": {

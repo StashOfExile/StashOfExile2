@@ -89,11 +89,11 @@ class SetupEndToEnd(unittest.TestCase):
         w.setup_go(0)
         key = next(iter(w.setup_state["feats"]))
         from soe2 import features as FEAT
-        was = FEAT.on(key)
+        was = FEAT.page_on(key)                              # 3.4.6: Setup lists pages
         w.setup_state["feats"][key].set(not was)
         self.done()
-        self.assertEqual(FEAT.on(key), not was)
-        self.assertEqual(disk()["features"][key], not was)
+        self.assertEqual(FEAT.page_on(key), not was)
+        self.assertEqual(key in (disk().get("pages_off") or []), was)
 
     def test_league_on_the_first_page(self):
         w = self.open()

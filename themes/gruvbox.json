@@ -3,7 +3,6 @@
  "id": "gruvbox",
  "name": "Gruvbox Dark",
  "order": 11,
- "extends": "daybreak",
  "description": "The retro editor scheme: warm brown-gray, cream text, soft orange and yellow (gruvbox by morhetz, MIT).",
  "colors": {
   "chassis": "#1d2021",
@@ -92,7 +91,8 @@
    "top": "#3c3836",
    "bottom": "#1d2021",
    "text": "#fabd2f",
-   "texture": "none"
+   "texture": "none",
+   "texture_color": "#7cc9c0"
   }
  },
  "buttons": {
@@ -231,7 +231,8 @@
   "text": "text",
   "sel_text": "#fbf1c7",
   "group": "#bdae93",
-  "texture": "none"
+  "texture": "none",
+  "texture_color": "#7cc9c0"
  },
  "panels": {
   "viewport": {

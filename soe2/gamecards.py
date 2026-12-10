@@ -189,19 +189,6 @@ def _db_card(it, cls):
     return {"kind": cls, "props": props, "req": "", "lines": lines, "muted": [], "chips": chips, "db": True}
 
 
-def unique_history(name):
-    """3.3.0 owner: what a unique had before its last change, as muted lines on its card: "Before 0.4.0: ..."."""
-    try:
-        from . import gamesnap
-        h = gamesnap.history(name)
-    except Exception:
-        return []
-    if not h:
-        return []
-    patch, gone = h
-    return [f"Before {patch}: {ln}" for ln in gone[:6]]
-
-
 CHANGE_MARK = {"changed": "~ Changed:", "new": "+ New:", "removed": "− Removed:"}
 
 
@@ -243,7 +230,6 @@ def card(it):
         if it.get("g") == "Unique Items":                     # the text only said "Unique <class>": that is the kind
             kind = f"Unique {KIND_WORDS.get(cls, cls)}"
             lines = [x for x in lines if x != f"Unique {cls}"] + list(it.get("ul") or [])
-            muted = list(muted) + unique_history(it.get("n"))
         if it.get("changed_in"):                             # r75 owner: flagged on its own entry too
             muted = list(muted) + [f"Changed in {it['changed_in']}"]
         if it.get("gone"):                                   # kept by tools/update_game_data.py, never removed

@@ -1,0 +1,641 @@
+{
+ "format": 1,
+ "key": "abyss",
+ "name": "Abyss",
+ "game_tree": "Abyss",
+ "root": "63227",
+ "game_version": "0.5.5.10",
+ "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
+ "nodes": [
+  {
+   "id": "965",
+   "game_id": "AtlasAbyssNotable8",
+   "name": "Balance of Power",
+   "stats": [
+    "Select the Abyss Faction you encounter in non-Fissure Abysses"
+   ],
+   "kind": "notable",
+   "x": 0.5,
+   "y": -1200.1,
+   "connections": [
+    "4414"
+   ]
+  },
+  {
+   "id": "3240",
+   "game_id": "AtlasAbyssSmall7",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": -215.1,
+   "y": 0.0,
+   "connections": [
+    "48255",
+    "63227"
+   ]
+  },
+  {
+   "id": "3570",
+   "game_id": "AtlasAbyssNotable3",
+   "name": "Close to the Surface",
+   "stats": [
+    "Explicit Modifiers on your Waystones apply to Abyssal Depths in the Map area",
+    "Abyss Tablets also grant Abyssal Depths 4% increased Pack Size",
+    "Abyss Tablets also grant Abyssal Depths 25% increased chance for Monsters to have Abyssal Modifiers",
+    "Abyss Tablets also grant Abyssal Depths 25% increased chance for Monsters to have Lichborn Modifiers"
+   ],
+   "kind": "notable",
+   "x": -236.4,
+   "y": -414.1,
+   "connections": [
+    "15399"
+   ],
+   "arcs": {
+    "15399": [
+     0.5,
+     -651.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "4357",
+   "game_id": "AtlasAbyssNotable7",
+   "name": "Shadow of Undeath",
+   "stats": [
+    "50% increased chance of Essences being influenced by Abysses",
+    "50% increased chance of Rogue Exiles being influenced by Abysses"
+   ],
+   "kind": "notable",
+   "x": 844.4,
+   "y": -1080.8,
+   "connections": [
+    "59726",
+    "62471"
+   ]
+  },
+  {
+   "id": "4414",
+   "game_id": "AtlasAbyssSmall3",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 0.5,
+   "y": -986.0,
+   "connections": [
+    "41515",
+    "64878",
+    "965"
+   ],
+   "arcs": {
+    "41515": [
+     0.5,
+     -651.0,
+     335
+    ],
+    "64878": [
+     0.5,
+     -651.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "6847",
+   "game_id": "AtlasAbyssNotable12",
+   "name": "From Below",
+   "stats": [
+    "Abysses contain an additional Pit"
+   ],
+   "kind": "notable",
+   "x": 430.0,
+   "y": 0.0,
+   "connections": [
+    "35886",
+    "57107"
+   ]
+  },
+  {
+   "id": "13563",
+   "game_id": "AtlasAbyssSmall2_",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 335.5,
+   "y": -651.0,
+   "connections": [
+    "25005",
+    "41515"
+   ],
+   "arcs": {
+    "25005": [
+     0.5,
+     -651.0,
+     335
+    ],
+    "41515": [
+     0.5,
+     -651.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "13784",
+   "game_id": "AtlasAbyssSmall17",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 679.9,
+   "y": -1034.0,
+   "connections": [
+    "25339",
+    "28712"
+   ]
+  },
+  {
+   "id": "15399",
+   "game_id": "AtlasAbyssSmall12",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": -334.5,
+   "y": -651.0,
+   "connections": [
+    "3570",
+    "64878"
+   ],
+   "arcs": {
+    "3570": [
+     0.5,
+     -651.0,
+     335
+    ],
+    "64878": [
+     0.5,
+     -651.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "15444",
+   "game_id": "AtlasAbyssSmall5",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": -844.9,
+   "y": -707.8,
+   "connections": [
+    "35469",
+    "46056"
+   ]
+  },
+  {
+   "id": "25005",
+   "game_id": "AtlasAbyssNotable15_",
+   "name": "Strange Aversions",
+   "stats": [
+    "Abyssal Factions now only have different types of chests:\n- Ulaman may have Currency Chests\n- Kurgal may have Weapons Chests\n- Amanamu may have Armour Chests\n- Any Faction may have Basic and Jewellery Chests"
+   ],
+   "kind": "notable",
+   "x": 237.4,
+   "y": -414.1,
+   "connections": [
+    "13563",
+    "59654"
+   ],
+   "arcs": {
+    "13563": [
+     0.5,
+     -651.0,
+     335
+    ],
+    "59654": [
+     0.5,
+     -651.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "25339",
+   "game_id": "AtlasAbyssNotable18",
+   "name": "Endless War",
+   "stats": [
+    "50% chance on completing Overrun Abysses for an adjacent map to be Overrun by the Abyssal"
+   ],
+   "kind": "notable",
+   "x": 472.7,
+   "y": -1241.2,
+   "connections": [
+    "13784"
+   ]
+  },
+  {
+   "id": "25524",
+   "game_id": "AtlasAbyssNotable9",
+   "name": "Vile Treasures",
+   "stats": [
+    "50% increased chance to find Abyssal Items"
+   ],
+   "kind": "notable",
+   "x": 0.5,
+   "y": -651.0,
+   "connections": [
+    "49887"
+   ]
+  },
+  {
+   "id": "26230",
+   "game_id": "AtlasAbyssSmall4",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": -637.7,
+   "y": -207.6,
+   "connections": [
+    "35469",
+    "48255"
+   ]
+  },
+  {
+   "id": "26306",
+   "game_id": "AtlasAbyssNotable6",
+   "name": "Dark Bloodlines",
+   "stats": [
+    "Abyss Pits have 25% chance to spawn all Monsters as at least Magic",
+    "Abyss Cracks have 25% chance to spawn all Monsters as at least Magic"
+   ],
+   "kind": "notable",
+   "x": -395.6,
+   "y": -1241.2,
+   "connections": [
+    "34344"
+   ]
+  },
+  {
+   "id": "28712",
+   "game_id": "AtlasAbyssNotable1",
+   "name": "Stir the Swarm",
+   "stats": [
+    "5% chance on completing Abysses in your Maps for a nearby map to be Overrun by the Abyssal"
+   ],
+   "kind": "notable",
+   "x": 679.9,
+   "y": -831.8,
+   "connections": [
+    "13784",
+    "39054"
+   ]
+  },
+  {
+   "id": "34344",
+   "game_id": "AtlasAbyssSmall10",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": -634.9,
+   "y": -1000.8,
+   "connections": [
+    "26306",
+    "46056"
+   ]
+  },
+  {
+   "id": "35469",
+   "game_id": "AtlasAbyssNotable14__",
+   "name": "Lord of the Pit",
+   "stats": [
+    "Manipulate Abyss Pits throughout Areas"
+   ],
+   "kind": "notable",
+   "x": -844.9,
+   "y": -414.8,
+   "connections": [
+    "15444",
+    "26230"
+   ]
+  },
+  {
+   "id": "35886",
+   "game_id": "AtlasAbyssSmall8",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 637.2,
+   "y": -207.2,
+   "connections": [
+    "53609",
+    "6847"
+   ]
+  },
+  {
+   "id": "39054",
+   "game_id": "AtlasAbyssSmall13",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 679.9,
+   "y": -578.8,
+   "connections": [
+    "28712",
+    "53609"
+   ]
+  },
+  {
+   "id": "41515",
+   "game_id": "AtlasAbyssNotable16",
+   "name": "Rotting Bones",
+   "stats": [
+    "25% increased chance to find Ancient Desecrated Currency"
+   ],
+   "kind": "notable",
+   "x": 237.4,
+   "y": -887.9,
+   "connections": [
+    "13563",
+    "4414",
+    "49887"
+   ],
+   "arcs": {
+    "4414": [
+     0.5,
+     -651.0,
+     335
+    ],
+    "13563": [
+     0.5,
+     -651.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "43434",
+   "game_id": "AtlasAbyssNotable5",
+   "name": "Unholy Influence",
+   "stats": [
+    "100% increased chance for Abyssal monsters to have Abyssal Modifiers",
+    "100% increased chance for Abyssal monsters to have Lichborn Modifiers"
+   ],
+   "kind": "notable",
+   "x": -350.5,
+   "y": -1495.1,
+   "connections": [
+    "53378",
+    "62943"
+   ]
+  },
+  {
+   "id": "43912",
+   "game_id": "AtlasAbyssNotable11",
+   "name": "Blessing of the Source",
+   "stats": [
+    "Heart of the Well Jewels found have a 5% chance to have an additional Desecrated Modifier"
+   ],
+   "kind": "notable",
+   "x": 430.0,
+   "y": -1495.1,
+   "connections": [
+    "62471"
+   ]
+  },
+  {
+   "id": "46056",
+   "game_id": "AtlasAbyssNotable4_",
+   "name": "Sprawling Rupture",
+   "stats": [
+    "Abysses spawn 25% increased Monsters"
+   ],
+   "kind": "notable",
+   "x": -844.9,
+   "y": -1000.8,
+   "connections": [
+    "15444",
+    "34344",
+    "62943"
+   ]
+  },
+  {
+   "id": "48255",
+   "game_id": "AtlasAbyssNotable10",
+   "name": "Ghastly Relics",
+   "stats": [
+    "Large Abyssal Chests from Abyss Pits are instead an Abyssal Strongbox"
+   ],
+   "kind": "notable",
+   "x": -431.6,
+   "y": -2.2,
+   "connections": [
+    "26230",
+    "3240"
+   ]
+  },
+  {
+   "id": "49887",
+   "game_id": "AtlasAbyssSmall15",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 115.1,
+   "y": -765.5,
+   "connections": [
+    "25524",
+    "41515"
+   ]
+  },
+  {
+   "id": "53378",
+   "game_id": "AtlasAbyssSmall16",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": -115.5,
+   "y": -1495.1,
+   "connections": [
+    "43434",
+    "59874"
+   ]
+  },
+  {
+   "id": "53609",
+   "game_id": "AtlasAbyssNotable13",
+   "name": "Dark Depths",
+   "stats": [
+    "Abysses have a 30% chance to contain 2 additional Pits",
+    "Abysses have a 20% chance to contain 3 additional Pits",
+    "Abysses have a 10% chance to contain 4 additional Pits"
+   ],
+   "kind": "notable",
+   "x": 844.4,
+   "y": -414.4,
+   "connections": [
+    "35886",
+    "39054",
+    "59726"
+   ]
+  },
+  {
+   "id": "57107",
+   "game_id": "AtlasAbyssSmall6_",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 215.0,
+   "y": 0.0,
+   "connections": [
+    "63227",
+    "6847"
+   ]
+  },
+  {
+   "id": "59654",
+   "game_id": "AtlasAbyssSmall1",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 0.5,
+   "y": -316.0,
+   "connections": [
+    "25005",
+    "63227"
+   ],
+   "arcs": {
+    "25005": [
+     0.5,
+     -651.0,
+     335
+    ]
+   }
+  },
+  {
+   "id": "59726",
+   "game_id": "AtlasAbyssSmall9",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 844.4,
+   "y": -707.4,
+   "connections": [
+    "4357",
+    "53609"
+   ]
+  },
+  {
+   "id": "59874",
+   "game_id": "AtlasAbyssNotable17",
+   "name": "Armaments of Evil",
+   "stats": [
+    "Tier 5 Rare Equipment dropped by Abyssal monsters have a Desecrated Modifier"
+   ],
+   "kind": "notable",
+   "x": 119.5,
+   "y": -1495.1,
+   "connections": [
+    "53378"
+   ]
+  },
+  {
+   "id": "62471",
+   "game_id": "AtlasAbyssSmall11_",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": 637.2,
+   "y": -1288.0,
+   "connections": [
+    "4357",
+    "43912"
+   ]
+  },
+  {
+   "id": "62943",
+   "game_id": "AtlasAbyssSmall14_",
+   "name": "Depths Chance",
+   "stats": [
+    "Abysses have 10% increased chance to lead to an Abyssal Depths"
+   ],
+   "kind": "small",
+   "x": -637.7,
+   "y": -1208.0,
+   "connections": [
+    "43434",
+    "46056"
+   ]
+  },
+  {
+   "id": "63227",
+   "game_id": "AtlasAbyssStart",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": 0.0,
+   "y": 0.0,
+   "connections": [
+    "3240",
+    "57107",
+    "59654"
+   ]
+  },
+  {
+   "id": "64878",
+   "game_id": "AtlasAbyssNotable2",
+   "name": "Abyssal Ire",
+   "stats": [
+    "25% chance for Abyssal Depths in Level 78+ Areas to contain a Boss\n25% chance for an Ulaman pit near the Map Boss to have the Incubator Queen"
+   ],
+   "kind": "notable",
+   "x": -236.4,
+   "y": -887.9,
+   "connections": [
+    "15399",
+    "4414"
+   ],
+   "arcs": {
+    "4414": [
+     0.5,
+     -651.0,
+     335
+    ],
+    "15399": [
+     0.5,
+     -651.0,
+     335
+    ]
+   }
+  }
+ ]
+}

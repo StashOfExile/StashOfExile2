@@ -72,6 +72,9 @@ def schedule_restripe(tree):
 def _run_restripe(tree):
     tree._restriping = True
     try:
+        if getattr(tree, "sorter", None) is not None:      # 3.4.6: a refilled list keeps the order you picked
+            from .ui.sortable import reapply
+            reapply(tree)
         restripe(tree)
     finally:
         tree._restriping = False
@@ -86,9 +89,10 @@ def _patch_treeview():
         orig = getattr(ttk.Treeview, name)
 
         def wrapped(self, *a, _orig=orig, **k):
-            res = _orig(self, *a, **k)
+            # 3.4.6: queued before the change, so it runs before the list's own redraw: a sorted list refilled by
+            # delete and insert is never drawn for one frame in its fill order
             schedule_restripe(self)
-            return res
+            return _orig(self, *a, **k)
         setattr(ttk.Treeview, name, wrapped)
     orig_item = ttk.Treeview.item
 
@@ -114,9 +118,16 @@ def _patch_treeview():
 
 # ================================================================ copying rows
 def rows_text(tree, iids):
+    """The rows as tab-separated text: only the columns the list shows, in the order it shows them (3.4.6: a hidden
+    sort column never reaches the clipboard)."""
     lines = []
+    cols = list(tree["columns"] or ())
+    shown = list(tree["displaycolumns"] or ())
+    if not shown or shown == ["#all"]:
+        shown = cols
     for iid in iids:
-        vals = list(tree.item(iid, "values") or ())
+        allv = list(tree.item(iid, "values") or ())
+        vals = [allv[cols.index(c)] if c in cols and cols.index(c) < len(allv) else "" for c in shown]
         txt = tree.item(iid, "text")
         if txt:
             vals.insert(0, txt)
@@ -211,7 +222,10 @@ HISTORY = History()
 # ================================================================ the menus
 def _menu(widget):
     from .style import menu_colors                      # 3.3.0 owner: one menu look, the drop-down list's
-    return tk.Menu(widget, tearoff=0, **{k.lower(): v for k, v in menu_colors().items()})
+    from . import themes as TH
+    # r189 owner: the theme's own colors go to Tk as they are. Toned again, a light theme's hover text went pale
+    with TH.raw():
+        return tk.Menu(widget, tearoff=0, **{k.lower(): v for k, v in menu_colors().items()})
 
 
 def _own_menu(widget):

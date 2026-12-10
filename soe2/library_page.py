@@ -8,8 +8,22 @@ from .style import C, MONO
 from .chrome import section as chrome_section
 from .pricefmt import fmt_div
 from . import cleanguard as _cleanguard
+from .ui.sortable import sortable
 
 DEF_SHORT = {"ar": "AR", "ev": "EV", "es": "ES"}
+MORE = "lib-more"                                   # the mod list's "… more" row: it stays last however it sorts
+
+
+def more_last(sorter):
+    inner = sorter.apply
+
+    def apply():
+        inner()
+        t = sorter.tree
+        if t.exists(MORE) and t.index(MORE) != len(t.get_children("")) - 1:
+            t.move(MORE, "", "end")
+    sorter.apply = apply
+    return sorter
 
 
 class LibraryPage:
@@ -69,6 +83,7 @@ class LibraryPage:
             self.lib_tree.heading(cid, text=title)
             self.lib_tree.column(cid, width=w, anchor=anchor, stretch=False)
         self.lib_tree.column("#0", width=260, stretch=True)
+        sortable(self.lib_tree, {"#0": "word", "defence": "word", "values": "number", "count": "number"})
         tsb = ttk.Scrollbar(tf, orient="vertical", command=self.lib_tree.yview)
         self.lib_tree.configure(yscrollcommand=tsb.set)
         tsb.pack(side="right", fill="y")
@@ -84,6 +99,7 @@ class LibraryPage:
                                       ("trade", "Trade-site stat id", 190, "w"), ("local", "Local", 50, "center")):
             self.lib_stats.heading(cid, text=title)
             self.lib_stats.column(cid, width=w, anchor=anchor, stretch=(cid in ("mod", "trade")))
+        more_last(sortable(self.lib_stats, {"mod": "word", "better": "word", "trade": "word", "local": "word"}))
         ssb = ttk.Scrollbar(sf, orient="vertical", command=self.lib_stats.yview)
         self.lib_stats.configure(yscrollcommand=ssb.set)
         ssb.pack(side="right", fill="y")
@@ -184,7 +200,7 @@ class LibraryPage:
                                         "yes" if st.get("local") else ""))
             shown += 1
             if shown >= 800:
-                s.insert("", "end", values=("… more: type in Search to narrow it down", "", "", ""))
+                s.insert("", "end", iid=MORE, values=("… more: type in Search to narrow it down", "", "", ""))
                 break
 
     # ---------------- check an item

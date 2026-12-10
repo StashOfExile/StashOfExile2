@@ -650,7 +650,7 @@ class StratViews:
         y = self._mm_head_card(cv, s, pad, y, W, narrow) + 16
         y = self._mm_tiles(cv, s, mine, pad, y, W, narrow) + 16
         left = (self._mm_device_card, self._mm_steps_card, self._mm_money_card)
-        right = (self._mm_master_card, self._mm_content_card, self._mm_loot_card, self._mm_tips_card,
+        right = (self._mm_master_card, self._mm_tree_card, self._mm_content_card, self._mm_loot_card, self._mm_tips_card,
                  self._mm_risks_card, self._mm_sources_card, self._mm_author_card)
         if narrow or W < 900:
             for part in left + right:
@@ -1042,6 +1042,11 @@ class StratViews:
         yy = self._mm_atlas_panel(cv, x0 + 20, x1 - 20, yy - 6, master, picks, master, None) + 20
         cv.coords(card, *_rr_points(x0, y, x1, yy, R))
         return yy
+
+    def _mm_tree_card(self, cv, s, mine, x0, x1, y):
+        """Atlas Tree, read only: soe2/ui/atlastree.py."""
+        from .ui.atlastree import tree_card
+        return tree_card(self, cv, s, x0, x1, y)
 
     def _mm_atlas_panel(self, cv, x0, x1, y, cur, picks, tab, act):
         """Atlas master as the approved mockup (v3): the master list (name, SPECIALTY, 4 pips, "N of 4"; the shown

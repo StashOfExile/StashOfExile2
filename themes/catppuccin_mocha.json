@@ -3,7 +3,6 @@
  "id": "catppuccin_mocha",
  "name": "Catppuccin Mocha",
  "order": 13,
- "extends": "daybreak",
  "description": "The soothing pastel scheme, dark: deep blue-gray, soft lavender text, mauve (Catppuccin, MIT).",
  "colors": {
   "chassis": "#11111b",
@@ -92,7 +91,8 @@
    "top": "#313244",
    "bottom": "#11111b",
    "text": "#b4befe",
-   "texture": "none"
+   "texture": "none",
+   "texture_color": "#7cc9c0"
   }
  },
  "buttons": {
@@ -231,7 +231,8 @@
   "text": "text",
   "sel_text": "#cdd6f4",
   "group": "#a6adc8",
-  "texture": "none"
+  "texture": "none",
+  "texture_color": "#7cc9c0"
  },
  "panels": {
   "viewport": {

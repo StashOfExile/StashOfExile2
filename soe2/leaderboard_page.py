@@ -12,6 +12,7 @@ from . import leaderboard as LB
 from .config import SETTINGS, save_json
 from . import buglog
 from .style import C, SegBar
+from .ui.dropdown import dropdown
 
 ALL_LEAGUES = "All leagues"
 LEVEL_HEADER = "Area level"
@@ -72,24 +73,20 @@ class LeaderboardPage:
         self.lb_who.pack(side="left")
         tk.Label(top2, text="League", bg=P1, fg=C["muted"]).pack(side="left", padx=(16, 4))
         self.lb_league = tk.StringVar(value=SETTINGS.get("league") or ALL_LEAGUES)   # 2.104.1: the league's name
-        cb = ttk.Combobox(top2, textvariable=self.lb_league, values=self.lb_league_names(), state="readonly",
-                          width=28)
+        cb = dropdown(top2, self.lb_league, self.lb_league_names(), on_pick=lambda _v: self.lb_refresh(), width=28)
         cb.pack(side="left")
-        cb.bind("<<ComboboxSelected>>", lambda e: self.lb_refresh())
         self.lb_league_box = cb
         tk.Label(top2, text="Class", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 4))
         self.lb_cls = tk.StringVar(value="All")
-        self.lb_cls_box = ttk.Combobox(top2, textvariable=self.lb_cls, values=("All",), state="readonly", width=16)
+        self.lb_cls_box = dropdown(top2, self.lb_cls, ("All",), on_pick=lambda _v: self.lb_refresh(), width=16)
         self.lb_cls_box.pack(side="left")
-        self.lb_cls_box.bind("<<ComboboxSelected>>", lambda e: self.lb_refresh())
         from .style import Tooltip
         Tooltip(self.lb_cls_box, "Your class, from the game's log at each level-up; Everyone's, from classes players shared.")
         tk.Label(top2, text="Show", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 4))
         top_n = SETTINGS.get("lb_top", 10)
         self.lb_top = tk.StringVar(value=f"Top {top_n if top_n in TOPS else 10}")
-        tb = ttk.Combobox(top2, textvariable=self.lb_top, values=[f"Top {n}" for n in TOPS], state="readonly", width=8)
+        tb = dropdown(top2, self.lb_top, [f"Top {n}" for n in TOPS], on_pick=lambda _v: self.lb_top_pick(), width=8)
         tb.pack(side="left")
-        tb.bind("<<ComboboxSelected>>", lambda e: self.lb_top_pick())
         ttk.Button(top2, text="↻ Refresh", style="Quiet.TButton", command=lambda: self.lb_refresh(send=True)).pack(
             side="right")
         top3 = tk.Frame(body, bg=P1, padx=8)

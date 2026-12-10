@@ -41,7 +41,7 @@ class ChangedIn(unittest.TestCase):
         self.assertEqual(by["Brand New Unique"]["chg_status"], "New")
         c = gamecards.card(by[self.name])
         self.assertTrue(any(x.startswith(("~ Changed:", "+ New:", "− Removed:")) for x in c["lines"]))
-        self.assertIn("Changed in 1.0.0.1", c["kind"])
+        self.assertIn("Changed in Conquerors of Wraeclast · 1.0.0.1", c["kind"])     # by league and patch
 
     def test_one_snapshot_means_no_rows(self):
         os.remove(os.path.join(self.d, "poe2-1.0.0.1.json.gz"))

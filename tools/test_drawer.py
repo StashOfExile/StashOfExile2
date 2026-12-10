@@ -25,7 +25,7 @@ import time
 import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DISPLAY = ":12"
+DISPLAY = os.environ.get("SOE2_DRAWER_DISPLAY", ":12")     # (A30: each worktree its own screen)
 SCREEN = (2560, 1440)
 DATA = "/tmp/h2/.stashofexile2"
 OFFLINE = "http://127.0.0.1:9"
@@ -230,7 +230,7 @@ def _near(a, b, tol=40):
 
 
 def a_T3(ctx):
-    """T3 (D1): (a) shape drawer starts put away; (b) ev_drawer("key") -> normal, rect (1536,0,1024,1270) +-40,
+    """T3 (D1): (a) shape drawer starts shown, then is put away; (b) ev_drawer("key") -> normal, rect (1536,0,1024,1270) +-40,
     topmost, sidebar.compact; (c) hk_esc -> put away; (d) key then Full -> main_window geometry, Drawer left it alone;
     (e) SETTINGS["on_top"] unchanged; (f) restart: shape remembered, Full starts shown; (g) Keybinds row + Defaults;
     (h) on_any_key(0x20, True, False, True) True and queues the event; (i) on_unmap after our put-away: no unminimize."""
@@ -243,15 +243,19 @@ def a_T3(ctx):
     yield from _until(lambda: app._drawer_started, 12000)
     yield 500
     ctx.check(app._drawer_started, "(a) drawer_startup ran")
-    ctx.check(_away(root), f"(a) starts put away: state {root.state()!r}")
-    ctx.check(app.drawer_st.visible == D.AWAY, "(a) state AWAY")
+    ctx.check(root.state() == "normal", f"(a) starts shown: state {root.state()!r}")
+    ctx.check(app.drawer_st.visible == D.SHOWN and D.SHOWN_DRAWER[0], "(a) state SHOWN, as the Drawer")
+    ctx.check(_near(_rect(root), (1536, 0, 1024, 1270)), f"(a) rect {_rect(root)} ~ (1536, 0, 1024, 1270)")
+    app.drawer_put_away("key")
+    yield from _until(lambda: _away(root), 3000)
+    ctx.check(_away(root) and app.drawer_st.visible == D.AWAY, "(a) put away by you")
     # (b)
     app.ev_drawer("key")
     yield from _until(lambda: root.state() == "normal", 3000)
     yield 600
     ctx.check(root.state() == "normal", f"(b) shown: state {root.state()!r}")
     ctx.check(_near(_rect(root), (1536, 0, 1024, 1270)), f"(b) rect {_rect(root)} ~ (1536, 0, 1024, 1270)")
-    ctx.check(ctx.topmost() == 1, "(b) topmost")
+    ctx.check(ctx.topmost() == int(bool(SETTINGS.get("on_top"))), "(b) topmost = Always on top")
     ctx.check(app.shell.sidebar.compact, "(b) sidebar compact")
     ctx.check(app.drawer_st.opened_by == "key" and D.SHOWN_DRAWER[0], "(b) opened_by key, SHOWN_DRAWER")
     ctx.check(app.drawer_strip.say.cget("text").startswith("Drawer · right"),
@@ -502,7 +506,7 @@ def _closeall(app):
 
 
 def a_T9(ctx):
-    """T9 (D4): Setup has 4 steps with the Overlay, 3 without; the last screen asks Drawer / Full window and shows
+    """T9 (D4): Setup has 5 steps with the Overlay, 4 without, sharing last; the window screen asks Drawer / Full window and shows
     the key; Done with Drawer -> shape drawer, shown as the Drawer (and Full -> shape full)."""
     from soe2.config import SETTINGS
     app, root = ctx.app, ctx.root
@@ -515,20 +519,20 @@ def a_T9(ctx):
     st["overlay"].set("yes")
     w.setup_go(0)
     yield 100
-    ctx.check(_label_text(w, "Step 1 of 4"), "with the Overlay: Step 1 of 4")
+    ctx.check(_label_text(w, "Step 1 of 5"), "with the Overlay: Step 1 of 5")
     st["overlay"].set("no")
     w.setup_go(0)
     yield 100
-    ctx.check(_label_text(w, "Step 1 of 3"), "without the Overlay: Step 1 of 3")
+    ctx.check(_label_text(w, "Step 1 of 4"), "without the Overlay: Step 1 of 4")
     w.setup_go(3)
     yield 100
     ctx.check(_label_text(w, "How should the app sit with the game?"), "the last screen asks how the app sits")
     ctx.check(_label_text(w, "Ctrl+Shift+Space"), "the last screen shows the key")
-    ctx.check(_label_text(w, "Step 3 of 3"), "the last screen is Step 3 of 3 (no Overlay)")
+    ctx.check(_label_text(w, "Step 3 of 4"), "the window screen is Step 3 of 4 with no Overlay")
     st["overlay"].set("yes")
     w.setup_go(3)
     yield 100
-    ctx.check(_label_text(w, "Step 4 of 4"), "the last screen is Step 4 of 4 (with the Overlay)")
+    ctx.check(_label_text(w, "Step 4 of 5"), "the window screen is Step 4 of 5 with the Overlay")
     st["shape"].set("full")
     w.setup_done()
     yield 800
@@ -565,6 +569,7 @@ def a_T9b(ctx):
     was chosen before), as a Full window; closing Setup with x -> after_asks -> the Drawer takes over (put away) and
     first_run_done is set."""
     from soe2.config import SETTINGS
+    from soe2 import drawer as D
     app, root = ctx.app, ctx.root
     yield from _until(lambda: app._drawer_started, 12000)
     ctx.check(app.drawer_st.eff == "full" and not _away(root), "first run: a Full window while it asks")
@@ -577,8 +582,9 @@ def a_T9b(ctx):
     yield 3500
     ctx.check(not _away(root) and not SETTINGS["drawer"].get("first_run_done"), "still asking: not put away yet")
     app.features_close(app.feat_win)
-    yield from _until(lambda: _away(root), 14000)
-    ctx.check(_away(root), f"the Drawer took over: put away ({root.state()!r})")
+    yield from _until(lambda: app.drawer_st.eff == "drawer" and D.SHOWN_DRAWER[0], 14000)
+    yield 600
+    ctx.check(root.state() == "normal" and D.SHOWN_DRAWER[0], f"the Drawer took over: shown ({root.state()!r})")
     ctx.check(SETTINGS["drawer"].get("first_run_done"), "first_run_done set")
     ctx.check(app.drawer_st.eff == "drawer", "the shape is the Drawer")
 
@@ -813,6 +819,8 @@ def a_T15(ctx):
     import tkinter as tk
     app, root = ctx.app, ctx.root
     yield from _until(lambda: app._drawer_started, 12000)
+    on0 = SETTINGS.get("on_top")
+    SETTINGS["on_top"] = True                            # r185: the Drawer is on top only with Always on top
     yield from _shown_drawer(ctx)
     ctx.check(app.drawer_topmost_wanted(), "the Drawer is on top")     # (Linux reads -topmost back from the WM)
     d = tk.Toplevel(root)
@@ -826,7 +834,6 @@ def a_T15(ctx):
     ctx.check(not getattr(t, "_drawer_on_top", False), "a window over the game is left to its own rules")
     t.destroy()
     d.destroy()
-    on0 = SETTINGS.get("on_top")
     SETTINGS["on_top"] = False
     app.drawer_full()
     yield 1000

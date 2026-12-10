@@ -247,6 +247,32 @@ class BuildChecks(unittest.TestCase):
         self.assertNotIn("Rings", got)
 
 
+class LeagueRows(unittest.TestCase):
+    """1.0 launch: Game Search's Leagues lists Conquerors of Wraeclast 1.0.0 as the current league, and Forbidden
+    Rites has its end date. The current league is the newest league with no end date."""
+
+    def rows(self):
+        return {r["name"]: r for r in BG.Build().run().rows if r["group"] == "Leagues"}
+
+    def test_conquerors_is_the_current_league(self):
+        rows = self.rows()
+        cow = rows["Conquerors of Wraeclast"]
+        self.assertEqual(cow["class"], "Current League")
+        self.assertEqual(dict(cow["props"])["Game version"], "1.0.0")
+        self.assertEqual(dict(cow["props"])["Ended"], "Still running")
+        self.assertEqual([n for n, r in rows.items() if r["class"] == "Current League"], ["Conquerors of Wraeclast"])
+
+    def test_forbidden_rites_has_ended(self):
+        fr = self.rows()["Forbidden Rites"]
+        self.assertEqual(fr["class"], "League")
+        self.assertRegex(dict(fr["props"])["Ended"], r"^2026-12-\d\d$")
+
+    def test_a_1_0_snapshot_has_its_league(self):
+        from soe2 import gamesnap as GS
+        self.assertEqual(GS.label("1.0.0.3"), "Conquerors of Wraeclast · 1.0.0.3")
+        self.assertEqual(GS.label("0.5.5.10"), "Forbidden Rites · 0.5.5.10")
+
+
 class HideList(unittest.TestCase):
     def test_build_skips_hidden_ids(self):
         full = BG.Build().run()

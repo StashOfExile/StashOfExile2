@@ -12,7 +12,10 @@ from .config import load_json, save_json, SETTINGS
 from .style import C, MONO, SegBar, Tooltip, flowify
 from .chrome import section as chrome_section
 from . import cleanguard as _cleanguard
+from .core import sortkeys as SK
+from .ui.sortable import in_sort_order, sortable
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+
 
 MAX_KEYS = 4                             # 2.132.7 Regex keys: one favorite each, pressed = copied
 KIND_NAMES = {"tablet": "Tablets", "waystone": "Waystones", "relic": "Relics", "jewel": "Jewels",
@@ -170,6 +173,7 @@ class RegexPage:
                                              ("where", "Where", 120, "w", False)):
             tv.heading(c, text=title, anchor=anchor)
             tv.column(c, width=w, minwidth=120 if c == "mod" else w, stretch=stretch, anchor=anchor)
+        sortable(tv, {"val": "number", "star": "word", "mod": "word", "where": "word"})
         bold = ("Segoe UI", 10, "bold")
         tv.tag_configure("want_on", background=SEL_BG, foreground=C["green"], font=bold)
         tv.tag_configure("avoid_on", background=SEL_BG, foreground=C["red"], font=bold)
@@ -635,6 +639,7 @@ class RegexPage:
                 if slots and not slots & set(m["tags"]):
                     continue
                 keep.append(mid)
+            keep = [i for i, _kw in in_sort_order(tv, [(i, {"values": tv.item(i, "values")}) for i in keep])]
             if tuple(keep) != tv.get_children():
                 tv.detach(*L["rows"])
                 for i, mid in enumerate(keep):
@@ -923,6 +928,8 @@ class RegexPage:
         for cid, title, w, anchor in cols:
             tv.heading(cid, text=title)
             tv.column(cid, width=w, anchor=anchor, stretch=(cid == "search"))
+        sortable(tv, {"name": "word", "kind": "word", "search": "word", "len": "number", "tags": "word",
+                      "key": "word", "by": "word"})
         sb = ttk.Scrollbar(tf, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")
@@ -1004,7 +1011,7 @@ class RegexPage:
                                           self.rx_key_of(f) if r["origin"] == "mine" else "", by),
                                   tags=(("odd",) if n % 2 else ()) + (("mine",) if r["origin"] == "mine" else ()))))
             n += 1
-        tv_sync(tv, out)                                  # (UI rule 22: a typed search keeps the scroll and the pick)
+        tv_sync(tv, in_sort_order(tv, out))               # (UI rule 22: a typed search keeps the scroll and the pick)
         if self.rx_rows:
             self.rx_fav_empty.place_forget()
         else:

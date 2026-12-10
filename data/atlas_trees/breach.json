@@ -1,0 +1,712 @@
+{
+ "format": 1,
+ "key": "breach",
+ "name": "Breach",
+ "game_tree": "Breach",
+ "root": "5477",
+ "game_version": "0.5.5.10",
+ "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
+ "nodes": [
+  {
+   "id": "1686",
+   "game_id": "AtlasBreachSmall6",
+   "name": "Wombgift Quantity",
+   "stats": [
+    "5% increased Quantity of Wombgifts found"
+   ],
+   "kind": "small",
+   "x": 348.1,
+   "y": -333.0,
+   "connections": [
+    "48183",
+    "5477"
+   ],
+   "arcs": {
+    "48183": [
+     128.2,
+     -454.1,
+     251
+    ]
+   }
+  },
+  {
+   "id": "2691",
+   "game_id": "AtlasBreachSmall5",
+   "name": "Wombgift Quantity",
+   "stats": [
+    "5% increased Quantity of Wombgifts found"
+   ],
+   "kind": "small",
+   "x": -31.8,
+   "y": -1340.6,
+   "connections": [
+    "24620",
+    "24869"
+   ],
+   "arcs": {
+    "24620": [
+     -207.5,
+     -1519.8,
+     251
+    ]
+   }
+  },
+  {
+   "id": "4050",
+   "game_id": "AtlasBreachSmall12",
+   "name": "Hiveblood Quantity",
+   "stats": [
+    "5% increased Quantity of Hiveblood found"
+   ],
+   "kind": "small",
+   "x": 59.0,
+   "y": -845.5,
+   "connections": [
+    "24869",
+    "63540"
+   ],
+   "arcs": {
+    "24869": [
+     -361.4,
+     -1103.1,
+     493
+    ]
+   }
+  },
+  {
+   "id": "4871",
+   "game_id": "AtlasBreachNotable16",
+   "name": "Breeding Program",
+   "stats": [
+    "100% increased chance to find selected Wombgifts"
+   ],
+   "kind": "notable",
+   "x": -446.8,
+   "y": -442.6,
+   "connections": [
+    "18365",
+    "24392",
+    "28090",
+    "28372"
+   ],
+   "arcs": {
+    "28090": [
+     161.7,
+     -703.3,
+     662
+    ],
+    "28372": [
+     -644.5,
+     -172.2,
+     335
+    ]
+   }
+  },
+  {
+   "id": "5477",
+   "game_id": "AtlasBreachStart",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": 0.0,
+   "y": 0.0,
+   "connections": [
+    "1686",
+    "18365",
+    "25547",
+    "29987"
+   ],
+   "arcs": {
+    "1686": [
+     600.3,
+     279.0,
+     662
+    ],
+    "18365": [
+     -461.8,
+     708.8,
+     846
+    ],
+    "25547": [
+     429.2,
+     1260.9,
+     1332
+    ],
+    "29987": [
+     -661.7,
+     -20.6,
+     662
+    ]
+   }
+  },
+  {
+   "id": "7110",
+   "game_id": "AtlasBreachNotable1",
+   "name": "Reactive Hiveseeding",
+   "stats": [
+    "Completing Breaches has a 10% chance to add a Hive to a nearby map"
+   ],
+   "kind": "notable",
+   "x": -140.0,
+   "y": -1170.1,
+   "connections": [
+    "17695"
+   ]
+  },
+  {
+   "id": "12042",
+   "game_id": "AtlasBreachSmall1",
+   "name": "Wombgift Quantity",
+   "stats": [
+    "5% increased Quantity of Wombgifts found"
+   ],
+   "kind": "small",
+   "x": 549.2,
+   "y": -453.6,
+   "connections": [
+    "21252",
+    "53248"
+   ],
+   "arcs": {
+    "53248": [
+     400.0,
+     -655.4,
+     251
+    ]
+   }
+  },
+  {
+   "id": "12119",
+   "game_id": "AtlasBreachSmall8",
+   "name": "Wombgift Quantity",
+   "stats": [
+    "5% increased Quantity of Wombgifts found"
+   ],
+   "kind": "small",
+   "x": 905.5,
+   "y": -609.7,
+   "connections": [
+    "21252",
+    "29245"
+   ],
+   "arcs": {
+    "29245": [
+     1543.3,
+     -787.1,
+     662
+    ]
+   }
+  },
+  {
+   "id": "13553",
+   "game_id": "AtlasBreachSmall13",
+   "name": "Hiveblood Quantity",
+   "stats": [
+    "5% increased Quantity of Hiveblood found"
+   ],
+   "kind": "small",
+   "x": 598.3,
+   "y": -1086.2,
+   "connections": [
+    "48183",
+    "52868"
+   ],
+   "arcs": {
+    "52868": [
+     1372.9,
+     -1426.5,
+     846
+    ]
+   }
+  },
+  {
+   "id": "16962",
+   "game_id": "AtlasBreachNotable9",
+   "name": "Study the Chains",
+   "stats": [
+    "Vruun, Marshal of Xesht has 50% increased chance to drop Lineage Supports"
+   ],
+   "kind": "notable",
+   "x": 380.6,
+   "y": -1146.3,
+   "connections": [
+    "56019"
+   ]
+  },
+  {
+   "id": "17695",
+   "game_id": "AtlasBreachSmall11",
+   "name": "Hiveblood Quantity",
+   "stats": [
+    "5% increased Quantity of Hiveblood found"
+   ],
+   "kind": "small",
+   "x": -72.5,
+   "y": -927.5,
+   "connections": [
+    "63540",
+    "7110"
+   ],
+   "arcs": {
+    "7110": [
+     103.0,
+     -1107.0,
+     251
+    ]
+   }
+  },
+  {
+   "id": "18365",
+   "game_id": "AtlasBreachSmall16",
+   "name": "Hiveblood Quantity",
+   "stats": [
+    "5% increased Quantity of Hiveblood found"
+   ],
+   "kind": "small",
+   "x": -399.7,
+   "y": -134.9,
+   "connections": [
+    "4871",
+    "5477"
+   ],
+   "arcs": {
+    "4871": [
+     398.7,
+     -414.8,
+     846
+    ]
+   }
+  },
+  {
+   "id": "21252",
+   "game_id": "AtlasBreachNotable11_",
+   "name": "Diverse Control",
+   "stats": [
+    "The Genesis Tree has 2 extra passive points for each Womb"
+   ],
+   "kind": "notable",
+   "x": 662.9,
+   "y": -245.2,
+   "connections": [
+    "12042",
+    "12119",
+    "25547"
+   ],
+   "arcs": {
+    "12042": [
+     509.3,
+     -296.6,
+     162
+    ],
+    "12119": [
+     1151.9,
+     -182.7,
+     493
+    ]
+   }
+  },
+  {
+   "id": "24392",
+   "game_id": "AtlasBreachSmall4",
+   "name": "Wombgift Quantity",
+   "stats": [
+    "5% increased Quantity of Wombgifts found"
+   ],
+   "kind": "small",
+   "x": -301.4,
+   "y": -693.0,
+   "connections": [
+    "4871",
+    "63809"
+   ],
+   "arcs": {
+    "4871": [
+     -112.9,
+     -416.1,
+     335
+    ],
+    "63809": [
+     -793.7,
+     -666.9,
+     493
+    ]
+   }
+  },
+  {
+   "id": "24620",
+   "game_id": "AtlasBreachNotable13",
+   "name": "Sole Purpose",
+   "stats": [
+    "Specialise in skills created by Ailith within Breach Hives"
+   ],
+   "kind": "notable",
+   "x": 38.1,
+   "y": -1571.7,
+   "connections": [
+    "2691"
+   ]
+  },
+  {
+   "id": "24869",
+   "game_id": "AtlasBreachNotable12",
+   "name": "Provoke the Swarm",
+   "stats": [
+    "Ailith gains skills which can summon additional Breach Monsters",
+    "25% increased number of skills created by Ailith within Breach Hives"
+   ],
+   "kind": "notable",
+   "x": 129.1,
+   "y": -1152.4,
+   "connections": [
+    "2691",
+    "4050"
+   ],
+   "arcs": {
+    "2691": [
+     -187.9,
+     -1044.2,
+     335
+    ]
+   }
+  },
+  {
+   "id": "24877",
+   "game_id": "AtlasBreachSmall15",
+   "name": "Hiveblood Quantity",
+   "stats": [
+    "5% increased Quantity of Hiveblood found"
+   ],
+   "kind": "small",
+   "x": -683.9,
+   "y": -1112.3,
+   "connections": [
+    "53394",
+    "57514"
+   ],
+   "arcs": {
+    "57514": [
+     -1071.8,
+     -1416.6,
+     493
+    ]
+   }
+  },
+  {
+   "id": "25547",
+   "game_id": "AtlasBreachSmall9",
+   "name": "Hiveblood Quantity",
+   "stats": [
+    "5% increased Quantity of Hiveblood found"
+   ],
+   "kind": "small",
+   "x": 362.2,
+   "y": -69.4,
+   "connections": [
+    "21252",
+    "5477"
+   ],
+   "arcs": {
+    "21252": [
+     834.9,
+     394.1,
+     662
+    ]
+   }
+  },
+  {
+   "id": "28090",
+   "game_id": "AtlasBreachSmall7",
+   "name": "Wombgift Quantity",
+   "stats": [
+    "5% increased Quantity of Wombgifts found"
+   ],
+   "kind": "small",
+   "x": -499.0,
+   "y": -662.2,
+   "connections": [
+    "4871",
+    "53394"
+   ],
+   "arcs": {
+    "53394": [
+     -43.2,
+     -1142.3,
+     662
+    ]
+   }
+  },
+  {
+   "id": "28372",
+   "game_id": "AtlasBreachSmall2_",
+   "name": "Wombgift Quantity",
+   "stats": [
+    "5% increased Quantity of Wombgifts found"
+   ],
+   "kind": "small",
+   "x": -655.9,
+   "y": -507.0,
+   "connections": [
+    "36793",
+    "4871"
+   ],
+   "arcs": {
+    "36793": [
+     -1118.6,
+     -337.0,
+     493
+    ]
+   }
+  },
+  {
+   "id": "29245",
+   "game_id": "AtlasBreachNotable2",
+   "name": "Growing Wealth",
+   "stats": [
+    "The Genesis Tree has 5 extra passive points for the Currency Womb"
+   ],
+   "kind": "notable",
+   "x": 894.3,
+   "y": -917.7,
+   "connections": [
+    "12119"
+   ]
+  },
+  {
+   "id": "29987",
+   "game_id": "AtlasBreachSmall3",
+   "name": "Wombgift Quantity",
+   "stats": [
+    "5% increased Quantity of Wombgifts found"
+   ],
+   "kind": "small",
+   "x": -66.6,
+   "y": -310.7,
+   "connections": [
+    "5477",
+    "63540"
+   ],
+   "arcs": {
+    "63540": [
+     764.2,
+     -151.0,
+     846
+    ]
+   }
+  },
+  {
+   "id": "36793",
+   "game_id": "AtlasBreachNotable3",
+   "name": "Essence Transference",
+   "stats": [
+    "Essences near Breaches or in areas with Hives have 20% chance to gain an Essence of the Breach"
+   ],
+   "kind": "notable",
+   "x": -765.0,
+   "y": -680.5,
+   "connections": [
+    "28372"
+   ]
+  },
+  {
+   "id": "48183",
+   "game_id": "AtlasBreachNotable8",
+   "name": "Frantic Invasion",
+   "stats": [
+    "Unstable Breaches have 100% increased chance to contain Vruun, Marshal of Xesht"
+   ],
+   "kind": "notable",
+   "x": 316.6,
+   "y": -619.9,
+   "connections": [
+    "13553",
+    "1686",
+    "56019"
+   ],
+   "arcs": {
+    "13553": [
+     -658.5,
+     -1527.3,
+     1332
+    ],
+    "56019": [
+     -172.7,
+     -680.5,
+     493
+    ]
+   }
+  },
+  {
+   "id": "52664",
+   "game_id": "AtlasBreachSmall14",
+   "name": "Hiveblood Quantity",
+   "stats": [
+    "5% increased Quantity of Hiveblood found"
+   ],
+   "kind": "small",
+   "x": -422.3,
+   "y": -1176.8,
+   "connections": [
+    "63809",
+    "63846"
+   ],
+   "arcs": {
+    "63846": [
+     -1341.3,
+     -1744.3,
+     1080
+    ]
+   }
+  },
+  {
+   "id": "52868",
+   "game_id": "AtlasBreachNotable10",
+   "name": "Flesh Flower",
+   "stats": [
+    "Killing Vruun will allow you to return his Head to The Genesis Tree\nto unlock the Grasping Orchid"
+   ],
+   "kind": "notable",
+   "x": 527.1,
+   "y": -1447.3,
+   "connections": [
+    "13553"
+   ]
+  },
+  {
+   "id": "53248",
+   "game_id": "AtlasBreachNotable4",
+   "name": "Exquisite Design",
+   "stats": [
+    "The Genesis Tree has 5 extra passive points for the Amulet Womb"
+   ],
+   "kind": "notable",
+   "x": 648.5,
+   "y": -691.3,
+   "connections": [
+    "12042"
+   ]
+  },
+  {
+   "id": "53394",
+   "game_id": "AtlasBreachNotable15",
+   "name": "Moment of Risk",
+   "stats": [
+    "Unstable Breaches spawn 2 additional Rare Monsters when Stabilised",
+    "Wombgifts have 5% chance to drop one Level higher per Explicit Modifier on the Map"
+   ],
+   "kind": "notable",
+   "x": -650.6,
+   "y": -878.9,
+   "connections": [
+    "24877",
+    "28090"
+   ],
+   "arcs": {
+    "24877": [
+     -977.7,
+     -951.3,
+     335
+    ]
+   }
+  },
+  {
+   "id": "56019",
+   "game_id": "AtlasBreachSmall10",
+   "name": "Hiveblood Quantity",
+   "stats": [
+    "5% increased Quantity of Hiveblood found"
+   ],
+   "kind": "small",
+   "x": 269.1,
+   "y": -899.4,
+   "connections": [
+    "16962",
+    "48183"
+   ],
+   "arcs": {
+    "16962": [
+     45.6,
+     -1148.9,
+     335
+    ]
+   }
+  },
+  {
+   "id": "57514",
+   "game_id": "AtlasBreachNotable6",
+   "name": "Shape the Chains",
+   "stats": [
+    "Select Breach Monster Bonus"
+   ],
+   "kind": "notable",
+   "x": -584.1,
+   "y": -1344.5,
+   "connections": [
+    "24877"
+   ]
+  },
+  {
+   "id": "63540",
+   "game_id": "AtlasBreachNotable7",
+   "name": "Swelling Hives",
+   "stats": [
+    "Breach Hives have an additional wave of Hiveborn Monsters"
+   ],
+   "kind": "notable",
+   "x": 45.1,
+   "y": -596.7,
+   "connections": [
+    "17695",
+    "29987",
+    "4050"
+   ],
+   "arcs": {
+    "4050": [
+     269.6,
+     -709.0,
+     251
+    ],
+    "17695": [
+     -182.7,
+     -702.0,
+     251
+    ]
+   }
+  },
+  {
+   "id": "63809",
+   "game_id": "AtlasBreachNotable14",
+   "name": "Reality Wound",
+   "stats": [
+    "Unstable Breaches take 10 additional seconds to collapse after timer is filled"
+   ],
+   "kind": "notable",
+   "x": -368.6,
+   "y": -916.6,
+   "connections": [
+    "24392",
+    "52664"
+   ],
+   "arcs": {
+    "52664": [
+     -860.4,
+     -950.6,
+     493
+    ]
+   }
+  },
+  {
+   "id": "63846",
+   "game_id": "AtlasBreachNotable5",
+   "name": "Tear Open the Rift",
+   "stats": [
+    "Revealing Breach Strongholds will add Modifiers to revealed Maps"
+   ],
+   "kind": "notable",
+   "x": -301.8,
+   "y": -1451.0,
+   "connections": [
+    "52664"
+   ]
+  }
+ ]
+}

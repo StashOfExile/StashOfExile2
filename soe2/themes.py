@@ -340,7 +340,17 @@ def _remember(out, b):
         ST.src.setdefault(out, b)
 
 
-KEEP = {"#010203"}         # the see-through key of the banners over the game - never re-colored (2.40.0)
+KEEP = {"#010203"}
+RAW_TOPS = set()           # owner d60: windows that draw their own design, never re-colored: the Card layout's card
+
+
+def raw_widget(path):
+    """Is this widget path inside a window that keeps its own colors?"""
+    if not RAW_TOPS:
+        return False
+    p = str(path)
+    i = p.find(".", 1)
+    return (p if i < 0 else p[:i]) in RAW_TOPS         # the see-through key of the banners over the game - never re-colored (2.40.0)
 
 
 def tone(c):
@@ -473,7 +483,7 @@ def walk(root, tr):
         except Exception:
             continue
         n += 1
-        if w in ST.skip:
+        if w in ST.skip or raw_widget(w):
             continue
         WALK["over"] = over(w)
         _retone_options(tkc, (w, "configure"), (w, "configure"), tr, (w, "o"))

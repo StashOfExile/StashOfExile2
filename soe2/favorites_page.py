@@ -20,6 +20,7 @@ from . import favorites as FV
 from .config import SETTINGS
 from .style import over_app, trade_icon
 from .style import C
+from .ui.dropdown import dropdown
 
 KEY = "favorites"
 GROUP_PRE = "grp:"
@@ -641,7 +642,7 @@ class FavoritesPage:
         tk.Label(dlg, text="Group:", bg=C["panel2"], fg=C["text"]).pack(anchor="w")
         cur = st.group(current)
         var = tk.StringVar(value=cur["name"] if cur else names[0])
-        cb = ttk.Combobox(dlg, textvariable=var, values=names, state="readonly", width=32)
+        cb = dropdown(dlg, var, names, width=32)
         cb.pack(fill="x", pady=(4, 8))
         out = {"v": None}
 
@@ -806,7 +807,7 @@ class FavoritesPage:
         gnames = ["(no group)"] + [g["name"] for g in st.groups]
         cur = st.group(f.get("group", ""))
         gv = tk.StringVar(value=cur["name"] if cur else gnames[0])
-        ttk.Combobox(dlg, textvariable=gv, values=gnames, state="readonly").pack(fill="x", pady=(2, 8))
+        dropdown(dlg, gv, gnames, width=20).pack(fill="x", pady=(2, 8))
         msg = tk.Label(dlg, text="", bg=P2, fg=C["red"], anchor="w")
         msg.pack(fill="x")
 
@@ -1017,7 +1018,7 @@ class FavoritesPage:
         if f.get("kind") == "item":
             rec = self.fav_rec(f)
             rec["fav_searched"] = True
-            return self.reprice([rec["id"]])
+            return self.search_press([rec["id"]])
         self.fav_search_link(f)
 
     @staticmethod
@@ -1213,6 +1214,8 @@ class FavoritesPage:
         P2 = C["panel2"]
         bg = P2
         q = f.setdefault("query", {})
+        if FV.heal_stats(q) and not f.get("guest"):     # r194 owner: the card shows what Search sends
+            self._fav_save_soon()
         card = tk.Frame(v.left, bg=bg, highlightthickness=1, highlightbackground=C["line"], padx=16, pady=12)
         card.pack(fill="x")
         t = _th.ST.theme
@@ -1259,7 +1262,7 @@ class FavoritesPage:
             e.bind("<Return>", lambda _e: (keep(), self.fav_search(), "break")[-1])
             return e
 
-        def switch(row, holder, text, fg=C["text"], group=None):
+        def switch(row, holder, text, fg=C["text"], group=None, stats_group=False):
             var = tk.BooleanVar(value=not holder.get("disabled"))
 
             def flip():
@@ -1270,11 +1273,13 @@ class FavoritesPage:
                         group[1].set(True)                                 # off): a ticked stat turns it on
                 else:
                     holder["disabled"] = True
+                    if stats_group and FV.heal_stats(q):    # r194 owner: the last group with ticked stats stays on
+                        var.set(True)
                 changed()
             cb = tk.Checkbutton(row, variable=var, command=flip, bg=bg, activebackground=bg, selectcolor=C["panel"],
                                 fg=fg, activeforeground=fg, text=text, anchor="w", justify="left", wraplength=260,
                                 font=("Segoe UI", 9), highlightthickness=0, bd=0)
-            cb.pack(side="left", fill="x", expand=True)
+            cb.pack(side="left")            # r194 owner: only the box and its words flip it, not the empty row
             cb.var = var
             return cb
 
@@ -1332,7 +1337,7 @@ class FavoritesPage:
                         n=nmin if nmin is not None else "?")
                     row = tk.Frame(card, bg=bg)
                     row.pack(fill="x", pady=(8 if gi else 0, 1))
-                    gcb = switch(row, g, title, C["muted"])
+                    gcb = switch(row, g, title, C["muted"], stats_group=True)
                     if g.get("type") in ("count", "weight", "weight2"):
                         g.setdefault("value", {})
                         tk.Label(row, text="min", bg=bg, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
@@ -1366,10 +1371,10 @@ class FavoritesPage:
                 st = self.fav_status(f)
                 names = [nm for nm, _v in STATUS_CHOICES]
                 var = tk.StringVar(value=next((nm for nm, val in STATUS_CHOICES if val == st.get("option")), names[0]))
-                cb = ttk.Combobox(row, textvariable=var, values=names, state="readonly")
+                cb = dropdown(row, var, names, width=20,
+                              on_pick=lambda _v: (st.__setitem__("option", dict(STATUS_CHOICES)[var.get()]),
+                                                  f.__setitem__("status_own", True), changed()))
                 cb.pack(side="left", fill="x", expand=True)
-                cb.bind("<<ComboboxSelected>>", lambda e: (st.__setitem__("option", dict(STATUS_CHOICES)[var.get()]),
-                                                           f.__setitem__("status_own", True), changed()))
             else:
                 gs = [g for g in gnames if g in groups]
                 if gs:
@@ -1378,8 +1383,10 @@ class FavoritesPage:
                         filter_rows(groups[g])
         btns = tk.Frame(v.left, bg=P2)
         btns.pack(fill="x", pady=(8, 0))
-        ttk.Button(btns, text="Search", command=self.fav_search).pack(      # (the one orange is the toolbar's)
-            side="left", fill="x", expand=True)
+        go = ttk.Button(btns, text="Search", command=self.fav_search)      # (the one orange is the toolbar's)
+        go.pack(side="left", fill="x", expand=True)
+        self.search_line_add(go, v.left, P2, 0, lambda: f, lambda _f: "Search", after=btns,       # r194: gray while
+                             busy_fn=lambda ff: ff["id"] in self.fav_busy)                         # it searches
         ob = trade_icon(ttk.Button(btns, text="Trade Site", command=self.fav_open_trade))   # P2: under the card
         ob.pack(side="left", padx=(8, 0))
         ttk.Button(btns, text="Copy regex", style="Quiet.TButton", command=self.fav_copy_regex).pack(   # 3.3.0 owner

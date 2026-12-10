@@ -1,0 +1,3 @@
+# file  tables-without-sort  raw-dropdowns   (only shrinks: tools/check_lists.py)
+soe2/favorites_page.py 1 0
+soe2/pcpop.py 0 1

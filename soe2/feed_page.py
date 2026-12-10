@@ -18,6 +18,7 @@ from .market import MARKET
 from .mods import MIN_WITH, HIGH_LIFT, SCOPED_CATS, norm, rule_key, sid_for_line
 from .pricefmt import parse_price
 from .style import C, Tooltip
+from .ui.sortable import sortable
 from .chrome import section as chrome_section
 from . import cleanguard as _cleanguard
 
@@ -91,6 +92,9 @@ class FeedPage:
         for cid, title, w, a in cols:
             self.fd_tv.heading(cid, text=title)
             self.fd_tv.column(cid, width=w, anchor=a, stretch=cid in ("mod", "before", "after"))
+        # the two Mod Book cells start with a listing count: they sort by the median in divines
+        sortable(self.fd_tv, {"mod": "word", "before": "number", "after": "number"},
+                 values={"before": lambda iid: self._fd_med(iid, "before"), "after": lambda iid: self._fd_med(iid, "after")})
         self.fd_tv.pack(fill="x")
         self.fd_tv.tag_configure("unknown", foreground=C["muted"])
         self.fd_tv.tag_configure("up", foreground=C["green"])
@@ -107,6 +111,7 @@ class FeedPage:
         for cid, title, w, a in fcols:
             self.fd_list.heading(cid, text=title)
             self.fd_list.column(cid, width=w, anchor=a, stretch=cid == "mods")
+        sortable(self.fd_list, {"item": "word", "price": "number", "mods": "word"})
         self.fd_list.pack(fill="both", expand=True)
         self.fd_list.bind("<Delete>", lambda e: self.fd_forget())
         self.fd_item, self.fd_rows, self._fd_job = None, [], None
@@ -171,6 +176,14 @@ class FeedPage:
                            fg=C["muted"])
         return item
 
+    def _fd_med(self, iid, which):
+        """A Mod Book cell's median, in divines, for sorting; "" when there is none, so it sorts last."""
+        try:
+            st = self.fd_rows[int(iid)].get(which)
+        except (ValueError, IndexError, AttributeError):
+            return ""
+        return f"{st['med']}" if st and st.get("med") is not None else ""
+
     def _fd_click(self, e):
         iid, col = self.fd_tv.identify_row(e.y), self.fd_tv.identify_column(e.x)
         if not iid or col != "#1":
@@ -217,6 +230,7 @@ class FeedPage:
             if not r["sid"]:
                 continue
             a = after.get(r["sid"])
+            r["after"] = a
             became_high = (a or {}).get("tier") == "high" and (r["before"] or {}).get("tier") != "high"
             up += became_high
             self.fd_tv.set(str(i), "after", _st_text(a) + ("  ▲ now High" if became_high else ""))

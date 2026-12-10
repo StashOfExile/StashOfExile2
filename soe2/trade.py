@@ -87,6 +87,9 @@ def mod_impact(rec, mod):
         return "ignore"
     if cultivated(rec) and mod.get("kind") not in ("Total", "Rune") and mod.get("sid"):
         return "normal"                     # r140 owner: a unique with Vaal-changed mods is searched by all its mods
+    from .core.unique_rules import implicit_always
+    if implicit_always(rec.get("item"), mod):
+        return "high"                       # n20261206q owner: a runeforged Runeseeker's Call's implicit decides its price
     if mod.get("covered"):                  # gear (1.41): already counted in a total, or an implicit / rune - 3.3.0
         return "ignore"                     # owner: before a By roll letter too (the total is what's searched)
     rg = mod.get("roll_grade")              # owner: By roll in Rate Mods - this roll's group has its own letter

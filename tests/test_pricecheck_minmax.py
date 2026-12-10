@@ -211,7 +211,7 @@ def press(rec):
     """The card's orange button (PriceCheckPage.pc_search_go) on a copy of the record: -> the item's boxes it
     searches with (the record itself is left as it was priced)."""
     ran, rec = [], dict(rec)
-    PriceCheckPage.pc_search_go(types.SimpleNamespace(reprice=ran.append), rec)
+    PriceCheckPage.pc_search_go(types.SimpleNamespace(reprice=ran.append, search_busy=lambda rid: False), rec)
     assert ran == [[rec["id"]]]
     return rec.get("opts")
 

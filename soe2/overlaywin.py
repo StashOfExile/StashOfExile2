@@ -521,6 +521,12 @@ class OverlayWindow(tk.Toplevel):
             body_bg = P["bg"]
         super().__init__(root, bg=P["leather"] if parch else BORDER_OFF, highlightthickness=1,
                          highlightbackground=P["edge"] if parch else OUTLINE)
+        if P.get("look") == "card":                       # owner d60: the Card layout keeps its own dark design on
+            from . import themes as _th                   # every app theme, so nothing in its window is re-colored
+            _th.RAW_TOPS.add(str(self))
+            self.bind("<Destroy>", lambda e: _th.RAW_TOPS.discard(str(self)) if e.widget is self else None, add="+")
+            self.configure(bg=P["leather"] if parch else BORDER_OFF,
+                           highlightbackground=P["edge"] if parch else OUTLINE)
         self.parch, self.P = parch, P
         self.companions = []                              # Round 18: windows that move / show / hide with this one
         self.bind("<Configure>", self._companions_follow, add="+")

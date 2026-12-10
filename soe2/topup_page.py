@@ -13,6 +13,7 @@ from . import buglog
 from . import topup as TU
 from .config import SETTINGS, save_json
 from .style import C, Tooltip
+from .ui.dropdown import dropdown
 
 ROW_ICON = 40                       # the list rows' picture (px)
 CARD_COLOR = "#8ec5ff"
@@ -494,10 +495,9 @@ class TopUpPage:
         rw.pack(fill="x", pady=(0, 8))
         tk.Label(rw, text="Remind me when I'm", bg=P2, fg=C["text"]).pack(side="left")
         self.tu_below_var = tk.StringVar(value=TU.below_text(TU.cfg().get("below", 0.3)))
-        bcb = ttk.Combobox(rw, textvariable=self.tu_below_var, state="readonly", width=10,
-                           values=[TU.below_text(b) for b in TU.BELOW_STEPS])
+        bcb = dropdown(rw, self.tu_below_var, [TU.below_text(b) for b in TU.BELOW_STEPS], width=10,
+                       on_pick=lambda _v: self.topup_below_set(self.tu_below_var.get()))
         bcb.pack(side="left", padx=8)
-        bcb.bind("<<ComboboxSelected>>", lambda _e: self.topup_below_set(self.tu_below_var.get()))
         tk.Label(rw, text="below what I keep", bg=P2, fg=C["text"]).pack(side="left")
         btip = tk.Label(rw, text="ⓘ", bg=P2, fg=C["muted"], cursor="question_arrow")
         btip.pack(side="left", padx=8)

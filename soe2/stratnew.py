@@ -25,6 +25,7 @@ import webbrowser
 
 from . import buglog
 from . import moneymakers as MM
+from .core import atlastrees as AT
 from . import themes as TH
 from .config import SETTINGS
 from .style import C
@@ -60,9 +61,13 @@ class StratNewPage:
     def mm_new_open(self, s=None, suggest=False):
         """New strat (s None), or one of yours to edit (s), or someone else's Community strat to suggest an edit to
         (suggest=True): the same page, filled in."""
+        ask = None
+        if s is None and not suggest:                    # 3.4.6: a crash or power cut left a draft: r184 owner, ask
+            ask = self.mm_new_draft_load()
         s = dict(s or {})
         s.pop("origin", None)
-        new = not s.get("name")
+        draft = bool(s.pop("_draft", False))
+        new = draft or not s.get("name")
         tags = list(s.get("tags") or [])
         items = s.get("items") or []
         cards = [c for c in (MM.item_card(it) for it in items if it.get("kind") == "tablet") if c]
@@ -79,7 +84,7 @@ class StratNewPage:
             "bosses": [t for t in tags if t in BOSS_TAGS], "maptype": [t for t in tags if t in MAP_TYPES],
             "content": [t for t in tags if t in content], "city_auto": False,
             "keep_tags": [t for t in tags if t not in handled],
-            "effort": "Easy" if new else MM.effort_of(s), "effort0": None if new else MM.effort_of(s),
+            "effort": "Easy" if new and not draft else MM.effort_of(s), "effort0": None if new else MM.effort_of(s),
             "budget": MM.budget_of(s), "play": [t for t in tags if t in PLAY],
             "cards": cards[:MM.TABLETS_MAX], "way": way, "sel": None,
             "others": [it for it in items if it.get("kind") not in ("tablet", "waystone")],
@@ -87,6 +92,7 @@ class StratNewPage:
             "mtab": MM.master_of(s.get("masters"))[0] or next(iter(MM.MASTERS)),
             # 3.0.6 (owner): some strats need no atlas master - a saved strat with none picked had said so
             "no_master": bool(not new and s.get("name") and not any((s.get("masters") or {}).values())),
+            "trees": {k: list(v) for k, v in (s.get("atlas_trees") or {}).items() if v}, "ttab": None,
             "loot": list(s.get("loot") or []),
             "league": s.get("league") or own, "msg": None,
             "gen": 0, "job": None,
@@ -95,14 +101,105 @@ class StratNewPage:
             d["others"] += [it for it in items if it.get("kind") == "tablet"][MM.TABLETS_MAX:]
         self._mm_new_widgets(s)
         self.mm_new_on = True
+        if ask:
+            self.mm_new_draft_ask(ask)
         self._mm_frames()
         cv = self.mm_new_cv
         cv.yview_moveto(0)
         cv.later(10)
+        self._mm_draft_last = None
+        self._mm_draft_mine = draft                       # the kept draft is this page's now: Cancel or Save end it
+        self.mm_new_draft_tick()
         return d
+
+    # ---- 3.4.6 owner, 20 Nov: a new strat is kept on this PC as you go, so a crash or power cut loses nothing
+    DRAFT_FILE = "strat_draft.json"
+    DRAFT_EVERY_MS = 5000
+
+    def mm_new_draft_load(self):
+        """The strat New strat was holding when the app last stopped, marked as a draft - or None."""
+        from .config import load_json
+        try:
+            d = load_json(self.DRAFT_FILE, {})
+        except Exception:
+            buglog.caught()
+            return None
+        if not isinstance(d, dict) or not MM.draft_worth(d):
+            return None
+        return dict({k: v for k, v in d.items() if k not in ("id", "author")}, _draft=True)
+
+    DRAFT_ASK = "Continue where you left off?"
+
+    def mm_new_draft_ask(self, draft):
+        """New strat opened empty while a draft is kept: ask once. Continue fills the page with the draft; Start over
+        lets it go. No answer keeps it for next time."""
+        def go_on():
+            if getattr(self, "mm_new_on", False) and (getattr(self, "mm_nd", None) or {}).get("new"):
+                self.mm_new_open(dict(draft))
+
+        def start_over():
+            from .config import save_json
+            self._mm_draft_last = None
+            save_json(self.DRAFT_FILE, {})
+        try:
+            from .ui.askbox import ask                     # r188 owner: in the middle of the window, not the corner
+            self._mm_draft_box = ask(self.root, self.DRAFT_ASK, [("Continue", go_on), ("Start over", start_over)])
+        except Exception:
+            buglog.caught()
+
+    def mm_new_draft_save(self):
+        """Write the new strat as the page shows it now, when it changed. Only a new strat of yours: an edit and a
+        suggestion keep their saved copy."""
+        from .config import save_json
+        d = getattr(self, "mm_nd", None)
+        if not d or not getattr(self, "mm_new_on", False) or not d.get("new") or d.get("suggest") or d.get("post"):
+            return False
+        try:
+            s = self.mm_new_build()
+        except Exception:
+            buglog.caught()
+            return False
+        if s == self._mm_draft_last or not MM.draft_worth(s):
+            return False
+        self._mm_draft_last = s
+        self._mm_draft_mine = True
+        save_json(self.DRAFT_FILE, s)
+        return True
+
+    def mm_new_draft_tick(self):
+        job = getattr(self, "_mm_draft_job", None)
+        if job is not None:
+            try:
+                self.root.after_cancel(job)
+            except (tk.TclError, ValueError):
+                pass
+        self._mm_draft_job = None
+        if not getattr(self, "mm_new_on", False):
+            return
+        self.mm_new_draft_save()
+        try:
+            self._mm_draft_job = self.root.after(self.DRAFT_EVERY_MS, self.mm_new_draft_tick)
+        except tk.TclError:
+            pass
+
+    def mm_new_draft_clear(self):
+        from .config import save_json
+        d = getattr(self, "mm_nd", None) or {}
+        if d.get("new") and not d.get("suggest") and not d.get("post") and getattr(self, "_mm_draft_mine", False):
+            self._mm_draft_last = None                    # (a draft left unanswered on the ask stays for next time)
+            self._mm_draft_mine = False
+            save_json(self.DRAFT_FILE, {})
 
     def mm_new_close(self):
         """Cancel (or after Save): back to where you were - Find, or the opened strat."""
+        self.mm_new_draft_clear()
+        box = getattr(self, "_mm_draft_box", None)       # the ask is about this page: it closes with it
+        if box is not None:
+            try:
+                box.destroy()
+            except tk.TclError:
+                pass
+            self._mm_draft_box = None
         d = getattr(self, "mm_nd", None) or {}
         if d.get("job"):
             try:
@@ -110,6 +207,7 @@ class StratNewPage:
             except (tk.TclError, ValueError):
                 pass
         self.mm_new_on = False
+        self.mm_new_draft_tick()                          # (stops the saving)
         self._mm_frames()
 
     def _mm_frames(self):
@@ -178,6 +276,10 @@ class StratNewPage:
         nw = self.mm_nw = {"name": self._mm_new_entry(s.get("name", ""), "for example Delirium into Simulacrums")}
         nw["steps"] = [self._mm_new_entry(x) for x in s.get("steps") or []]
         nw["steps"].append(self._mm_new_entry("", "Next step…"))
+        from .ui.dropdown import dropdown                 # r184 owner: League as a dropdown, as everywhere else
+        lg = self.mm_new_leagues()
+        nw["league_var"] = tk.StringVar(value=(getattr(self, "mm_nd", None) or {}).get("league") or (lg[0] if lg else ""))
+        nw["league"] = dropdown(cv, nw["league_var"], lg, on_pick=lambda v: self.mm_new_pick("league", v), width=24)
         nw["loot"] = self._mm_new_entry("", "Add an item…")
         nw["loot"].bind("<Return>", lambda e: self.mm_new_loot_add())
         nw["loot"].bind("<FocusOut>", lambda e: self.mm_new_loot_add(), add="+")
@@ -241,12 +343,25 @@ class StratNewPage:
         self.mm_new_cv.later(1)
 
     # ------------------------------------------------------------------ what's picked
+    def mm_new_leagues(self):
+        """The leagues New strat offers: yours first, then this strat's own, then each league the trade site lists,
+        one name for a league's trade, hardcore and SSF sides."""
+        names = [MM.league_base(SETTINGS.get("league")), MM.league_base(self.mm_nd.get("league"))]
+        names += [MM.league_base(x) for x in (getattr(self, "league_list", None) or [])]
+        out = []
+        for n in names:
+            if n and n not in out:
+                out.append(n)
+        return out
+
     def mm_new_pick(self, what, value):
         """A chip or tile: cat (Mapping / Bossing), mech (several - the first is the main one), maptype, content,
         boss, effort, budget, play."""
         d = self.mm_nd
         if what == "cat":
             d["cat"] = value
+        elif what == "league":
+            d["league"] = value
         elif what == "mech":
             d["mechs"] = [m for m in d["mechs"] if m != value] + ([] if value in d["mechs"] else [value])
         elif what == "bosses":                           # r74 owner: one boss at a time - you can't run them all at the same time
@@ -830,6 +945,7 @@ class StratNewPage:
                                        list(d["maptype"]) + list(d["content"]) + list(d["bosses"]) +
                                        list(d["keep_tags"])))
         s["masters"] = {m: list(v) for m, v in d["masters"].items() if v}
+        s["atlas_trees"] = {k: list(v) for k, v in d["trees"].items() if v}
         s["items"] = self.mm_new_items()
         src = f["source"]
         if src:
@@ -939,8 +1055,8 @@ class StratNewPage:
         top = y
         card = cv.card(mx0, y, mx1, y + 10, None, lift=False)
         yy = y + 26
-        parts = (self._nw_part_what, self._nw_part_device, self._nw_part_masters, self._nw_part_how,
-                 self._nw_part_notes)
+        parts = (self._nw_part_what, self._nw_part_device, self._nw_part_masters, self._nw_part_trees,
+                 self._nw_part_how, self._nw_part_notes)
         for n, part in enumerate(parts, 1):
             if n > 1:
                 cv.create_line(mx0 + 24, yy, mx1 - 24, yy, fill=cv.c("border"))
@@ -955,18 +1071,11 @@ class StratNewPage:
         return ys + pad
 
     # ---- pieces
-    def _nw_head(self, cv, n, done, title, x0, x1, y, info=None, note=None):
-        """A part's number (✓ when it's done) and title (and a muted note) -> x where they end."""
-        cx, cy = x0 + 38, y + 12
-        if done:
-            col = cv.c("good")
-            cv.create_oval(cx - 13, cy - 13, cx + 13, cy + 13, fill=TH.mix(cv.c("surface_raised"), col, .2),
-                           outline=TH.mix(col, cv.c("surface_raised"), .3))
-            cv.text(cx, cy, "✓", ("Segoe UI Symbol", 10, "bold"), fill=col, anchor="center")
-        else:
-            col = cv.c("accent")
-            cv.create_oval(cx - 13, cy - 13, cx + 13, cy + 13, fill=cv.c("surface_high"), outline="")
-            cv.text(cx, cy, str(n), ("Segoe UI", 9, "bold"), fill=col, anchor="center")
+    def _nw_head(self, cv, n, done, title, x0, x1, y, info=None, note=None, tags=()):
+        """A part's number (✓ when it's done) and title (and a muted note) -> x where they end. tags: on the mark
+        only, so it can be drawn again on its own."""
+        self._nw_mark(cv, n, done, x0 + 38, y + 12, tags)
+        cy = y + 12
         t = cv.text(x0 + 72, cy, f"{n} · {title}", ("Segoe UI", 12, "bold"), fill=cv.c("text_strong"), anchor="w")
         x = cv.bbox(t)[2]
         if note:
@@ -974,6 +1083,18 @@ class StratNewPage:
         if info:
             x = cv.info(x + 8, cy, f"nw_i{n}", info)
         return x
+
+    def _nw_mark(self, cv, n, done, cx, cy, tags=()):
+        """A part's mark: ✓ in a green ring when it's done, else its number."""
+        if done:
+            col = cv.c("good")
+            cv.create_oval(cx - 13, cy - 13, cx + 13, cy + 13, fill=TH.mix(cv.c("surface_raised"), col, .2),
+                           outline=TH.mix(col, cv.c("surface_raised"), .3), tags=tags)
+            cv.text(cx, cy, "✓", ("Segoe UI Symbol", 10, "bold"), fill=col, anchor="center", tags=tags)
+        else:
+            col = cv.c("accent")
+            cv.create_oval(cx - 13, cy - 13, cx + 13, cy + 13, fill=cv.c("surface_high"), outline="", tags=tags)
+            cv.text(cx, cy, str(n), ("Segoe UI", 9, "bold"), fill=col, anchor="center", tags=tags)
 
     def _nw_label(self, cv, x, y, text, info=None, tag=None, width=None):
         """A row's name (small capitals); a long one wraps onto a second line inside its column."""
@@ -1055,6 +1176,12 @@ class StratNewPage:
             self._nw_place(cv, nw["name"], ix, yy, cr - ix, 38)
             return yy + 38
         y = self._nw_row(cv, cx, cr, y, "Name", name, mid=19) + 16
+
+        def leagues(ix, yy):                             # 3.4.6 owner, 3 Dec: the league it's for, yours first
+            nw["league_var"].set(d["league"] or "")
+            self._nw_place(cv, nw["league"], ix, yy, min(280, cr - ix), 30)
+            return yy + 30
+        y = self._nw_row(cv, cx, cr, y, "League", leagues) + 16
 
         def acts(ix, yy):
             return self._nw_chips(cv, ix, cr, yy, [(c, f"nw_cat_{c}", d["cat"] == c,
@@ -1537,6 +1664,49 @@ class StratNewPage:
                                     {"tab": self.mm_new_master_tab, "pick": self.mm_new_master,
                                      "clear": self.mm_new_masters_clear})
 
+    def _nw_part_trees(self, cv, d, x0, x1, y, n):
+        """Atlas Tree: every mechanic tree, the strat's own first; a click takes or drops a node, in place."""
+        from .ui import atlastree as AV
+        self._nw_tree_mark = (n, x0 + 38, y + 12)
+        self._nw_head(cv, n, any(d["trees"].values()), AV.TITLE, x0, x1, y, note="optional", tags=("nw_tree_mark",))
+        return AV.tree_panel(cv, x0 + 24, x1 - 24, y + 42, AT.editor_keys(d["mechs"]), d["trees"], d["ttab"],
+                             self.mm_new_tree_tab, pick=self.mm_new_tree_pick, tag="nwt",
+                             clear=self.mm_new_tree_clear, changed=lambda: self.mm_new_tree_changed(cv))
+
+    def mm_new_tree_tab(self, key):
+        self.mm_nd["ttab"] = key
+
+    def mm_new_tree_clear(self, key):
+        """Clear picks on one tree. -> the node ids it dropped."""
+        d = self.mm_nd
+        dropped = list(d["trees"].get(key) or [])
+        d["trees"] = {k: v for k, v in d["trees"].items() if k != key}
+        return dropped
+
+    def _nw_tree_parts_line(self):
+        d = self.mm_nd
+        n = sum(len(v) for v in d["trees"].values())
+        return n > 0, f"Atlas Tree · {n} node{'s' if n != 1 else ''} · optional"
+
+    def mm_new_tree_changed(self, cv):
+        """After a pick or Clear picks: the part's mark and its Parts line, in place."""
+        n, cx, cy = self._nw_tree_mark
+        cv.delete("nw_tree_mark")
+        done, word = self._nw_tree_parts_line()
+        self._nw_mark(cv, n, done, cx, cy, ("nw_tree_mark",))
+        for i in cv.find_withtag("nw_parts_tree"):
+            cv.itemconfigure(i, text=("✓ " if done else "○ ") + word, fill=cv.c("good") if done else cv.c("text_muted"))
+
+    def mm_new_tree_pick(self, key, nid):
+        """Take or drop one node of a tree. -> that tree's ids now, or None when nothing changed."""
+        d = self.mm_nd
+        tree = AT.load(key)
+        if tree is None:
+            return None
+        d["trees"], taken = AT.toggle(d["trees"], key, nid, tree)
+        d["ttab"] = key
+        return None if taken is None else list(d["trees"].get(key) or [])
+
     # ---- 4 How it goes
     def _nw_part_how(self, cv, d, x0, x1, y, n):
         f = self.mm_new_fields()
@@ -1698,12 +1868,13 @@ class StratNewPage:
                 (bool(picks) or bool(d.get("no_master")),
                  "Atlas master · none needed" if d.get("no_master") else
                  f"Atlas master · {len(picks)} of {MM.MASTER_PICKS} (optional)"),
+                self._nw_tree_parts_line(),
                 (bool(f["steps"]), f"How it goes · {len(f['steps'])} step{'s' if len(f['steps']) != 1 else ''}"),
                 (bool(f["tips"] or f["risks"] or f["source"]), "Notes (optional)"))
         for ok, word in rows:
             cv.text(x0 + 16, yy + 6, ("✓ " if ok else "○ ") + word, F9,
                     fill=cv.c("good") if ok else cv.c("text") if "optional" not in word else cv.c("text_muted"),
-                    anchor="w")
+                    anchor="w", tags=("nw_parts_tree",) if word.startswith("Atlas Tree") else ())
             yy += 24
         yy += 6
         cv.coords(card, *_rr_points(x0, y, x1, yy, R))

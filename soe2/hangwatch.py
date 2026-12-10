@@ -1,8 +1,8 @@
 """2.112.1: when the app stops responding, write down where - so a freeze that only happens on one PC can be fixed.
 
 A tick on the Tk thread every half second; a watcher thread checks it. If the app hasn't ticked for 8 seconds, the
-watcher looks at what the main thread is doing three times, two seconds apart, and writes it to hang_report.txt in
-the app's data folder (one report, replaced by the next).
+watcher looks at what the main thread is doing three times, two seconds apart, and every other thread once, and writes
+it to hang_report.txt in the app's data folder - one report, replaced by the next.
 
 Privacy: only the app's own code locations are written - file NAME (no folders), function and line number, plus the
 app version and the last few things the app was doing ("theme change", "overlay rebuild"). No user names, paths,
@@ -47,16 +47,35 @@ def _where(frame):
     return list(reversed(out))[-25:]
 
 
+def other_threads(main_id):
+    """Every thread but the main one and this watcher: its name and stack as 'file.py:function:line', so a freeze
+    shows which thread holds what the main thread waits for. Code places only - thread names are set in our code."""
+    lines = []
+    names = {t.ident: t.name for t in threading.enumerate()}
+    me = threading.get_ident()
+    for ident, frame in sys._current_frames().items():
+        if ident in (main_id, me):
+            continue
+        name = buglog.clean(names.get(ident, "unknown"))[:40]
+        lines += ["", f"Thread {name}:"] + [f"  {x}" for x in _where(frame)]
+    return lines
+
+
 def _watch(main_id, path, version):
     while True:
         time.sleep(1.0)
         stalled = time.time() - _ST["tick"]
         if stalled < STALL or time.time() - _ST["written"] < 60:
             continue
-        samples = []
-        for _ in range(3):
+        samples, others = [], []
+        for i in range(3):
             fr = sys._current_frames().get(main_id)
             samples.append((round(time.time() - _ST["tick"], 1), _where(fr) if fr is not None else []))
+            if i == 0:
+                try:
+                    others = other_threads(main_id)
+                except Exception:
+                    buglog.caught()
             time.sleep(2.0)
         with _LOCK:
             steps = list(_ST["steps"])
@@ -65,6 +84,8 @@ def _watch(main_id, path, version):
         lines += [f"  {time.strftime('%H:%M:%S', time.localtime(t))}  {w}" for t, w in steps] or ["  (none)"]
         for i, (secs, stack) in enumerate(samples, 1):
             lines += ["", f"Sample {i} - stuck for {secs} s:"] + [f"  {x}" for x in stack]
+        if others:                                      # 9 Dec freeze: who held the lock the main thread waited on
+            lines += ["", "Other threads:"] + others
         try:
             with open(path, "w", encoding="utf-8") as f:
                 f.write("\n".join(lines) + "\n")

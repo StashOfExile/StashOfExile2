@@ -25,10 +25,11 @@ class Words(unittest.TestCase):
         self.assertEqual(lines[0], "Deleted: your name, leaderboard times, Count me ID and the error reports only "
                                    "your install sent.")
         self.assertEqual(lines[1], "Stay as 'Former member': your strats and suggestions.")
-        self.assertEqual(lines[2], "Stay, without your install ID: Mod Book ratings, map ranks, campaign "
+        self.assertEqual(lines[2], "Stay without your name: your votes and reviews on strats.")   # n20261201f owner
+        self.assertEqual(lines[3], "Stay, without your install ID: Mod Book ratings, map ranks, campaign "
                                    "zones and unrecognized mod lines.")
         self.assertEqual(lines[-1], "This can't be undone.")
-        self.assertFalse(any("vote" in x.lower() for x in lines), "ratings and ranks, never votes")
+        self.assertFalse(any("vote" in x.lower() for x in lines[3:]), "Mod Book ratings and ranks, never votes")
 
     def test_lines_without_an_account(self):
         lines = MP.leave_lines(False)

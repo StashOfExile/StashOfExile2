@@ -10,6 +10,7 @@ from . import buglog
 from . import cxnames as CXN
 from .style import C
 from .chrome import section as chrome_section
+from .ui.sortable import sortable
 
 
 def _n(x):
@@ -55,6 +56,7 @@ class ExchangePage:
         tv.heading("cur", text="Currency")
         tv.column("amt", width=120, anchor="e", stretch=False)
         tv.column("cur", width=320, anchor="w", stretch=True)
+        sortable(tv, {"amt": "number", "cur": "word"})
         sb = ttk.Scrollbar(box, orient="vertical", command=tv.yview)
         tv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")

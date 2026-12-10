@@ -13,10 +13,14 @@ from .style import C, Tooltip
 
 from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB, SHARE_TITLE as _CM_TITLE
 
-SETUP_W = 780                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
+SETUP_W = 980                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
 SETUP_HELPERS_LINE = "Overlay helpers: each one alerts you or shows something on the Overlay."
 SETUP_UPDATES_LINE = "On: the app installs a new version by itself when it starts."
+# Policy re-verify 10 Dec: GGG's overlay rules want the player to know what the game's log is read for, so Setup
+# and About say it in the same words as docs/PRIVACY.md.
+GAME_LOG_LINE = ("The app reads the game's log, Client.txt, for zone changes, whispers, deaths and run times. "
+                 "It never changes the file, and the file never leaves your PC.")
 
 
 def setup_title(on, total):
@@ -66,62 +70,6 @@ class FeaturesPage:
             buglog.caught()
 
     # ---------------------------------------------------------------- the switches (Settings and Setup)
-    def features_rows(self, parent, bg, live=False, keys=None, wrap=520, cols=1, gap=8):
-        """Each app feature: a switch, its name, what it does and its key; then the Beta cluster. live=True: a change
-        applies immediately (Settings); else the caller applies them (Setup). keys: only these (Setup asks about the
-        Overlay on its own screen). -> {key: BooleanVar}. The overlay's helpers aren't here - each one's switch is
-        its row in Overlay › Helpers. cols / gap: Setup's compact layout on a short screen (two columns, less space
-        under each row)."""
-        sm, bold = ("Segoe UI", 9), ("Segoe UI", 10, "bold")
-        vars_ = {}
-
-        def block():
-            if cols <= 1:
-                return parent
-            f = tk.Frame(parent, bg=bg)
-            f.pack(fill="x")
-            for c in range(cols):
-                f.columnconfigure(c, weight=1, uniform="feat")
-            f.n = 0
-            return f
-
-        def row(g, box):
-            r = tk.Frame(box, bg=bg)
-            if box is parent:
-                r.pack(fill="x", pady=(0, gap))
-            else:
-                n = box.n
-                box.n += 1
-                r.grid(row=n // cols, column=n % cols, sticky="new", padx=(0 if n % cols == 0 else 16, 0),
-                       pady=(0, gap))
-            v = tk.BooleanVar(value=FEAT.shown(g["key"]))
-            vars_[g["key"]] = v
-            cb = ttk.Checkbutton(r, text=g["name"], variable=v, style="Card.TCheckbutton",
-                                 command=(lambda k=g["key"], v=v: self.features_set(k, v.get())) if live else None)
-            cb.pack(anchor="w")
-            k_ = g.get("keys")
-            if k_ == "pc_key":
-                from .overlay import key_label
-                k_ = key_label(SETTINGS.get("pc_key") or "") or ""
-            tk.Label(r, text=g["what"] + (f"  Key: {k_}." if k_ else ""), bg=bg, fg=C["muted"], font=sm,
-                     anchor="w", justify="left", wraplength=wrap).pack(fill="x", padx=(24, 0))
-        box = block()
-        for g in FEAT.GROUPS:
-            if keys is None or g["key"] in keys:
-                row(g, box)
-        head = tk.Frame(parent, bg=bg)
-        head.pack(fill="x", pady=(gap, 4))
-        tk.Label(head, text="Beta", bg=bg, fg=C["text"], font=bold).pack(side="left")
-        tk.Label(head, text="BETA", bg=bg, fg=C["accent"], font=("Segoe UI", 9, "bold")).pack(side="left", padx=8)
-        bi = tk.Label(head, text="ⓘ", bg=bg, fg=C["muted"], font=sm, cursor="question_arrow")
-        bi.pack(side="left")
-        Tooltip(bi, "Features still being tried out; they may change.")
-        box = block()
-        for g in FEAT.BETA:
-            if keys is None or g["key"] in keys:
-                row(g, box)
-        return vars_
-
     def features_paint(self):
         vs = getattr(self, "feat_vars", None) or {}
         for k, v in vs.items():
@@ -146,27 +94,33 @@ class FeaturesPage:
         save_json("settings.json", SETTINGS)
         self.features_apply()
 
-    def features_tab(self, parent, bg):
-        """Every page with its own switch, in sections named like the sidebar's groups: the look of Overlay › On the
-        Overlay. A switch is the app's tick box with its name and one gray line. -> {page key: its on / off var}."""
+    def pages_sections(self, parent, bg, live=True, skip=(), prefix="feat:", flat=False, cols=None, width=0):
+        """Every page's switch, in sections named like the sidebar's groups. live: a tick applies immediately, as in
+        Settings › Features; else the caller applies them, as Setup does. skip: page keys left out.
+        flat: one list with no section heads, for Setup on a short screen. cols and width: Setup knows its width
+        before it shows, so it names the columns. -> {page key: its on / off var}."""
         from . import newchip
         from .chrome import section as chrome_section
         from .names import PAGES
         from .overlay import key_label
-        sm = ("Segoe UI", 9)
-        top = tk.Frame(parent, bg=bg)
-        top.pack(fill="x", pady=(0, 8))
-        tk.Label(top, text=self.PAGES_INTRO, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(side="left")
-        ttk.Button(top, text="Run setup again", command=self.features_picker).pack(side="right")
         beta = {m for g in FEAT.BETA for m in g["modules"]} | {
             k for k, m in getattr(getattr(self, "shell", None), "modules", {}).items() if getattr(m, "beta", False)}
         if not hasattr(self, "tk_ov_switches"):
             self.tk_ov_switches = {}
         pc = key_label(SETTINGS.get("pc_key") or "") or ""
         pvars = {}
-        for head, rows in FEAT.PAGE_ROWS:
-            outer, body = chrome_section(parent, head.title())
-            outer.pack(fill="x", pady=(0, 8))
+        groups = [(head, [r for r in rows if r[0] not in skip]) for head, rows in FEAT.PAGE_ROWS]
+        if flat:
+            groups = [("", [r for _h, rows in groups for r in rows])]
+        for head, rows in groups:
+            if not rows:
+                continue
+            if flat:
+                body = tk.Frame(parent, bg=bg)
+                body.pack(fill="x")
+            else:
+                outer, body = chrome_section(parent, head.title())
+                outer.pack(fill="x", pady=(0, 8))
             items = []
             for key, _what in rows:
                 what = FEAT.page_what(key, pc)
@@ -176,11 +130,30 @@ class FeaturesPage:
                     what = newchip.WORD.title() + " · " + what
                 v = tk.BooleanVar(value=FEAT.page_on(key))
                 pvars[key] = v
-                items.append((PAGES.get(key, key), v, (lambda k=key, v=v: self.features_page_set(k, v.get())), what))
-            self._ov_rows(body, items, prefix="feat:", most=3, band=True)
+                cmd = (lambda k=key, v=v: self.features_page_set(k, v.get())) if live else (lambda: None)
+                if flat:                              # a short screen: the name alone, its line on hover
+                    items.append((PAGES.get(key, key), v, cmd, "", what))
+                else:
+                    items.append((PAGES.get(key, key), v, cmd, what))
+            if cols:
+                self._ov_rows(body, items, prefix=prefix, most=cols, band=True, start=cols,
+                              min_w=max(160, (width - 56) // cols))
+            else:
+                self._ov_rows(body, items, prefix=prefix, most=3, band=True)
             for key, _what in rows:
                 if key in FEAT.ALWAYS_ON:             # Dashboard: ticked, and it can't be unticked
-                    self.tk_ov_switches["feat:" + PAGES.get(key, key)].state(["disabled"])
+                    self.tk_ov_switches[prefix + PAGES.get(key, key)].state(["disabled"])
+        return pvars
+
+    def features_tab(self, parent, bg):
+        """Every page with its own switch, in sections named like the sidebar's groups: the look of Overlay › On the
+        Overlay. A switch is the app's tick box with its name and one gray line. -> {page key: its on / off var}."""
+        sm = ("Segoe UI", 9)
+        top = tk.Frame(parent, bg=bg)
+        top.pack(fill="x", pady=(0, 8))
+        tk.Label(top, text=self.PAGES_INTRO, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(side="left")
+        ttk.Button(top, text="Run setup again", command=self.features_picker).pack(side="right")
+        pvars = self.pages_sections(parent, bg)
         tk.Label(parent, text=self.HELPERS_NOTE, bg=bg, fg=C["muted"], font=sm, anchor="w").pack(fill="x", pady=(4, 0))
         self.feat_pages = pvars
         return pvars
@@ -269,7 +242,7 @@ class FeaturesPage:
         skip = tk.Label(foot, text="Skip - use the defaults", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "underline"),
                         cursor="hand2")
         skip.pack(side="left")
-        Tooltip(skip, "Every feature and helper on, the Overlay as a Bar. Change them any time.")
+        Tooltip(skip, "Every page and helper on, the Overlay as a Bar. Change them any time.")
         nxt = ttk.Button(foot, text="Next", style="Primary.TButton")      # owner: Back | Next, the orange button in
         nxt.pack(side="right")                                            # the bottom right corner
         back = ttk.Button(foot, text="Back", style="Quiet.TButton")
@@ -277,7 +250,8 @@ class FeaturesPage:
 
         # the answers (what's set now - a new install: everything on)
         from .community_page import share_now, share_rows
-        feat_keys = [g["key"] for g in FEAT.ALL if g["key"] != "overlay"]
+        # 3.4.6 owner, 8 Dec: Setup lists every page, as Settings › Features does; the Overlay has its own screen
+        feat_keys = [k for k in FEAT.page_keys() if k not in FEAT.ALWAYS_ON and k != "tracker"]
         helpers_on = any(self.helper_switch_on(k) for _g, ks in self.HELPER_GROUPS for k in ks)
         shared = share_now()                           # r98: what's on now - a new install: off, but Leaderboard times
         st = {"step": 0, "feats": None,               # 3.4.0 owner: the Overlay is on when any helper is
@@ -341,8 +315,8 @@ class FeaturesPage:
         def features_screen():
             clear()
             head(1, total(), setup_title(1, 1),
-                 "An unticked feature leaves the menu. The Overlay is next.",
-                 "What a feature saved on this PC is kept while it's off. Change these any time: Settings › General › Features.")
+                 "An unticked page leaves the menu. The Overlay is next.",
+                 "Your saved data stays on this PC while a page is off. Change these any time: Settings › Features.")
             # 3.4.0 owner: the league, on this page: every league the trade site lists, the current one picked
             lg = tk.Frame(body, bg=P2)
             lg.pack(fill="x", pady=(0, 4 if st["compact"] else 12))
@@ -354,13 +328,13 @@ class FeaturesPage:
                 side="left", padx=(8, 0))
             old_v = st["feats"]
             count_l = count_label(lg if st["compact"] else None)
-            cols = 2 if st["compact"] else 1
-            st["feats"] = self.features_rows(body, P2, keys=feat_keys, wrap=(cw - 16) // cols - 40, cols=cols,
-                                             gap=gap())
+            shown = self.pages_sections(body, P2, live=False, skip=("tracker",), prefix="setup:",
+                                        flat=st["compact"], cols=4 if cw >= 880 else 3, width=cw - 24)
+            st["feats"] = {k: v for k, v in shown.items() if k in feat_keys}
             if old_v:                                        # (back from screen 2: your ticks, not the saved ones)
                 for k, v in st["feats"].items():
                     v.set(old_v[k])
-            live_count(count_l, st["feats"], "features")
+            live_count(count_l, st["feats"], "pages")
             back.pack_forget()
             nxt.config(text="Next", command=lambda: go(1))
 
@@ -378,6 +352,8 @@ class FeaturesPage:
                                 command=paint_overlay).pack(anchor="w")
                 tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(
                     fill="x", padx=(24, 0))
+            tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(gap(), 0))
             back.pack(side="right", padx=(0, 8), after=nxt)
             back.config(command=lambda: go(0))
             paint_overlay()
@@ -500,7 +476,7 @@ class FeaturesPage:
             it."""
             clear()
             k = self.drawer_key_label()
-            head(total(), total(), "How should the app sit with the game?",
+            head(total() - 1, total(), "How should the app sit with the game?",
                  "The Drawer is a panel over the side of the game that one key shows and puts away. A Full window is "
                  "a normal window.",
                  "Change it any time: Settings › General › Window. The key: Settings › Keybinds.")
@@ -596,7 +572,7 @@ class FeaturesPage:
             if overlay and lv is not None and lv.get().strip() != self.look_key() and not st.get("look_bad"):
                 self.look_key_save(lv.get())                    # (the Read Key asked on the helpers step)
             for k, v in feats.items():
-                FEAT.set_on(k, bool(v))
+                FEAT.set_page(k, bool(v))
             FEAT.set_on("overlay", bool(overlay))
             SETTINGS["features_asked"] = "done"
             save_json("settings.json", SETTINGS)

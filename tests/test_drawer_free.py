@@ -98,10 +98,19 @@ class Free(unittest.TestCase):
 
     def test_on_top_over_the_game_only(self):
         h = Host((0, 0, 900, 1000))
-        with mock.patch.object(D, "GAME_CLOSED", [True]):
+        with mock.patch.dict(DP.SETTINGS, {"on_top": True}):
+            with mock.patch.object(D, "GAME_CLOSED", [True]):
+                self.assertFalse(h.drawer_topmost_wanted())
+            with mock.patch.object(D, "GAME_CLOSED", [False]):
+                self.assertTrue(h.drawer_topmost_wanted())
+
+    def test_always_on_top_off_by_default(self):
+        """r185 owner: Always on top covers the Drawer too, and it is off unless the player turns it on."""
+        h = Host((0, 0, 900, 1000))
+        with mock.patch.dict(DP.SETTINGS, {}, clear=True), mock.patch.object(D, "GAME_CLOSED", [False]):
             self.assertFalse(h.drawer_topmost_wanted())
-        with mock.patch.object(D, "GAME_CLOSED", [False]):
-            self.assertTrue(h.drawer_topmost_wanted())
+        with mock.patch.dict(DP.SETTINGS, {"on_top": False}), mock.patch.object(D, "GAME_CLOSED", [False]):
+            self.assertFalse(h.drawer_topmost_wanted())
 
     def test_closed_only_when_it_can_be_told(self):
         with mock.patch.object(D, "GAME_RECT_HOOK", lambda: None):

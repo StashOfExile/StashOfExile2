@@ -3,7 +3,6 @@
  "id": "everforest",
  "name": "Everforest Dark",
  "order": 20,
- "extends": "daybreak",
  "description": "A green forest scheme, easy on the eyes: gray-green dark, warm sand text, leaf green (Everforest by sainnhe, MIT).",
  "colors": {
   "chassis": "#1e2326",
@@ -92,7 +91,8 @@
    "top": "#374145",
    "bottom": "#1e2326",
    "text": "#dbbc7f",
-   "texture": "none"
+   "texture": "none",
+   "texture_color": "#7cc9c0"
   }
  },
  "buttons": {
@@ -231,7 +231,8 @@
   "text": "text",
   "sel_text": "#d3c6aa",
   "group": "#9da9a0",
-  "texture": "none"
+  "texture": "none",
+  "texture_color": "#7cc9c0"
  },
  "panels": {
   "viewport": {

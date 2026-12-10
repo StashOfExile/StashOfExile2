@@ -45,6 +45,37 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.6": {
+        "lead": [
+            ("✦", "New", [
+                ("•", "Game Search: tabs, one patch picker, and Compare between any two patches."),
+                ("•", "Added Atlas Trees to Farming Strategies"),
+                ("•", "Added AI Slop Dark and AI Slop Light themes"),
+                ("•", "Added Always on top option"),
+            ]),
+            ("▲", "Improved", [
+                ("•", "Added Conquerors of Wraeclast to Game Search Leagues"),
+                ("•", "Make an Item now takes any copied item"),
+                ("•", "Lists in The Forge and Under the Hood now sort by column"),
+                ("•", "Price columns now sort by worth in divines"),
+                ("•", "Farming Strategies opens on All leagues for a new league"),
+                ("•", "New league shows in the league list sooner"),
+                ("•", "Added game log line to Setup and About"),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Fixed app freezing during trade searches"),
+                ("•", "Fixed held Regex key pasting more than once"),
+                ("•", "Fixed Drawer key not bringing the app in front of the game"),
+                ("•", "Repeated Search presses should no longer send extra searches"),
+                ("•", "Light themes should no longer hide hovered rows"),
+                ("•", "Campaign Helper should now close Act 5 when Act 6 starts"),
+                ("•", "Potential fix for price checks failing on a stat removed in a patch"),
+            ]),
+            ("✕", "Removed", [
+                ("•", "Removed the Drawer handle"),
+            ]),
+        ],
+    },
     "3.4.5": {
         "lead": [
             ("▲", "Improved", [

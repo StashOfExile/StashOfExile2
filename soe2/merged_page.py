@@ -349,9 +349,8 @@ class MergedOverlay:
         """The overlay's parts that show (Options › On the overlay) - in a campaign zone without the map's rank, its
         name, Maps and Avg."""
         ln = dict(self.tracker_cfg()["lines"])
-        # 2.132.6 (feedback: remove the map name from the bar - it only needs registering internally): the map's name
-        # is never on the overlay (it's still known - the rank, Map Library, the logs)
-        ln["where"] = False
+        # 3.4.6 owner, 1 Dec: Map name has its own switch (it was forced off here since 2.132.6, yet the Bar and the
+        # Panel still showed the name under Map timer's switch)
         if self.ov_camp_mode():
             ln.update(rank=False, where=False, maps=False, avg=False)
         return ln
@@ -1355,24 +1354,26 @@ class MergedOverlay:
         face = P.get("cell_bg") or P["bg"]
         on = kind == "Primary"
         bg = mix(face, acc, 0.22) if on else face
+        from .style import own_colors
         try:
             st = ttk.Style(self.root)
             # (the app's buttons are drawn from images in its colors - these use the plain frame in the overlay's)
             st.layout(name, [("Button.border", {"sticky": "nswe", "border": "1", "children": [
                 ("Button.focus", {"sticky": "nswe", "children": [("Button.padding", {"sticky": "nswe", "children": [
                     ("Button.label", {"sticky": "nswe"})]})]})]})])
-            st.configure(name, font=(P.get("body") or P.get("font") or "Segoe UI", size, "bold" if on else "normal"),
-                         anchor="center",
-                         padding=(self.ov_px(8), self.ov_px(4)), background=bg,
-                         foreground=P["text"] if on else (P["text"] if kind != "Quiet" else P["text"]),
-                         bordercolor=acc if on else P["line"], lightcolor=bg, darkcolor=bg,
-                         focuscolor=acc, relief="solid", borderwidth=1)
-            hov = mix(bg, P["text"], 0.10)
-            st.map(name, background=[("disabled", P["bg"]), ("pressed", mix(bg, acc, 0.35)), ("active", hov),
-                                     ("!disabled", bg)],          # (the last: the app's own Primary orange never shows)
-                   foreground=[("disabled", P["muted"]), ("!disabled", P["text"])],
-                   bordercolor=[("active", acc), ("!disabled", acc if on else P["line"])],
-                   lightcolor=[("active", hov), ("!disabled", bg)], darkcolor=[("active", hov), ("!disabled", bg)])
+            with own_colors():                    # r189 owner: the mixed shades stay the overlay style's
+                st.configure(name, font=(P.get("body") or P.get("font") or "Segoe UI", size, "bold" if on else "normal"),
+                             anchor="center",
+                             padding=(self.ov_px(8), self.ov_px(4)), background=bg,
+                             foreground=P["text"] if on else (P["text"] if kind != "Quiet" else P["text"]),
+                             bordercolor=acc if on else P["line"], lightcolor=bg, darkcolor=bg,
+                             focuscolor=acc, relief="solid", borderwidth=1)
+                hov = mix(bg, P["text"], 0.10)
+                st.map(name, background=[("disabled", P["bg"]), ("pressed", mix(bg, acc, 0.35)), ("active", hov),
+                                         ("!disabled", bg)],          # (the last: the app's own Primary orange never shows)
+                       foreground=[("disabled", P["muted"]), ("!disabled", P["text"])],
+                       bordercolor=[("active", acc), ("!disabled", acc if on else P["line"])],
+                       lightcolor=[("active", hov), ("!disabled", bg)], darkcolor=[("active", hov), ("!disabled", bg)])
         except tk.TclError:
             return style
         return name

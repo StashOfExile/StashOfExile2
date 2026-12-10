@@ -23,6 +23,7 @@ PUT_AWAY = "minimize"       # "minimize" (taskbar button stays) | "withdraw" (th
 DRAWER_MIN = (900, 400)     # root.minsize per shape
 FULL_MIN = (1000, 560)
 DEFAULT_KEY = "Ctrl+Shift+Space"
+HANDLE = False              # r193 owner, 10 Dec: the handle on the screen edge is off; the Drawer key still works
 SHAPES = ("drawer", "full")
 AWAY, SHOWN = "away", "shown"
 
@@ -302,7 +303,9 @@ def _user32():
                 ("GetClassNameW", i, [vp, wintypes.LPWSTR, i]), ("GetWindowTextW", i, [vp, wintypes.LPWSTR, i]),
                 ("GetCursorPos", wintypes.BOOL, [ctypes.POINTER(wintypes.POINT)]),
                 ("IsWindowVisible", wintypes.BOOL, [vp]), ("IsIconic", wintypes.BOOL, [vp]),
-                ("MonitorFromPoint", vp, [wintypes.POINT, wintypes.DWORD])):
+                ("MonitorFromPoint", vp, [wintypes.POINT, wintypes.DWORD]),
+                ("AttachThreadInput", wintypes.BOOL, [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]),
+                ("BringWindowToTop", wintypes.BOOL, [vp]), ("SetActiveWindow", vp, [vp])):
             f = getattr(u, name)
             f.restype, f.argtypes = res, args
         for name in ("GetWindowDpiAwarenessContext", "SetThreadDpiAwarenessContext"):     # Win10 1607+
@@ -311,6 +314,20 @@ def _user32():
                 f.restype, f.argtypes = vp, [vp]
         _U[0] = u
     return _U[0]
+
+
+_K = [None]
+
+
+def _kernel32():
+    """A private kernel32 handle, for GetCurrentThreadId."""
+    if _K[0] is None:
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.GetCurrentThreadId.restype, k.GetCurrentThreadId.argtypes = wintypes.DWORD, []
+        _K[0] = k
+    return _K[0]
 
 
 UI_DPI = "gdiscaled"         # the window thread's DPI: "gdiscaled" (Windows scales every window, crisp text) |
@@ -498,32 +515,41 @@ def set_foreground(hwnd):
 
 
 def force_foreground(hwnd):
-    """r75 owner (the Calculator took no keys until clicked): Windows refuses SetForegroundWindow to a program the
-    player didn't just click. Joining the front window's input queue for the call lets it through. Window management
-    only - nothing is sent to the game. -> True when hwnd is in front after."""
+    """Bring our window hwnd in front and give it the keyboard. -> True when hwnd is in front after.
+    Windows refuses SetForegroundWindow to a program that didn't get the last key press, and the Drawer key reaches
+    the app through the low-level keyboard hook, so a plain call only makes the taskbar button blink. r75 owner: the
+    Calculator took no keys until clicked; 9 Dec owner: the Drawer key left the app behind the game.
+    The way through: this thread joins the front window's input for the calls, then leaves it again. Window
+    management of our own window only: no key, mouse or other input is ever sent, to the game or anyone."""
     if not hwnd:
         return False
     try:
-        import ctypes
         u = _user32()
+        if u.IsIconic(hwnd):
+            u.ShowWindow(hwnd, 9)                          # SW_RESTORE
         fg = u.GetForegroundWindow()
         if fg == hwnd:
             return True
         u.SetForegroundWindow(hwnd)
         if u.GetForegroundWindow() == hwnd:
             return True
-        k = ctypes.windll.kernel32
-        them = ctypes.windll.user32.GetWindowThreadProcessId(ctypes.c_void_p(fg), None) if fg else 0
-        me = k.GetCurrentThreadId()
-        if them and them != me:
-            ctypes.windll.user32.AttachThreadInput(them, me, True)
+        them = u.GetWindowThreadProcessId(fg, None) if fg else 0
+        me = _kernel32().GetCurrentThreadId()     # only when the plain call was refused
+        if them and them != me and u.AttachThreadInput(me, them, True):
             try:
-                ctypes.windll.user32.BringWindowToTop(ctypes.c_void_p(hwnd))
+                u.BringWindowToTop(hwnd)
                 u.SetForegroundWindow(hwnd)
+                u.SetActiveWindow(hwnd)
             finally:
-                ctypes.windll.user32.AttachThreadInput(them, me, False)
+                u.AttachThreadInput(me, them, False)       # always undone, whatever failed above
         return u.GetForegroundWindow() == hwnd
-    except Exception:
+    except Exception as e:
+        crumb("force foreground failed", e.__class__.__name__)
+        try:
+            from . import buglog
+            buglog.record("debug", "drawer.force_foreground", e.__class__.__name__)
+        except Exception as e2:
+            crumb("log failed", e2.__class__.__name__)
         return False
 
 
@@ -858,6 +884,8 @@ class Win32(TkOnly):
                     self._pos(h, self._grown(h, rect))    # exact, whatever the restore did
         except Exception:
             pass
+        if h and not force_foreground(h):                 # 9 Dec owner: Tk's focus_force alone was refused, so
+            crumb("front refused")                        # the app blinked in the taskbar behind the game
         self.root.lift()
         try:
             self.root.focus_force()

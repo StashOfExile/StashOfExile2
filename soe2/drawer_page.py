@@ -19,6 +19,7 @@ from . import buglog
 from . import drawer as D
 from .config import pretty_version, save_json, SETTINGS
 from .style import bind_own_configure
+from .ui.tabstrip import TabStrip
 
 
 
@@ -112,8 +113,8 @@ class DrawerHost:
         self.root.after(9000, self.drawer_startup)               # (if the start-up screen never says it closed)
 
     def drawer_startup(self):
-        """Once the start-up screen has closed: the Drawer shape starts put away, with one toast saying how to
-        open it. A Full window (or a Full window for this session) stays where it is."""
+        """Once the start-up screen has closed: the Drawer shape starts shown on the game's edge. A Full window (or
+        a Full window for this session) stays where it is."""
         if self._drawer_started:
             return
         self._drawer_started = True
@@ -124,9 +125,11 @@ class DrawerHost:
             return
         if self._drawer_user_shown:                   # (already shown on purpose - a price check, a test)
             return self.drawer_redock(force=True)
-        self.drawer_put_away("start")
-        k = self.drawer_key_label()
-        self.root.after(400, lambda: self.app_toast(f"Stash of Exile 2 is running: {k} shows it.", "Drawer"))
+        self.drawer_start_shown()
+
+    def drawer_start_shown(self):
+        """The Drawer shape starts shown on the game's edge. The game keeps the keyboard when it is open."""
+        self.app_show(focus=not D.GAME_OPEN[0], why="restore")
 
     # ---------------------------------------------------------------- questions: when they may be asked
     def asks_open(self):
@@ -172,7 +175,7 @@ class DrawerHost:
 
     def _drawer_asks_done(self):
         """Everything that had to be asked at this start has been: the first run is over, and a Drawer that started
-        as a Full window for it takes over now (put away - the key shows it)."""
+        as a Full window for it takes over now, shown."""
         c = self.drawer_cfg()
         if not c.get("first_run_done"):
             c["first_run_done"] = True
@@ -181,7 +184,7 @@ class DrawerHost:
         st = self.drawer_st
         if st.session_full and st.shape == "drawer" and self.drawer_key_label():
             st.session_full = False
-            self.drawer_put_away("start")
+            self.drawer_start_shown()
             k = self.drawer_key_label()
             self.root.after(400, lambda: self.app_toast(f"This is the Drawer. {k} or Esc puts it away; the same "
                                                         "key brings it back.", "Drawer"))
@@ -281,9 +284,12 @@ class DrawerHost:
     def drawer_topmost_wanted(self):
         """Is the app's window on top now? (apply_topmost's rule - Windows' own answer isn't read back: on Linux
         it depends on the window manager.) The Drawer unless the game is known to be closed; a Full window with Keep on top."""
+        # r185 owner, 9 Dec: Settings › General › Always on top is for both shapes; off by default for the Drawer too
+        if not SETTINGS.get("on_top", False):
+            return False
         if self.drawer_shown_as_drawer():                 # 3.3.0 owner: the Drawer is on top over the game only
             return not D.GAME_CLOSED[0]
-        return bool(SETTINGS.get("on_top", True))
+        return True
 
     def drawer_lift_dialogs(self):
         """After the app's window was put on top again (shown, re-docked): its open pop-ups go over it."""
@@ -463,7 +469,7 @@ class DrawerHost:
             self.root.minsize(*D.DRAWER_MIN)
             self._drawer_geom = "drawer"
         D.SHOWN_DRAWER[0] = shape == "drawer"
-        topmost = not D.GAME_CLOSED[0] if shape == "drawer" else bool(SETTINGS.get("on_top", True))
+        topmost = bool(SETTINGS.get("on_top", False)) and (not D.GAME_CLOSED[0] if shape == "drawer" else True)
         fg = None
         if focus:
             self.drawer_ad.show_focused(rect)
@@ -491,7 +497,7 @@ class DrawerHost:
                 self.log_error(f"opening {page}")
         if hasattr(self, "shell"):
             self.root.after(30, self.shell.show_all)
-        self.root.after(300, lambda: self._drawer_check_shown(focus, fg))
+        self.root.after(300, lambda: self._drawer_check_shown(focus, fg, why))
         self.drawer_asks_soon(1500)                 # (held questions: once the app has the keyboard)
 
     def _drawer_crumbs_on(self):
@@ -518,14 +524,23 @@ class DrawerHost:
             buglog.caught()
         return D.flip_for_cursor(side, D.cursor_pos(self.root, self.drawer_ad.hwnd()), self.drawer_target, game)
 
-    def _drawer_check_shown(self, focus, fg):
-        """Risk 1 (PLAN): Tk must think the window is shown 300 ms later."""
+    def _drawer_check_shown(self, focus, fg, why=""):
+        """Risk 1 (PLAN): Tk must think the window is shown 300 ms later. 9 Dec owner: the Drawer key left the app
+        behind the game, blinking in the taskbar, with its handle on the hidden Drawer's edge mid-screen. Windows:
+        a Drawer the key showed that still isn't in front is brought forward once more, else put away again, so the
+        handle goes back to the game's edge and the next press shows it."""
         try:
             if self.drawer_st.visible != D.SHOWN:
                 return
             if focus:
                 if self.root.state() in ("iconic", "withdrawn"):
                     self.root.deiconify()
+                win = getattr(self.drawer_ad, "win", False)
+                if why == "key" and win and self.drawer_st.as_drawer() and not self.drawer_app_front():
+                    if not D.force_foreground(self.drawer_ad.hwnd()):
+                        buglog.record("debug", "drawer key show", "not in front")
+                        self.drawer_st.away()
+                        self._drawer_away_now("refused")
             else:
                 self.drawer_ad.quiet_check(fg)
         except tk.TclError:
@@ -623,8 +638,8 @@ class DrawerHost:
         on = self.drawer_look_on()
         for key, w in list(getattr(sh, "windows", {}).items()):
             row = getattr(w, "_dtabs", None)
-            want = on and key in getattr(sh, "tabs", {}) and len(self._drawer_tab_list(key)) > 1
-            try:
+            try:                                           # a page with no header, the Dashboard, has no tab row
+                want = on and len(self._drawer_tab_list(key)) > 1 and bool(w.bar.winfo_manager())
                 if not want:
                     if row is not None and row.winfo_manager():
                         row.pack_forget()
@@ -639,8 +654,25 @@ class DrawerHost:
 
     def _drawer_tab_list(self, key):
         sh = self.shell
+        if key not in getattr(sh, "tabs", {}):           # r189 owner: The Forge's pages are its tabs, in the same row
+            return [title for _k, title in sh.family(key)]
         home = sh.tab_home(key)
         return ([home] if home else []) + list(sh.tab_titles(key))
+
+    def _drawer_tab_now(self, key):
+        """The tab that is open: a page's own tab, or for a page of a section such as The Forge, that page."""
+        sh = self.shell
+        if key in getattr(sh, "tabs", {}):
+            return sh.tab_current(key)
+        return next((title for k, title in sh.family(key) if k == key), None)
+
+    def _drawer_tab_open(self, key, title):
+        sh = self.shell
+        if key in getattr(sh, "tabs", {}):
+            return sh.open_tab(key, title)
+        page = next((k for k, t in sh.family(key) if t == title), None)
+        if page is not None and page != key:
+            sh.open(page)
 
     # ---------------------------------------------------------------- put away
     def drawer_put_away(self, why=""):
@@ -1085,6 +1117,8 @@ class DrawerHost:
         st = self.drawer_st
         if st.eff != "drawer" or D.GAME_CLOSED[0]:     # r123 owner: away, the tab stays; as_drawer() means shown
             return None
+        if not self.drawer_handle_on():                   # r193 owner: no handle; the Drawer key still works
+            return None
         from . import gamemon                             # 3.4.1 owner (monitors): every read in the app's pixels
         held = getattr(self, "_tab_held", None)
         if held and self._drawer_mouse_down():            # r125 owner, the tab lagged a drag: no window search
@@ -1113,6 +1147,11 @@ class DrawerHost:
         x = max(ml, min(x, mr - self.TAB_W))              # (on the game's own monitor, never past its edge)
         return int(x), y, arrow
 
+    def drawer_handle_on(self):
+        """r193 owner, 10 Dec: the Drawer handle is off. 3.4.6 has no switch, so a saved setting from a newer test
+        build is not read here."""
+        return bool(D.HANDLE)
+
     def drawer_inner_rect(self):
         """(x, y, w, h) of the Drawer as drawn - Tk's own window area, in the pixels the tab is placed in."""
         r = self.root
@@ -1122,8 +1161,43 @@ class DrawerHost:
         except tk.TclError:
             return self.drawer_ad.outer_rect()
 
+    def drawer_tab_front(self):
+        """May the handle show now? r185 owner, 9 Dec: it showed over other programs; r188: and over the app's
+        pop-up windows, such as Setup. r189 owner: it was gone while the Drawer itself was in front, so it showed
+        only some of the time. It shows while the game, one of the app's windows over the game or the app's main
+        window is in front."""
+        if sys.platform != "win32":
+            return True
+        try:
+            from .overlaywin import foreground_ok
+            return bool(foreground_ok() or self.drawer_main_in_front())
+        except Exception:
+            buglog.caught()
+            return True
+
+    def drawer_main_in_front(self):
+        """Is the app's main window, the Drawer, the window in front? A dialog or picker of the app is not."""
+        if sys.platform != "win32":
+            return False
+        try:
+            import ctypes
+            fg = ctypes.windll.user32.GetForegroundWindow()
+            own = self.drawer_ad.hwnd()
+        except Exception:
+            buglog.caught()
+            return False
+        return bool(fg) and bool(own) and int(fg) == int(own)
+
     def drawer_tab_place(self):
+        if not self.drawer_handle_on():                   # r193 owner: off - no handle window is built, no game
+            tab = getattr(self, "drawer_tab", None)       # window search on the tick; one already shown hides
+            if tab is not None and getattr(tab, "wanted", True):
+                tab.hide()
+                tab._at = None
+            return
         where = self.drawer_tab_where()
+        if where is not None and not self.drawer_tab_front():
+            where = None                                  # another program is in front, so the handle hides
         tab = getattr(self, "drawer_tab", None)
         st = self.drawer_st
         self._drawer_inner_tab_hide()
@@ -1403,71 +1477,21 @@ class DrawerHost:
         save_json("settings.json", SETTINGS)
 
 
-class DrawerTabs(tk.Canvas):
-    """A page's tabs in the Drawer (mockups.html .tabs): words in a row on the page, the open one in the text color
-    with a line under it; a click opens that tab (Shell.open_tab, as the sidebar does)."""
-
-    H = 40
+class DrawerTabs(TabStrip):
+    """A page's tabs in the Drawer: the one tab row, ui/tabstrip.py; a click opens that tab, as the sidebar does."""
 
     def __init__(self, parent, app, key):
-        from . import themes as TH
-        super().__init__(parent, height=self.H, highlightthickness=0, bd=0)
-        self.app, self.key, self.hover, self.hits = app, key, None, []
-        TH.self_painted(self)
-        TH.subscribe(lambda t: self.paint(), owner=self)
-        from .style import fit                          # 3.4.1: drawn once the size settles
-        fit(self, self.paint, min_delta=1, delay=40, both=True, draw_first=True)
-        self.bind("<Motion>", self._motion)
-        self.bind("<Leave>", lambda e: self._set_hover(None))
-        self.bind("<Button-1>", self._click)
+        self.app, self.key = app, key
+        super().__init__(parent)
 
-    def _at(self, x):
-        return next((t for x0, x1, t in self.hits if x0 <= x < x1), None)
+    def tab_list(self):
+        return self.app._drawer_tab_list(self.key)
 
-    def _motion(self, e):
-        self._set_hover(self._at(e.x))
+    def tab_now(self):
+        return self.app._drawer_tab_now(self.key)
 
-    def _set_hover(self, t):
-        if t != self.hover:
-            self.hover = t
-            self.configure(cursor="hand2" if t else "")
-            self.paint()
-
-    def _click(self, e):
-        t = self._at(e.x)
-        if t:
-            try:
-                self.app.shell.open_tab(self.key, t)
-            except Exception:
-                buglog.caught()
-
-    def paint(self):
-        from . import themes as TH
-        t = TH.ST.theme
-        if t is None:
-            return
-        sh = self.app.shell
-        self.delete("all")
-        self.hits = []
-        w = max(self.winfo_width(), 2)
-        cur = sh.tab_current(self.key)
-        with TH.raw():
-            bg = t.c("surface")
-            self.configure(bg=bg)
-            self.create_line(24, self.H - 1, w - 24, self.H - 1, fill=t.c("border"))
-            x = 24
-            for title in self.app._drawer_tab_list(self.key):
-                on = title == cur
-                tid = self.create_text(x + 12, self.H // 2, text=title, anchor="w",
-                                       font=("Segoe UI", 10, "bold" if on else "normal"),
-                                       fill=t.c("text_strong") if on else t.c("text") if title == self.hover else
-                                       t.c("text_muted"))
-                bb = self.bbox(tid) or (x, 0, x + 60, self.H)
-                x1 = bb[2] + 12
-                if on:                                     # (the open tab: bold, and the theme's accent under it)
-                    self.create_rectangle(x, self.H - 3, x1, self.H - 1, fill=t.c("accent"), outline="")
-                self.hits.append((x, x1, title))
-                x = x1 + 2
+    def tab_open(self, title):
+        self.app._drawer_tab_open(self.key, title)
 
 
 class IconButton(tk.Label):
