@@ -23,6 +23,7 @@ PUT_AWAY = "minimize"       # "minimize" (taskbar button stays) | "withdraw" (th
 DRAWER_MIN = (900, 400)     # root.minsize per shape
 FULL_MIN = (1000, 560)
 DEFAULT_KEY = "Ctrl+Shift+Space"
+HANDLE = False              # r193 owner, 10 Dec: the handle on the screen edge is off; the Drawer key still works
 SHAPES = ("drawer", "full")
 AWAY, SHOWN = "away", "shown"
 

@@ -1116,6 +1116,8 @@ class DrawerHost:
         st = self.drawer_st
         if st.eff != "drawer" or D.GAME_CLOSED[0]:     # r123 owner: away, the tab stays; as_drawer() means shown
             return None
+        if not self.drawer_handle_on():                   # r193 owner: no handle; the Drawer key still works
+            return None
         from . import gamemon                             # 3.4.1 owner (monitors): every read in the app's pixels
         held = getattr(self, "_tab_held", None)
         if held and self._drawer_mouse_down():            # r125 owner, the tab lagged a drag: no window search
@@ -1143,6 +1145,11 @@ class DrawerHost:
             arrow = "‹" if right else "›"
         x = max(ml, min(x, mr - self.TAB_W))              # (on the game's own monitor, never past its edge)
         return int(x), y, arrow
+
+    def drawer_handle_on(self):
+        """r193 owner, 10 Dec: the Drawer handle is off. 3.4.6 has no switch, so a saved setting from a newer test
+        build is not read here."""
+        return bool(D.HANDLE)
 
     def drawer_inner_rect(self):
         """(x, y, w, h) of the Drawer as drawn - Tk's own window area, in the pixels the tab is placed in."""
@@ -1181,6 +1188,12 @@ class DrawerHost:
         return bool(fg) and bool(own) and int(fg) == int(own)
 
     def drawer_tab_place(self):
+        if not self.drawer_handle_on():                   # r193 owner: off - no handle window is built, no game
+            tab = getattr(self, "drawer_tab", None)       # window search on the tick; one already shown hides
+            if tab is not None and getattr(tab, "wanted", True):
+                tab.hide()
+                tab._at = None
+            return
         where = self.drawer_tab_where()
         if where is not None and not self.drawer_tab_front():
             where = None                                  # another program is in front, so the handle hides

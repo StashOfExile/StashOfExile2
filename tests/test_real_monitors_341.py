@@ -95,6 +95,9 @@ class Layout(unittest.TestCase):
                 self.drawer_st, self.root = St(), None
                 self.drawer_st.side = side
 
+            def drawer_handle_on(self):            # r193: off by default; this places a switched-on handle
+                return True
+
             def drawer_is_away(self):
                 return True
         for where, m in (("main", MAIN), ("right", RIGHT), ("left", LEFT)):

@@ -68,6 +68,9 @@ class App(PAGE):
     def drawer_target(self):
         return getattr(self, "want", None)
 
+    def drawer_handle_on(self):                            # r193: off by default; these tests place a switched-on handle
+        return True
+
 
 class Where(unittest.TestCase):
     def at(self, st, game=GAME):
