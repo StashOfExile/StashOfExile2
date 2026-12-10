@@ -357,6 +357,25 @@ class RateLimited(RuntimeError):
     tried again by the app - the person presses Search again after the wait."""
 
 
+class Refused(RuntimeError):
+    """The site said 4xx or 5xx. status: the HTTP status; code: GGG's error code from the reply's JSON, or None.
+    GGG's developer guidelines: decide on the code, never on the message."""
+
+    def __init__(self, note, status=None, code=None):
+        super().__init__(note)
+        self.status, self.code = status, code
+
+
+def error_code(r):
+    """GGG's error code in a refused reply, {"error": {"code": 2, ...}} -> 2; None when there is none."""
+    try:
+        code = (r.json().get("error") or {}).get("code")
+    except Exception:
+        buglog.caught()                                 # a reply that isn't JSON: no code
+        return None
+    return code if isinstance(code, int) else None
+
+
 LIMITER = Limiter()
 
 
@@ -421,5 +440,5 @@ def call(method, url, **kw):
             buglog.record("net", f"HTTP {r.status_code}", detail=note + f"  | headers: {keep}")
         except Exception:
             buglog.caught()
-        raise RuntimeError(note)
+        raise Refused(note, r.status_code, error_code(r))
     return r.json()
