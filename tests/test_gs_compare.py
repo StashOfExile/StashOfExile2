@@ -52,6 +52,39 @@ class ChangeRows(unittest.TestCase):
         self.assertEqual(gamesnap.change_rows(self.t.name, ["0.5.2", "0.5.2"]), [])
 
 
+class PatchView(unittest.TestCase):
+    """a37: one patch for all of Game Search, read from the snapshot and the uniques' histories."""
+
+    def setUp(self):
+        gamesnap.reset()
+        self.addCleanup(gamesnap.reset)
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        astra = {"group": "Amulets", "implicit": ["+(5-7) to all Attributes"],
+                 "explicit": ["+(50-100) to all Attributes"],
+                 "versions": {"Current": ["+(5-7) to all Attributes", "+(50-100) to all Attributes"],
+                              "Pre 0.2.0": ["+(5-7) to all Attributes", "+(80-100) to all Attributes"]}}
+        with gzip.open(os.path.join(self.t.name, "poe2-0.5.5.10.json.gz"), "wt") as f:
+            json.dump({"game_version": "0.5.5.10", "uniques": {"Astramentis": astra},
+                       "gems": {"Fireball": {"text": "Shoots a ball", "first_level": ["10 damage"]}}}, f)
+
+    def test_list(self):
+        got = gamesnap.patch_list(self.t.name)
+        self.assertEqual(got[0], "0.5.5.10")
+        self.assertIn("0.2.0", got)
+        self.assertIn("0.1.0", got)
+        self.assertNotIn("0.5.5", got)
+
+    def test_lines(self):
+        row = {"n": "Astramentis", "g": "Unique Items"}
+        self.assertEqual(gamesnap.lines_at(row, "0.1.0", self.t.name)[1], "+(80-100) to all Attributes")
+        self.assertEqual(gamesnap.lines_at(row, "0.5.5.10", self.t.name)[1], "+(50-100) to all Attributes")
+        gem = {"n": "Fireball", "g": "Skill Gems"}
+        self.assertEqual(gamesnap.lines_at(gem, "0.5.5.10", self.t.name), ["Shoots a ball", "10 damage"])
+        self.assertIsNone(gamesnap.lines_at(gem, "0.2.0", self.t.name), "no snapshot of that patch")
+        self.assertIsNone(gamesnap.lines_at({"n": "Iron Ring", "g": "Rings"}, "0.2.0", self.t.name))
+
+
 class Bar(unittest.TestCase):
     """The two dropdowns: a pick saves the pair and keeps the page's widgets."""
 

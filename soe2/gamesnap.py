@@ -231,3 +231,44 @@ def change_rows(path=None, picked=None):
     for n in cmp["gone_gems"]:
         add(n, og[n].get("type") or "Gem", "Removed", [])
     return rows
+
+
+# ---------------------------------------------------------------- a37: one patch for Game Search, and Compare
+GEM_GROUPS = ("Skill Gems", "Support Gems", "Spirit Gems")
+
+
+def patch_list(path=None):
+    """Every patch Game Search can show, newest first: the snapshots, and the patches the uniques' histories and
+    the leagues name."""
+    from .core import patchdiff
+    vs = versions(path)
+    if not vs:
+        return []
+    try:
+        from .moneymakers import LEAGUE_HISTORY
+        leagues = [gv for _lg, gv, *_r in LEAGUE_HISTORY]
+    except ImportError:
+        leagues = []
+    return patchdiff.patches(vs, load(vs[-1], path), leagues)
+
+
+def lines_at(row, patch, path=None):
+    """A Game Search row's lines at that patch, or None when there is no data for it there. A unique: from the first
+    snapshot at or after the patch, through its history. A gem: from a snapshot of that very patch."""
+    from .core import patchdiff
+    vs = versions(path)
+    if not vs or not patch:
+        return None
+    name, group = (row or {}).get("n"), (row or {}).get("g")
+    if group == "Unique Items":
+        at = next((v for v in vs if _vkey(v) >= _vkey(patch)), None)
+        if at is None:
+            return None
+        return patchdiff.unique_lines_at((load(at, path).get("uniques") or {}).get(name), patch, at)
+    if group in GEM_GROUPS and patch in vs:
+        g = (load(patch, path).get("gems") or {}).get(name)
+        if g is None:
+            return None
+        return [x for x in [g.get("text") or ""] + list(g.get("first_level") or []) + list(g.get("last_level") or [])
+                if x]
+    return None
