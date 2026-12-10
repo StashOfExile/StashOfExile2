@@ -4,6 +4,7 @@ installs only."""
 import inspect
 import os
 import sys
+import types
 import tkinter as tk
 import unittest
 from types import SimpleNamespace
