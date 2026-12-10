@@ -384,10 +384,22 @@ class SearchPage:
         new_box = dropdown(row, self.gs_cmp[1], names, on_pick=lambda _v: self.gs_compare_pick())
         new_box.pack(side="left")
         self.gs_cmp_boxes = (old_box, new_box)
+        self.gs_cmp_note = tk.Label(row, text="", bg=P1, fg=C["accent"],
+                                    font=("Segoe UI", 9))
+        self.gs_cmp_note.pack(side="left", padx=(12, 0))
+        self._gs_cmp_note_set()
+
+    SAME_VERSION = "! Pick two different versions to compare."      # proposed words, waiting for the owner
+
+    def _gs_cmp_note_set(self):
+        """Both boxes on one version: a mark and words beside them, since the Changed in group then has nothing."""
+        same = len({v.get() for v in self.gs_cmp}) == 1
+        self.gs_cmp_note.config(text=self.SAME_VERSION if same else "")
 
     def gs_compare_pick(self):
         """A new pair: the Changed in rows are worked out again for it; the list stays where it is."""
         picked = [self.gs_vlabels.get(v.get()) for v in self.gs_cmp]
+        self._gs_cmp_note_set()
         if picked == SETTINGS.get("gs_compare"):
             return
         SETTINGS["gs_compare"] = picked

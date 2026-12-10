@@ -85,6 +85,12 @@ class Bar(unittest.TestCase):
                 fg.assert_called_once()
                 page.gs_compare_pick()
                 fg.assert_called_once()                       # the same pair: nothing is read again
+            self.assertEqual(page.gs_cmp_note.cget("text"), "")
+            page.gs_cmp[0].set("L 0.5.5.10")
+            with mock.patch.object(SP, "save_json"), mock.patch.object(SP.gamesearch, "forget"), \
+                    mock.patch.object(SP.gamesearch, "load", return_value={"order": []}):
+                page.gs_compare_pick()
+            self.assertEqual(page.gs_cmp_note.cget("text"), page.SAME_VERSION, "the same version twice says so")
             self.assertIs(page.gs_cmp_boxes[0], boxes[0])
             self.assertTrue(boxes[0].winfo_exists())
         finally:
