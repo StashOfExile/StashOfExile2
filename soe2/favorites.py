@@ -93,9 +93,28 @@ def link_name(q):
     return "Trade search"
 
 
+def _ticked(g):
+    return [f for f in g.get("filters") or [] if isinstance(f, dict) and not f.get("disabled")]
+
+
+def heal_stats(q):
+    """r194 owner, 10 Dec: a favorite with every stat group switched off went out with no stats and the trade site
+    sent 10,000 unrelated items. While no group that is on has a ticked stat, the groups that are off but still
+    hold ticked stats are switched back on. Changes q in place -> True when it changed something."""
+    groups = [g for g in (q or {}).get("stats") or [] if isinstance(g, dict)]
+    if any(_ticked(g) for g in groups if not g.get("disabled")):
+        return False
+    off = [g for g in groups if g.get("disabled") and _ticked(g)]
+    for g in off:
+        g.pop("disabled", None)
+    return bool(off)
+
+
 def clean_query(q):
-    """The search as the trade site should get it: filters and groups switched off are left out."""
+    """The search as the trade site should get it: filters and groups switched off are left out, except that a
+    favorite with ticked stats never goes out with none - heal_stats."""
     q = copy.deepcopy(q or {})
+    heal_stats(q)
     stats = []
     for g in q.get("stats") or []:
         if g.get("disabled"):
