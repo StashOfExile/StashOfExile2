@@ -43,7 +43,7 @@ REPORT_HEAD = ("It becomes a public issue on GitHub at StashOfExile/StashOfExile
                "developer is told. It always adds the app version, the Windows version, your screen class "
                "(like 1440p) and your league. Your account name, character names and Windows user name are taken out. "
                "Below is exactly what goes, word for word. Don't paste whispers or chat.")
-SETUP_TIP = "Only your display scale and game window size, never the game's files or a picture."
+SETUP_TIP = "Your screens, game window and read language; never the game's files or a picture."
 
 
 def os_line():
