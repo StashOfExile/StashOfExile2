@@ -43,6 +43,7 @@ class CardList(tk.Frame):
             "mono": tkfont.Font(family="Consolas", size=9),
         }
         self.rows, self.opened, self.more, self.terms = [], set(), 0, []
+        self.patchview = None                                # a37: row -> its lines at the patch shown, or Compare
         self.tops, self.layouts, self.total, self.width = [], {}, 0, 0
         self.drawn = False
         self._hits = []
@@ -222,14 +223,20 @@ class CardList(tk.Frame):
                 tops.append(yy)
             state["y"], state["cut"] = max(tops) + 2, False
 
+        pv = self.patchview(r) if self.patchview else None
+
         def block_lines():
+            if pv and pv.get("rows") is not None:
+                state["y"] = self._compare(ops, pv, x0, right, state["y"] + 2) + 2
+                return
             if c.get("cols") and side_by_side():
                 return block_cols()
             y = state["y"]
             if c["props"] or c["req"]:
                 y += 2
             shown_lines, cut = 0, False
-            all_lines = [(t, "text") for t in c["lines"]] + [(t, "muted") for t in c["muted"]]
+            lines = pv["lines"] if pv and pv.get("lines") is not None else c["lines"]
+            all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in c["muted"]]
             for t, col in all_lines:
                 for ln in self._wrap(t, F["line"], right - x0, numbers=True):
                     if not opened and shown_lines >= CLOSED_LINES:
@@ -282,6 +289,55 @@ class CardList(tk.Frame):
         self.layouts[key] = lay
         return lay
 
+    MARK = {"added": ("+ added", "green"), "removed": ("− removed", "red"), "changed": ("~ changed", "accent")}
+    STACK_BELOW = 260                                        # a column narrower than this: A over B
+
+    def _put_lines(self, ops, text, x, y, width, colour="text"):
+        """One line of a column, wrapped, its numbers bold -> the y under it."""
+        F = self.fonts
+        for row in self._wrap(text, F["line"], max(80, width), numbers=True) or [[]]:
+            for wd, isnum, px in row:
+                ops.append(("text", x + px, y, wd, F["num"] if isnum else F["line"],
+                            "steel" if isnum and colour == "text" else colour, "nw", {}))
+            y += F["line"].metrics("linespace") + 1
+        return y
+
+    def _compare(self, ops, pv, x0, right, y):
+        """a37 Compare: "<Patch A> vs <Patch B>", each line beside its match with a word and a color when it differs.
+        Narrow, as in the Drawer: A's lines under its heading, then B's under "vs <Patch B>". -> the y under it."""
+        F = self.fonts
+        ha, hb = pv["heads"]
+        gut = max(F["kind"].measure(w) for w, _c in self.MARK.values()) + 10
+        colw = (right - x0 - gut - 12) // 2
+        lh = F["kind"].metrics("linespace") + 3
+        if colw < self.STACK_BELOW:
+            for head, side in ((ha, 1), ("vs " + hb, 2)):
+                ops.append(("text", x0, y, head, F["kind"], "accent", "nw", {}))
+                y += lh
+                for row in pv["rows"]:
+                    if not row[side]:
+                        continue
+                    word, colour = self.MARK.get(row[0], ("", "muted"))
+                    if word:
+                        ops.append(("text", x0, y + 1, word, F["kind"], colour, "nw", {}))
+                    y = self._put_lines(ops, row[side], x0 + gut, y, right - x0 - gut) + 2
+                y += 4
+            return y
+        xa, xb = x0 + gut, x0 + gut + colw + 12
+        ops.append(("text", xa, y, ha, F["kind"], "accent", "nw", {}))
+        vx = xb - 6 - F["kind"].measure("vs")
+        ops.append(("text", vx, y, "vs", F["kind"], "muted", "nw", {}))
+        ops.append(("text", xb, y, hb, F["kind"], "accent", "nw", {}))
+        y += lh
+        for kind, a, b in pv["rows"]:
+            word, colour = self.MARK.get(kind, ("", "muted"))
+            if word:
+                ops.append(("text", x0, y + 1, word, F["kind"], colour, "nw", {}))
+            ya = self._put_lines(ops, a, xa, y, colw) if a else self._put_lines(ops, "—", xa, y, colw, "muted")
+            yb = self._put_lines(ops, b, xb, y, colw) if b else self._put_lines(ops, "—", xb, y, colw, "muted")
+            y = max(ya, yb) + 3
+        return y
+
     # ---------------------------------------------------------------- drawing
     def _redraw(self):
         cv = self.canvas
@@ -292,7 +348,8 @@ class CardList(tk.Frame):
         top = cv.canvasy(0)
         bottom = top + max(cv.winfo_height(), 200)
         i = max(0, bisect.bisect_right(self.tops, top) - 1)
-        col = {"text": C["text"], "muted": C["muted"], "accent": C["accent"], "steel": C["steel"]}
+        col = {"text": C["text"], "muted": C["muted"], "accent": C["accent"], "steel": C["steel"], "green": C["green"],
+               "red": C["red"]}
         self._imgs = []
         while i < len(self.rows) and self.tops[i] <= bottom:
             r, ty = self.rows[i], self.tops[i]

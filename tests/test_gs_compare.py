@@ -86,51 +86,57 @@ class PatchView(unittest.TestCase):
 
 
 class Bar(unittest.TestCase):
-    """The two dropdowns: a pick saves the pair and keeps the page's widgets."""
+    """The patch row: the patch shown, Compare, and vs the other patch. A pick saves the pair and keeps the widgets."""
 
     def test_pick_saves_and_keeps_widgets(self):
         from unittest import mock
         from soe2 import search_page as SP
+        from soe2.pages import gs_tabs as GT
         from soe2.config import SETTINGS
         try:
             root = tk.Tk()
         except tk.TclError as e:
             self.skipTest(f"no display: {e}")
-        was = SETTINGS.get("gs_compare")
+        was = {k: SETTINGS.get(k) for k in ("gs_compare", "gs_side_by_side")}
         try:
             root.withdraw()
             row = tk.Frame(root)
             row.pack()
             page = SP.SearchPage.__new__(SP.SearchPage)                  # the App mixin, without the App
-            fake = type("S", (), {"versions": staticmethod(lambda: VS), "pick_pair": staticmethod(gamesnap.pick_pair),
-                                  "label": staticmethod(lambda v: f"L {v}")})
-            SETTINGS.pop("gs_compare", None)
-            page._gs_compare_bar(row, fake)
+            page.gs_tabs, page.gs_tab_cur, page.gs_active, page.gs_pv_cache = {}, None, None, {}
+            page.gs_render = lambda keep_scroll=False: None
+            for k in ("gs_compare", "gs_side_by_side"):
+                SETTINGS.pop(k, None)
+            with mock.patch("soe2.gamesnap.patch_list", return_value=list(reversed(VS))), \
+                    mock.patch("soe2.gamesnap.label", side_effect=lambda v: f"L {v}"):
+                page._gs_patch_bar(row)
             boxes = page.gs_cmp_boxes
-            self.assertEqual([b.get() for b in boxes], ["L 0.5.2", "L 0.5.5.10"])
+            self.assertEqual([b.get() for b in boxes], ["L 0.5.5.10", "L 0.5.2"])
             self.assertEqual(list(boxes[0].cget("values")), ["L 0.5.5.10", "L 0.5.2", "L 0.4.0.3"], "newest first")
-            page.gs_cmp[0].set("L 0.4.0.3")
-            with mock.patch.object(SP, "save_json"), mock.patch.object(SP.gamesearch, "forget") as fg, \
-                    mock.patch.object(SP.gamesearch, "load", return_value={"order": []}):
-                page.gs_render = lambda: None
-                page.gs_compare_pick()
+            self.assertFalse(page.gs_vs_box.winfo_manager(), "vs shows only while Compare is on")
+            page.gs_sbs.set(True)
+            page.gs_cmp[1].set("L 0.4.0.3")
+            with mock.patch.object(GT, "save_json"), mock.patch("soe2.gamesearch.forget") as fg:
+                page.gs_patch_pick()
                 self.assertEqual(SETTINGS["gs_compare"], ["0.4.0.3", "0.5.5.10"])
-                fg.assert_called_once()
-                page.gs_compare_pick()
-                fg.assert_called_once()                       # the same pair: nothing is read again
+                self.assertTrue(SETTINGS["gs_side_by_side"])
+                self.assertEqual(page.gs_patch_state(), ("0.5.5.10", "0.4.0.3", True))
+                self.assertTrue(page.gs_vs_box.winfo_manager())
+                page.gs_patch_pick()
+                fg.assert_not_called()                        # one snapshot here: no Changed in rows to read again
             self.assertEqual(page.gs_cmp_note.cget("text"), "")
-            page.gs_cmp[0].set("L 0.5.5.10")
-            with mock.patch.object(SP, "save_json"), mock.patch.object(SP.gamesearch, "forget"), \
-                    mock.patch.object(SP.gamesearch, "load", return_value={"order": []}):
-                page.gs_compare_pick()
+            page.gs_cmp[1].set("L 0.5.5.10")
+            with mock.patch.object(GT, "save_json"):
+                page.gs_patch_pick()
             self.assertEqual(page.gs_cmp_note.cget("text"), page.SAME_VERSION, "the same version twice says so")
             self.assertIs(page.gs_cmp_boxes[0], boxes[0])
             self.assertTrue(boxes[0].winfo_exists())
         finally:
-            if was is None:
-                SETTINGS.pop("gs_compare", None)
-            else:
-                SETTINGS["gs_compare"] = was
+            for k, v in was.items():
+                if v is None:
+                    SETTINGS.pop(k, None)
+                else:
+                    SETTINGS[k] = v
             root.destroy()
 
 
