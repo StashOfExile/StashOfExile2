@@ -17,6 +17,10 @@ SETUP_W = 980                        # Setup's width at 100 % scaling (it grows 
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
 SETUP_HELPERS_LINE = "Overlay helpers: each one alerts you or shows something on the Overlay."
 SETUP_UPDATES_LINE = "On: the app installs a new version by itself when it starts."
+# Policy re-verify 10 Dec: GGG's overlay rules want the player to know what the game's log is read for, so Setup
+# and About say it in the same words as docs/PRIVACY.md.
+GAME_LOG_LINE = ("The app reads the game's log, Client.txt, for zone changes, whispers, deaths and run times. "
+                 "It never changes the file, and the file never leaves your PC.")
 
 
 def setup_title(on, total):
@@ -348,6 +352,8 @@ class FeaturesPage:
                                 command=paint_overlay).pack(anchor="w")
                 tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(
                     fill="x", padx=(24, 0))
+            tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(gap(), 0))
             back.pack(side="right", padx=(0, 8), after=nxt)
             back.config(command=lambda: go(0))
             paint_overlay()
