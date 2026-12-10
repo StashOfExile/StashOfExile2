@@ -326,8 +326,6 @@ class FeaturesPage:
             w.setup_league.pack(side="left")
             tk.Label(lg, text="Prices come from this league.", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(
                 side="left", padx=(8, 0))
-            tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
-                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(0, 4 if st["compact"] else 8))
             old_v = st["feats"]
             count_l = count_label(lg if st["compact"] else None)
             shown = self.pages_sections(body, P2, live=False, skip=("tracker",), prefix="setup:",
@@ -354,6 +352,8 @@ class FeaturesPage:
                                 command=paint_overlay).pack(anchor="w")
                 tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(
                     fill="x", padx=(24, 0))
+            tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(gap(), 0))
             back.pack(side="right", padx=(0, 8), after=nxt)
             back.config(command=lambda: go(0))
             paint_overlay()
