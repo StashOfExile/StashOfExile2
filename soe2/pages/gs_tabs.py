@@ -216,7 +216,8 @@ class GameSearchTabs:
                         style="Bar.TCheckbutton").pack(side="left", padx=(16, 0))
         self.gs_vs = tk.Label(row, text="vs", bg=P1, fg=C["muted"], font=("Segoe UI", 9))
         self.gs_vs_box = dropdown(row, self.gs_cmp[1], names, on_pick=lambda _v: self.gs_patch_pick())
-        self.gs_cmp_note = tk.Label(row, text="", bg=P1, fg=C["accent"], font=("Segoe UI", 9))
+        self.gs_cmp_note = tk.Label(row.master, text="", bg=P1, fg=C["accent"], font=("Segoe UI", 9), anchor="w")
+        self.gs_patch_row = row                            # (the note goes on a line under it: room in the Drawer)
         self.gs_cmp_boxes = (self.gs_patch_box, self.gs_vs_box)
         self._gs_vs_show()
 
@@ -238,11 +239,16 @@ class GameSearchTabs:
         on = bool(self.gs_sbs.get())
         same = on and self.gs_cmp[0].get() == self.gs_cmp[1].get()
         self.gs_cmp_note.config(text=SAME_VERSION if same else "")
-        for w, pad in ((self.gs_vs, (8, 8)), (self.gs_vs_box, 0), (self.gs_cmp_note, (12, 0))):
+        for w, pad in ((self.gs_vs, (8, 8)), (self.gs_vs_box, 0)):
             if on and not w.winfo_manager():
                 w.pack(side="left", padx=pad)
             elif not on and w.winfo_manager():
                 w.pack_forget()
+        note = self.gs_cmp_note
+        if same and not note.winfo_manager():
+            note.pack(after=self.gs_patch_row, fill="x", padx=16, pady=(4, 0))
+        elif not same and note.winfo_manager():
+            note.pack_forget()
 
     def gs_patch_pick(self):
         """A new patch, a second patch or the switch: every tab follows; the shown one now, the others when shown."""
