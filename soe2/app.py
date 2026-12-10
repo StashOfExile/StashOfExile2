@@ -3400,7 +3400,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                         return
                     self.log_error("handling " + ev[0])
             for step in (self.copy_mark_check, self.update_status, self.update_limit_ui,    # (the copy mark: no read)
-                         self.lang_check):              # (a failure here never stops the loop)
+                         self.lang_check, self.search_buttons.paint):              # (a failure here never stops the loop)
                 try:
                     step()
                 except Exception:
@@ -3997,6 +3997,29 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 ctypes.windll.user32.FlashWindow(hwnd, True)
             except Exception:
                 buglog.caught()
+
+    @property
+    def search_buttons(self):
+        """r194: every Search button's look while its search runs or waits (ui/searchbtn.py), made on first use."""
+        sb = self.__dict__.get("_search_buttons")
+        if sb is None:
+            from .ui.searchbtn import SearchButtons
+            sb = self.__dict__["_search_buttons"] = SearchButtons(self.search_busy, LIMITER.state)
+        return sb
+
+    def search_busy(self, rid):
+        """This item's search is waiting or running: its Search buttons are gray and another press does nothing."""
+        busy = getattr(getattr(self, "engine", None), "busy", None)
+        return bool(busy(rid)) if busy is not None else False
+
+    def search_press(self, rids):
+        """A Search button, key or menu item: items whose search already waits or runs are left out, so a second
+        press sends and queues nothing (online/searchgate.py). The rest go to reprice, which keeps every rate rule."""
+        from .online import searchgate
+        todo = [r for r in rids if searchgate.may_start(self.search_busy(r))]
+        if todo:
+            self.reprice(todo)
+        return todo
 
     def reprice(self, rids):
         said = rate_blocked_text()
@@ -4936,7 +4959,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return [(f"⏫ Price next{n}", lambda: self.pricing_move(waiting, 0), bool(waiting)),
                 (f"⏬ Price last{n}", lambda: self.pricing_move(waiting, 90), bool(waiting)),
                 None,
-                ("Re-price", lambda: self.reprice(rids[:1]), len(rids) == 1),   # 3.4.1: one item per press
+                ("Re-price", lambda: self.search_press(rids[:1]),                # 3.4.1: one item per press;
+                 len(rids) == 1 and not self.search_busy(rids[0])),      # r194: gray while it searches
                 ("Copy name", lambda: self.copy_name(one, True), one is not None, "C"),
                 ("Trade Site", self.open_trade, bool(one and one.get("qid")), "O")]   # (2.105.0: no Mark ...)
 
@@ -5658,6 +5682,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         btn = getattr(self, "pc_search_btn", None) if rec.get("src") == "pc" else getattr(v, "search_btn", None)
         if btn is not None:
             try:
+                if self.search_busy(rec["id"]):                  # r194: Searching… stays while it searches
+                    from .online.searchgate import SEARCHING
+                    return btn.config(text=SEARCHING)
                 if rec.get("src") not in ("pc", "fav"):
                     return btn.config(text=self._bulk_search_text(rec))
                 if rec.get("src") == "pc":                       # (Price Checks: ↔ Broaden Search when offered)
@@ -6513,7 +6540,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return True
         for e in boxes.values():
             e.bind("<KeyRelease>", keep)
-            e.bind("<Return>", lambda _e: (self.reprice([rec["id"]]) if keep() else None, "break")[-1])
+            e.bind("<Return>", lambda _e: (self.search_press([rec["id"]]) if keep() else None, "break")[-1])
         self.card_vals[id(m)] = boxes
         return boxes
 
@@ -6886,7 +6913,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
         for key, (v, e) in boxes.items():
             e.bind("<KeyRelease>", keep)
-            e.bind("<Return>", lambda _e: (keep(), self.reprice([rec["id"]]), "break")[-1])
+            e.bind("<Return>", lambda _e: (keep(), self.search_press([rec["id"]]), "break")[-1])
         edited.bind("<Button-1>", reset)
         mark_edited()
 

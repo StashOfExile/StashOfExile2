@@ -318,7 +318,31 @@ class Engine(threading.Thread):
                 if job[1] in self.held:
                     self.held[job[1]].append((prio, job))          # paused: parked until Resume
                     return None
+                self._running = job                                # (busy() sees it with no gap after the pop)
         return job
+
+    def busy(self, rid):
+        """This item's search is waiting in the queue or running now: another Search press for it does nothing
+        (online/searchgate.py). A paused item's parked job doesn't count."""
+        with self.lock:
+            run = self.__dict__.get("_running")
+            if run and len(run) > 1 and run[0] in self.ITEM_JOBS and run[1] == rid:
+                return True
+            return any(k[1] == rid and v[2] > 0 for k, v in self.latest.items())
+
+    def run_one(self, job):
+        self._running = job
+        try:
+            getattr(self, "do_" + job[0])(*job[1:])
+        except RateLimited as e:                           # 3.0.7: stop - the person presses Resume / Search again
+            self.paused = self.rate_stopped = True
+            self.ui_q.put(("error", job[0], str(e), job[1] if len(job) > 1 else None))
+            self.ui_q.put(("rate_stop", str(e)))
+        except Exception as e:
+            self.ui_q.put(("error", job[0], str(e), job[1] if len(job) > 1 else None))
+        finally:
+            self._running = None
+        self.ui_q.put(("queue",))
 
     def run(self):
         while True:
@@ -327,15 +351,7 @@ class Engine(threading.Thread):
             job = self.take()
             if job is None:
                 continue
-            try:
-                getattr(self, "do_" + job[0])(*job[1:])
-            except RateLimited as e:                       # 3.0.7: stop - the person presses Resume / Search again
-                self.paused = self.rate_stopped = True
-                self.ui_q.put(("error", job[0], str(e), job[1] if len(job) > 1 else None))
-                self.ui_q.put(("rate_stop", str(e)))
-            except Exception as e:
-                self.ui_q.put(("error", job[0], str(e), job[1] if len(job) > 1 else None))
-            self.ui_q.put(("queue",))
+            self.run_one(job)
 
     # ---- jobs
     def _load_leagues(self):

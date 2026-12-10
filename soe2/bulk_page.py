@@ -411,6 +411,8 @@ class BulkPage:
                                      command=lambda: self.shown_rec and self.pc_add_fav(self.shown_rec, self.bk_fav_btn))
         self.bk_fav_btn.pack(side="left", padx=(8, 0))
         Tooltip(self.bk_fav_btn, "Keeps this item and its filters in Price Checks › Favorites")
+        self.bk_wait_line = self.search_line_add(btn, foot, P2, 0, self._bk_search_rec, self._bulk_search_text,
+                                                 padx=12, pady=(0, 8))
         self.item_trade_btn, self.item_mark_btn = self.bk_trade_btn, self.mark_btn     # (older callers)
         flowify(f)
         # no row picked: what this side is, and one button (it picks the first row)
@@ -530,6 +532,17 @@ class BulkPage:
             return True
         except tk.TclError:
             return False
+
+    def _bk_search_rec(self):
+        """The item the Search again button searches, or None while No item picked shows."""
+        rec = getattr(self, "shown_rec", None)
+        e = getattr(self, "bk_none", None)
+        try:
+            if rec is None or self.records.get(rec.get("id")) is not rec or (e is not None and e.winfo_manager()):
+                return None
+        except tk.TclError:
+            return None
+        return rec
 
     def bk_none_paint(self, on):
         """No row picked: the side says what it is (one button: Show the first item - grayed out while the list is
@@ -687,7 +700,8 @@ class BulkPage:
         """The picked item's price card, buttons, listings and Advanced - in place (the card stays)."""
         self.price_card_paint(self.bk_price, rec)
         try:
-            self.bk_search_btn.config(text=self._bulk_search_text(rec))
+            from .online.searchgate import SEARCHING
+            self.bk_search_btn.config(text=SEARCHING if self.search_busy(rec["id"]) else self._bulk_search_text(rec))
             self.bk_search_btn._search_tip.text = search_tip(rec)
             self.bk_trade_btn.config(state="normal" if rec.get("qid") else "disabled")
         except tk.TclError:

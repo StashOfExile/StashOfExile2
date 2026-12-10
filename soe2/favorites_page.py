@@ -1018,7 +1018,7 @@ class FavoritesPage:
         if f.get("kind") == "item":
             rec = self.fav_rec(f)
             rec["fav_searched"] = True
-            return self.reprice([rec["id"]])
+            return self.search_press([rec["id"]])
         self.fav_search_link(f)
 
     @staticmethod
@@ -1383,8 +1383,10 @@ class FavoritesPage:
                         filter_rows(groups[g])
         btns = tk.Frame(v.left, bg=P2)
         btns.pack(fill="x", pady=(8, 0))
-        ttk.Button(btns, text="Search", command=self.fav_search).pack(      # (the one orange is the toolbar's)
-            side="left", fill="x", expand=True)
+        go = ttk.Button(btns, text="Search", command=self.fav_search)      # (the one orange is the toolbar's)
+        go.pack(side="left", fill="x", expand=True)
+        self.search_line_add(go, v.left, P2, 0, lambda: f, lambda _f: "Search", after=btns,       # r194: gray while
+                             busy_fn=lambda ff: ff["id"] in self.fav_busy)                         # it searches
         ob = trade_icon(ttk.Button(btns, text="Trade Site", command=self.fav_open_trade))   # P2: under the card
         ob.pack(side="left", padx=(8, 0))
         ttk.Button(btns, text="Copy regex", style="Quiet.TButton", command=self.fav_copy_regex).pack(   # 3.3.0 owner

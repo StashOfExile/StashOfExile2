@@ -615,7 +615,10 @@ WIDE_PX = 1100          # Price Checks: from this page width up the listings go 
 class PriceCheckPage:
     def pc_search_go(self, rec):
         """The card's orange button: ↔ Broaden Search runs the ladder's next step (one search, its boxes set to what
-        is searched); otherwise the boxes as they are (Search again)."""
+        is searched); otherwise the boxes as they are (Search again). While its search waits or runs, a press does
+        nothing: no Broaden step is used up and nothing is sent or queued (online/searchgate.py)."""
+        if self.search_busy(rec["id"]):
+            return
         said = rate_blocked_text()
         if said:                                         # rate limited: no search and no Broaden step is used up
             self.status_text, self.status_until = said, time.time() + 8
@@ -648,10 +651,21 @@ class PriceCheckPage:
         btn._search_tip = Tooltip(btn, search_tip(rec))
         return btn
 
-    @staticmethod
-    def pc_search_paint(btn, rec, again="Search again"):
-        """The orange button's words and tip, after a price comes in or a box changes."""
-        btn.config(text=search_word(rec, again))
+    def search_line_add(self, btn, parent, bg, wrap, rec_fn, word_fn, busy_word=True, busy_fn=None, **pack):
+        """r194: a Search button follows online/searchgate.py - gray and Searching… while its search runs, the wait
+        line under it while the trade site makes it wait. -> the line's Label, packed only while it has words."""
+        lab = tk.Label(parent, text="", bg=bg, fg=C["orange"], font=("Segoe UI", 9), anchor="w", justify="left",
+                       wraplength=wrap)
+        lab._pack = {"fill": "x", "pady": (4, 0), **pack}
+        self.search_buttons.add(btn, rec_fn, word_fn, line=lab, busy_word=busy_word, busy_fn=busy_fn)
+        self.search_buttons.paint()
+        return lab
+
+    def pc_search_paint(self, btn, rec, again="Search again"):
+        """The orange button's words and tip, after a price comes in or a box changes. While its search runs the
+        button keeps Searching… (online/searchgate.py)."""
+        from .online.searchgate import SEARCHING
+        btn.config(text=SEARCHING if self.search_busy(rec["id"]) else search_word(rec, again))
         tip = getattr(btn, "_search_tip", None)
         if tip is not None:
             tip.text = search_tip(rec)
@@ -1131,6 +1145,9 @@ class PriceCheckPage:
         clear.pack(fill="x", padx=8, pady=(0, 8))
         Tooltip(clear, "Clears this check from the page. History keeps it.")
         self._pc_foot_show(self.pc_fewer_btn, False)
+        self.pc_wait_line = self.search_line_add(btn, self.pc_foot, P2, 0, self._pc_cur,
+                                                 lambda r: search_word(r), padx=8, before=clear)
+        self.search_buttons.add(self.pc_fewer_btn, self._pc_cur, lambda r: BROADEN, busy_word=False)
 
     def _pc_foot_show(self, w, on):
         """Show / hide one of the footer row's buttons; the shown ones share the row evenly."""
@@ -1693,7 +1710,9 @@ class PriceCheckPage:
             self.status_text, self.status_until = f"Pricing {cur[0]}...", time.time() + 10     # currency: their
             self.stack_price(cur[0], cur[1], loud=True)  # going rate on poe.ninja's exchange - never a trade search
             return None
-        rid = self.add_item_text(text, src="pc")
+        rid = self.pc_same_busy(text)                    # r194: the same item again while its search runs: shown,
+        if rid is None:                                  # never a second search
+            rid = self.add_item_text(text, src="pc")
         if rid is None:                                  # which kind of item, and why it isn't priced (one line)
             self.status_text = self.status_line_unpriced(text)
             self.status_until = time.time() + 8
@@ -1732,6 +1751,13 @@ class PriceCheckPage:
             return rid
         self.pc_show_when_released()                     # 3.3.2: In the app - once the key is up
         return rid
+
+    def pc_same_busy(self, text):
+        """The Price Checks item with this very copy whose search still waits or runs -> its id, else None."""
+        for r in self.pc_recs():
+            if r.get("raw") == text and self.search_busy(r["id"]):
+                return r["id"]
+        return None
 
     PC_RELEASE_WAIT = 1.0                                # 3.3.2: the longest wait for the key's release, in seconds
     PC_RELEASE_TICK = 30                                 # how often it looks, in ms - a flag, never a read
@@ -1974,8 +2000,11 @@ class PriceCheckPage:
             btns = tk.Frame(v.left, bg=P2)
             btns.pack(fill="x", pady=(8, 0))
             btn = ttk.Button(btns, text="Search  •  filters changed" if rec.get("changed") else "Search",
-                             style="Primary.TButton", command=lambda: self.reprice([rec["id"]]))
+                             style="Primary.TButton", command=lambda: self.search_press([rec["id"]]))
             btn.pack(side="left", fill="x", expand=True)
+            self.search_line_add(btn, v.left, P2, wrap, lambda: rec if self.records.get(rec["id"]) is rec else None,
+                                 lambda r: "Search  •  filters changed" if r.get("changed") else "Search",
+                                 after=btns)
             if v is getattr(self, "favv", None):            # P2 (2.104.0): Open on trade site under the card
                 ob = trade_icon(ttk.Button(btns, text="Trade Site", command=self.fav_open_trade,
                                            state="normal" if rec.get("qid") else "disabled"))
@@ -2145,6 +2174,8 @@ class PriceCheckPage:
         (engine.fewer_offer - the same pick as the orange button's), then search again."""
         from .engine import fewer_offer
         from .trade import ov_key
+        if self.search_busy(rec["id"]):                  # r194: a press while it searches does nothing
+            return None
         ticked = self.pc_ticked(rec)
         b = fewer_offer(rec, ticked) if ticked else None
         m = next((x for x in ticked if ov_key(x) == b["drop"]), None) if b else None
