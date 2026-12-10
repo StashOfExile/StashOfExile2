@@ -840,6 +840,7 @@ class PricePopup:
         go.pack(side="left")                                                             # Search - one step a click)
         go._search_tip = Tooltip(go, search_tip(rec))
         self.pp_go = go
+        self.search_buttons.add(go, lambda: rec if self.records.get(rec["id"]) is rec else None, search_word)   # d66 A
         tb = self._pcpop_btn("Trade Site", self.pc_open_trade, enabled=bool(rec.get("qid")))
         trade_icon(tb, color=tb.cget("fg"), size=14).pack(side="left", padx=(8, 0))
         self._pcpop_btn("Open in app", lambda: self._pcpop_in_app(rec)).pack(side="right")
@@ -1502,7 +1503,7 @@ class PricePopup:
         if not keep():
             return "break"
         self._pp_typed = False
-        self.reprice([rec["id"]])
+        self.search_press([rec["id"]])                  # d66 A: one press, one search; a running one queues nothing
         return "break"
 
     def _pcpop_typing(self):

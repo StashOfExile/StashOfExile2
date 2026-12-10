@@ -11,6 +11,14 @@ import math
 
 SEARCHING = "Searching…"
 WAIT_LINE = "Please wait {n} s: the trade site allows only so many searches a minute."
+WAIT_LINE_LONG = "Please wait {m}:{s:02d}: the trade site allows only so many searches a minute."
+
+
+def wait_line(secs):
+    """d66 A: seconds up to a minute, minutes and seconds past it, like 9:52."""
+    if not secs:
+        return ""
+    return WAIT_LINE.format(n=secs) if secs <= 60 else WAIT_LINE_LONG.format(m=secs // 60, s=secs % 60)
 
 
 def wait_secs(busy, st):
@@ -32,7 +40,7 @@ def look(busy, st, word, busy_word=True):
     secs = wait_secs(busy, st)
     text = SEARCHING if busy and busy_word else word
     enabled = not busy and float(st.get("blocked") or 0) <= 0
-    return text, enabled, WAIT_LINE.format(n=secs) if secs else ""
+    return text, enabled, wait_line(secs)
 
 
 def may_start(busy):

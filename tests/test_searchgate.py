@@ -16,6 +16,13 @@ IDLE = {"blocked": 0, "wait": 0}
 
 
 class Look(unittest.TestCase):
+    def test_long_wait_shows_minutes_and_seconds(self):
+        """d66 A: past a minute the wait reads like 9:52."""
+        self.assertEqual(G.wait_line(592), "Please wait 9:52: the trade site allows only so many searches a minute.")
+        self.assertEqual(G.wait_line(61), "Please wait 1:01: the trade site allows only so many searches a minute.")
+        self.assertEqual(G.wait_line(60), "Please wait 60 s: the trade site allows only so many searches a minute.")
+        self.assertEqual(G.wait_line(0), "")
+
     def test_ready(self):
         self.assertEqual(G.look(False, IDLE, "Search again"), ("Search again", True, ""))
 
