@@ -17,6 +17,10 @@ SETUP_W = 980                        # Setup's width at 100 % scaling (it grows 
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
 SETUP_HELPERS_LINE = "Overlay helpers: each one alerts you or shows something on the Overlay."
 SETUP_UPDATES_LINE = "On: the app installs a new version by itself when it starts."
+# Policy re-verify 10 Dec: GGG's overlay rules want the player to know what the game's log is read for, so Setup
+# and About say it in the same words as docs/PRIVACY.md.
+GAME_LOG_LINE = ("The app reads the game's log, Client.txt, for zone changes, whispers, deaths and run times. "
+                 "It never changes the file, and the file never leaves your PC.")
 
 
 def setup_title(on, total):
@@ -322,6 +326,8 @@ class FeaturesPage:
             w.setup_league.pack(side="left")
             tk.Label(lg, text="Prices come from this league.", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(
                 side="left", padx=(8, 0))
+            tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(0, 4 if st["compact"] else 8))
             old_v = st["feats"]
             count_l = count_label(lg if st["compact"] else None)
             shown = self.pages_sections(body, P2, live=False, skip=("tracker",), prefix="setup:",

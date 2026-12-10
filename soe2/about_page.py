@@ -10,6 +10,7 @@ from . import buglog
 from .config import APP_VERSION, pretty_version, save_json, SETTINGS
 from .style import C, FONT_TITLE, Tooltip
 from .updates import REPO
+from .features_page import GAME_LOG_LINE
 
 GITHUB_URL = f"https://github.com/{REPO}"
 DISCORD_URL = "https://discord.gg/8dwn9kaGNr"
@@ -210,6 +211,7 @@ class AboutPage:
                 "One key press = one action.",
                 "The app never touches the game's memory or network traffic, and never changes game files. "
                 "It only reads the game's log, Client.txt.",
+                GAME_LOG_LINE,
                 "Prices come from the official trade site and poe.ninja.",
                 "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."):
             tk.Label(box, text=line, bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=600,
