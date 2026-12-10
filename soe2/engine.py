@@ -11,7 +11,7 @@ import time
 from . import buglog
 from .config import BASE, load_json, P, save_json, SETTINGS
 from .util import mmss
-from .net import call, STATUS, RateLimited
+from .net import call, STATUS, RateLimited, Refused
 from .rates import RATES
 from .mods import DUPS, OPTS, find_stat, norm, pretty, unmatched_text, vfilter
 from . import gear, waystone
@@ -194,6 +194,7 @@ def _game_data_id(text):
 
 
 BUILTIN_LEAGUES = ("Standard", "Hardcore")      # 3.4.0 owner: when the trade site's list can't be had
+STATS_FRESH_S = 600                              # 1.0 launch: a refused search gets a new mod list at most this often
 LEAGUE_KEEP_S = 3600                             # 1.0 launch: a saved league list is asked again at start after 1 hour
 
 
@@ -438,9 +439,9 @@ class Engine(threading.Thread):
         except Exception:
             buglog.caught()
 
-    def _load_stats(self):
+    def _load_stats(self, force=False):
         cache = P("stats_cache.json")
-        if os.path.exists(cache) and os.path.exists(P("stats_dups.json")) and os.path.exists(P("stats_options.json")) \
+        if not force and os.path.exists(cache) and os.path.exists(P("stats_dups.json")) and os.path.exists(P("stats_options.json")) \
                 and time.time() - os.path.getmtime(cache) < 86400:
             DUPS.clear()
             DUPS.update(load_json("stats_dups.json", {}))
@@ -573,11 +574,37 @@ class Engine(threading.Thread):
         """Price a record (its mods resolved first). tell() is called whenever its state changes.
         2.4.1: the item's own search filters (rec["opts"], set in the item panel) apply to every search for it."""
         from .trade import listing_rules, use_opts
+        self._stats_refresh(rec)
         use_opts(rec.get("opts"))
         try:
             return self._price_rec(rec, tell)             # one press, one search: older listings are the Listed pick
+        except Refused as e:
+            if e.status == 400 and e.code == 2:           # GGG's code 2, an invalid query: a stat id the site
+                self._stats_stale = True                  # dropped, or too many filters. Nothing is sent again now
+            raise
         finally:
             use_opts(None)
+
+    def _stats_refresh(self, rec):
+        """After a search refused with code 2, this Search press first downloads the trade site's mod list again,
+        unless it is under STATS_FRESH_S old, and matches the item's mods to it. A stat the site no longer knows is
+        then left out of the search with its note."""
+        if not getattr(self, "_stats_stale", False):
+            return
+        self._stats_stale = False
+        try:
+            if time.time() - os.path.getmtime(P("stats_cache.json")) < STATS_FRESH_S:
+                return
+        except OSError:
+            buglog.caught()                               # no saved list: download it
+        try:
+            self.table = self._load_stats(force=True)
+        except RateLimited:
+            raise
+        except Exception:
+            buglog.caught()                               # offline: the saved list stays, the search goes on
+            return
+        self.resolve_rec(rec)
 
     @staticmethod
     def _none_found(rec):
