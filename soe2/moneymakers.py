@@ -589,7 +589,8 @@ LEAGUE_HISTORY = (
     ("Rise of the Abyssal", "0.3.0", "The Third Edict", "2025-08-29", "2025-12-09"),
     ("Fate of the Vaal", "0.4.0", "The Last of the Druids", "2025-12-12", "2026-05-25"),
     ("Runes of Aldur", "0.5.0", "Return of the Ancients", "2026-05-29", ""),
-    ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", ""),
+    ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", "2026-12-11"),
+    ("Conquerors of Wraeclast", "1.0.0", "1.0 Release", "2026-12-11", ""),
 )
 ALL_LEAGUES = "All leagues"
 TAB_STRATS = "All Strats"                  # 3.3.0 owner: Farming Strategies' list tab (was Find)
@@ -607,6 +608,15 @@ def league_base(name):
     while _LEAGUE_HEAD.match(n):
         n = _LEAGUE_HEAD.sub("", n, count=1)
     return n.strip()
+
+
+def default_league(league, strats):
+    """The League filter's start: your league when it has a farming strat, else All leagues, so a new league
+    never opens on an empty list."""
+    base = league_base(league)
+    if base and any(is_farming(s) and league_of(s) == base for s in strats):
+        return base
+    return ALL_LEAGUES
 
 
 def league_version(league):

@@ -107,6 +107,16 @@ class Data(unittest.TestCase):
         self.assertEqual(MM.league_text("Forbidden Rites"), "Forbidden Rites · 0.5.5")
         self.assertEqual(MM.league_text("Standard"), "Standard")
 
+    def test_default_league(self):
+        """1.0 launch: the League filter starts on your league only when it has a strat, else on All leagues."""
+        self.assertEqual(MM.default_league("Forbidden Rites", [NOW, OLD]), "Forbidden Rites")
+        self.assertEqual(MM.default_league("HC SSF Forbidden Rites", [NOW]), "Forbidden Rites")
+        self.assertEqual(MM.default_league("Conquerors of Wraeclast", [NOW, OLD]), MM.ALL_LEAGUES)
+        self.assertEqual(MM.default_league("", [NOW]), MM.ALL_LEAGUES)
+        self.assertEqual(MM.default_league("Forbidden Rites", []), MM.ALL_LEAGUES)
+        new = dict(NOW, id="cow", league="Conquerors of Wraeclast")
+        self.assertEqual(MM.default_league("Conquerors of Wraeclast", [NOW, new]), "Conquerors of Wraeclast")
+
     def test_cards_and_made_for_you(self):
         c = MM.copied_card(TABLET)
         self.assertEqual((c["kind"], c["base"], c["uses"], c["ticked"]), ("tablet", "Breach Tablet", 10, []))
@@ -242,10 +252,19 @@ class Page(unittest.TestCase):
         fm = self.app.mm_drop_menu("filters")
         self.assertTrue(fm.entrycget(0, "label").startswith("League: "), "the Drawer's Filters ▾ has it first")
 
+    def test_league_with_no_strats_shows_all_leagues(self):
+        SETTINGS["league"] = "Some New League"
+        self.app.mm_on_show()
+        self.pump()
+        self.assertEqual(self.app.mm_league.get(), MM.ALL_LEAGUES, "your league has no strats: All leagues")
+        self.assertEqual(len(self.app.mm_find_rows), 5)
+        m = self.app.mm_drop_menu("league")
+        labels = [m.entrycget(i, "label") for i in range(m.index("end") + 1) if m.type(i) != "separator"]
+        self.assertTrue(any(lab.startswith("Some New League  (yours)  (0)") for lab in labels), labels)
+
     def test_league_empty_state(self):
         SETTINGS["league"] = "Some New League"
-        self.app.mm_league.set(self.app.mm_league_default())
-        self.app.mm_filters_changed()
+        self.app.mm_league_set("Some New League")
         self.pump()
         self.assertEqual(self.app.mm_find_rows, [])
         cv = self.app.mm_find_cv
