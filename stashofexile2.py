@@ -22,7 +22,7 @@ VERSION HISTORY
   3.4.6
        - Added Atlas Trees to Farming Strategies; Game Search tabs, patch picker and Compare
        - Added Conquerors of Wraeclast to Game Search Leagues; new league shows sooner
-       - Fixed app freezing during trade searches and repeated Search presses
+       - Fixed app freezing during trade searches; repeated Search presses should no longer send extra searches
   3.4.5
        - Renamed Craft Helper to The Forge; moved Make an Item under The Forge
        - Added Features tab to Settings; redesigned Overlay › Helpers

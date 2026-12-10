@@ -66,7 +66,7 @@ NOTES = {
                 ("•", "Fixed app freezing during trade searches"),
                 ("•", "Fixed held Regex key pasting more than once"),
                 ("•", "Fixed Drawer key not bringing the app in front of the game"),
-                ("•", "Fixed repeated Search presses sending extra searches"),
+                ("•", "Repeated Search presses should no longer send extra searches"),
                 ("•", "Light themes should no longer hide hovered rows"),
                 ("•", "Campaign Helper should now close Act 5 when Act 6 starts"),
                 ("•", "Potential fix for price checks failing on a stat removed in a patch"),
