@@ -43,6 +43,32 @@ class Leagues(unittest.TestCase):
             self.assertEqual(e._load_leagues(), ["Fate of the Vaal", "Standard"])
 
 
+    def _start(self, age):
+        """The start-up league list with a saved list this many seconds old -> (leagues, the requests made)."""
+        e = EN.Engine.__new__(EN.Engine)
+        calls = []
+        saved = {"result": [{"id": "Forbidden Rites"}, {"id": "Standard"}]}
+        fresh = {"result": [{"id": "Conquerors of Wraeclast"}, {"id": "Standard"}]}
+
+        def call(*a, **k):
+            calls.append(a)
+            return fresh
+        with mock.patch.object(EN, "call", call), mock.patch.object(EN, "load_json", lambda *a, **k: saved), \
+                mock.patch.object(EN, "save_json", lambda *a, **k: None), \
+                mock.patch.object(EN.os.path, "exists", lambda p: True), \
+                mock.patch.object(EN.os.path, "getmtime", lambda p: EN.time.time() - age):
+            return e._load_leagues(), calls
+
+    def test_a_saved_list_over_an_hour_old_is_asked_again_at_start(self):
+        leagues, calls = self._start(2 * 3600)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(leagues, ["Conquerors of Wraeclast", "Standard"])
+
+    def test_a_saved_list_under_an_hour_old_is_kept(self):
+        leagues, calls = self._start(30 * 60)
+        self.assertEqual(calls, [])
+        self.assertEqual(leagues, ["Forbidden Rites", "Standard"])
+
 def make_app(root):
     from soe2.app import App
     from soe2.features_page import FeaturesPage
