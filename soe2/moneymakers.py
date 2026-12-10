@@ -589,7 +589,8 @@ LEAGUE_HISTORY = (
     ("Rise of the Abyssal", "0.3.0", "The Third Edict", "2025-08-29", "2025-12-09"),
     ("Fate of the Vaal", "0.4.0", "The Last of the Druids", "2025-12-12", "2026-05-25"),
     ("Runes of Aldur", "0.5.0", "Return of the Ancients", "2026-05-29", ""),
-    ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", ""),
+    ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", "2026-12-11"),
+    ("Conquerors of Wraeclast", "1.0.0", "1.0 Release", "2026-12-11", ""),
 )
 ALL_LEAGUES = "All leagues"
 TAB_STRATS = "All Strats"                  # 3.3.0 owner: Farming Strategies' list tab (was Find)
