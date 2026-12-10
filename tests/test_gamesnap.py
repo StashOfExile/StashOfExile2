@@ -91,7 +91,7 @@ class Compare(unittest.TestCase):
         finally:
             gamesnap.load = orig
         self.assertEqual(c["lines"], ["+(30-40) to maximum Life"])
-        self.assertEqual(c["muted"], ["Before 0.4.0: +(3-5)% to maximum Block chance"])
+        self.assertEqual(c["muted"], [], "a37: no Before line; Compare shows the two patches side by side")
 
 
 if __name__ == "__main__":
