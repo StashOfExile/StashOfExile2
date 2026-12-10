@@ -198,8 +198,12 @@ def act(key):
 
 
 def act_order(key):
+    """An act's place in the campaign. An act the pack doesn't have yet, such as Act 5 at a launch, comes after every
+    act it has, in act number order, so each one still closes when the next begins."""
     keys = [a.get("key") for a in acts()]
-    return keys.index(key) if key in keys else len(keys)
+    if key in keys:
+        return keys.index(key)
+    return len(keys) + (int(key) if str(key).isdigit() else 0)
 
 
 def act_name(key):
