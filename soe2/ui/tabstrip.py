@@ -125,7 +125,7 @@ class TabStrip(tk.Canvas):
                 self.tag_lower(self._box(t, x, x1, on, over))
                 if on:
                     self.create_rectangle(x, self.H - 4, x1, self.H - 1, fill=t.c("accent"), outline="")
-                self.hits.append((x, x1, ("pick", key)))          # (after its ×: the × is found first)
+                self.hits.append((x, x1, ("pick", key)))          # after its ×, so the × is found first
                 x = x1 + 4
             if self.on_add is not None:
                 over = self.hover == ("add", None)

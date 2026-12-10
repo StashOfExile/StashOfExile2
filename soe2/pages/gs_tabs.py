@@ -1,4 +1,4 @@
-"""Game Search's browser-style tabs and its one patch row (a37; Roadmap i0498, n20261209z2, n20261207e).
+"""Game Search's browser-style tabs and its one patch row. Roadmap i0498, n20261209z2, n20261207e.
 
 Tabs: + opens a new one, × closes one, a click shows one. Each tab has its own search box, category and results, in a
 frame built the first time it is shown and then only shown or hidden. The shown tab's parts are the page's gs_*
@@ -217,7 +217,7 @@ class GameSearchTabs:
         self.gs_vs = tk.Label(row, text="vs", bg=P1, fg=C["muted"], font=("Segoe UI", 9))
         self.gs_vs_box = dropdown(row, self.gs_cmp[1], names, on_pick=lambda _v: self.gs_patch_pick())
         self.gs_cmp_note = tk.Label(row.master, text="", bg=P1, fg=C["accent"], font=("Segoe UI", 9), anchor="w")
-        self.gs_patch_row = row                            # (the note goes on a line under it: room in the Drawer)
+        self.gs_patch_row = row                            # the note goes on a line under it, for room in the Drawer
         self.gs_cmp_boxes = (self.gs_patch_box, self.gs_vs_box)
         self._gs_vs_show()
 

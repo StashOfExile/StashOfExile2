@@ -46,7 +46,7 @@ class SearchPage(GameSearchTabs):
                       bg=C["odd"], fg=C["muted"], font=("Segoe UI", 12))
         ph.bind("<Button-1>", lambda e: entry.focus_set())
 
-        def placeholder(*_a):                              # (this tab's box: not the shown tab's)
+        def placeholder(*_a):                              # this tab's box, not the shown tab's
             try:
                 if q.get() or self.root.focus_get() is entry:
                     ph.place_forget()
