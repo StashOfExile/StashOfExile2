@@ -19,6 +19,7 @@ from . import buglog
 from . import drawer as D
 from .config import pretty_version, save_json, SETTINGS
 from .style import bind_own_configure
+from .ui.tabstrip import TabStrip
 
 
 
@@ -1476,77 +1477,21 @@ class DrawerHost:
         save_json("settings.json", SETTINGS)
 
 
-class DrawerTabs(tk.Canvas):
-    """A page's tabs in the Drawer: a row of boxed words on a raised strip, the open one filled and bold with the
-    accent under it; a click opens that tab, as the sidebar does."""
-
-    H = 40
+class DrawerTabs(TabStrip):
+    """A page's tabs in the Drawer: the one tab row, ui/tabstrip.py; a click opens that tab, as the sidebar does."""
 
     def __init__(self, parent, app, key):
-        from . import themes as TH
-        super().__init__(parent, height=self.H, highlightthickness=0, bd=0)
-        self.app, self.key, self.hover, self.hits = app, key, None, []
-        TH.self_painted(self)
-        TH.subscribe(lambda t: self.paint(), owner=self)
-        from .style import fit                          # 3.4.1: drawn once the size settles
-        fit(self, self.paint, min_delta=1, delay=40, both=True, draw_first=True)
-        self.bind("<Motion>", self._motion)
-        self.bind("<Leave>", lambda e: self._set_hover(None))
-        self.bind("<Button-1>", self._click)
+        self.app, self.key = app, key
+        super().__init__(parent)
 
-    def _at(self, x):
-        return next((t for x0, x1, t in self.hits if x0 <= x < x1), None)
+    def tab_list(self):
+        return self.app._drawer_tab_list(self.key)
 
-    def _motion(self, e):
-        self._set_hover(self._at(e.x))
+    def tab_now(self):
+        return self.app._drawer_tab_now(self.key)
 
-    def _set_hover(self, t):
-        if t != self.hover:
-            self.hover = t
-            self.configure(cursor="hand2" if t else "")
-            self.paint()
-
-    def _click(self, e):
-        t = self._at(e.x)
-        if t:
-            try:
-                self.app._drawer_tab_open(self.key, t)
-            except Exception:
-                buglog.caught()
-
-    def paint(self):
-        from . import themes as TH
-        t = TH.ST.theme
-        if t is None:
-            return
-        self.delete("all")
-        self.hits = []
-        w = max(self.winfo_width(), 2)
-        cur = self.app._drawer_tab_now(self.key)
-        with TH.raw():
-            # r185 owner, 9 Dec: the tab row blended into the page. It now sits on its own raised strip with a line
-            # under it; each tab is a box, the open one filled, bold and underlined in the accent
-            bg = t.c("surface_raised", t.c("surface"))
-            self.configure(bg=bg)
-            self.create_line(0, self.H - 1, w, self.H - 1, fill=t.c("border"))
-            x = 16
-            for title in self.app._drawer_tab_list(self.key):
-                on, over = title == cur, title == self.hover
-                tid = self.create_text(x + 16, self.H // 2, text=title, anchor="w",
-                                       font=("Segoe UI", 10, "bold" if on else "normal"),
-                                       fill=t.c("text_strong") if on else t.c("text"))
-                bb = self.bbox(tid) or (x, 0, x + 60, self.H)
-                x1 = bb[2] + 16
-                face = t.c("surface_high", t.c("hover")) if on else t.c("hover") if over else None
-                if face:
-                    box = self.create_rectangle(x, 4, x1, self.H - 1, fill=face, outline=t.c("border"))
-                    self.tag_lower(box, tid)
-                else:
-                    self.create_rectangle(x, 4, x1, self.H - 1, fill="", outline=t.c("border"))
-                if on:                                     # the open tab: filled, bold, and the accent under it
-                    self.create_rectangle(x, self.H - 4, x1, self.H - 1, fill=t.c("accent"), outline="")
-                self.hits.append((x, x1, title))
-                x = x1 + 4
+    def tab_open(self, title):
+        self.app._drawer_tab_open(self.key, title)
 
 
 class IconButton(tk.Label):
