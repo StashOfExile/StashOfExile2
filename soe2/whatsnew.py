@@ -48,6 +48,7 @@ NOTES = {
     "3.4.6": {
         "lead": [
             ("✦", "New", [
+                ("•", "Game Search: tabs, one patch picker, and Compare between any two patches."),
                 ("•", "Added Atlas Trees to Farming Strategies"),
                 ("•", "Added AI Slop Dark and AI Slop Light themes"),
                 ("•", "Added Always on top option"),

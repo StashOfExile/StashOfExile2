@@ -43,7 +43,6 @@ REPORT_HEAD = ("It becomes a public issue on GitHub at StashOfExile/StashOfExile
                "developer is told. It always adds the app version, the Windows version, your screen class "
                "(like 1440p) and your league. Your account name, character names and Windows user name are taken out. "
                "Below is exactly what goes, word for word. Don't paste whispers or chat.")
-SETUP_TIP = "Your screens, game window and read language; never the game's files or a picture."
 
 
 def os_line():
@@ -254,9 +253,6 @@ class FeedbackPage:
         srow.pack(fill="x")
         ttk.Checkbutton(srow, text=SETUP_LABEL, variable=self.bug_setup_on,
                         command=self._bug_preview).pack(side="left")
-        si = tk.Label(srow, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
-        si.pack(side="left", padx=(8, 0))
-        Tooltip(si, SETUP_TIP)
         tk.Label(f, text=SETUP_LINE, bg=P1, fg=C["muted"], font=("Segoe UI", 9),
                  anchor="w").pack(fill="x", padx=(24, 0), pady=(0, 4))
         self.bug_setup = ""
