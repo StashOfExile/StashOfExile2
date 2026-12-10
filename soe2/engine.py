@@ -591,6 +591,10 @@ class Engine(threading.Thread):
         then left out of the search with its note."""
         if not getattr(self, "_stats_stale", False):
             return
+        from . import net
+        st = net.LIMITER.state()
+        if st["blocked"] > 0 or st["wait"] > 0:           # compliance review: a list request would wait out the
+            return                                        # block and the search would follow with no new press
         self._stats_stale = False
         try:
             if time.time() - os.path.getmtime(P("stats_cache.json")) < STATS_FRESH_S:

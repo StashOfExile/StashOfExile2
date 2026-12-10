@@ -129,6 +129,17 @@ class StaleList(unittest.TestCase):
         loads, _rec = self.press(e, lambda rec, tell: None, age=120)
         self.assertEqual(loads, [], "a refused search again soon after: the list is new already")
 
+    def test_no_list_request_while_the_site_has_us_waiting(self):
+        e = engine()
+        self.press(e, self.refuse(2))
+        for st in ({"blocked": 30, "wait": 0}, {"blocked": 0, "wait": 5}):
+            with mock.patch.object(net.LIMITER, "state", lambda st=st: st):
+                loads, _rec = self.press(e, lambda rec, tell: None)
+            self.assertEqual(loads, [], "nothing waits out a block: the press only meets the block")
+        with mock.patch.object(net.LIMITER, "state", lambda: {"blocked": 0, "wait": 0}):
+            loads, _rec = self.press(e, lambda rec, tell: None)
+        self.assertEqual(loads, [True], "the next press after the block gets the new list")
+
     def test_a_stat_gone_from_the_new_list_is_not_a_valid_id(self):
         e = engine()
         e.table = {f"m{i}": {"explicit": f"explicit.stat_{i}"} for i in range(600)}
