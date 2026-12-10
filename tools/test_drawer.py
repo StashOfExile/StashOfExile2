@@ -895,14 +895,30 @@ def is_todo(exc):
 
 
 # ============================================================================ parent
+def x_up():
+    """True when the display answers. xdpyinfo when it's there; otherwise the display's socket,
+    since GitHub's Linux runner has Xvfb but no xdpyinfo."""
+    if shutil.which("xdpyinfo"):
+        return subprocess.run(["xdpyinfo", "-display", DISPLAY], capture_output=True).returncode == 0
+    import socket
+    path = "/tmp/.X11-unix/X" + DISPLAY.lstrip(":").split(".")[0]
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(1)
+            s.connect(path)                    # a leftover socket file with no server refuses
+        return True
+    except OSError:
+        return False
+
+
 def ensure_x():
-    if subprocess.run(["xdpyinfo", "-display", DISPLAY], capture_output=True).returncode == 0:
+    if x_up():
         return None
     p = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", f"{SCREEN[0]}x{SCREEN[1]}x24", "-nolisten", "tcp"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(50):
         time.sleep(0.1)
-        if subprocess.run(["xdpyinfo", "-display", DISPLAY], capture_output=True).returncode == 0:
+        if x_up():
             return p
     p.kill()
     sys.exit(f"Xvfb {DISPLAY} didn't start")
