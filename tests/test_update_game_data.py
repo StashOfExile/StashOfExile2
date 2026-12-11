@@ -1,5 +1,6 @@
 """tools/update_game_data.py: nothing is removed, new items are marked, a big drop stops the run."""
 import copy
+import json
 import os
 import sys
 import unittest
@@ -46,6 +47,26 @@ class KeepAndMark(unittest.TestCase):
     def test_rows_of_another_shape_are_skipped_not_a_crash(self):
         self.assertEqual(U.items("gamedb.json", {"rows": [["x"], {"id": "a"}, None, "s"]}), {"a": {"id": "a"}})
         self.assertEqual(U.items("anointdata.json", {"rows": [{"n": 1}, [], ["A", [], "t"]]}), {"A": ["A", [], "t"]})
+
+    def test_an_older_pob_tree_never_replaces_newer_anoints(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            pob = os.path.join(d, "pob")
+            for v in ("0_4", "0_5"):
+                os.makedirs(os.path.join(pob, "src", "TreeData", v))
+                open(os.path.join(pob, "src", "TreeData", v, "tree.json"), "w").write("{}")
+            with open(os.path.join(d, "anointdata.json"), "w") as f:
+                json.dump({"version": "1.0.0", "rows": []}, f)
+            tree = U.newest_tree(pob)
+            self.assertTrue(U.tree_older_than_kept(tree, d))
+            with open(os.path.join(d, "anointdata.json"), "w") as f:
+                json.dump({"version": "0.5.5.10", "rows": []}, f)
+            self.assertFalse(U.tree_older_than_kept(tree, d))
+            os.makedirs(os.path.join(pob, "src", "TreeData", "1_0"))
+            open(os.path.join(pob, "src", "TreeData", "1_0", "tree.json"), "w").write("{}")
+            with open(os.path.join(d, "anointdata.json"), "w") as f:
+                json.dump({"version": "1.0.0", "rows": []}, f)
+            self.assertFalse(U.tree_older_than_kept(U.newest_tree(pob), d))
 
     def test_dry_run_changes_nothing(self):
         self.assertEqual(U.main(["--dry"]), 0)
