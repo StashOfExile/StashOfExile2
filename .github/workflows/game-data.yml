@@ -61,6 +61,7 @@ jobs:
         if: steps.new.outputs.go == 'yes'
         run: |
           python tools/data_guard.py --version "../repoe/data"     # an unsafe game version name stops here, before any write
+          pip install -q "$(grep -i '^pillow==' requirements-build.txt)"   # tierdata.json's builder needs Pillow, the pinned one
           python tools/update_game_data.py --repoe ../repoe/data --pob ../pob
           python -c "import json;json.dump({'repoe':'$REPOE','pob':'$POB'},open('data_sources.json','w'),indent=1)"
           python tools/build_data_manifest.py
