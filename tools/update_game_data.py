@@ -37,6 +37,23 @@ def newest_tree(pob):
     return max(trees, key=key) if trees else None
 
 
+def _nums(text):
+    return [int(x) for x in re.findall(r"\d+", text or "")][:2]
+
+
+def tree_older_than_kept(tree, here="."):
+    """True when PoB's newest tree is an older game version than the anoints the app ships.
+
+    The anoints can come from GGG's own tree export ahead of PoB: a PoB tree from an older version
+    must not replace them. Compares major and minor only, tree folder 0_5 against version 1.0.0."""
+    try:
+        kept = json.load(open(os.path.join(here, "anointdata.json"), encoding="utf-8")).get("version", "")
+    except (OSError, ValueError):
+        return False
+    have, new = _nums(kept), _nums(os.path.basename(os.path.dirname(tree)))
+    return bool(have and new) and new < have
+
+
 def steps(a):
     """[(data file, command, what it needs)] in the order they must run: gamedb last, it reads the others."""
     r, p, e = a.repoe, a.pob, a.ee2
@@ -55,7 +72,9 @@ def steps(a):
         out.append(("uniquedata.json", ["tools/build_uniquedata.py", p, "uniquedata.json"] +
                     (["--repoe", r] if r else []), "pob"))
         tree = newest_tree(p)
-        if tree and r:
+        if tree and tree_older_than_kept(tree):
+            print(f"anointdata.json: kept, PoB's tree {os.path.basename(os.path.dirname(tree))} is older than the shipped anoints")
+        elif tree and r:
             ver = os.path.join(os.path.dirname(r.rstrip("/\\")), "version.txt")
             out.append(("anointdata.json", ["tools/build_anointdata.py", tree, os.path.join(r, "base_items.json")] +
                         ([ver] if os.path.exists(ver) else []), "pob + repoe"))
