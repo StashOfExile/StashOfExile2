@@ -11,7 +11,7 @@ name: Game data
 
 on:
   schedule:
-    - cron: "23 6 * * *"
+    - cron: "23 */2 * * *"     # owner, 11 Dec: every 2 hours for the 1.0 launch; after Mon 14 Dec only the 06:23 run goes on
   workflow_dispatch:
 
 permissions:
@@ -46,6 +46,10 @@ jobs:
       - name: Anything new?
         id: new
         run: |
+          # after the launch window, a scheduled run goes on only at 06:23 UTC, the daily one
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y%m%d)" -gt 20261214 ] && [ "$(date -u +%H)" != "06" ]; then
+            echo "Launch window over: only the 06:23 run checks."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           seen=$(python -c "import json;d=json.load(open('data_sources.json'));print(d.get('repoe',''),d.get('pob',''))" 2>/dev/null || echo "")
           if [ "$seen" = "$REPOE $POB" ]; then echo "Nothing new."; echo "go=no" >> "$GITHUB_OUTPUT"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
 
