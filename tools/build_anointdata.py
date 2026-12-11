@@ -6,14 +6,41 @@
     py tools/build_anointdata.py pob2/src/TreeData/0_5/tree.json repoe2/data/base_items.json repoe2/version.txt
 
 The emotion item names come from RePoE (base_items.json). RePoE doesn't export the anoint recipes, so those come from
-the passive tree that Path of Building extracts from the same game files (each notable's "recipe").
+a passive tree's notables (each one's "recipe"): GGG's own export, data.json from github.com/grindinggear/
+poe2-skilltree-export, or the tree.json Path of Building extracts from the game files.
+
+    git clone --depth 1 --branch 1.0.0 https://github.com/grindinggear/poe2-skilltree-export ggg2
+    py tools/build_anointdata.py ggg2/data.json repoe2/data/base_items.json repoe2/version.txt --version 1.0.0
+
+GGG's export names a recipe's emotions by item, ConcentratedLiquidFear, and marks keywords [Id|Text] in the stat
+lines: both are read into the same rows.
 Writes anointdata.json next to the app; bump "anointdata.json" in BUNDLED_DATA (soe2/config.py) after a rebuild."""
 import json
 import re
 import sys
 
-tree_path, items_path = sys.argv[1], sys.argv[2]
-ver = open(sys.argv[3]).read().strip() if len(sys.argv) > 3 else "?"
+args, ver = list(sys.argv[1:]), None
+if "--version" in args:                             # the tree's own game version, when it is newer than RePoE's
+    i = args.index("--version")
+    ver = args[i + 1]
+    del args[i:i + 2]
+tree_path, items_path = args[0], args[1]
+if ver is None:
+    ver = open(args[2]).read().strip() if len(args) > 2 else "?"
+RECIPE_ITEM = re.compile(r"^(?:Diluted|Concentrated|Potent)?Liquid([A-Z][a-z]+)$")
+KEYWORD = re.compile(r"\[([^\]|]+)\|([^\]]+)\]")
+BARE = re.compile(r"\[([^\]|]+)\]")
+
+
+def emotion_key(r):
+    """Ire for both Path of Building's "Ire" and GGG's "DilutedLiquidIre"."""
+    m = RECIPE_ITEM.match(r)
+    return m.group(1) if m else r
+
+
+def plain(stat):
+    """GGG's [MoltenFissure|Molten Fissures] and [Aftershock] as the words the game shows."""
+    return BARE.sub(r"\1", KEYWORD.sub(r"\2", stat))
 items = json.load(open(items_path, encoding="utf-8"))
 emotions = {}                                       # "Ire" -> "Diluted Liquid Ire", in tier order
 for pre in ("Metadata/Items/Currency/DistilledEmotion", "Metadata/Items/Currency/EndgameDistilledEmotion"):
@@ -27,9 +54,9 @@ rows, missing = [], set()
 for node in tree["nodes"].values():
     if not isinstance(node, dict) or not node.get("recipe") or not node.get("name"):
         continue
-    rec = list(node["recipe"])
+    rec = [emotion_key(r) for r in node["recipe"]]
     missing |= {r for r in rec if r not in emotions}
-    stats = " | ".join(re.sub(r"\s+", " ", s).strip() for s in node.get("stats") or [])
+    stats = " | ".join(re.sub(r"\s+", " ", plain(s)).strip() for s in node.get("stats") or [])
     rows.append([node["name"], rec, stats])
 if missing:
     sys.exit(f"recipe emotions with no item in base_items.json: {sorted(missing)}")
@@ -40,8 +67,10 @@ for r in rows:                                      # a few notables appear twic
     if k not in seen:
         seen.add(k)
         out.append(r)
-data = {"version": ver, "source": "Liquid Emotion names: RePoE export of Path of Exile 2's game files. Recipes: the "
-                                  "passive tree Path of Building extracts from the game files.",
+GGG = "data.json" in tree_path.replace("\\", "/").split("/")[-1]
+data = {"version": ver, "source": "Liquid Emotion names: RePoE export of Path of Exile 2's game files. Recipes: " +
+        ("GGG's passive tree export, github.com/grindinggear/poe2-skilltree-export." if GGG else
+         "the passive tree Path of Building extracts from the game files."),
         "emotions": emotions, "rows": out}
 with open("anointdata.json", "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
