@@ -10,6 +10,14 @@ import sys
 
 GAME_CLASS = "POEWindowClass"
 MAX_TITLES = 60
+# cloud gaming: the game runs elsewhere and the PC shows a stream window with its own class; known by its exact title
+CLOUD_TITLES = ("Path of Exile 2 on GeForce NOW",)
+
+
+def is_cloud(title):
+    """A cloud-gaming window showing the game, by its exact title."""
+    t = str(title or "").strip().lower()
+    return any(t == c.lower() for c in CLOUD_TITLES)
 
 
 def _windows_list():
@@ -73,8 +81,10 @@ def windows(lister=None):
 
 
 def detect(lister=None):
-    """The game's window title, or ""."""
-    return next((t for t, cls in windows(lister) if cls == GAME_CLASS), "")
+    """The game's window title, or "": the game itself first, then a cloud-gaming window showing it."""
+    wins = windows(lister)
+    return (next((t for t, cls in wins if cls == GAME_CLASS), "")
+            or next((t for t, _cls in wins if is_cloud(t)), ""))
 
 
 def titles(lister=None, own="Stash"):
@@ -84,5 +94,5 @@ def titles(lister=None, own="Stash"):
         if t in seen or (own and t.startswith(own)):
             continue
         seen.add(t)
-        (game if cls == GAME_CLASS else rest).append(t)
+        (game if cls == GAME_CLASS or is_cloud(t) else rest).append(t)
     return (game + sorted(rest, key=str.lower))[:MAX_TITLES]
