@@ -106,7 +106,11 @@ def game_active(title=POE_TITLE):
 
 
 def title_is_game(name, title=POE_TITLE):
-    return str(name).strip().lower() == str(title).strip().lower()
+    """The window named exactly the game's title; with the title left as it comes, a cloud-gaming window too."""
+    if str(name).strip().lower() == str(title).strip().lower():
+        return True
+    from .gamewin import is_cloud
+    return str(title).strip().lower() == POE_TITLE.lower() and is_cloud(name)
 
 
 def game_open(title=POE_TITLE):
@@ -129,7 +133,7 @@ def game_open(title=POE_TITLE):
         u.GetWindowTextW(hwnd, buf, 256)
         cls = ctypes.create_unicode_buffer(64)
         u.GetClassNameW(hwnd, cls, 64)
-        if buf.value.strip().lower() == title.lower() or cls.value == "POEWindowClass":
+        if title_is_game(buf.value, title) or cls.value == "POEWindowClass":
             found.append(hwnd)
             return False
         return True

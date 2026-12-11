@@ -110,7 +110,8 @@ def game_rect(title="Path of Exile 2", dpi_hwnd=None, raw=False):
                 if n:
                     buf = ctypes.create_unicode_buffer(n + 1)
                     u.GetWindowTextW(hwnd, buf, n + 1)
-                    if buf.value.strip().lower() == title.lower():
+                    from .overlay import title_is_game       # (exact title; a cloud-gaming window too)
+                    if title_is_game(buf.value, title):
                         r = wintypes.RECT()
                         u.GetWindowRect(hwnd, ctypes.byref(r))
                         found.append((r.left, r.top, r.right - r.left, r.bottom - r.top))
