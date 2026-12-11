@@ -74,9 +74,11 @@ def unique_rows(folder):
     return out
 
 
-def base_text(b):
+def base_text(b, mods):
+    """Implicit lines, the item's own words, its numbers, then its level: the order the game's item card uses."""
     p = b.get("properties") or {}
-    parts = [clean(p.get("description")), clean(p.get("directions"))]
+    parts = [clean((mods.get(i) or {}).get("text")) for i in b.get("implicits") or []]
+    parts += [clean(p.get("description")), clean(p.get("directions"))]
     for k, word in (("armour", "Armour"), ("evasion", "Evasion"), ("energy_shield", "Energy Shield"),
                     ("block", "Block"), ("movement_speed", "Movement Speed")):
         v = p.get(k)
@@ -91,7 +93,7 @@ def base_text(b):
 
 
 def base_rows(folder):
-    aug = load(folder, "augments.json")
+    aug, mods = load(folder, "augments.json"), load(folder, "mods.json")
     out = []
     for bid, b in load(folder, "base_items.json").items():
         name, cls = b.get("name"), b.get("item_class")
@@ -102,7 +104,7 @@ def base_rows(folder):
             continue
         group = CLASS_GROUP.get(cls)
         if group:
-            out.append(([name, group, cls, ", ".join(b.get("tags") or []), base_text(b)], bid))
+            out.append(([name, group, cls, ", ".join(b.get("tags") or []), base_text(b, mods)], bid))
     return out
 
 
