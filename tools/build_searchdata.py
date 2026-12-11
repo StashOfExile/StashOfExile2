@@ -3,6 +3,8 @@ into searchdata.json for the app's Game search window.
 
     py tools/build_searchdata.py path\\to\\PoE2-Search.html [--trade-dir DIR]
     py tools/build_searchdata.py --refilter [--trade-dir DIR]     (no page: filter the searchdata.json that is already here)
+    py tools/build_searchdata.py --repoe <RePoE poe2/data> [--trade-dir DIR]
+                                                     (A49: straight from RePoE, no page; the daily Game data job runs this)
 
 Writes searchdata.json next to the app; bump "searchdata.json" in BUNDLED_DATA (soe2/config.py) so existing data
 folders take the new copy.
@@ -77,8 +79,20 @@ def main(argv):
     trade = argv[argv.index("--trade-dir") + 1] if "--trade-dir" in argv else None
     if trade:
         args = [a for a in args if a != trade]
+    repoe = argv[argv.index("--repoe") + 1] if "--repoe" in argv else None
     path = os.path.join(ROOT, "searchdata.json")
-    if "--refilter" in argv:
+    if repoe:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import searchdata_repoe
+        rows, ids, order = searchdata_repoe.rows(repoe)
+        try:
+            with open(os.path.join(repoe, "..", "version.txt"), encoding="utf-8") as f:
+                ver = f.read().strip()
+        except OSError:
+            ver = "?"
+        out = {"version": ver, "source": "RePoE export of Path of Exile 2's game files", "order": order,
+               "nolink": ["Modifiers", "Keywords & Mechanics"]}
+    elif "--refilter" in argv:
         with open(path, encoding="utf-8") as f:
             out = json.load(f)
         rows = out["rows"]
@@ -99,6 +113,8 @@ def main(argv):
     kept, dev = drop_dev_rows(kept)
     print(f"{len(dev)} developer-only entries dropped (the app's loader also drops them, so an old file stays clean)")
     out["rows"] = kept
+    if repoe:                                          # the game's id of each kept row, beside the rows
+        out["ids"] = {f"{r[0]}|{r[1]}": ids[f"{r[0]}|{r[1]}"] for r in kept if f"{r[0]}|{r[1]}" in ids}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print(f"searchdata.json: {len(kept)} entries, game version {out['version']}; "

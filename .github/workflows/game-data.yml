@@ -61,6 +61,7 @@ jobs:
         if: steps.new.outputs.go == 'yes'
         run: |
           python tools/data_guard.py --version "../repoe/data"     # an unsafe game version name stops here, before any write
+          pip install -q "$(grep -i '^pillow==' requirements-build.txt)"   # tierdata.json's builder needs Pillow, the pinned one
           python tools/update_game_data.py --repoe ../repoe/data --pob ../pob
           python -c "import json;json.dump({'repoe':'$REPOE','pob':'$POB'},open('data_sources.json','w'),indent=1)"
           python tools/build_data_manifest.py
@@ -80,7 +81,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add -A gamedb.json modlists.json regexdata.json tierdata.json trialdata.json mapdata.json \
-            uniquedata.json gamedata.json anointdata.json bossdata.json snapshots soe2/config.py data_sources.json data_manifest.json
+            uniquedata.json gamedata.json anointdata.json bossdata.json searchdata.json snapshots soe2/config.py data_sources.json data_manifest.json
           if git diff --cached --quiet; then echo "No data changed."; exit 0; fi
           # size and long-text guard, against main: a flagged update still opens, titled for review, and waits
           GITHUB_OUTPUT=_guard.txt python tools/data_guard.py --ref HEAD || true

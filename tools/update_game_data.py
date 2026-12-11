@@ -59,7 +59,8 @@ def steps(a):
             ver = os.path.join(os.path.dirname(r.rstrip("/\\")), "version.txt")
             out.append(("anointdata.json", ["tools/build_anointdata.py", tree, os.path.join(r, "base_items.json")] +
                         ([ver] if os.path.exists(ver) else []), "pob + repoe"))
-    # searchdata.json is left alone: it is built from a saved trade site page, not from these sources
+    if r:                                            # A49: Game Search's main list, from RePoE, before gamedb reads it
+        out.append(("searchdata.json", ["tools/build_searchdata.py", "--repoe", r], "repoe"))
     out.append(("gamedb.json", ["tools/build_gamedb.py"], "the files above"))
     return out
 
