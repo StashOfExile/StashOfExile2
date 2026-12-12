@@ -229,7 +229,12 @@ def zone_entries():
 
 
 def mine(sessions, current=None):
-    return map_entries(sessions, current) + campaign_entries() + zone_entries()
+    """Every entry you'd send. One dated before its league started is left out: the game's log names no league, so
+    a run replayed from an older character would otherwise take the league you're in now."""
+    from .core import leagues as LG
+    since = SETTINGS.get("league_since")
+    return [e for e in map_entries(sessions, current) + campaign_entries() + zone_entries()
+            if LG.in_time(e.get("at"), e.get("league"), since)]
 
 
 def keys_of(entries, cat, league=None, cls=None):

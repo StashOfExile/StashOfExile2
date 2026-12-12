@@ -55,3 +55,19 @@ def ask_switch(saved, leagues, newest, seen):
     (nothing seen yet) and never for the league already set."""
     return bool(seen) and challenge(newest) and newest != seen and newest != saved and saved in (leagues or ())
 
+
+
+# A league's start, unix seconds UTC: nothing from before it can belong to it. GGG's launch times; a league that isn't
+# listed takes the time the app first switched to it, saved in SETTINGS["league_since"].
+STARTS = {"Conquerors of Wraeclast": 1797015600, "HC Conquerors of Wraeclast": 1797015600}
+
+
+def started(league, since=None):
+    """The league's start in unix seconds, or 0 when it isn't known, as for Standard."""
+    return STARTS.get(league) or int((since or {}).get(league) or 0)
+
+
+def in_time(at, league, since=None):
+    """True when a time stamped `at`, rounded down to its day as the leaderboards keep it, can be in the league."""
+    start = started(league, since)
+    return not start or int(at or 0) >= start // 86400 * 86400
