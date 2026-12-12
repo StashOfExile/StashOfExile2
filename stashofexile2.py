@@ -21,6 +21,7 @@ VERSION 3.4.8
 VERSION HISTORY
   3.4.8
        - Potential fix for Overlay windows losing their place on a screen left of or above your main screen
+       - The Dashboard should no longer ask you to turn on a new page that's already on
   3.4.7
        - Added GeForce Now game window detection
   3.4.6

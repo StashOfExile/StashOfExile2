@@ -49,6 +49,7 @@ NOTES = {
         "lead": [
             ("✓", "Fixes", [
                 ("•", "Potential fix for Overlay windows losing their place on a screen left of or above your main screen"),
+                ("•", "The Dashboard should no longer ask you to turn on a new page that's already on"),
             ]),
         ],
     },
