@@ -4,6 +4,8 @@ A page's League pick lists your league from Settings, then the other leagues its
 then All leagues. An entry saved before leagues were recorded names no league: it shows under All leagues only.
 Used by Map Profit, Map Library's Your runs, the Dashboard and Farming Strategies' run log; the Boss Ledger's
 entries carry the same "league" field."""
+import re
+
 ALL_LEAGUES = "All leagues"
 
 
@@ -62,8 +64,20 @@ def ask_switch(saved, leagues, newest, seen):
 STARTS = {"Conquerors of Wraeclast": 1797015600, "HC Conquerors of Wraeclast": 1797015600}
 
 
+PERMANENT = ("Standard", "Hardcore")
+
+
+def is_new_league(league, newest):
+    """True for the newest challenge league or its Hardcore and Solo Self-Found versions, never a permanent one:
+    only such a league's start can be the time the app first switched to it."""
+    lg, nw = str(league or ""), str(newest or "")
+    return bool(nw) and nw in lg and lg not in PERMANENT
+
+
 def started(league, since=None):
     """The league's start in unix seconds, or 0 when it isn't known, as for Standard."""
+    if not league or league in PERMANENT:
+        return 0
     return STARTS.get(league) or int((since or {}).get(league) or 0)
 
 
@@ -71,6 +85,9 @@ def in_time(at, league, since=None):
     """True when a time stamped `at`, rounded down to its day as the leaderboards keep it, can be in the league."""
     start = started(league, since)
     return not start or int(at or 0) >= start // 86400 * 86400
+
+
+_STAMP = re.compile(rb"^\d{4}/\d\d/\d\d \d\d:\d\d:\d\d")
 
 
 def log_offset(path, start, stamp_of):
@@ -86,8 +103,17 @@ def log_offset(path, start, stamp_of):
             f.seek(mid)
             f.readline()                                    # a line cut in half
             line = f.readline()
+            while line and not _STAMP.match(line):       # a line with no time of its own: take the next one
+                line = f.readline()
             if line and line[:19] < target:
                 lo = mid
             else:
                 hi = mid
-        return lo
+        f.seek(lo)
+        if lo:
+            f.readline()
+        while True:                                     # from lo, step to the first line at or after the start
+            pos = f.tell()
+            line = f.readline()
+            if not line or (_STAMP.match(line) and line[:19] >= target):
+                return pos

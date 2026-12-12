@@ -61,8 +61,38 @@ class LogOffset(unittest.TestCase):
                 f.readline()
                 first = f.readline()[:19].decode()
                 size = os.path.getsize(path)
-            self.assertLessEqual(first, T.strftime("%Y/%m/%d %H:%M:%S", T.gmtime(start)))
+            with open(path, "rb") as f:
+                f.seek(off)
+                first = f.readline()[:19].decode()
+            self.assertEqual(first, T.strftime("%Y/%m/%d %H:%M:%S", T.gmtime(start)), "the first line at the start")
             self.assertGreater(off, size // 2, "reads only the league's part")
+        finally:
+            os.unlink(path)
+
+
+class NewLeague(unittest.TestCase):
+    def test_only_the_newest_challenge_league_gets_a_start(self):
+        self.assertTrue(LG.is_new_league(COW, COW))
+        self.assertTrue(LG.is_new_league("HC " + COW, COW))
+        self.assertFalse(LG.is_new_league("Standard", COW))
+        self.assertFalse(LG.is_new_league("Hardcore", COW))
+        self.assertEqual(LG.started("Standard", {"Standard": 1797000000}), 0)
+
+    def test_lines_with_no_time_are_stepped_over(self):
+        import tempfile
+        import time as T
+        stamp = lambda t: T.strftime("%Y/%m/%d %H:%M:%S", T.gmtime(t))   # noqa: E731
+        with tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False) as f:
+            for i in range(5000):
+                f.write(stamp(1796900000 + 60 * i).encode() + b" 1 abc [INFO Client 1] x\n")
+                f.write(b"    a line with no time of its own\n")
+            path = f.name
+        try:
+            start = 1796900000 + 60 * 3000 + 30                  # between two lines: the next one is the first
+            off = LG.log_offset(path, start, stamp)
+            with open(path, "rb") as f:
+                f.seek(off)
+                self.assertEqual(f.readline()[:19].decode(), stamp(1796900000 + 60 * 3001))
         finally:
             os.unlink(path)
 
@@ -79,14 +109,31 @@ class RecountOnOpen(unittest.TestCase):
             def tracker_cfg(self):
                 return {"log_path": "x"}
 
-            def lb_rebuild(self):
-                calls.append(1)
+            def lb_rebuild(self, learn=True):
+                calls.append(learn)
                 return True
         p = P()
-        with mock.patch("soe2.gamelog.find_log", return_value="Client.txt"):
+        with mock.patch("soe2.gamelog.find_log", return_value="Client.txt"), \
+                mock.patch.dict("soe2.leaderboard_page.SETTINGS", {"league": COW}):
             p.lb_recount_on_open()
             p.lb_recount_on_open()
-        self.assertEqual(calls, [1])
+        self.assertEqual(calls, [False], "once, and without learning classes")
+
+    def test_standard_never_recounts_on_open(self):
+        from soe2.leaderboard_page import LeaderboardPage
+
+        class P(LeaderboardPage):
+            def __init__(self):
+                pass
+
+            def tracker_cfg(self):
+                return {"log_path": "x"}
+
+            def lb_rebuild(self, learn=True):
+                raise AssertionError("Standard has no start: reading would take the whole log")
+        with mock.patch("soe2.gamelog.find_log", return_value="Client.txt"), \
+                mock.patch.dict("soe2.leaderboard_page.SETTINGS", {"league": "Standard", "league_since": {"Standard": 1}}):
+            self.assertIsNone(P().lb_recount_on_open())
 
     def test_no_log_no_message(self):
         from soe2.leaderboard_page import LeaderboardPage
@@ -98,9 +145,10 @@ class RecountOnOpen(unittest.TestCase):
             def tracker_cfg(self):
                 return {}
 
-            def lb_rebuild(self):
+            def lb_rebuild(self, learn=True):
                 raise AssertionError("no recount without a log")
-        with mock.patch("soe2.gamelog.find_log", return_value=None):
+        with mock.patch("soe2.gamelog.find_log", return_value=None), \
+                mock.patch.dict("soe2.leaderboard_page.SETTINGS", {"league": COW}):
             self.assertIsNone(P().lb_recount_on_open())
 
 

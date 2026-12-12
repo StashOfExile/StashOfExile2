@@ -510,13 +510,16 @@ class LeaderboardPage:
         now = time.time()
         if now - getattr(self, "_lb_recounted", 0) < self.RECOUNT_EVERY:
             return None
+        from .core import leagues as LG
         from .gamelog import find_log
+        if not LG.started(SETTINGS.get("league"), SETTINGS.get("league_since")):
+            return None                                     # no league start, as Standard: the button only
         if not (hasattr(self, "tracker_cfg") and find_log(self.tracker_cfg().get("log_path"))):
             return None                                     # no log found: the button still says why when pressed
         self._lb_recounted = now
-        return self.lb_rebuild()
+        return self.lb_rebuild(learn=False)
 
-    def lb_rebuild(self):
+    def lb_rebuild(self, learn=True):
         """Rebuild the campaign's act and zone times from Client.txt (the last 64 MB), in the background. Reads the
         game's log only. The faster of old and new is kept; then the times are sent (when sharing is on)."""
         if getattr(self, "_lb_rebuilding", False):
@@ -546,7 +549,7 @@ class LeaderboardPage:
 
         def work():
             try:
-                runs = LB.rebuild_campaign(path)
+                runs = LB.rebuild_campaign(path, learn=learn)
             except Exception:
                 buglog.caught()
                 return None
