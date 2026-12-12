@@ -154,14 +154,38 @@ def main(argv):
             "uniques": uniques(pob, repoe), "gems": gems(repoe), "mods": mods(repoe)}
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, f"poe2-{ver}.json.gz")
+    replaced = ""
     if os.path.exists(path):
-        print(f"{path} exists already. A snapshot is never changed: delete it by hand to make it again.")
-        return 1
+        old = read_saved(path)
+        if not stale(old, snap):
+            print(f"{path} exists already. A snapshot is never changed: delete it by hand to make it again.")
+            return 1
+        replaced = f" Replaced the one made from RePoE {(old.get('sources') or {}).get('repoe')}: its data differed."
     with gzip.open(path, "wt", encoding="utf-8") as f:
         json.dump(snap, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     print(f"Wrote {path}: {len(snap['uniques'])} uniques, {len(snap['gems'])} gems, {len(snap['mods'])} mods, "
-          f"{os.path.getsize(path) // 1024} KB.")
+          f"{os.path.getsize(path) // 1024} KB.{replaced}")
     return 0
+
+
+def read_saved(path):
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError, EOFError):
+        return {}
+
+
+def stale(old, new):
+    """True when a saved snapshot of this version came from another RePoE commit and holds other data.
+
+    RePoE can tag a version before it exports it: a snapshot made then holds the last version's data under the new
+    name. A snapshot from the same commit, or with the same data, is never changed."""
+    if not old:
+        return True
+    if (old.get("sources") or {}).get("repoe") == new["sources"]["repoe"]:
+        return False
+    return any(old.get(k) != new.get(k) for k in ("uniques", "gems", "mods"))
 
 
 if __name__ == "__main__":
