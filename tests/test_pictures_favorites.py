@@ -42,7 +42,10 @@ class Pictures(unittest.TestCase):
         from soe2 import gamedata
         bases = gamedata.load().get("bases") or {}
         gear = [b for b, e in bases.items() if e.get("class") not in ("waystone", "tablet")]
-        self.assertEqual(sorted(PC.BASE_ART), sorted(gear), "every base")
+        self.assertLessEqual(set(PC.BASE_ART), set(gear), "every picture is for a base the app knows")
+        own = [b for b in gear if bases[b].get("src", "ee2") == "ee2"]
+        self.assertEqual(sorted(set(own) - set(PC.BASE_ART)), [],
+                         "every base from before 1.0 has its own picture; a newer one shows its class picture")
         url = PC.art_url("Rattling Sceptre")
         self.assertTrue(url.startswith("https://raw.githubusercontent.com/repoe-fork/poe2/"), url)
         self.assertTrue(url.endswith("/Scepters/Basetypes/Sceptre01.png"), url)
