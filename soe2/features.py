@@ -226,11 +226,12 @@ def page_what(key, pc_key=""):
 
 
 def new_asks(new_pages):
-    """The new pages still to ask about, in the Features tab's order: [(page key, its one line)]. [] after ×."""
+    """The new pages still to ask about, in the Features tab's order: [(page key, its one line)]. [] after ×.
+    A page that is already on is never asked about: there is nothing to turn on."""
     if SETTINGS.get("new_ask_never"):
         return []
     asked = SETTINGS.get("new_asked") or []
-    return [(k, page_what(k)) for k in page_keys() if k in new_pages and k not in asked]
+    return [(k, page_what(k)) for k in page_keys() if k in new_pages and k not in asked and not page_on(k)]
 
 
 def new_answered(keys):

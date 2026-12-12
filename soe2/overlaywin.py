@@ -1120,7 +1120,7 @@ class OverlayWindow(tk.Toplevel):
         m = re.match(r"(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)", self.geometry())
         if not m:
             return self.winfo_x(), self.winfo_y(), self.winfo_width(), self.winfo_height()
-        w, h, x, y = (int(v) for v in m.groups())
+        w, h, x, y = (int(v.lstrip("+")) for v in m.groups())   # Tk writes a spot left of the main screen as +-1920
         return x, y, w, h
 
     def _settle(self, e=None):

@@ -87,6 +87,16 @@ class NewFeatureAsk(unittest.TestCase):
         p = mock.patch.object(F, "SETTINGS", self.s)
         p.start()
         self.addCleanup(p.stop)
+        F.set_page("bossledger", False)
+        F.set_page("maps", False)
+
+    def test_a_page_already_on_is_never_asked(self):
+        F.set_page("bossledger", True)                    # a fresh install: new pages start on
+        self.assertEqual(F.new_asks({"bossledger"}), [])
+        F.set_page("bossledger", False)
+        self.assertEqual(F.new_asks({"bossledger"}), [("bossledger", "Runs and chase drops per boss")])
+        F.new_answered(["bossledger"])
+        self.assertEqual(F.new_asks({"bossledger"}), [], "Not now: never again")
 
     def test_asked_once(self):
         self.assertEqual(F.new_asks({"bossledger"}), [("bossledger", "Runs and chase drops per boss")])
