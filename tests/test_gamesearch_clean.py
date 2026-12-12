@@ -76,8 +76,9 @@ class Loaded(unittest.TestCase):
         self.assertTrue([r for r in self.d["rows"] if r["g"] == "Leagues"])             # (the league itself stays)
 
     def test_counts_follow(self):
-        other = [r for r in self.d["rows"] if r["g"] == "Other Items"]
-        self.assertEqual(len(other), 3)
+        other = [r["n"] for r in self.d["rows"] if r["g"] == "Other Items"]
+        self.assertIn("Expedition Logbook", other)                 # the group keeps its rows; game data sets the count
+        self.assertNotIn("Fishing Rod", other)
 
 
 class Cards(unittest.TestCase):
