@@ -14,6 +14,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(ROOT), "repoe2", "data", "world_areas.json")
 OUT = os.path.join(ROOT, "mapdata.json")
+BOSS_SRC = os.path.join(ROOT, "tools", "bossdata_src.json")
+KINDS = ("Map", "Tower", "Unique map", "Citadel", "Pinnacle", "League area")
 
 PINNACLE_IDS = {"BreachDomain_01", "RitualLeagueBoss", "Delirium_Act1Town", "Delirium_HungerBoss", "Abyss_Pinnacle",
                 "Abyss_Boss1", "Abyss_Boss2", "ExpeditionLeagueBoss", "ChayulaLeague_TowerBoss",
@@ -43,6 +45,33 @@ def kind_of(a):
     return None
 
 
+def load_boss_maps():
+    try:
+        with open(BOSS_SRC, encoding="utf-8") as f:
+            return json.load(f).get("maps") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def boss_areas(areas, boss_maps, out):
+    """Adds each area the boss data names that kind_of() leaves out (Atziri's Temple is level 46, the Enigma
+    Chambers end in _Quest), so Map Library never shows one as learned. The boss data's kind wins.
+    Returns (names added, names with no area in the game data)."""
+    added, no_id = [], []
+    for name, e in boss_maps.items():
+        found = [i for i in e.get("ids") or [] if i in areas]
+        if not found:
+            no_id.append(name)
+        for aid in found:
+            if aid in out:
+                continue
+            a = areas[aid]
+            kind = e.get("kind") if e.get("kind") in KINDS else kind_of(a) or "Map"
+            out[aid] = {"name": (a.get("name") or name).strip(), "kind": kind, "level": a.get("area_level") or None}
+            added.append(name)
+    return added, no_id
+
+
 def main():
     with open(SRC, encoding="utf-8") as f:
         areas = json.load(f)
@@ -51,6 +80,11 @@ def main():
         k = kind_of(a)
         if k and a.get("name") and not a["name"].startswith("["):
             out[a["id"]] = {"name": a["name"].strip(), "kind": k, "level": a.get("area_level") or None}
+    added, no_id = boss_areas(areas, load_boss_maps(), out)
+    if added:
+        print(f"from the boss data: {', '.join(sorted(set(added)))}")
+    if no_id:
+        print(f"boss data names with no area in the game data: {', '.join(sorted(no_id))}")
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"version": 1, "source": "RePoE world_areas.json", "areas": dict(sorted(out.items()))}, f,
                   indent=1, ensure_ascii=False)
