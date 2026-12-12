@@ -2239,6 +2239,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         valuable mods is carried over (after one yes/no)."""
         old = SETTINGS.get("market_league") or SETTINGS.get("league")
         SETTINGS["league"] = new
+        from .core import leagues as LG
+        if LG.is_new_league(new, SETTINGS.get("league_newest")):   # the leaderboards' league start; never Standard
+            SETTINGS.setdefault("league_since", {}).setdefault(new, int(time.time()))
         if old and old != new:
             # 3.4.1 owner (Finish Line 2: after Standard the league couldn't be changed at all): no question box -
             # it could open behind the game or the Drawer and hold every later pick. A league the app has no data

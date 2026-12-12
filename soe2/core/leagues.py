@@ -4,6 +4,8 @@ A page's League pick lists your league from Settings, then the other leagues its
 then All leagues. An entry saved before leagues were recorded names no league: it shows under All leagues only.
 Used by Map Profit, Map Library's Your runs, the Dashboard and Farming Strategies' run log; the Boss Ledger's
 entries carry the same "league" field."""
+import re
+
 ALL_LEAGUES = "All leagues"
 
 
@@ -55,3 +57,63 @@ def ask_switch(saved, leagues, newest, seen):
     (nothing seen yet) and never for the league already set."""
     return bool(seen) and challenge(newest) and newest != seen and newest != saved and saved in (leagues or ())
 
+
+
+# A league's start, unix seconds UTC: nothing from before it can belong to it. GGG's launch times; a league that isn't
+# listed takes the time the app first switched to it, saved in SETTINGS["league_since"].
+STARTS = {"Conquerors of Wraeclast": 1797015600, "HC Conquerors of Wraeclast": 1797015600}
+
+
+PERMANENT = ("Standard", "Hardcore")
+
+
+def is_new_league(league, newest):
+    """True for the newest challenge league or its Hardcore and Solo Self-Found versions, never a permanent one:
+    only such a league's start can be the time the app first switched to it."""
+    lg, nw = str(league or ""), str(newest or "")
+    return bool(nw) and nw in lg and lg not in PERMANENT
+
+
+def started(league, since=None):
+    """The league's start in unix seconds, or 0 when it isn't known, as for Standard."""
+    if not league or league in PERMANENT:
+        return 0
+    return STARTS.get(league) or int((since or {}).get(league) or 0)
+
+
+def in_time(at, league, since=None):
+    """True when a time stamped `at`, rounded down to its day as the leaderboards keep it, can be in the league."""
+    start = started(league, since)
+    return not start or int(at or 0) >= start // 86400 * 86400
+
+
+_STAMP = re.compile(rb"^\d{4}/\d\d/\d\d \d\d:\d\d:\d\d")
+
+
+def log_offset(path, start, stamp_of):
+    """Byte offset of the first Client.txt line at or after `start`, unix seconds, found by halving the file.
+    stamp_of(start) gives that moment as the log writes it, in the player's own clock: "2026/12/11 14:00:00".
+    Lines in the log only go forward in time, so only the league's part of a big log is ever read."""
+    target = stamp_of(start).encode()
+    with open(path, "rb") as f:
+        f.seek(0, 2)
+        lo, hi = 0, f.tell()
+        while hi - lo > 65536:
+            mid = (lo + hi) // 2
+            f.seek(mid)
+            f.readline()                                    # a line cut in half
+            line = f.readline()
+            while line and not _STAMP.match(line):       # a line with no time of its own: take the next one
+                line = f.readline()
+            if line and line[:19] < target:
+                lo = mid
+            else:
+                hi = mid
+        f.seek(lo)
+        if lo:
+            f.readline()
+        while True:                                     # from lo, step to the first line at or after the start
+            pos = f.tell()
+            line = f.readline()
+            if not line or (_STAMP.match(line) and line[:19] >= target):
+                return pos

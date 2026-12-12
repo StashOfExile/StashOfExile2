@@ -12,3 +12,4 @@ class Leaderboards(Module):
 
     def on_show(self):
         self.app.lb_refresh(send=True)
+        self.app.lb_recount_on_open()

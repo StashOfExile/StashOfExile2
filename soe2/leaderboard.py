@@ -76,13 +76,14 @@ def learn_classes(path, max_bytes=64 * 1024 * 1024):
     return found
 
 
-def rebuild_campaign(path):
+def rebuild_campaign(path, learn=True):
     """3.0.6: the campaign's act and zone times from the game's log (Campaign Helper rules, replayed into a throwaway
     run) -> [run]; also learns the classes. Reads Client.txt only. Thread-safe (no Tk); merge with
     campaign.merge_rebuilt on the window thread."""
     from . import campaign as CP
     runs = CP.rebuild_from_log(path)
-    learn_classes(path)
+    if learn:                                        # the page's own recount on open leaves classes alone
+        learn_classes(path)
     return runs
 
 
@@ -229,7 +230,12 @@ def zone_entries():
 
 
 def mine(sessions, current=None):
-    return map_entries(sessions, current) + campaign_entries() + zone_entries()
+    """Every entry you'd send. One dated before its league started is left out: the game's log names no league, so
+    a run replayed from an older character would otherwise take the league you're in now."""
+    from .core import leagues as LG
+    since = SETTINGS.get("league_since")
+    return [e for e in map_entries(sessions, current) + campaign_entries() + zone_entries()
+            if LG.in_time(e.get("at"), e.get("league"), since)]
 
 
 def keys_of(entries, cat, league=None, cls=None):
