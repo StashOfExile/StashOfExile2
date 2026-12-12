@@ -20,7 +20,7 @@ for _g, _cs in {
     "Weapons": ("One Hand Mace", "Two Hand Mace", "Spear", "Warstaff", "Bow", "Crossbow", "Talisman", "One Hand Sword",
                 "Dagger", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "Flail", "Staff", "Wand", "Sceptre", "Claw",
                 "Trap"),
-    "Off-hand": ("Shield", "Tower Shield", "Crest Shield", "Targe", "Buckler", "Focus", "Quiver"),
+    "Off-hand": ("Shield", "TowerShield", "CrestShield", "Targe", "Buckler", "Focus", "Quiver"),   # RePoE 1.0 ids
     "Armour": ("Body Armour", "Helmet", "Gloves", "Boots"),
     "Jewellery & Belts": ("Ring", "Amulet", "Belt", "Jewel"),  # game text
     "Flasks & Charms": ("LifeFlask", "ManaFlask", "UtilityFlask"),

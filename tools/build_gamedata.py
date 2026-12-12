@@ -20,7 +20,8 @@ from datetime import date
 GAMEDATA_VERSION = 1
 
 # 1.0.0 split Shields into Tower Shields, Crest Shields and Targes: one class here, as all three are still shields.
-SAME_CLASS = {"Tower Shield": "Shield", "Crest Shield": "Shield", "Targe": "Shield"}
+# EE2 names them "Shield", "CrestShield" and "Targe"; "TowerShield" is RePoE's id, kept in case EE2 adopts it.
+SAME_CLASS = {"TowerShield": "Shield", "CrestShield": "Shield", "Targe": "Shield"}
 
 # EE2 category -> (class id, the game's "Item Class:" text, trade-site category, kind of item)
 CLASSES = {

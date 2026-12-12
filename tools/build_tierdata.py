@@ -14,7 +14,10 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from soe2.wellsouls import clean, fingerprint, fp_pack, NUM, template  # noqa: E402
 
-CLASSES = {"Gloves", "Boots", "Helmet", "Body Armour", "Shield", "Buckler", "Focus", "Quiver", "Belt", "Ring", "Amulet",
+# RePoE 1.0 splits Shield into TowerShield, CrestShield and Targe. The app keeps one Shield class, as all three are
+# still shields, like tools/build_gamedata.py.
+SAME_CLASS = {"TowerShield": "Shield", "CrestShield": "Shield", "Targe": "Shield"}
+CLASSES = {"Gloves", "Boots", "Helmet", "Body Armour", "Shield", *SAME_CLASS, "Buckler", "Focus", "Quiver", "Belt", "Ring", "Amulet",
            "Jewel", "One Hand Mace", "Two Hand Mace", "Warstaff", "Spear", "Bow", "Crossbow", "Talisman",
            "One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "Dagger", "Flail", "Staff", "Wand",
            "Sceptre", "Claw"}
@@ -95,7 +98,7 @@ def main(src, out="tierdata.json"):
         aid = os.path.splitext(os.path.basename(dds))[0]
         # owner, 8 Dec 2026 (GGG ToS 7a): no fingerprint of a game picture is written. "arts" stays empty, so the
         # Desecration Helper tells the item type from the options alone; "a" keeps the picture's id for later.
-        blist.append({"n": b["name"], "c": b["item_class"], "t": sorted(set(b.get("tags") or [])),
+        blist.append({"n": b["name"], "c": SAME_CLASS.get(b["item_class"], b["item_class"]), "t": sorted(set(b.get("tags") or [])),
                       "a": aid or None})
     blist.append(dict(HEART_BASE))
     data = {"version": 1, "source": {"name": "RePoE", "url": "https://github.com/repoe-fork/poe2"},

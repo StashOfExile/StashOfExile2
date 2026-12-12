@@ -29,11 +29,35 @@ class ShieldClasses(unittest.TestCase):
         self.assertIn("shield", gear.ARMOUR_CLASSES)
 
     def test_builder_puts_the_three_in_one_class(self):
-        spec = importlib.util.spec_from_file_location("bg", os.path.join(ROOT, "tools", "build_gamedata.py"))
-        bg = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(bg)
-        for cat in ("Tower Shield", "Crest Shield", "Targe"):
-            self.assertEqual(bg.CLASSES[bg.SAME_CLASS[cat]][0], "shield", cat)
+        bg = tool("build_gamedata")
+        # EE2's categories: tower shields stay "Shield"; "TowerShield" is RePoE's class id, in case EE2 follows it.
+        for cat in ("TowerShield", "CrestShield", "Targe"):
+            self.assertEqual(bg.CLASSES[bg.SAME_CLASS.get(cat, cat)][0], "shield", cat)
+        self.assertEqual(bg.CLASSES["Shield"][0], "shield")
+
+    def test_game_search_keeps_the_three_in_off_hand(self):
+        # RePoE 1.0.0.2.4 item_class ids: TowerShield, CrestShield, Targe.
+        sd = tool("searchdata_repoe")
+        for cls in ("TowerShield", "CrestShield", "Targe", "Shield"):
+            self.assertEqual(sd.CLASS_GROUP.get(cls), "Off-hand", cls)
+
+    def test_tierdata_keeps_the_three_as_shields(self):
+        bt = tool("build_tierdata")
+        for cls in ("TowerShield", "CrestShield", "Targe"):
+            self.assertIn(cls, bt.CLASSES)
+            self.assertEqual(bt.SAME_CLASS[cls], "Shield")
+
+    def test_regexdata_knows_the_three_base_names(self):
+        br = tool("build_regexdata")
+        for cls in ("TowerShield", "CrestShield", "Targe", "Shield", "Buckler"):
+            self.assertIn(cls, br.GEAR_CLASSES)
+
+
+def tool(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, "tools", name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 if __name__ == "__main__":
