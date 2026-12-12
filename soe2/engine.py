@@ -2,6 +2,7 @@
 
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
+import json
 import os
 import queue
 import re
@@ -176,6 +177,32 @@ class Superseded(Exception):
 
 class Preempted(Exception):
     """(2.87.0) A Bulk Pricing item steps aside for a Price Checks item; it goes back in line."""
+
+_LEARNED = {}
+
+
+def _learned_id(text, table):
+    """A60: a mod players' apps couldn't match, mapped by hand to a trade-site id in learnedmods.json, or None.
+    The id counts only while it's in the trade list the app has now."""
+    try:
+        from .core import learnedmods as LM
+        from .mods import norm
+        if "data" not in _LEARNED:
+            from .config import APP_DIR, RESOURCE_DIR
+            path = next((p for p in (P("learnedmods.json"), os.path.join(RESOURCE_DIR, "learnedmods.json"),
+                                     os.path.join(APP_DIR, "learnedmods.json")) if os.path.isfile(p)), None)
+            _LEARNED["data"] = {}
+            if path:
+                with open(path, encoding="utf-8") as f:
+                    _LEARNED["data"] = json.load(f)           # data only; a broken file is caught below
+        if "ids" not in _LEARNED or _LEARNED.get("table") is not table:
+            _LEARNED["ids"] = {sid for e in (table or {}).values() if isinstance(e, dict) for sid in e.values()}
+            _LEARNED["table"] = table
+        return LM.lookup(text, _LEARNED["data"], _LEARNED["ids"], norm)
+    except Exception:
+        buglog.caught()
+        return None
+
 
 def _game_data_id(text):
     """2.121.0: a mod the trade site's list didn't match -> the trade-site id the game data gives its wording, or None.
@@ -502,6 +529,10 @@ class Engine(threading.Thread):
             return
         for m in item["mods"]:
             m["sid"], m["group"], flipped, info = find_stat(m["text"], m["flags"], self.table, ranged=m["lo"] is not None)
+            if not m["sid"]:                     # A60: a line players sent, mapped by hand
+                lid = _learned_id(m["text"], self.table)
+                if lid:
+                    m["sid"], m["group"], flipped, info = lid, lid.split(".", 1)[0], False, "matched by a mapped line"
             if not m["sid"]:                     # 2.121.0 (unmatched_mods.txt: "#% chance to Daze on Hit" on a jewel):
                 gid = _game_data_id(m["text"])   # the game data's wordings know it - their trade-site id
                 if gid:
