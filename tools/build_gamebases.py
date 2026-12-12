@@ -12,7 +12,7 @@ the hand-built list, "repoe" or "pob" for the ones added here.
 
 Updates never remove: a base already in gamedata.json stays as it is, and RePoE's released bases that are missing
 are added with their class, group, tags, size and base defences. Classes the game added, Traps and Coin, are added
-too; the trade site's category for them isn't known here, so Price Checks search them by their base name."""
+too, and Claws; the trade site's category for them isn't known here, so Price Checks search them by their base name."""
 import json
 import os
 import re
@@ -26,14 +26,14 @@ SAME_AS_EE2 = {
     "Body Armour": "Body Armour", "Helmet": "Helmet", "Gloves": "Gloves", "Boots": "Boots",
     "Shield": "Shield", "TowerShield": "Shield", "CrestShield": "Shield", "Targe": "Shield",
     "Buckler": "Buckler", "Focus": "Focus", "Quiver": "Quiver", "Ring": "Ring", "Amulet": "Amulet", "Belt": "Belt",
-    "LifeFlask": "Flask", "ManaFlask": "Flask", "Bow": "Bow", "Crossbow": "Crossbow", "Wand": "Wand",
+    "LifeFlask": "Flask", "ManaFlask": "Flask", "UtilityFlask": "Charm", "Bow": "Bow", "Crossbow": "Crossbow", "Wand": "Wand",
     "Staff": "Staff", "Warstaff": "Warstaff", "Sceptre": "Sceptre", "Talisman": "Talisman", "Spear": "Spear",
     "Flail": "Flail", "Dagger": "Dagger", "One Hand Axe": "One Hand Axe", "One Hand Mace": "One Hand Mace",
     "One Hand Sword": "One Hand Sword", "Two Hand Axe": "Two Hand Axe", "Two Hand Mace": "Two Hand Mace",
     "Two Hand Sword": "Two Hand Sword",
 }
 # classes the game added that Exiled Exchange 2 doesn't have: (class id, kind). The "Item Class:" text is RePoE's.
-NEW_CLASSES = {"TrapTool": ("trap", "weapon"), "AssassinCoin": ("coin", "jewellery")}
+NEW_CLASSES = {"TrapTool": ("trap", "weapon"), "AssassinCoin": ("coin", "jewellery"), "Claw": ("claw", "weapon")}
 NEW_PER_BASE = {"coin"}                                   # every coin family is its own group, as rings are
 # Path of Building's base "type" -> the RePoE item class id; its subType tells Warstaves from Staves
 POB_TYPE = {"Body Armour": "Body Armour", "Helmet": "Helmet", "Gloves": "Gloves", "Boots": "Boots",
@@ -42,7 +42,7 @@ POB_TYPE = {"Body Armour": "Body Armour", "Helmet": "Helmet", "Gloves": "Gloves"
             "Sceptre": "Sceptre", "Talisman": "Talisman", "Spear": "Spear", "Flail": "Flail", "Dagger": "Dagger",
             "One Hand Axe": "One Hand Axe", "One Hand Mace": "One Hand Mace", "One Hand Sword": "One Hand Sword",
             "Two Hand Axe": "Two Hand Axe", "Two Hand Mace": "Two Hand Mace", "Two Hand Sword": "Two Hand Sword",
-            "Trap": "TrapTool", "Prospero's Coin": "AssassinCoin"}
+            "Trap": "TrapTool", "Prospero's Coin": "AssassinCoin", "Claw": "Claw", "Charm": "UtilityFlask"}
 _POB_ENTRY = re.compile(r'itemBases\["[^"]*"\]\s*=\s*\{(.*?)\n\}', re.S)
 _POB_FIELD = {k: re.compile(r'\b%s\s*=\s*"([^"]*)"' % k) for k in ("name", "type", "subType")}
 _POB_TAGS = re.compile(r"\btags\s*=\s*\{([^}]*)\}")
