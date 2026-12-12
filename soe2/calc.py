@@ -15,14 +15,19 @@ _FUNCS = {"sqrt": math.sqrt, "round": round, "abs": abs, "min": min, "max": max,
           "ceil": math.ceil}
 
 
+def _is_pct(n):
+    return isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "_pct" and len(n.args) == 1
+
+
 def evaluate(text, last=None):
-    """'12k / 3 + 5%' -> a number. Raises ValueError with a short reason for anything that isn't a sum."""
+    """'12k / 3 + 5%' -> a number. A percent after + or - is that percent of what comes before it, as in Windows
+    Calculator: 100 + 5% is 105; anywhere else it's a hundredth: 200 * 5% is 10. Raises ValueError with a short reason for anything that isn't a sum."""
     t = (text or "").strip().replace(",", "").replace("×", "*").replace("÷", "/").replace("^", "**")
     if not t:
         raise ValueError("type a sum")
     t = re.sub(r"(\d+(?:\.\d+)?)\s*[kK]\b", r"(\1*1000)", t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*[mM]\b", r"(\1*1000000)", t)
-    t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
+    t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"_pct(\1)", t)
     if last is not None:
         t = re.sub(r"\bans\b", repr(last), t, flags=re.I)
         if re.match(r"^\s*[*/+]", t):                  # "* 2" carries on from the last answer
@@ -39,11 +44,15 @@ def evaluate(text, last=None):
             return n.value
         if isinstance(n, ast.BinOp) and type(n.op) in _OPS:
             a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, (ast.Add, ast.Sub)) and _is_pct(n.right):
+                b = a * b                                   # 12 Dec 2026 owner: as Windows, 100 + 5% is 105
             if isinstance(n.op, ast.Pow) and abs(b) > 100:
                 raise ValueError("power too big")
             return _OPS[type(n.op)](a, b)
         if isinstance(n, ast.UnaryOp) and type(n.op) in _OPS:
             return _OPS[type(n.op)](ev(n.operand))
+        if _is_pct(n):
+            return ev(n.args[0]) / 100
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _FUNCS and not n.keywords:
             return _FUNCS[n.func.id](*[ev(a) for a in n.args])
         if isinstance(n, ast.Name) and n.id == "pi":
@@ -71,8 +80,16 @@ class CalcOverlay:
     GGG ToS: a window of the app's own - you type into it, nothing is sent to the game."""
 
     W = 248                                              # the window's fixed width (its height follows its keys)
-    KEYS = (("7", "8", "9", "÷", "C"), ("4", "5", "6", "×", "("), ("1", "2", "3", "-", ")"),
-            ("0", ".", "k", "+", "="))
+    # 12 Dec 2026 owner: the keys of Windows Calculator's Standard view, plus ours: k, ( ), ans
+    KEYS = (("MC", "MR", "M+", "M-", "MS"), ("%", "CE", "C", "⌫", "÷"), ("1/x", "x²", "√x", "(", ")"),
+            ("7", "8", "9", "×", "k"), ("4", "5", "6", "-", "ans"), ("1", "2", "3", "+", "+/-"),
+            ("0", ".", "="))
+    EDITS = {"CE": "clear_entry", "⌫": "backspace", "1/x": "reciprocal", "x²": "square", "√x": "root",
+             "+/-": "negate"}
+    # Windows' memory keys, as there: Ctrl+M MS, Ctrl+R MR, Ctrl+P M+, Ctrl+Q M-, Ctrl+L MC. F9 is +/-.
+    # Not bound, they clash with typing in the box: R for 1/x, @ for the root, Delete for CE.
+    KEYBOARD = {"<Control-m>": "MS", "<Control-r>": "MR", "<Control-p>": "M+", "<Control-q>": "M-",
+                "<Control-l>": "MC", "<F9>": "+/-"}
 
     def calc_cfg(self):
         from .config import SETTINGS
@@ -180,6 +197,8 @@ class CalcOverlay:
         # read with NumLock off carries no character, so the box is given the keypad's own character here.
         for wdg in (ent, w):
             wdg.bind("<KeyPress>", self.calc_keypad, add="+")
+        for seq, k in self.KEYBOARD.items():
+            ent.bind(seq, lambda e, kk=k: (self.calc_key(kk), "break")[1])
         # r75 owner: the window itself being active is enough - a click anywhere in it, or it getting the keyboard,
         # puts the cursor in the box
         w.bind("<FocusIn>", lambda e: e.widget is w and ent.focus_set(), add="+")
@@ -195,6 +214,9 @@ class CalcOverlay:
         self.calc_msg = tk.Label(body, text="12k = 12,000  ·  ans = last", bg=bg, fg=mut, font=(body_f, self.ov_font(8)),
                                  anchor="e")
         self.calc_msg.pack(fill="x")
+        self.calc_mem_line = tk.Label(body, text="", bg=bg, fg=mut, font=(body_f, self.ov_font(8)), anchor="w")
+        self.calc_mem_line.pack(fill="x")
+        self.calc_mem_paint()
         keys = tk.Frame(body, bg=bg)
         keys.pack(fill="x", pady=(4, 0))
         self.calc_keys = {}
@@ -206,7 +228,8 @@ class CalcOverlay:
                              fg=P["head"] if eq else txt, font=(body_f, self.ov_font(10), "bold"), pady=4, cursor="hand2",
                              highlightthickness=1, highlightbackground=P["on_line"] if eq and P.get("on_line")
                              else P.get("cell_line") or P["line"])
-                b.grid(row=r, column=c, sticky="nsew", padx=1, pady=1)
+                span = 3 if eq else 1                        # = takes the last row's free space
+                b.grid(row=r, column=c, columnspan=span, sticky="nsew", padx=1, pady=1)
                 b.bind("<Button-1>", lambda e, kk=k: self.calc_key(kk))
                 self.calc_keys[k] = b
         tk.Label(body, text="RECENT  ·  click one to use it", bg=bg, fg=P["head"], font=(body_f, self.ov_font(8), "bold"),
@@ -226,13 +249,44 @@ class CalcOverlay:
         return w
 
     def calc_key(self, k):
+        from .core import calcedit as E
         if k == "C":
             self.calc_var.set("")
         elif k == "=":
             self.calc_go()
+        elif k in self.EDITS:
+            self.calc_var.set(getattr(E, self.EDITS[k])(self.calc_var.get()))
+            self.calc_entry.icursor("end")
+        elif k in ("MC", "MS", "M+", "M-"):
+            self.calc_memory(k)
+        elif k == "MR":
+            v = E.recall(getattr(self, "calc_mem", []))
+            if v is not None:
+                self.calc_entry.insert("end", repr(v))
         else:
             self.calc_entry.insert("end", {"÷": "/", "×": "*"}.get(k, k))
         self.calc_keyboard()
+
+    def calc_memory(self, k):
+        """MS, M+ and M- take the sum in the box worked out, or the last answer when the box is empty."""
+        from .core import calcedit as E
+        value = None
+        if k != "MC":
+            text = self.calc_var.get().strip()
+            try:
+                value = evaluate(text, self.calc_last) if text else self.calc_last
+            except (ValueError, TypeError, OverflowError) as e:
+                self.calc_msg.config(text=str(e).capitalize() + ".", fg=C["red"])
+                return
+        self.calc_mem = E.memory(getattr(self, "calc_mem", []), k, value)
+        self.calc_mem_paint()
+
+    def calc_mem_paint(self):
+        lbl = getattr(self, "calc_mem_line", None)
+        if lbl is None:
+            return
+        mem = getattr(self, "calc_mem", [])
+        lbl.config(text=("M  " + "  ·  ".join(fmt(v) for v in mem[:3])) if mem else "")
 
     KEYPAD = {**{f"KP_{d}": str(d) for d in range(10)}, "KP_Decimal": ".", "KP_Separator": ".", "KP_Add": "+",
               "KP_Subtract": "-", "KP_Multiply": "*", "KP_Divide": "/", "KP_Insert": "0", "KP_End": "1",
