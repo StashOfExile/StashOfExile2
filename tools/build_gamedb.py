@@ -619,6 +619,15 @@ def dumps(out):
     return json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
+def built_part(text):
+    """gamedb.json without what the data job adds after a build: kept rows marked gone and the added marks.
+
+    A file the job updated is current when this part matches a new build."""
+    d = json.loads(text)
+    d["rows"] = [{k: v for k, v in r.items() if k != "added"} for r in d.get("rows") or [] if not r.get("gone")]
+    return d
+
+
 # ---------------------------------------------------------------- samples from the test build's data folder
 def refresh_samples(folder, dest):
     """Only the tablet / waystone item text from session.json (records' "raw") and unpriced_items.txt."""
@@ -674,8 +683,8 @@ def main(argv=None):
     if a.check:
         try:
             with open(a.out, encoding="utf-8") as f:
-                same = f.read() == out
-        except OSError:
+                same = built_part(f.read()) == built_part(out)
+        except (OSError, ValueError):
             same = False
         if not same:
             print("FAIL gamedb.json is missing or out of date - run: py tools/build_gamedb.py")
