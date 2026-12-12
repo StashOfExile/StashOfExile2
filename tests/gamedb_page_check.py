@@ -46,7 +46,8 @@ pump(20)
 labs = labels(app.gs_chips)
 for g in names.GAME_SEARCH_GROUPS:
     assert g in labs, g
-assert "94" in labs and "54" in labs, labs
+for g in ("Tablets", "Waystones"):                  # counts change with each game data update
+    assert labs[labs.index(g) + 1].replace(",", "").isdigit() and labs[labs.index(g) + 1] != "0", labs
 
 
 def drawn():

@@ -97,6 +97,16 @@ class BuildChecks(unittest.TestCase):
     def test_file_is_current(self):
         self.assertEqual(BG.main(["--check"]), 0)                   # gamedb.json is what the build makes now
 
+    def test_a_file_with_the_jobs_marks_is_still_current(self):
+        import json
+        built = BG.dumps({"version": 1, "rows": [{"id": "a", "name": "A"}]})
+        marked = BG.dumps({"version": 1, "rows": [{"id": "a", "name": "A", "added": "1.0.0"},
+                                                   {"id": "b", "name": "B", "gone": "1.0.0"}]})
+        self.assertEqual(BG.built_part(marked), BG.built_part(built))
+        stale = json.loads(built)
+        stale["rows"][0]["name"] = "Old"
+        self.assertNotEqual(BG.built_part(BG.dumps(stale)), BG.built_part(built))
+
     def test_groups_are_the_one_name_list(self):
         self.assertEqual(BG.GROUPS, names.GAME_SEARCH_GROUPS)
         for g in names.GAME_SEARCH_GROUPS:
