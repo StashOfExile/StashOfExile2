@@ -32,6 +32,10 @@
    "sha256": "6574681fcee109a349df7a536db0f8dac61d10e72f6dc79ce85b010352060e64",
    "version": 2
   },
+  "learnedmods.json": {
+   "sha256": "ccd7cd738ab5660edbc18a73057a73ac49c7fa10abcbb30dd46b0d526dfbd559",
+   "version": 1
+  },
   "modlists.json": {
    "sha256": "eed60481e6c799fff745b5e01c48c57deb7134740e7d3dbe8eae7cb99c4c3a9e",
    "version": 2
