@@ -55,7 +55,8 @@ def special_gear_tags(mid, m):
         if mid.startswith("Alloy"):
             return ["Any", "Alloy"]
     return None
-GEAR_CLASSES = ("Ring", "Amulet", "Belt", "Gloves", "Boots", "Helmet", "Body Armour", "Shield", "Buckler", "Focus",
+GEAR_CLASSES = ("Ring", "Amulet", "Belt", "Gloves", "Boots", "Helmet", "Body Armour", "Shield", "TowerShield",
+                "CrestShield", "Targe", "Buckler", "Focus",
                 "Quiver", "One Hand Mace", "Two Hand Mace", "Warstaff", "Spear", "Bow", "Crossbow", "Talisman",
                 "One Hand Sword", "Two Hand Sword", "Dagger", "One Hand Axe", "Two Hand Axe", "Flail", "Staff", "Wand",
                 "Sceptre", "Claw")
