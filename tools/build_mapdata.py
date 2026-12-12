@@ -54,9 +54,9 @@ def load_boss_maps():
 
 
 def boss_areas(areas, boss_maps, out):
-    """Adds each area the boss data names that kind_of() leaves out (Atziri's Temple is level 46, the Enigma
-    Chambers end in _Quest), so Map Library never shows one as learned. The boss data's kind wins.
-    Returns (names added, names with no area in the game data)."""
+    """Adds each area the boss data names that kind_of() leaves out, so Map Library never shows one as learned.
+    Atziri's Temple is level 46 and the Enigma Chamber ids end in _Quest, so the map rules miss them. The boss data's
+    kind wins. Returns the names added and the boss data names with no area in the game data."""
     added, no_id = [], []
     for name, e in boss_maps.items():
         found = [i for i in e.get("ids") or [] if i in areas]
