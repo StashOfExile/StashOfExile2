@@ -41,6 +41,17 @@ class ShieldClasses(unittest.TestCase):
         for cls in ("TowerShield", "CrestShield", "Targe", "Shield"):
             self.assertEqual(sd.CLASS_GROUP.get(cls), "Off-hand", cls)
 
+    def test_tierdata_keeps_the_three_as_shields(self):
+        bt = tool("build_tierdata")
+        for cls in ("TowerShield", "CrestShield", "Targe"):
+            self.assertIn(cls, bt.CLASSES)
+            self.assertEqual(bt.SAME_CLASS[cls], "Shield")
+
+    def test_regexdata_knows_the_three_base_names(self):
+        br = tool("build_regexdata")
+        for cls in ("TowerShield", "CrestShield", "Targe", "Shield", "Buckler"):
+            self.assertIn(cls, br.GEAR_CLASSES)
+
 
 def tool(name):
     spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, "tools", name + ".py"))
