@@ -13,16 +13,16 @@
    "version": 14
   },
   "cxnames.json": {
-   "sha256": "09bdce62bd44b1f150656f4cb300742a918480d765aa3422ccb50663712d2d8f",
-   "version": 1
+   "sha256": "da541b0013444678388f735fa37b37a74ff1bb306440adeab66dc15d6be37e21",
+   "version": 2
   },
   "default_rules.json": {
    "sha256": "41a283d1819853016140f3525578f702ada2b67a88916794842507453c5957d0",
    "version": 5
   },
   "gamedata.json": {
-   "sha256": "d74bc9d5b249b58ffa4401a40eff15d3483f05b30ad2d86bac93fec88a09b245",
-   "version": 1
+   "sha256": "1dcd6d4234cdb3a06471b3d027e879545b67c69bb5e5852b68c40ae4aa60511e",
+   "version": 2
   },
   "gamedb.json": {
    "sha256": "77e2556da0c3bb04f00c919331e2453ab8159d16cb577511031d155afdcff52e",

@@ -4,7 +4,7 @@
  "name": "Temple",
  "game_tree": "Incursion",
  "root": "14255",
- "game_version": "0.5.5.10",
+ "game_version": "1.0.0.2.8",
  "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
  "nodes": [
   {
@@ -141,7 +141,7 @@
    "game_id": "AtlasIncursionNotable14",
    "name": "Offerings to the Queen",
    "stats": [
-    "A Rare or Unique Monster in the Area is Corrupted when Vaal Beacons are activated"
+    "Activating Vaal Beacons Corrupts a Rare or Unique Monster in the Area"
    ],
    "kind": "notable",
    "x": 776.0,
