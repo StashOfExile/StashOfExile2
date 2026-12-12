@@ -71,3 +71,23 @@ def in_time(at, league, since=None):
     """True when a time stamped `at`, rounded down to its day as the leaderboards keep it, can be in the league."""
     start = started(league, since)
     return not start or int(at or 0) >= start // 86400 * 86400
+
+
+def log_offset(path, start, stamp_of):
+    """Byte offset of the first Client.txt line at or after `start`, unix seconds, found by halving the file.
+    stamp_of(start) gives that moment as the log writes it, in the player's own clock: "2026/12/11 14:00:00".
+    Lines in the log only go forward in time, so only the league's part of a big log is ever read."""
+    target = stamp_of(start).encode()
+    with open(path, "rb") as f:
+        f.seek(0, 2)
+        lo, hi = 0, f.tell()
+        while hi - lo > 65536:
+            mid = (lo + hi) // 2
+            f.seek(mid)
+            f.readline()                                    # a line cut in half
+            line = f.readline()
+            if line and line[:19] < target:
+                lo = mid
+            else:
+                hi = mid
+        return lo

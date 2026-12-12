@@ -1203,7 +1203,8 @@ def pooled(rows):
 
 # ---------------------------------------------------------------- 3.0.6: campaign times rebuilt from Client.txt
 def rebuild_from_log(path, max_bytes=64 * 1024 * 1024, league=None):
-    """Replay the end of Client.txt (64 MB at most) through the live tracker's own rules (gamelog.parse and log_event:
+    """Replay the end of Client.txt (64 MB at most, and only from the league's start when it's known) through the live
+    tracker's own rules (gamelog.parse and log_event:
     _enter / _tick, GAP, AFK, hideouts) into a fresh throwaway run - the live data is never touched. The log doesn't
     name the league, so a run gets the one set in Settings (league). Safe in a thread (no Tk).
     -> [{"char", "league", "secs": {act key: secs}, "zone_best": {zone: secs}, "secs_at", "zone_at", "done",
@@ -1215,8 +1216,13 @@ def rebuild_from_log(path, max_bytes=64 * 1024 * 1024, league=None):
         cfg()
         try:
             size = os.path.getsize(path)
+            start = max(0, size - max_bytes)
+            from .core import leagues as LG
+            lstart = LG.started(sb["league"], SETTINGS.get("league_since"))
+            if lstart:                                     # A60: only the league's own part of the log, so no older
+                start = max(start, LG.log_offset(           # character's runs come in under this league
+                    path, lstart, lambda t: time.strftime("%Y/%m/%d %H:%M:%S", time.localtime(t))))
             with open(path, "rb") as f:
-                start = max(0, size - max_bytes)
                 f.seek(start)
                 if start:
                     f.readline()                                   # (a line cut in half)

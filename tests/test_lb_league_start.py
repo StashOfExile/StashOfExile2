@@ -44,5 +44,65 @@ class Mine(unittest.TestCase):
             self.assertEqual(LB.mine([]), [std, new])
 
 
+class LogOffset(unittest.TestCase):
+    def test_finds_the_league_start_in_a_big_log(self):
+        import tempfile
+        import time as T
+        with tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False) as f:
+            for i in range(20000):                              # about 1.2 MB, one line a minute
+                t = 1796900000 + 60 * i
+                f.write(T.strftime("%Y/%m/%d %H:%M:%S", T.gmtime(t)).encode() + b" 1 abc [INFO Client 1] line\n")
+            path = f.name
+        try:
+            start = 1796900000 + 60 * 15000
+            off = LG.log_offset(path, start, lambda t: T.strftime("%Y/%m/%d %H:%M:%S", T.gmtime(t)))
+            with open(path, "rb") as f:
+                f.seek(off)
+                f.readline()
+                first = f.readline()[:19].decode()
+                size = os.path.getsize(path)
+            self.assertLessEqual(first, T.strftime("%Y/%m/%d %H:%M:%S", T.gmtime(start)))
+            self.assertGreater(off, size // 2, "reads only the league's part")
+        finally:
+            os.unlink(path)
+
+
+class RecountOnOpen(unittest.TestCase):
+    def test_at_most_every_ten_minutes(self):
+        from soe2.leaderboard_page import LeaderboardPage
+        calls = []
+
+        class P(LeaderboardPage):
+            def __init__(self):
+                pass
+
+            def tracker_cfg(self):
+                return {"log_path": "x"}
+
+            def lb_rebuild(self):
+                calls.append(1)
+                return True
+        p = P()
+        with mock.patch("soe2.gamelog.find_log", return_value="Client.txt"):
+            p.lb_recount_on_open()
+            p.lb_recount_on_open()
+        self.assertEqual(calls, [1])
+
+    def test_no_log_no_message(self):
+        from soe2.leaderboard_page import LeaderboardPage
+
+        class P(LeaderboardPage):
+            def __init__(self):
+                pass
+
+            def tracker_cfg(self):
+                return {}
+
+            def lb_rebuild(self):
+                raise AssertionError("no recount without a log")
+        with mock.patch("soe2.gamelog.find_log", return_value=None):
+            self.assertIsNone(P().lb_recount_on_open())
+
+
 if __name__ == "__main__":
     unittest.main()
