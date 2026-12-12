@@ -27,7 +27,7 @@ UNMATCHED_NOT_LISTED = "Not on the trade site's filter list"      # 3.4.0: Unmat
 UNMATCHED_SHARED = "Shared"                                 # r188 owner: safe to clear, the board has it
 UNMATCHED_WAITING = "Not shared yet"                         # sharing is on: it goes with the next hourly batch
 UNMATCHED_NOT_SHARED = "Not shared"                          # sharing is off, or the line has nothing to share
-PC_SHOW = {"both": "Price check overlay", "front": "In the app"}
+PC_SHOW = {"both": "Price check overlay", "front": "In the app only"}
 
 
 
@@ -84,21 +84,21 @@ class SettingsPage:
         self.set_anchors["pc_single"] = self.settings_group("Price checking", f"SINGLE PRICE CHECKS ({pck.upper()})",
                                                             used=(PC, CARD))
         row = section("Price checking", "Where the price shows", "Hover an item in game and press your price check "
-                                                                  "key. In the app: the Drawer opens on Price Checks, "
+                                                                  "key. In the app only: the Drawer opens on Price Checks, "
                                                                   "the game keeps the keyboard. Price check overlay: a "
                                                                   "card over the game.")
         self.pc_set_vars = getattr(self, "pc_set_vars", None) or {}
         self.pc_set_vars["pc_popup"] = self.pc_pop_var()
         tk.Label(row, text=f"{pck} shows it", **lab).pack(side="left", padx=(0, 8))
         from .style import SegBar
-        self.pc_show_var = tk.StringVar(value=PC_SHOW.get(self.pc_show_get(), "In the app"))
+        self.pc_show_var = tk.StringVar(value=PC_SHOW.get(self.pc_show_get(), "In the app only"))
         self.pc_show_seg = SegBar(row, list(self.PC_WHERE), value=self.pc_show_var.get(), size=9, pad=(12, 4),
                                   command=lambda v: (self.pc_show_var.set(v), self._pc_where_pick(v)))
         self.pc_show_seg.pack(side="left")
         self.pc_set_vars["pc_show"] = self.pc_show_var
 
         def follow():                                     # (Price Checks' own switch and the overlay's ⚙ set it too)
-            v = PC_SHOW.get(self.pc_show_get(), "In the app")
+            v = PC_SHOW.get(self.pc_show_get(), "In the app only")
             try:
                 self.pc_show_var.set(v)
                 self.pc_show_seg.pick(v, notify=False)
@@ -194,8 +194,8 @@ class SettingsPage:
         if not SETTINGS.get("pc_popup"):
             self.pcpop_close()
         var = getattr(self, "pc_show_var", None)
-        if var is not None and var.get() != PC_SHOW.get(self.pc_show_get(), "In the app"):
-            var.set(PC_SHOW.get(self.pc_show_get(), "In the app"))
+        if var is not None and var.get() != PC_SHOW.get(self.pc_show_get(), "In the app only"):
+            var.set(PC_SHOW.get(self.pc_show_get(), "In the app only"))
         self.pc_where_paint()
 
     def greet_switch(self):

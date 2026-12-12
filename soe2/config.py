@@ -209,9 +209,9 @@ DEFAULTS = {
     "pc_ctrl_c": True,     # 2.80.0: your price check key on an item in game opens it on Price Checks
     "pc_key": "Ctrl+D",    # 2.83.1 (feedback): the price check key (was the game's plain Ctrl+C)
     "pc_front": True,      # ...and brings the app to the front
-    "pc_popup": False,     # 2.113.0: ...or shows it in a card over the game instead (pcpop.py)
+    "pc_popup": True,      # 12 Dec 2026 owner: on for new installs. 2.113.0: ...or shows it in a card over the game instead (pcpop.py)
     "pc_card_layout": "compact",   # 3.4.1: the Price check overlay's layout, "compact" or "full" (pcpop.card_layout)
-    "pc_both": False,      # 2.123.2: ...and the app shows it too (Here | Overlay | Both)
+    "pc_both": True,       # 12 Dec 2026 owner: on for new installs. 2.123.2: ...and the app shows it too (Here | Overlay | Both)
     "pc_close_key": "Esc",  # 2.121.1: closes that card (only while it's open and the game is in front)
     "drawer_key": "Ctrl+Shift+Space",   # drawer build: shows the app and puts it away (SETTINGS["drawer"]: drawer.py)
     "pc_art": True,        # ...with the items' pictures from the trade site's image server
@@ -304,7 +304,18 @@ def save_json(name, data):
 
 refresh_bundled_data()                       # needs load_json / save_json above
 SETTINGS_NEW = not os.path.exists(P("settings.json"))   # 3.3.2: a first start - logged once by the app
-SETTINGS = {**DEFAULTS, **load_json("settings.json", {})}
+def keep_old_place(settings, saved, new):
+    """12 Dec 2026: the Price check overlay is on for new installs only. An install from before keeps In the app
+    only, even one whose settings never saved these two keys."""
+    if not new:
+        for k in ("pc_popup", "pc_both"):
+            if k not in saved:
+                settings[k] = False
+    return settings
+
+
+_FILE = load_json("settings.json", {})
+SETTINGS = keep_old_place({**DEFAULTS, **_FILE}, _FILE, SETTINGS_NEW)
 
 
 if SETTINGS["status"] not in dict(STATUS_OPTIONS):
