@@ -81,6 +81,8 @@ def steps(a):
     if r:                                            # A49: Game Search's main list, from RePoE, before gamedb reads it
         out.append(("searchdata.json", ["tools/build_searchdata.py", "--repoe", r], "repoe"))
     out.append(("gamedb.json", ["tools/build_gamedb.py"], "the files above"))
+    # A60: lines players' apps couldn't match, from the board; mapped ones ship, the rest are listed in the report
+    out.append(("learnedmods.json", ["tools/build_learnedmods.py", "--fetch"], "the board's list"))
     return out
 
 
