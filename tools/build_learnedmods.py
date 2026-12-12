@@ -30,8 +30,11 @@ WORD = re.compile(r"[A-Za-z]{3,}")
 
 
 def fetch(url=BOARD, timeout=10):
+    if not url.startswith("https://soe2-board.stashofexile2.workers.dev/"):
+        raise ValueError("only our own board is read")
     req = urllib.request.Request(url, headers={"User-Agent": "StashOfExile2 data job (stashofexile@gmail.com)"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    # bandit B310 asks which schemes urlopen may open: the check above allows our board's https address only
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310
         body = r.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:
         raise ValueError("the board's answer is over 1 MB")

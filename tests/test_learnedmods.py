@@ -49,6 +49,14 @@ class Filter(unittest.TestCase):
             self.assertEqual(B.board_lines(data)[0], [])
 
 
+class Fetch(unittest.TestCase):
+    def test_only_our_board(self):
+        for url in ("file:///etc/passwd", "http://soe2-board.stashofexile2.workers.dev/mods/unmatched",
+                    "https://example.com/mods/unmatched"):
+            with self.assertRaises(ValueError):
+                B.fetch(url)
+
+
 class Mapped(unittest.TestCase):
     def test_only_good_ids_ship(self):
         src = {"map": {"#% chance to Daze on Hit": {"id": "explicit.stat_1234567"},
