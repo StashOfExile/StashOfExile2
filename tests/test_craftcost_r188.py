@@ -107,7 +107,7 @@ class Page(unittest.TestCase):
         cv.base.set("Sapphire Ring")
         cv.ilvl.set("82")
         cv._save_start()
-        self.assertIn("+(10–119) to maximum Life", list(cv.res_box.cget("values")))
+        self.assertIn("+(10–139) to maximum Life", list(cv.res_box.cget("values")))
 
     def test_copy_in_fills_base_and_item_view_in_place(self):
         cv = self.view()

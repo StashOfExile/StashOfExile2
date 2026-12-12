@@ -22,7 +22,7 @@ class Chance(unittest.TestCase):
         life = next(o for o in opts if o["tpl"] == "+# to maximum Life" and o["tier"] == 1)
         self.assertEqual((life["side"], life["ilvl"], life["weight"]), ("Prefix", 54, 1000))
         self.assertAlmostEqual(MI.chance(life, total), 1000 / total)
-        self.assertEqual(life["text"], "+(100–119) to maximum Life")
+        self.assertEqual(life["text"], "+(120–139) to maximum Life")
 
     def test_item_level_limits_tiers(self):
         self.assertFalse([o for o in MI.options("Sapphire Ring", 40) if o["ilvl"] > 40])
