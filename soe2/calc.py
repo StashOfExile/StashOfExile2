@@ -15,14 +15,19 @@ _FUNCS = {"sqrt": math.sqrt, "round": round, "abs": abs, "min": min, "max": max,
           "ceil": math.ceil}
 
 
+def _is_pct(n):
+    return isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "_pct" and len(n.args) == 1
+
+
 def evaluate(text, last=None):
-    """'12k / 3 + 5%' -> a number. Raises ValueError with a short reason for anything that isn't a sum."""
+    """'12k / 3 + 5%' -> a number. A percent after + or - is that percent of what comes before it, as in Windows
+    Calculator: 100 + 5% is 105; anywhere else it's a hundredth: 200 * 5% is 10. Raises ValueError with a short reason for anything that isn't a sum."""
     t = (text or "").strip().replace(",", "").replace("×", "*").replace("÷", "/").replace("^", "**")
     if not t:
         raise ValueError("type a sum")
     t = re.sub(r"(\d+(?:\.\d+)?)\s*[kK]\b", r"(\1*1000)", t)
     t = re.sub(r"(\d+(?:\.\d+)?)\s*[mM]\b", r"(\1*1000000)", t)
-    t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", t)
+    t = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"_pct(\1)", t)
     if last is not None:
         t = re.sub(r"\bans\b", repr(last), t, flags=re.I)
         if re.match(r"^\s*[*/+]", t):                  # "* 2" carries on from the last answer
@@ -39,11 +44,15 @@ def evaluate(text, last=None):
             return n.value
         if isinstance(n, ast.BinOp) and type(n.op) in _OPS:
             a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, (ast.Add, ast.Sub)) and _is_pct(n.right):
+                b = a * b                                   # 12 Dec 2026 owner: as Windows, 100 + 5% is 105
             if isinstance(n.op, ast.Pow) and abs(b) > 100:
                 raise ValueError("power too big")
             return _OPS[type(n.op)](a, b)
         if isinstance(n, ast.UnaryOp) and type(n.op) in _OPS:
             return _OPS[type(n.op)](ev(n.operand))
+        if _is_pct(n):
+            return ev(n.args[0]) / 100
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _FUNCS and not n.keywords:
             return _FUNCS[n.func.id](*[ev(a) for a in n.args])
         if isinstance(n, ast.Name) and n.id == "pi":

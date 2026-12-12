@@ -43,6 +43,18 @@ class Edits(unittest.TestCase):
         self.assertIsNone(E.recall([]))
 
 
+class Percent(unittest.TestCase):
+    def test_after_plus_or_minus_it_is_a_share_of_the_sum_before(self):
+        self.assertEqual(evaluate("100+5%"), 105)
+        self.assertEqual(evaluate("100-5%"), 95)
+        self.assertEqual(evaluate("12k+10%"), 13200)
+
+    def test_anywhere_else_it_is_a_hundredth(self):
+        self.assertEqual(evaluate("200*5%"), 10)
+        self.assertEqual(evaluate("10/50%"), 20)
+        self.assertEqual(evaluate("5%"), 0.05)
+
+
 class Fake(CalcOverlay):
     def __init__(self, root):
         self.calc_var = tk.StringVar(root)
