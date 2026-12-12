@@ -2865,7 +2865,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """3.3.2: the price check mode's name for log lines - never keys or window titles."""
         try:
             from .pcpop import pop_on
-            return "Price check overlay" if pop_on() else "In the app"
+            return "Price check overlay" if pop_on() else "In the app only"
         except Exception:
             return "unknown"
 

@@ -404,10 +404,10 @@ class PricePopup:
         tk.Label(body, text="Price shows", bg=P1, fg=Q["text"], font=(F, 10), anchor="w").pack(fill="x")
         chips = tk.Frame(body, bg=P1)
         chips.pack(fill="x", pady=(4, 8))
-        cur = "Price check overlay" if self.pc_show_get() == "both" else "In the app"
+        cur = "Price check overlay" if self.pc_show_get() == "both" else "In the app only"
         self.pcs_chips = {}
         # 2.125.6: over the game the app is named. Drawer build: the same two words as everywhere (one place each)
-        words = {"In the app": "In the app", "Price check overlay": "Price check overlay"}
+        words = {"In the app only": "In the app only", "Price check overlay": "Price check overlay"}
         for name in self.PC_WHERE:
             on = name == cur
             c = tk.Label(chips, text=("✓ " if on else "") + words[name], bg=Q["field"] if on else P1,

@@ -856,7 +856,7 @@ class PriceCheckPage:
     # as Settings › Price checking › Where the price shows and the card's ⚙.
     # drawer build: each choice names one place - In the app (the Drawer or your full window opens quietly on Price
     # Checks) or Price check overlay (the card over the game; the app stays put). Stored as before: pc_popup.
-    PC_WHERE = ("In the app", "Price check overlay")
+    PC_WHERE = ("Price check overlay", "In the app only")   # 12 Dec 2026 owner: these words, this order
 
     def _pc_where_row(self, body):
         from .style import SegBar, Tooltip
@@ -888,7 +888,7 @@ class PriceCheckPage:
         try:
             self.pc_where_lbl.config(text=f"{pc_key_label()} shows the price")
             k = self.pc_show_get()
-            self.pc_where.pick("Price check overlay" if k in ("over", "both") else "In the app", notify=False)
+            self.pc_where.pick("Price check overlay" if k in ("over", "both") else "In the app only", notify=False)
             self.pc_where_note.config(text={"off": "· the key is off - pick one to turn it on"}.get(k, ""))
         except (AttributeError, tk.TclError):
             pass
