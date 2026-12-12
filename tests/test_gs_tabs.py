@@ -91,9 +91,17 @@ class Tabs(unittest.TestCase):
         self.assertFalse(frame.winfo_exists())
         self.assertEqual([t["id"] for t in SETTINGS["gs_tabs"]["tabs"]], ["t1", "t2"])
         p.gs_tab_close("t1")
+        self.assertEqual(p.gs_order, ["t2"])
+        self.assertTrue(p.gs_strip.closable(), "owner, 12 Dec: a last tab with a category shows its x")
         p.gs_tab_close("t2")
-        self.assertEqual(p.gs_order, ["t2"], "the last tab stays")
-        self.assertFalse(p.gs_strip.closable())
+        self.assertEqual((p.gs_order, p.gs_q.get(), p.gs_active), (["t2"], "", None), "x on the last tab: back to the start")
+        self.assertFalse(p.gs_strip.closable(), "an empty last tab has no x")
+        p.gs_q.set("kaom")
+        self.root.update()
+        self.assertTrue(p.gs_strip.closable(), "a typed search brings the x back")
+        p.gs_q.set("")
+        p.gs_pick("Armour")
+        self.assertTrue(p.gs_strip.closable(), "so does a picked category")
 
     def test_strip_clicks(self):
         p = self.page
