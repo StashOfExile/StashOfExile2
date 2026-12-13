@@ -72,5 +72,91 @@ class KeepAndMark(unittest.TestCase):
         self.assertEqual(U.main(["--dry"]), 0)
 
 
+class OwnerTwelveDec(unittest.TestCase):
+    """Owner, 12 Dec 2026: the base list, cxnames and the Atlas trees are built in the job from RePoE."""
+
+    def plan(self, d, with_atlas=True, pob=None):
+        os.makedirs(os.path.join(d, "passive_skill_trees"), exist_ok=True)
+        if with_atlas:
+            open(os.path.join(d, "passive_skill_trees", "Atlas.json"), "w").write("{}")
+        a = type("A", (), {"repoe": d, "pob": pob, "ee2": None})()
+        return {n: (c, need) for n, c, need in U.steps(a)}
+
+    def test_job_builds_bases_cxnames_and_atlas_trees(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = self.plan(d)
+            self.assertEqual(p["gamedata.json"][0][0], "tools/build_gamebases.py")
+            self.assertEqual(p["cxnames.json"][0][0], "tools/build_cxnames.py")
+            self.assertEqual(p["data/atlas_trees"][0][0], "tools/build_atlastrees.py")
+
+    def test_bases_take_pob_as_the_fallback(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            cmd = self.plan(d, pob="/pob")["gamedata.json"][0]
+            self.assertEqual(cmd[-2:], ["--pob", "/pob"])
+
+    def test_ee2_and_repoe_build_gamedata_in_one_step(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "passive_skill_trees"), exist_ok=True)
+            a = type("A", (), {"repoe": d, "pob": None, "ee2": "/ee2"})()
+            steps = [c for n, c, _need in U.steps(a) if n == "gamedata.json"]
+            self.assertEqual(len(steps), 1, "one step, so the count check sees the bases added too")
+            self.assertEqual(steps[0][0], "tools/build_gamebases.py")
+            self.assertEqual(steps[0][-2:], ["--ee2", "/ee2"])
+
+    def test_a_folder_put_back_drops_files_a_failed_build_wrote(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = os.path.join(d, "backup"), os.path.join(d, "trees")
+            os.makedirs(src)
+            os.makedirs(dst)
+            open(os.path.join(src, "a.json"), "w").write("{}")
+            open(os.path.join(dst, "stray.json"), "w").write("{}")
+            U.copy_any(src, dst)
+            self.assertEqual(os.listdir(dst), ["a.json"])
+
+    def test_a_dropped_exchange_name_is_kept(self):
+        old, new = {"a": "Old Orb", "b": "Raw Bloodstone"}, {"b": "Raw Bloodstone", "c": "Auric Gold"}
+        self.assertEqual(U.keep_missing("cxnames.json", old, new, "1.0"), 1)
+        self.assertEqual(new["a"], "Old Orb")
+
+    def test_a_folder_is_hashed_and_copied(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "trees")
+            os.makedirs(src)
+            open(os.path.join(src, "a.json"), "w").write("{}")
+            first = U.md5(src)
+            U.copy_any(src, os.path.join(d, "backup", "data", "trees"))
+            self.assertEqual(U.md5(os.path.join(d, "backup", "data", "trees")), first)
+            open(os.path.join(src, "a.json"), "w").write("{ }")
+            self.assertNotEqual(U.md5(src), first)
+            self.assertIsNone(U.read(src))
+class MarksStay(unittest.TestCase):
+    """12 Dec 2026, PR #385: a run with nothing new wiped the 1.0 marks, 722 in Game Search and 36 maps."""
+
+    def test_search_marks_carry_over(self):
+        old = {"rows": [["A", "G", "c", "", ""], ["B", "G", "c", "", ""]], "added": {"A|G": "1.0.0.2.4"}}
+        new = {"rows": [["A", "G", "c", "", ""], ["B", "G", "c", "", ""]]}
+        U.mark_new("searchdata.json", old, new, "1.0.0.2.8")
+        self.assertEqual(new["added"], {"A|G": "1.0.0.2.4"})
+
+    def test_item_marks_carry_over(self):
+        old = {"areas": {"MapA": {"name": "A", "added": "1.0.0.2.4"}, "MapB": {"name": "B"}}}
+        new = {"areas": {"MapA": {"name": "A"}, "MapB": {"name": "B"}, "MapC": {"name": "C"}}}
+        self.assertEqual(U.mark_new("mapdata.json", old, new, "1.0.0.2.8"), 1)
+        self.assertEqual(new["areas"]["MapA"]["added"], "1.0.0.2.4", "the older mark stays")
+        self.assertEqual(new["areas"]["MapC"]["added"], "1.0.0.2.8")
+        self.assertNotIn("added", new["areas"]["MapB"])
+
+    def test_carried_marks_are_written(self):
+        old = {"areas": {"MapA": {"name": "A", "added": "1.0.0.2.4"}}}
+        new = {"areas": {"MapA": {"name": "A"}}}
+        self.assertEqual(U.mark_new("mapdata.json", old, new, "1.0.0.2.8"), 0)
+        self.assertEqual(new["areas"]["MapA"]["added"], "1.0.0.2.4")
+
+
 if __name__ == "__main__":
     unittest.main()

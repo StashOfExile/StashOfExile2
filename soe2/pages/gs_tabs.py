@@ -54,7 +54,7 @@ class GameSearchTabs:
         self.gs_pv_cache = {}
         self.gs_strip = TabStrip(body, items=self._gs_tab_items, current=lambda: self.gs_tab_cur,
                                  on_pick=self.gs_tab_pick, on_close=self.gs_tab_close, on_add=self.gs_tab_new,
-                                 add_tip="New search tab")
+                                 add_tip="New search tab", last_closable=self._gs_last_has_search)
         self.gs_strip.pack(fill="x")
         prow = tk.Frame(body, bg=C["panel"], padx=16)
         prow.pack(fill="x", pady=(8, 0))
@@ -149,8 +149,17 @@ class GameSearchTabs:
         i = self.gs_order.index(self.gs_tab_cur)
         self.gs_tab_pick(self.gs_order[(i + step) % len(self.gs_order)])
 
+    def _gs_last_has_search(self):
+        """Owner, 12 Dec 2026: the only tab shows its x while it holds a search or a picked category."""
+        q = getattr(self, "gs_q", None)
+        return bool((q is not None and q.get().strip()) or getattr(self, "gs_active", None))
+
     def gs_tab_close(self, tid):
-        if tid not in self.gs_tabs or len(self.gs_order) < 2:
+        if tid not in self.gs_tabs:
+            return
+        if len(self.gs_order) < 2:                         # the last tab: x takes it back to the start
+            self.gs_clear()
+            self._gs_tabs_save()
             return
         if tid == self.gs_tab_cur:
             i = self.gs_order.index(tid)
@@ -189,6 +198,9 @@ class GameSearchTabs:
                 q, cat = t["q"], t["cat"]
             tabs.append({"id": tid, "q": q, "cat": cat})
         new = {"tabs": tabs, "current": self.gs_tab_cur}
+        strip = getattr(self, "gs_strip", None)
+        if strip is not None:
+            strip.paint()                                  # a picked category shows the last tab's x
         if SETTINGS.get("gs_tabs") != new:
             SETTINGS["gs_tabs"] = new
             save_json("settings.json", SETTINGS)

@@ -52,6 +52,18 @@ def _ensure_tag(w):
             buglog.caught()
     for seq in ("<ButtonPress-1>", "<KeyPress-Down>", "<Alt-KeyPress-Down>", "<<Invoke>>"):
         w.bind_class(TAG, seq, opened, add="+")
+    w.bind_class(TAG, "<<ComboboxSelected>>", unmark, add="+")
+
+
+def unmark(e):
+    """Owner, 12 Dec 2026: after a pick, no text is marked. Tk marks the whole text on a pick; focus stays on the box
+    and shows as its border."""
+    try:
+        e.widget.selection_clear()
+        e.widget.icursor("end")
+    except Exception:
+        from .. import buglog
+        buglog.caught()
 
 
 def make_typeable(cb):

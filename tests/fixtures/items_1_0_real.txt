@@ -1,0 +1,2094 @@
+=== real_001
+Item Class: Boots
+Rarity: Magic
+Runner's Bronze Greaves of Reinforced Skin
+--------
+Armour: 74
+--------
+Requires: Level 16 (unmet), 23 (unmet) Str
+--------
+Item Level: 19
+--------
+{ Prefix Modifier "Runner's" (Tier: 6) — Speed }
+10% increased Movement Speed
+{ Suffix Modifier "of Reinforced Skin" (Tier: 10) }
++21(12-29) to Stun Threshold
+=== real_002
+Item Class: Boots
+Rarity: Magic
+Runner's Bronze Greaves of the Salamander
+--------
+Armour: 74
+--------
+Requires: Level 16 (unmet), 23 (unmet) Str
+--------
+Item Level: 20
+--------
+{ Prefix Modifier "Runner's" (Tier: 6) — Speed }
+10% increased Movement Speed
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++14(11-15)% to Fire Resistance
+=== real_003
+Item Class: Gloves
+Rarity: Rare
+Rage Vise
+Steelmail Gauntlets
+--------
+Armour: 89
+Evasion Rating: 81
+--------
+Requires: Level 65 (unmet), 44 (unmet) Str, 44 (unmet) Dex
+--------
+Sockets: S 
+--------
+Item Level: 67
+--------
++12 to Strength (rune)
+--------
+{ Prefix Modifier "Deliberate" (Tier: 6) — Attack }
++121(85-123) to Accuracy Rating
+{ Prefix Modifier "Freezing" (Tier: 5) — Damage, Elemental, Cold, Attack }
+Adds 10(9-10) to 16(15-17) Cold damage to Attacks
+{ Prefix Modifier "Shocking" (Tier: 3) — Damage, Elemental, Lightning, Attack }
+Adds 1(1-2) to 44(41-47) Lightning damage to Attacks
+{ Suffix Modifier "of the Arid" (Tier: 3) — Mana, Physical, Attack }
+Leech 6.11(6-6.9)% of Physical Attack Damage as Mana
+{ Suffix Modifier "of Diversion" (Tier: 2) — Evasion }
+Gain Deflection Rating equal to 19(18-20)% of Evasion Rating
+=== real_004
+Item Class: Gloves
+Rarity: Rare
+Behemoth Touch
+Sombre Gloves
+--------
+Energy Shield: 16 (augmented)
+--------
+Requires: Level 12 (unmet), 17 (unmet) Int
+--------
+Item Level: 13
+--------
+{ Prefix Modifier "Monk's" (Tier: 6) — Life, Energy Shield }
+6(6-13)% increased Energy Shield
++8(7-10) to maximum Life
+{ Prefix Modifier "Hale" (Tier: 9) — Life }
++10(10-19) to maximum Life
+{ Suffix Modifier "of the Student" (Tier: 7) — Attribute }
++10(9-12) to Intelligence
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 4(4-6) Life per enemy killed
+=== real_005
+Item Class: Gloves
+Rarity: Magic
+Burnished Gauze Wraps of Success
+--------
+Evasion Rating: 9
+Energy Shield: 6
+--------
+Requires: Level 6 (unmet)
+--------
+Item Level: 8
+--------
+{ Prefix Modifier "Burnished" (Tier: 8) — Damage, Physical, Attack }
+Adds 3(2-3) to 4(4-6) Physical Damage to Attacks
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 5(4-6) Life per enemy killed
+=== real_006
+Item Class: Gloves
+Rarity: Rare
+Rune Mitts
+Layered Gauntlets
+--------
+Armour: 50 (augmented)
+Evasion Rating: 64 (augmented)
+--------
+Requires: Level 16 (unmet), 13 Str, 13 (unmet) Dex
+--------
+Item Level: 20
+--------
+{ Fractured Prefix Modifier "Pliant" (Tier: 3) — Armour, Evasion }
++23(17-46) to Armour
++41(11-41) to Evasion Rating
+{ Prefix Modifier "Precise" (Tier: 9) — Attack }
++15(11-32) to Accuracy Rating
+{ Fractured Suffix Modifier "of Disaster" (Tier: 3) — Critical }
+23(20-24)% increased Critical Hit Chance
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++13(11-15)% to Fire Resistance
+--------
+Fractured Item
+=== real_007
+Item Class: Helmets
+Rarity: Rare
+Mind Crown
+Shabby Hood
+--------
+Evasion Rating: 22 (augmented)
+--------
+Requires: Level 13 (unmet)
+--------
+Item Level: 21
+--------
+{ Prefix Modifier "Hale" (Tier: 10) — Life }
++19(10-19) to maximum Life
+{ Prefix Modifier "Drifter's" (Tier: 5) — Mana, Evasion }
+14(14-20)% increased Evasion Rating
++9(9-16) to maximum Mana
+{ Suffix Modifier "of the Starfish" (Tier: 5) — Life }
+5.6(4.1-6) Life Regeneration per second
+{ Suffix Modifier "of the Cloud" (Tier: 8) — Elemental, Lightning, Resistance }
++10(6-10)% to Lightning Resistance
+=== real_008
+Item Class: Helmets
+Rarity: Rare
+Demon Star
+Soldier Greathelm
+--------
+Armour: 98 (augmented)
+--------
+Requires: Level 12 (unmet), 19 Str
+--------
+Item Level: 15
+--------
+{ Prefix Modifier "Reinforced" (Tier: 7) — Armour }
+22(15-26)% increased Armour
+{ Suffix Modifier "of the Wrestler" (Tier: 7) — Attribute }
++11(9-12) to Strength
+{ Suffix Modifier "of the Taskmaster" (Tier: 2) — Minion, Gem }
++1 to Level of all Minion Skills
+{ Suffix Modifier "of the Newt" (Tier: 8) — Life }
+1.3(1-2) Life Regeneration per second
+=== real_009
+Item Class: Boots
+Rarity: Rare
+Bramble Goad
+Stacked Sabatons
+--------
+Armour: 73
+Evasion Rating: 65
+--------
+Requires: Level 33 (unmet), 26 (unmet) Str, 26 (unmet) Dex
+--------
+Item Level: 35
+--------
+{ Prefix Modifier "Sprinter's" (Tier: 5) — Speed }
+15% increased Movement Speed
+{ Prefix Modifier "Stout" (Tier: 5) — Life }
++66(60-79) to maximum Life
+{ Suffix Modifier "of Bending" (Tier: 4) — Evasion }
+Gain Deflection Rating equal to 14(12-14)% of Evasion Rating
+{ Suffix Modifier "of the Hydra" (Tier: 4) — Life }
+7.8(6.1-9) Life Regeneration per second
+{ Suffix Modifier "of the Brute" (Tier: 8) — Attribute }
++5(5-8) to Strength
+=== real_010
+Item Class: Rings
+Rarity: Magic
+Buzzing Amethyst Ring of the Salamander
+--------
+Requires: Level 20 (unmet)
+--------
+Item Level: 20
+--------
+{ Implicit Modifier — Chaos, Resistance }
++13(7-13)% to Chaos Resistance
+--------
+{ Prefix Modifier "Buzzing" (Tier: 8) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 12(10-15) Lightning damage to Attacks
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++13(11-15)% to Fire Resistance
+=== real_011
+Item Class: Helmets
+Rarity: Magic
+Healthy Guarded Helm of Shining
+--------
+Armour: 42
+Evasion Rating: 34
+--------
+Requires: Level 11 (unmet), 11 Str, 11 (unmet) Dex
+--------
+Item Level: 20
+--------
+{ Prefix Modifier "Healthy" (Tier: 9) — Life }
++29(20-29) to maximum Life
+{ Suffix Modifier "of Shining" (Tier: 3) — Attack }
++14(10-20) to Accuracy Rating
+5% increased Light Radius
+=== real_012
+Item Class: Helmets
+Rarity: Rare
+Skull Star
+Chain Tiara
+--------
+Energy Shield: 97 (augmented)
+--------
+Requires: Level 26 (unmet), 38 (unmet) Int
+--------
+Item Level: 26
+--------
+{ Prefix Modifier "Glimmering" (Tier: 7) — Energy Shield }
++18(18-24) to maximum Energy Shield
+{ Prefix Modifier "Strong-Willed" (Tier: 6) — Energy Shield }
+39(27-42)% increased Energy Shield
+{ Prefix Modifier "Monk's" (Tier: 6) — Life, Energy Shield }
+10(6-13)% increased Energy Shield
++7(7-10) to maximum Life
+{ Suffix Modifier "of Menace" (Tier: 5) — Critical }
+13(10-14)% increased Critical Hit Chance
+=== real_013
+Item Class: Helmets
+Rarity: Rare
+Bramble Crown
+Iron Crown
+--------
+Armour: 37 (augmented)
+Energy Shield: 18 (augmented)
+--------
+Requires: Level 5 (unmet)
+--------
+Item Level: 5
+--------
+{ Prefix Modifier "Beryl" (Tier: 10) — Mana }
++10(10-14) to maximum Mana
+{ Prefix Modifier "Blessed" (Tier: 5) — Armour, Energy Shield }
++11(9-16) to Armour
++5(5-8) to maximum Energy Shield
+{ Suffix Modifier "of the Seal" (Tier: 8) — Elemental, Cold, Resistance }
++6(6-10)% to Cold Resistance
+{ Suffix Modifier "of the Cloud" (Tier: 8) — Elemental, Lightning, Resistance }
++10(6-10)% to Lightning Resistance
+{ Suffix Modifier "of the Lizard" (Tier: 7) — Life }
+2.5(2.1-3) Life Regeneration per second
+=== real_014
+Item Class: Helmets
+Rarity: Rare
+Storm Keep
+Visored Helm
+--------
+Armour: 66 (augmented)
+Evasion Rating: 56 (augmented)
+--------
+Requires: Level 32 (unmet), 15 Str, 15 (unmet) Dex
+--------
+Sockets: S 
+--------
+Item Level: 42
+--------
+{ Prefix Modifier "Focused" (Tier: 7) — Attack }
++79(61-84) to Accuracy Rating
+{ Prefix Modifier "Brute's" (Tier: 4) — Life, Armour, Evasion }
+22(21-26)% increased Armour and Evasion
++25(20-25) to maximum Life
+{ Suffix Modifier "of Archaeology" (Tier: 1) }
+16(15-18)% increased Rarity of Items found
+{ Suffix Modifier "of the Narwhal" (Tier: 6) — Elemental, Cold, Resistance }
++18(16-20)% to Cold Resistance
+{ Suffix Modifier "of the Hydra" (Tier: 4) — Life }
+6.6(6.1-9) Life Regeneration per second
+=== real_015
+Item Class: Body Armours
+Rarity: Rare
+Soul Coat
+Pelt Mantle
+--------
+Armour: 71 (augmented)
+Energy Shield: 30 (augmented)
+--------
+Requires: Level 10 (unmet), 12 Str, 12 (unmet) Int
+--------
+Item Level: 11
+--------
+{ Prefix Modifier "Hale" (Tier: 13) — Life }
++19(10-19) to maximum Life
+{ Prefix Modifier "Blessed" (Tier: 8) — Armour, Energy Shield }
++12(9-16) to Armour
++6(5-8) to maximum Energy Shield
+{ Suffix Modifier "of Reinforced Skin" (Tier: 9) }
++15(12-29) to Stun Threshold
+{ Suffix Modifier "of the Seal" (Tier: 8) — Elemental, Cold, Resistance }
++8(6-10)% to Cold Resistance
+=== real_016
+Item Class: Body Armours
+Rarity: Rare
+Corpse Coat
+Pelt Mantle
+--------
+Armour: 71 (augmented)
+Energy Shield: 32 (augmented)
+--------
+Requires: Level 10 (unmet), 12 Str, 12 (unmet) Int
+--------
+Item Level: 15
+--------
+{ Prefix Modifier "Faithful" (Tier: 6) — Armour, Energy Shield }
++4(3-5) to Armour
++4(2-4) to maximum Energy Shield
+13(6-13)% increased Armour and Energy Shield
+{ Prefix Modifier "Spiny" (Tier: 6) — Damage, Physical }
+7(5-7) to 10(7-10) Physical Thorns damage
+{ Prefix Modifier "Hale" (Tier: 13) — Life }
++18(10-19) to maximum Life
+{ Suffix Modifier "of the Lizard" (Tier: 10) — Life }
+2.3(2.1-3) Life Regeneration per second
+{ Suffix Modifier "of Thick Skin" (Tier: 10) }
++6(6-11) to Stun Threshold
+=== real_017
+Item Class: Body Armours
+Rarity: Rare
+Corpse Salvation
+Full Plate
+--------
+Armour: 316 (augmented)
+--------
+Requires: Level 33 (unmet), 54 (unmet) Str
+--------
+Sockets: S S 
+--------
+Item Level: 34
+--------
++12 to Intelligence (rune)
+--------
+{ Prefix Modifier "Viscountess'" (Tier: 6) }
++41(38-42) to Spirit
+{ Prefix Modifier "Reinforced" (Tier: 8) — Armour }
+17(15-26)% increased Armour
+{ Prefix Modifier "Barbed" (Tier: 5) — Damage, Physical }
+12(11-16) to 18(17-23) Physical Thorns damage
+{ Suffix Modifier "of the Whelpling" (Tier: 8) — Elemental, Fire, Resistance }
++9(6-10)% to Fire Resistance
+=== real_018
+Item Class: Body Armours
+Rarity: Rare
+Behemoth Mantle
+Shaman Mantle
+--------
+Armour: 129
+Energy Shield: 41
+--------
+Requires: Level 28 (unmet), 26 (unmet) Str, 26 (unmet) Int
+--------
+Sockets: S S 
+--------
+Item Level: 32
+--------
+{ Prefix Modifier "Baronness'" (Tier: 7) }
++37(34-37) to Spirit
+{ Prefix Modifier "Sanguine" (Tier: 11) — Life }
++36(30-39) to maximum Life
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++11(11-15)% to Fire Resistance
+=== real_019
+Item Class: Body Armours
+Rarity: Rare
+Dire Hide
+Keth Raiment
+--------
+Energy Shield: 104 (augmented)
+--------
+Requires: Level 28 (unmet), 47 (unmet) Int
+--------
+Sockets: S 
+--------
+Item Level: 29
+--------
+{ Prefix Modifier "Lady's" (Tier: 8) }
++31(30-33) to Spirit
+{ Prefix Modifier "Glittering" (Tier: 9) — Energy Shield }
++30(25-30) to maximum Energy Shield
+{ Prefix Modifier "Thorny" (Tier: 7) — Damage, Physical }
+1(1-2) to 3(3-4) Physical Thorns damage
+{ Suffix Modifier "of the Student" (Tier: 7) — Attribute }
++9(9-12) to Intelligence
+=== real_020
+Item Class: Body Armours
+Rarity: Rare
+Doom Curtain
+Vagabond Armour
+--------
+Armour: 98 (augmented)
+Evasion Rating: 80 (augmented)
+--------
+Requires: Level 19 (unmet), 17 Str, 17 (unmet) Dex
+--------
+Item Level: 27
+--------
+{ Fractured Prefix Modifier "Baronness'" (Tier: 7) }
++36(34-37) to Spirit
+{ Prefix Modifier "Barbed" (Tier: 5) — Damage, Physical }
+16(11-16) to 23(17-23) Physical Thorns damage
+{ Prefix Modifier "Supple" (Tier: 8) — Armour, Evasion }
++15(9-16) to Armour
++9(6-10) to Evasion Rating
+{ Suffix Modifier "of the Brute" (Tier: 8) — Attribute }
++7(5-8) to Strength
+{ Suffix Modifier "of the Drake" (Tier: 6) — Elemental, Fire, Resistance }
++20(16-20)% to Fire Resistance
+--------
+Fractured Item
+=== real_021
+Item Class: Daggers
+Rarity: Normal
+Crone Knife
+--------
+Physical Damage: 4-9
+Cold Damage: 1-3 (cold)
+Critical Hit Chance: 17.00%
+Attacks per Second: 1.80
+--------
+Requires: Level 5 (unmet), 9 (unmet) Dex, 8 (unmet) Int
+--------
+Item Level: 8
+=== real_022
+Item Class: Daggers
+Rarity: Normal
+Moon Dagger
+--------
+Physical Damage: 9-20
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.80
+--------
+Requires: Level 20 (unmet), 25 (unmet) Dex, 19 (unmet) Int
+--------
+Item Level: 20
+--------
+{ Implicit Modifier }
+Ambushing Strikes are Lunaris Boosted
+=== real_023
+Item Class: Daggers
+Rarity: Magic
+Icy Engraved Knife of Mastery
+--------
+Physical Damage: 8-33
+Cold Damage: 9-15 (cold)
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.78 (augmented)
+--------
+Requires: Level 27 (unmet), 33 (unmet) Dex, 24 (unmet) Int
+--------
+Item Level: 29
+--------
+{ Implicit Modifier }
+Damage of Ambushing Hits with this weapon is Lucky
+--------
+{ Prefix Modifier "Icy" (Tier: 8) — Damage, Elemental, Cold, Attack }
+Adds 9(6-9) to 15(10-16) Cold Damage
+{ Suffix Modifier "of Mastery" (Tier: 6) — Attack, Speed }
+11(11-13)% increased Attack Speed
+=== real_024
+Item Class: Daggers
+Rarity: Rare
+Rune Etcher
+Engraved Knife
+--------
+Physical Damage: 14-55 (augmented)
+Cold Damage: 2-3 (cold)
+Critical Hit Chance: 16.50% (augmented)
+Attacks per Second: 1.60
+--------
+Requires: Level 27 (unmet), 33 (unmet) Dex, 24 (unmet) Int
+--------
+Item Level: 27
+--------
+{ Implicit Modifier }
+Damage of Ambushing Hits with this weapon is Lucky
+--------
+{ Prefix Modifier "Heavy" (Tier: 8) — Damage, Physical, Attack }
+44(40-49)% increased Physical Damage
+{ Prefix Modifier "Glinting" (Tier: 9) — Damage, Physical, Attack }
+Adds 2(1-2) to 5(4-5) Physical Damage
+{ Prefix Modifier "Frosted" (Tier: 10) — Damage, Elemental, Cold, Attack }
+Adds 2(1-2) to 3(3-4) Cold Damage
+{ Suffix Modifier "of Osmosis" (Tier: 7) — Mana }
+Gain 4(4-5) Mana per enemy killed
+{ Suffix Modifier "of Menace" (Tier: 6) — Attack, Critical }
+10(10-16)% increased Critical Hit Chance
+=== real_025
+Item Class: Daggers
+Rarity: Rare
+Mind Scratch
+Bloodletting Dagger
+--------
+Physical Damage: 27-70 (augmented)
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.70
+--------
+Requires: Level 39 (unmet), 46 (unmet) Dex, 33 (unmet) Int
+--------
+Sockets: S 
+--------
+Item Level: 39
+--------
+14% increased Physical Damage (rune)
+--------
+{ Implicit Modifier }
+Ambushing Hits with this Weapon inflict Corrupted Blood on
+Hit equal to 31(21-37)% of Damage dealt
+--------
+{ Prefix Modifier "Vicious" (Tier: 5) — Damage, Physical, Attack }
+92(85-109)% increased Physical Damage
+{ Prefix Modifier "Consistent" (Tier: 5) — Attack }
++143(124-167) to Accuracy Rating
+{ Suffix Modifier "of the Fox" (Tier: 6) — Attribute }
++15(13-16) to Dexterity
+{ Suffix Modifier "of Rejuvenation" (Tier: 4) — Life, Attack }
+Grants 2 Life per Enemy Hit
+=== real_026
+Item Class: Daggers
+Rarity: Magic
+Crackling Obsidian Dagger of Triumph
+--------
+Physical Damage: 10-29
+Lightning Damage: 2-44 (lightning)
+Critical Hit Chance: 16.00%
+Attacks per Second: 1.80
+--------
+Requires: Level 33 (unmet), 39 (unmet) Dex, 29 (unmet) Int
+--------
+Item Level: 35
+--------
+{ Implicit Modifier }
+Ambushing Hits with this weapon inflict Bleeding
+--------
+{ Prefix Modifier "Crackling" (Tier: 7) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-2) to 44(36-52) Lightning Damage
+{ Suffix Modifier "of Triumph" (Tier: 6) — Life }
+Gain 13(10-18) Life per enemy killed
+=== real_027
+Item Class: Daggers
+Rarity: Magic
+Honed Obsidian Dagger of Disaster
+--------
+Physical Damage: 19-48 (augmented)
+Critical Hit Chance: 21.44% (augmented)
+Attacks per Second: 1.80
+--------
+Requires: Level 33 (unmet), 39 (unmet) Dex, 29 (unmet) Int
+--------
+Item Level: 37
+--------
+{ Implicit Modifier }
+Ambushing Hits with this weapon inflict Bleeding
+--------
+{ Prefix Modifier "Honed" (Tier: 6) — Damage, Physical, Attack }
+Adds 9(8-12) to 19(14-21) Physical Damage
+{ Suffix Modifier "of Disaster" (Tier: 4) — Attack, Critical }
+34(27-36)% increased Critical Hit Chance
+=== real_028
+Item Class: Daggers
+Rarity: Rare
+Maelström Sever
+Skinning Knife
+--------
+Quality: +3% (augmented)
+Physical Damage: 18-39 (augmented)
+Elemental Damage: 11-15 (fire), 1-24 (lightning)
+Critical Hit Chance: 14.00%
+Attacks per Second: 1.92 (augmented)
+--------
+Requires: Level 19 (unmet), 17 (augmented) Dex, 13 (augmented) Int
+--------
+Sockets: S 
+--------
+Item Level: 24
+--------
+14% increased Physical Damage (rune)
+--------
+{ Implicit Modifier — Life }
+Gain 11(8-12) Life per enemy killed
+--------
+{ Prefix Modifier "Snapping" (Tier: 8) — Damage, Elemental, Lightning, Attack }
+Adds 1(1-2) to 24(20-30) Lightning Damage
+{ Prefix Modifier "Polished" (Tier: 7) — Damage, Physical, Attack }
+Adds 7(6-9) to 12(11-16) Physical Damage
+{ Prefix Modifier "Smoking" (Tier: 8) — Damage, Elemental, Fire, Attack }
+Adds 11(7-11) to 15(13-19) Fire Damage
+{ Suffix Modifier "of Mastery" (Tier: 6) — Attack, Speed }
+13(11-13)% increased Attack Speed
+{ Suffix Modifier "of the Worthy" (Tier: 5) }
+15% reduced Attribute Requirements
+{ Suffix Modifier "of Rejuvenation" (Tier: 4) — Life, Attack }
+Grants 2 Life per Enemy Hit
+=== real_029
+Item Class: Daggers
+Rarity: Rare
+Morbid Sever
+Skinning Knife
+--------
+Quality: +20% (augmented)
+Physical Damage: 23-58 (augmented)
+Lightning Damage: 1-10 (lightning)
+Critical Hit Chance: 14.00%
+Attacks per Second: 1.86 (augmented)
+--------
+Requires: Level 16 (unmet), 21 (unmet) Dex, 16 (unmet) Int
+--------
+Sockets: S 
+--------
+Item Level: 16
+--------
+Adds 1 to 10 Lightning Damage (rune)
+--------
+{ Implicit Modifier — Life }
+Gain 12(8-12) Life per enemy killed
+--------
+{ Fractured Prefix Modifier "Serrated" (Tier: 7) — Damage, Physical, Attack }
+60(50-64)% increased Physical Damage
+{ Prefix Modifier "Infusing" (Tier: 5) — Damage, Elemental, Fire, Cold, Lightning }
+52(36-52)% increased Elemental Damage with Attacks
+{ Prefix Modifier "Burnished" (Tier: 8) — Damage, Physical, Attack }
+Adds 4(4-6) to 9(7-11) Physical Damage
+{ Suffix Modifier "of the Pugilist" (Tier: 6) }
+Causes 29(21-30)% increased Stun Buildup
+{ Suffix Modifier "of the Lynx" (Tier: 7) — Attribute }
++10(9-12) to Dexterity
+{ Suffix Modifier "of Ease" (Tier: 7) — Attack, Speed }
+9(8-10)% increased Attack Speed
+--------
+Fractured Item
+=== real_030
+Item Class: One Hand Swords
+Rarity: Rare
+Morbid Saw
+Cutlass
+--------
+Physical Damage: 33-49
+Critical Hit Chance: 5.75% (augmented)
+Attacks per Second: 1.74 (augmented)
+--------
+Requires: Level 45 (unmet), 27 (augmented) Str, 39 (augmented) Dex
+--------
+Item Level: 45
+--------
+{ Implicit Modifier }
+Ready Stance has 25% less Movement Speed Penalty
+--------
+{ Prefix Modifier "Consistent" (Tier: 5) — Attack }
++124(124-167) to Accuracy Rating
+{ Suffix Modifier "of Menace" (Tier: 6) — Attack, Critical }
+15(10-16)% increased Critical Hit Chance
+{ Suffix Modifier "of Renown" (Tier: 5) — Attack, Speed }
+16(14-16)% increased Attack Speed
+{ Suffix Modifier "of the Talented" (Tier: 3) }
+25% reduced Attribute Requirements
+=== real_031
+Item Class: One Hand Swords
+Rarity: Rare
+Torment Hunger
+Slaughter Blade
+--------
+Physical Damage: 34-50 (augmented)
+Lightning Damage: 2-47 (lightning)
+Critical Hit Chance: 6.25% (augmented)
+Attacks per Second: 1.35
+--------
+Requires: Level 33 (unmet), 29 (unmet) Str, 39 (unmet) Dex
+--------
+Item Level: 34
+--------
+{ Prefix Modifier "Crackling" (Tier: 7) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-2) to 47(36-52) Lightning Damage
+{ Prefix Modifier "Squire's" (Tier: 8) — Damage, Physical, Attack }
+16(15-19)% increased Physical Damage
++17(16-20) to Accuracy Rating
+{ Suffix Modifier "of Osmosis" (Tier: 7) — Mana }
+Gain 4(4-5) Mana per enemy killed
+{ Suffix Modifier "of Rage" (Tier: 4) — Damage, Attack, Critical }
++16(14-16)% to Critical Damage Bonus
+{ Suffix Modifier "of Havoc" (Tier: 5) — Attack, Critical }
+25(17-26)% increased Critical Hit Chance
+=== real_032
+Item Class: Daggers
+Rarity: Magic
+Engraved Knife of the Pugilist
+--------
+Physical Damage: 8-33
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.60
+--------
+Requires: Level 27 (unmet), 33 (unmet) Dex, 24 (unmet) Int
+--------
+Item Level: 27
+--------
+{ Implicit Modifier }
+Damage of Ambushing Hits with this weapon is Lucky
+--------
+{ Suffix Modifier "of the Pugilist" (Tier: 6) }
+Causes 30(21-30)% increased Stun Buildup
+=== real_033
+Item Class: Daggers
+Rarity: Rare
+Rapture Song
+Skinning Knife
+--------
+Physical Damage: 8-21
+Elemental Damage: 4-10 (fire), 3-40 (lightning)
+Critical Hit Chance: 14.00%
+Attacks per Second: 1.70
+--------
+Requires: Level 16 (unmet), 21 (unmet) Dex, 16 (unmet) Int
+--------
+Sockets: S 
+--------
+Item Level: 16
+--------
+Adds 1 to 10 Lightning Damage (rune)
+--------
+{ Implicit Modifier — Life }
+Gain 10(8-12) Life per enemy killed
+--------
+{ Prefix Modifier "Reliable" (Tier: 8) — Attack }
++42(33-60) to Accuracy Rating
+{ Prefix Modifier "Smouldering" (Tier: 9) — Damage, Elemental, Fire, Attack }
+Adds 4(4-6) to 10(7-10) Fire Damage
+{ Prefix Modifier "Snapping" (Tier: 8) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-2) to 30(20-30) Lightning Damage
+{ Suffix Modifier "of the Pugilist" (Tier: 6) }
+Causes 21(21-30)% increased Stun Buildup
+=== real_034
+Item Class: Daggers
+Rarity: Magic
+Heavy Crone Knife of the Lynx
+--------
+Physical Damage: 6-13 (augmented)
+Cold Damage: 1-3 (cold)
+Critical Hit Chance: 17.00%
+Attacks per Second: 1.80
+--------
+Requires: Level 8 (unmet), 9 (unmet) Dex, 8 (unmet) Int
+--------
+Item Level: 15
+--------
+{ Prefix Modifier "Heavy" (Tier: 8) — Damage, Physical, Attack }
+42(40-49)% increased Physical Damage
+{ Suffix Modifier "of the Lynx" (Tier: 7) — Attribute }
++9(9-12) to Dexterity
+=== real_035
+Item Class: Daggers
+Rarity: Rare
+Tempest Bane
+Skinning Knife
+--------
+Physical Damage: 11-30 (augmented)
+Critical Hit Chance: 14.00%
+Attacks per Second: 1.70
+--------
+Requires: Level 16 (unmet), 21 (unmet) Dex, 16 (unmet) Int
+--------
+Item Level: 19
+--------
+{ Implicit Modifier — Life }
+Gain 11(8-12) Life per enemy killed
+--------
+{ Prefix Modifier "Focused" (Tier: 7) — Attack }
++77(61-84) to Accuracy Rating
+{ Prefix Modifier "Heavy" (Tier: 8) — Damage, Physical, Attack }
+42(40-49)% increased Physical Damage
+{ Suffix Modifier "of Shining" (Tier: 3) — Attack }
++10(10-20) to Accuracy Rating
+5% increased Light Radius
+{ Suffix Modifier "of Ire" (Tier: 6) — Damage, Attack, Critical }
++10(10-11)% to Critical Damage Bonus
+=== real_036
+Item Class: One Hand Swords
+Rarity: Magic
+Frosted Shortsword of Skill
+--------
+Physical Damage: 6-9
+Cold Damage: 5-9 (cold)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.63 (augmented)
+--------
+Sockets: S 
+--------
+Item Level: 1
+--------
+Adds 3 to 5 Cold Damage (rune)
+--------
+{ Prefix Modifier "Frosted" (Tier: 10) — Damage, Elemental, Cold, Attack }
+Adds 2(1-2) to 4(3-4) Cold Damage
+{ Suffix Modifier "of Skill" (Tier: 8) — Attack, Speed }
+5(5-7)% increased Attack Speed
+=== real_037
+Item Class: One Hand Swords
+Rarity: Rare
+Damnation Skewer
+Sanctuary Sword
+--------
+Physical Damage: 12-21 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.59 (augmented)
+--------
+Requires: Level 10 (unmet), 11 Str, 15 (unmet) Dex
+--------
+Item Level: 12
+--------
+{ Implicit Modifier }
+Parried Debuff lasts for an additional +1 second
+--------
+{ Prefix Modifier "Precise" (Tier: 9) — Attack }
++17(11-32) to Accuracy Rating
+{ Prefix Modifier "Glinting" (Tier: 9) — Damage, Physical, Attack }
+Adds 2(1-2) to 4(4-5) Physical Damage
+{ Suffix Modifier "of Ire" (Tier: 6) — Damage, Attack, Critical }
++11(10-11)% to Critical Damage Bonus
+{ Suffix Modifier "of the Pugilist" (Tier: 6) }
+Causes 29(21-30)% increased Stun Buildup
+{ Suffix Modifier "of Ease" (Tier: 7) — Attack, Speed }
+10(8-10)% increased Attack Speed
+=== real_038
+Item Class: One Hand Swords
+Rarity: Magic
+Frosted Scimitar of Menace
+--------
+Physical Damage: 14-23
+Cold Damage: 1-3 (cold)
+Critical Hit Chance: 5.65% (augmented)
+Attacks per Second: 1.55
+--------
+Requires: Level 16 (unmet), 16 Str, 21 (unmet) Dex
+--------
+Item Level: 16
+--------
+{ Prefix Modifier "Frosted" (Tier: 10) — Damage, Elemental, Cold, Attack }
+Adds 1(1-2) to 3(3-4) Cold Damage
+{ Suffix Modifier "of Menace" (Tier: 6) — Attack, Critical }
+13(10-16)% increased Critical Hit Chance
+=== real_039
+Item Class: One Hand Swords
+Rarity: Magic
+Icy Charred Shortsword of Havoc
+--------
+Physical Damage: 15-28
+Elemental Damage: 6-12 (fire), 9-16 (cold)
+Critical Hit Chance: 5.95% (augmented)
+Attacks per Second: 1.45
+--------
+Requires: Level 22 (unmet), 20 Str, 28 (unmet) Dex
+--------
+Item Level: 25
+--------
+{ Implicit Modifier }
+Ignites you inflict deal Damage 21(15-25)% faster
+--------
+{ Prefix Modifier "Icy" (Tier: 8) — Damage, Elemental, Cold, Attack }
+Adds 9(6-9) to 16(10-16) Cold Damage
+{ Suffix Modifier "of Havoc" (Tier: 5) — Attack, Critical }
+19(17-26)% increased Critical Hit Chance
+=== real_040
+Item Class: Two Hand Swords
+Rarity: Rare
+Hate Slicer
+Twilight Longsword
+--------
+Physical Damage: 104-218 (augmented)
+Elemental Damage: 34-49 (fire), 2-136 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.25
+--------
+Requires: Level 54 (unmet), 62 (unmet) Str, 44 (unmet) Dex
+--------
+Sockets: J 
+--------
+Item Level: 65
+--------
+{ Implicit Modifier }
+Bejewelled
+--------
+{ Prefix Modifier "Shocking" (Tier: 4) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-8) to 136(117-149) Lightning Damage
+{ Prefix Modifier "Flaming" (Tier: 6) — Damage, Elemental, Fire, Attack }
+Adds 34(27-34) to 49(41-52) Fire Damage
+{ Prefix Modifier "Bloodthirsty" (Tier: 4) — Damage, Physical, Attack }
+116(110-134)% increased Physical Damage
+{ Suffix Modifier "of the Panther" (Tier: 4) — Attribute }
++23(21-24) to Dexterity
+{ Suffix Modifier "of Regrowth" (Tier: 2) — Life, Attack }
+Grants 4 Life per Enemy Hit
+=== real_041
+Item Class: Two Hand Swords
+Rarity: Rare
+Gloom Barb
+Rippled Longsword
+--------
+Physical Damage: 38-79 (augmented)
+Critical Hit Chance: 9.12% (augmented)
+Attacks per Second: 1.25
+--------
+Requires: Level 16 (unmet), 21 (unmet) Str, 16 (unmet) Dex
+--------
+Item Level: 20
+--------
+{ Implicit Modifier }
+Hits have 11(10-15)% chance to refresh Bleeding Duration
+--------
+{ Fractured Prefix Modifier "Vicious" (Tier: 5) — Damage, Physical, Attack }
+93(85-109)% increased Physical Damage
+{ Prefix Modifier "Squire's" (Tier: 8) — Damage, Physical, Attack }
+16(15-19)% increased Physical Damage
++19(16-20) to Accuracy Rating
+{ Suffix Modifier "of Menace" (Tier: 6) — Attack, Critical }
+14(10-16)% increased Critical Hit Chance
+{ Suffix Modifier "of the Brawler" (Tier: 5) }
+Causes 37(31-40)% increased Stun Buildup
+--------
+Fractured Item
+=== real_042
+Item Class: Two Hand Swords
+Rarity: Magic
+Humming Bastard Sword of the Brute
+--------
+Physical Damage: 12-22
+Lightning Damage: 1-9 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.25
+--------
+Requires: Level 5 (unmet), 9 Str, 8 (unmet) Dex
+--------
+Item Level: 6
+--------
+{ Prefix Modifier "Humming" (Tier: 10) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 9(6-10) Lightning Damage
+{ Suffix Modifier "of the Brute" (Tier: 8) — Attribute }
++8(5-8) to Strength
+=== real_043
+Item Class: Two Hand Swords
+Rarity: Rare
+Woe Hunger
+Rippled Longsword
+--------
+Physical Damage: 33-70 (augmented)
+Cold Damage: 10-18 (cold)
+Critical Hit Chance: 8.00%
+Attacks per Second: 1.25
+--------
+Requires: Level 16 (unmet), 21 (unmet) Str, 16 (unmet) Dex
+--------
+Item Level: 20
+--------
+{ Implicit Modifier }
+Hits have 10(10-15)% chance to refresh Bleeding Duration
+--------
+{ Prefix Modifier "Wicked" (Tier: 6) — Damage, Physical, Attack }
+83(65-84)% increased Physical Damage
+{ Prefix Modifier "Icy" (Tier: 8) — Damage, Elemental, Cold, Attack }
+Adds 10(9-13) to 18(14-22) Cold Damage
+{ Suffix Modifier "of the Brawler" (Tier: 5) }
+Causes 38(31-40)% increased Stun Buildup
+{ Suffix Modifier "of Rejuvenation" (Tier: 4) — Life, Attack }
+Grants 2 Life per Enemy Hit
+=== real_044
+Item Class: Two Hand Swords
+Rarity: Rare
+Pandemonium Bite
+Rippled Longsword
+--------
+Physical Damage: 28-59 (augmented)
+Elemental Damage: 8-12 (fire), 5-11 (cold)
+Critical Hit Chance: 8.00%
+Attacks per Second: 1.25
+--------
+Requires: Level 16 (unmet), 21 (unmet) Str, 16 (unmet) Dex
+--------
+Sockets: S S 
+--------
+Item Level: 20
+--------
+14% increased Physical Damage (rune)
+Causes 20% increased Stun Buildup (rune)
+--------
+{ Implicit Modifier }
+Hits have 13(10-15)% chance to refresh Bleeding Duration
+--------
+{ Prefix Modifier "Chilled" (Tier: 9) — Damage, Elemental, Cold, Attack }
+Adds 5(5-8) to 11(8-13) Cold Damage
+{ Prefix Modifier "Heavy" (Tier: 8) — Damage, Physical, Attack }
+40(40-49)% increased Physical Damage
+{ Prefix Modifier "Smouldering" (Tier: 9) — Damage, Elemental, Fire, Attack }
+Adds 8(5-9) to 12(9-15) Fire Damage
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 4(4-6) Life per enemy killed
+{ Suffix Modifier "of Absorption" (Tier: 8) — Mana }
+Gain 3(2-3) Mana per enemy killed
+=== real_045
+Item Class: Traps
+Rarity: Rare
+Onslaught Kit
+Urn Trap
+--------
+Physical Damage: 13-20
+Elemental Damage: 13-22 (fire), 11-16 (cold), 2-17 (lightning)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.91 (augmented)
+--------
+Requires: Level 16 (unmet), 19 (unmet) Dex, 19 (unmet) Int
+--------
+Item Level: 16
+--------
+Grants Skill: Shrapnel Trap
+Grants Skill: Level 5 Release Toxins
+--------
+{ Prefix Modifier "Buzzing" (Tier: 9) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-2) to 17(17-25) Lightning Damage
+{ Prefix Modifier "Smoking" (Tier: 8) — Damage, Elemental, Fire, Attack }
+Adds 13(10-16) to 22(17-26) Fire Damage
+{ Prefix Modifier "Icy" (Tier: 8) — Damage, Elemental, Cold, Attack }
+Adds 11(9-13) to 16(14-22) Cold Damage
+{ Suffix Modifier "of Ease" (Tier: 4) — Attack, Speed }
+9(8-10)% increased Attack Speed
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 4(4-6) Life per enemy killed
+{ Suffix Modifier "of the Student" (Tier: 7) — Attribute }
++12(9-12) to Intelligence
+=== real_046
+Item Class: Traps
+Rarity: Magic
+Humming Clay Trap of Menace
+--------
+Physical Damage: 8-14
+Lightning Damage: 1-10 (lightning)
+Critical Hit Chance: 11.10% (augmented)
+Attacks per Second: 1.75
+--------
+Requires: Level 5 (unmet), 9 (unmet) Dex, 9 (unmet) Int
+--------
+Item Level: 6
+--------
+Grants Skill: Shrapnel Trap
+--------
+{ Prefix Modifier "Humming" (Tier: 10) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 10(6-10) Lightning Damage
+{ Suffix Modifier "of Menace" (Tier: 6) — Attack, Critical }
+11(10-16)% increased Critical Hit Chance
+=== real_047
+Item Class: Traps
+Rarity: Rare
+Rapture Gear
+Clay Trap
+--------
+Physical Damage: 12-21 (augmented)
+Lightning Damage: 1-9 (lightning)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.88 (augmented)
+--------
+Requires: Level 5 (unmet), 9 (unmet) Dex, 9 (unmet) Int
+--------
+Item Level: 6
+--------
+Grants Skill: Shrapnel Trap
+--------
+{ Prefix Modifier "Heavy" (Tier: 8) — Damage, Physical, Attack }
+48(40-49)% increased Physical Damage
+{ Prefix Modifier "Humming" (Tier: 10) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 9(6-10) Lightning Damage
+{ Suffix Modifier "of Skill" (Tier: 5) — Attack, Speed }
+7(5-7)% increased Attack Speed
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 4(4-6) Life per enemy killed
+=== real_048
+Item Class: Traps
+Rarity: Rare
+Corruption Implement
+Brazier Trap
+--------
+Physical Damage: 23-40 (augmented)
+Elemental Damage: 7-12 (fire), 2-5 (cold)
+Critical Hit Chance: 11.80% (augmented)
+Attacks per Second: 1.65
+--------
+Requires: Level 21 (unmet), 23 (unmet) Dex, 23 (unmet) Int
+--------
+Item Level: 23
+--------
+{ Implicit Modifier }
+Ignites you inflict spread to other Enemies that
+stay within 1.5 metres for 0.5 seconds
+--------
+Grants Skill: Shrapnel Trap
+--------
+{ Prefix Modifier "Journeyman's" (Tier: 7) — Damage, Physical, Attack }
+20(20-24)% increased Physical Damage
++24(21-46) to Accuracy Rating
+{ Prefix Modifier "Burnished" (Tier: 8) — Damage, Physical, Attack }
+Adds 5(5-8) to 9(9-14) Physical Damage
+{ Prefix Modifier "Frosted" (Tier: 10) — Damage, Elemental, Cold, Attack }
+Adds 2(2-3) to 5(4-6) Cold Damage
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 5(4-6) Life per enemy killed
+{ Suffix Modifier "of Shining" (Tier: 3) — Attack }
++20(10-20) to Accuracy Rating
+5% increased Light Radius
+{ Suffix Modifier "of Havoc" (Tier: 5) — Attack, Critical }
+18(17-26)% increased Critical Hit Chance
+=== real_049
+Item Class: Traps
+Rarity: Rare
+Honour Equipment
+Urn Trap
+--------
+Physical Damage: 31-50 (augmented)
+Lightning Damage: 3-39 (lightning)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.75
+--------
+Requires: Level 16 (unmet), 19 (unmet) Dex, 19 (unmet) Int
+--------
+Item Level: 19
+--------
+Grants Skill: Shrapnel Trap
+Grants Skill: Level 6 Release Toxins
+--------
+{ Prefix Modifier "Snapping" (Tier: 8) — Damage, Elemental, Lightning, Attack }
+Adds 3(1-3) to 39(28-40) Lightning Damage
+{ Prefix Modifier "Serrated" (Tier: 7) — Damage, Physical, Attack }
+61(50-64)% increased Physical Damage
+{ Prefix Modifier "Burnished" (Tier: 8) — Damage, Physical, Attack }
+Adds 6(5-8) to 11(9-14) Physical Damage
+{ Suffix Modifier "of Victory" (Tier: 7) — Life }
+Gain 7(7-9) Life per enemy killed
+{ Suffix Modifier "of the Pupil" (Tier: 8) — Attribute }
++8(5-8) to Intelligence
+=== real_050
+Item Class: Traps
+Rarity: Rare
+Urn Trap
+--------
+Physical Damage: 13-20
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.75
+--------
+Requires: 19 (unmet) Dexterity, 19 (unmet) Int
+--------
+Item Level: 22
+--------
+Grants Skill: Shrapnel Trap
+Grants Skill: Level 7 Release Toxins
+--------
+Unidentified
+=== real_051
+Item Class: Traps
+Rarity: Rare
+Dread Material
+Conduit Trap
+--------
+Physical Damage: 18-52 (augmented)
+Lightning Damage: 8-43 (lightning)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.75
+--------
+Requires: Level 38 (unmet), 33 (augmented) Dex, 33 (augmented) Int
+--------
+Sockets: S 
+--------
+Item Level: 40
+--------
+Grants Skill: Shrapnel Trap
+Grants Skill: Level 10 Conduit
+--------
+{ Prefix Modifier "Squire's" (Tier: 8) — Damage, Physical, Attack }
+19(15-19)% increased Physical Damage
++16(16-20) to Accuracy Rating
+{ Prefix Modifier "Snapping" (Tier: 8) — Damage, Elemental, Lightning, Attack }
+Adds 3(1-3) to 29(28-40) Lightning Damage
+{ Suffix Modifier "of Shrapnel" (Tier: 4) }
++2 to Level of all Trap Skills
+{ Suffix Modifier "of the Parched" (Tier: 4) — Mana, Physical, Attack }
+Leeches 5.14(5-5.9)% of Physical Damage as Mana
+{ Suffix Modifier "of the Worthy" (Tier: 5) }
+15% reduced Attribute Requirements
+=== real_052
+Item Class: Boots
+Rarity: Unique
+The Infinite Pursuit
+Bronze Greaves
+--------
+Armour: 159 (augmented)
+--------
+Requires: Level 16 (unmet), 23 (unmet) Str
+--------
+Sockets: S 
+--------
+Item Level: 52
+--------
++18% to Lightning Resistance (rune)
+--------
+Grants Skill: Level 13 Bonespear Field
+--------
+{ Unique Modifier — Speed }
+15% increased Movement Speed
+{ Unique Modifier — Armour }
+115(100-150)% increased Armour
+{ Unique Modifier — Life }
++98(80-100) to maximum Life
+{ Unique Modifier — Critical }
+14(10-20)% increased Hazard Critical Hit Chance
+{ Unique Modifier — Critical }
+50% increased Hazard Critical Damage Bonus
+--------
+Across emerald seas, over towering mountains, through 
+the endless sands, Uul-Netol followed him. A hundred
+thousand bones left in the wake of her weeping flesh.
+=== real_053
+Item Class: Crossbows
+Rarity: Rare
+Carrion Core
+Intricate Crossbow
+--------
+Quality: +20% (augmented)
+Physical Damage: 130-406 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.65
+Reload Time: 0.70
+--------
+Requires: Level 73 (unmet), 84 (unmet) Str, 84 (unmet) Dex
+--------
+Sockets: S S 
+--------
+Item Level: 81
+--------
+36% increased Physical Damage (rune)
+--------
+{ Implicit Modifier — Speed }
+13(15-10)% reduced Movement Speed Penalty from using Skills while moving
+--------
+{ Prefix Modifier "Honed" (Tier: 6) — Damage, Physical, Attack }
+Adds 10(10-16) to 21(18-28) Physical Damage
+{ Prefix Modifier "Cruel" (Tier: 3) — Damage, Physical, Attack }
+141(135-154)% increased Physical Damage
+{ Prefix Modifier "Consistent" (Tier: 6) — Attack }
++152(124-167) to Accuracy Rating
+{ Suffix Modifier "of Valour" (Tier: 3) — Life }
+Gain 51(41-53) Life per enemy killed
+{ Suffix Modifier "of Rage" (Tier: 4) — Damage, Attack, Critical }
++15(14-16)% to Critical Damage Bonus
+{ Crafted Suffix Modifier "of the Essence" (Tier: 1) — Attack }
++3 to Level of all Attack Skills
+=== real_054
+Item Class: Two Hand Swords
+Rarity: Rare
+Sorrow Needle
+Arming Longsword
+--------
+Physical Damage: 80-167 (augmented)
+Elemental Damage: 24-33 (fire), 18-31 (cold)
+Critical Hit Chance: 5.90% (augmented)
+Attacks per Second: 1.39 (augmented)
+--------
+Requires: Level 45 (unmet), 52 (unmet) Str, 37 (unmet) Dex
+--------
+Sockets: S S 
+--------
+Item Level: 53
+--------
+36% increased Physical Damage (rune)
+--------
+{ Prefix Modifier "Frigid" (Tier: 7) — Damage, Elemental, Cold, Attack }
+Adds 18(15-22) to 31(23-32) Cold Damage
+{ Prefix Modifier "Burning" (Tier: 7) — Damage, Elemental, Fire, Attack }
+Adds 24(17-25) to 33(27-39) Fire Damage
+{ Prefix Modifier "Mercenary's" (Tier: 5) — Damage, Physical, Attack }
+38(35-44)% increased Physical Damage
++73(73-97) to Accuracy Rating
+{ Fractured Suffix Modifier "of Havoc" (Tier: 5) — Attack, Critical }
+18(17-26)% increased Critical Hit Chance
+{ Suffix Modifier "of the Brute" (Tier: 8) — Attribute }
++5(5-8) to Strength
+{ Desecrated Suffix Modifier "of Renown" (Tier: 5) — Attack, Speed }
+16(14-16)% increased Attack Speed
+--------
+Fractured Item
+=== real_055
+Item Class: Gloves
+Rarity: Rare
+Dread Caress
+Fine Bracers
+--------
+Evasion Rating: 105
+--------
+Requires: Level 45 (unmet), 56 (unmet) Dex
+--------
+Item Level: 51
+--------
+{ Prefix Modifier "Honed" (Tier: 6) — Damage, Physical, Attack }
+Adds 4(4-6) to 9(8-11) Physical Damage to Attacks
+{ Prefix Modifier "Frigid" (Tier: 6) — Damage, Elemental, Cold, Attack }
+Adds 7(7-8) to 14(12-14) Cold damage to Attacks
+{ Prefix Modifier "Burning" (Tier: 6) — Damage, Elemental, Fire, Attack }
+Adds 9(9-11) to 14(14-17) Fire damage to Attacks
+{ Suffix Modifier "of Restoration" (Tier: 3) — Life, Attack }
+Gain 3 Life per Enemy Hit with Attacks
+{ Suffix Modifier "of the Lost" (Tier: 6) — Chaos, Resistance }
++4(4-7)% to Chaos Resistance
+{ Suffix Modifier "of the Storm" (Tier: 6) — Elemental, Lightning, Resistance }
++16(16-20)% to Lightning Resistance
+=== real_056
+Item Class: Body Armours
+Rarity: Rare
+Kraken Pelt
+Runeforged Juggernaut Plate
+--------
+Armour: 663 (augmented)
+Runic Ward: 76
+--------
+Requires: Level 45 (unmet), 72 (unmet) Str
+--------
+Sockets: S S 
+--------
+Item Level: 47
+--------
++28% to Fire Resistance (rune)
+--------
+{ Fractured Prefix Modifier "Pangolin's" (Tier: 3) — Armour }
++47(42-57) to Armour
+28(27-32)% increased Armour
+{ Prefix Modifier "Rotund" (Tier: 7) — Life }
++118(100-119) to maximum Life
+{ Prefix Modifier "Layered" (Tier: 7) — Armour }
+37(27-42)% increased Armour
+{ Fractured Suffix Modifier "of Stone Skin" (Tier: 8) }
++44(30-49) to Stun Threshold
+{ Suffix Modifier "of the Thunderhead" (Tier: 5) — Elemental, Lightning, Resistance }
++25(21-25)% to Lightning Resistance
+{ Suffix Modifier "of the Gorilla" (Tier: 4) — Attribute }
++23(21-24) to Strength
+--------
+Fractured Item
+=== real_057
+Item Class: Helmets
+Rarity: Rare
+Eagle Veil
+Sentinel Greathelm
+--------
+Armour: 446 (augmented)
+--------
+Requires: Level 54 (unmet), 77 (unmet) Str
+--------
+Item Level: 60
+--------
+{ Prefix Modifier "Hunter's" (Tier: 3) — Attack }
++324(237-346) to Accuracy Rating
+{ Prefix Modifier "Nautilus'" (Tier: 3) — Life, Armour }
+27(27-32)% increased Armour
++30(26-32) to maximum Life
+{ Prefix Modifier "Ribbed" (Tier: 6) — Armour }
++77(57-77) to Armour
+{ Suffix Modifier "of the Wrestler" (Tier: 7) — Attribute }
++12(9-12) to Strength
+{ Suffix Modifier "of the Tempest" (Tier: 4) — Elemental, Lightning, Resistance }
++28(26-30)% to Lightning Resistance
+{ Suffix Modifier "of Raiding" (Tier: 2) }
+11(11-14)% increased Rarity of Items found
+=== real_058
+Item Class: Boots
+Rarity: Rare
+Glyph Stride
+Monument Greaves
+--------
+Armour: 366 (augmented)
+--------
+Requires: Level 54 (unmet), 72 (unmet) Str
+--------
+Item Level: 57
+--------
+{ Prefix Modifier "Gazelle's" (Tier: 3) — Speed }
+25% increased Movement Speed
+{ Prefix Modifier "Stout" (Tier: 5) — Life }
++75(60-79) to maximum Life
+{ Prefix Modifier "Encased" (Tier: 1) — Armour }
++160(160-190) to Armour
+{ Fractured Suffix Modifier "of Convection" (Tier: 5) — Elemental, Cold, Ailment }
+37(36-40)% reduced Chill Duration on you
+{ Suffix Modifier "of the Hydra" (Tier: 4) — Life }
+7.3(6.1-9) Life Regeneration per second
+{ Suffix Modifier "of Raiding" (Tier: 2) }
+14(11-14)% increased Rarity of Items found
+--------
+Fractured Item
+=== real_059
+Item Class: Rings
+Rarity: Rare
+Rapture Band
+Prismatic Ring
+--------
+Requires: Level 38 (unmet)
+--------
+Item Level: 57
+--------
+{ Implicit Modifier — Elemental, Fire, Cold, Lightning, Resistance }
++9(7-10)% to all Elemental Resistances
+--------
+{ Prefix Modifier "Stout" (Tier: 4) — Life }
++75(60-79) to maximum Life
+{ Prefix Modifier "Honed" (Tier: 6) — Damage, Physical, Attack }
+Adds 4(4-6) to 11(8-11) Physical Damage to Attacks
+{ Suffix Modifier "of the Hearth" (Tier: 1) — Mana }
+22(18-22)% increased Mana Regeneration Rate
+15% increased Light Radius
+{ Suffix Modifier "of the Furnace" (Tier: 4) — Elemental, Fire, Resistance }
++26(26-30)% to Fire Resistance
+=== real_060
+Item Class: Amulets
+Rarity: Rare
+Honour Pendant
+Gold Amulet
+--------
+Requires: Level 43 (unmet)
+--------
+Item Level: 55
+--------
+{ Implicit Modifier }
+13(12-20)% increased Rarity of Items found
+--------
+{ Prefix Modifier "Fearless" (Tier: 4) — Energy Shield }
+30(27-32)% increased maximum Energy Shield
+{ Prefix Modifier "Phantasm's" (Tier: 3) — Evasion }
+38(33-38)% increased Evasion Rating
+{ Prefix Modifier "Gentian" (Tier: 6) — Mana }
++99(90-104) to maximum Mana
+{ Suffix Modifier "of the Heavens" (Tier: 5) — Attribute }
++16(14-16) to all Attributes
+{ Suffix Modifier "of Joy" (Tier: 5) — Mana }
+28(20-29)% increased Mana Regeneration Rate
+{ Suffix Modifier "of the Kiln" (Tier: 5) — Elemental, Fire, Resistance }
++25(21-25)% to Fire Resistance
+=== real_061
+Item Class: Rings
+Rarity: Rare
+Dragon Circle
+Prismatic Ring
+--------
+Requires: Level 44 (unmet)
+--------
+Item Level: 57
+--------
+{ Implicit Modifier — Elemental, Fire, Cold, Lightning, Resistance }
++10(7-10)% to all Elemental Resistances
+--------
+{ Prefix Modifier "Hoarder's" (Tier: 1) }
+16(16-19)% increased Rarity of Items found
+{ Prefix Modifier "Stout" (Tier: 4) — Life }
++76(60-79) to maximum Life
+{ Prefix Modifier "Gleaming" (Tier: 5) — Damage, Physical, Attack }
+Adds 6(5-7) to 12(9-13) Physical Damage to Attacks
+{ Suffix Modifier "of the Leopard" (Tier: 3) — Attribute }
++26(25-27) to Dexterity
+{ Suffix Modifier "of the Yeti" (Tier: 5) — Elemental, Cold, Resistance }
++22(21-25)% to Cold Resistance
+{ Suffix Modifier "of Archaeology" (Tier: 1) }
+17(15-18)% increased Rarity of Items found
+=== real_062
+Item Class: Amulets
+Rarity: Rare
+Maelström Braid
+Lapis Amulet
+--------
+Requires: Level 32 (unmet)
+--------
+Item Level: 56
+--------
+{ Implicit Modifier — Attribute }
++10(10-15) to Intelligence
+--------
+{ Fractured Prefix Modifier "Virile" (Tier: 2) — Life }
++126(120-139) to maximum Life
+{ Fractured Prefix Modifier "Gentian" (Tier: 6) — Mana }
++93(90-104) to maximum Mana
+{ Prefix Modifier "Spectre's" (Tier: 5) — Evasion }
+22(21-26)% increased Evasion Rating
+{ Fractured Suffix Modifier "of Solace" (Tier: 4) — Life, Mana }
+15(13-15)% of Damage taken Recouped as Mana
+{ Suffix Modifier "of Dueling" (Tier: 2) — Attack }
++2 to Level of all Melee Skills
+{ Suffix Modifier "of the Prism" (Tier: 5) — Elemental, Fire, Cold, Lightning, Resistance }
++6(6-8)% to all Elemental Resistances
+--------
+Fractured Item
+=== real_063
+Item Class: Daggers
+Rarity: Rare
+Rapture Fang
+Parrying Dagger
+--------
+Quality: +20% (augmented)
+Physical Damage: 38-101 (augmented)
+Elemental Damage: 36-68 (fire), 3-131 (lightning)
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.80
+--------
+Requires: Level 54 (unmet), 52 (augmented) Dex, 37 (augmented) Int
+--------
+Sockets: S 
+--------
+Item Level: 60
+--------
+Adds 1 to 30 Lightning Damage (rune)
+--------
+{ Fractured Prefix Modifier "Incinerating" (Tier: 4) — Damage, Elemental, Fire, Attack }
+Adds 36(35-44) to 68(56-71) Fire Damage
+{ Prefix Modifier "Shocking" (Tier: 4) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-6) to 101(85-107) Lightning Damage
+{ Crafted Prefix Modifier "Razor-sharp" (Tier: 3) — Damage, Physical, Attack }
+Adds 18(16-24) to 35(28-42) Physical Damage
+{ Suffix Modifier "of Light" (Tier: 2) — Attack }
++32(21-40) to Accuracy Rating
+10% increased Light Radius
+{ Suffix Modifier "of the Worthy" (Tier: 5) }
+15% reduced Attribute Requirements
+{ Suffix Modifier "of Victory" (Tier: 7) — Life }
+Gain 7(7-9) Life per enemy killed
+--------
+Fractured Item
+=== real_064
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Weapon Mastery: Consideration
+--------
+Item Level: 22
+--------
+{ Prefix Modifier "" (Tier: 2) — Life, Mana }
+18(15-25)% increased Life and Mana Recovery from Flasks
+{ Suffix Modifier "- Weapon Mastery: Consideration" (Tier: 1) }
+Fissures Branch an additional time
+--------
+Corrupted
+=== real_065
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Back Stab
+--------
+Item Level: 22
+--------
+{ Prefix Modifier "" (Tier: 2) — Damage, Attack }
+18(15-20)% increased Attack Damage
+{ Suffix Modifier "- Back Stab" (Tier: 1) }
+Hits have 36(35-50)% chance to ignore Enemy Monster Physical Damage Reduction
+--------
+Corrupted
+=== real_066
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Chayulas Gift
+--------
+Item Level: 13
+--------
+{ Prefix Modifier "" (Tier: 2) }
+8(6-10)% increased Area of Effect
+{ Suffix Modifier "- Chayulas Gift" (Tier: 1) }
+7(5-10)% of Physical Damage taken as Chaos Damage
+--------
+Corrupted
+=== real_067
+Item Class: Daggers
+Rarity: Rare
+Storm Edge
+Obsidian Dagger
+--------
+Quality: +20% (augmented)
+Physical Damage: 41-103 (augmented)
+Critical Hit Chance: 21.12% (augmented)
+Attacks per Second: 1.80
+--------
+Requires: Level 33 (unmet), 39 (unmet) Dex, 29 (unmet) Int
+--------
+Sockets: S 
+--------
+Item Level: 37
+--------
+14% increased Physical Damage (rune)
+--------
+{ Implicit Modifier }
+Ambushing Hits with this weapon inflict Bleeding
+--------
+{ Fractured Prefix Modifier "Wicked" (Tier: 6) — Damage, Physical, Attack }
+68(65-84)% increased Physical Damage
+{ Prefix Modifier "Polished" (Tier: 7) — Damage, Physical, Attack }
+Adds 7(6-9) to 14(11-16) Physical Damage
+{ Prefix Modifier "Squire's" (Tier: 8) — Damage, Physical, Attack }
+17(15-19)% increased Physical Damage
++19(16-20) to Accuracy Rating
+{ Suffix Modifier "of Disaster" (Tier: 4) — Attack, Critical }
+32(27-36)% increased Critical Hit Chance
+{ Suffix Modifier "of Conflict" (Tier: 3) — Attack }
++2 to Level of all Melee Skills
+{ Suffix Modifier "of Enveloping" (Tier: 5) — Mana }
+Gain 10(10-14) Mana per enemy killed
+--------
+Fractured Item
+=== real_068
+Item Class: Two Hand Swords
+Rarity: Rare
+Apocalypse Barb
+Arming Longsword
+--------
+Quality: +14% (augmented)
+Physical Damage: 200-390 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.20
+--------
+Requires: Level 48 (unmet), 52 (unmet) Str, 37 (unmet) Dex
+--------
+Sockets: S 
+--------
+Item Level: 50
+--------
+18% increased Physical Damage (rune)
+--------
+{ Prefix Modifier "Bloodthirsty" (Tier: 4) — Damage, Physical, Attack }
+113(110-134)% increased Physical Damage
+{ Crafted Prefix Modifier "Razor-sharp" (Tier: 3) — Damage, Physical, Attack }
+Adds 30(21-32) to 52(36-54) Physical Damage
+{ Suffix Modifier "of Anger" (Tier: 5) — Damage, Attack, Critical }
++12(12-13)% to Critical Damage Bonus
+{ Suffix Modifier "of the Falcon" (Tier: 5) — Attribute }
++20(17-20) to Dexterity
+{ Suffix Modifier "of Light" (Tier: 2) — Attack }
++31(21-40) to Accuracy Rating
+10% increased Light Radius
+=== real_069
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Back Stab
+--------
+Item Level: 22
+--------
+{ Prefix Modifier "" (Tier: 2) — Damage, Attack }
+20(15-20)% increased Attack Damage
+{ Suffix Modifier "- Back Stab" (Tier: 1) }
+Hits have 36(35-50)% chance to ignore Enemy Monster Physical Damage Reduction
+--------
+Corrupted
+=== real_070
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Gathering Winds
+--------
+Item Level: 54
+--------
+{ Prefix Modifier "" (Tier: 2) — Evasion }
+Gain Deflection Rating equal to 10(8-15)% of Evasion Rating
+{ Suffix Modifier "- Gathering Winds" (Tier: 1) }
+Gain 1 Tailwind when you enter Stealth
+--------
+Corrupted
+=== real_071
+Item Class: Traps
+Rarity: Rare
+Demon Gear
+Snare Trap
+--------
+Physical Damage: 72-117 (augmented)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.70
+--------
+Requires: Level 45 (unmet), 45 (unmet) Dex, 45 (unmet) Int
+--------
+Item Level: 47
+--------
+{ Implicit Modifier }
+Snares targets Hit
+--------
+Grants Skill: Shrapnel Trap
+--------
+{ Prefix Modifier "Burnished" (Tier: 8) — Damage, Physical, Attack }
+Adds 7(5-8) to 10(9-14) Physical Damage
+{ Prefix Modifier "Vicious" (Tier: 5) — Damage, Physical, Attack }
+106(85-109)% increased Physical Damage
+{ Suffix Modifier "of Rejuvenation" (Tier: 4) — Life, Attack }
+Grants 2 Life per Enemy Hit
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 5(4-6) Life per enemy killed
+=== real_072
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - The Soul Springs Eternal
+--------
+Item Level: 2
+--------
+{ Prefix Modifier "" (Tier: 2) — Ailment }
+12(10-15)% increased Duration of Damaging Ailments on Enemies
+{ Suffix Modifier "- The Soul Springs Eternal" (Tier: 1) }
+Meta Skills have 25(20-30)% increased Reservation Efficiency
+--------
+Corrupted
+=== real_073
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Navira's Oasis
+--------
+Item Level: 6
+--------
+{ Prefix Modifier "" (Tier: 2) }
+17(15-25)% increased Electrocute Buildup
+{ Suffix Modifier "- Navira's Oasis" (Tier: 1) }
+Flasks gain 1 charges per Second
+--------
+Corrupted
+=== real_074
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Smith's Masterwork
+--------
+Item Level: 9
+--------
+{ Prefix Modifier "" (Tier: 2) — Caster, Curse }
+6(6-8)% increased Curse Magnitudes
+{ Suffix Modifier "- Smith's Masterwork" (Tier: 1) — Evasion }
+63(60-80)% increased Evasion Rating from Equipped Body Armour
+--------
+Corrupted
+=== real_075
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Imploding Impacts
+--------
+Item Level: 4
+--------
+{ Prefix Modifier "" (Tier: 2) — Damage, Elemental, Fire }
+Gain 6(4-6)% of Damage as Extra Fire Damage
+{ Suffix Modifier "- Imploding Impacts" (Tier: 1) — Physical }
+36(30-40)% increased effect of Fully Broken Armour
+--------
+Corrupted
+=== real_076
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Weapon Mastery: Consideration
+--------
+Item Level: 5
+--------
+{ Prefix Modifier "" (Tier: 2) }
+18(15-25)% increased Pin Buildup
+{ Suffix Modifier "- Weapon Mastery: Consideration" (Tier: 1) }
+Fissures Branch an additional time
+--------
+Corrupted
+=== real_077
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Storm's Recollection
+--------
+Item Level: 9
+--------
+{ Prefix Modifier "" (Tier: 2) — Mana }
+Recover 1(1-2)% of maximum Mana on Kill
+{ Suffix Modifier "- Storm's Recollection" (Tier: 1) }
+Remnants you create have 26(20-30)% increased effect
+Remnants can be collected from 50% further away
+--------
+Corrupted
+=== real_078
+Item Class: Daggers
+Rarity: Rare
+Pain Bane
+Charged Dirk
+--------
+Quality: +19% (augmented)
+Physical Damage: 31-95 (augmented)
+Elemental Damage: 41-59 (fire), 38-53 (cold), 3-21 (lightning)
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.70
+--------
+Requires: Level 58 (unmet), 66 (unmet) Dex, 47 (unmet) Int
+--------
+Sockets: S 
+--------
+Item Level: 60
+--------
+Adds 9 to 15 Cold Damage (rune)
+--------
+{ Implicit Modifier }
+Impales inflicted with this Weapon are Electrified
+--------
+{ Fractured Prefix Modifier "Annealed" (Tier: 4) — Damage, Physical, Attack }
+Adds 17(13-20) to 31(23-35) Physical Damage
+{ Prefix Modifier "Incinerating" (Tier: 4) — Damage, Elemental, Fire, Attack }
+Adds 41(35-44) to 59(56-71) Fire Damage
+{ Prefix Modifier "Frozen" (Tier: 5) — Damage, Elemental, Cold, Attack }
+Adds 29(22-29) to 38(34-44) Cold Damage
+{ Suffix Modifier "of the Drought" (Tier: 2) — Mana, Physical, Attack }
+Leeches 7.73(7-7.9)% of Physical Damage as Mana
+{ Suffix Modifier "of Nightfall" (Tier: 1) }
++1 to Shade Limit
+{ Desecrated Suffix Modifier "of the Leopard" (Tier: 3) — Attribute }
++25(25-27) to Dexterity
+--------
+Fractured Item
+=== real_079
+Item Class: Daggers
+Rarity: Rare
+Pain Bane
+Charged Dirk
+--------
+Quality: +19% (augmented)
+Physical Damage: 11-58 (augmented)
+Elemental Damage: 41-59 (fire), 38-53 (cold), 3-21 (lightning)
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.70
+--------
+Requires: Level 58 (unmet), 66 (unmet) Dex, 47 (unmet) Int
+--------
+Sockets: S 
+--------
+Item Level: 60
+--------
+Adds 9 to 15 Cold Damage (rune)
+--------
+{ Implicit Modifier }
+Impales inflicted with this Weapon are Electrified
+--------
+{ Prefix Modifier "Incinerating" (Tier: 4) — Damage, Elemental, Fire, Attack }
+Adds 41(35-44) to 59(56-71) Fire Damage
+{ Prefix Modifier "Frozen" (Tier: 5) — Damage, Elemental, Cold, Attack }
+Adds 29(22-29) to 38(34-44) Cold Damage
+{ Prefix Modifier "" (Tier: 1) }
+Forgemark — Unscalable Value
+{ Suffix Modifier "of the Drought" (Tier: 2) — Mana, Physical, Attack }
+Leeches 7.73(7-7.9)% of Physical Damage as Mana
+{ Suffix Modifier "of Nightfall" (Tier: 1) }
++1 to Shade Limit
+{ Desecrated Suffix Modifier "of the Leopard" (Tier: 3) — Attribute }
++25(25-27) to Dexterity
+=== real_080
+Item Class: Boots
+Rarity: Rare
+Plague Tread
+Charmed Shoes
+--------
+Evasion Rating: 128
+Energy Shield: 39
+--------
+Requires: Level 70 (unmet), 51 (unmet) Dex, 51 (unmet) Int
+--------
+Item Level: 75
+--------
+{ Prefix Modifier "Robust" (Tier: 4) — Life }
++96(80-99) to maximum Life
+{ Prefix Modifier "Cheetah's" (Tier: 2) — Speed }
+30% increased Movement Speed
+{ Prefix Modifier "Azure" (Tier: 7) — Mana }
++32(25-34) to maximum Mana
+{ Suffix Modifier "of Granite Skin" (Tier: 6) }
++111(98-124) to Stun Threshold
+{ Suffix Modifier "of the Kiln" (Tier: 5) — Elemental, Fire, Resistance }
++25(21-25)% to Fire Resistance
+{ Desecrated Suffix Modifier "of Ulaman" (Tier: 1) — Physical, Ailment }
+Corrupted Blood cannot be inflicted on you — Unscalable Value
+=== real_081
+Item Class: Two Hand Swords
+Rarity: Rare
+Havoc Song
+Ritual Sword
+--------
+Quality: +20% (augmented)
+Physical Damage: 97-171 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.27 (augmented)
+--------
+Requires: Level 23 (unmet), 29 (unmet) Str, 21 (unmet) Dex
+--------
+Sockets: S S 
+--------
+Item Level: 23
+--------
+28% increased Physical Damage (rune)
+--------
+{ Implicit Modifier }
+Breaks 14(10-15) Armour on Hit
+--------
+{ Fractured Prefix Modifier "Vicious" (Tier: 5) — Damage, Physical, Attack }
+91(85-109)% increased Physical Damage
+{ Prefix Modifier "Polished" (Tier: 7) — Damage, Physical, Attack }
+Adds 11(7-11) to 16(14-21) Physical Damage
+{ Suffix Modifier "of Anger" (Tier: 5) — Damage, Attack, Critical }
++13(12-13)% to Critical Damage Bonus
+{ Suffix Modifier "of Skill" (Tier: 8) — Attack, Speed }
+6(5-7)% increased Attack Speed
+--------
+Fractured Item
+=== real_082
+Item Class: One Hand Swords
+Rarity: Rare
+Behemoth Barb
+Broadsword
+--------
+Physical Damage: 23-36 (augmented)
+Lightning Damage: 1-5 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.61 (augmented)
+--------
+Requires: Level 6 (unmet), 8 Str, 9 (unmet) Dex
+--------
+Sockets: S 
+--------
+Item Level: 8
+--------
+14% increased Physical Damage (rune)
+--------
+{ Fractured Prefix Modifier "Burnished" (Tier: 8) — Damage, Physical, Attack }
+Adds 4(4-6) to 8(7-11) Physical Damage
+{ Prefix Modifier "Serrated" (Tier: 7) — Damage, Physical, Attack }
+64(50-64)% increased Physical Damage
+{ Prefix Modifier "Humming" (Tier: 10) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 5(4-6) Lightning Damage
+{ Suffix Modifier "of Shining" (Tier: 3) — Attack }
++19(10-20) to Accuracy Rating
+5% increased Light Radius
+{ Suffix Modifier "of Skill" (Tier: 8) — Attack, Speed }
+7(5-7)% increased Attack Speed
+--------
+Fractured Item
+=== real_083
+Item Class: One Hand Swords
+Rarity: Rare
+Grim Fang
+Broadsword
+--------
+Physical Damage: 9-12
+Elemental Damage: 6-10 (fire), 2-23 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.50
+--------
+Requires: Level 6 (unmet), 8 Str, 9 (unmet) Dex
+--------
+Sockets: S 
+--------
+Item Level: 8
+--------
+Adds 1 to 10 Lightning Damage (rune)
+--------
+{ Prefix Modifier "Buzzing" (Tier: 9) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 13(13-19) Lightning Damage
+{ Prefix Modifier "Smouldering" (Tier: 9) — Damage, Elemental, Fire, Attack }
+Adds 6(4-6) to 10(7-10) Fire Damage
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 4(4-6) Life per enemy killed
+=== real_084
+Item Class: Two Hand Swords
+Rarity: Unique
+Bastard Sword
+--------
+Physical Damage: 12-22
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.25
+--------
+Requires: 9 Strength, 8 (unmet) Dex
+--------
+Item Level: 27
+--------
+Grants Skill: Level 8 Arctic Cyclone
+--------
+Unidentified
+=== real_085
+Item Class: Daggers
+Rarity: Rare
+Charged Dirk
+--------
+Physical Damage: 9-49
+Lightning Damage: 3-21 (lightning)
+Critical Hit Chance: 15.00%
+Attacks per Second: 1.70
+--------
+Requires: 66 (unmet) Dexterity, 47 (unmet) Int
+--------
+Item Level: 58
+--------
+{ Implicit Modifier }
+Impales inflicted with this Weapon are Electrified
+--------
+Unidentified
+=== real_086
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Grasp of the Void
+--------
+Item Level: 27
+--------
+{ Prefix Modifier "" (Tier: 2) — Mana }
+12(10-15)% increased Mana Regeneration Rate
+{ Suffix Modifier "- Grasp of the Void" (Tier: 1) — Damage }
+52(40-60)% increased damage with Shades
+--------
+Corrupted
+=== real_087
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Advanced Thaumaturgy
+--------
+Item Level: 50
+--------
+{ Prefix Modifier "" (Tier: 2) — Ailment }
+20(15-25)% increased Elemental Ailment Threshold
+{ Suffix Modifier "- Advanced Thaumaturgy" (Tier: 1) — Gem }
++10(6-10)% to Quality of all Skills
+--------
+Corrupted
+=== real_088
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Smith's Masterwork
+--------
+Item Level: 31
+--------
+{ Prefix Modifier "" (Tier: 2) — Elemental, Fire, Resistance }
++6(6-10)% to Fire Resistance
+{ Suffix Modifier "- Smith's Masterwork" (Tier: 1) — Energy Shield }
+77(60-80)% increased Energy Shield from Equipped Body Armour
+--------
+Corrupted
+=== real_089
+Item Class: Coin
+Rarity: Magic
+ Prospero's Coin - Motoric Implants
+--------
+Item Level: 68
+--------
+{ Prefix Modifier "" (Tier: 2) — Energy Shield }
+15(15-20)% increased maximum Energy Shield
+{ Suffix Modifier "- Motoric Implants" (Tier: 1) — Attribute, Gem }
++1 to Level of all Skills with an Intelligence requirement
+--------
+Corrupted
+=== real_090
+Item Class: One Hand Swords
+Rarity: Magic
+Treasured Blade
+--------
+Physical Damage: 29-39
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.45
+--------
+Requires: 32 (unmet) Strength, 44 (unmet) Dex
+--------
+Item Level: 41
+--------
+{ Implicit Modifier }
+20(15-20)% increased Rarity of Items found
+--------
+Unidentified
+=== real_091
+Item Class: Two Hand Swords
+Rarity: Rare
+Havoc Fang
+Saw Blade
+--------
+Quality: +5% (augmented)
+Physical Damage: 107-165 (augmented)
+Lightning Damage: 2-22 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.15
+--------
+Requires: Level 37 (unmet), 44 (unmet) Str, 32 (unmet) Dex
+--------
+Item Level: 39
+--------
+{ Implicit Modifier }
+Skills used while Readied have 24(20-25)% increased Area of Effect
+--------
+{ Prefix Modifier "Vicious" (Tier: 5) — Damage, Physical, Attack }
+99(85-109)% increased Physical Damage
+{ Prefix Modifier "Buzzing" (Tier: 9) — Damage, Elemental, Lightning, Attack }
+Adds 2(1-2) to 22(17-25) Lightning Damage
+{ Prefix Modifier "Glinting" (Tier: 9) — Damage, Physical, Attack }
+Adds 2(2-3) to 6(5-7) Physical Damage
+{ Suffix Modifier "of Rage" (Tier: 4) — Damage, Attack, Critical }
++16(14-16)% to Critical Damage Bonus
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 5(4-6) Life per enemy killed
