@@ -662,6 +662,11 @@ def log_event(kind, ts, data, area_kind=None):
         return None
     run = char()
     out = None
+    if kind in ("level", "say") and not run.get("away"):
+        # #384 (an act timed at 9 minutes): the split only grew on a zone change, so 15 minutes or more in one zone
+        # was dropped whole. A level-up or an NPC line shows you're playing, so GAP is now between log lines, as said.
+        # (Not in a hideout: time there stays out, as before.)
+        _tick(run, ts)
     if kind == "afk":
         _tick(run, ts)
         run["afk"] = bool(data.get("on"))
