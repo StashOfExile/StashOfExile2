@@ -18,7 +18,7 @@ import threading
 import time
 import tkinter as tk
 from . import buglog
-from . import cleanguard as _cleanguard
+from .ui import fieldmark
 
 POE_TITLE = "Path of Exile 2"
 
@@ -494,10 +494,10 @@ class Overlay:
         # 2.23.0: tabs - several pages on one note (click a tab, + adds one, double-click renames, right-click deletes)
         self.notes_tabbar = tk.Frame(host, bg=bg)
         self.notes_tabbar.pack(fill="x")
-        text = tk.Text(host, bg=bg, fg=fg, insertbackground=fg, relief="flat", highlightthickness=0, wrap="word",
-                       font=(self.note_body_font(), int(c.get("notes_font", 11))), padx=8, pady=4,
-                       spacing1=2, spacing3=2)
-        _cleanguard.free(text)        # 3.3.0: Notes take any words, by the owner's word
+        text = fieldmark.free(         # owner, 9 Dec: the notepad is the player's own, any words and links
+            tk.Text(host, bg=bg, fg=fg, insertbackground=fg, relief="flat", highlightthickness=0, wrap="word",
+                    font=(self.note_body_font(), int(c.get("notes_font", 11))), padx=8, pady=4,
+                    spacing1=2, spacing3=2))
         text.pack(fill="both", expand=True)
         tabs, i = self.note_tabs(), self.note_index()
         text.insert("1.0", tabs[i]["text"])
@@ -649,8 +649,9 @@ class Overlay:
             return self.rename_tab(i)
         bg, fg = self.note_colours()
         var = tk.StringVar(value=self.note_tabs()[i]["name"])
-        ent = tk.Entry(lab.master, textvariable=var, width=max(8, len(var.get()) + 2), bg=bg, fg=fg, insertbackground=fg,
-                       relief="flat", highlightthickness=1, highlightbackground=fg, font=(self.note_body_font(), 9))
+        ent = fieldmark.free(
+            tk.Entry(lab.master, textvariable=var, width=max(8, len(var.get()) + 2), bg=bg, fg=fg, insertbackground=fg,
+                     relief="flat", highlightthickness=1, highlightbackground=fg, font=(self.note_body_font(), 9)))
         ent.pack(side="left", padx=(0, 2), pady=(0, 2), before=lab)
         lab.pack_forget()
         ent.select_range(0, "end")
@@ -760,10 +761,8 @@ class Overlay:
 
     def rename_tab(self, i, name=None):
         if name is None:
-            from tkinter import simpledialog
-            with _cleanguard.paused():                         # 3.3.0 owner: notes take any words
-                name = simpledialog.askstring("Rename note", "Name:", initialvalue=self.note_tabs()[i]["name"],
-                                              parent=self.notes)
+            name = fieldmark.ask_free("Rename note", "Name:", initialvalue=self.note_tabs()[i]["name"],
+                                      parent=self.notes)
         if name and name.strip():
             self.note_tabs()[i]["name"] = name.strip()[:30]
             self.save_settings()

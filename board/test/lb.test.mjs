@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { linkProblem } from "../src/fieldrule.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
@@ -29,9 +30,9 @@ function makeDb() {
 const o = await import("obscenity");
 const GAMEWORDS_SRC = "const GAMEWORDS = " + readFileSync(join(here, "../src/gamewords.json"), "utf8") + ";";
 const clean = GAMEWORDS_SRC + src.slice(src.indexOf("const MATCHER"), src.indexOf("const APPROVALS")).replace(/export /g, "");
-const lib = new Function("RegExpMatcher", "englishDataset", "englishRecommendedTransformers", "DAY", "now", "json", "fail",
+const lib = new Function("RegExpMatcher", "englishDataset", "englishRecommendedTransformers", "linkProblem", "DAY", "now", "json", "fail",
   "readBody", "canReview", `${clean}; ${code}; return { lbMulti, lbSend, lbList };`)(o.RegExpMatcher, o.englishDataset,
-  o.englishRecommendedTransformers,
+  o.englishRecommendedTransformers, linkProblem,
   DAY, () => clock, (o, status = 200) => ({ status, body: o }), (status, msg) => ({ status, body: { error: msg } }),
   async (req) => req, () => false);
 

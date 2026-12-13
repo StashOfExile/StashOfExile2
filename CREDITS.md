@@ -4,14 +4,16 @@
 - **[Claude by Anthropic](https://www.anthropic.com/claude)**: turned my ADHD spaghetti thoughts into a tangible, working program.
 - **[Aeske](https://soundcloud.com/aeskemeanything)**: created the custom sound used in the app, shipped with their permission. ♥ Check out their SoundCloud!
 - **[RePoE](https://github.com/repoe-fork/repoe-fork)** (repoe-fork): the game data behind the mod lists, Regex, Game Search and tiers, exported from Path of Exile 2's own files.
-- **[poe.ninja](https://github.com/rasmuskl)** (rasmuskl): the economy data behind Exchange Rates, the rates window over the game, the Remnant prices and currency values.
+- **[poe.ninja](https://github.com/rasmuskl)** (rasmuskl): the economy data behind Exchange Rates, the rates window on the Overlay, the Remnant prices and currency values.
 - **[Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2)** (Kvan7, MIT): general ideas, and the base types, mod wordings, trade-site stat ids and pseudo-total rules in `gamedata.json`, from its data files under its license; and the ideas (2.113.0) of counting each seller once and keeping a mod's Min within its tier, written our own way.
 - **Krakenbul and the [Prohibited Library Discord](https://discord.gg/FyH8MEvSPz)**: Path of Exile 2 weighting data - each mod's chance in Make an Item (`weightdata.json`) - and the crafting sheets from the Discord's members.
 - **[Sidekick](https://github.com/Sidekick-Poe/Sidekick)**: game rules. None of its code is used.
 - **[hypr-exiled](https://github.com/gfsd3v/hypr-exiled)** (gfsd3v): the idea for the Trade Whisper Watcher, built from scratch here; none of its code is used.
-- **[poe2db](https://poe2db.tw)** (poe2db.tw): game data in `atlasmasters.json` and `bossdata.json`, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Those two files are shared under the same license.
+- **[poe2db](https://poe2db.tw)** (poe2db.tw): game data in `atlasmasters.json`, `bossdata.json` and `data/unique_map_tips.json`, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Those files are shared under the same license.
 - **[Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)** (MIT): the anoint recipes, and every unique's lines and older versions in `uniquedata.json` and `snapshots/`.
 - **[poe2pricer](https://github.com/saxe78/poe2pricer)** (saxe78): the idea for Favours prices (finding the Ritual window by a piece of its own art, its rewards by their pictures). Written from scratch here; none of its code is used.
+- **Linux testers**: reports that brought KDE Plasma support, the build's own venv and the scaled screen picture to the Linux build. Each fix was written here from their reports.
+- **Loot Sense**: the idea for Settings backup, a copy of your settings each day with the last 7 kept. Written from scratch here; none of its code is used.
 - **gruvbox** by Pavel Pertsev (morhetz), MIT: the colors of the Gruvbox Dark and Gruvbox Light themes ([github](https://github.com/morhetz/gruvbox)).
 - **Catppuccin** by the Catppuccin team, MIT: the colors of the Catppuccin Mocha theme ([github](https://github.com/catppuccin/catppuccin)).
 - **Dracula** by Zeno Rocha and the Dracula Theme team, MIT: the colors of the Dracula theme ([github](https://github.com/dracula/dracula-theme)).

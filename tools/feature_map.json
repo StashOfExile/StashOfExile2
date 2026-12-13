@@ -1,0 +1,1024 @@
+{
+ "about": "Made by tools/build_feature_map.py from the app's code. Don't edit by hand.",
+ "pages": [
+  {
+   "key": "dashboard",
+   "t": "Dashboard",
+   "g": "Home",
+   "beta": false,
+   "self": "dashboard",
+   "features": [
+    {
+     "key": "glance",
+     "t": "At a Glance",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "cal",
+     "t": "Calendar",
+     "src": "roadmap+child page",
+     "in_code": true
+    },
+    {
+     "key": "movers",
+     "t": "Top Movers",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "spot",
+     "t": "Feature Spotlight",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "pnotes",
+     "t": "Patch Notes",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "pickup",
+     "t": "Pick up where you left off",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "wnew",
+     "t": "What's New",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "newmark",
+     "t": "New marks on unopened pages",
+     "src": "roadmap",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "tracker",
+   "t": "Overlay",
+   "g": "Home",
+   "beta": false,
+   "self": "tracker",
+   "features": [
+    {
+     "key": "session",
+     "t": "Session timer",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "tracker.sessions"
+    },
+    {
+     "key": "ovpc",
+     "t": "Price check overlay",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "read",
+     "t": "Read Key",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "mapboss",
+     "t": "Map Boss",
+     "src": "roadmap+helper",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "calc",
+     "t": "Calculator",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "tracker.on-the-overlay"
+    },
+    {
+     "key": "notes",
+     "t": "Notes",
+     "src": "roadmap+child page",
+     "in_code": true,
+     "parent": "tracker.on-the-overlay"
+    },
+    {
+     "key": "ovrates",
+     "t": "Rates on the overlay",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "tracker.on-the-overlay"
+    },
+    {
+     "key": "chat",
+     "t": "Chat commands",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "tracker.on-the-overlay"
+    },
+    {
+     "key": "breaks",
+     "t": "Break reminders",
+     "src": "roadmap+helper",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "topup",
+     "t": "Top Up Reminders",
+     "src": "roadmap+helper",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "music",
+     "t": "Music Controls",
+     "src": "roadmap+helper",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "camp",
+     "t": "Campaign Helper",
+     "src": "roadmap+heading",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "alerts",
+     "t": "Alerts",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "remnant",
+     "t": "Remnant price tags",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "tracker.mapprofit",
+     "t": "Map profit",
+     "src": "helper",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "tracker.temple",
+     "t": "Temple Helper",
+     "src": "helper",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "tracker.sekhemas",
+     "t": "Trial of the Sekhemas",
+     "src": "helper",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
+     "key": "tracker.helpers",
+     "t": "Helpers",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "tracker.on-the-overlay",
+     "t": "On the Overlay",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "tracker.layout-and-style",
+     "t": "Layout and Style",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "tracker.options",
+     "t": "Options",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "tracker.sessions",
+     "t": "Sessions",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "tracker.session",
+     "t": "Session",
+     "src": "heading",
+     "in_code": true,
+     "parent": "tracker.sessions"
+    },
+    {
+     "key": "tracker.leaderboard",
+     "t": "Leaderboard",
+     "src": "heading",
+     "in_code": true,
+     "parent": "tracker.sessions"
+    },
+    {
+     "key": "tracker.maps-per-day-last-14-days",
+     "t": "Maps per day, last 14 days",
+     "src": "heading",
+     "in_code": true,
+     "parent": "tracker.sessions"
+    },
+    {
+     "key": "tracker.numbers",
+     "t": "Numbers",
+     "src": "heading",
+     "in_code": true,
+     "parent": "tracker.on-the-overlay"
+    },
+    {
+     "key": "tracker.tools",
+     "t": "Tools",
+     "src": "heading",
+     "in_code": true,
+     "parent": "tracker.on-the-overlay"
+    }
+   ]
+  },
+  {
+   "key": "pricecheck",
+   "t": "Price Checks",
+   "g": "Trade",
+   "beta": false,
+   "self": "pc",
+   "features": [
+    {
+     "key": "fav",
+     "t": "Favorites",
+     "src": "roadmap+tab",
+     "in_code": true
+    },
+    {
+     "key": "whisper",
+     "t": "Trade Whisper Watcher",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "pricecheck.check",
+     "t": "Check",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "pricecheck.history",
+     "t": "History",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "pricecheck.item",
+     "t": "Item",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "pricecheck.your-item",
+     "t": "Your Item",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "checks",
+   "t": "Bulk Pricing",
+   "g": "Trade",
+   "beta": false,
+   "self": "bulk",
+   "features": [
+    {
+     "key": "checks.items",
+     "t": "Items",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "rates",
+   "t": "Exchange Rates",
+   "g": "Trade",
+   "beta": false,
+   "self": "rates",
+   "features": [
+    {
+     "key": "rates.rates",
+     "t": "Rates",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "rates.exchange-helper",
+     "t": "Exchange Helper",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "rates.stockpile",
+     "t": "Stockpile",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "rates.convert",
+     "t": "Convert",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "insights",
+   "t": "Market Insights",
+   "g": "Trade",
+   "beta": false,
+   "self": "insights",
+   "features": [
+    {
+     "key": "insights.item",
+     "t": "Item",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "wealth",
+   "t": "Wealth",
+   "g": "Stash",
+   "beta": false,
+   "self": "wealth",
+   "features": [
+    {
+     "key": "wealth.overview",
+     "t": "Overview",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "wealth.snapshots",
+     "t": "Snapshots",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "wealth.items",
+     "t": "Items",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "wealth.picked",
+     "t": "Picked",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "regex",
+   "t": "Regex",
+   "g": "Stash",
+   "beta": false,
+   "self": "regex",
+   "features": [
+    {
+     "key": "regex.build-a-search",
+     "t": "Build a search",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "regex.favorites",
+     "t": "Favorites",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "regex.your-search",
+     "t": "Your search",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "plan",
+   "t": "League Plan",
+   "g": "League",
+   "beta": true,
+   "self": "plan",
+   "features": [
+    {
+     "key": "plan.next-up",
+     "t": "Next up",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "plan.your-plan",
+     "t": "Your plan",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "plan.add-a-goal",
+     "t": "Add a goal",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "plan.stockpile",
+     "t": "Stockpile",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "plan.reminders",
+     "t": "Reminders",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "money",
+   "t": "Farming Strategies",
+   "g": "League",
+   "beta": true,
+   "self": "strats",
+   "features": [
+    {
+     "key": "money.all-strats",
+     "t": "All Strats",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "money.strat-tracker",
+     "t": "Strat Tracker",
+     "src": "tab",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "leaderboards",
+   "t": "Leaderboards",
+   "g": "League",
+   "beta": false,
+   "self": "lb",
+   "features": [
+    {
+     "key": "leaderboards.boards",
+     "t": "Boards",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "search",
+   "t": "Game Search",
+   "g": "Codex",
+   "beta": false,
+   "self": "gs",
+   "features": [
+    {
+     "key": "bosses",
+     "t": "Boss list",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "search.gs_tabs",
+     "t": "Game Search's browser-style tabs and its one patch row",
+     "src": "sub view",
+     "in_code": true
+    },
+    {
+     "key": "search.results",
+     "t": "Results",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "ratemods",
+   "t": "Mod Lab",
+   "g": "Codex",
+   "beta": false,
+   "self": "modlab",
+   "features": [
+    {
+     "key": "weights",
+     "t": "Mod weights",
+     "src": "roadmap",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "crafthelper",
+   "t": "The Forge",
+   "g": "Codex",
+   "beta": true,
+   "self": "craft",
+   "features": [
+    {
+     "key": "forge",
+     "t": "Make an Item",
+     "src": "roadmap+child page",
+     "in_code": true
+    },
+    {
+     "key": "theory",
+     "t": "Theorycraft",
+     "src": "roadmap+child page",
+     "in_code": true
+    },
+    {
+     "key": "crafthelper.craftcost",
+     "t": "Craft Cost Tracker",
+     "src": "child page",
+     "in_code": true
+    },
+    {
+     "key": "crafthelper.how-to-craft-a-tablet",
+     "t": "How to craft a tablet",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "bossledger",
+   "t": "Boss Ledger",
+   "g": "Codex",
+   "beta": true,
+   "self": "ledger",
+   "features": [
+    {
+     "key": "bossledger.boss",
+     "t": "Boss",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "bossledger.boss-info",
+     "t": "Boss info",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "bossledger.chase-drops",
+     "t": "Chase drops",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "bossledger.recent-runs",
+     "t": "Recent runs",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "maps",
+   "t": "Map Library",
+   "g": "Codex",
+   "beta": false,
+   "self": "maps",
+   "features": [
+    {
+     "key": "maps.maplib_side",
+     "t": "Map Library's side panel",
+     "src": "sub view",
+     "in_code": true
+    },
+    {
+     "key": "maps.maprank_view",
+     "t": "Rank maps one at a time",
+     "src": "sub view",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "stats",
+   "t": "My Stats",
+   "g": "Codex",
+   "beta": true,
+   "self": "stats",
+   "features": [
+    {
+     "key": "play",
+     "t": "Play Time",
+     "src": "roadmap+tab",
+     "in_code": true
+    },
+    {
+     "key": "mp",
+     "t": "Map Profit",
+     "src": "roadmap+tab",
+     "in_code": true
+    },
+    {
+     "key": "stats.overview",
+     "t": "Overview",
+     "src": "tab",
+     "in_code": true
+    },
+    {
+     "key": "stats.play-time-by-day",
+     "t": "Play time by day",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "stats.best-maps",
+     "t": "Best maps",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "stats.profit",
+     "t": "Profit",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "stats.maps",
+     "t": "Maps",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "library",
+   "t": "Under the Hood",
+   "g": "Codex",
+   "beta": false,
+   "self": "hood",
+   "features": [
+    {
+     "key": "engine",
+     "t": "Pricing engine",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "log",
+     "t": "Client.txt reader",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "trade",
+     "t": "Trade site",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "ninja",
+     "t": "poe.ninja via the board",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "board",
+     "t": "Community board",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "gdata",
+     "t": "Game data from GitHub",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "screen",
+     "t": "Your screen",
+     "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "modbook",
+     "t": "Mod Book",
+     "src": "roadmap+child page",
+     "in_code": true
+    },
+    {
+     "key": "library.game-data",
+     "t": "Game Data",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "library.item",
+     "t": "Item",
+     "src": "heading",
+     "in_code": true
+    }
+   ]
+  },
+  {
+   "key": "settings",
+   "t": "Settings",
+   "g": "Settings",
+   "beta": false,
+   "self": "settings",
+   "features": [
+    {
+     "key": "setup",
+     "t": "Setup",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "settings.features"
+    },
+    {
+     "key": "sound",
+     "t": "Sound by Aeske",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
+     "key": "labs",
+     "t": "Beta features",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "settings.features"
+    },
+    {
+     "key": "about",
+     "t": "About",
+     "src": "roadmap+settings tab",
+     "in_code": true
+    },
+    {
+     "key": "settings.general",
+     "t": "General",
+     "src": "settings tab",
+     "in_code": true
+    },
+    {
+     "key": "settings.features",
+     "t": "Features",
+     "src": "settings tab",
+     "in_code": true
+    },
+    {
+     "key": "settings.appearance",
+     "t": "Appearance",
+     "src": "settings tab",
+     "in_code": true
+    },
+    {
+     "key": "settings.keybinds",
+     "t": "Keybinds",
+     "src": "settings tab",
+     "in_code": true
+    },
+    {
+     "key": "settings.price-checking",
+     "t": "Price checking",
+     "src": "settings tab",
+     "in_code": true
+    },
+    {
+     "key": "settings.privacy-community",
+     "t": "Privacy & community",
+     "src": "settings tab",
+     "in_code": true
+    },
+    {
+     "key": "settings.advanced",
+     "t": "Advanced",
+     "src": "settings tab",
+     "in_code": true
+    },
+    {
+     "key": "settings.price-checking.listings-to-price-from",
+     "t": "Price checking › Listings to price from",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
+     "key": "settings.price-checking.search-options",
+     "t": "Price checking › Search Options",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
+     "key": "settings.price-checking.where-the-price-shows",
+     "t": "Price checking › Where the price shows",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
+     "key": "settings.price-checking.mods-you-haven-t-rated",
+     "t": "Price checking › Mods you haven't rated",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
+     "key": "settings.price-checking.the-list",
+     "t": "Price checking › The list",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
+     "key": "settings.price-checking.copy-marker",
+     "t": "Price checking › Copy marker",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
+     "key": "settings.general.league",
+     "t": "General › League",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.general"
+    },
+    {
+     "key": "settings.general.window",
+     "t": "General › Window",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.general"
+    },
+    {
+     "key": "settings.general.updates",
+     "t": "General › Updates",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.general"
+    },
+    {
+     "key": "settings.appearance.clock",
+     "t": "Appearance › Clock",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.appearance"
+    },
+    {
+     "key": "settings.appearance.theme",
+     "t": "Appearance › Theme",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.appearance"
+    },
+    {
+     "key": "settings.appearance.overlay",
+     "t": "Appearance › Overlay",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.appearance"
+    },
+    {
+     "key": "settings.keybinds.hotkeys",
+     "t": "Keybinds › Hotkeys",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.keybinds"
+    },
+    {
+     "key": "settings.advanced.game-window",
+     "t": "Advanced › Game window",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.advanced"
+    },
+    {
+     "key": "settings.advanced.under-the-hood",
+     "t": "Advanced › Under the Hood",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.advanced"
+    },
+    {
+     "key": "settings.advanced.problems",
+     "t": "Advanced › Problems",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.advanced"
+    },
+    {
+     "key": "settings.advanced.recent-messages",
+     "t": "Advanced › Recent messages",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.advanced"
+    },
+    {
+     "key": "settings.advanced.data-folder",
+     "t": "Advanced › Data folder",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.advanced"
+    },
+    {
+     "key": "settings.advanced.settings-backup",
+     "t": "Advanced › Settings backup",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.advanced"
+    },
+    {
+     "key": "settings.advanced.game-log",
+     "t": "Advanced › Game log",
+     "src": "settings",
+     "in_code": true,
+     "parent": "settings.advanced"
+    }
+   ]
+  }
+ ],
+ "aliases": {
+  "bossledger": "ledger",
+  "bug": "settings.advanced.problems",
+  "checks": "bulk",
+  "crafthelper": "craft",
+  "drawer": "settings.general.window",
+  "helpers": "tracker.helpers",
+  "hotkeys": "settings.keybinds.hotkeys",
+  "keys": "settings.keybinds.hotkeys",
+  "leaderboards": "lb",
+  "library": "hood",
+  "look": "settings.appearance.theme",
+  "mapprofit": "mp",
+  "money": "strats",
+  "overlay": "tracker",
+  "playtime": "play",
+  "price_checks": "pc",
+  "pricecheck": "pc",
+  "ratemods": "modlab",
+  "search": "gs",
+  "strat": "money.strat-tracker",
+  "theme": "settings.appearance.theme",
+  "themes": "settings.appearance.theme",
+  "updates": "settings.general.updates",
+  "window": "settings.general.window"
+ },
+ "no_page": [
+  "tests",
+  "tos"
+ ],
+ "tested": [
+  "i0512",
+  "i0513",
+  "i0516",
+  "i0540",
+  "n20261201c",
+  "n20261201d",
+  "n20261203f",
+  "n20261203g",
+  "n20261203h",
+  "n20261203i",
+  "n20261203l",
+  "n20261206h",
+  "n20261206j",
+  "n20261206o",
+  "n20261206q",
+  "n20261206r",
+  "n20261208d11",
+  "n20261208d19",
+  "n20261209a",
+  "n20261209b",
+  "n20261209g1",
+  "n20261209r1",
+  "n20261209r2",
+  "n20261209s1",
+  "n20261209s3",
+  "n20261209s4",
+  "n20261209z6",
+  "nmx66vgci"
+ ]
+}

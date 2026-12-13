@@ -7,13 +7,10 @@ of the item (name, properties, mods), so a term must not match anything but the 
 regexdata.json (tools/build_regexdata.py, from RePoE's export of the game data) gives every mod a short TOKEN: the
 cheapest piece of its text found in no other mod of that item type and in none of the item's other lines.
 A minimum value turns a token into  <number at least N><the text between>token  on the same line."""
-import json
-import os
 import math
 import re
 import threading
 
-from .config import APP_DIR, P, RESOURCE_DIR
 
 LIMIT = 250                      # the game's search box takes at most this many characters
 _lock = threading.Lock()
@@ -35,14 +32,12 @@ def load():
     global _data
     with _lock:
         if _data is None:
-            path = next((p for p in (P("regexdata.json"), os.path.join(RESOURCE_DIR, "regexdata.json"),
-                                     os.path.join(APP_DIR, "regexdata.json")) if os.path.isfile(p)), None)
-            try:
-                with open(path, encoding="utf-8") as f:
-                    _data = json.load(f)
-            except Exception as e:
+            from .core import datafiles                # A54: one loader for every data file
+            _data = datafiles.load("regexdata.json", ok=lambda d: isinstance(d, dict) and "types" in d)
+            if _data is None:
+                found = datafiles.path("regexdata.json")
                 _data = {"types": {k: {"mods": [], "noise": []} for k in KINDS},
-                         "error": f"regexdata.json {'not found' if not path else 'could not be read'} ({e})"}
+                         "error": f"regexdata.json {'not found' if not found else 'could not be read'}"}
         return _data
 
 

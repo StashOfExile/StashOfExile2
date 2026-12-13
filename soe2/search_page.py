@@ -10,6 +10,7 @@ from .style import C, FONT_TITLE, ScrollArea
 from .chrome import SectionBar, Viewport
 from .cardlist import CardList, ICON
 from . import cleanguard as _cleanguard
+from .ui import fieldmark
 from .pages.gs_tabs import GameSearchTabs
 
 PAGE = 60
@@ -38,11 +39,12 @@ class SearchPage(GameSearchTabs):
         box.pack(side="left", fill="x", expand=True)
         tk.Label(box, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 12)).pack(side="left", padx=(12, 0))
         q = self.gs_q = tk.StringVar()
-        entry = self.gs_entry = tk.Entry(box, textvariable=q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                                         relief="flat", highlightthickness=0, bd=0, font=("Segoe UI", 12))
+        entry = self.gs_entry = fieldmark.nolinks(
+            tk.Entry(box, textvariable=q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+                     relief="flat", highlightthickness=0, bd=0, font=("Segoe UI", 12)))
         _cleanguard.free(entry)        # 3.3.0: a search of the game's own text
         entry.pack(side="left", fill="x", expand=True, ipady=8, padx=(8, 8))
-        ph = tk.Label(box, text="Search skills, supports, uniques, bases, currency, runes, mods and keywords",
+        ph = tk.Label(box, text="Search skills, supports, uniques, bases, currency, augments, mods and keywords",
                       bg=C["odd"], fg=C["muted"], font=("Segoe UI", 12))
         ph.bind("<Button-1>", lambda e: entry.focus_set())
 
@@ -91,8 +93,9 @@ class SearchPage(GameSearchTabs):
         res = rvp.body
         sb = ttk.Scrollbar(res, orient="vertical")
         sb.pack(side="right", fill="y")
-        t = tk.Text(res, bg=P2, fg=C["text"], relief="flat", wrap="word", padx=16, pady=8, cursor="arrow",
-                    highlightthickness=0, yscrollcommand=sb.set, font=("Segoe UI", 10))
+        t = fieldmark.shown(
+            tk.Text(res, bg=P2, fg=C["text"], relief="flat", wrap="word", padx=16, pady=8, cursor="arrow",
+                    highlightthickness=0, yscrollcommand=sb.set, font=("Segoe UI", 10)))
         t.pack(side="left", fill="both", expand=True)
         sb.config(command=t.yview)
         t.tag_configure("name", font=("Segoe UI", 12, "bold"), foreground=C["text"], spacing1=8)
@@ -256,6 +259,8 @@ class SearchPage(GameSearchTabs):
     def gs_render(self, keep_scroll=False):
         d = gamesearch.load()
         q = self.gs_q.get()
+        if self._gs_notes_render(q):
+            return
         terms, neg = gamesearch.parse(q)
         has = bool(terms or neg)
         allr = gamesearch.search(q) if has else d["rows"]

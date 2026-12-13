@@ -286,6 +286,20 @@ class Layout(unittest.TestCase):
             self.assertEqual(list(self.app.tree.get_children()), kids)
         self.assertGreaterEqual(side.winfo_rootx(), lst.winfo_rootx() + lst.winfo_width())
 
+    def test_a_short_window_has_the_item_beside_the_list(self):
+        """bl-s: at 1280x720 the item went under the list, where it had no room and did not show."""
+        self.fill()
+        self.pick()
+        sp = self.app.bk_split
+        self.size(900, 1000)
+        self.assertFalse(self.app.bk_layout_wide(), "tall and narrow: under the list")
+        self.size(900, 560)
+        self.assertTrue(self.app.bk_layout_wide(), "short: beside the list")
+        self.assertTrue(sp.right.winfo_viewable())
+        self.assertGreater(sp.right.winfo_height(), 200)
+        self.size(1400, 1000)
+        self.assertTrue(self.app.bk_layout_wide())
+
     def test_price_and_buttons_in_the_items_column(self):
         self.fill()
         self.pick()

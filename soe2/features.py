@@ -19,14 +19,14 @@ GROUPS = (
     # nav phase 1: named as the sidebar names it (was "Game Overlay"); the Regex page is no longer in it - switching
     # the overlay off hides the overlay's Regex part and the Regex keys, not the Regex page
     {"key": "overlay", "name": "Overlay", "keys": "",
-     "what": "Over the game: a session timer, Notes, Calc, Regex and the helpers (Breach, Ritual, "
+     "what": "On the Overlay: a session timer, Notes, Calc, Regex and the helpers (Breach, Ritual, "
              "Expedition, Trade whispers...).",
      "modules": ("notes",)},                  # (nav phase 2: its page, Overlay, is in SHARED - Overlay Settings is gone)
     {"key": "planning", "name": "League tools", "keys": "",             # nav phase 1: the sidebar's group name (was
                                                                   # "Planning & Farming")
      "what": "League Plan for your goals and farm plan, Map Library to rank every map, and Leaderboards for fastest "
              "runs).",
-     "modules": ("plan", "maps", "leaderboards", "bossledger")},
+     "modules": ("plan", "maps", "leaderboards", "bossledger", "stats")},
     {"key": "rates", "name": "Exchange Rates", "keys": "",
      "what": "What each currency is worth in divines, from poe.ninja, a converter, and the Rates menu on the Overlay.",
      "modules": ("rates",)},
@@ -110,6 +110,10 @@ def helper_on(key):
     """One of HELPER_SWITCHES' helpers: its own switch (Overlay › Helpers) - its one setting (defaults filled in)."""
     import importlib
     d, k, _name = HELPER_SWITCHES[key]
+    if key == "temple":                                  # 3.4.8 owner: locked off (temple.TEMPLE_LOCKED)
+        from . import temple
+        if temple.TEMPLE_LOCKED:
+            return False
     try:
         return bool(importlib.import_module("." + key, __package__).cfg().get(k))
     except Exception:
@@ -162,13 +166,13 @@ PAGE_ROWS = (
     ("STASH", (("wealth", "Your stash's worth over time"),
                ("regex", "Stash search strings, pasted by a key"))),
     ("LEAGUE", (("plan", "Your goals and farm plan"),
-                ("mapprofit", "What each map made"),
+                ("stats", "Your time, maps and profit this league"),
+               ("bossledger", "Runs and chase drops per boss"),
                 ("money", "Pick a strat, run it, see what it made"),
                 ("leaderboards", "Your fastest runs"))),
     ("CODEX", (("search", "Any skill, item or mod in the game's data"),
                ("ratemods", "Rate mods S to F"),
                ("crafthelper", "A letter, S to F, for each mod"),
-               ("bossledger", "Runs and chase drops per boss"),
                ("maps", "Rank every map"))),
 )
 ALWAYS_ON = ("dashboard",)
@@ -226,11 +230,12 @@ def page_what(key, pc_key=""):
 
 
 def new_asks(new_pages):
-    """The new pages still to ask about, in the Features tab's order: [(page key, its one line)]. [] after ×."""
+    """The new pages still to ask about, in the Features tab's order: [(page key, its one line)]. [] after ×.
+    A page that is already on is never asked about: there is nothing to turn on."""
     if SETTINGS.get("new_ask_never"):
         return []
     asked = SETTINGS.get("new_asked") or []
-    return [(k, page_what(k)) for k in page_keys() if k in new_pages and k not in asked]
+    return [(k, page_what(k)) for k in page_keys() if k in new_pages and k not in asked and not page_on(k)]
 
 
 def new_answered(keys):

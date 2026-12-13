@@ -74,6 +74,28 @@ class Data(unittest.TestCase):
                 self.assertNotIn(word, text, f"{key}: {word}")
 
 
+class Curves(unittest.TestCase):
+    """A curved link bends to the side the game draws it: the owner's overlay of the game's trees, 9 Dec 2026."""
+
+    def test_a_positive_spline_puts_the_center_on_the_left_of_a_to_b(self):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import build_atlastrees as BA
+        pos = {1: (0.0, 0.0, 0, 0, 0), 2: (100.0, 0.0, 0, 0, 0)}
+        radii = [0, 82]
+        up = BA.arc(pos, 1, 2, 1, radii)
+        down = BA.arc(pos, 1, 2, -1, radii)
+        self.assertLess(up[1], 0, "center above the chord, screen y down: the curve sags below it")
+        self.assertGreater(down[1], 0)
+        self.assertAlmostEqual(up[0], 50.0)
+
+    def test_delirium_outer_links_sag_below_the_start(self):
+        t = tree("delirium")
+        for nid in ("55157", "61491"):
+            n = t.nodes[nid]
+            arc = n["arcs"].get(t.root) or t.nodes[t.root]["arcs"].get(nid)
+            self.assertLess(arc[1], n["y"], f"{nid}: the center sits above, so the link bows down as in the game")
+
+
 class Loader(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="soe2-at-")
@@ -283,6 +305,16 @@ class View(unittest.TestCase):
         self.assertEqual(saved, {})
         self.assertEqual(cv.itemcget(cv.find_withtag(f"nwt_ritual_{root_link}")[0], "fill"), "#101010")
         self.assertNotIn(V.TAKEN, cv.tips[f"nwt_ritual_{root_link}"])
+        cv.acts["nwt_ritual_62860"]()
+        arm = ["31156", "41045", "56566", "39561", "40563", "62860"]
+        self.assertEqual(saved, {"ritual": arm}, "a far node fills the path from the start")
+        for nid in arm:
+            self.assertEqual(cv.itemcget(cv.find_withtag(f"nwt_ritual_{nid}")[0], "fill"), "#ff8000", nid)
+        self.assertEqual(cv.itemcget("nwt_count_ritual", "text"), "Ritual · 6 of 36")
+        cv.acts["nwt_ritual_41045"]()
+        self.assertEqual(saved, {"ritual": ["31156"]})
+        self.assertEqual(cv.itemcget(cv.find_withtag("nwt_ritual_62860")[0], "fill"), "#101010", "cut off: dropped")
+        self.assertEqual((len(cv.find_all()), set(cv.find_all())), (n, items), "same items, no redraw")
         cv.destroy()
 
 

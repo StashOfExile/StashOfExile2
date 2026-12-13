@@ -94,6 +94,12 @@ def map_numbers(now=None):
     return {"map": t["map"], "name": last.get("map") or "Map", "secs": last.get("secs", 0), "day": t["day"]}
 
 
+def _temple_locked():
+    """3.4.8 owner: the Temple Helper is off and can't be switched on; no card asks to turn it on."""
+    from . import temple
+    return temple.TEMPLE_LOCKED
+
+
 def helper_rows():
     """The helpers you switch on yourself: (name, on)."""
     from . import features as FEAT
@@ -120,6 +126,17 @@ def visible_parts(wealth_done, price_done, helper_done):
 def share_prompt_due():
     """The Dashboard asks once about Community data sharing: while it is off, and until you answer."""
     return not SETTINGS.get("share_prices") and not SETTINGS.get("dash_share_asked")
+
+
+def first_ask(error_ask_open, share_due, usage_due, new_due):
+    """Owner d61: a new player sees one ask at a time. The error report question comes first; then sharing, then
+    Count me as a user, then a new page to turn on. -> "share", "usage", "new" or None for the one to show now."""
+    if error_ask_open:
+        return None
+    for name, due in (("share", share_due), ("usage", usage_due), ("new", new_due)):
+        if due:
+            return name
+    return None
 
 
 def usage_prompt_due():
@@ -179,7 +196,7 @@ WORTH = (
      "Log each step as you go. The tracker adds up the *currency you spent* at today's prices.",
      "The whole craft, step by step, with a total."),
     ("tracker", "Helpers", "layers", "Map Boss", "Which boss is *at the end of this map*?",
-     "Press your Read Key in a map. A card over the game *names its boss*, from the game's own log.",
+     "Press your Read Key in a map. A card on the Overlay *names its boss*, from the game's own log.",
      "No alt-tabbing to a wiki mid-map."),
     ("wealth", None, "coins", "Wealth", "How much is your stash *actually worth*?",
      "Scan your stash tabs and Wealth *prices everything* in them at today's rates.",
@@ -227,9 +244,11 @@ def worth_items():
     if FEAT.on("overlay"):
         for key, (_d, _k, name) in FEAT.HELPER_SWITCHES.items():
             try:
+                if key == "temple" and _temple_locked():
+                    continue
                 if not FEAT.helper_on(key):
                     out.append({"page": "tracker", "tab": "Helpers", "icon": "layers", "name": name,
-                                "head": f"{name} is switched off.", "body": "A helper that sits over the game.",
+                                "head": f"{name} is switched off.", "body": "A helper on the Overlay.",
                                 "punch": "Its switch is in Overlay › Helpers.", "button": "Open Helpers"})
             except Exception:
                 buglog.caught()
@@ -384,10 +403,23 @@ class Dashboard(tk.Canvas):
         """How far a box's content starts under its top edge: under its title."""
         return TH.BOX_HEAD + 4 if TH.headed(TH.ST.theme) else 52
 
+    def patch_fetch_ok(self):
+        """The patch notes fetch runs only while the Dashboard is on screen: a redraw from a timer while the app is in
+        the tray or on another page asks nothing. The badge catches up at the next real show."""
+        if getattr(self.app, "in_tray", False):
+            return False
+        try:
+            return bool(self.winfo_viewable())
+        except tk.TclError:
+            return False
+
     def _patch_notes(self, x0, y, x1):
         """The 3 newest patch posts. Click one: Steam's page with the full notes, in the browser."""
         from . import patchnotes as PN
-        PN.refresh(done=lambda: self.after(0, self.redraw) if hasattr(self, "redraw") else None)
+        if self.patch_fetch_ok():                            # n20261130y: only while the Dashboard is shown
+            q = getattr(self.app, "ui_q", None)             # new posts from this fetch, for the tray note
+            PN.refresh(done=lambda: self.after(0, self.redraw) if hasattr(self, "redraw") else None,
+                       on_new=(lambda fresh: q.put(("patch_new", fresh))) if q is not None else None)
         rows = [PN.PINNED] + PN.latest(3)
         t = TH.ST.theme
         mut, acc, brass = t.c("text_muted"), t.c("accent"), t.c("accent_2")
@@ -397,8 +429,15 @@ class Dashboard(tk.Canvas):
         h = top + max(1, len(rows)) * rh + 8
         self._card(x0, y, x1, y + h)
         _hid, up = self._head(x0, y, x1, "Patch Notes")
+        if PN.alerts_on():                                   # n20261130y owner: the badge, off in Settings › General
+            from .core.patchalert import badge_text
+            badge = badge_text(PN.new_count())
+            if badge:
+                self.create_text(x1 - 20, y + 22 - up, anchor="ne", text=badge, font=bold, fill=acc,
+                                 tags=("pn_badge",))
         import webbrowser
         from . import newchip
+        from .core import linkscan as LS
         for i, n in enumerate(rows):
             ry = y + top + i * rh
             if i:
@@ -421,7 +460,10 @@ class Dashboard(tk.Canvas):
             def go(u=n["url"], pinned=n is PN.PINNED):
                 if not pinned:
                     PN.mark_seen(u)
-                webbrowser.open(u)
+                if pinned or LS.clickable(u, "news"):        # A34: the one link check and the link safety scan
+                    webbrowser.open(u)
+                else:
+                    LS.want(u, "news")                       # when the scan is on: the next click opens it
                 self.later()
             self.acts[tag] = go
         return y + h + GAP
@@ -462,6 +504,19 @@ class Dashboard(tk.Canvas):
 
     # ---- owner, 8 Dec 2026: one line, once per new feature (mockup B)
     NEW_NEVER_TIP = "Never ask about new features again"
+
+    def _er_ask_open(self):
+        """Is the error report question open right now? It goes first, so the Dashboard asks nothing meanwhile."""
+        w = getattr(self.app, "er_ask_win", None)
+        try:
+            if w is None or not w.winfo_exists():
+                return False
+        except tk.TclError:
+            return False
+        if not getattr(w, "_dash_hooked", False):         # the next ask shows when the question closes
+            w._dash_hooked = True
+            w.bind("<Destroy>", lambda e: self.later() if e.widget is w else None, add="+")
+        return True
 
     def _new_pages(self):
         from . import features as FEAT
@@ -547,11 +602,7 @@ class Dashboard(tk.Canvas):
         from . import communitymods as CM
         t = TH.ST.theme
         h = 132 if narrow else 84
-        self._card(x0, y, x1, y + h)
-        self.create_text(x0 + 20, y + 16, text=CM.SHARE_TITLE, anchor="nw",
-                         font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-        self.create_text(x0 + 20, y + 44, text=CM.SHORT, anchor="nw",
-                         font=("Segoe UI", 10), fill=t.c("text_muted"), width=(x1 - x0 - 40) if narrow else 0)
+        mark = self.create_line(x0, y, x0, y)               # the box goes under everything drawn after this
         by = y + h - 44 - 20 if narrow else y + 20
         bx = x1 - 20
         lid = self.create_text(bx, by + 22, text="Learn more", anchor="e", font=("Segoe UI", 10, "underline"),
@@ -561,8 +612,20 @@ class Dashboard(tk.Canvas):
         bx = self.bbox(lid)[0] - 16
         bx = self._button(bx, by, "No thanks", "sh_no", lambda: (share_prompt_answer(self.app, False), self.later()),
                           tip="Community data sharing stays off. This is not asked again") - 12
-        self._button(bx, by, "Yes, share", "sh_yes", lambda: (share_prompt_answer(self.app, True), self.later()),
-                     tip="Turns on Community data sharing. Its switch is in Settings › Privacy & community")
+        left = self._button(bx, by, "Yes, share", "sh_yes", lambda: (share_prompt_answer(self.app, True), self.later()),
+                            tip="Turns on Community data sharing. Its switch is in Settings › Privacy & community")
+        # i0502 #16: wide, the words wrap left of the buttons and the box grows to hold them
+        room = (x1 - x0 - 40) if narrow else max(120, left - 20 - (x0 + 20))
+        head = self.create_text(x0 + 20, y + 16, text=CM.SHARE_TITLE, anchor="nw", tags=("sh_words",),
+                                font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"), width=room)
+        top = (self.bbox(head) or (0, 0, 0, y + 36))[3] + 8
+        body = self.create_text(x0 + 20, max(y + 44, top), text=CM.SHORT, anchor="nw", tags=("sh_words",),
+                                font=("Segoe UI", 10), fill=t.c("text_muted"), width=room)
+        if not narrow:
+            h = max(h, (self.bbox(body) or (0, 0, 0, y + 68))[3] - y + 16)
+        self._card(x0, y, x1, y + h, tag="sh_card")
+        self.tag_lower("sh_card", mark)
+        self.delete(mark)
         return y + h
 
     # ---- 3.3.0 owner: Top Movers and Feature Spotlight
@@ -592,25 +655,30 @@ class Dashboard(tk.Canvas):
             y += MOVERS_H + GAP
         return y
 
-    def _upcoming(self, x0, y, x1, narrow):
-        """The next 3 events, a row each: what it is, its name and when. -> the y under it."""
+    def _upcoming(self, x0, y, x1, narrow, now_box=False):
+        """The next 3 events, a row each: what it is, its name and when. -> the y under it.
+        now_box: the HAPPENING NOW box instead, every event in progress, drawn only when there is one."""
         from . import calendar_data as CD
-        from .calendar_page import kind_color
+        from .core import happening as HN
         sh = getattr(self.app, "shell", None)
         mod = getattr(sh, "modules", {}).get("calendar") if sh else None
         if mod is None or not sh.visible(mod):
             return y
         t = TH.ST.theme
-        mut, txt, acc, brass = t.c("text_muted"), t.c("text"), t.c("accent"), t.c("accent_2")
+        mut, acc, brass = t.c("text_muted"), t.c("accent"), t.c("accent_2")
         now = time.time()
-        rows = CD.upcoming(now=now, n=3)
+        rows = HN.happening(CD.events(), now) if now_box else CD.upcoming(now=now, n=3, started=False)
+        if now_box and not rows:
+            return y
         bold, plain_f = ("Segoe UI", 10, "bold"), ("Segoe UI", 10)
         lh = max(self._line_h(bold), self._line_h(plain_f))
         rh = (2 * lh + 20) if narrow else (lh + 24)
         top = self._top()
         h = top + max(1, len(rows)) * rh + 8
         self._card(x0, y, x1, y + h)
-        _hid, up = self._head(x0, y, x1, "Upcoming")
+        _hid, up = self._head(x0, y, x1, "HAPPENING NOW" if now_box else "Upcoming")
+        if now_box:
+            return self._event_rows(x0, y, x1, narrow, rows, top, rh, lh, now, now_box)
         self.create_text(x1 - 20, y + 22 - up, text="Open Calendar", anchor="ne", font=plain_f,
                          fill=acc if self.hover == "cal_open" else brass, tags=("cal_open",))
         self.acts["cal_open"] = lambda: sh.open("calendar")
@@ -630,6 +698,17 @@ class Dashboard(tk.Canvas):
             self.create_text(x0 + 20, y + top + rh / 2, anchor="w", font=plain_f, fill=mut, width=x1 - x0 - 40,
                              text="Nothing coming up yet.")
             return y + h + GAP
+        return self._event_rows(x0, y, x1, narrow, rows, top, rh, lh, now, now_box)
+
+    def _event_rows(self, x0, y, x1, narrow, rows, top, rh, lh, now, now_box):
+        """The rows of Upcoming or HAPPENING NOW. -> the y under the box."""
+        from . import calendar_data as CD
+        from .calendar_page import kind_color
+        from .core import happening as HN
+        t = TH.ST.theme
+        mut, txt = t.c("text_muted"), t.c("text")
+        bold, plain_f = ("Segoe UI", 10, "bold"), ("Segoe UI", 10)
+        h = top + max(1, len(rows)) * rh + 8
         fonts = self._line_fonts
         col = max(fonts[bold].measure(CD.label(e)) for e in rows) + 24
         for i, ev in enumerate(rows):
@@ -640,8 +719,8 @@ class Dashboard(tk.Canvas):
             y1 = ry + (10 if narrow else rh / 2)
             anchor = "nw" if narrow else "w"
             self.create_text(x0 + 20, y1, text=CD.label(ev), anchor=anchor, font=bold, fill=kind_color(ev["kind"]))
-            when = CD.when_line(ev, now)
-            wtag = f"cal_w{i}"
+            when = HN.ends_in(ev, now) if now_box else CD.when_line(ev, now)
+            wtag = f"cal_{'n' if now_box else 'w'}{i}"
             self.tips[wtag] = f"Starts {CD.starts_line(ev, now)}. Ends: {CD.ends_line(ev)}. Shown in this PC's time."
             if narrow:
                 self.create_text(x0 + 20 + col, y1, text=ev["name"], anchor="nw", font=plain_f, fill=txt,
@@ -934,7 +1013,14 @@ class Dashboard(tk.Canvas):
         vis = visible_parts(wn is not None, bool(recs), any(on for _n, on in hs))
 
         # -- header: greeting, one line, the buttons
-        y = self._new_feature(PAD, PAD, W - PAD)             # owner, 8 Dec 2026: one line, once per new feature
+        er_open = self._er_ask_open()
+        try:
+            new_due = bool(self._new_pages())
+        except Exception:
+            buglog.caught()
+            new_due = False
+        ask = first_ask(er_open, share_prompt_due(), usage_prompt_due(), new_due)
+        y = self._new_feature(PAD, PAD, W - PAD) if ask == "new" else PAD   # owner, 8 Dec 2026: once per new feature
         try:                                                 # your community name, if you gave one
             from . import board as B
             who = ((B.session().get("user") or {}).get("name") or "").strip()
@@ -980,14 +1066,14 @@ class Dashboard(tk.Canvas):
             x = self._button(x, y + 6, "Price Checks", "b_pc", go("pricecheck"), primary=True,
                              tip=f"In game, hover an item and press {pc_key} to see its price here.") - 12
         if vis["overlay"]:
-            self._button(x, y + 6, "Overlay", "b_ov", go("tracker"), tip="Over the game: the session timer and the helpers.")
+            self._button(x, y + 6, "Overlay", "b_ov", go("tracker"), tip="On the Overlay: the session timer and the helpers.")
 
         y += max(96, ly - y + 16)
         look = getattr(self.app, "drawer_look_on", None)
         narrow = W < 900 or bool(look and look())            # D3: in the Drawer the tiles and Start cards wrap, 2 a row
-        if share_prompt_due():                               # 3.3.0 owner: asked once, here, while sharing is off
+        if ask == "share":                                   # 3.3.0 owner: asked once, here, while sharing is off
             y = self._share_prompt(PAD, y, W - PAD, narrow) + GAP
-        if usage_prompt_due():                               # and Count me as a user, beside it
+        if ask == "usage":                                   # then Count me as a user; owner d61: one ask at a time
             y = self._usage_prompt(PAD, y, W - PAD, narrow) + GAP
 
         if vis["empty"]:                                     # every part is off: one line, one button
@@ -1015,7 +1101,7 @@ class Dashboard(tk.Canvas):
                               "Stash worth now, minus your stash at the start of the period you picked on Wealth "
                               "(Today, 7 days or League). The same number as Wealth.", "wealth"))
             else:
-                tiles.append(("Stash worth", "—", "Scan your stash on Wealth", mut,
+                tiles.append(("Stash worth", "—", "Scan stash on Wealth", mut,
                               "Shows after your first stash scan on the Wealth page.", "wealth"))
                 tiles.append(("Change", "—", "After your first scan", mut, "Stash worth now, minus your stash at "
                               "the start of the period you picked on Wealth.", "wealth"))
@@ -1070,7 +1156,11 @@ class Dashboard(tk.Canvas):
         if tiles:
             y += top + trows * tile_h + GAP
 
-        # -- 3.3.0 owner: Upcoming, the next 3 events from the Calendar
+        # -- 3.3.0 owner: Upcoming, the next 3 events from the Calendar; A47: HAPPENING NOW above it
+        try:
+            y = self._upcoming(PAD, y, W - PAD, narrow, now_box=True)
+        except Exception:
+            buglog.caught()
         try:
             y = self._upcoming(PAD, y, W - PAD, narrow)
         except Exception:
@@ -1086,7 +1176,7 @@ class Dashboard(tk.Canvas):
         starts = [c for c in (
             ("price", "◇", "Know what an item is worth", f"Hover an item in game and press {pc_key}.", "Price Checks →", "pricecheck"),
             ("wealth", "◈", "See what you have earned", "Press Scan stash. Each scan adds a point to your worth over time.", "Wealth →", "wealth"),
-            ("overlay", "◆", "Get help while you play", "Helpers over the game: Ritual, Temple, Map profit.", "Overlay →", "tracker"))
+            ("overlay", "◆", "Get help while you play", "Helpers on the Overlay: Ritual, Temple, Map profit.", "Overlay →", "tracker"))
             if vis["start_" + c[0]]]
         if starts:                                           # 3.3.0 owner: one titled box, a row for each
             top, rh = self._top(), 60 if W - 2 * PAD >= 520 else 84

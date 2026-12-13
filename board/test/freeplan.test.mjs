@@ -139,6 +139,8 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
   // before routing: no meta read and no Steam check; the hourly job does those
   const route = cut("async fetch(req, env, ctx)", "async scheduled(");
   assert.ok(!/metaGet|metaSet|steamCheck|patchCheck|saleCheck/.test(route), "the request path asks meta and Steam nothing itself");
+  assert.ok(!/housekeeping\(/.test(route), "n20261130h: the daily sweep is the hourly job's, not a request's");
+  assert.equal((route.match(/await migrate\(env\)/g) || []).length, 1, "migrate: once, its one meta row on a cold start");
   const hourly = src.slice(src.indexOf("async scheduled("));
   for (const f of ["migrate", "housekeeping", "steamCheck", "saleCheck"]) assert.ok(hourly.includes(`${f}(env)`), `hourly: ${f}`);
 
@@ -213,7 +215,7 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
     return anon.slice(at, anon.indexOf("\n      if (path", at + 1));
   };
   assert.match(line("/gems"), /gems: \[\] \}\)/, "/gems: answers empty (3.4.1: no pooled prices)");
-  for (const path of ["/mods/stats", "/mods/ratings", "/maps/ratings", "/events", "/official"]) {
+  for (const path of ["/mods/stats", "/mods/ratings", "/maps/ratings", "/events", "/official", "/patchnotes"]) {
     const l = line(path);
     assert.match(l, /return (tradeStamp\(await )?cached\([^,]+, CACHE_SECS, \(\) =>/, `${path}: kept 10 minutes`);   // /events also carries the trade word
     const maker = l.slice(l.indexOf("CACHE_SECS"));
@@ -233,5 +235,21 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
   assert.ok(!/cached\(/.test(signedIn), "nothing after who() is kept");
   for (const f of ["eventDrafts", "patchList", "downloadList", "reportList", "errorList"])
     assert.ok(!/cached\(|snapshot\(/.test(src.slice(src.indexOf(`async function ${f}(`), src.indexOf("\n}\n", src.indexOf(`async function ${f}(`)))), f);
+}
+// n20261130za: /patchnotes for every app is one snapshot row behind Cloudflare's cache; never an admin's view, and
+// new notes from the hourly job drop both
+{
+  assert.match(src, /cached\("\/patchnotes", CACHE_SECS, \(\) => snapshot\(env, "\/patchnotes", PATCH_SNAP_SECS, \(\) => patchList\(env, null\)\)\)/);
+  const steam = cut("async function steamCheck", "async function eventCheckNow");
+  assert.match(steam, /if \(m\.added\) \{[^}]*await patchUnsnap\(env\);/, "new notes drop the kept answer");
+  const { raw, env, log } = fresh();
+  raw.prepare("INSERT INTO snapshots (k, v, at) VALUES ('/patchnotes', '{}', 1), ('/official', '{}', 1)").run();
+  const dropped = [];
+  const { patchUnsnap } = new Function("uncache", cut("const PATCH_SNAP_SECS", "async function steamCheck") +
+    "; return { patchUnsnap };")(async (k) => dropped.push(k));
+  await patchUnsnap(env);
+  assert.deepEqual(raw.prepare("SELECT k FROM snapshots ORDER BY k").all().map((r) => r.k), ["/official"]);
+  assert.deepEqual(dropped, ["/patchnotes"]);
+  assert.ok(log.length === 1, "one statement");
 }
 console.log("free plan: ok");

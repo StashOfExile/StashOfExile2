@@ -129,8 +129,7 @@
   "base": "Bloodletting Dagger",
   "gclass": "dagger",
   "no_stat": [
-   "Ambushing Hits with this Weapon inflict Corrupted Blood on",
-   "Hit equal to 31(21-37)% of Damage dealt"
+   "Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to 31(21-37)% of Damage dealt"
   ]
  },
  "real_026": {
@@ -273,8 +272,7 @@
   "gclass": "trap",
   "no_stat": [
    "Grants Skill: Shrapnel Trap",
-   "Ignites you inflict spread to other Enemies that",
-   "stay within 1.5 metres for 0.5 seconds"
+   "Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds"
   ]
  },
  "real_049": {

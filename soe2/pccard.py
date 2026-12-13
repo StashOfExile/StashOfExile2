@@ -24,7 +24,7 @@ LAYOUTS = (("card", "Card"), ("compact", "Compact"), ("stats", "Stats"), ("game"
 OPENS = ("compact", "card")      # layouts whose listings open one at a time
 # A mod's kind as a word before its text - the words the overlay and the app's card use. Owner 1 Dec: Fractured,
 # Desecrated and Crafted mods show by their color alone; a Crafted mod has "C" where its tier would be.
-KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Rune"}
+KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Augment"}
 SCREEN_PART = 0.8                # the card's first height: this part of the screen's height
 
 

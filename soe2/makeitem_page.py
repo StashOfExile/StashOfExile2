@@ -9,11 +9,13 @@ from . import buglog
 from . import makeitem as MI
 from .config import SETTINGS
 from .style import C, M, S_, XS, BODY, SMALL, HEAD, Tooltip
+from .addmod import AUGMENT_HEAD
 from .core import itemfill as IF
 from .ui.dropdown import dropdown
 from .ui import itempaste
 from .ui.itempaste import PasteBox
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 KINDS = ("All", "Prefix", "Suffix", "Desecrated", "Crafted")
 GROUPS = ("PREFIXES", "SUFFIXES", "DESECRATED", "CRAFTED")         # the mod list's groups, in the order fill() adds them
@@ -72,14 +74,14 @@ class MakeItemView:
         cb = dropdown(form, self.base, sorted(MI.bases()), on_pick=lambda _v: self.reload(), width=20, free=True)
         cb.grid(row=1, column=0, sticky="ew")
         for col, (var, lo, hi) in enumerate(((self.ilvl, 1, 100), (self.quality, 0, 20), (self.sockets, 0, 6)), 1):
-            sp = ttk.Spinbox(form, from_=lo, to=hi, textvariable=var, width=5, command=self.reload)
+            sp = fieldmark.nolinks(ttk.Spinbox(form, from_=lo, to=hi, textvariable=var, width=5, command=self.reload))
             sp.grid(row=1, column=col, sticky="w", padx=(S_, 0))
             sp.bind("<Return>", lambda e: self.reload())
             sp.bind("<FocusOut>", lambda e: self.reload())
         cb.bind("<Return>", lambda e: self.reload())
 
         self._label(right, "Search mods").pack(fill="x", padx=S_, pady=(S_, 0))
-        se = ttk.Entry(right, textvariable=self.q)
+        se = fieldmark.nolinks(ttk.Entry(right, textvariable=self.q))
         se.pack(fill="x", padx=S_)
         self.q.trace_add("write", lambda *_: self.fill())
         chips = tk.Frame(right, bg=C["panel2"])
@@ -159,6 +161,8 @@ class MakeItemView:
         for m in self.mods:                             # (owner r73: a lower item level steps a mod down to the
             if m["key"] in keys:                        # best tier still allowed - it doesn't drop it)
                 kept.append(next(o for o in self.opts if o["key"] == m["key"]))
+            elif m.get("outside"):                      # r191: a copied mod the base's pool doesn't roll stays
+                kept.append(m)
             else:
                 down = MI.best_allowed(m, self.opts)
                 if down:
@@ -174,11 +178,14 @@ class MakeItemView:
         words = [w for w in self.q.get().lower().split() if w]
         kind = self.kind.get()
         # r74 owner: desecrated and crafted mods in their own groups, each marked with its side and in its color
-        groups = (("PREFIXES", lambda o: o["side"] == "Prefix" and not o["desecrated"] and not o.get("crafted")),
-                  ("SUFFIXES", lambda o: o["side"] == "Suffix" and not o["desecrated"] and not o.get("crafted")),
+        def plain(o):
+            return not o["desecrated"] and not o.get("crafted") and not o.get("rune")
+        groups = (("PREFIXES", lambda o: o["side"] == "Prefix" and plain(o)),
+                  ("SUFFIXES", lambda o: o["side"] == "Suffix" and plain(o)),
+                  (AUGMENT_HEAD, lambda o: o.get("rune")),
                   ("DESECRATED", lambda o: o["desecrated"]), ("CRAFTED", lambda o: o.get("crafted")))
         for head, fits in groups:
-            if kind == "Prefix" and head not in ("PREFIXES",) or kind == "Suffix" and head != "SUFFIXES" or \
+            if kind == "Prefix" and head != "PREFIXES" or kind == "Suffix" and head != "SUFFIXES" or \
                     kind == "Desecrated" and head != "DESECRATED" or kind == "Crafted" and head != "CRAFTED":
                 continue
             rows = [o for o in self.opts if fits(o) and all(w in o["text"].lower() for w in words)]
@@ -187,7 +194,8 @@ class MakeItemView:
             hid = t.insert("", "end", text=head, open=True, tags=("head",))
             for o in sorted(rows, key=lambda o: (o["side"], o["tpl"].lower(), o["tier"])):
                 why = MI.can_add(self.mods, o)
-                extra = f"  · {o['side']}" if o["desecrated"] or o.get("crafted") else ""
+                extra = f"  · {o['side']}" if o["desecrated"] or o.get("crafted") or o.get("rune") else ""
+                extra += f" · {o['rune']}" if o.get("rune") else ""
                 chance = f"✕ {why}" if why else MI.pct(MI.chance(o, self.total))
                 tag = "off" if why else "des" if o["desecrated"] else "craft" if o.get("crafted") else ""
                 t.insert(hid, "end", iid=o["key"], text=o["text"] + extra,
@@ -287,7 +295,7 @@ class MakeItemView:
             self.page.after(800, self._art_retry)
         names = tk.Frame(head, bg=C["panel2"])
         names.pack(side="left", fill="x", expand=True, padx=M, pady=S_)
-        tk.Label(names, text="Made Item", bg=C["panel2"], fg=rare, font=("Segoe UI", HEAD + 2, "bold"),
+        tk.Label(names, text="Your item", bg=C["panel2"], fg=rare, font=("Segoe UI", HEAD + 2, "bold"),
                  anchor="center").pack(fill="x")
         tk.Label(names, text=self.base.get(), bg=C["panel2"], fg=rare, font=("Segoe UI", HEAD),
                  anchor="center").pack(fill="x")

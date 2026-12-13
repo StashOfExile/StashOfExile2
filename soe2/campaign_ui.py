@@ -22,6 +22,7 @@ from . import buglog, packcheck
 from . import campaign as CP
 from .overlaywin import CanvasText
 from .ui.dropdown import dropdown
+from .ui import fieldmark
 
 PAGES = ("Route", "Rewards", "Act times")
 # the pop-ups' edge colors (the Alert card): done, left a fight, too low - each also has its mark and its words
@@ -244,7 +245,7 @@ class CampaignUI:
         for k, title, txt, style in (
                 ("speed", "Speedrun", CP.ROUTE_LINES["speed"], "Primary.TButton"),
                 ("full", "Full", CP.ROUTE_LINES["full"], "TButton"),
-                ("rush", "Rush (carry)", CP.ROUTE_LINES["rush"], "TButton")):
+                ("rush", "Rush, carry", CP.ROUTE_LINES["rush"], "TButton")):
             f = tk.Frame(body, bg=bg, pady=4)
             f.pack(fill="x")
             b = ttk.Button(f, text=title, style=self.ov_btn(style), width=14,
@@ -698,7 +699,11 @@ class CampaignUI:
         w, body, P = self._camp_card("Campaign", "🗺", 560, on_close=lambda: self.camp_route_close(),
                                      on_moved=self._camp_card_moved)
         self.camp_win, self.camp_body, self.camp_P = w, body, P
-        self.camp_size = (0, 0)
+        self.camp_size, self._camp_keys_from = (0, 0), None
+        # r191 owner: "Campaign window needs to close with esc also like other screens do." A click in the card
+        # gives it the keyboard, so Esc reaches it; closing hands the keyboard back to the game
+        w.bind("<Button-1>", lambda _e: self._camp_take_keys(), add="+")
+        w.bind("<Escape>", lambda _e: self.camp_route_close(), add="+")
         self.camp_route_fill()
         w.show()
         return w
@@ -711,10 +716,23 @@ class CampaignUI:
             CP.cfg()["card_size"] = [int(w), int(h)]
             CP.save()
 
+    def _camp_take_keys(self):
+        """The card was clicked: it takes the keyboard once, and remembers the game window to hand it back to."""
+        w = getattr(self, "camp_win", None)
+        if w is None or getattr(self, "_camp_keys_from", None) is not None:
+            return
+        try:
+            self._camp_keys_from = w.take_keyboard() or 0
+        except (tk.TclError, AttributeError):
+            buglog.caught()
+
     def camp_route_close(self):
         w, self.camp_win = getattr(self, "camp_win", None), None
+        back, self._camp_keys_from = getattr(self, "_camp_keys_from", None), None
         if w is not None:
             try:
+                if back:
+                    w.give_keyboard_back(back)
                 w.destroy()
             except tk.TclError:
                 pass
@@ -756,7 +774,7 @@ class CampaignUI:
         # 2.125.3 (feedback: pick the route and the options from that screen itself): Routes ▾
         # and Options ▾, each a small panel inside the card (a window of its own sent the card behind the game)
         for key, label, tip in (("options", "Options ▾", "The Campaign Helper's options"),
-                                ("routes", "Routes ▾", "Pick the route: Full, Speedrun or Rush (carry)")):
+                                ("routes", "Routes ▾", "Pick the route: Full, Speedrun or Rush, carry")):
             b = ttk.Button(top, text=label, style=self.ov_btn("Quiet.TButton"),
                            command=lambda k=key: self.camp_pop_toggle(k), width=len(label) + 1)
             b.pack(side="right", padx=(4, 0))
@@ -831,9 +849,14 @@ class CampaignUI:
             pop.configure(padx=0, pady=0)
             cur = CP.route_of(CP.char())
             from .style import mix
+            from . import themes as TH
+            from .overlaywin import _seed
             hi = mix(bg, P["text"], 0.10)                    # (a ground you can see on every look)
             sel = mix(bg, P.get("accent") or P["head"], 0.16)
             acc = P.get("accent") or P["head"]
+            # r191 owner: on a light theme these shades were re-toned light and "Rush, carry" was unreadable; they
+            # are the overlay Style's own, shown as they are
+            _seed(TH, dict(P, hi=hi, sel=sel))
             for i, (k, name) in enumerate(CP.ROUTES):
                 on = k == cur
                 if i:
@@ -1030,8 +1053,9 @@ class CampaignUI:
         row = tk.Frame(f, bg=bg)
         row.pack(fill="x", pady=(4, 0))
         self.camp_note_var = tk.StringVar(value=s.get("note", ""))
-        e = ttk.Entry(row, textvariable=self.camp_note_var, width=22)
+        e = fieldmark.nolinks(ttk.Entry(row, textvariable=self.camp_note_var, width=22))
         e.pack(side="left")
+        self.camp_note_box = e
         ttk.Button(row, text="Add a note", style=self.ov_btn("Primary.TButton"),
                    command=lambda: self.camp_note(s["zone"])).pack(side="left", padx=(4, 0))
         ttk.Button(row, text="Mark optional", style=self.ov_btn("Quiet.TButton"),
@@ -1190,6 +1214,8 @@ class CampaignUI:
         return " · ".join(res)
 
     def camp_note(self, zone):
+        if not fieldmark.ok(getattr(self, "camp_note_box", None)):     # owner, 9 Dec: no links in a note
+            return None
         CP.set_note(zone, self.camp_note_var.get())
         self.camp_refresh()
 

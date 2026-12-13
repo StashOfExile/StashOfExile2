@@ -24,6 +24,6 @@ assert.equal(off.headers.get("ETag"), "\"a\"", "the answer's own headers stay");
 assert.equal(off.status, 200);
 assert.equal(await off.text(), "{}");
 assert.equal(tradeStamp(new Response(null, { status: 304 }), {}).headers.get("X-SOE2-Trade"), "on");
-for (const use of ["tradeStamp(await ninjaProxy(", "tradeStamp(await cached(\"/events\"", "tradeStamp(await patchList(env, null)"])
+for (const use of ["tradeStamp(await ninjaProxy(", "tradeStamp(await cached(\"/events\"", "tradeStamp(await cached(\"/patchnotes\""])
   assert.ok(src.includes(use), use);
 console.log("tradeswitch ok");

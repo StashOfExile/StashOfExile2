@@ -45,9 +45,30 @@ def _p(name):
     return P(name)
 
 
+# n20261210r8: log hardening
+_KEYISH = re.compile(r"(?i)\b(bearer\s+|token[\"']?\s*[:=]\s*[\"']?)[A-Za-z0-9_\-.]{8,}")
+_KEY_CACHE = [0.0, ""]
+
+
+def _board_key():
+    """This PC's board key, read again at most every 5 seconds; empty when there is none."""
+    if time.time() - _KEY_CACHE[0] > 5:
+        try:
+            from .board import session
+            _KEY_CACHE[1] = str(session().get("token") or "")
+        except (ImportError, OSError, ValueError, TypeError, AttributeError):
+            _KEY_CACHE[1] = ""                      # no key to look for; the pattern above still applies
+        _KEY_CACHE[0] = time.time()
+    return _KEY_CACHE[1]
+
+
 def clean(text):
-    """No folders (a path keeps only its file name) and no names (privacy.scrub_names)."""
-    s = _PATH.sub(r"\1", str(text or ""))         # (folders first - then a name left anywhere else)
+    """No folders (a path keeps only its file name), no names (privacy.scrub_names) and no board key."""
+    s = _KEYISH.sub(r"\1<key>", str(text or ""))
+    key = _board_key()
+    if len(key) >= 8:
+        s = s.replace(key, "<key>")
+    s = _PATH.sub(r"\1", s)         # (folders first - then a name left anywhere else)
     try:
         from .privacy import scrub_names
         s = scrub_names(s)

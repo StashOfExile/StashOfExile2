@@ -6,8 +6,10 @@ from tkinter import ttk
 
 from . import playtime as PT
 from .style import C, M, S_, XS, BODY, SMALL, Tooltip
+from .listkit import fit_columns
 from .ui.dropdown import dropdown
-from .ui.sortable import sortable
+from .ui.sortable import fit_heading, sortable
+from .ui import fieldmark
 
 RANGES = (("Last 7 days", 7), ("Last 30 days", 30), ("All time", None))
 COLS = (("played", "Played", 90), ("active", "Active", 90), ("afk", "AFK", 80), ("map", "Maps", 80),
@@ -28,9 +30,11 @@ class PlayTimeView:
         p = self.page
         bar = tk.Frame(p, bg=C["panel"])
         bar.pack(fill="x", padx=M, pady=(M, S_))
-        se = ttk.Entry(bar, textvariable=self.q, width=18)
+        se = fieldmark.nolinks(ttk.Entry(bar, textvariable=self.q, width=18))
         se.pack(side="left")
         Tooltip(se, "Search days, like 2026-11")
+        from .ui.hint import hint
+        hint(se, self.q, "Search days")
         self.q.trace_add("write", lambda *_: self.show())
         cb = dropdown(bar, self.rng, [r for r, _d in RANGES], on_pick=lambda _v: self.show(), width=14)
         cb.pack(side="left", padx=(S_, 0))
@@ -54,14 +58,28 @@ class PlayTimeView:
         self.tree.column("#0", width=110, stretch=False)
         for c, t, w in COLS:
             self.tree.heading(c, text=t)
-            self.tree.column(c, width=w, anchor="e", stretch=c == "perhour")
+            self.tree.column(c, width=fit_heading(self.tree, t, w), anchor="e", stretch=c == "perhour")
         # The hour columns read "1 h 05 min", which the shared time key can't read yet: they stay unsorted for now.
         sortable(self.tree, {"#0": "date", "runs": "number", "deaths": "number", "worth": "number", "gain": "number",
                              "perhour": "number"})
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
-        self.tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+        # i0502: in the Drawer the last columns ran off the edge: they fit the width, and when even the headings
+        # don't fit, a sideways bar shows
+        self.hsb = hsb = ttk.Scrollbar(wrap, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(xscrollcommand=lambda a, b: self._hsb_set(a, b))
+        floors = {c: fit_heading(self.tree, t, w) for c, t, w in COLS}
+        fit_columns(self.tree, lambda cid: floors.get(cid, 60))
+        self.tree.pack(side="left", fill="both", expand=True)
+
+    def _hsb_set(self, a, b):
+        full = float(a) <= 0 and float(b) >= 1
+        if full and self.hsb.winfo_manager():
+            self.hsb.pack_forget()
+        elif not full and not self.hsb.winfo_manager():
+            self.hsb.pack(side="bottom", fill="x", before=self.tree)
+        self.hsb.set(a, b)
 
     # ---- r75: the tracker's sessions (fast: no file read beyond sessions.json, already loaded)
     def refresh(self):
@@ -139,8 +157,8 @@ class PlayTimeView:
             return
         if PT.scanned_today(worth):
             self.scan_lbl.configure(text="✓ Stash scanned today.", fg=C["good"])
-            self.scan_btn.configure(text="End-of-day scan")
+            self.scan_btn.configure(text="Scan stash")
         else:
             self.scan_lbl.configure(text="⚠ No stash scan today.", fg=C["orange"])
-            self.scan_btn.configure(text="Start-of-day scan")
+            self.scan_btn.configure(text="Scan stash")
         self.scan_btn.pack(side="left", padx=(S_, 0))

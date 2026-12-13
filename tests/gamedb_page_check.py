@@ -12,6 +12,9 @@ os.environ["SOE2_TRADE_API"] = "http://127.0.0.1:9/api/trade2"
 os.environ["SOE2_NINJA"] = "http://127.0.0.1:9"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import offline                                    # noqa: E402
+offline.on()                                      # the whole app starts here: as on a PC with no internet
 from soe2 import __version__, config, names      # noqa: E402
 
 os.makedirs(config.DATA_DIR, exist_ok=True)

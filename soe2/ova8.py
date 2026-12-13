@@ -33,7 +33,7 @@ MAP_LABELS_FULL = ("THIS MAP · ★ Avoid", "THIS MAP · ★ (D)", "LAST MAP")  
 MAP_LABELS_SHORT = ("★ Avoid", "★ (D)", "THIS MAP", "LAST MAP")       # the label, short of room: the rating alone
 SLOT_TIGHT = 10                        # a divider's slot on a Bar short of room (16 otherwise)
 SES_OWN = "Session timer on its own"   # (names.py: one name) Overlay › On the Overlay and Quick settings
-SES_OWN_TIP = "Shows the Session timer in its own window over the game, not on the Bar."
+SES_OWN_TIP = "Shows the Session timer in its own window on the Overlay, not on the Bar."
 LONGEST_CHIP = "● TRACKING"           # (a running session's longest; START SESSION has the bar to itself)
 
 
@@ -472,7 +472,7 @@ class OverlayA8:
             room = min(room, max(u(210), map_need, pin_w + longest_map(fv) + u(10) + tw + u(2)))
         if show_map and room >= map_need:
             px = x + self._a8_pin(cv, P, x, mid) + u(8)
-            self._a8_label(cv, P, px, ly, "THIS MAP", key="a8_label")
+            self._rank_click(cv, self._a8_label(cv, P, px, ly, "THIS MAP", key="a8_label"))    # its ★ rank
             # The map's name and its timer use BAR_VALUE, the size of the SESSION and profit values beside them.
             tm = self._lt_text(cv, P, px, vy, "", BAR_VALUE, P.get("accent") or P["big"], bold=True, key="a8_timer",
                                cls=_After)
@@ -643,7 +643,7 @@ class OverlayA8:
             if ln.get("map", True) or ln.get("where", True):
                 ly, vy = y + u(12), y + u(30)
                 px = pad + self._a8_pin(cv, P, pad, (ly + vy) // 2) + u(8)
-                self._a8_label(cv, P, px, ly, "THIS MAP", key="a8_label")
+                self._rank_click(cv, self._a8_label(cv, P, px, ly, "THIS MAP", key="a8_label"))
                 self._lt_text(cv, P, R, vy, "", PANEL_VALUE, P.get("accent") or P["big"], anchor="e", bold=True,
                               key="a8_timer")
                 tw = self._lt_fm(cv, P, PANEL_VALUE, True).measure("00:00") + u(8)

@@ -9,10 +9,12 @@ in the pack's colors and fonts, with your Accent color when you picked one.
 GGG ToS: it only draws in the app's own window."""
 import tkinter as tk
 
+from . import buglog
 from .pickers import ListPreview
 
 W, H = 560, 300
 DRAWER_W = 470                 # Round 18: the preview's width in the Drawer
+MIN_W = 400                    # the narrowest preview: its buttons and the line beside them still fit
 
 
 def _accent(t):
@@ -167,6 +169,29 @@ class ThemePicker(ListPreview):
         super().__init__(parent, groups, current, on_pick, self._render,
                          about=lambda tid: (self.packs[tid].data.get("description") or "") if tid in self.packs else "",
                          cols=2, name_width=15, preview_width=W)
+        self.bind("<Configure>", self._fit, add="+")
+
+    def _width(self):
+        """The preview's width: the shape's own, or the room beside the names when that is less."""
+        try:
+            shape = self.shape()
+        except Exception:
+            buglog.caught()
+            shape = "full"
+        pw = DRAWER_W if shape == "drawer" else W        # (the Drawer's page is narrower)
+        try:
+            room = self.winfo_width() - self.host.master.winfo_x()
+        except tk.TclError:
+            room = 0
+        return shape, (max(MIN_W, min(pw, room)) if self.winfo_width() > 1 and room > 1 else pw)
+
+    def _fit(self, e):
+        """A narrower or wider page: the preview again, at the width that fits. Only when the width really changed."""
+        cv = getattr(self, "cv", None)
+        if e.widget is not self or cv is None or not cv.winfo_exists():
+            return
+        if abs(self._width()[1] - int(float(str(cv.cget("width"))))) >= 8:
+            self.reshape()
 
     def _render(self, host, tid):
         t = self.packs.get(tid)
@@ -176,13 +201,10 @@ class ThemePicker(ListPreview):
             cv = self.cv = TH.self_painted(tk.Canvas(host, width=W, height=H, highlightthickness=0, bd=0))
             cv.pack()
         if t is not None:
-            try:
-                shape = self.shape()
-            except Exception:
-                shape = "full"
-            pw = DRAWER_W if shape == "drawer" else W        # (the Drawer's page is narrower)
+            shape, pw = self._width()
             if int(float(str(cv.cget("width")))) != pw:
                 cv.configure(width=pw)
+                self._max_w = 0                          # (the held size follows the new width)
             draw(cv, t, w=pw, shape=shape)
 
     def reshape(self):

@@ -320,12 +320,16 @@ class SocketKeys:
 
     def press(self, text):
         """One key press from the socket: its modifiers down, the key down and up, the modifiers up."""
+        from . import buglog
         from .overlay import parse_key
         if ours():
+            buglog.debug("socket key", "left out: the app was pressing keys itself")
             return True                                 # (the app's own key presses - not yours)
         k = parse_key(text) or line_key(text)
         if not k:
+            buglog.debug("socket key", "not a key name")
             return False
+        buglog.debug("socket key", f"heard, X watcher {STATE.get('x11') is True}")   # (never the key: keys stay private)
         vk, ctrl, alt, shift = k
         mods = [m for m, on in ((0xA2, ctrl), (0xA4, alt), (0xA0, shift)) if on]
         for m in mods:
@@ -431,6 +435,16 @@ def writer(path=None):
     if not all(os.path.exists(p) for p in me):
         return None
     return " ".join(shlex.quote(p) for p in me) + " --key {line}"
+
+
+def key_command(key="Ctrl+Shift+R"):
+    """3.4.8, Linux testers: the exact command a desktop shortcut runs to tell the app a key, for how it runs here.
+    "StashOfExile2 --key" only exists for the built app; run from source it is python and the script's path."""
+    import shlex
+    import sys
+    me = [sys.executable] if getattr(sys, "frozen", False) else \
+        [sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stashofexile2.py")]
+    return " ".join(shlex.quote(p) for p in me) + " --key " + shlex.quote(key)
 
 
 def lua_bind(line, cmd):

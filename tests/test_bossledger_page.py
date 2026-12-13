@@ -187,6 +187,11 @@ class Page(Base):
             root.update_idletasks()
             tree, tiles = v.tree, dict(v.d_tiles)
             self.assertEqual(v.boss, "Silent One", "the most run boss opens first")
+            fresh = P.BossLedgerView(App(), tk.Frame(root))
+            with mock.patch.object(fresh, "entries", lambda: []):
+                fresh.refresh()
+            top = next(k for g in fresh.tree.get_children() for k in fresh.tree.get_children(g))
+            self.assertEqual("b:" + fresh.boss, top, "i0502 item 50: no runs yet, the top row is the one shown")
             self.assertEqual(tree.item("b:Silent One", "values"), ("Arena", "2", "-"))
             self.assertEqual(tree.item("b:Brakka", "values"), ("Sump", "1", ""), "no chase drops from a map boss")
             self.assertEqual(v.count.cget("text"), "10 bosses · 2 with a run")
@@ -214,6 +219,38 @@ class Page(Base):
             self.assertEqual(v.d_chase.winfo_manager(), "grid")
             v.forget(d)
             self.assertEqual(v.d_found.cget("text"), "")
+        finally:
+            root.destroy()
+
+
+class Narrow(Base):
+    """i0502: in the Drawer the toolbar's league, Sort and Export CSV and the last tiles were cut off: they wrap."""
+    def test_nothing_cut_off_at_drawer_width(self):
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        from soe2.pages import bossledger_page as P
+
+        class App:
+            tk_sessions, tk_session = None, None
+        try:
+            root.geometry("780x900+0+0")
+            host = tk.Frame(root)
+            host.pack(fill="both", expand=True)
+            v = P.BossLedgerView(App(), host)
+            with mock.patch.object(v, "entries", lambda: [run("Arena")]):
+                v.refresh()
+            for _ in range(3):
+                root.update()
+            page_right = v.page.winfo_rootx() + v.page.winfo_width()
+            tiles = [f for f, _v in v.d_tiles.values()]
+            bar = v.seg.master
+            for w in list(bar.winfo_children()) + tiles:
+                self.assertTrue(w.winfo_ismapped(), w)
+                self.assertGreaterEqual(w.winfo_width(), w.winfo_reqwidth() - 1, w)
+                self.assertLessEqual(w.winfo_rootx() + w.winfo_width(), page_right + 2, w)
         finally:
             root.destroy()
 
@@ -271,7 +308,7 @@ class Sorting(Base):
 
 
 class Sources(unittest.TestCase):
-    """Each chase drop says how many sources name its boss; the list says which game version it is from."""
+    """Each chase drop is one name a row, r191 owner: no sources count; the list says which game version it is from."""
     DATA = {"chase": {"Silent One": ["Voices", "Odd Thing"]}, "info": {"X": {"page": "https://poe2db.tw/us/X"}},
             "chase_meta": {"Voices": {"status": "verified"}, "Odd Thing": {"status": "single"}},
             "chase_game": "1.0.0", "chase_checked": "2026-12-08"}
@@ -308,8 +345,10 @@ class Sources(unittest.TestCase):
             with mock.patch.object(v, "entries", lambda: []):
                 v.refresh()
                 v.select("Silent One")
-                got = [(lab.cget("text"), src.cget("text")) for row, lab, src in v._known_rows if row.winfo_manager()]
-                self.assertEqual(got, [("Voices", "2 sources"), ("Odd Thing", "1 source")])
+                got = [lab.cget("text") for row, lab in v._known_rows if row.winfo_manager()]
+                self.assertEqual(got, ["Voices", "Odd Thing"], "r191 owner: no sources count on a row")
+                shown = [w.cget("text") for row, _lab in v._known_rows for w in row.winfo_children()]
+                self.assertFalse([t for t in shown if "source" in t], shown)
                 self.assertEqual(v.d_asof.cget("text"), "Drops as of 1.0.0, checked 8 Dec.")
                 self.assertFalse(v.d_page.winfo_manager(), "no page known: no link")
                 v.select("X")

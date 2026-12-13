@@ -36,6 +36,12 @@ def hypr_line(env=None, path=None, running=None, binds=None):
     return OK, what, ""
 
 
+def is_kde(env=None):
+    """KDE Plasma, by the desktop name the session sets."""
+    from . import linsys
+    return (linsys.desktop(env) or "").lower() in ("kde", "plasma")
+
+
 def _keys_line(env, path, running=None):
     """The key watcher: running = linkeys.STATE (in the app), else what would start."""
     from . import linkeys, linsys
@@ -54,10 +60,12 @@ def _keys_line(env, path, running=None):
             except Exception:
                 why = "python-xlib is missing"
     sock = linkeys.sock_path()
-    bind = f'bind a key in your desktop to: StashOfExile2 --key "Ctrl+Shift+R" (socket {sock})'
+    bind = f"bind a key in your desktop to: {linkeys.key_command()} - socket {sock}"   # 3.4.8: the exact command
     if why:
         return FIX, f"the key watcher can't start: {why}", ("log in with an X11 session, or " + bind) \
             if sess == "wayland" else f"install python-xlib ({linsys.install_cmd('python3-xlib')})"
+    if sess == "wayland" and is_kde(env):            # 3.4.8, Linux testers: KDE Plasma's XWayland passes the keys
+        return OK, "keys are heard while the game runs through XWayland", f"if a key does nothing: {bind}"
     if sess == "wayland":
         return WARN, "keys are heard while the game (XWayland) is in front", \
             f"if a key does nothing: {bind}"
@@ -76,6 +84,10 @@ def report(env=None, path=None, running=None):
         out.append(("Session", OK if linsys.has_x(env) else FIX,
                     f"Wayland (Hyprland){' + XWayland' if linsys.has_x(env) else ''}",
                     "" if linsys.has_x(env) else "the app needs XWayland (Tk is an X11 toolkit)"))
+    elif sess == "wayland" and is_kde(env):          # 3.4.8, Linux testers: KDE Plasma on Wayland with XWayland works
+        out.append(("Session", OK if linsys.has_x(env) else FIX,
+                    "KDE Plasma on Wayland" + (" with XWayland" if linsys.has_x(env) else ""),
+                    "" if linsys.has_x(env) else "the app needs XWayland: install it from your package manager"))
     else:
         out.append(("Session", OK if sess == "x11" else WARN if sess == "wayland" else FIX,
                     what + (f" ({desk})" if desk else ""),

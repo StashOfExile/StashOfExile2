@@ -16,6 +16,9 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 </div>
 
+**Contents:** [Download](#download) · [Built to follow the game's rules](#built-to-follow-the-games-rules) · [Features](#features) · [Keyboard shortcuts](#keyboard-shortcuts) · [Install](#install) · [About this project](#about-this-project) · [Community](#community)
+
+<a id="download"></a>
 ## ⬇️ Download
 
 <div align="center">
@@ -90,6 +93,27 @@ Every read and its trigger: [docs/THIRD_PARTY_POLICY.md](docs/THIRD_PARTY_POLICY
 
 **Overlay**
 - Price Checks, rates, notes and helpers on the Overlay
+
+## Keyboard shortcuts
+
+Every key can be changed in Settings › Keybinds.
+
+<!-- keys:start -->
+| Key | Action | Group |
+|---|---|---|
+| Ctrl+Shift+Space | Show/Hide App | App |
+| Ctrl+D | Price Check | Price Checks |
+| Esc | Close Price Check | Price Checks |
+| Ctrl+Alt+C | Add to Bulk Pricing | Bulk Pricing |
+| Ctrl+Shift+D | Open poe2db | Tools |
+| Ctrl+Shift+N | Open poe.ninja | Tools |
+| Pause | Pause/Resume Timer | Overlay |
+| F6 | Show/Hide Overlay | Overlay |
+| Ctrl+Shift+S | Start/Stop Stopwatch | Overlay |
+| Ctrl+Shift+R | Read Key | Overlay |
+| Ctrl+Alt+N | Mark Run Done | Farming Strategies |
+| F5 | Go to Hideout | Chat commands |
+<!-- keys:end -->
 
 ## Install
 

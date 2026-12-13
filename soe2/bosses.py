@@ -3,10 +3,7 @@
 the Atlas map check, Leaderboards and Farming Strategies read it here.
   info: per boss, what the over-the-game card shows - resistances, damage types and mechanics - where known."""
 import difflib
-import json
-import os
 
-from .config import APP_DIR, P, RESOURCE_DIR
 
 FILE = "bossdata.json"
 _D = {}
@@ -14,15 +11,10 @@ _D = {}
 
 def data():
     if not _D:
-        for path in (P(FILE), os.path.join(RESOURCE_DIR, FILE), os.path.join(APP_DIR, FILE)):
-            try:
-                with open(path, encoding="utf-8") as f:
-                    d = json.load(f)
-                if isinstance(d.get("maps"), dict):
-                    _D.update(d)
-                    break
-            except Exception:
-                continue
+        from .core import datafiles                    # A54: one loader for every data file
+        d = datafiles.load(FILE, ok=lambda d: isinstance(d, dict) and isinstance(d.get("maps"), dict))
+        if d:
+            _D.update(d)
         _D.setdefault("maps", {})
         _D.setdefault("info", {})
     return _D

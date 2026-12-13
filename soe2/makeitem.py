@@ -7,7 +7,6 @@ tiers, item levels and ranges are the game's own data (gearbook)."""
 import re
 
 from . import buglog
-from .config import APP_DIR, P, RESOURCE_DIR
 
 WFILE = "weightdata.json"
 
@@ -22,18 +21,9 @@ def _ws():
 
 def weights():
     if "w" not in _CACHE:
-        import json
-        import os
-        _CACHE["w"] = {"bases": {}}
-        for path in (P(WFILE), os.path.join(RESOURCE_DIR, WFILE), os.path.join(APP_DIR, WFILE)):
-            try:
-                with open(path, encoding="utf-8") as f:
-                    d = json.load(f)
-            except Exception:
-                continue
-            if isinstance(d.get("bases"), dict):
-                _CACHE["w"] = d
-                break
+        from .core import datafiles                    # A54: one loader for every data file
+        _CACHE["w"] = datafiles.load(WFILE, ok=lambda d: isinstance(d, dict) and isinstance(d.get("bases"), dict),
+                                     default={"bases": {}})
     return _CACHE["w"]
 
 
@@ -156,6 +146,30 @@ def options(base, ilvl):
                             "text": _range_text(words, e.get("r")), "low": _low_text(words, e.get("r")), "side": side, "tier": n,
                             "ilvl": e["l"], "weight": w, "group": g, "desecrated": bool(e.get("a")),
                             "r": e.get("r")})
+    return out + rune_options(info, tagset, ilvl, {o["key"] for o in out})
+
+
+def rune_options(info, tagset, ilvl, have=()):
+    """n20261208d14: the tiers a rune lets this base roll, Kolr's Hunt's Marksman mods on gloves, each with "rune":
+    the rune's name. No weight: the weight sheet has none, and they stay out of the blank base's pool."""
+    from . import gearbook as G
+    from .core.rune_mods import opens
+    W, names = _ws(), G.rune_names()
+    out, words_of = [], _CACHE.setdefault("names", {})
+    for tag in sorted(G.rune_tags_for(info["cls"])):
+        for tpl, entries in (W.data().get("mods") or {}).items():
+            fit = [e for e in entries if opens(e["s"], tag) and not W.weight(e["s"], tagset) > 0]
+            for g in sorted({e["g"] for e in fit}):
+                tiers = sorted((e for e in fit if e["g"] == g), key=lambda e: -e["l"])
+                for n, e in enumerate(tiers, 1):
+                    key = e.get("id") or f"{tag}:{g}{n}"
+                    if e["l"] > ilvl or key in have:
+                        continue
+                    words = words_of.get(tpl) or words_of.setdefault(tpl, nice(tpl))
+                    out.append({"key": key, "tpl": words, "text": _range_text(words, e.get("r")),
+                                "low": _low_text(words, e.get("r")), "side": "Prefix" if e.get("k") == "p" else "Suffix",
+                                "tier": n, "ilvl": e["l"], "weight": None, "group": g, "desecrated": False,
+                                "r": e.get("r"), "rune": names.get(tag) or tag.title()})
     return out
 
 
@@ -181,6 +195,59 @@ def crafted_options(opts):
     except Exception:
         buglog.caught()
     return out
+
+
+def _line_keys(tpl):
+    """A wording's lines as one lookup key: lower case, no plus, A to Z: "a / b" and "b / a" are one mod."""
+    return tuple(sorted(re.sub(r"\s+", " ", p.strip().lower()).lstrip("+") for p in tpl.split(" / ")))
+
+
+def _by_lines():
+    if "by_lines" not in _CACHE:
+        idx = {}
+        for tpl in (_ws().data().get("mods") or {}):
+            idx.setdefault(_line_keys(tpl), tpl)
+        _CACHE["by_lines"] = idx
+    return _CACHE["by_lines"]
+
+
+def game_options(keys):
+    """r191 owner: every tier of the mod with these wordings in the whole game data, whatever base rolls it. A copied
+    item can carry a mod its base's own pool doesn't: a fractured mod from another pool, a Genesis tree mod. Same
+    shape as options, with "outside": True and no weight, so no chance to roll is claimed. keys: each line's key."""
+    tpl = _by_lines().get(tuple(sorted(keys)))
+    if not tpl:
+        return []
+    entries = (_ws().data().get("mods") or {}).get(tpl) or []
+    words = _CACHE.setdefault("names", {}).get(tpl) or _CACHE["names"].setdefault(tpl, nice(tpl))
+    out = []
+    for g in sorted({e["g"] for e in entries}):
+        tiers = sorted((e for e in entries if e["g"] == g), key=lambda e: -e["l"])
+        for n, e in enumerate(tiers, 1):
+            out.append({"key": "x:" + (e.get("id") or f"{g}{n}:{e['l']}"), "tpl": words,
+                        "text": _range_text(words, e.get("r")), "low": _low_text(words, e.get("r")),
+                        "side": "Prefix" if e.get("k") == "p" else "Suffix", "tier": n, "ilvl": e["l"],
+                        "weight": None, "group": g, "desecrated": bool(e.get("a")), "r": e.get("r"),
+                        "outside": True})
+    return out
+
+
+def crafted_any(keys, side):
+    """r191 owner: an essence's or a crafted mod the base's pool doesn't roll, found on the trade site's crafted
+    stats, on the side the copy's header names. [] when the trade site has no crafted stat with these words."""
+    if side not in ("Prefix", "Suffix") or len(keys) != 1:
+        return []
+    try:
+        from . import gamedata
+        for st in gamedata.load().get("stats") or []:
+            ref = st.get("ref") or ""
+            if (st.get("trade") or {}).get("crafted") and _line_keys(ref) == tuple(keys):
+                return [{"key": "c:" + ref, "tpl": ref, "text": ref, "low": ref.replace("#", "1"), "side": side,
+                         "tier": 0, "ilvl": 0, "weight": None, "group": "crafted:" + ref.lower(),
+                         "desecrated": False, "crafted": True, "outside": True}]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        buglog.caught()
+    return []
 
 
 def total_weight(opts):

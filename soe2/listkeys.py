@@ -91,6 +91,8 @@ class ListKeys:
 
     def list_key(self, key, action):
         """Ctrl+A / Delete / Ctrl+Z in window `key` (not the Price checks window: it has its own)."""
+        if key == "stats" and getattr(self, "stats_view", None) is not None:    # A54: the open tab's own list
+            key = self.stats_view.list_key()
         if action == "undo":
             return self.undo_last(key) or True
         tree, delete = self.list_target(key)

@@ -59,9 +59,12 @@ def ask_switch(saved, leagues, newest, seen):
 
 
 
-# A league's start, unix seconds UTC: nothing from before it can belong to it. GGG's launch times; a league that isn't
-# listed takes the time the app first switched to it, saved in SETTINGS["league_since"].
-STARTS = {"Conquerors of Wraeclast": 1797015600, "HC Conquerors of Wraeclast": 1797015600}
+def starts():
+    """{league: its start, unix seconds UTC}: nothing from before it can belong to it. GGG's launch times, kept in
+    moneymakers.LEAGUE_STARTS beside the other league tables; a league that isn't listed takes the time the app first
+    switched to it, saved in SETTINGS["league_since"]."""
+    from ..moneymakers import LEAGUE_STARTS
+    return dict(LEAGUE_STARTS)
 
 
 PERMANENT = ("Standard", "Hardcore")
@@ -78,7 +81,7 @@ def started(league, since=None):
     """The league's start in unix seconds, or 0 when it isn't known, as for Standard."""
     if not league or league in PERMANENT:
         return 0
-    return STARTS.get(league) or int((since or {}).get(league) or 0)
+    return starts().get(league) or int((since or {}).get(league) or 0)
 
 
 def in_time(at, league, since=None):

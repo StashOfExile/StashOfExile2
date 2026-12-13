@@ -151,7 +151,7 @@ class OverlayRates:
             try:
                 self.ovr_build()
             except Exception:
-                self.log_error("showing the exchange rates over the game")
+                self.log_error("showing the exchange rates on the Overlay")
         self.ovr_first_pick()
 
     def ovr_close(self):

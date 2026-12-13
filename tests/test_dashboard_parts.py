@@ -144,3 +144,74 @@ class Parts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PatchBadge(Parts):
+    """n20261130y owner: new patch notes put a badge beside the Patch Notes title; the one switch hides it."""
+    def setUp(self):
+        super().setUp()
+        from soe2 import patchnotes as PN
+        self.keep = {k: SETTINGS.get(k) for k in ("patch_new", "patch_alert_off")}
+        self._refresh = PN.refresh
+        PN.refresh = lambda *a, **k: False                   # no board in tests
+
+    def tearDown(self):
+        from soe2 import patchnotes as PN
+        PN.refresh = self._refresh
+        for k, v in self.keep.items():
+            SETTINGS.pop(k, None) if v is None else SETTINGS.__setitem__(k, v)
+        super().tearDown()
+
+    def test_badge_and_its_switch(self):
+        SETTINGS["patch_new"] = ["https://a", "https://b"]
+        SETTINGS.pop("patch_alert_off", None)
+        d = self.page()
+        self.assertIn("● 2 new", self.texts(d))
+        SETTINGS["patch_alert_off"] = True
+        d.redraw()
+        self.assertNotIn("● 2 new", self.texts(d))
+        SETTINGS.pop("patch_alert_off", None)
+        SETTINGS["patch_new"] = []
+        d.redraw()
+        self.assertFalse(any(t.endswith(" new") and t.startswith("●") for t in self.texts(d)))
+
+    def test_no_fetch_while_hidden_or_in_the_tray(self):
+        from soe2 import patchnotes as PN
+        asked = []
+        PN.refresh = lambda *a, **k: asked.append(1)
+        for w in self.root.winfo_children():
+            w.destroy()
+        d = self.page()
+        self.root.deiconify()
+        self.root.update()
+        d.redraw()
+        self.assertTrue(d.winfo_viewable())
+        self.assertTrue(asked, "shown: the fetch runs")
+        asked.clear()
+        d.app.in_tray = True
+        d.redraw()
+        self.assertEqual(asked, [], "in the tray: a timer's redraw asks nothing")
+        d.app.in_tray = False
+        d.pack_forget()
+        self.root.update()
+        d.redraw()
+        self.assertEqual(asked, [], "on another page: nothing")
+
+
+
+class SharePrompt(Parts):
+    """i0502 #16: the share card's words wrap left of its buttons, and the box holds them."""
+    def test_words_stay_left_of_the_buttons(self):
+        for w in self.root.winfo_children():
+            w.destroy()
+        d = self.page()
+        for wide in (1100, 700):
+            d.delete("all")
+            bottom = d._share_prompt(20, 20, wide, False)
+            words = d.bbox("sh_words")
+            buttons = d.bbox("sh_yes")
+            self.assertLess(words[2], buttons[0], f"width {wide}")
+            self.assertLessEqual(words[3], bottom, "the box holds the words")
+            self.assertLessEqual(d.bbox("sh_card")[3], bottom + 2)
+            items = d.find_all()
+            self.assertEqual(d.find_withtag("sh_card")[0], items[0], "the box is under the words")

@@ -6,6 +6,7 @@ import time
 
 from . import buglog
 from .config import SETTINGS, load_json, save_json
+from .core import links as LK
 
 EVERY = 30 * 60
 FILE = "patchnotes.json"
@@ -39,6 +40,16 @@ def is_new(n):
     return n.get("url") in set(SETTINGS.get("patch_new") or [])
 
 
+def alerts_on():
+    """n20261130y owner: the Dashboard badge and the tray note for new patch notes. On unless switched off."""
+    return not SETTINGS.get("patch_alert_off")
+
+
+def new_count():
+    """How many posts are NEW: came in since the first list, not opened yet."""
+    return len(SETTINGS.get("patch_new") or [])
+
+
 def mark_seen(url):
     new = [u for u in SETTINGS.get("patch_new") or [] if u != url]
     SETTINGS["patch_new"] = new
@@ -46,9 +57,10 @@ def mark_seen(url):
 
 
 def _note_new(notes):
-    """The first list is the starting point; any post after that is NEW."""
+    """The first list is the starting point; any post after that is NEW. -> the urls that just became NEW."""
     known = SETTINGS.get("patch_known")
     urls = [n["url"] for n in notes]
+    fresh = []
     if known is None:
         SETTINGS["patch_known"] = urls[:60]
     else:
@@ -57,6 +69,7 @@ def _note_new(notes):
             SETTINGS["patch_new"] = list(dict.fromkeys((SETTINGS.get("patch_new") or []) + fresh))[-20:]
             SETTINGS["patch_known"] = (known + fresh)[-120:]
     save_json("settings.json", SETTINGS)
+    return fresh
 
 
 def cached():
@@ -67,8 +80,9 @@ def latest(n=3):
     return list(cached().get("notes") or [])[:n]
 
 
-def refresh(done=None, force=False):
-    """Ask the board in the background when the last ask is older than 30 minutes. done(): after a change."""
+def refresh(done=None, force=False, on_new=None):
+    """Ask the board in the background when the last ask is older than 30 minutes. done(): after a change.
+    on_new(posts): the posts that just became NEW, called on the fetch's own thread."""
     have = cached()
     if _busy["on"] or (not force and time.time() - float(have.get("at") or 0) < EVERY):
         return False
@@ -81,13 +95,15 @@ def refresh(done=None, force=False):
             if not ok or not isinstance(data, dict):
                 save_json(FILE, dict(have, at=time.time()))      # keep the last list, ask again later
                 return
-            notes = [n for n in data.get("notes") or [] if isinstance(n, dict) and str(n.get("url", "")).startswith("https://")]
+            notes = [n for n in data.get("notes") or [] if isinstance(n, dict) and LK.ok(n.get("url"), "news")]   # A34
             new = {"at": time.time(), "notes": notes[:20]}
             changed = [n["url"] for n in notes] != [n.get("url") for n in have.get("notes") or []]
             save_json(FILE, new)
-            _note_new(notes)
+            fresh = set(_note_new(notes))
             if changed and done:
                 done()
+            if fresh and on_new:
+                on_new([n for n in notes if n["url"] in fresh])
         except Exception:
             buglog.caught()
         finally:

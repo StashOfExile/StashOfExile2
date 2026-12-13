@@ -11,7 +11,7 @@ from . import board as B
 from . import leaderboard as LB
 from .config import SETTINGS, save_json
 from . import buglog
-from .style import C, SegBar
+from .style import C, SegBar, autowrap, flowify
 from .ui.dropdown import dropdown
 
 ALL_LEAGUES = "All leagues"
@@ -71,27 +71,36 @@ class LeaderboardPage:
         self.lb_who = SegBar(top2, ["Mine", "Everyone"], value="Everyone", command=lambda v: self.lb_refresh(), size=9,
                              pad=(12, 4))
         self.lb_who.pack(side="left")
-        tk.Label(top2, text="League", bg=P1, fg=C["muted"]).pack(side="left", padx=(16, 4))
+        # i0502: each word stays with its pick when the rows wrap in the Drawer
+        pair = tk.Frame(top2, bg=P1)
+        pair.pack(side="left", padx=(16, 0))
+        tk.Label(pair, text="League", bg=P1, fg=C["muted"]).pack(side="left", padx=(0, 4))
         self.lb_league = tk.StringVar(value=SETTINGS.get("league") or ALL_LEAGUES)   # 2.104.1: the league's name
-        cb = dropdown(top2, self.lb_league, self.lb_league_names(), on_pick=lambda _v: self.lb_refresh(), width=28)
+        cb = dropdown(pair, self.lb_league, self.lb_league_names(), on_pick=lambda _v: self.lb_refresh(), width=28)
         cb.pack(side="left")
         self.lb_league_box = cb
-        tk.Label(top2, text="Class", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 4))
+        pair = tk.Frame(top2, bg=P1)
+        pair.pack(side="left", padx=(12, 0))
+        tk.Label(pair, text="Class", bg=P1, fg=C["muted"]).pack(side="left", padx=(0, 4))
         self.lb_cls = tk.StringVar(value="All")
-        self.lb_cls_box = dropdown(top2, self.lb_cls, ("All",), on_pick=lambda _v: self.lb_refresh(), width=16)
+        self.lb_cls_box = dropdown(pair, self.lb_cls, ("All",), on_pick=lambda _v: self.lb_refresh(), width=16)
         self.lb_cls_box.pack(side="left")
         from .style import Tooltip
         Tooltip(self.lb_cls_box, "Your class, from the game's log at each level-up; Everyone's, from classes players shared.")
-        tk.Label(top2, text="Show", bg=P1, fg=C["muted"]).pack(side="left", padx=(12, 4))
+        pair = tk.Frame(top2, bg=P1)
+        pair.pack(side="left", padx=(12, 0))
+        tk.Label(pair, text="Show", bg=P1, fg=C["muted"]).pack(side="left", padx=(0, 4))
         top_n = SETTINGS.get("lb_top", 10)
         self.lb_top = tk.StringVar(value=f"Top {top_n if top_n in TOPS else 10}")
-        tb = dropdown(top2, self.lb_top, [f"Top {n}" for n in TOPS], on_pick=lambda _v: self.lb_top_pick(), width=8)
+        tb = dropdown(pair, self.lb_top, [f"Top {n}" for n in TOPS], on_pick=lambda _v: self.lb_top_pick(), width=8)
         tb.pack(side="left")
         ttk.Button(top2, text="↻ Refresh", style="Quiet.TButton", command=lambda: self.lb_refresh(send=True)).pack(
             side="right")
+        flowify(top)
+        flowify(top2)
         top3 = tk.Frame(body, bg=P1, padx=8)
         top3.pack(fill="x", pady=(0, 4))
-        self.lb_rebuild_btn = ttk.Button(top3, text="Rebuild campaign times from the game's log", style="Quiet.TButton",
+        self.lb_rebuild_btn = ttk.Button(top3, text="Re-read my campaign times", style="Quiet.TButton",
                                          command=self.lb_rebuild)
         self.lb_rebuild_btn.pack(side="left")
         # 2.138.0 (feedback: anywhere that saves player data should offer that option). 3.3.0 owner: in the Drawer
@@ -100,8 +109,9 @@ class LeaderboardPage:
         exb.pack(side="right")
         Tooltip(exb, "Saves your fastest maps, bosses, trials and acts to a CSV file.")
         Tooltip(self.lb_rebuild_btn, "Recalculates your act and zone times from the game's log, keeping the faster ones.")
-        tk.Label(top3, text="Works out your act and zone times again from the game's log.", bg=P1, fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
+        autowrap(tk.Label(top3, text="Works out your act and zone times again from the game's log.", bg=P1,
+                          fg=C["muted"], font=("Segoe UI", 9), anchor="w")).pack(side="left", fill="x", expand=True,
+                                                                                 padx=(8, 0))
         self.lb_msg = tk.Label(body, text="", bg=P1, fg=C["muted"], anchor="w", justify="left", padx=12)
         self.lb_msg.pack(fill="x")
         split = tk.Frame(body, bg=P1)
@@ -160,8 +170,7 @@ class LeaderboardPage:
         self.list_register("leaderboards", bv, multi=False)
         self.list_register("leaderboards", kv, multi=False)
         self.lb_tv = bv
-        tk.Label(right, text="Times come from the game's log, Client.txt, and show under your community name. "
-                             "The board refuses impossible times; reports and reviewers hide the rest.",
+        tk.Label(right, text="Impossible times are ignored.",
                  bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=760).pack(
             fill="x", pady=(8, 0))
         self.lb_rows = {}                                     # (filled when the page is opened: on_show)

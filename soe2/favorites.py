@@ -15,13 +15,16 @@ import time
 from urllib.parse import quote, unquote, urlparse
 
 from .config import load_json, save_json
+from .core import links as LK
 
 FILE = "favorites.json"
 LINK_RE = re.compile(r"/trade2?/search/poe2/([^/?#]+)/([^/?#\s]+)")
 
 
 def is_link(text):
-    return bool(LINK_RE.search(str(text or "")))
+    """A34: a trade-site search link that passes the one link check: https, the trade site's own address."""
+    t = str(text or "").strip()
+    return bool(LINK_RE.search(t)) and LK.ok(t, "trade")
 
 
 def split_link(link):
@@ -51,7 +54,7 @@ def read_link(link, call=None, base=None):
     looked up on the trade site (one request: the search behind that id)."""
     league, code = split_link(link)
     if not code:
-        return None, "That doesn't look like a Path of Exile 2 trade-site search link."
+        return None, "Paste a trade search link from pathofexile.com."
     data = decode_long(code)
     qid = None
     if data is None:

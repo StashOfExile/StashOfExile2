@@ -10,6 +10,7 @@ from . import buglog
 from . import datareports as DR
 from .style import C, over_app
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 PULL_SECS = 1800
 
@@ -154,12 +155,14 @@ class DataReportsPage:
             ttk.Radiobutton(dlg, text=words, value=k, variable=kind, style="Card.TRadiobutton").pack(anchor="w")
         tk.Label(dlg, text="Note, if it helps", bg=P2, fg=C["text"]).pack(anchor="w", pady=(8, 2))
         note = tk.StringVar()
-        ent = ttk.Entry(dlg, textvariable=note, width=56)
+        ent = fieldmark.nolinks(ttk.Entry(dlg, textvariable=note, width=56))
         ent.pack(fill="x")
         msg = tk.Label(dlg, text="", bg=P2, fg=C["red"], anchor="w", justify="left", wraplength=420)
         msg.pack(fill="x", pady=(8, 0))
 
         def send():
+            if not fieldmark.ok_in(dlg):                # owner, 9 Dec: no links in a note
+                return None
             if not kind.get():
                 return msg.config(text="Pick what is wrong.", fg=C["red"])
             b = DR.body(page, ref, kind.get(), item, line, note.get())

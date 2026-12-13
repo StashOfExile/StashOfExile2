@@ -24,6 +24,7 @@ from .config import load_json, save_json
 FILE = "farm_ledger.json"
 OLD_RUNS = "money_runs.json"
 EVERY = 5                    # runs between logs, by default (each setup has its own)
+EVERY_MAX = 250              # owner, 9 Dec: up to 250 runs in one log
 COUNTING = {"auto": "By itself: each new map you enter, from Client.txt", "key": "With a key after each run"}
 ATLAS_TREES = ("Atlas passive tree", "Breach", "Delirium", "Ritual", "Expedition", "Abyss", "Essence", "Strongbox",
                "Rogue Exiles", "Shrines", "Overseer", "Temple")
@@ -90,6 +91,15 @@ def new_version(v=1, base=None):
         out.update({k: json.loads(json.dumps(base[k])) for k in ("waystones", "tablets", "others", "atlas", "extra")
                     if k in base})
     return out
+
+
+def every_of(s, fallback=EVERY):
+    """Runs before the loot box opens, 1 to EVERY_MAX. A missing or unreadable number gives fallback."""
+    try:
+        n = int(str((s or {}).get("every", fallback)).strip())
+    except (TypeError, ValueError):
+        n = int(fallback)
+    return max(1, min(EVERY_MAX, n))
 
 
 def new_setup(name, strat=None):

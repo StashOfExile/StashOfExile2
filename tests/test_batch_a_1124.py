@@ -12,8 +12,8 @@ class BatchA(unittest.TestCase):
     def test_overlay_tab_is_appearance_and_old_links_still_land(self):
         T = tracker_page.TrackerPage if hasattr(tracker_page, "TrackerPage") else None
         src = inspect.getsource(tracker_page)
-        self.assertIn('"Appearance", "Options", "Sessions")', src)
-        self.assertIn('"Look": "Appearance"', src)
+        self.assertIn('"Layout and Style", "Options", "Sessions")', src)
+        self.assertIn('"Look": "Layout and Style", "Appearance": "Layout and Style"', src)
         self.assertNotIn('ovh_areas["Look"]', src)
         del T
 

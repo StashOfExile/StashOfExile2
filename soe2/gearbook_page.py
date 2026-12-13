@@ -13,12 +13,20 @@ from tkinter import ttk
 from . import gearbook as GB
 from .mods import RULES, SHOWN_TIERS, TIER_F, F_TIP, impact_key
 from .chrome import BarNote, SectionBar, Viewport
-from .style import C, Tooltip
+from .style import C, SegBar, Tooltip
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 IMPACT_LABEL = {"high": "High", "normal": "Normal", "ignore": "Ignore"}
 GRADE_TIP = "S and A are High and always searched. B, C and D are Normal. F is Ignore and never searched."
+
+
+def rate_btns_state(ns):
+    """Rate selected's letters and Clear: usable only while rows are picked."""
+    on = bool(ns.tv.selection())
+    for b in getattr(ns, "rate_btns", ()):
+        b.state(["!disabled"] if on else ["disabled"])
 
 
 class GearBookPage:
@@ -31,22 +39,22 @@ class GearBookPage:
         lf = tk.Frame(tab, bg=C["panel"])
         rf.pack(fill="both", expand=True)
         var = tk.StringVar(value="Rules")
-        btns = {}
+        words = {"Rules": "Rules", "Learned": "What the app learned"}
+        # i0502 item 53: the app's one tab style, not an orange button for the shown view
+        seg = SegBar(top, list(words.values()), value=words["Rules"],
+                     command=lambda w: show(next(k for k, v in words.items() if v == w)))
+        seg.pack(side="left")
 
         def show(which):
             var.set(which)
-            for name, b in btns.items():
-                b.configure(style="Primary.TButton" if name == which else "Quiet.TButton")
+            if seg.value != words[which]:
+                seg.pick(words[which], notify=False)
             (lf if which == "Rules" else rf).pack_forget()
             (rf if which == "Rules" else lf).pack(fill="both", expand=True)
             if which == "Learned":
                 self.refresh_memory(True)
-        for name in ("Rules", "Learned"):
-            b = ttk.Button(top, text=name if name == "Rules" else "What the app learned", style="Quiet.TButton",
-                           command=lambda n=name: show(n))
-            b.pack(side="left", padx=(0, 4))
-            btns[name] = b
         show("Rules")
+        top.mb_seg = seg
         return rf, lf, show, var
 
     def mb_learned(self, lf, ns):
@@ -58,7 +66,7 @@ class GearBookPage:
                       on_pick=lambda _v: (self.refresh_memory(True), self.root.after(20, self.root.focus_set)))
         mv.pack(side="left")
         tk.Label(mbar, text="Filter", bg=C["panel"], fg=C["muted"]).pack(side="left", padx=(16, 8))
-        ttk.Entry(mbar, textvariable=self.mem_filter, width=24).pack(side="left")
+        fieldmark.nolinks(ttk.Entry(mbar, textvariable=self.mem_filter, width=24)).pack(side="left")
         ttk.Button(mbar, text="Refresh", command=lambda: self.refresh_memory(True)).pack(side="left", padx=8)
         ns.mem_info = tk.Label(lf, bg=C["panel"], fg=C["muted"], justify="left", anchor="w", padx=12)
         ns.mem_info.pack(fill="x")
@@ -101,19 +109,23 @@ class GearBookPage:
         cb.bind("<<ComboboxSelected>>", lambda e: (self.gb_picked(cat), self.root.after(20, self.root.focus_set)))
         ns.picker = cb
         tk.Label(bar, text="Filter", bg=P, fg=C["muted"]).pack(side="left", padx=(16, 8))
-        ttk.Entry(bar, textvariable=ns.filt, width=18).pack(side="left")
+        fieldmark.nolinks(ttk.Entry(bar, textvariable=ns.filt, width=18)).pack(side="left")
         ttk.Button(bar, text="Rate mods one at a time ›",
                    command=lambda: self.rm_open(self.gb_set(cat) or None)).pack(side="left", padx=(16, 0))
         tbar = tk.Frame(tab, bg=P, padx=8)
         tbar.pack(fill="x")
         tk.Label(tbar, text="Rate selected:", bg=P, fg=C["muted"]).pack(side="left", padx=(0, 8))
+        ns.rate_btns = []                               # i0543: grayed until a row is picked
         for t in SHOWN_TIERS:
-            b = ttk.Button(tbar, text=t, width=3, command=lambda t=t: self.gb_grade(cat, t))
+            b = ttk.Button(tbar, text=t, width=3, command=lambda t=t: self.gb_grade(cat, t), state="disabled")
             b.pack(side="left", padx=(0, 4))
+            ns.rate_btns.append(b)
             if t == TIER_F:
                 Tooltip(b, F_TIP)
-        ttk.Button(tbar, text="Clear", style="Quiet.TButton", command=lambda: self.gb_grade(cat, None)).pack(
-            side="left", padx=(4, 0))
+        b = ttk.Button(tbar, text="Clear", style="Quiet.TButton", command=lambda: self.gb_grade(cat, None),
+                       state="disabled")
+        b.pack(side="left", padx=(4, 0))
+        ns.rate_btns.append(b)
         help_ = tk.Label(tab, text=GRADE_TIP + " " + ("Every line that can roll on this item class, from RePoE. Your rating is "
                                               "used when you price check one." if cat == "gear" else
                             "A unique's lines come from the ones you price check Pick it after checking one. A line "
@@ -144,6 +156,7 @@ class GearBookPage:
         ns.tv.tag_configure("high", foreground=C["good"])
         ns.tv.tag_configure("ignore", foreground=C["muted"])
         ns.tv.bind("<Double-1>", lambda e: self.cycle_rule(e, cat))
+        ns.tv.bind("<<TreeviewSelect>>", lambda e, n=ns: rate_btns_state(n), add="+")
         ns.empty = tk.Label(vp.body, bg=C["panel"], fg=C["muted"], font=("Segoe UI", 10), justify="center",
                             wraplength=560)
         self.list_register("modbook", ns.tv)

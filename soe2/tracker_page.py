@@ -23,7 +23,7 @@ DEFAULTS = {"overlay": True, "locked": False, "x": 60, "y": 260, "w": 230, "h": 
             "lines": {"session": True, "map": True, "maps": True, "avg": True, "where": True, "rank": True},   # 2.70.1: where   # 2.54.0: no profit (Strat Tracker has it)
             "key_pause": "", "key_camp_prev": "", "key_camp_next": "", "ask_count": True, "log_path": "",
             "character": "", "character_guess": "", "alerts_bar": True, "autostart": False,
-            "clock": True,
+            "clock": True, "key_stopwatch": "Ctrl+Shift+S",       # the Stopwatch's start / stop key
             "merged": True, "layout": "xpbar"}   # 2.39.0 clock; 2.55.0: one overlay window; 2.74.0: Bar
 DEFAULT_KEYS = {"key_pause": "Pause",            # 2.74.3: the keyboard's Pause key (was Ctrl+Alt+P; start / stop's
                 "key_overlay": "F6"}             # Ctrl+Alt+S is gone - Ctrl+Alt keys got in the way of game input)           # 2.59.0: F6 shows / hides the whole overlay       # 2.10.0: set once, change them in Options
@@ -32,7 +32,8 @@ DEFAULT_HOTKEYS = {"checks:pc_key": "Ctrl+D", "checks:pc_close_key": "Esc", "che
                    "checks:ninja_key": "Ctrl+Shift+N",  # 3.3.0 owner
                    "tracker:key_pause": DEFAULT_KEYS["key_pause"],
                    "tracker:key_overlay": DEFAULT_KEYS["key_overlay"], "tracker:key_camp_prev": "",
-                   "tracker:key_camp_next": "", "checks:ledger_key": "Ctrl+Alt+N", "overlay:hideout_key": "F5",
+                   "tracker:key_camp_next": "", "tracker:key_stopwatch": "Ctrl+Shift+S",
+                   "checks:ledger_key": "Ctrl+Alt+N", "overlay:hideout_key": "F5",
                    "checks:look_key": "Ctrl+Shift+R",   # (= screenread.DEFAULT_KEY; GGG policy, owner)
                    "checks:drawer_key": "Ctrl+Shift+Space"}   # (drawer build: the Drawer key)
 # 2.54.0: the Session timer times your play; money lives in one place, Money Makers › Strat Tracker.
@@ -107,10 +108,11 @@ class TrackerPage:
     # Overlay, Look, Options - then Sessions, the Session timer's records (Map Runs takes them in nav phase 4).
     # Overlay Settings (a child page, 2.82.0 - 2.143.0) is gone: its parts are these tabs; the overlay's look moved
     # here from Settings › Appearance. The overlay's one on / off switch sits above every tab.
-    OVH_TABS = ("Helpers", "On the Overlay", "Appearance", "Options", "Sessions")
+    OVH_TABS = ("Helpers", "On the Overlay", "Layout and Style", "Options", "Sessions")
     # what older code and old links ask for -> the tab it is on now
     OVH_OLD = {"Mechanic Helper": "Helpers", "Settings": "Helpers", "Overlay": "Helpers", "Notes": "On the Overlay",
-               "Look": "Appearance", "Session timer": "Sessions"}       # 3.3.0 owner: Look is Appearance
+               "Look": "Layout and Style", "Appearance": "Layout and Style",
+               "Session timer": "Sessions"}                    # 3.3.0 owner: Look was Appearance; d63 owner: Layout and Style
 
     def _helpers_howto(self, parent):
         """3.3.0 owner: one plain place that says how to use the helpers, with the Read Key shown as a key and a
@@ -179,7 +181,7 @@ class TrackerPage:
         self.tk_ov_state = tk.Label(head, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         self.tk_ov_state.pack(side="left", padx=(12, 0))
         from .style import Tooltip
-        Tooltip(sw, "Turns everything over the game on or off; helpers keep their settings.")
+        Tooltip(sw, "Turns everything on the Overlay on or off; helpers keep their settings.")
         self.tk_ov_master.trace_add("write", lambda *_: self._ovh_state_paint())
         self._ovh_state_paint()
 
@@ -189,9 +191,9 @@ class TrackerPage:
             return
         key = key_label(self.tracker_cfg().get("key_overlay")) or ""
         if self.tk_ov_master.get() == "on":
-            txt = "✓ On: over the game while it's in front" + (f" ({key} shows or hides it)." if key else ".")
+            txt = "✓ On: on the Overlay while the game is in front." + (f" {key} shows or hides it." if key else "")
         else:
-            txt = "– Off: nothing shows over the game."
+            txt = "– Off: the Overlay is hidden."
         try:
             lab.config(text=txt)
         except tk.TclError:
@@ -209,7 +211,7 @@ class TrackerPage:
 
     def ovh_open(self, tab):
         """Open the Overlay page on one of its tabs (the ⚙ on the overlay, Quick settings' All settings…, old links:
-        "Mechanic Helper" / "Settings" -> Helpers, "Notes" -> On the Overlay, "Look" -> Appearance)."""
+        "Mechanic Helper" / "Settings" -> Helpers, "Notes" -> On the Overlay, "Look" and "Appearance" -> Layout and Style)."""
         tab = self.OVH_OLD.get(tab, tab)
         if tab not in self.OVH_TABS:
             tab = self.OVH_TABS[0]
@@ -498,7 +500,7 @@ class TrackerPage:
         P1 = C["panel"]
         self.tk_ov_switches = {}
         self.ovh_areas = {}
-        for t in ("Helpers", "On the Overlay", "Appearance", "Options"):
+        for t in ("Helpers", "On the Overlay", "Layout and Style", "Options"):
             sa = ScrollArea(self.ovh_pages[t], bg=P1)
             sa.pack(fill="both", expand=True, padx=8, pady=8)
             self.ovh_areas[t] = sa
@@ -509,13 +511,13 @@ class TrackerPage:
                                 "Helpers read the screen once each time you press your Read Key. "
                                 "Each row: on or off, what it does, its options. They never act in the game. "
                                 "No screen read runs by itself: GGG's rule is one read per key press. "
-                                "Each read shows for a second over the game. Your Read Key is only for this. "
+                                "Each read shows for a second on the Overlay. Your Read Key is only for this. "
                                 "Set it in Settings › Keybinds. A helper marked BETA still has rough edges.")
         mo.pack(fill="x")
         self.look_needed(mb, C["panel2"]).pack(fill="x")      # (no Read Key yet: one line, Set the Read Key)
         self._helpers_howto(mb).pack(fill="x", pady=(0, 8))
         self.build_alerts_panel(mb, sections=self.ovh_areas["Helpers"].inner).pack(fill="x")
-        self.build_overlay_look(self.ovh_areas["Appearance"].inner)
+        self.build_overlay_look(self.ovh_areas["Layout and Style"].inner)
         self.tracker_campaign_card(self.ovh_areas["Options"].inner)        # 2.96.1: its own card, full width
 
     def _ov_rows(self, parent, items, prefix="", min_w=330, strong=False, most=3, band=False, start=2):
@@ -613,14 +615,16 @@ class TrackerPage:
         self.tk_bar_vars["notes"], self.tk_bar_vars["calc"] = self.tk_notes_var, self.tk_calc_var
         self.tk_bar_vars["vendor"] = tk.BooleanVar(value=bool(bc.get("vendor", True)) and bool(CP.cfg()["vendor"]))
         self.tk_bar_vars["app"] = tk.BooleanVar(value=bool(bc.get("app", True)))        # drawer build: App ▸
+        self.tk_bar_vars["stopwatch"] = tk.BooleanVar(value=bool(bc.get("stopwatch", True)))
         ov_ = self.tk_ovr_var
-        to, tb = chrome_section(po, "Tools", "Menus on the overlay: click one to open it over the game; App ▸ opens "
-                                             "the app.")
+        to, tb = chrome_section(po, "Tools", "Menus on the overlay: click one to open it; App ▸ opens the app.")
         to.pack(fill="x", pady=(0, 8))
         self._ov_rows(tb, (("Notes ▾", self.tk_notes_var, lambda: (self.tracker_bar_switch(), self.tracker_notes_switch()),
-                            "Your own notes in a window over the game."),
+                            "Your own notes in a window on the Overlay."),
                            ("Calc ▾", self.tk_calc_var, lambda: (self.tracker_bar_switch(), self.tracker_calc_switch()),
                             "A small calculator. Type 12k for 12,000."),
+                           ("Stopwatch ▾", self.tk_bar_vars["stopwatch"], self.tracker_bar_switch,
+                            "A stopwatch. Its key starts and stops it."),
                            ("Regex ▾", self.tk_bar_vars["regex"], self.tracker_bar_switch,
                             "Your Regex favorites: click one to copy it."),
                            ("Rates ▾", ov_, lambda: self.ovr_switch(bool(ov_.get())),
@@ -637,7 +641,7 @@ class TrackerPage:
         """Options: how the overlay behaves - Lock position, Click-through, Hide from captures, Reset position."""
         cfg = self.tracker_cfg()
         P2 = C["panel2"]
-        o, box = chrome_section(po, "Options", "How the overlay behaves over the game.")
+        o, box = chrome_section(po, "Options", "How the Overlay behaves.")
         o.pack(fill="x", pady=(0, 8))
         self.tk_lock = tk.BooleanVar(value=bool(cfg.get("mlocked")))      # 2.59.0: ONE lock for the whole overlay
         self.tk_auto = tk.BooleanVar(value=bool(cfg.get("autostart")))           # 2.14.0
@@ -646,6 +650,8 @@ class TrackerPage:
         # Click-through - side by side here and in Quick settings. Each works on its own, as 2.74.3 asked.
         self.tk_ct = tk.BooleanVar(value=self.click_through_on())
         self.tk_hidecap = tk.BooleanVar(value=bool(cfg.get("hide_capture", False)))
+        from .ovquick import HIDECAP, hidecap_gray, hidecap_tip
+        self.tk_ask_session = tk.BooleanVar(value=self.session_ask_on())
         self._ov_rows(box, (
             ("Lock position", self.tk_lock, lambda: self.overlay_lock(bool(self.tk_lock.get())),
              "The overlay stays where it is - the 🔒 on the overlay too."),
@@ -654,13 +660,17 @@ class TrackerPage:
              "Your clicks go through the overlay to the game.",
              "Your clicks go through the overlay to the game - its buttons can't be clicked then (the Pause key "
              "still works). Notes and the calculator always take clicks."),
-            ("Hide all overlay information from screen captures", self.tk_hidecap,
+            (HIDECAP, self.tk_hidecap,
              lambda: self.ov_hidecap_set(bool(self.tk_hidecap.get())),
-             "Screenshots, recordings and streams won't show anything over the game.",
-             "On: screenshots, recordings and streams show none of it - the bar, alert cards, Vaal Lens and its "
-             "marks, tags. Off: they show it all. Your Read Key reads see through it either way."),
+             "Screenshots, recordings and streams won't show the Overlay.",
+             hidecap_tip("On: screenshots, recordings and streams show none of it - the bar, alert cards, Vaal Lens "
+                         "and its marks, tags. Off: they show it all. Your Read Key reads see through it either way.")),
             ("Start a session with StashOfExile2", self.tk_auto, self.tracker_options_changed,
-             "The Session timer starts by itself when the app starts.")), min_w=380)
+             "The Session timer starts by itself when the app starts."),
+            ("Ask to start a session", self.tk_ask_session,
+             lambda: self.session_ask_set(bool(self.tk_ask_session.get())),
+             "Entering a map with no session asks to start one.")), min_w=380)
+        hidecap_gray(self.tk_ov_switches.get(HIDECAP))
         from .style import Tooltip
         op = tk.Frame(box, bg=P2)
         op.pack(fill="x", pady=(4, 0))
@@ -708,12 +718,12 @@ class TrackerPage:
             self.overlay_click_through()
         except Exception:
             buglog.caught()
-        v = getattr(self, "tk_hidecap", None)                     # (3.0.6: the one switch lives here)
-        try:
-            if v is not None and bool(v.get()) != bool(on):
-                v.set(bool(on))
-        except tk.TclError:
-            pass
+        for v in (getattr(self, "tk_hidecap", None), getattr(self, "ovq_hidecap", None)):   # Options, Quick settings
+            try:
+                if v is not None and bool(v.get()) != bool(on):
+                    v.set(bool(on))
+            except tk.TclError:
+                buglog.caught()                                   # a closed Quick settings: its box is gone
         self.tracker_save()
         self.overlay_click_through()
 
@@ -785,6 +795,8 @@ class TrackerPage:
             b[k] = bool(v.get())
         if not b.get("regex"):
             self.rx_ov_close()
+        if not b.get("stopwatch", True):
+            self.sw_close(remember=False)
         self.tracker_save()
         self.tracker_helpers_sync()
         self.merged_build()
@@ -1225,7 +1237,26 @@ class TrackerPage:
     def tracker_finish(self):
         self._tracker_finish_now()
 
+    # Owner, 6 Dec: a key that needs the Overlay says so while the Overlay is off, instead of doing nothing.
+    # Lead review: only the Overlay's own key; Pause and the Campaign step keys work without it
+    OV_KEYS = ("overlay", "stopwatch")
+
+    def ov_off_say(self):
+        """True when the Overlay is off: a short card near the mouse says where to switch it on."""
+        if self.ov_enabled():
+            return False
+        from . import features as FEAT
+        where = ("Turn it on in Settings › General › Features." if not FEAT.on("overlay")
+                 else "Turn it on at the top of the Overlay page.")
+        try:
+            self.toast.show("Overlay is off", [where], C["accent"], 4)
+        except Exception:
+            self.log_error("saying the Overlay is off")
+        return True
+
     def ev_tracker(self, what):
+        if what in self.OV_KEYS and self.ov_off_say():
+            return
         if what == "finish":
             self._tracker_finish_now()
         elif what == "toggle":
@@ -1236,6 +1267,8 @@ class TrackerPage:
             self.overlay_hide_toggle()
         elif what in ("camp_prev", "camp_next"):                    # 2.77.0: the campaign's ◀ ▶
             self.camp_step(-1 if what == "camp_prev" else 1)
+        elif what == "stopwatch":                                   # one press: start or stop
+            self.sw_key()
 
     def _tracker_finish_now(self):
         s = self.tk_session
@@ -1489,7 +1522,7 @@ class TrackerPage:
             return True
         cfg = SETTINGS.get("tracker") or {}
         for key, action in (("key_pause", "pause"), ("key_overlay", "overlay"), ("key_camp_prev", "camp_prev"),
-                            ("key_camp_next", "camp_next")):
+                            ("key_camp_next", "camp_next"), ("key_stopwatch", "stopwatch")):
             k = parse_key(cfg.get(key) or "")
             if k and k == (vk, ctrl, alt, shift):
                 self.ui_q.put(("tracker", action))
@@ -1523,7 +1556,8 @@ class TrackerPage:
                 ("Show/Hide Overlay", tc.get("key_overlay", ""), "Overlay", "tracker:key_overlay"),
                 ("Previous Campaign Step", tc.get("key_camp_prev", ""), "Overlay", "tracker:key_camp_prev"),
                 ("Next Campaign Step", tc.get("key_camp_next", ""), "Overlay", "tracker:key_camp_next"),
-                ("Screen Read", self.look_key(), "Overlay", "checks:look_key"),       # GGG policy (Nov 2026)
+                ("Start/Stop Stopwatch", tc.get("key_stopwatch", ""), "Overlay", "tracker:key_stopwatch"),
+                ("Read Key", self.look_key(), "Overlay", "checks:look_key"),       # GGG policy (Nov 2026)
                 ("Mark Run Done", SETTINGS.get("ledger_key") or "Ctrl+Alt+N",
                  "Farming Strategies", "checks:ledger_key"),
                 ("Go to Hideout", oc.get("hideout_key", ""), "Chat commands", "overlay:hideout_key")]

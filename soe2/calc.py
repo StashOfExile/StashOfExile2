@@ -7,6 +7,7 @@ import re
 import tkinter as tk
 
 from .style import C, MONO
+from .ui import fieldmark
 
 _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
         ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Pow: operator.pow,
@@ -186,9 +187,10 @@ class CalcOverlay:
         body.pack(fill="both", expand=True)
         self.calc_last = getattr(self, "calc_last", None)
         self.calc_var = tk.StringVar()
-        ent = tk.Entry(body, textvariable=self.calc_var, bg=P["field"] if P.get("field") else P["cell_bg"], fg=txt,
-                       insertbackground=txt, relief="flat", highlightthickness=1, highlightbackground=P["line"],
-                       highlightcolor=P["head"], font=(MONO, self.ov_font(12)), justify="right", width=1)
+        ent = fieldmark.nolinks(
+            tk.Entry(body, textvariable=self.calc_var, bg=P["field"] if P.get("field") else P["cell_bg"], fg=txt,
+                     insertbackground=txt, relief="flat", highlightthickness=1, highlightbackground=P["line"],
+                     highlightcolor=P["head"], font=(MONO, self.ov_font(12)), justify="right", width=1))
         ent.pack(fill="x", ipady=4)
         ent.bind("<Return>", lambda e: self.calc_go())
         ent.bind("<KP_Enter>", lambda e: self.calc_go())

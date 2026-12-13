@@ -55,7 +55,7 @@ INDENT = 12                                 # Whole item: the rows under their s
 SEC_GAP = 12                                # Whole item: between two sections (the item card's gap)
 CUR_PX = 22                                 # the currency's picture beside the price, at scale 1
 # Whole item: a mod's kind in a word before it, as the item card says it ("Implicit · +10% to Fire Resistance")
-KIND_WORDS = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Rune", "fractured": "Fractured",
+KIND_WORDS = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Augment", "fractured": "Fractured",
               "desecrated": "Desecrated"}
 
 
@@ -346,7 +346,7 @@ def _detail(parent, f, wrap, bg=None, look=None):
         g.pack(fill="x")
         g.columnconfigure(1, weight=1)
         for r, (_tier, text, kind) in enumerate(aug):
-            tk.Label(g, text=KIND_WORDS.get(kind, "Rune"), bg=bg, fg=mut, font=look.f(9), anchor="w", bd=0,
+            tk.Label(g, text=KIND_WORDS.get(kind, "Augment"), bg=bg, fg=mut, font=look.f(9), anchor="w", bd=0,
                      padx=0).grid(row=r, column=0, sticky="nw", padx=(0, 12), pady=(0, 2))
             tk.Label(g, text=text, bg=bg, fg=mod_color(kind), font=look.f(9), anchor="w", justify="left", bd=0,
                      padx=0, wraplength=max(80, inner - 48)).grid(row=r, column=1, sticky="w", pady=(0, 2))

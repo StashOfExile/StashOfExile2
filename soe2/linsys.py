@@ -311,6 +311,75 @@ def _xcall(fn, default=None):
             return default
 
 
+# ---- click-through: an empty input area, X Shape extension through libXext; X11 and XWayland, Tk's own windows
+_XS = {"lib": None, "x11": None, "dpy": None, "tried": False}
+SHAPE_INPUT, SHAPE_SET = 2, 0
+
+
+def _xshape():
+    """(libXext, libX11, display) over a connection of our own, or None: no X, or no Shape extension."""
+    if _XS["tried"]:
+        return (_XS["lib"], _XS["x11"], _XS["dpy"]) if _XS["lib"] is not None else None
+    _XS["tried"] = True
+    if not has_x():
+        return None
+    try:
+        import ctypes
+        import ctypes.util
+        x11 = ctypes.CDLL(ctypes.util.find_library("X11") or "libX11.so.6")
+        ext = ctypes.CDLL(ctypes.util.find_library("Xext") or "libXext.so.6")
+        x11.XOpenDisplay.restype = ctypes.c_void_p
+        x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+        x11.XFlush.argtypes = [ctypes.c_void_p]
+        x11.XFree.argtypes = [ctypes.c_void_p]
+        ext.XShapeCombineRectangles.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_int,
+                                                ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+                                                ctypes.c_int]
+        ext.XShapeCombineMask.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int, ctypes.c_int,
+                                          ctypes.c_int, ctypes.c_ulong, ctypes.c_int]
+        ext.XShapeGetRectangles.restype = ctypes.c_void_p
+        ext.XShapeGetRectangles.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int,
+                                            ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
+        dpy = x11.XOpenDisplay(None)
+        if not dpy:
+            return None
+        _XS.update(lib=ext, x11=x11, dpy=dpy)
+        return ext, x11, dpy
+    except (OSError, AttributeError):
+        return None
+
+
+def x_click_through(wid, on):
+    """Window wid, Tk's wm_frame of an Overlay window: on, no input area, so clicks reach the window under it; off,
+    its whole area again. -> True when it was set."""
+    xs = _xshape()
+    if xs is None or not wid:
+        return False
+    ext, x11, dpy = xs
+    with _XLOCK:
+        if on:
+            ext.XShapeCombineRectangles(dpy, wid, SHAPE_INPUT, 0, 0, None, 0, SHAPE_SET, 0)
+        else:
+            ext.XShapeCombineMask(dpy, wid, SHAPE_INPUT, 0, 0, 0, SHAPE_SET)     # no mask: the default area
+        x11.XFlush(dpy)
+    return True
+
+
+def x_input_rects(wid):
+    """How many rectangles make window wid's input area, or None when it can't tell. Tests and Debug mode."""
+    xs = _xshape()
+    if xs is None:
+        return None
+    import ctypes
+    ext, x11, dpy = xs
+    n, order = ctypes.c_int(0), ctypes.c_int(0)
+    with _XLOCK:
+        p = ext.XShapeGetRectangles(dpy, wid, SHAPE_INPUT, ctypes.byref(n), ctypes.byref(order))
+        if p:
+            x11.XFree(p)
+    return n.value
+
+
 def x_can_tell():
     """Does the window manager say which window is in front (EWMH)? (No: Xvfb without one, or no X at all.)"""
     now = time.time()

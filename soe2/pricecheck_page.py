@@ -29,6 +29,7 @@ from .ratewatch import RL_WHY, RL_WORD
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 from .ui.dropdown import dropdown
+from .ui import fieldmark
 
 
 class PcTiming:
@@ -766,7 +767,7 @@ class PriceCheckPage:
             except Exception:
                 buglog.caught()
         # (3.3.0: on every head made - the wide layout makes its own, and it showed neither)
-        cb = ttk.Checkbutton(lab, text="Without runes", variable=self.pc_norunes_var, style="Card.TCheckbutton",
+        cb = ttk.Checkbutton(lab, text="Without augments", variable=self.pc_norunes_var, style="Card.TCheckbutton",
                              command=flip, takefocus=0)
         lab.add_right(cb)
         self.pc_norunes_cb = cb
@@ -870,7 +871,7 @@ class PriceCheckPage:
         self.pc_where.pack(side="left")
         tip = tk.Label(row, text="ⓘ", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 10), cursor="question_arrow")
         tip.pack(side="left", padx=(8, 0))
-        Tooltip(tip, "Where the price shows: on Price Checks, or a card over the game.")
+        Tooltip(tip, "Where the price shows: on Price Checks, or a card on the Overlay.")
         self.pc_where_note = tk.Label(row, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9))
         self.pc_where_note.pack(side="left", padx=(8, 0))
         from . import gearicon                            # (UI overhaul: drawn - the ⚙ glyph looked like a flower)
@@ -910,9 +911,10 @@ class PriceCheckPage:
         box.pack(side="left", padx=(0, 8))
         tk.Label(box, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(8, 0))
         self.pc_recent_q = tk.StringVar()
-        ent = self.pc_recent_entry = tk.Entry(box, textvariable=self.pc_recent_q, width=22, bg=C["odd"], fg=C["text"],
-                                              insertbackground=C["text"], relief="flat", font=("Segoe UI", 9),
-                                              highlightthickness=0, bd=0)
+        ent = self.pc_recent_entry = fieldmark.nolinks(
+            tk.Entry(box, textvariable=self.pc_recent_q, width=22, bg=C["odd"], fg=C["text"],
+                     insertbackground=C["text"], relief="flat", font=("Segoe UI", 9),
+                     highlightthickness=0, bd=0))
         _cleanguard.free(ent)        # 3.3.0: a search
         ent.pack(side="left", padx=(4, 8), ipady=4)
         ph = tk.Label(box, text="Search recent checks", bg=C["odd"], fg=C["muted"], font=("Segoe UI", 9))
@@ -1273,6 +1275,13 @@ class PriceCheckPage:
                 ns.big.config(text=RL_WORD)
                 why = RL_WHY
             fewer = code == 2 and on > 1
+        elif st == "idle":                               # owner, 9 Dec: a picked favorite is not searched yet
+            ns.big.config(text="– Not priced", fg=C["muted"])
+            last = rec.get("fav_last") or {}
+            if rec.get("est") is not None and rec.get("priced_at") and not rec.get("nomatch"):
+                why = f"Last price: ≈ {fmt_div(rec['est'])}, {ago(rec['priced_at'])}"
+            elif last.get("price") not in (None, "", "-") and last.get("ts"):
+                why = f"Last price: {last['price']}, {ago(last['ts'])}"
         else:
             ns.big.config(text="… Searching" if st == "pricing" else "… Waiting in line",   # (3.3.0: fits the price box)
                           fg=C["muted"])
@@ -1731,7 +1740,7 @@ class PriceCheckPage:
             try:
                 self.pcpop_show(self.records[rid])
             except Exception:
-                self.log_error("the price check card over the game")
+                self.log_error("the price check card on the Overlay")
             if tm:
                 self.pc_timing_shown(tm)
             # 2.123.3: Overlay + Here - the app shows it too. 2.129.3 (feedback: the app was still brought to the
@@ -1944,7 +1953,7 @@ class PriceCheckPage:
             self.pc_verdict_paint(None)
             self.pcv.shown_rid = None                    # (no card: nothing to draw again for a new width)
             self._pc_card_sig_last = None
-            tk.Label(self.pc_left, text=f"No item yet: hover an item in game and press {pc_key_label()}.", bg=P2, fg=C["muted"], font=("Segoe UI", 10),
+            tk.Label(self.pc_left, text=f"Hover an item in game and press {pc_key_label()}.", bg=P2, fg=C["muted"], font=("Segoe UI", 10),
                      justify="left", anchor="nw", wraplength=360).pack(fill="x", pady=(0, 12))
             ttk.Button(self.pc_left, text="Price check settings",
                        command=lambda: self.settings_open("Price checking", "pc_single")).pack(anchor="w")
@@ -2122,7 +2131,7 @@ class PriceCheckPage:
                              if v is getattr(self, "pcv", None) or getattr(v, "table", False) else   # (the price
                              # card says the rest)
                              "Searching the trade site…" if st == "pricing" else
-                             ("Couldn't search" if st == "error" else "Waiting in line…"))
+                             ("Couldn't search" if st == "error" else "" if st == "idle" else "Waiting in line…"))
             if st == "error" and v is getattr(self, "favv", None):     # (Price Checks: the verdict strip says it)
                 why = rec.get("label") or "The trade site didn't answer."
                 code = rec.get("err_code")             # 3.4.1 (GGG guidelines): the error code, never its message

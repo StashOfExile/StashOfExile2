@@ -10,6 +10,7 @@ from tkinter import ttk
 from . import buglog
 from .config import SETTINGS, save_json
 from .ui.dropdown import dropdown
+from .ui import fieldmark
 
 GRIP = "⋮⋮"
 HELP = "Pick up to 10 currencies to watch. Drag ⋮⋮ to change the order."
@@ -178,8 +179,9 @@ class RatesPicker:
         sbox.grid(row=0, column=0, sticky="ew", padx=(0, 12), pady=(0, 8))
         tk.Label(sbox, text="⌕", bg=C["odd"], fg=C["muted"]).pack(side="left", padx=(8, 0))
         self.q = tk.StringVar()
-        self.search = tk.Entry(sbox, textvariable=self.q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                               relief="flat", highlightthickness=0, bd=0)
+        self.search = fieldmark.nolinks(
+            tk.Entry(sbox, textvariable=self.q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+                     relief="flat", highlightthickness=0, bd=0))
         self.search.pack(side="left", fill="x", expand=True, padx=8, ipady=8)
         self.q.trace_add("write", lambda *a: self.filter())
         self.count = tk.Label(cols, text="", bg=C["panel"], fg=C["muted"], anchor="w")

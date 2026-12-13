@@ -159,7 +159,8 @@ class AtlasOpen(unittest.TestCase):
             _n, _w, lines = MB.card_for_name("The Iron Citadel")
         finally:
             B._D.clear()
-        self.assertEqual(lines, ["Count Geonor · Geonor, the Putrid Wolf\nResistances: Cold 45%"])
+        self.assertEqual(lines[1:], ["Count Geonor · Geonor, the Putrid Wolf\nResistances: Cold 45%"])
+        self.assertTrue(lines[0].startswith("Tier 15 Waystone"), "n20261206h: the Citadels' tip first")
 
 
 if __name__ == "__main__":

@@ -158,5 +158,38 @@ class MarksStay(unittest.TestCase):
         self.assertEqual(new["areas"]["MapA"]["added"], "1.0.0.2.4")
 
 
+class HotfixValues(unittest.TestCase):
+    """Owner, 13 Dec 2026: a hotfix nerfs items without adding any, so the report counts changed values too."""
+
+    def test_a_nerf_counts_and_marks_dont(self):
+        old = {"mods": {"a": {"min": 10, "max": 20}, "b": {"min": 1, "max": 2}}}
+        new = {"mods": {"a": {"min": 5, "max": 10}, "b": {"min": 1, "max": 2, "added": "1.0.0"}}}
+        self.assertEqual(U.changed_values("tierdata.json", old, new), 1)
+
+    def test_a_gone_row_keeps_the_patch_it_went_missing_in(self):
+        old = {"rows": [{"id": "x", "name": "X", "gone": "1.0.0.2.4",
+                         "props": [["Not in the files of", "1.0.0.2.4"]]}]}
+        new = {"rows": []}
+        U.keep_missing("gamedb.json", old, new, "1.0.0.2.8")
+        self.assertEqual(new["rows"][0]["props"], [["Not in the files of", "1.0.0.2.4"]])
+        self.assertEqual(U.changed_values("gamedb.json", old, new), 0)
+
+    def test_snapshot_compare(self):
+        import gzip
+        import tempfile
+        d = tempfile.mkdtemp()
+        for v, n in (("1.0.0.2.4", 10), ("1.0.0.2.8", 5)):
+            with gzip.open(os.path.join(d, f"poe2-{v}.json.gz"), "wt") as f:
+                json.dump({"game_version": v, "uniques": {"R": {"explicit": [f"+{n} to Life"]}}, "gems": {},
+                           "mods": {"m": {"min": n}}}, f)
+        self.assertEqual(U.snapshot_changes(d), ("1.0.0.2.4", "1.0.0.2.8", 1, 0, 1))
+
+    def test_schedule_daily_then_weekly(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        text = open(os.path.join(root, ".github", "workflows", "game-data.yml"), encoding="utf-8").read()
+        self.assertIn('cron: "23 6 * * *"', text)
+        self.assertIn('-gt 20261218 ] && [ "$(date -u +%u)" != "1" ]', text)
+
+
 if __name__ == "__main__":
     unittest.main()

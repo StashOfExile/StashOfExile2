@@ -61,6 +61,14 @@ class Lists(unittest.TestCase):
         with mock.patch.object(feed_page, "MARKET", types.SimpleNamespace(fed=lambda: fed)):
             p.build_feed(tab)
         tv = p.fd_list
+        self.assertTrue(p.fd_btn.instate(["disabled"]), "i0543: Feed it is grayed until an item is read")
+        self.assertTrue(p.fd_forget_btn.instate(["disabled"]), "Forget selected is grayed until a row is picked")
+        tv.selection_set("a")
+        self.root.update()
+        self.assertFalse(p.fd_forget_btn.instate(["disabled"]))
+        tv.selection_set(())
+        self.root.update()
+        self.assertTrue(p.fd_forget_btn.instate(["disabled"]))
         self.assertEqual(tv.sorter.kinds, {"item": "word", "price": "number", "mods": "word"})
         tv.tk.call(tv.heading("price", "command"))
         self.assertEqual(list(tv.get_children()), ["c", "a", "b"], "high first, no price last")

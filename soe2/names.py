@@ -23,6 +23,7 @@ PAGES = {
     "crafthelper": "The Forge",         # owner, 8 Dec 2026: was Craft Helper
     "makeitem": "Make an Item",         # owner, 8 Dec 2026: under The Forge
     "craftcost": "Craft Cost Tracker",  # 3.3.0 owner: BETA, under Craft Helper
+    "theorycraft": "Theorycraft",       # owner, 11 Dec 2026: the build notebook, under The Forge (was Build Maker)
     "playtime": "Play Time",            # 3.3.0 owner: active vs AFK time per day, from the session tracker (r75)
     "regex": "Regex",
     "search": "Game Search",
@@ -30,14 +31,16 @@ PAGES = {
     "tracker": "Overlay",               # nav phase 2: one page, tabs Helpers · On the Overlay · Look · Options (+ Sessions)
     "maps": "Map Library",
     "leaderboards": "Leaderboards",
-    "bossledger": "Boss Ledger",       # owner, 6 Dec 2026: BETA, under League
+    "bossledger": "Boss Ledger",       # owner, 6 Dec 2026: BETA, under Codex; its own page again 11 Dec (r198)
     "plan": "League Plan",
-    "mapprofit": "Map Profit",         # 2.132.6 Overlay ↳ Map Profit
+    "mapprofit": "Map Profit",         # 2.132.6 Overlay ↳ Map Profit; A54: a tab of Stats
+    "stats": "My Stats",               # n20261208s1, mockup G; owner r198, 11 Dec 2026: My Stats, under Codex
     "notes": "Notes",
     "settings": "Settings",
 }
 
 FEATURES = (
+    "Stopwatch",                # owner, 6 Dec 2026: on the Overlay beside Notes and Calc, with a start / stop key
     "Upcoming",                 # 3.3.0 Dashboard: the next 3 events from the Calendar
     "Patch Notes",              # 3.3.0 Dashboard: the newest patch posts from Steam news
     "Next event on the overlay",   # 3.3.0 Calendar: one line on the overlay for the next event, its switch on Calendar
@@ -58,9 +61,8 @@ FEATURES = (
     "Map Boss",                 # 3.3.0 BETA helper: the Read Key in a map - a card names its boss (bosses.py)
     "Map profit",               # 2.132.0 what each map earned, from your inventory (Overlay › Helpers)
     "Alerts show",              # 2.131.0 Overlay › Helpers: where and how big the alert card is
-    "Hide all overlay information from screen captures",   # 3.0.6 one switch, in Overlay › Options (Helpers and
-                                # Quick settings show its state and link there; was "Hide the overlay from screen
-                                # captures", the bar only)
+    "Hide from Windows Screen Capture",   # 3.0.6 one setting: its switch is in Overlay › Options and Quick
+                                # settings; d63 owner B renamed it
     "Data folder",              # 2.131.0 where your settings and lists live (Settings › Advanced)
     "Setup",                    # the first start's questions, one a screen: features, the Overlay, its helpers
                                 # (2.131.0 - UI overhaul: the Feature Picker; Settings › General › Run setup again)
@@ -198,7 +200,7 @@ OLD = {
     "Overlay Settings": "Overlay",
     "Overlay ↳ Settings": "Overlay",
     "Overlay › Settings": "Overlay",
-    "Overlay appearance": "Overlay › Appearance",          # (the button that opened Settings › Appearance › Overlay)
+    "Overlay appearance": "Overlay › Layout and Style",          # (the button that opened Settings › Appearance › Overlay)
     # page names before Title Case (2.120.0) and before their renames
     "Price checks": "Price Checks",
     "Mod book": "Mod Book",
@@ -228,6 +230,9 @@ OLD = {
     "Beta features": "Features",
     "Craft helper": "The Forge",
     "Craft Helper": "The Forge",                # owner, 8 Dec 2026
+    "Build Maker": "Theorycraft",               # owner, 11 Dec 2026: the name picked (R-A53)
+    "Build Theorycrafter": "Theorycraft",
+    "Buildforge": "Theorycraft",
     "Desecration helper": "Desecration Helper",
     "Well of Souls helper": "Desecration Helper",
     "Campaign helper": "Campaign Helper",
@@ -249,7 +254,9 @@ OLD = {
     "Read key": "Read Key",             # GGG policy: one name for the key the helpers read on (a name: Title Case)
     "Screen key": "Read Key",
     "Look key": "Read Key",             # 3.0.1 (owner: Ctrl+Shift+R = Read, R for Read)
-    "Hide the overlay from screen captures": "Hide all overlay information from screen captures",   # 3.0.6
+    "Hide the overlay from screen captures": "Hide from Windows Screen Capture",   # 3.0.6
+    "Overlay › Appearance": "Overlay › Layout and Style",   # d63 owner: the Overlay tab; Settings keeps Appearance for the Theme
+    "Hide all overlay information from screen captures": "Hide from Windows Screen Capture",   # d63 owner B
     "Lucrative Strats": "Quick tips",   # 3.0.6 Farming Strategies: the tab folded into Find
     "Lucrative strats": "Quick tips",
     "Track in Strat Tracker": "Run this strat",

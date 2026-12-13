@@ -396,7 +396,8 @@ class Build:
         G = "Pinnacles & Areas"
         items = [x for x in self.sd["rows"] if x[1] == "Endgame Items" and x[4]]
         for aid, a in sorted(self.mp["areas"].items(), key=lambda kv: (kv[1]["kind"], kv[1]["name"], kv[0])):
-            if a["kind"] not in ("Pinnacle", "Citadel", "Tower"):
+            # r191: the Jade Isles became a unique map but stays here, as every uber boss area does
+            if a["kind"] not in ("Pinnacle", "Citadel", "Tower") and not aid.startswith("MapUberBoss_"):
                 continue
             access = []
             if a["kind"] != "Tower":

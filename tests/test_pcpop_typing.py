@@ -279,6 +279,36 @@ class Typing(unittest.TestCase):
         self.assertEqual(back, [], "the card never took the keyboard: nothing to hand back")
 
 
+class NoRedraw(unittest.TestCase):
+    """3.4.8 owner: the card drew, then drew again; an overlay rebuild closed and opened it."""
+    setUpClass = classmethod(Typing.setUpClass.__func__)
+    tearDownClass = classmethod(Typing.tearDownClass.__func__)
+    card = Typing.card
+
+    def test_a_refill_swaps_one_page(self):
+        p, rec, _t = self.card("normal_body_armour_base")
+        win, first = p.pp_win, p.pp_inner.winfo_children()
+        self.assertEqual(len(first), 1, "the card's body is one page")
+        rec["state"] = "pricing"
+        p.pcpop_fill(rec)
+        self.root.update()
+        now = p.pp_inner.winfo_children()
+        self.assertEqual(len(now), 1, "the old page is gone once the new one is in")
+        self.assertIsNot(now[0], first[0])
+        self.assertIs(p.pp_win, win, "the same window")
+
+    def test_rebuild_with_the_same_colors_keeps_the_card(self):
+        from soe2.merged_page import MergedOverlay
+        p, rec, _t = self.card("normal_body_armour_base")
+        win, closed = p.pp_win, []
+        p.pcpop_close = lambda: closed.append(1)
+        for name in ("camp_win", "camp_vendor_win"):
+            setattr(p, name, None)
+        MergedOverlay.ov_cards_restyle(p)
+        self.assertEqual(closed, [], "not closed and opened again")
+        self.assertIs(p.pp_win, win)
+
+
 class WindowsKeyboard(unittest.TestCase):
     """overlaywin.take_keyboard on Windows (faked): no-activate and click-through come off, the window is put in
     front, and the game's window is what give_keyboard_back hands it to."""

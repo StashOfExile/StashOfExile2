@@ -40,10 +40,10 @@ class Model(unittest.TestCase):
 
     def test_turning_one_page_on_leaves_its_hidden_siblings_hidden(self):
         F.set_on("planning", False)
-        self.assertFalse(F.page_on("plan") or F.page_on("maps") or F.page_on("bossledger"))
+        self.assertFalse(F.page_on("plan") or F.page_on("maps") or F.page_on("stats"))
         F.set_page("maps", True)
         self.assertTrue(F.page_on("maps"))
-        self.assertFalse(F.page_on("plan") or F.page_on("leaderboards") or F.page_on("bossledger"))
+        self.assertFalse(F.page_on("plan") or F.page_on("leaderboards") or F.page_on("stats"))
 
     def test_setup_and_the_tab_agree(self):
         F.set_page("pricecheck", False)
@@ -87,12 +87,23 @@ class NewFeatureAsk(unittest.TestCase):
         p = mock.patch.object(F, "SETTINGS", self.s)
         p.start()
         self.addCleanup(p.stop)
+        F.set_page("bossledger", False)
+        F.set_page("maps", False)
 
-    def test_asked_once(self):
+    def test_a_page_already_on_is_never_asked(self):
+        F.set_page("bossledger", True)                    # a fresh install: new pages start on
+        self.assertEqual(F.new_asks({"bossledger"}), [])
+        F.set_page("bossledger", False)
         self.assertEqual(F.new_asks({"bossledger"}), [("bossledger", "Runs and chase drops per boss")])
         F.new_answered(["bossledger"])
-        self.assertEqual(F.new_asks({"bossledger"}), [], "Turn on or Not now: not asked again")
-        self.assertEqual(F.new_asks({"bossledger", "maps"}), [("maps", "Rank every map")])
+        self.assertEqual(F.new_asks({"bossledger"}), [], "Not now: never again")
+
+    def test_asked_once(self):
+        F.set_page("stats", False)                        # 3.4.8: a page that's already on is never asked
+        self.assertEqual(F.new_asks({"stats"}), [("stats", "Your time, maps and profit this league")])
+        F.new_answered(["stats"])
+        self.assertEqual(F.new_asks({"stats"}), [], "Turn on or Not now: not asked again")
+        self.assertEqual(F.new_asks({"stats", "maps"}), [("maps", "Rank every map")])
 
     def test_never(self):
         F.new_never()

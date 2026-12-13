@@ -398,7 +398,13 @@ def _grab_linux(box):
         args = ["spectacle", "-b", "-n", "-f", "-o", tmp] if tool == "spectacle" else ["gnome-screenshot", "-f", tmp]
         subprocess.run(args, capture_output=True, timeout=8)
         with Image.open(tmp) as im:
-            return im.convert("RGB").crop((l_, t, r, b))
+            pic = im.convert("RGB")
+        # 3.4.8, a Linux player's report: with display scaling, 125% on KDE, the full-screen picture is bigger than
+        # the X screen the box is measured on. The box is scaled to the picture, then the cut goes back to the box's
+        # own size, so a helper gets the same picture as at 100%.
+        sbox = scaled_box((l_, t, r, b), pic.size, _x_screen_size())
+        cut = pic.crop(sbox)
+        return cut if cut.size == (r - l_, b - t) else cut.resize((r - l_, b - t))
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
     finally:
@@ -406,6 +412,31 @@ def _grab_linux(box):
             os.remove(tmp)
         except OSError:
             pass
+
+
+def scaled_box(box, pic_size, screen_size):
+    """box, measured on an X screen of screen_size, on a picture of pic_size. The same box at 100% or when either size
+    isn't known."""
+    l_, t, r, b = box
+    if not screen_size or not screen_size[0] or not screen_size[1]:
+        return box
+    sx, sy = pic_size[0] / screen_size[0], pic_size[1] / screen_size[1]
+    if abs(sx - 1) < 0.01 and abs(sy - 1) < 0.01:
+        return box
+    return round(l_ * sx), round(t * sy), round(r * sx), round(b * sy)
+
+
+def _x_screen_size():
+    """The X screen's size in its own pixels, the ones a window's place is measured in. None when it can't be read."""
+    try:
+        import mss
+        with (getattr(mss, "MSS", None) or mss.mss)() as one:
+            m = one.monitors[0]
+        return m["width"], m["height"]
+    except Exception:
+        from . import buglog
+        buglog.caught()                             # (the cut then stays unscaled, as before 3.4.8)
+        return None
 
 
 def _grab_mss(box):

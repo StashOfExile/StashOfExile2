@@ -1,0 +1,8 @@
+# Modules that loaded their own game data file before soe2/core/datafiles.py (A54). Only shrinks.
+soe2/cleantext.py
+soe2/config.py
+soe2/gamedata.py
+soe2/maplib.py
+soe2/mods.py
+soe2/moneymakers.py
+soe2/ratemods.py

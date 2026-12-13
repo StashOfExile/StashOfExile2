@@ -6004,6 +6004,401 @@
   },
   "route": "gear: by base type"
  },
+ "rare_ring_fractured_essence_owner_r191": {
+  "advanced": true,
+  "copy_problem": null,
+  "item": {
+   "base": "Mnemonic Ring",
+   "class": "Rings",
+   "corrupted": false,
+   "gclass": "ring",
+   "gear": true,
+   "group_id": "ring.mnemonic_ring",
+   "ilvl": 79,
+   "name": "Loath Turn",
+   "notes": [
+    "exceptional: 40% quality"
+   ],
+   "quality": 40,
+   "rarity": "Rare",
+   "search": {
+    "category": null,
+    "corrupted": false,
+    "name": null,
+    "rarity": "nonunique",
+    "sockets_min": null,
+    "type": "Mnemonic Ring"
+   },
+   "socket_types": "",
+   "sockets": 0,
+   "tier": null,
+   "uses": null,
+   "waystone": null
+  },
+  "item_copy": true,
+  "label": "no listings match - not priced (searched by base type (mnemonic ring))",
+  "mods": [
+   {
+    "covered": "implicit: comes with the base",
+    "group": "implicit",
+    "hi": 6,
+    "ids": [
+     "implicit.stat_2748665614"
+    ],
+    "impact": "ignore",
+    "kind": "Implicit",
+    "lo": 4,
+    "min_max": {
+     "min": 5
+    },
+    "note": "implicit: comes with the base",
+    "shown": "6% increased maximum Mana",
+    "sid": "implicit.stat_2748665614",
+    "text": "6(4-6)% increased maximum Mana",
+    "value": 6
+   },
+   {
+    "flags": [
+     "fractured"
+    ],
+    "group": "explicit",
+    "hi": 26,
+    "ids": [
+     "explicit.stat_2653231923",
+     "fractured.stat_2653231923"
+    ],
+    "impact": "normal",
+    "kind": "Prefix",
+    "lo": 23,
+    "min_max": {
+     "min": 23
+    },
+    "shown": "26% increased Mana Cost Efficiency of Spells",
+    "sid": "explicit.stat_2653231923",
+    "text": "26(23-26)% increased Mana Cost Efficiency of Spells",
+    "value": 26
+   },
+   {
+    "group": "explicit",
+    "hi": 179,
+    "ids": [
+     "explicit.stat_1050105434"
+    ],
+    "impact": "normal",
+    "kind": "Prefix",
+    "lo": 165,
+    "min_max": {
+     "min": 165
+    },
+    "shown": "+178 to maximum Mana",
+    "sid": "explicit.stat_1050105434",
+    "text": "+178(165-179) to maximum Mana",
+    "tier": "1",
+    "value": 178
+   },
+   {
+    "flags": [
+     "crafted"
+    ],
+    "group": "explicit",
+    "hi": 6,
+    "ids": [
+     "explicit.stat_2748665614",
+     "crafted.stat_2748665614"
+    ],
+    "impact": "normal",
+    "kind": "Prefix",
+    "lo": 4,
+    "min_max": {
+     "min": 5
+    },
+    "shown": "6% increased maximum Mana",
+    "sid": "explicit.stat_2748665614",
+    "text": "6(4-6)% increased maximum Mana",
+    "value": 6
+   },
+   {
+    "group": "explicit",
+    "hi": 24,
+    "ids": [
+     "explicit.stat_2891184298"
+    ],
+    "impact": "normal",
+    "kind": "Suffix",
+    "lo": 22,
+    "min_max": {
+     "min": 22
+    },
+    "shown": "23% increased Cast Speed",
+    "sid": "explicit.stat_2891184298",
+    "text": "23(22-24)% increased Cast Speed",
+    "tier": "1",
+    "value": 23
+   },
+   {
+    "group": "explicit",
+    "hi": 69,
+    "ids": [
+     "explicit.stat_789117908"
+    ],
+    "impact": "normal",
+    "kind": "Suffix",
+    "lo": 60,
+    "min_max": {
+     "min": 60
+    },
+    "shown": "67% increased Mana Regeneration Rate",
+    "sid": "explicit.stat_789117908",
+    "text": "67(60-69)% increased Mana Regeneration Rate",
+    "tier": "1",
+    "value": 67
+   },
+   {
+    "flags": [
+     "desecrated"
+    ],
+    "group": "explicit",
+    "hi": 18,
+    "ids": [
+     "explicit.stat_3917489142",
+     "explicit.stat_2306002879",
+     "desecrated.stat_3917489142"
+    ],
+    "impact": "normal",
+    "kind": "Suffix",
+    "lo": 15,
+    "min_max": {
+     "min": 15
+    },
+    "shown": "17% increased Rarity of Items found",
+    "sid": "explicit.stat_3917489142",
+    "text": "17(15-18)% increased Rarity of Items found",
+    "tier": "1",
+    "value": 17
+   }
+  ],
+  "queries": [
+   {
+    "filters": {
+     "misc_filters": {
+      "filters": {}
+     },
+     "trade_filters": {
+      "filters": {
+       "indexed": {
+        "option": "3days"
+       }
+      }
+     },
+     "type_filters": {
+      "filters": {
+       "rarity": {
+        "option": "nonunique"
+       }
+      }
+     }
+    },
+    "stats": [
+     {
+      "filters": [
+       {
+        "id": "explicit.stat_2653231923",
+        "value": {
+         "min": 23
+        }
+       },
+       {
+        "id": "explicit.stat_1050105434",
+        "value": {
+         "min": 165
+        }
+       },
+       {
+        "id": "explicit.stat_2748665614",
+        "value": {
+         "min": 5
+        }
+       },
+       {
+        "id": "explicit.stat_2891184298",
+        "value": {
+         "min": 22
+        }
+       },
+       {
+        "id": "explicit.stat_789117908",
+        "value": {
+         "min": 60
+        }
+       },
+       {
+        "id": "explicit.stat_3917489142",
+        "value": {
+         "min": 15
+        }
+       }
+      ],
+      "type": "and"
+     }
+    ],
+    "status": {
+     "option": "securable"
+    },
+    "type": "Mnemonic Ring"
+   }
+  ],
+  "read": {
+   "base": "Mnemonic Ring",
+   "class": "ring",
+   "class_text": "Rings",
+   "corrupted": false,
+   "flags": [
+    "fractured"
+   ],
+   "flavour": [
+    "Build the mind, so that it may serve."
+   ],
+   "mods": [
+    {
+     "affix": null,
+     "kind": "implicit",
+     "range": [
+      4,
+      6
+     ],
+     "source": null,
+     "stat": "#% increased maximum Mana",
+     "text": "6(4-6)% increased maximum Mana",
+     "tier": null,
+     "trade": [
+      "implicit.stat_2748665614"
+     ],
+     "values": [
+      6
+     ]
+    },
+    {
+     "affix": "Calculating",
+     "kind": "prefix",
+     "range": [
+      23,
+      26
+     ],
+     "source": "fractured",
+     "stat": "#% increased Mana Cost Efficiency of Spells",
+     "text": "26(23-26)% increased Mana Cost Efficiency of Spells",
+     "tier": null,
+     "trade": [
+      "fractured.stat_2653231923"
+     ],
+     "values": [
+      26
+     ]
+    },
+    {
+     "affix": "Zaffre",
+     "kind": "prefix",
+     "range": [
+      165,
+      179
+     ],
+     "source": null,
+     "stat": "# to maximum Mana",
+     "text": "+178(165-179) to maximum Mana",
+     "tier": 1,
+     "trade": [
+      "explicit.stat_1050105434"
+     ],
+     "values": [
+      178
+     ]
+    },
+    {
+     "affix": "Essences",
+     "kind": "prefix",
+     "range": [
+      4,
+      6
+     ],
+     "source": "crafted",
+     "stat": "#% increased maximum Mana",
+     "text": "6(4-6)% increased maximum Mana",
+     "tier": null,
+     "trade": [
+      "crafted.stat_2748665614"
+     ],
+     "values": [
+      6
+     ]
+    },
+    {
+     "affix": "of Legerdemain",
+     "kind": "suffix",
+     "range": [
+      22,
+      24
+     ],
+     "source": null,
+     "stat": "#% increased Cast Speed",
+     "text": "23(22-24)% increased Cast Speed",
+     "tier": 1,
+     "trade": [
+      "explicit.stat_2891184298"
+     ],
+     "values": [
+      23
+     ]
+    },
+    {
+     "affix": "of Nirvana",
+     "kind": "suffix",
+     "range": [
+      60,
+      69
+     ],
+     "source": null,
+     "stat": "#% increased Mana Regeneration Rate",
+     "text": "67(60-69)% increased Mana Regeneration Rate",
+     "tier": 1,
+     "trade": [
+      "explicit.stat_789117908"
+     ],
+     "values": [
+      67
+     ]
+    },
+    {
+     "affix": "of Archaeology",
+     "kind": "suffix",
+     "range": [
+      15,
+      18
+     ],
+     "source": "desecrated",
+     "stat": "#% increased Rarity of Items found",
+     "text": "17(15-18)% increased Rarity of Items found",
+     "tier": 1,
+     "trade": [
+      "desecrated.stat_3917489142"
+     ],
+     "values": [
+      17
+     ]
+    }
+   ],
+   "name": "Loath Turn",
+   "props": {
+    "ilvl": 79,
+    "quality": 40
+   },
+   "rarity": "Rare",
+   "socket_types": "",
+   "sockets": 0,
+   "stack": null,
+   "unknown": []
+  },
+  "route": "gear: by base type"
+ },
  "rare_ring_mirrored": {
   "advanced": true,
   "copy_problem": null,

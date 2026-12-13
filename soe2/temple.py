@@ -18,6 +18,10 @@ DEFAULTS = {"on": True, "lens": False, "notes": "", "pad_x": None, "pad_y": None
 # Architect or Atziri's chamber. "lens" is its own switch again (off; migration vaal_lens_off_340 turns it off for
 # everyone) and can't be turned on while LENS_LOCKED. The rest of Temple - the crystal count - works as before.
 LENS_LOCKED = True
+# 3.4.8 owner: the whole Temple Helper is off and can't be switched on, on every overlay, in Quick settings, Setup
+# and Overlay › Helpers. Its saved switch is left as it was, so it comes back as you had it once this is False.
+TEMPLE_LOCKED = True
+OFF_TIP = "Temple Helper is off for now."          # owner's OK pending, 3.4.8
 
 
 # 2.136.0: Atziri's Temple, as Client.txt names the area. 2.137.0 (feedback: it should open in Vaal Ruins as well as

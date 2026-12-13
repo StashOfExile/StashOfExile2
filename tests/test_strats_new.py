@@ -469,6 +469,33 @@ class Page(unittest.TestCase):
         self.assertEqual(a.mm_nd["trees"], {"breach": ["1"]}, "an edit starts from the saved nodes")
         a.mm_new_close()
 
+    def test_genesis_tree_button_picks_and_saves(self):
+        """n20261209g1: a Breach strat's Atlas Tree part has Genesis Tree; its window picks, the strat saves them."""
+        a = self.app
+        a.mm_new_open(dict(NOW, type="Ritual"))
+        self.pump()
+        self.assertNotIn("nw_genesis", a.mm_new_cv.acts, "only a Breach strat")
+        a.mm_new_close()
+        a.mm_new_open(dict(NOW, type="Breach"))
+        self.pump()
+        cv = a.mm_new_cv
+        self.assertIn("nw_genesis", cv.acts)
+        cv.acts["nw_genesis"]()
+        w = a.mm_genesis_win
+        try:
+            gcv = w.gs_canvas
+            gcv.acts["gt_11051"]()
+            self.assertEqual(a.mm_nd["genesis"], ["11051"])
+            self.assertEqual(a.mm_new_build()["genesis_tree"], ["11051"])
+            gcv.acts["gt_clear"]()
+            self.assertNotIn("genesis_tree", a.mm_new_build(), "nothing taken: no field")
+        finally:
+            w.destroy()
+        a.mm_new_close()
+        a.mm_new_open(dict(NOW, type="Breach", genesis_tree=["640"]))
+        self.assertEqual(a.mm_nd["genesis"], ["640"], "an edit starts from the saved nodes")
+        a.mm_new_close()
+
     def test_mechanics_multi(self):
         a = self.app
         a.mm_add()
@@ -529,9 +556,22 @@ class Page(unittest.TestCase):
         self.assertIsNone(a.mm_new_save(), "a source needs its link")
         self.assertIn("link", a.mm_nd["msg"][0])
         a.mm_nw["source"].var.set("https://example.com/guide GimmickNL's guide")
+        self.assertIsNone(a.mm_new_save(), "a link from an unknown site is refused")
+        self.assertIn("Only links from known Path of Exile sites or YouTube.", a.mm_nd["msg"][0])
+        a.mm_new_cv.redraw()
+        self.assertTrue(a.mm_new_cv.find_withtag("nw_src_bad"), "the line shows under Source")
+        a.mm_nw["source"].var.set("https://www.youtube.com/watch?v=abc GimmickNL's guide")
+        a.mm_new_cv.redraw()
+        self.assertFalse(a.mm_new_cv.find_withtag("nw_src_bad"), "a known site's link: no line")
         out = a.mm_new_save()
         self.assertEqual(out["tips"], ["Tip one", "Tip two"])
-        self.assertEqual(out["sources"], [{"title": "GimmickNL's guide", "url": "https://example.com/guide"}])
+        self.assertEqual(out["sources"], [{"title": "GimmickNL's guide", "url": "https://www.youtube.com/watch?v=abc"}])
+        from soe2.core import linkscan as LS          # A34: while the link safety scan is off, a typed link is held
+        if not LS.ON:
+            self.assertTrue(LS.held("https://www.youtube.com/watch?v=abc"), "saved as not checked yet")
+            sent = []
+            a.mm_board_send(lambda x: (sent.append(x), (True, {}))[1], dict(out))
+            self.assertEqual(sent[0]["sources"], [], "not posted to the board")
 
     def test_copies(self):
         a = self.app
@@ -1131,6 +1171,7 @@ class Page(unittest.TestCase):
                 self.assertIn(s["name"], w_, "the hero: its name")
             self.assertTrue([k for k in dv.tips if k.startswith("am_")], "the master card")
             self.assertIn("GimmickNL on YouTube", " ".join(self.words(dv)), "a plain source line shows")
+            self.assertFalse([k for k in dv.acts if k.startswith("src")], "a link from an unknown site is not a link")
         finally:
             buglog.caught = orig
 

@@ -163,6 +163,7 @@ class Card:
     def __init__(self, root):
         self.root, self.rows, self.win, self.game = root, [], None, None
         self.left = self.total = 0
+        self.spot = None                                    # x, y, w, h: where render last put it
         self.job = None
 
     def alive(self):
@@ -187,12 +188,19 @@ class Card:
     def make(self):
         win = self.win = tk.Toplevel(self.root)
         win.withdraw()
+        win.bind("<Unmap>", self._unmapped, add="+")
         win.overrideredirect(True)
         try:
             win.attributes("-topmost", True)
             win.attributes("-alpha", FADE[0])
         except tk.TclError:
             pass
+
+    def _unmapped(self, e):
+        """Withdrawn or hidden: its saved spot is forgotten, so other cards stop keeping out of it."""
+        if e.widget is self.win and self.spot is not None:
+            self.spot = None
+            changed(self.root)
 
     def fade(self, i=1):
         if i < len(FADE) and self.alive():
@@ -222,12 +230,13 @@ class Card:
 
     def end(self):
         self.rows = []
-        w, self.win, self.left = self.win, None, 0
+        w, self.win, self.left, self.spot = self.win, None, 0, None
         try:
             if w is not None and w.winfo_exists():
                 w.destroy()
         except tk.TclError:
             pass
+        changed(self.root)
 
     def tick(self):
         if not self.alive() or not self.rows:
@@ -353,6 +362,7 @@ class Card:
         w, h = win.winfo_reqwidth(), win.winfo_reqheight()
         px, py = place(c["where"], game, w, h)
         win.geometry(f"{w}x{h}+{int(px)}+{int(py)}")
+        self.spot = (int(px), int(py), w, h)
         win.deiconify()
         try:
             from .alerts_page import force_topmost
@@ -360,6 +370,7 @@ class Card:
             no_focus(win)
         except Exception:
             buglog.caught()
+        changed(self.root)
 
 
 MAX_ROWS = 4
@@ -371,6 +382,8 @@ def taken(root):
     card) keep out of it."""
     c = _CARDS.get(str(root))
     try:
+        if c is not None and c.alive() and c.rows and getattr(c, "spot", None):   # where render put it, even
+            return c.spot                                                         # before Tk has drawn it
         if c is not None and c.alive() and c.rows and c.win.winfo_ismapped():
             return c.win.winfo_rootx(), c.win.winfo_rooty(), c.win.winfo_width(), c.win.winfo_height()
     except (tk.TclError, AttributeError):
@@ -386,6 +399,37 @@ def below(spot, x, y, w, gap=8):
     if x < sx + sw and sx < x + w and y < sy + sh + gap:
         return sy + sh + gap
     return y
+
+
+def below_all(spots, x, y, w, gap=8):
+    """y for a card at (x, y, width w) under every spot it would meet: the alert card, trade whisper cards."""
+    spots = [sp for sp in spots if sp]
+    for _ in range(len(spots) + 1):                     # moving under one can meet another lower down
+        ny = y
+        for sp in spots:
+            ny = below(sp, x, ny, w, gap)
+        if ny == y:
+            return y
+        y = ny
+    return y
+
+
+_LISTEN = {}
+
+
+def on_change(root, fn):
+    """fn() runs each time the alert card shows, changes size or goes: the map rank card keeps out of its way."""
+    fns = _LISTEN.setdefault(str(root), [])
+    if fn not in fns:
+        fns.append(fn)
+
+
+def changed(root):
+    for fn in list(_LISTEN.get(str(root), ())):
+        try:
+            fn()
+        except Exception:
+            buglog.caught()
 
 
 def card(root):

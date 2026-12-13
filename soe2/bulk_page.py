@@ -19,6 +19,7 @@ from .style import C, Splitter, Tooltip, flowify, trade_icon
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 from .ui.dropdown import dropdown
+from .ui import fieldmark
 
 ITEM_W = 480            # the picked item's side in a wide window, at first (drag the grip; remembered: panel_w) -
                         # owner: about 10% narrower than Price Checks' card side
@@ -162,9 +163,10 @@ class BulkPage:
         box = tk.Frame(tb, bg=C["odd"], highlightthickness=1, highlightbackground=C["line"])
         box.pack(side="left", padx=(0, 8))
         tk.Label(box, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(8, 0))
-        ent = self.search_box = tk.Entry(box, textvariable=self.search_var, width=26, bg=C["odd"], fg=C["text"],
-                                         insertbackground=C["text"], relief="flat", font=("Segoe UI", 9),
-                                         highlightthickness=0, bd=0)
+        ent = self.search_box = fieldmark.nolinks(
+            tk.Entry(box, textvariable=self.search_var, width=26, bg=C["odd"], fg=C["text"],
+                     insertbackground=C["text"], relief="flat", font=("Segoe UI", 9),
+                     highlightthickness=0, bd=0))
         _cleanguard.free(ent)        # 3.3.0: a search
         ent.pack(side="left", padx=(4, 8), ipady=4)
         ph = tk.Label(box, text="Search items", bg=C["odd"], fg=C["muted"], font=("Segoe UI", 9))
@@ -379,7 +381,7 @@ class BulkPage:
                 btn.pack(pady=(12, 0))
         else:
             t = self.pctab_current() if self.pctab_many() else None
-            e.set_text(f"{t['name'] + ' is' if t else 'Your list is'} empty\nHover an item in game and press Ctrl+Alt+C.")
+            e.set_text(f"{t['name'] + ' is' if t else 'Your list is'} empty\nCopy items with Ctrl+Alt+C to add them.")
             if btn.winfo_manager():
                 btn.pack_forget()
         # 3.3.0 owner: it sat off-center. It goes in the middle of the list itself, under the column names.
@@ -575,9 +577,11 @@ class BulkPage:
             pass
 
     # ---------------------------------------------------------------- the layout for the width
-    def bk_layout_for(self, width):
-        """Owner: the picked item's side is always there - beside the list (WIDE_PX and up) or under it."""
-        return "side" if width >= WIDE_PX else "stack"
+    def bk_layout_for(self, width, height=0):
+        """Owner: the picked item's side is always there - beside the list (WIDE_PX and up, or a short window) or
+        under it."""
+        from .core.bulk_layout import layout_for
+        return layout_for(width, height, WIDE_PX)
 
     def bk_layout(self, width=None):
         """Wide (WIDE_PX of page and up): the picked item beside the list; narrow (the Drawer): under it - picked or
@@ -587,6 +591,7 @@ class BulkPage:
             return False
         try:
             w = int(width if width is not None else self.checks_body.winfo_width())
+            h = int(self.checks_body.winfo_height())
         except tk.TclError:
             return False
         if w <= 1:
@@ -595,7 +600,7 @@ class BulkPage:
         if narrow != getattr(self, "_bk_narrow", False):  # (a narrow list shows the columns that fit)
             self._bk_narrow = narrow
             self.cols_apply()
-        how = self.bk_layout_for(w)
+        how = self.bk_layout_for(w, h)
         if how == getattr(sp, "_how", "side") and self._bk_how is not None:
             return False
         self._bk_how = how
@@ -610,9 +615,9 @@ class BulkPage:
         return getattr(self, "_bk_how", None) == "side"
 
     def _bk_page_cfg(self, e):
-        """Once per resize (after a pause; while the Drawer is dragged, when it's let go) - and only when the width
-        crosses WIDE_PX."""
-        if e.widget is not self.checks_body or (self.bk_layout_for(e.width) == self._bk_how and
+        """Once per resize (after a pause; while the Drawer is dragged, when it's let go) - and only when the layout
+        changes or the width crosses WIDE_PX."""
+        if e.widget is not self.checks_body or (self.bk_layout_for(e.width, e.height) == self._bk_how and
                                                  (e.width < WIDE_PX) == getattr(self, "_bk_narrow", False)):
             return
         job = self._bk_layout_job

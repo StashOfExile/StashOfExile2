@@ -3,9 +3,10 @@ laid out as in the game. Plain shapes in theme colors only: no game icons, frame
 
 A taken node is filled and ringed in the accent, and its hover says Taken; one not taken is hollow. Hover a node for
 its name and what it does, in the game's own words. Every tree is drawn once; a tab shows one and hides the others,
-and a pick restyles only that node and its links, so nothing is redrawn."""
+and a pick restyles only the nodes it took or dropped and their links, so nothing is redrawn."""
 from .. import themes as TH
 from ..core import atlastrees as AT
+from ..core import treepath as TP
 
 NOTABLE_R, SMALL_R, START_R = 9, 5, 7          # px on screen at any scale: the two node sizes and the start
 MAX_H = 420                                    # px: the tree never grows taller than this
@@ -36,10 +37,11 @@ def _lit(tree, a, b, used):
     return on(a) and on(b)
 
 
-def draw_tree(cv, tree, x0, x1, y, used=(), tag="at", group=None, hidden=False):
-    """Draws the tree between x0 and x1 from y down. -> y under it. A node's items carry f"{tag}_{id}"; a link's
-    carry f"{tag}_l_{a}" and f"{tag}_l_{b}"; all carry group when given. cv.at_nodes[tag] lists the drawn ids."""
-    k, ox, oy, h = fit(tree, x0, x1)
+def draw_tree(cv, tree, x0, x1, y, used=(), tag="at", group=None, hidden=False, max_h=MAX_H):
+    """Draws the tree between x0 and x1 from y down, max_h tall at most. -> y under it. A node's items carry
+    f"{tag}_{id}"; a link's carry f"{tag}_l_{a}" and f"{tag}_l_{b}"; all carry group when given. cv.at_nodes[tag] lists
+    the drawn ids."""
+    k, ox, oy, h = fit(tree, x0, x1, max_h)
     used = set(used)
     extra = (group,) if group else ()
     state = "hidden" if hidden else "normal"
@@ -104,11 +106,18 @@ def restyle(cv, tree, nid, used, tag):
         cv.itemconfigure(i, **_node_look(cv, nid in used))
     cv.tips[tg] = tip_text(n, nid in used)
     mine = set(cv.find_withtag(f"{tag}_l_{nid}"))
-    for b in n["connections"]:
+    for b in TP.neighbors(tree)[nid]:
         col, wid = _edge_look(cv, _lit(tree, nid, b, used))
         for i in mine & set(cv.find_withtag(f"{tag}_l_{b}")):
             key = "outline" if cv.type(i) == "arc" else "fill"
             cv.itemconfigure(i, **{key: col, "width": wid})
+
+
+def restyle_changed(cv, tree, before, after, tag):
+    """After a pick that took or dropped a path: each node whose state changed, in place."""
+    for nid in sorted(set(before) ^ set(after)):
+        if nid in tree.nodes:
+            restyle(cv, tree, nid, after, tag)
 
 
 def count_text(tree, used):
@@ -145,6 +154,7 @@ def tree_panel(cv, x0, x1, y, keys, saved, cur, on_tab, pick=None, tag="at", cle
         bottom = max(bottom, draw_tree(cv, t, x0, x1, y, saved.get(k) or (), tag=ttag, group=f"{tag}_g_{k}",
                                        hidden=k != cur))
         if pick:
+            bind_drag(cv)
             for nid, n in t.nodes.items():
                 if n["kind"] != "start":
                     cv.acts[f"{ttag}_{nid}"] = lambda k=k, t=t, nid=nid: _pick(cv, box, t, k, nid, pick, tag)
@@ -155,9 +165,78 @@ def _pick(cv, box, tree, key, nid, pick, tag):
     ids = pick(key, nid)
     if ids is None:
         return
-    box["ids"][key] = set(ids)
-    restyle(cv, tree, nid, ids, f"{tag}_{key}")
+    before, box["ids"][key] = box["ids"][key], set(ids)
+    restyle_changed(cv, tree, before, box["ids"][key], f"{tag}_{key}")
     _after(cv, box, key, tag)
+    mark = {"before": set(box["ids"][key])}
+
+    def apply(n):
+        got = pick(key, n)
+        if got is None:
+            return False
+        box["ids"][key] = set(got)
+        return True
+
+    def flush():
+        restyle_changed(cv, tree, mark["before"], box["ids"][key], f"{tag}_{key}")
+        mark["before"] = set(box["ids"][key])
+        _after(cv, box, key, tag)
+    nodes = {f"{tag}_{key}_{n}": n for n, v in tree.nodes.items() if v["kind"] != "start"}
+    drag_begin(cv, nodes, nid, nid in box["ids"][key], lambda n: n in box["ids"][key], apply, flush)
+
+
+# ---- r191 owner: press and drag over nodes to take or drop them along the way
+def bind_drag(cv):
+    """Once per canvas: a drag after a node press goes on with that press's action."""
+    if getattr(cv, "_tree_drag_bound", False):
+        return
+    cv._tree_drag_bound = True
+    cv._tree_drag = None
+    cv.bind("<B1-Motion>", lambda e: _drag_move(cv, e), add="+")
+    cv.bind("<ButtonRelease-1>", lambda e: _drag_end(cv), add="+")
+
+
+def drag_begin(cv, nodes, nid, take, is_on, apply, flush):
+    """The press on nid took it, take True, or dropped it. nodes: {item tag: node id} the drag may reach; is_on(id):
+    taken now?; apply(id): take or drop it with its path -> changed?; flush(): restyle what changed, once."""
+    cv._tree_drag = {"nodes": nodes, "done": {nid}, "take": take, "is_on": is_on, "apply": apply, "flush": flush,
+                     "job": None}
+
+
+def _drag_move(cv, e):
+    st = getattr(cv, "_tree_drag", None)
+    if not st:
+        return
+    x, y = cv.canvasx(e.x), cv.canvasy(e.y)
+    for i in reversed(cv.find_overlapping(x - 2, y - 2, x + 2, y + 2)):
+        if cv.itemcget(i, "state") == "hidden":
+            continue
+        nid = next((st["nodes"][t] for t in cv.gettags(i) if t in st["nodes"]), None)
+        if nid is None:
+            continue
+        if nid in st["done"]:
+            return
+        st["done"].add(nid)
+        if st["is_on"](nid) != st["take"] and st["apply"](nid) and st["job"] is None:
+            st["job"] = cv.after_idle(lambda: _drag_flush(cv, st))      # one restyle for a burst of nodes
+        return
+
+
+def _drag_flush(cv, st):
+    st["job"] = None
+    st["flush"]()
+
+
+def _drag_end(cv):
+    st = getattr(cv, "_tree_drag", None)
+    cv._tree_drag = None
+    if st and st["job"] is not None:
+        try:
+            cv.after_cancel(st["job"])
+        except Exception:
+            from .. import buglog
+            buglog.caught()
+        _drag_flush(cv, st)
 
 
 def _after(cv, box, key, tag):
@@ -235,13 +314,41 @@ def tree_card(view, cv, s, x0, x1, y):
     the tree files are missing. -> y under it."""
     saved = {k: AT.used_nodes(s, k) & set(t.nodes) for k, t in ((k, AT.load(k)) for k in AT.saved_keys(s)) if t}
     keys = [k for k, ids in saved.items() if ids]
-    if not keys:
+    gen = genesis_for(s)
+    if not keys and not gen:
         return y
     card, yy = view._mm_box(cv, x0, x1, y, TITLE)
+    if gen:                                          # r191 owner: a proper button, first in the box
+        _genesis_button(view, cv, s, x0 + 20, yy - 6)
+        yy += 44
 
     def keep(k):
         view._mm_tree_tab = k
-    yy = tree_panel(cv, x0 + 20, x1 - 20, yy - 6, keys, saved, getattr(view, "_mm_tree_tab", None), keep) + 16
+    if keys:
+        yy = tree_panel(cv, x0 + 20, x1 - 20, yy - 6, keys, saved, getattr(view, "_mm_tree_tab", None), keep) + 16
+    else:
+        yy = cv.bottom(cv.text(x0 + 20, yy, count_text(gen[0], gen[1]), ("Segoe UI", 9), fill=cv.c("text_muted")),
+                       yy + 14) + 16
     from ..stratview import R, _rr_points
     cv.coords(card, *_rr_points(x0, y, x1, yy, R))
     return yy
+
+
+def genesis_for(s):
+    """(Genesis tree, the strat's node ids in it) for a strat that farms Breach or saved picks, else None."""
+    from ..core import genesistree as GT
+    ids = GT.used_nodes(s)
+    if not ids and not GT.farms_it([s.get("type")] + list(s.get("tags") or [])):
+        return None
+    tree = GT.load()
+    return (tree, ids & set(tree.nodes)) if tree is not None else None
+
+
+def _genesis_button(view, cv, s, x, y):
+    """Genesis Tree, the tree icon and its name, at the top left of the box: opens the tree read only."""
+    from . import genesis_window as GW
+
+    def go():
+        got = genesis_for(s)
+        view.mm_genesis_win = GW.open_window(view, cv, sorted(got[1]) if got else ())
+    cv.button(x, y, GW.TITLE, "mm_genesis", go, h=36, tip=GW.BUTTON_TIP, icon="tree")

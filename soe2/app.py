@@ -70,6 +70,9 @@ from .exchange_page import ExchangePage
 from .library_page import LibraryPage
 from .regex_page import RegexPage
 from .calc import CalcOverlay
+from .helpers.stopwatch_ov import StopwatchOverlay
+from .helpers.session_ask_ov import SessionAsk
+from .helpers.ovgate_ov import OverlayGate
 from .music_page import MusicPage
 from .ovparts import OverlayParts
 from .campaign_ui import CampaignUI
@@ -110,7 +113,7 @@ from .wellsouls_page import WellSoulsPage      # 2.81.0: Desecration Helper (tie
 from .rumours_page import RumoursPage          # 2.83.0: Island Rumors; where the Remnant watcher looks
 from .favorites_page import FavoritesPage      # 2.84.0: Price Checks ↳ Favorites
 from .boardmod_page import BoardModPage        # 2.85.0: your community name, Suggest an edit, History, reviewers
-from .gearbook_page import GearBookPage  # 2.99.0: Mod book › Gear rules, Unique rules, Learned per tab
+from .gearbook_page import GearBookPage, rate_btns_state  # 2.99.0: Mod book › Gear rules, Unique rules, Learned per tab
 from .leaderboard_page import LeaderboardPage  # 2.86.0: Overlay ↳ Leaderboards
 from .calendar_page import CalendarPage        # 3.3.0 owner: Dashboard ↳ Calendar
 from .datareports_page import DataReportsPage  # 3.3.0 owner: Report a Problem on Codex pages
@@ -121,6 +124,7 @@ from .shell import Shell
 
 from .config import PAGE_CHECKS       # 1.40: was "Items"
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui import fieldmark
 
 
 CARD_BOX = 46                 # 2.78.3: a Min / Max / item level box on the item card (px)
@@ -366,7 +370,7 @@ from .names import CARD_SECTIONS                 # noqa: E402  (the item card's 
 X_SWITCH = ("close", "tray")   # 3.4.0 owner: Close to system tray - x_action for OFF, then for ON
 
 
-KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}
+KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Augment"}
 
 
 def whatsnew_rect(root, want_h=None):
@@ -391,7 +395,7 @@ NEW_LEAGUE = "New league: {league}. Switch?"
 UPDATE_LATER = "Can't check for updates right now. Try again later."
 
 
-class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
+class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, StopwatchOverlay, SessionAsk, OverlayGate, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
     COLS = [("added", "#", 36, "e"), ("name", "Item", 170, "w"), ("type", "Type", 110, "w"), ("mark", "Status", 104, "w"),
             ("est", "Price", 104, "e"), ("conf", "Confidence", 120, "w"), ("listings", "Listings", 70, "e"), ("priced", "Priced at", 130, "w"),
             ("match", "How it was priced", 300, "w"), ("vmods", "★", 36, "center"),
@@ -507,6 +511,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         root.after(20000, self.er_start)             # 2.137.0: Error reports (opt-in, hourly)
         root.after(4000, self.look_key_notice)       # GGG policy: an old Tab Read Key was cleared - once, why
         root.after(2500, self.calc_ov_restore)
+        root.after(2500, self.sw_restore)
         root.after(2600, self.music_sync)            # 2.134.0: Music Controls, if on       # 2.74.0: the calculator over the game, if it was up
         # (2.92.2: which switches go on the bar is asked when you enable the overlay, not at start)
         root.after(3000, self.ovr_restore)           # 2.91.0: the exchange rates window, if it's on
@@ -728,6 +733,21 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.tray.hide_icon()
             self.on_close()
 
+    def ev_patch_new(self, fresh):
+        """New patch notes, found by the Dashboard's own patch notes fetch: the badge redraws; while the app sits in
+        the tray, one tray note. No fetch is made for this: with no fetch in the tray, no note."""
+        from . import patchnotes as PN
+        from .core import patchalert as PA
+        dash = getattr(getattr(self, "shell", None), "modules", {}).get("dashboard")
+        if getattr(dash, "page", None) is not None:
+            dash.page.later()
+        try:
+            from .overlay import game_active
+            if PA.tray_now(PN.alerts_on(), self.in_tray, game_active()):
+                self.tray.notify(PA.tray_text(fresh))
+        except Exception:
+            buglog.caught()
+
     # ---------------- layout (2.0 beta 7: a desktop with a window per module, see shell.py and modules/)
     def build(self):
         r = self.root
@@ -926,8 +946,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         ttk.Button(foot, text="Got it", style="Primary.TButton", command=self.close_whatsnew).pack(side="right")
         tk.Label(foot, text="Shows once per version. Settings › About brings it back.", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="left")
-        t = tk.Text(inner, bg=P1, fg=C["text"], relief="flat", wrap="word", padx=12, pady=8, highlightthickness=0,
-                    font=("Segoe UI", 10), cursor="arrow")
+        t = fieldmark.shown(
+            tk.Text(inner, bg=P1, fg=C["text"], relief="flat", wrap="word", padx=12, pady=8, highlightthickness=0,
+                    font=("Segoe UI", 10), cursor="arrow"))
         t.pack(fill="both", expand=True, padx=0, pady=(4, 0))
         self.wn_text = t
         t.tag_configure("h", foreground=C["accent"], font=("Segoe UI", 12, "bold"), spacing1=8, spacing3=4)
@@ -1394,7 +1415,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def build_keybar(self, parent):
         """The bottom bar with the shortcuts drawn as little keys (click one to do the same thing). Owner pick
-        (mockup A): muted - the page's own colors, "● Auto-pricing on" (a mark and a word)."""
+        (mockup A): muted - the page's own colors, "● Prices each copied item" (a mark and a word)."""
         P1 = C["panel"]
         kb = Plate(parent, 36, top=P1, mid=P1, low=P1, bottom=P1, edge=C["line"])
         kb.pack(fill="x")
@@ -1403,7 +1424,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         x = 24
         self.key_dot = kb.create_text(x, 18, text="●", anchor="w", fill=C["green"], font=("Segoe UI", 9))
         x = kb.bbox(self.key_dot)[2] + 4
-        self.key_state = kb.create_text(x, 18, text="Auto-pricing on", anchor="w", fill=C["text"],
+        self.key_state = kb.create_text(x, 18, text="Prices each copied item", anchor="w", fill=C["text"],
                                         font=("Segoe UI", 9))
         x = kb.bbox(self.key_state)[2] + 24
         keys_on_bar = []
@@ -1441,7 +1462,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 kb.itemconfigure(t_, state="normal" if right <= e.width - 8 else "hidden")
         kb.bind("<Configure>", place_scope, add="+")
 
-    EMPTY_TEXT = "Nothing to price yet\nHover an item in game and press Ctrl+Alt+C."
+    EMPTY_TEXT = "Nothing to price yet\nCopy items with Ctrl+Alt+C to add them."
 
     @property
     def empty_text(self):
@@ -1724,7 +1745,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         ti.pack(side="left", anchor="n", padx=(4, 0))
         Tooltip(ti, NAME_TIP)
         var = tk.StringVar()
-        ent = ttk.Entry(box, textvariable=var, width=28)
+        ent = fieldmark.nolinks(ttk.Entry(box, textvariable=var, width=28))
         ent.pack(anchor="w")
         msg = tk.Label(box, text="", bg=P2, fg=C["red"], anchor="w", justify="left", wraplength=460)
         msg.pack(fill="x", pady=(4, 8))
@@ -1732,6 +1753,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         row.pack(fill="x")
 
         def join():
+            if not fieldmark.ok(ent):                   # owner, 9 Dec: no links in a name
+                return None
             name = var.get().strip()
             if not name:
                 return msg.config(text="Type a name first.")
@@ -1824,8 +1847,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         def rich(parent, text, lead_color, bg, lead_end=None):
             """A wrapped paragraph whose first sentence (or text up to lead_end) is bold in lead_color."""
             cut = (text.index(lead_end) + len(lead_end)) if lead_end and lead_end in text else text.find(". ") + 1
-            t = tk.Text(parent, bg=bg, fg=C["text"], relief="flat", wrap="word", width=74, height=1,
-                        highlightthickness=0, font=("Segoe UI", 9), cursor="arrow", padx=0, pady=0)
+            t = fieldmark.shown(tk.Text(parent, bg=bg, fg=C["text"], relief="flat", wrap="word", width=74, height=1,
+                                        highlightthickness=0, font=("Segoe UI", 9), cursor="arrow", padx=0, pady=0))
             t.tag_configure("lead", foreground=lead_color, font=("Segoe UI", 9, "bold"))
             t.insert("end", text[:cut], "lead")
             t.insert("end", text[cut:])
@@ -1977,8 +2000,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if info:
             tk.Label(box, text="The next send, word for word:", bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"),
                      anchor="w").pack(fill="x")
-            txt = tk.Text(box, height=8, width=70, bg=C["panel"], fg=C["text"], font=("Consolas", 9), wrap="none",
-                          relief="flat")
+            txt = fieldmark.shown(
+                tk.Text(box, height=8, width=70, bg=C["panel"], fg=C["text"], font=("Consolas", 9), wrap="none",
+                        relief="flat"))
             txt.insert("1.0", ER.preview())
             txt.config(state="disabled")
             txt.pack(fill="x", pady=(2, 12))
@@ -2064,9 +2088,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if sp is not None:
             sp.close(fade=False)
             try:
-                self.root.deiconify()
+                self.app_show(focus=True, why="restore")      # the one way forward keeps the Drawer or Full window shape
             except tk.TclError:
-                pass
+                buglog.caught()
 
     def ev_update_progress(self, pct):
         sp = getattr(self, "_upd_splash", None)
@@ -2308,7 +2332,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             from .bulk_page import bk_flow
             bk_flow(self.bk_tb)
         kb = self.keybar
-        kb.itemconfigure(self.key_state, text="Paused" if self.engine.paused else "Auto-pricing on")
+        kb.itemconfigure(self.key_state, text="Paused" if self.engine.paused else "Prices each copied item")
         kb.itemconfigure(self.key_dot, text="⏸" if self.engine.paused else "●",
                          fill=C["good"] if self.engine.paused else C["green"])
 
@@ -2318,6 +2342,14 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         ban = tk.Label(parent, text="", anchor="w", padx=12, pady=2, font=("Segoe UI", 9), justify="left")
         self.limit_banners = getattr(self, "limit_banners", []) + [(ban, before)]
         return ban
+
+    def trade_used_this_run(self):
+        """True once this run of the app has searched the trade site; a wait left from the last run, or from the
+        app's own start-up data download, is not shown."""
+        since = getattr(self, "_run_started", None)
+        if since is None:
+            since = self._run_started = time.time()
+        return any(t >= since for cls in ("search", "fetch", "exchange") for t in LIMITER.hits.get(cls, ()))
 
     def update_limit_ui(self):
         st = LIMITER.state()
@@ -2358,6 +2390,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if pill is not None:
             if st["blocked"] > 0:
                 ptxt, pfg = f"● Trade site: paused {mmss(st['blocked'])}", C["red"]
+            elif not self.trade_used_this_run():                 # i0502 #7: nothing until the first check
+                ptxt, pfg = "", C["muted"]
             elif st["wait"] >= 2:
                 ptxt, pfg = f"● Trade site: wait {mmss(st['wait'])}", C["good"]
             else:
@@ -2388,6 +2422,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.log_error("exchange rates")
         finally:
             self.root.after(30000, self.rates_tick)
+        from .pages import settings_backup              # i0516 owner: one copy of the settings a day; fails soft
+        settings_backup.tick(self)
 
     def _rates_worker(self, league, force):
         try:
@@ -2459,7 +2495,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         er.pack(fill="x", pady=(12, 0))
         tk.Label(er, text="I sell", bg=C["panel2"], fg=C["text"], font=("Segoe UI", 10)).pack(side="left")
         self.ex_amt = tk.StringVar(value="10")
-        ttk.Entry(er, textvariable=self.ex_amt, width=7).pack(side="left", padx=8)
+        fieldmark.nolinks(ttk.Entry(er, textvariable=self.ex_amt, width=7)).pack(side="left", padx=8)
         self.ex_have = tk.StringVar(value="Divine Orb")
         self.ex_want = tk.StringVar(value="Exalted Orb")
         self.ex_boxes, self.ex_pics = [], []
@@ -2510,7 +2546,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if len(sel) == 1 and self.records.get(int(sel[0]), {}).get("est"):
             start = _num(self.records[int(sel[0])]["est"])
         self.conv_var = tk.StringVar(value=start or "8.5")
-        ttk.Entry(row, textvariable=self.conv_var, width=9).pack(side="left", padx=8)
+        fieldmark.nolinks(ttk.Entry(row, textvariable=self.conv_var, width=9)).pack(side="left", padx=8)
         tk.Label(row, text="divines worth in the other currencies?", bg=C["panel2"], fg=C["muted"]).pack(side="left")
         self.conv_out = tk.Label(conv, text="", bg=C["panel2"], fg=C["good"], font=("Segoe UI", 10, "bold"), anchor="w", justify="left",
                                  wraplength=580)
@@ -2550,13 +2586,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         w = self.rates_win
         if not (w and w.winfo_exists()):
             return
-        self.rates_status.config(text=RATES.status_text() + (f"\nLast problem: {RATES.error}" if RATES.error else "")
+        self.rates_status.config(text=RATES.status_text()
                                  + ("" if RATES.table else "\nNo rates yet - pick a league in Settings."))
         try:
             x = float(self.conv_var.get().replace(",", "."))
             eq = RATES.equivalents(x)
             txt = "   ".join(f"≈ {_amt(a)} {cur}" for cur, a in eq) or "no rates yet"
-            opt = RATES.list_options(x)
+            opt = RATES.list_options(x) if eq else ""        # i0502 #27: no listing prices without rates
             self.conv_out.config(text=txt + (("\n" + opt) if opt else ""))
         except ValueError:
             self.conv_out.config(text="type a number of divines")
@@ -3593,6 +3629,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 rec["sounded"] = rec.get("gen", 0)
                 from . import sound
                 sound.play(self.root)
+                buglog.debug("price check sound", f"played, search {rec.get('gen', 0)}")
+            elif rec.get("src") == "pc":
+                # 3.4.8 owner: no sound on a first check. Debug mode says which rule kept it quiet
+                buglog.debug("price check sound", f"not played: switch {SETTINGS.get('pc_sound', True)}, "
+                                                  f"search {rec.get('gen', 0)}, already {rec.get('sounded')}")
             self.done_times.append(time.time())
             self.append_history(rec)
             if VALUE_LOG.add(rec, SETTINGS.get("league")):             # 2.4.0: Top value keeps it after a Clear list
@@ -4204,7 +4245,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         rbar = tk.Frame(tab, bg=C["panel"], padx=8, pady=8)
         rbar.pack(fill="x")
         tk.Label(rbar, text="Filter", bg=C["panel"], fg=C["muted"]).pack(side="left", padx=(0, 8))
-        ttk.Entry(rbar, textvariable=ns.filt, width=18).pack(side="left")
+        fieldmark.nolinks(ttk.Entry(rbar, textvariable=ns.filt, width=18)).pack(side="left")
         ttk.Button(rbar, text="Rate mods one at a time ›",               # 2.96.0 (2.120.0: opens Rate Mods)
                    command=lambda c=cat: self.rm_open(c)).pack(side="left", padx=(16, 0))
         more = ttk.Button(rbar, text="More ▾", style="Quiet.TButton")
@@ -4213,13 +4254,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         tbar = tk.Frame(tab, bg=C["panel"], padx=8)
         tbar.pack(fill="x")
         tk.Label(tbar, text="Rate selected:", bg=C["panel"], fg=C["muted"]).pack(side="left", padx=(0, 8))
+        ns.rate_btns = []                               # i0543: grayed until a row is picked
         for t in SHOWN_TIERS:
-            tb_ = ttk.Button(tbar, text=t, width=3, command=lambda t=t: self.tiers_selected(t))
+            tb_ = ttk.Button(tbar, text=t, width=3, command=lambda t=t: self.tiers_selected(t), state="disabled")
             tb_.pack(side="left", padx=(0, 4))
+            ns.rate_btns.append(tb_)
             if t == TIER_F:
                 Tooltip(tb_, F_TIP)
-        ttk.Button(tbar, text="Clear", command=lambda: self.tiers_selected(None), style="Quiet.TButton").pack(side="left", padx=(4, 0))
-        help_ = tk.Label(tab, text="S and A are always searched, F never. When no listing has every mod, D mods go first, then C.", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9),
+        tb_ = ttk.Button(tbar, text="Clear", command=lambda: self.tiers_selected(None), style="Quiet.TButton",
+                         state="disabled")
+        tb_.pack(side="left", padx=(4, 0))
+        ns.rate_btns.append(tb_)
+        help_ = tk.Label(tab, text="S and A are always searched, F never. With no exact match, D mods drop first, then C.", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9),
                  anchor="w", justify="left", wraplength=900, padx=12)
         help_.pack(fill="x", pady=(8, 0))
         help_.bind("<Configure>", lambda e, l=help_: l.config(wraplength=max(300, e.width - 24)))
@@ -4254,6 +4300,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         ns.tv.tag_configure("high", foreground=C["good"])
         ns.tv.tag_configure("ignore", foreground=C["muted"])
         ns.tv.bind("<Double-1>", lambda e, c=cat: self.cycle_rule(e, c))
+        ns.tv.bind("<<TreeviewSelect>>", lambda e, n=ns: rate_btns_state(n), add="+")
         if cat in SCOPED_CATS:
             ns.tv.heading("on", text="Tiers" if cat == "waystone" else "Relic sizes")
             ns.tv["displaycolumns"] = ("tier", "type", "mod", "on")           # nothing is learned for these
@@ -4379,8 +4426,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     @staticmethod
     def mb_counts(counts):
-        """2.114.0: the strip's note - by rating, not High / Normal / Ignore."""
-        return f"{counts['high']} S/A  ·  {counts['normal']} B-D  ·  {counts['ignore']} F"
+        """2.114.0: the strip's note, by rating: S and A searched, B to D kept, F ignored. d63 owner words."""
+        return f"{counts['high']} searched · {counts['normal']} kept · {counts['ignore']} ignored"
 
     @staticmethod
     def mb_rating(keys):
@@ -4394,7 +4441,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if best is None:
             return ""
         t, k = best
-        return t if (k in RULES or k in TIERS) else f"{t}  · auto"
+        return t if (k in RULES or k in TIERS) else f"{t}, set by the app"
 
     def mb_more(self, btn, cat):
         """2.114.0: Export / Import (and Remove imported) - used now and then, so under More."""
@@ -4819,6 +4866,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if self.status_text and time.time() > self.status_until:
             self.status_text = ""
         n_items = sum(1 for r in self.records.values() if r["state"] in ("queued", "pricing"))
+        pb = getattr(self, "pause_btn", None)                  # i0502 #11: Stop is gray with nothing to stop
+        if pb is not None and pb.instate(["disabled"]) == bool(n_items):
+            pb.state(["!disabled"] if n_items else ["disabled"])
         parts = []
         if self.status_text:
             parts.append(self.status_text)
@@ -4853,14 +4903,17 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self._bk_busy = n_items
             if hasattr(self, "bk_items_val"):
                 self.update_total_soon()
-        book = f"Mod Book: {MARKET.mods_known()} mods learned"
-        parts.append(book)
+        known = MARKET.mods_known()
+        book = f"Mod Book: {known} mods learned" if known else ""       # i0502 #8: not at 0
+        if book:
+            parts.append(book)
         from . import buglog
         if buglog.debug_on():                           # 2.116.0: Problems › Debug mode (was Developer options)
             st = buglog.STATS
-            book = f"{book}   ·   debug: {st['requests']} requests ({st['slow_requests']} slow), see the app's log"
+            book = f"{book}   ·   debug: {st['requests']} requests ({st['slow_requests']} slow), see the app's log".lstrip(" ·")
             parts.append(f"debug: {st['requests']} requests ({st['slow_requests']} slow)")
-        self.status.config(text="   ·   ".join(parts) if (n_items or self.status_text) else f"Ready   ·   {book}")
+        idle = "   ·   ".join(p for p in ("Ready", book) if p)
+        self.status.config(text="   ·   ".join(parts) if (n_items or self.status_text) else idle)
 
     # ---------------- sorting / selection / actions
     def sort_by(self, col):
@@ -6339,8 +6392,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         top = tk.Frame(body, bg=C["panel2"])
         top.pack(fill="x", padx=8, pady=(8, 4))
         q = tk.StringVar()
-        ent = tk.Entry(top, textvariable=q, bg=C["bg"], fg=C["text"], insertbackground=C["text"], relief="flat",
-                       highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["accent"])
+        ent = fieldmark.nolinks(
+            tk.Entry(top, textvariable=q, bg=C["bg"], fg=C["text"], insertbackground=C["text"], relief="flat",
+                     highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["accent"]))
         ent.pack(side="left", fill="x", expand=True, ipady=4)
         close = tk.Label(top, text="✕", bg=C["panel2"], fg=C["muted"], cursor="hand2", padx=8)
         close.pack(side="left")
@@ -6380,9 +6434,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             # 3.3.0 owner r73: grouped by where a mod comes from - normal, desecrated, crafted - and by side; each A to
             # Z under its own heading, a desecrated or crafted mod marked with its side
             hits = addmod.matches(rows, q.get(), kind.get())[:300]
-            plain_ = lambda r: not r.get("desecrated") and not r.get("crafted")
+            plain_ = lambda r: not r.get("desecrated") and not r.get("crafted") and not r.get("rune")
             groups = (("PREFIXES", lambda r: plain_(r) and r["kind"] in ("Prefix", "Either")),
                       ("SUFFIXES", lambda r: plain_(r) and r["kind"] == "Suffix"),
+                      (addmod.RUNE_HEAD, lambda r: r.get("rune") and not r.get("desecrated")),
                       ("DESECRATED", lambda r: r.get("desecrated")),
                       ("CRAFTED", lambda r: r.get("crafted")))
             shown[:] = []
@@ -6395,9 +6450,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 lb.itemconfig("end", fg=C["accent"], selectbackground=C["panel2"], selectforeground=C["accent"])
                 shown.append(None)
                 for r in part:
-                    side = f"   · {r['kind']}" if (r.get("desecrated") or r.get("crafted")) and r["kind"] != "Either" \
-                        else ""
-                    lb.insert("end", "   " + r["text"] + side)
+                    side = f"   · {r['kind']}" if (r.get("desecrated") or r.get("crafted") or r.get("rune")) and \
+                        r["kind"] != "Either" else ""
+                    lb.insert("end", "   " + r["text"] + side + (f" · {r['rune']}" if r.get("rune") else ""))
                     shown.append(r)
             first = next((i for i, r in enumerate(shown) if r is not None), None)
             if first is not None:
@@ -6485,10 +6540,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return m.get("value") is not None and not m.get("novalue") and (bool(m.get("sid")) or not rec.get("resolved"))
 
     def _card_entry(self, cv, text, enabled=True):
-        e = tk.Entry(cv, width=5, bg=C["bg"] if _cl(cv) else C["panel"], fg=C["text"], insertbackground=C["text"],
+        e = fieldmark.nolinks(
+            tk.Entry(cv, width=5, bg=C["bg"] if _cl(cv) else C["panel"], fg=C["text"], insertbackground=C["text"],
                      relief="flat", highlightthickness=1, highlightbackground=C["line"],
                      highlightcolor=C["accent"], font=_f(cv, 9), justify="center",
-                     disabledbackground=_card_bg(cv), disabledforeground=C["muted"])
+                     disabledbackground=_card_bg(cv), disabledforeground=C["muted"]))
         e.insert(0, text)
         if not enabled:
             e.config(state="disabled")
@@ -6806,8 +6862,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             tk.Label(d, text="No copied text kept for this item.", bg=P2, fg=C["muted"], anchor="w").pack(fill="x")
             return
         n = raw.count("\n") + 1
-        tx = tk.Text(d, height=min(40, n + 1), bg=C["odd"], fg=C["text"], font=(MONO, 9), relief="flat",
-                     highlightthickness=1, highlightbackground=C["line"], wrap="word", padx=8, pady=8)
+        tx = fieldmark.shown(tk.Text(d, height=min(40, n + 1), bg=C["odd"], fg=C["text"], font=(MONO, 9), relief="flat",
+                                     highlightthickness=1, highlightbackground=C["line"], wrap="word", padx=8, pady=8))
         tx.insert("1.0", raw)
         tx.config(state="disabled")
         tx.pack(fill="x")
@@ -6870,9 +6926,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         for key in ("min", "max"):
             tk.Label(vb, text=key.title(), bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 4))
             v = tk.StringVar(value="" if cur.get(key) is None else f"{cur[key]:g}")
-            e = tk.Entry(vb, textvariable=v, width=6, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+            e = fieldmark.nolinks(
+                tk.Entry(vb, textvariable=v, width=6, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
                          relief="flat", highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["accent"],
-                         font=("Segoe UI", 10), disabledbackground=C["panel2"])
+                         font=("Segoe UI", 10), disabledbackground=C["panel2"]))
             e.pack(side="left", padx=(0, 8))
             if imp == "ignore":
                 e.config(state="disabled")                # not searched at all, so its value can't matter
@@ -7327,6 +7384,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             buglog.caught()
         self.stop_utilities()                        # saves the notes
         save_json("settings.json", SETTINGS)
+        kept = getattr(self, "restore_settings", None)  # i0502/i0516: a Settings backup restore wins over this save
+        if kept is not None:
+            save_json("settings.json", kept)
         save_modbook()
         WEALTH.save()
         LIMITER._save(True)

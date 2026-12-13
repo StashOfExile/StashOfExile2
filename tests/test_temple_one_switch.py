@@ -13,6 +13,9 @@ os.environ["HOME"] = os.environ["APPDATA"] = HOME
 os.environ.setdefault("SOE2_NO_BOARD", "1")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import offline                                          # noqa: E402
+offline.on()                                            # the whole app starts here: as on a PC with no internet
 
 from soe2 import migrations as MG                       # noqa: E402
 from soe2 import temple as TM                           # noqa: E402
@@ -113,6 +116,8 @@ class HelpersRow(unittest.TestCase):
         self.assertFalse(hasattr(self.app, "al_tpad"))
 
     def test_no_crystal_or_run_count(self):
+        if TM.TEMPLE_LOCKED:
+            self.skipTest("3.4.8 owner: the Temple Helper is locked off: tests/test_temple_locked_348.py")
         TM.cfg()["on"] = True
         TM.state_set(42, 60)
         from soe2 import features as FEAT

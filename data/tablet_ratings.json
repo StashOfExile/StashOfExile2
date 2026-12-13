@@ -1,0 +1,3390 @@
+{
+ "about": "Made by tools/build_tablet_ratings.py. Do not edit by hand.",
+ "types": {
+  "Abyss": {
+   "# additional rare monsters are spawned from abysses in map": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "# additional Rare Monsters are spawned from Abysses in Map"
+   },
+   "#% increased chance for abyssal monsters in map to have abyssal modifiers": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased chance for Abyssal monsters in Map to have Abyssal Modifiers"
+   },
+   "#% increased chance for desecrated currency from abysses in map": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased chance for Desecrated Currency from Abysses in Map"
+   },
+   "#% increased experience gain in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Experience gain in Map"
+   },
+   "#% increased gold found in map": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Gold found in Map"
+   },
+   "#% increased pack size in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size in Map"
+   },
+   "#% increased quantity of waystones found in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones found in Map"
+   },
+   "#% increased rarity of items found in map": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items found in Map"
+   },
+   "abyss pits in map are twice as likely to have rewards": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Abyss Pits in Map are twice as likely to have Rewards"
+   },
+   "abyssal monsters have #% increased effectiveness for each closed pit, up to #%": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Abyssal Monsters have #% increased Effectiveness for each closed Pit, up to 100%"
+   },
+   "abysses in map have #% increased chance to lead to an abyssal depths": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Abysses in Map have #% increased chance to lead to an Abyssal Depths"
+   },
+   "abysses in map spawn #% increased monsters": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Abysses in Map spawn #% increased Monsters"
+   },
+   "map contains # additional azmeri spirit": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains 1 additional Azmeri Spirit"
+   },
+   "map contains # additional rare chests": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Rare Chests"
+   },
+   "map contains an additional abyss": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Abyss"
+   },
+   "map contains an additional essence": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Essence"
+   },
+   "map contains an additional shrine": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Shrine"
+   },
+   "map contains an additional strongbox": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Strongbox"
+   },
+   "map contains an additional summoning circle": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Summoning Circle"
+   },
+   "map has # additional random modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "Map has 1 additional random Modifier"
+   },
+   "map has #% chance to contain four additional abysses": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% chance to contain four additional Abysses"
+   },
+   "map has #% increased chance to contain a summoning circle": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain a Summoning Circle"
+   },
+   "map has #% increased chance to contain azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Azmeri Spirits"
+   },
+   "map has #% increased chance to contain essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Essences"
+   },
+   "map has #% increased chance to contain rogue exiles": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Rogue Exiles"
+   },
+   "map has #% increased chance to contain shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Shrines"
+   },
+   "map has #% increased chance to contain strongboxes": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Strongboxes"
+   },
+   "map has #% increased magic monsters": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Magic Monsters"
+   },
+   "map has #% increased monster rarity": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Monster Rarity"
+   },
+   "map has #% increased number of rare monsters": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased number of Rare Monsters"
+   },
+   "map is inhabited by # additional rogue exile": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map is inhabited by 1 additional Rogue Exile"
+   },
+   "monsters have #% increased effectiveness": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters have #% increased Effectiveness"
+   },
+   "unique monsters have # additional rare modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unique Monsters have 1 additional Rare Modifier"
+   }
+  },
+  "Breach": {
+   "#% increased effectiveness of rare breach monsters in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Effectiveness of Rare Breach Monsters in Map"
+   },
+   "#% increased experience gain in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Experience gain in Map"
+   },
+   "#% increased gold found in map": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Gold found in Map"
+   },
+   "#% increased pack size in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size in Map"
+   },
+   "#% increased quantity of hiveblood found in map": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Hiveblood found in Map"
+   },
+   "#% increased quantity of waystones found in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones found in Map"
+   },
+   "#% increased quantity of wombgifts found in map": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Wombgifts found in Map"
+   },
+   "#% increased rarity of items found in map": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items found in Map"
+   },
+   "breaches in map have #% increased pack size": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Breaches in Map have #% increased Pack Size"
+   },
+   "map contains # additional azmeri spirit": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains 1 additional Azmeri Spirit"
+   },
+   "map contains # additional rare chests": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Rare Chests"
+   },
+   "map contains an additional essence": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Essence"
+   },
+   "map contains an additional shrine": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Shrine"
+   },
+   "map contains an additional strongbox": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Strongbox"
+   },
+   "map contains an additional summoning circle": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Summoning Circle"
+   },
+   "map has # additional random modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "Map has 1 additional random Modifier"
+   },
+   "map has #% increased chance to contain a summoning circle": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain a Summoning Circle"
+   },
+   "map has #% increased chance to contain azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Azmeri Spirits"
+   },
+   "map has #% increased chance to contain essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Essences"
+   },
+   "map has #% increased chance to contain rogue exiles": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Rogue Exiles"
+   },
+   "map has #% increased chance to contain shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Shrines"
+   },
+   "map has #% increased chance to contain strongboxes": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Strongboxes"
+   },
+   "map has #% increased magic monsters": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Magic Monsters"
+   },
+   "map has #% increased monster rarity": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Monster Rarity"
+   },
+   "map has #% increased number of rare monsters": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased number of Rare Monsters"
+   },
+   "map is inhabited by # additional rogue exile": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map is inhabited by 1 additional Rogue Exile"
+   },
+   "monsters have #% increased effectiveness": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters have #% increased Effectiveness"
+   },
+   "unique monsters have # additional rare modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unique Monsters have 1 additional Rare Modifier"
+   },
+   "unstable breaches in map have #% increased chance to contain vruun, marshal of xesht": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unstable Breaches in Map have #% increased chance to contain Vruun, Marshal of Xesht"
+   },
+   "unstable breaches in map spawn # additional rare monsters when stabilised": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unstable Breaches in Map spawn # additional Rare Monsters when Stabilised"
+   },
+   "wombgifts have #% chance to drop one level higher in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Wombgifts have #% chance to drop one Level higher in Map"
+   }
+  },
+  "Delirium": {
+   "#% increased experience gain in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Experience gain in Map"
+   },
+   "#% increased gold found in map": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Gold found in Map"
+   },
+   "#% increased pack size in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size in Map"
+   },
+   "#% increased quantity of waystones found in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones found in Map"
+   },
+   "#% increased rarity of items found in map": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items found in Map"
+   },
+   "#% increased stack size of simulacrum splinters found in map": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Stack size of Simulacrum Splinters found in Map"
+   },
+   "delirium encounters in map are #% more likely to spawn unique bosses": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Delirium Encounters in Map are #% more likely to spawn Unique Bosses"
+   },
+   "delirium fog in map applies #% increased deliriousness to players": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Delirium Fog in Map applies #% increased Deliriousness to Players"
+   },
+   "delirium fog in map dissipates #% slower": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Delirium Fog in Map dissipates #% slower"
+   },
+   "delirium fog in map lasts # additional seconds before dissipating": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Delirium Fog in Map lasts # additional seconds before dissipating"
+   },
+   "delirium fog in map spawns #% increased fracturing mirrors": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Delirium Fog in Map spawns #% increased Fracturing Mirrors"
+   },
+   "delirium fog in map spawns #% increased mirror shards": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Delirium Fog in Map spawns #% increased Mirror Shards"
+   },
+   "delirium monsters in map have #% increased pack size": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Delirium Monsters in Map have #% increased Pack Size"
+   },
+   "map contains # additional azmeri spirit": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains 1 additional Azmeri Spirit"
+   },
+   "map contains # additional rare chests": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Rare Chests"
+   },
+   "map contains an additional essence": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Essence"
+   },
+   "map contains an additional shrine": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Shrine"
+   },
+   "map contains an additional strongbox": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Strongbox"
+   },
+   "map contains an additional summoning circle": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Summoning Circle"
+   },
+   "map has # additional random modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "Map has 1 additional random Modifier"
+   },
+   "map has #% increased chance to contain a summoning circle": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain a Summoning Circle"
+   },
+   "map has #% increased chance to contain azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Azmeri Spirits"
+   },
+   "map has #% increased chance to contain essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Essences"
+   },
+   "map has #% increased chance to contain rogue exiles": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Rogue Exiles"
+   },
+   "map has #% increased chance to contain shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Shrines"
+   },
+   "map has #% increased chance to contain strongboxes": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Strongboxes"
+   },
+   "map has #% increased magic monsters": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Magic Monsters"
+   },
+   "map has #% increased monster rarity": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Monster Rarity"
+   },
+   "map has #% increased number of rare monsters": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased number of Rare Monsters"
+   },
+   "map is inhabited by # additional rogue exile": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map is inhabited by 1 additional Rogue Exile"
+   },
+   "monsters have #% increased effectiveness": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters have #% increased Effectiveness"
+   },
+   "slaying rare monsters in map pauses the delirium mirror timer for # seconds": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Slaying Rare Monsters in Map pauses the Delirium Mirror Timer for # seconds"
+   },
+   "unique monsters have # additional rare modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unique Monsters have 1 additional Rare Modifier"
+   }
+  },
+  "Expedition": {
+   "#% increased expedition explosive area of effect in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Expedition Explosive Area of Effect in Map"
+   },
+   "#% increased expedition monster rarity in map": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Expedition Monster Rarity in Map"
+   },
+   "#% increased experience gain in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Experience gain in Map"
+   },
+   "#% increased gold found in map": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Gold found in Map"
+   },
+   "#% increased pack size in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size in Map"
+   },
+   "#% increased quantity of expedition logbooks dropped by runic monsters in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Expedition Logbooks dropped by Runic Monsters in Map"
+   },
+   "#% increased quantity of waystones found in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones found in Map"
+   },
+   "#% increased rarity of items found in map": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items found in Map"
+   },
+   "expeditions contain # additional boss encased in ice in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Expeditions contain 1 Additional Boss encased in ice in Map"
+   },
+   "expeditions contain # additional verisium sentries in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Expeditions contain # Additional Verisium Sentries in Map"
+   },
+   "expeditions contain # buried strongboxes in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Expeditions contain # buried Strongboxes in Map"
+   },
+   "expeditions contain # vaal relics in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Expeditions contain # Vaal Relics in Map"
+   },
+   "expeditions have +#% surpassing chance to contain an additional verisium remnant": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Expeditions have +#% Surpassing chance to contain an additional Verisium Remnant"
+   },
+   "expeditions have +#% surpassing chance to duplicate runic monsters in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Expeditions have +#% Surpassing chance to Duplicate Runic Monsters in Map"
+   },
+   "map contains # additional azmeri spirit": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains 1 additional Azmeri Spirit"
+   },
+   "map contains # additional rare chests": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Rare Chests"
+   },
+   "map contains #% increased number of runic monster markers": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains #% increased number of Runic Monster Markers"
+   },
+   "map contains an additional essence": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Essence"
+   },
+   "map contains an additional shrine": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Shrine"
+   },
+   "map contains an additional strongbox": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Strongbox"
+   },
+   "map contains an additional summoning circle": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Summoning Circle"
+   },
+   "map has # additional random modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "Map has 1 additional random Modifier"
+   },
+   "map has #% increased chance to contain a summoning circle": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain a Summoning Circle"
+   },
+   "map has #% increased chance to contain azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Azmeri Spirits"
+   },
+   "map has #% increased chance to contain essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Essences"
+   },
+   "map has #% increased chance to contain rogue exiles": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Rogue Exiles"
+   },
+   "map has #% increased chance to contain shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Shrines"
+   },
+   "map has #% increased chance to contain strongboxes": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Strongboxes"
+   },
+   "map has #% increased magic monsters": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Magic Monsters"
+   },
+   "map has #% increased monster rarity": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Monster Rarity"
+   },
+   "map has #% increased number of rare monsters": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased number of Rare Monsters"
+   },
+   "map is inhabited by # additional rogue exile": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map is inhabited by 1 additional Rogue Exile"
+   },
+   "monsters from verisium remnants drop #% increased verisium": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters from Verisium Remnants drop #% increased Verisium"
+   },
+   "monsters have #% increased effectiveness": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters have #% increased Effectiveness"
+   },
+   "the first # unearthed runic monsters will be rare monsters in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "The first # unearthed Runic Monsters will be Rare Monsters in Map"
+   },
+   "unique monsters have # additional rare modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unique Monsters have 1 additional Rare Modifier"
+   },
+   "verisium remnants have +#% chance to add an additional runic modifier in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Verisium Remnants have +#% chance to add an additional Runic Modifier in Map"
+   }
+  },
+  "Irradiated": {
+   "#% increased experience gain in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Experience gain in Map"
+   },
+   "#% increased gold found in map": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Gold found in Map"
+   },
+   "#% increased pack size in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size in Map"
+   },
+   "#% increased quantity of waystones found in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones found in Map"
+   },
+   "#% increased rarity of items found in map": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items found in Map"
+   },
+   "map contains # additional azmeri spirit": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains 1 additional Azmeri Spirit"
+   },
+   "map contains # additional rare chests": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Rare Chests"
+   },
+   "map contains an additional essence": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Essence"
+   },
+   "map contains an additional shrine": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Shrine"
+   },
+   "map contains an additional strongbox": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Strongbox"
+   },
+   "map contains an additional summoning circle": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Summoning Circle"
+   },
+   "map has # additional random modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "Map has 1 additional random Modifier"
+   },
+   "map has #% increased chance to contain a summoning circle": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain a Summoning Circle"
+   },
+   "map has #% increased chance to contain azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Azmeri Spirits"
+   },
+   "map has #% increased chance to contain essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Essences"
+   },
+   "map has #% increased chance to contain rogue exiles": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Rogue Exiles"
+   },
+   "map has #% increased chance to contain shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Shrines"
+   },
+   "map has #% increased chance to contain strongboxes": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Strongboxes"
+   },
+   "map has #% increased magic monsters": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Magic Monsters"
+   },
+   "map has #% increased monster rarity": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Monster Rarity"
+   },
+   "map has #% increased number of rare monsters": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased number of Rare Monsters"
+   },
+   "map is inhabited by # additional rogue exile": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map is inhabited by 1 additional Rogue Exile"
+   },
+   "monsters have #% increased effectiveness": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters have #% increased Effectiveness"
+   },
+   "unique monsters have # additional rare modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unique Monsters have 1 additional Rare Modifier"
+   }
+  },
+  "Overseer": {
+   "#% increased experience gain in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Experience gain in Map"
+   },
+   "#% increased gold found in map": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Gold found in Map"
+   },
+   "#% increased pack size in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size in Map"
+   },
+   "#% increased quantity of items dropped by map bosses": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Items dropped by Map Bosses"
+   },
+   "#% increased quantity of waystones dropped by map bosses": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones dropped by Map Bosses"
+   },
+   "#% increased quantity of waystones found in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones found in Map"
+   },
+   "#% increased rarity of items dropped by map bosses": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items dropped by Map Bosses"
+   },
+   "#% increased rarity of items found in map": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items found in Map"
+   },
+   "map bosses grant #% increased experience": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map Bosses grant #% increased Experience"
+   },
+   "map contains # additional azmeri spirit": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains 1 additional Azmeri Spirit"
+   },
+   "map contains # additional azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Azmeri Spirits"
+   },
+   "map contains # additional essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Essences"
+   },
+   "map contains # additional rare chests": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Rare Chests"
+   },
+   "map contains # additional shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Shrines"
+   },
+   "map contains # additional strongboxes": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Strongboxes"
+   },
+   "map contains an additional essence": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Essence"
+   },
+   "map contains an additional shrine": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Shrine"
+   },
+   "map contains an additional strongbox": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Strongbox"
+   },
+   "map contains an additional summoning circle": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Summoning Circle"
+   },
+   "map has # additional random modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "Map has 1 additional random Modifier"
+   },
+   "map has #% increased chance to contain a summoning circle": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain a Summoning Circle"
+   },
+   "map has #% increased chance to contain azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Azmeri Spirits"
+   },
+   "map has #% increased chance to contain essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Essences"
+   },
+   "map has #% increased chance to contain rogue exiles": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Rogue Exiles"
+   },
+   "map has #% increased chance to contain shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Shrines"
+   },
+   "map has #% increased chance to contain strongboxes": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Strongboxes"
+   },
+   "map has #% increased magic monsters": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Magic Monsters"
+   },
+   "map has #% increased monster rarity": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Monster Rarity"
+   },
+   "map has #% increased number of rare monsters": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased number of Rare Monsters"
+   },
+   "map is inhabited by # additional rogue exile": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map is inhabited by 1 additional Rogue Exile"
+   },
+   "monsters have #% increased effectiveness": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters have #% increased Effectiveness"
+   },
+   "unique monsters have # additional rare modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unique Monsters have 1 additional Rare Modifier"
+   }
+  },
+  "Ritual": {
+   "#% increased experience gain in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Experience gain in Map"
+   },
+   "#% increased gold found in map": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Gold found in Map"
+   },
+   "#% increased pack size in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size in Map"
+   },
+   "#% increased quantity of waystones found in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones found in Map"
+   },
+   "#% increased rarity of items found in map": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items found in Map"
+   },
+   "deferring favours at ritual altars in map costs #% reduced tribute": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Deferring Favours at Ritual Altars in Map costs #% reduced Tribute"
+   },
+   "favours deferred at ritual altars in map reappear #% sooner": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Favours Deferred at Ritual Altars in Map reappear #% sooner"
+   },
+   "favours rerolled at ritual altars in map have #% chance to cost no tribute": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Favours Rerolled at Ritual Altars in Map have #% chance to cost no Tribute"
+   },
+   "map contains # additional azmeri spirit": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains 1 additional Azmeri Spirit"
+   },
+   "map contains # additional rare chests": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Rare Chests"
+   },
+   "map contains an additional essence": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Essence"
+   },
+   "map contains an additional shrine": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Shrine"
+   },
+   "map contains an additional strongbox": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Strongbox"
+   },
+   "map contains an additional summoning circle": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Summoning Circle"
+   },
+   "map has # additional random modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "Map has 1 additional random Modifier"
+   },
+   "map has #% increased chance to contain a summoning circle": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain a Summoning Circle"
+   },
+   "map has #% increased chance to contain azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Azmeri Spirits"
+   },
+   "map has #% increased chance to contain essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Essences"
+   },
+   "map has #% increased chance to contain rogue exiles": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Rogue Exiles"
+   },
+   "map has #% increased chance to contain shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Shrines"
+   },
+   "map has #% increased chance to contain strongboxes": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Strongboxes"
+   },
+   "map has #% increased magic monsters": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Magic Monsters"
+   },
+   "map has #% increased monster rarity": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Monster Rarity"
+   },
+   "map has #% increased number of rare monsters": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased number of Rare Monsters"
+   },
+   "map is inhabited by # additional rogue exile": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map is inhabited by 1 additional Rogue Exile"
+   },
+   "monsters have #% increased effectiveness": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters have #% increased Effectiveness"
+   },
+   "monsters sacrificed at ritual altars in map grant #% increased tribute": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters Sacrificed at Ritual Altars in Map grant #% increased Tribute"
+   },
+   "rerolling favours at ritual altars in map costs #% reduced tribute": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Rerolling Favours at Ritual Altars in Map costs #% reduced Tribute"
+   },
+   "revived monsters from ritual altars in map have #% increased chance to be magic": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Revived Monsters from Ritual Altars in Map have #% increased chance to be Magic"
+   },
+   "revived monsters from ritual altars in map have #% increased chance to be rare": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Revived Monsters from Ritual Altars in Map have #% increased chance to be Rare"
+   },
+   "ritual altars in map allow rerolling favours # additional times": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Ritual Altars in Map allow rerolling Favours # additional times"
+   },
+   "ritual favours in map have #% increased chance to be omens": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Ritual Favours in Map have #% increased chance to be Omens"
+   },
+   "unique monsters have # additional rare modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unique Monsters have 1 additional Rare Modifier"
+   }
+  },
+  "Temple": {
+   "# extra pack of monsters around vaal beacons in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "1 extra pack of Monsters around Vaal Beacons in Map"
+   },
+   "#% chance for an extra packs of monsters around vaal beacons in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "D",
+      "source": "owner"
+     }
+    ],
+    "text": "#% chance for an extra packs of Monsters around Vaal Beacons in Map"
+   },
+   "#% chance to add a vaal beacon unique monster to the map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "D",
+      "source": "owner"
+     }
+    ],
+    "text": "#% chance to add a Vaal Beacon Unique Monster to the Map"
+   },
+   "#% chance to gain an additional crystal from vaal beacons in map": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "#% chance to gain an additional Crystal from Vaal Beacons in Map"
+   },
+   "#% increased chance vaal beacon chests are rare in map": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased chance Vaal Beacon Chests are Rare in Map"
+   },
+   "#% increased chance vaal beacons summon additional monsters in map": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased chance Vaal Beacons summon additional Monsters in Map"
+   },
+   "#% increased experience gain in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Experience gain in Map"
+   },
+   "#% increased gold found in map": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Gold found in Map"
+   },
+   "#% increased pack size for monsters around vaal beacons in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size for Monsters around Vaal Beacons in Map"
+   },
+   "#% increased pack size in map": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Pack Size in Map"
+   },
+   "#% increased quantity of waystones found in map": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Quantity of Waystones found in Map"
+   },
+   "#% increased rarity of items found in map": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "#% increased Rarity of Items found in Map"
+   },
+   "map contains # additional azmeri spirit": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains 1 additional Azmeri Spirit"
+   },
+   "map contains # additional rare chests": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains # additional Rare Chests"
+   },
+   "map contains an additional essence": {
+    "affix": "Prefix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Essence"
+   },
+   "map contains an additional shrine": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Shrine"
+   },
+   "map contains an additional strongbox": {
+    "affix": "Suffix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Strongbox"
+   },
+   "map contains an additional summoning circle": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map contains an additional Summoning Circle"
+   },
+   "map has # additional random modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     },
+     {
+      "note": "owner rating, 19 Nov 2026",
+      "points": 1,
+      "said": "S",
+      "source": "owner"
+     }
+    ],
+    "text": "Map has 1 additional random Modifier"
+   },
+   "map has #% increased chance to contain a summoning circle": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain a Summoning Circle"
+   },
+   "map has #% increased chance to contain azmeri spirits": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Azmeri Spirits"
+   },
+   "map has #% increased chance to contain essences": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Essences"
+   },
+   "map has #% increased chance to contain rogue exiles": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Rogue Exiles"
+   },
+   "map has #% increased chance to contain shrines": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Shrines"
+   },
+   "map has #% increased chance to contain strongboxes": {
+    "affix": "Suffix",
+    "rating": "ignore",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "ignore",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased chance to contain Strongboxes"
+   },
+   "map has #% increased magic monsters": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Magic Monsters"
+   },
+   "map has #% increased monster rarity": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased Monster Rarity"
+   },
+   "map has #% increased number of rare monsters": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map has #% increased number of Rare Monsters"
+   },
+   "map is inhabited by # additional rogue exile": {
+    "affix": "Prefix",
+    "rating": "normal",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "normal",
+      "source": "shipped"
+     }
+    ],
+    "text": "Map is inhabited by 1 additional Rogue Exile"
+   },
+   "monsters have #% increased effectiveness": {
+    "affix": "Prefix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Monsters have #% increased Effectiveness"
+   },
+   "unique monsters have # additional rare modifier": {
+    "affix": "Suffix",
+    "rating": "high",
+    "sources": [
+     {
+      "note": "default_rules.json and the built-in defaults",
+      "points": 1,
+      "said": "high",
+      "source": "shipped"
+     }
+    ],
+    "text": "Unique Monsters have 1 additional Rare Modifier"
+   }
+  }
+ },
+ "version": 1
+}

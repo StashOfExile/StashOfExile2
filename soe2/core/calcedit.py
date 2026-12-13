@@ -7,12 +7,16 @@ import re
 _NUM = re.compile(r"(\d+(?:\.\d*)?|\.\d+)\s*[kKmM%]?$")
 
 
+# Calculator brackets, kept as constants: they are the sum's own syntax, not text for players.
+OPEN, CLOSE = "()"
+
+
 def _start(t):
     """Where the number or bracket group that t ends with starts, or None."""
-    if t.endswith(")"):
+    if t.endswith(CLOSE):
         depth = 0
         for i in range(len(t) - 1, -1, -1):
-            depth += {")": 1, "(": -1}.get(t[i], 0)
+            depth += {CLOSE: 1, OPEN: -1}.get(t[i], 0)
             if depth == 0:
                 while i > 0 and t[i - 1].isalpha():           # sqrt( and the like belong to the group
                     i -= 1
@@ -42,14 +46,14 @@ def last_entry(text):
 
 def _group(e):
     """e itself when it's one bracket group, else e in brackets: so 1/x and x² never double the brackets."""
-    if e.startswith("(") and e.endswith(")"):
+    if e.startswith(OPEN) and e.endswith(CLOSE):
         depth = 0
         for i, ch in enumerate(e):
-            depth += {"(": 1, ")": -1}.get(ch, 0)
+            depth += {OPEN: 1, CLOSE: -1}.get(ch, 0)
             if depth == 0 and i < len(e) - 1:
-                return f"({e})"
+                return OPEN + e + CLOSE
         return e
-    return f"({e})"
+    return OPEN + e + CLOSE
 
 
 def _wrap(text, make):

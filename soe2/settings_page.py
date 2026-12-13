@@ -15,10 +15,11 @@ from .config import (
     save_json, SETTINGS, STATUS_OPTIONS, DEFAULTS,
 )
 from .inplace import set_cfg
-from .style import C, MONO, SegBook, KeyCapture, Tooltip
+from .style import C, MONO, SegBook, KeyCapture, Tooltip, autowrap
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 from .chrome import section as chrome_section
+from .ui import fieldmark
 
 
 # 2.125.5: two choices, as on Price Checks. Drawer build: each names one place - "In the app" (the Drawer or your full
@@ -81,12 +82,12 @@ class SettingsPage:
 
         from .overlay import key_label
         pck = key_label(SETTINGS.get("pc_key") or "Ctrl+D")
-        self.set_anchors["pc_single"] = self.settings_group("Price checking", f"SINGLE PRICE CHECKS ({pck.upper()})",
+        self.set_anchors["pc_single"] = self.settings_group("Price checking", f"SINGLE PRICE CHECKS · {pck.upper()}",
                                                             used=(PC, CARD))
         row = section("Price checking", "Where the price shows", "Hover an item in game and press your price check "
                                                                   "key. In the app only: the Drawer opens on Price Checks, "
                                                                   "the game keeps the keyboard. Price check overlay: a "
-                                                                  "card over the game.")
+                                                                  "card on the Overlay.")
         self.pc_set_vars = getattr(self, "pc_set_vars", None) or {}
         self.pc_set_vars["pc_popup"] = self.pc_pop_var()
         tk.Label(row, text=f"{pck} shows it", **lab).pack(side="left", padx=(0, 8))
@@ -115,6 +116,8 @@ class SettingsPage:
         ttk.Checkbutton(row, text="Play a sound when a price check finishes", variable=v2, style="Card.TCheckbutton",
                         command=lambda: (SETTINGS.__setitem__("pc_sound", bool(v2.get())),
                                          save_json("settings.json", SETTINGS))).pack(side="left", padx=(16, 0))
+        from .style import flowify
+        flowify(row)                                      # i0502: the tick boxes wrap in the Drawer, never cut off
         # 2.125.5 (feedback): the overlay's close key lives on Keys only (it was shown here too)
         # 2.131.2 (feedback: asking to rate mods needs an opt-in): off until you say
         row = section("Price checking", "Mods you haven't rated", "Your ratings tune every price check of items like "
@@ -127,7 +130,7 @@ class SettingsPage:
         tk.Label(row, text="A price check asks you to grade one such mod, S to F, as in Mod Lab.", bg=P2,
                  fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(12, 0))
 
-        self.set_anchors["pc_bulk"] = self.settings_group("Price checking", "BULK PRICING (CTRL+ALT+C)", used=(BP,))
+        self.set_anchors["pc_bulk"] = self.settings_group("Price checking", "BULK PRICING · CTRL+ALT+C", used=(BP,))
         # 2.125.5 (feedback: they added nothing or did not work): no Skip cheap items - every item is searched
         row = section("Price checking", "The list", "What happens in Bulk Pricing's list as items are priced.")
         ttk.Checkbutton(row, text="Play a sound when Bulk Pricing finishes", variable=self.snd_var,
@@ -142,7 +145,8 @@ class SettingsPage:
                         command=self.on_copy_marker).pack(side="left")
         tk.Label(row, text="for", **lab).pack(side="left", padx=(16, 4))
         self.mark_secs = tk.StringVar(value=str(SETTINGS.get("copy_marker_secs", 10)))
-        sp = ttk.Spinbox(row, from_=1, to=600, textvariable=self.mark_secs, width=5, command=self.on_copy_marker)
+        sp = fieldmark.nolinks(
+            ttk.Spinbox(row, from_=1, to=600, textvariable=self.mark_secs, width=5, command=self.on_copy_marker))
         sp.pack(side="left")
         sp.bind("<FocusOut>", lambda e: self.on_copy_marker())
         tk.Label(row, text="seconds", **lab).pack(side="left", padx=(4, 16))
@@ -202,6 +206,13 @@ class SettingsPage:
         SETTINGS["greet_playful"] = bool(self.greet_var.get())
         save_json("settings.json", SETTINGS)
 
+    def patch_alert_switch(self):
+        SETTINGS["patch_alert_off"] = not self.patch_alert_var.get()
+        save_json("settings.json", SETTINGS)
+        dash = getattr(getattr(self, "shell", None), "modules", {}).get("dashboard")
+        if getattr(dash, "page", None) is not None:
+            dash.page.later()
+
     def dash_worth_switch(self):
         SETTINGS["dash_worth_off"] = not self.dash_worth_var.get()
         save_json("settings.json", SETTINGS)             # (the Dashboard draws itself each time it is opened)
@@ -229,8 +240,8 @@ class SettingsPage:
             elif kind not in ("bool", "switch"):
                 cur = SETTINGS.get(key, DEFAULTS[key])
                 v = tk.StringVar(value=str(round(float(cur) * 100)) if kind == "pct" else str(cur))
-                sp = ttk.Spinbox(g, from_=lo, to=hi, increment=step, width=6, textvariable=v,
-                                 command=lambda k=key: self.on_fine(k))
+                sp = fieldmark.nolinks(ttk.Spinbox(g, from_=lo, to=hi, increment=step, width=6, textvariable=v,
+                                                   command=lambda k=key: self.on_fine(k)))
                 sp.grid(row=r, column=1, sticky="w")
                 sp.bind("<FocusOut>", lambda e, k=key: self.on_fine(k))
                 sp.bind("<Return>", lambda e, k=key: self.on_fine(k))
@@ -300,7 +311,7 @@ class SettingsPage:
         srow.pack(fill="x", padx=12, pady=(8, 0))
         tk.Label(srow, text="Search settings", bg=C["panel"], fg=C["muted"]).pack(side="left", padx=(0, 8))
         self.set_q = tk.StringVar()
-        se = ttk.Entry(srow, textvariable=self.set_q, width=40)
+        se = fieldmark.nolinks(ttk.Entry(srow, textvariable=self.set_q, width=40))
         se.pack(side="left")
         se.bind("<Return>", lambda e: self.settings_search(go=True))
         se.bind("<Escape>", lambda e: self.set_q.set(""))
@@ -376,6 +387,13 @@ class SettingsPage:
                         command=self.greet_switch).pack(side="left")
         tk.Label(grow, text="Off: Good morning, Good afternoon or Good evening.", bg=P2, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
+        prow = tk.Frame(row.master, bg=P2)              # n20261130y owner: the one switch for new patch notes
+        prow.pack(fill="x", pady=(8, 0))
+        self.patch_alert_var = tk.BooleanVar(value=not SETTINGS.get("patch_alert_off"))
+        ttk.Checkbutton(prow, text="Alert me to new patch notes", variable=self.patch_alert_var,
+                        style="Card.TCheckbutton", command=self.patch_alert_switch).pack(side="left")
+        tk.Label(prow, text="A badge on the Dashboard, and a tray note while the app is in the tray.", bg=P2,
+                 fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
         wrow = tk.Frame(row.master, bg=P2)              # 2.116.0 (P10): from Price checking › Advanced fine tuning -
         wrow.pack(fill="x", pady=(8, 0))                # they're about the app's windows, not prices
         self.build_fine_tuning(wrow, keys=self.FINE_WINDOW, defaults=False)
@@ -405,8 +423,8 @@ class SettingsPage:
         fmt = SETTINGS.get("clock_format", "auto")
         if fmt not in ("12", "24"):
             fmt = "24" if windows_24h() else "12"
-        self.clock_var = tk.StringVar(value={"12": "12-hour (3:45 PM)", "24": "24-hour (15:45)"}[fmt])
-        cb = dropdown(row, self.clock_var, ["12-hour (3:45 PM)", "24-hour (15:45)"], width=20,
+        self.clock_var = tk.StringVar(value={"12": "12-hour, 3:45 PM", "24": "24-hour, 15:45"}[fmt])
+        cb = dropdown(row, self.clock_var, ["12-hour, 3:45 PM", "24-hour, 15:45"], width=20,
                       on_pick=lambda _v: self.on_clock())
         cb.pack(side="left")
         # (2.120.0: the clock on the overlay's bar is switched in Overlay › On the Overlay, with the other
@@ -434,9 +452,9 @@ class SettingsPage:
 
         # 2.58.0 - 2.143.0: the overlay's look was here too. Nav phase 2: it lives on Overlay › Appearance (one place);
         # Appearance is the app's own look - this line points the way
-        self.ov_look_top = self.settings_group("Appearance", "OVER THE GAME")
-        row = section("Appearance", "Overlay", "The overlay's Layout, Style and Opacity are on Overlay › Appearance.")
-        ttk.Button(row, text="Open Overlay › Appearance", command=lambda: self.ovh_open("Appearance")).pack(side="left")
+        self.ov_look_top = self.settings_group("Appearance", "OVERLAY")
+        row = section("Appearance", "Overlay", "The overlay's Layout, Style and Opacity are on Overlay › Layout and Style.")
+        ttk.Button(row, text="Open Overlay › Layout and Style", command=lambda: self.ovh_open("Layout and Style")).pack(side="left")
 
         # ======== Keys (2.116.0, P10: Hotkeys and Chat commands on one tab)
         row = section("Keybinds", "Hotkeys", "Every key the app listens for. Click a box and press the key, with Ctrl, "
@@ -464,7 +482,7 @@ class SettingsPage:
         # 2.59.0: settings that had no place in the app (only in settings.json)
         # 2.120.0 (UX pass 2: settings most players never need, in one place): the game's window title (was General ›
         # Game) (2.132.0: Hide the overlay from screen captures went back to Overlay › Options)
-        row = section("Advanced", "Over the game", "The overlay and the in-game keys work only while the game's window "
+        row = section("Advanced", "Game window", "The overlay and the in-game keys work only while the game's window "
                                                    "is in front. With the game open, Detect finds its window. You can "
                                                    "also pick any open window from the list.")
         g = tk.Frame(row, bg=P2)
@@ -518,9 +536,17 @@ class SettingsPage:
                    self._say("Nothing logged yet - no errors, crashes or freezes.", 6)).pack(side="left", padx=(8, 0))
         self.adv_log_paint()
         self.debug_var = tk.BooleanVar(value=bool(SETTINGS.get("debug_mode")))
-        ttk.Checkbutton(row, text="Debug mode - every trade-site request, with its answer and time, in the app's "
-                                  "log, and a debug line in the status bar", variable=self.debug_var,
-                        command=self.dev_paint, style="Card.TCheckbutton").pack(anchor="w", pady=(8, 0))
+        # A ttk tick box can't wrap: the name is the tick box, the rest of the line a label that wraps beside it
+        dbg = tk.Frame(row, bg=P2)
+        dbg.pack(fill="x", pady=(8, 0))
+        dbg_cb = ttk.Checkbutton(dbg, text="Debug mode", variable=self.debug_var, command=self.dev_paint,
+                                 style="Card.TCheckbutton")
+        dbg_cb.pack(side="left", anchor="n")
+        dbg_more = autowrap(tk.Label(dbg, text="- every trade-site request, with its answer and time, in the app's "
+                                               "log, and a debug line in the status bar", bg=P2, fg=C["text"],
+                                     anchor="w", font=("Segoe UI", 10)))
+        dbg_more.pack(side="left", fill="x", expand=True, anchor="n", padx=(4, 0), pady=(1, 0))
+        dbg_more.bind("<Button-1>", lambda e: dbg_cb.invoke())
         ur = tk.Frame(row, bg=P2)
         ur.pack(fill="x", pady=(8, 0))
         ttk.Button(ur, text="Unmatched mods…", command=self.unmatched_open).pack(side="left")
@@ -537,6 +563,9 @@ class SettingsPage:
         ch = ttk.Button(row, text="Change…", command=self.data_dir_change, style="Quiet.TButton")   # 2.131.0: portable
         ch.pack(side="left")
         Tooltip(ch, "Moves your data to another folder, like a USB stick; the old folder is kept.")
+        row = section("Advanced", "Settings backup", "A copy of your settings each day; the last 7 are kept.")
+        from .pages import settings_backup
+        self.setbak_parts = settings_backup.build(self, row, P2)
         # 2.59.0: the game's log file. UI overhaul (owner): beside Data folder - both are where files live - and one line
         row = section("Advanced", "Game log", "The app reads the game's log, Client.txt, for zone changes, whispers, "
                                              "deaths and run times. It never changes the file.")
@@ -728,9 +757,9 @@ class SettingsPage:
             tv.heading(cid, text=title)
             tv.column(cid, width=w, minwidth=30, stretch=st, anchor="center" if cid == "kind" else "w")
         sortable(tv, {"msg": "word"})      # When is a time of day over several days: the list stays newest first
-        tv.pack(side="left", fill="x", expand=True)
         btns = tk.Frame(box, bg=P2)
-        btns.pack(side="left", anchor="n", padx=(8, 0))
+        btns.pack(side="right", anchor="n", padx=(8, 0))      # packed first: a narrow page shrinks the list, not Clear
+        tv.pack(side="left", fill="x", expand=True)
         self.toast_tv = tv
 
         def fill():
@@ -924,7 +953,7 @@ class SettingsPage:
 
     def on_clock(self):
         from . import shell as _shell
-        fmt = {"12-hour (3:45 PM)": "12", "24-hour (15:45)": "24"}.get(self.clock_var.get(), "auto")
+        fmt = {"12-hour, 3:45 PM": "12", "24-hour, 15:45": "24"}.get(self.clock_var.get(), "auto")
         SETTINGS["clock_format"] = fmt
         _shell.CLOCK["format"] = fmt
         save_json("settings.json", SETTINGS)
@@ -1018,7 +1047,7 @@ class SettingsPage:
 
     def appearance_open(self):
         """2.58.0: the overlay's look (nav phase 2: Overlay › Appearance - it was Settings › Appearance › Over the game)."""
-        self.ovh_open("Appearance")
+        self.ovh_open("Layout and Style")
 
     def ov_opacity_get(self, key="session"):
         """The opacity of the windows over the game (2.56.1: one for all; the timer's is the one kept)."""
@@ -1129,10 +1158,7 @@ class SettingsPage:
                 if not chat_said:
                     tk.Label(f, text="CHAT COMMANDS", bg=P2, fg=C["accent"], font=("Segoe UI", 9, "bold"),
                              anchor="w").grid(row=i, column=0, columnspan=3, sticky="w", pady=(10 if i else 0, 2))
-                    tk.Label(f, text="Set below, next to each command", bg=P2, fg=C["muted"],
-                             font=("Segoe UI", 9), anchor="w").grid(row=i + 1, column=0, columnspan=3, sticky="w",
-                                                                    padx=(12, 0))
-                    i += 2
+                    i += 1
                     chat_said = True
                 continue
             if where == "Overlay" and group != "Overlay" and hasattr(self, "rx_keys"):   # 3.3.0 owner: + Add, as

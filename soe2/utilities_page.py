@@ -12,6 +12,7 @@ from . import buglog
 from .config import save_json, SETTINGS
 from .overlay import MAX_COMMANDS, Overlay, key_label_vk, parse_key
 from .style import C, CAPTURING
+from .ui import fieldmark
 
 # Windows' hook can keep a key from other programs; Linux's watchers only listen. Tests set it to check the gate.
 KEEP_GATE = [sys.platform == "win32"]
@@ -391,8 +392,9 @@ class UtilitiesPage:
                     widgets.append(kc)
                     row.append(v)
                     continue
-                e = tk.Entry(cg, textvariable=v, width=w, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                             relief="flat", highlightthickness=1, highlightbackground=C["line"])
+                e = fieldmark.nolinks(
+                    tk.Entry(cg, textvariable=v, width=w, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+                             relief="flat", highlightthickness=1, highlightbackground=C["line"]))
                 e.grid(row=i + 2, column=col, sticky="w", padx=(0, 8), pady=1)
                 widgets.append(e)
                 v.trace_add("write", lambda *_a: self.ov_save_soon())       # 2.59.0: saves as you type
@@ -573,8 +575,7 @@ class UtilitiesPage:
             self._say("Notes is switched off: Overlay › On the Overlay › Notes.", 10)
             return False
         ov.show_notes()
-        self._say("Notes is on the overlay bar, under Notes ▾, and shows while the game is in front. Double-click a tab to "
-                  "rename it; right-click for more.", 10)
+        self._say("Notes is on the Overlay, under Notes ▾.", 10)
         return True
 
     def keys_for_binds(self):

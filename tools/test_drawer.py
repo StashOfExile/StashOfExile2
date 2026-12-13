@@ -663,7 +663,7 @@ def a_T11(ctx):
     ctx.check(tabs is not None and tabs.winfo_ismapped(), "the Drawer shows the page's tabs (Check, History)")
     from soe2.sidebar import RAIL
     ctx.check(int(float(str(sb.cget("width")))) == RAIL, f"the rail is the Drawer's wide one: {sb.cget('width')}")
-    ctx.check(sb.rail_label("rates") == "Rates" and sb.rail_label("pricecheck") == "Price Checks",
+    ctx.check(sb.rail_label("rates") == "Exchange Rates" and sb.rail_label("pricecheck") == "Price Checks",
               f"rail labels: {sb.rail_label('rates')!r} {sb.rail_label('pricecheck')!r}")
     ctx.check(not app.pc_layout_wide(), "Price Checks is one column in the Drawer (the listings under the card)")
     app.drawer_cfg()["share"] = D.SHARE
@@ -1088,6 +1088,9 @@ def child(out, ids, res_path=None):
     import faulthandler                                    # D5: a child that hangs (a modal box inside a step...)
     faulthandler.dump_traceback_later(285, exit=True)      # says where, in its app_output, before the 300 s kill
     sys.path.insert(0, ROOT)
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    import offline                                         # the app runs as on a PC with no internet
+    offline.on()
     os.chdir(ROOT)
     sys.argv = ["stashofexile2.py"]
     res = {}

@@ -64,3 +64,5 @@ audits/
 *VULN*
 *pentest*
 !/SECURITY.md
+.claude/hookify.*.local.md
+.venv-build/

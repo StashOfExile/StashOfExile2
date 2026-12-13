@@ -26,6 +26,9 @@ import webbrowser
 from . import buglog
 from . import moneymakers as MM
 from .core import atlastrees as AT
+from .core import linkscan as LS
+from .core import sourcelinks as SL
+from .core import stratparts as SP
 from . import themes as TH
 from .config import SETTINGS
 from .style import C
@@ -33,6 +36,7 @@ from .stratview import R, _rr_points
 
 TAB_STRATS = MM.TAB_STRATS
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui import fieldmark
 
 PLAY = MM.TAG_GROUPS["Play style"]
 ALSO = MM.TAG_GROUPS["Also uses"]                 # the mechanics: the first picked is the main one, the rest Also uses
@@ -93,7 +97,11 @@ class StratNewPage:
             # 3.0.6 (owner): some strats need no atlas master - a saved strat with none picked had said so
             "no_master": bool(not new and s.get("name") and not any((s.get("masters") or {}).values())),
             "trees": {k: list(v) for k, v in (s.get("atlas_trees") or {}).items() if v}, "ttab": None,
+            "genesis": [str(i) for i in s.get("genesis_tree") or []],
             "loot": list(s.get("loot") or []),
+            # r191 owner: the author's own Cost per run and Profit Per Hour, each a price box's holder
+            "cost_run": {"est": s["est_cost"]} if isinstance(s.get("est_cost"), dict) else {},
+            "profit_hr": {"est": s["est_profit"]} if isinstance(s.get("est_profit"), dict) else {},
             "league": s.get("league") or own, "msg": None,
             "gen": 0, "job": None,
         }
@@ -227,23 +235,34 @@ class StratNewPage:
             sh.set_open_item("money", str(s.get("name") or "")[:24] or None if s else None, under=TAB_STRATS)
 
     # ------------------------------------------------------------------ the typed fields (real entries on the canvas)
-    def _mm_new_entry(self, value="", hint="", lines=0, right=False):
+    def _mm_new_entry(self, value="", hint="", lines=0, right=False, link_field=None, choices=None):
         """A field drawn on the page: an Entry (right: a number, right-aligned), or (lines) a Text that grows with its
-        lines; hint shows while empty."""
+        lines; hint shows while empty. link_field: a URL field's name for the link checker; else it takes no links.
+        choices: a typeable dropdown over them that takes free text too, never a link."""
         cv = self.mm_new_cv
         kw = dict(bg=C["odd"], fg=C["text"], insertbackground=C["text"], relief="flat", highlightthickness=1,
                   highlightbackground=C["line"], highlightcolor=C["accent"], font=F10)
         if lines:
-            w = tk.Text(cv, height=1, wrap="word", padx=8, pady=8, undo=True, bd=0, **kw)
+            w = fieldmark.field(tk.Text(cv, height=1, wrap="word", padx=8, pady=8, undo=True, bd=0, **kw), link_field)
             w.insert("1.0", value)
             w.bind("<<Modified>>", lambda e: (w.edit_modified(False), self._mm_new_typed()))
             w.edit_modified(False)
 
             def empty():
                 return not w.get("1.0", "end-1c")
+        elif choices is not None:
+            from .ui.dropdown import dropdown
+            var = tk.StringVar(value=value)
+            w = dropdown(cv, var, choices, free=True, font=F10)
+            w.var = var
+            var.trace_add("write", lambda *_a: self._mm_new_typed())
+
+            def empty():
+                return not var.get()
         else:
             var = tk.StringVar(value=value)
-            w = tk.Entry(cv, textvariable=var, bd=7, justify="right" if right else "left", **kw)   # (bd: its padding)
+            w = fieldmark.field(tk.Entry(cv, textvariable=var, bd=7, justify="right" if right else "left", **kw),
+                                link_field)   # (bd: its padding)
             w.var = var
             var.trace_add("write", lambda *_a: self._mm_new_typed())
 
@@ -280,7 +299,8 @@ class StratNewPage:
         lg = self.mm_new_leagues()
         nw["league_var"] = tk.StringVar(value=(getattr(self, "mm_nd", None) or {}).get("league") or (lg[0] if lg else ""))
         nw["league"] = dropdown(cv, nw["league_var"], lg, on_pick=lambda v: self.mm_new_pick("league", v), width=24)
-        nw["loot"] = self._mm_new_entry("", "Add an item…")
+        nw["loot"] = self._mm_new_entry("", "Add an item…", choices=self.mm_new_loot_names())
+        nw["loot"].bind("<<ComboboxSelected>>", lambda e: self.mm_new_loot_add(), add="+")
         nw["loot"].bind("<Return>", lambda e: self.mm_new_loot_add())
         nw["loot"].bind("<FocusOut>", lambda e: self.mm_new_loot_add(), add="+")
         src = (s.get("sources") or [{}])[0]
@@ -288,7 +308,8 @@ class StratNewPage:
                                      else "") if x)
         nw["tips"] = self._mm_new_entry("\n".join(s.get("tips") or []), "One per line", lines=1)
         nw["risks"] = self._mm_new_entry("\n".join(s.get("risks") or []), "What can go wrong", lines=1)
-        nw["source"] = self._mm_new_entry(stext, "Link to the guide or video, and its author")
+        nw["source"] = self._mm_new_entry(stext, "Link to the guide or video, and its author",
+                                          link_field="source")
         nw["hand_q"] = self._mm_new_entry("", "Search…")                           # the by-hand pickers
         nw["hand_rows"] = {r: self._mm_new_entry("", "min", right=True) for r in ROWS}
         nw["hand_rows_max"] = {r: self._mm_new_entry("", "max", right=True) for r in ROWS}
@@ -328,6 +349,8 @@ class StratNewPage:
     def mm_new_loot_add(self, text=None):
         """Add an item… (Enter): a Loot to sell chip."""
         nw, d = self.mm_nw, self.mm_nd
+        if text is None and fieldmark.reason(nw["loot"]):
+            return None                                  # a no-links box: a link stays in it, its line says why
         text = (self._mm_val(nw["loot"]) if text is None else text).strip()
         if not text:
             return None
@@ -337,6 +360,15 @@ class StratNewPage:
         nw["loot"].var.set("")
         self.mm_new_cv.later(1)
         return d["loot"]
+
+    def mm_new_loot_names(self):
+        """r191 owner: Loot to sell offers the Currency Exchange items the app knows; any other name can be typed."""
+        try:
+            from .gamedata import load
+            return SP.exchange_names(load().get("currency") or {})
+        except Exception:
+            buglog.caught()
+            return []
 
     def mm_new_loot_remove(self, item):
         self.mm_nd["loot"] = [x for x in self.mm_nd["loot"] if x != item]
@@ -711,7 +743,9 @@ class StratNewPage:
     # fragment; each one has Regex (copies its stash search) and Trade site (opens its search in your browser).
     def mm_new_cost(self):
         """-> (run_cost dict or None, False) from the prices typed for the items as they are now."""
-        return MM.run_cost({"items": self.mm_new_items()}), False
+        d = self.mm_nd
+        return MM.run_cost({"items": self.mm_new_items(),
+                            "est_cost": SP.money_field((d.get("cost_run") or {}).get("est"), MM.div_value)}), False
 
     PRICE_UNITS = (("div", "Divine Orb"), ("chaos", "Chaos Orb"), ("ex", "Exalted Orb"), ("vaal", "Vaal Orb"),
                    ("annul", "Orb of Annulment"))     # r125 owner: these five, in this order
@@ -759,8 +793,8 @@ class StratNewPage:
                 return False
         look = dict(bg=C["odd"], fg=C["text"], relief="flat", highlightthickness=1, highlightbackground=C["line"],
                     highlightcolor=C["accent"], font=F10)  # r122 owner: the same look as the page's other fields
-        e = tk.Entry(fr, textvariable=var, width=6, justify="right", bd=7, insertbackground=C["text"],
-                     validate="key", validatecommand=(cv.register(ok), "%P"), **look)
+        e = fieldmark.nolinks(tk.Entry(fr, textvariable=var, width=6, justify="right", bd=7, insertbackground=C["text"],
+                                       validate="key", validatecommand=(cv.register(ok), "%P"), **look))
         e.pack(side="left", fill="y")
         wide = max(len(n) for n in names) + 3            # r124 owner: one width, never resized by the name
         pick = tk.Label(fr, textvariable=unit, width=wide, anchor="w", padx=8, cursor="hand2", takefocus=1, **look)
@@ -877,19 +911,15 @@ class StratNewPage:
         self.mm_new_cv.later(1)
 
     def mm_new_fragment_menu(self, tag=None):
-        """+ Fragment ▾: every fragment, A to Z."""
+        """+ Fragment ▾: the game's fragments under its own group titles. r193 owner: Ultimatum, then Pinnacle."""
         from .style import menu_popup
         m = menu_theme(self.root)
-        names = MM.fragments()                           # r121 owner: Reliquary keys in their own group
-        keys = [n for n in names if "Reliquary Key" in n]
-        for name in [n for n in names if n not in keys]:
-            m.add_command(label=name, command=lambda n=name: self.mm_new_add_fragment(n))
-        if keys:
-            sm = menu_theme(m)
-            for name in keys:
-                sm.add_command(label=name, command=lambda n=name: self.mm_new_add_fragment(n))
-            m.add_separator()
-            m.add_cascade(label="Reliquary keys", menu=sm)
+        for i, (title, names) in enumerate(MM.fragment_groups()):
+            if i:
+                m.add_separator()
+            m.add_command(label=title, state="disabled")
+            for name in names:
+                m.add_command(label=name, command=lambda n=name: self.mm_new_add_fragment(n))
         self.mm_last_menu = m
         if tag:
             x, y = self.mm_new_cv.at_root(tag)
@@ -946,7 +976,20 @@ class StratNewPage:
                                        list(d["keep_tags"])))
         s["masters"] = {m: list(v) for m, v in d["masters"].items() if v}
         s["atlas_trees"] = {k: list(v) for k, v in d["trees"].items() if v}
+        if d.get("genesis"):                             # n20261209g1: the Genesis Tree picks, a Breach strat's
+            s["genesis_tree"] = list(d["genesis"])
+        else:
+            s.pop("genesis_tree", None)
         s["items"] = self.mm_new_items()
+        for key, field in (("cost_run", "est_cost"), ("profit_hr", "est_profit")):
+            est = d[key].get("est")
+            if est is not None and est is base.get(field):
+                continue                                 # untouched: an older strat's range stays as it was
+            got = SP.money_field(est, MM.div_value)
+            if got:
+                s[field] = got
+            else:
+                s.pop(field, None)
         src = f["source"]
         if src:
             m = URL.search(src)
@@ -955,6 +998,7 @@ class StratNewPage:
                 if m else list(base.get("sources") or [])
         else:
             s["sources"] = list(base.get("sources") or [])[1:]
+        s["sources"] = [x for x in s["sources"] if not isinstance(x, dict) or SL.link_ok(x.get("url"))]
         s["summary"] = base.get("summary") or (f["steps"][0][:200] if f["steps"] else "")
         tablets_rx = self.mm_new_made("tablet")["regex"] if d["cards"] else ""
         s["regex"] = base.get("regex") or (tablets_rx if len(tablets_rx) <= 250 else "")
@@ -985,6 +1029,12 @@ class StratNewPage:
             self.mm_new_cv.later(1)
             return None
         src = self.mm_new_fields()["source"]
+        if not SL.source_ok(src):                       # the Source line's own words first, then every other box
+            d["msg"] = ("✕ " + SL.MESSAGE, "bad")
+            self.mm_new_cv.later(1)
+            return None
+        if not fieldmark.ok_in(self.mm_new_cv):        # owner, 9 Dec: no links outside the Source field
+            return None
         if src and not URL.search(src):
             d["msg"] = ("✕ Source: paste its link too, starting https://…", "bad")
             self.mm_new_cv.later(1)
@@ -997,6 +1047,10 @@ class StratNewPage:
             self.mm_new_cv.later(1)
             return None
         post, base = d.get("post"), d["base"]
+        was = {x["url"] for x in MM.sources_of(base) if x["url"]}
+        for x in MM.sources_of(out):                     # A34: a link typed here waits for the link safety scan
+            if x["url"] and x["url"] not in was:
+                LS.hold(x["url"])
         data = {k: v for k, v in out.items() if k not in ("id", "author")}
         if post and d["suggest"]:                        # 2.85.0: someone else's: a suggestion for its author
             from tkinter import simpledialog
@@ -1055,8 +1109,7 @@ class StratNewPage:
         top = y
         card = cv.card(mx0, y, mx1, y + 10, None, lift=False)
         yy = y + 26
-        parts = (self._nw_part_what, self._nw_part_device, self._nw_part_masters, self._nw_part_trees,
-                 self._nw_part_how, self._nw_part_notes)
+        parts = [getattr(self, "_nw_part_" + k) for k in SP.part_keys()]
         for n, part in enumerate(parts, 1):
             if n > 1:
                 cv.create_line(mx0 + 24, yy, mx1 - 24, yy, fill=cv.c("border"))
@@ -1358,7 +1411,7 @@ class StratNewPage:
         """3.4.1 owner: Price each - one row per waystone, tablet and fragment: its name, how many a map uses, the
         author's price, Regex and Trade site. + Fragment ▾ adds one. The app searches nothing."""
         rows = self.mm_new_price_rows()
-        self.mm_new_prices_tidy([r[0] for r in rows])
+        self.mm_new_prices_tidy([r[0] for r in rows] + [d["cost_run"], d["profit_hr"]])
         label_y, label_x = y + 8, None                   # r123 owner: the label sits over the price boxes
         y += 24
         for i, (h, kind, name, sub) in enumerate(rows):
@@ -1669,9 +1722,38 @@ class StratNewPage:
         from .ui import atlastree as AV
         self._nw_tree_mark = (n, x0 + 38, y + 12)
         self._nw_head(cv, n, any(d["trees"].values()), AV.TITLE, x0, x1, y, note="optional", tags=("nw_tree_mark",))
+        self._nw_genesis_button(cv, d, x1 - 24, y)
         return AV.tree_panel(cv, x0 + 24, x1 - 24, y + 42, AT.editor_keys(d["mechs"]), d["trees"], d["ttab"],
                              self.mm_new_tree_tab, pick=self.mm_new_tree_pick, tag="nwt",
                              clear=self.mm_new_tree_clear, changed=lambda: self.mm_new_tree_changed(cv))
+
+    def _nw_genesis_button(self, cv, d, x1, y):
+        """A Breach strat: Genesis Tree at the part's right, opening its window for picking."""
+        from .core import genesistree as GT
+        from .ui import genesis_window as GW
+        if not GT.farms_it(d["mechs"]) and not d.get("genesis"):
+            return
+        cv.button(x1, y - 6, GW.TITLE, "nw_genesis", lambda: self.mm_new_genesis_open(cv), h=36, anchor="e",
+                  tip=GW.BUTTON_TIP, icon="tree")                 # r191 owner: more obvious
+
+    def mm_new_genesis_open(self, cv):
+        """The Genesis Tree window for picking; its picks go on the strat being made."""
+        from .core import genesistree as GT
+        from .ui import genesis_window as GW
+        d = self.mm_nd
+        tree = GT.load()
+
+        def pick(nid):
+            ids, taken = GT.toggle(d.get("genesis") or [], nid, tree)
+            if taken is None:
+                return None
+            d["genesis"] = ids
+            return ids
+
+        def changed(ids):
+            d["genesis"] = list(ids)
+        self.mm_genesis_win = GW.open_window(self, cv, d.get("genesis") or [], pick=pick, changed=changed)
+        return self.mm_genesis_win
 
     def mm_new_tree_tab(self, key):
         self.mm_nd["ttab"] = key
@@ -1767,6 +1849,25 @@ class StratNewPage:
                 self._nw_place(cv, w, ix, yy, cr - ix, h)
                 return yy + h
             y = self._nw_row(cv, cx, cr, y, label, put, mid=19) + 16
+            if key == "source" and not SL.source_ok(self._mm_val(w)):
+                y = cv.bottom(cv.text(self._nw_cols(cx, cr)[1], y - 10, SL.MESSAGE, F9, fill=cv.c("bad"), anchor="nw",
+                                      tags=("nw_src_bad",)), y) + 14
+        return y - 16
+
+    # ---- 7 Cost per run: r191 owner, for content that takes no waystone or tablet, and the author's Profit Per Hour
+    def _nw_part_cost(self, cv, d, x0, x1, y, n):
+        done, _w = self._nw_line_cost()
+        self._nw_head(cv, n, done, "Cost per run", x0, x1, y, note="optional")
+        cx, cr = x0 + 72, x1 - 24
+        y += 42
+        for key, label in (("cost_run", "Cost per run"), ("profit_hr", MM.PROFIT_PER_HOUR)):
+            box = self.mm_new_price_box(d[key])
+            bw = self.price_box_width(box)
+
+            def put(ix, yy, box=box, bw=bw):
+                self._nw_place(cv, box, ix, yy, bw, 34)
+                return yy + 34
+            y = self._nw_row(cv, cx, cr, y, label, put, mid=17) + 16
         return y - 16
 
     # ---- the bottom: Cancel · Needs · Save strat
@@ -1794,6 +1895,38 @@ class StratNewPage:
         cv.text(sx0 - 12, y + 22, cv.fit(text, F9, max(60, sx0 - x0 - 140)), F9, fill=cv.c(role), anchor="e",
                 tags=("nw_needs",))
         return y + 44 + 22
+
+    # ---- each part's line in Parts: (done?, words)
+    def _nw_line_what(self):
+        f, miss = self.mm_new_fields(), self.mm_new_missing()
+        return bool(f["name"]) and not ({"a mechanic", "a boss"} & set(miss)), "What you farm"
+
+    def _nw_line_device(self):
+        d = self.mm_nd
+        n_t = len(d["cards"])
+        return bool(d["cards"] or d["way"]), f"Map device · {n_t} tablet{'s' if n_t != 1 else ''}"
+
+    def _nw_line_masters(self):
+        d = self.mm_nd
+        _cur, picks = MM.master_of(d["masters"])
+        return (bool(picks) or bool(d.get("no_master")), "Atlas master · none needed" if d.get("no_master") else
+                f"Atlas master · {len(picks)} of {MM.MASTER_PICKS} (optional)")
+
+    def _nw_line_trees(self):
+        return self._nw_tree_parts_line()
+
+    def _nw_line_how(self):
+        f = self.mm_new_fields()
+        return bool(f["steps"]), f"How it goes · {len(f['steps'])} step{'s' if len(f['steps']) != 1 else ''}"
+
+    def _nw_line_notes(self):
+        f = self.mm_new_fields()
+        return bool(f["tips"] or f["risks"] or f["source"]), "Notes (optional)"
+
+    def _nw_line_cost(self):
+        d = self.mm_nd
+        ok = bool((d.get("cost_run") or {}).get("est") or (d.get("profit_hr") or {}).get("est"))
+        return ok, "Cost per run · optional"
 
     # ---- the side panel: How it shows in Find, Cost per map, Parts
     def _nw_side(self, cv, d, x0, x1, y, cols=1):
@@ -1859,18 +1992,7 @@ class StratNewPage:
 
     def _nw_side_check(self, cv, d, x0, x1, y):
         card, yy = self._nw_side_box(cv, x0, x1, y, "Parts")
-        f = self.mm_new_fields()
-        miss = self.mm_new_missing()
-        n_t = len(d["cards"])
-        cur, picks = MM.master_of(d["masters"])
-        rows = ((bool(f["name"]) and not ({"a mechanic", "a boss"} & set(miss)), "What you farm"),
-                (bool(d["cards"] or d["way"]), f"Map device · {n_t} tablet{'s' if n_t != 1 else ''}"),
-                (bool(picks) or bool(d.get("no_master")),
-                 "Atlas master · none needed" if d.get("no_master") else
-                 f"Atlas master · {len(picks)} of {MM.MASTER_PICKS} (optional)"),
-                self._nw_tree_parts_line(),
-                (bool(f["steps"]), f"How it goes · {len(f['steps'])} step{'s' if len(f['steps']) != 1 else ''}"),
-                (bool(f["tips"] or f["risks"] or f["source"]), "Notes (optional)"))
+        rows = [getattr(self, "_nw_line_" + k)() for k in SP.part_keys()]
         for ok, word in rows:
             cv.text(x0 + 16, yy + 6, ("✓ " if ok else "○ ") + word, F9,
                     fill=cv.c("good") if ok else cv.c("text") if "optional" not in word else cv.c("text_muted"),

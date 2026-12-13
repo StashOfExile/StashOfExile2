@@ -298,7 +298,7 @@ class HideList(unittest.TestCase):
         hide = config.P("gamedb_hide.json")
 
         def ids():
-            gamesearch._DATA["rows"] = None
+            gamesearch.forget()                          # (A54: the files are kept by the one loader until then)
             return {r.get("id") for r in gamesearch.load()["rows"]}
         try:
             if os.path.exists(hide):

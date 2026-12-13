@@ -13,6 +13,8 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
+import offline                                             # noqa: E402
+offline.on()                                               # the page asks for mod pictures: none is downloaded
 
 from soe2 import gear as G                                 # noqa: E402
 from soe2 import mods as M                                 # noqa: E402
@@ -60,7 +62,7 @@ class Sidebar(unittest.TestCase):
         names = [g for g, _k in SB.GROUPS]
         self.assertEqual(names[-1], "Codex")
         self.assertNotIn("Tools", names)
-        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "crafthelper", "bossledger", "maps", "library"))
+        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "crafthelper", "bossledger", "maps", "stats", "library"))
         self.assertEqual(SB.group_of("a page nobody listed"), "Codex")
         from soe2.modules.library import Library
         self.assertIsNone(Library.parent, "its own row, not under Price Checks")
@@ -116,21 +118,117 @@ class RichIntro(unittest.TestCase):
             pb.place(x=0, y=0, width=1400)
             root.update()
             wide = pb._rich_layout()[1]
-            self.assertEqual(len(wide), 1, "one line when it fits")
-            keys = [p for line in wide for _x, p, k in line if k]
+            self.assertEqual(len(wide), 2, "mockup B: the lead question, then the rest under it")
+            self.assertEqual([{b for _x, _p, _k, b in line} for line in wide], [{True}, {False}], "only the lead is big")
+            self.assertEqual(" ".join(p.strip() for _x, p, _k, _b in wide[0]).replace(" :", ":"),
+                             "Bored, have a few minutes to kill? Rate some mods:")
+            self.assertGreater(pb._rich_fonts(True)[2], pb._rich_fonts()[2], "the lead line is bigger")
+            keys = [p for line in wide for _x, p, k, _b in line if k]
             self.assertEqual(" ".join(p.strip() for p in keys), "a few minutes Rate some mods everyone's price checks")
             h_wide = pb.height_now()
             pb.place(width=520)
             root.update()
             narrow = pb._rich_layout()[1]
-            self.assertGreater(len(narrow), 1, "wraps in the Drawer")
-            plain, bold, lh = pb._rich_fonts()
+            self.assertGreater(len(narrow), 2, "wraps in the Drawer")
             for line in narrow:
-                x, piece, key = line[-1]
+                x, piece, key, big = line[-1]
+                plain, bold, _lh = pb._rich_fonts(big)
                 self.assertLessEqual(24 + x + (bold if key else plain).measure(piece.rstrip()), 520 - 24, piece)
-            self.assertEqual(pb.height_now(), h_wide + (len(narrow) - 1) * lh, "the header grows a line at a time")
+            grown = sum(pb._rich_fonts(line[0][3])[2] for line in narrow) - sum(
+                pb._rich_fonts(line[0][3])[2] for line in wide)
+            self.assertEqual(pb.height_now(), h_wide + grown, "the header grows a line at a time")
         finally:
             root.destroy()
+
+
+class JewelsList(Saved):
+    """Mockup B, d59: the unique jewels sit in the Jewels list, each with a Unique pill, sorted by a heading."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            cls.root = tk.Tk()
+        except tk.TclError as e:
+            raise unittest.SkipTest(f"no display: {e}")
+        from soe2 import style as S, themes as TH
+        import test_bulk_layout as BL
+        S.apply_look(TH.DEFAULT, cls.root)
+        S.setup_style(cls.root)
+        cls.app = BL.make_app(cls.root)
+        cls.app.refresh_rules = lambda: None
+        cls.body = tk.Frame(cls.root)
+        cls.body.pack(fill="both", expand=True)
+        cls.root.geometry("1400x900+0+0")
+        cls.app.build_ratemods_page(cls.body)
+        cls.app._rm_recount_all()
+        cls.app.rm_view_pick("One at a Time")
+        cls.app.rm_pick("jewel")
+        for _ in range(10):
+            cls.root.update()
+
+    @classmethod
+    def tearDownClass(cls):
+        for job in cls.root.tk.splitlist(cls.root.tk.call("after", "info")):
+            cls.root.tk.call("after", "cancel", job)
+        cls.root.destroy()
+
+    def drawn(self):
+        cv = self.app.rm_setcv
+        cv.later(0)
+        for _ in range(5):
+            self.root.update()
+        return cv
+
+    def test_unique_jewels_in_the_jewels_list_not_uniques(self):
+        groups = dict(self.app.rm_groups())
+        jewels = groups["JEWELS"][0][2]
+        self.assertEqual(jewels[0], RM.JEWEL_SET, "the Jewels set stays first")
+        self.assertIn(("unique:voices", "Voices"), jewels)
+        self.assertNotIn("u:Jewels", [k for k, _t, _kids in groups.get("UNIQUES", [])])
+
+    def test_rows_with_a_unique_pill_and_sort_headings(self):
+        cv = self.drawn()
+        tags = {t for i in cv.find_all() for t in cv.gettags(i)}
+        self.assertIn("set:unique:voices", tags)
+        self.assertIn("cat:jewel:Ruby", tags)
+        self.assertTrue({"jsort:name", "jsort:unique"} <= tags)
+        words = [cv.itemcget(i, "text") for i in cv.find_withtag("set:unique:voices") if cv.type(i) == "text"]
+        self.assertIn("Unique", words, "the mark is a word, never color alone")
+
+    def test_sort_keeps_the_list_widget(self):
+        cv = self.app.rm_setcv
+        self.app.rm_jewel_sort("unique")
+        self.assertEqual(self.app.rm_jsort, ("unique", False))
+        self.drawn()
+        self.assertIs(self.app.rm_setcv, cv)
+        self.assertTrue(cv.winfo_exists())
+        heads = [cv.itemcget(i, "text") for i in cv.find_withtag("jsort:unique")]
+        self.assertEqual(heads, ["Unique ▲"])
+        self.app.rm_jewel_sort("unique")
+        self.assertEqual(self.app.rm_jsort, ("unique", True))
+        self.app.rm_jsort = ("name", False)
+
+    def test_search_shows_only_matching_rows(self):
+        def tags():
+            cv = self.drawn()
+            return {t for i in cv.find_all() for t in cv.gettags(i)}
+        try:
+            self.app.rm_qv.set("voices")
+            got = tags()
+            self.assertIn("set:unique:voices", got)
+            self.assertNotIn("cat:jewel:Ruby", got, "jewel types that don't match stay out")
+            self.assertNotIn("set:jewel", got, "Every mod too")
+            self.app.rm_qv.set("zzzz nothing matches")
+            self.assertNotIn("kind:set:jewel", tags(), "the group hides when nothing in it matches")
+        finally:
+            self.app.rm_qv.set("")
+            self.drawn()
+
+    def test_picking_a_unique_jewel_keeps_the_jewels_list_open(self):
+        self.app.rm_pick("unique:voices")
+        self.assertIn("set:jewel", self.app.rm_fold)
+        self.assertEqual(self.app.rm_set, "unique:voices")
+        self.app.rm_pick("jewel")
 
 
 class ByRoll(Saved):

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { linkProblem } from "../src/fieldrule.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
@@ -31,9 +32,9 @@ const fakeFetch = async (url, opts) => {
   if (url.includes("api.github.com")) return { ok: true, json: async () => ({ number: sent.length, html_url: `https://github.com/i/${sent.length}` }) };
   return { ok: true };
 };
-const lib = new Function("RegExpMatcher", "englishDataset", "englishRecommendedTransformers",
+const lib = new Function("RegExpMatcher", "englishDataset", "englishRecommendedTransformers", "linkProblem",
   "json", "fail", "readBody", "ipKey", "today", "fetch",
-  `${code}; return { bugReport, textProblem, nameProblem, postProblem };`)(RegExpMatcher, englishDataset, englishRecommendedTransformers,
+  `${code}; return { bugReport, textProblem, nameProblem, postProblem };`)(RegExpMatcher, englishDataset, englishRecommendedTransformers, linkProblem,
   (o, status = 200) => ({ status, body: o }), (status, msg) => ({ status, body: { error: msg } }),
   async (req) => req.json, async () => "ip1", () => "2026-11-22", fakeFetch);
 
@@ -117,5 +118,10 @@ for (const ok of ["I hit 1488 damage", "Raccoon", "cocoon", "Pakistan", "spike",
 assert.ok(lib.postProblem({ name: "Clean name", steps: ["run maps", "kill the n1gger boss"] }));
 assert.ok(lib.postProblem({ summary: "p e n i s" }));
 assert.equal(lib.postProblem({ name: "Breach farm", regex: "!ass|pen", items: [{ base: "Cockatrice", mods: ["+1 kkk"] }] }), null);
+// every typed field refuses links; the strat's Source is its URL field
+assert.equal(lib.postProblem({ name: "Breach farm", steps: ["buy at goldshop.net"] }), "Links aren't allowed here.");
+assert.equal(lib.postProblem({ summary: "see www.example.com" }), "Links aren't allowed here.");
+assert.equal(lib.postProblem({ name: "Breach farm", summary: "1.5 div an hour, 12.5k gold",
+  sources: [{ title: "https://maxroll.gg/poe2", url: "https://maxroll.gg/poe2" }] }), null);
 console.log("bugs: clean words ok");
 

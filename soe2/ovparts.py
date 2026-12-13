@@ -77,7 +77,7 @@ class OverlayParts:
         W = self.ov_px(420)                                  # 2.78.3: the game's size
         from . import alertcard
         x0 = r[0] + (r[2] - W) // 2
-        geo = (x0, alertcard.below(alertcard.taken(self.root), x0, r[1] + int(r[3] * 0.08), W), W, None)
+        geo = (x0, alertcard.below_all(self.maprank_spots(), x0, r[1] + int(r[3] * 0.08), W), W, None)
         w = OverlayWindow(self.root, "Rank this map", "★", geo, palette=P, lockable=False, follow_game=True,
                           no_activate=True, on_close=self.maprank_close)
         bg = P["bg"]
@@ -106,11 +106,24 @@ class OverlayParts:
         self.maprank_win, self.maprank_name = w, name
         w.show()
         self._maprank_y0 = r[1] + int(r[3] * 0.08)              # (its own spot, when no alert is up)
+        alertcard.on_change(self.root, self.maprank_fit)         # owner dump 28 Nov: moves the moment an alert does
         self.root.after(1000, self.maprank_keep_clear)
         return w
 
-    def maprank_keep_clear(self):
-        """r74 owner: an alert that comes while the rank card is up - the rank card moves under it, and back."""
+    def maprank_spots(self):
+        """Where the alerts are over the game: the alert card and the trade whisper cards -> [(x, y, w, h)]."""
+        from . import alertcard
+        spots = [alertcard.taken(self.root)]
+        for c in getattr(self, "ww_cards", None) or []:
+            try:
+                if c.winfo_exists() and c.winfo_ismapped():
+                    spots.append((c.winfo_rootx(), c.winfo_rooty(), c.winfo_width(), c.winfo_height()))
+            except tk.TclError:
+                continue
+        return spots
+
+    def maprank_fit(self):
+        """The rank card under every alert it would cover, or back in its own spot when they are gone."""
         w = getattr(self, "maprank_win", None)
         if w is None:
             return
@@ -118,12 +131,25 @@ class OverlayParts:
             if not w.winfo_exists():
                 return
             from . import alertcard
-            x, ww = w.winfo_x(), w.winfo_width()
-            want = alertcard.below(alertcard.taken(self.root), x, getattr(self, "_maprank_y0", w.winfo_y()), ww)
+            x, ww = w.winfo_x(), max(w.winfo_width(), w.winfo_reqwidth())
+            want = alertcard.below_all(self.maprank_spots(), x, getattr(self, "_maprank_y0", w.winfo_y()), ww)
             if want != w.winfo_y():
                 w.geometry(f"+{x}+{want}")
         except tk.TclError:
             return
+
+    def maprank_keep_clear(self):
+        """r74 owner: an alert that comes while the rank card is up - the rank card moves under it, and back. The
+        alert card says when it changes; this second check catches a whisper card or a move it didn't say."""
+        w = getattr(self, "maprank_win", None)
+        if w is None:
+            return
+        try:
+            if not w.winfo_exists():
+                return
+        except tk.TclError:
+            return
+        self.maprank_fit()
         self.root.after(1000, self.maprank_keep_clear)
 
     def maprank_set(self, name, rank):
@@ -146,7 +172,7 @@ class OverlayParts:
             if v is not None:
                 v.set(False)
             self.maprank_close()
-            self._say("No more map rank cards. Turn them back on: Overlay ↳ Map Library › Ask me to rank.", 8)
+            self._say("No more map rank cards. Turn them back on: Map Library › Rank maps one at a time › Ask me on the Overlay.", 8)
             return
         if how == "never":
             from .config import SETTINGS, save_json

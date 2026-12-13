@@ -12,10 +12,12 @@ from tkinter import ttk
 
 from . import buglog
 from . import calendar_data as CD
+from .core import linkscan as LS
 from .config import SETTINGS, save_json
 from .style import C, over_app
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 KEY = "calendar"
 TICK_MS = 20000
@@ -44,10 +46,12 @@ class CalendarPage:
         tk.Label(bar, text="🔍", bg=P1, fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(0, 4))
         self.cal_q = tk.StringVar()
         self.cal_q.trace_add("write", lambda *_a: self.root.after_idle(self.cal_refresh))
-        q = ttk.Entry(bar, textvariable=self.cal_q, width=22)
+        q = fieldmark.nolinks(ttk.Entry(bar, textvariable=self.cal_q, width=22))
         q.pack(side="left")
         cleanguard.free(q)                                  # a search
         Tooltip(q, "Search event names and kinds")
+        from .ui.hint import hint
+        hint(q, self.cal_q, "Search events")
         self.cal_view = SegBar(bar, list(VIEWS), value=SETTINGS.get("cal_view") if SETTINGS.get("cal_view") in VIEWS
                                else "Month", command=lambda v: self.cal_view_changed(), size=10, pad=(12, 4))
         self.cal_view.pack(side="left", padx=(12, 12))
@@ -76,6 +80,11 @@ class CalendarPage:
                              command=self.cal_overlay_switch)
         sw.pack(side="left", padx=(8, 0))
         Tooltip(sw, "Shows the next event on the overlay, from a week before until it ends.")
+        self.cal_hn_var = tk.BooleanVar(value=SETTINGS.get("happening_popups", True) is not False)
+        hn = ttk.Checkbutton(bar, text="Happening Now popups", variable=self.cal_hn_var, style="Bar.TCheckbutton",
+                             command=self.cal_happening_switch)
+        hn.pack(side="left", padx=(8, 0))
+        Tooltip(hn, "Shows a popup in the app when a calendar event starts.")
         self.cal_post_btn = ttk.Button(bar, text="Post Event", width=0, command=self.cal_post)
         Tooltip(self.cal_post_btn, "Admin: posts an event to the board. Every user's Calendar shows it.")
         self.cal_drafts_btn = ttk.Button(bar, text=self.cal_drafts_words(), width=0, command=self.cal_drafts)
@@ -146,7 +155,8 @@ class CalendarPage:
         n = self.cal_drafts_count()
         return f"● Drafts: {n} to review" if n else "Drafts"
 
-    def cal_drafts_set(self, n):
+    def cal_drafts_set(self, n, ids=None):
+        """n drafts wait. ids: the board's ids of those drafts, when known; the toast tells each new id once."""
         self.cal_drafts_n = max(0, int(n or 0))
         btn = getattr(self, "cal_drafts_btn", None)
         try:
@@ -158,6 +168,41 @@ class CalendarPage:
         page = getattr(dash, "page", None)
         if page is not None:
             page.later()
+        if ids is not None:
+            self.cal_drafts_alert(ids)
+
+    DRAFTS_TOAST_SECS = 120
+
+    def cal_drafts_alert(self, ids):
+        """3.5.0 owner: drafts to review raise a toast an admin can't miss. Told once per new draft, by its id: a draft
+        that replaced another between two pulls is still new. The first pull after the app starts counts as new.
+        While the Drafts box is open the admin sees them there: no toast, and they count as told."""
+        if not self.cal_is_admin():
+            return
+        ids = {str(i) for i in ids}
+        told = getattr(self, "cal_drafts_told", set())
+        self.cal_drafts_told = told | ids
+        box = getattr(self, "cal_drafts_box", None)
+        try:
+            if box is not None and box.winfo_exists():
+                return
+        except tk.TclError:
+            pass
+        if not ids - told:
+            return
+        n = self.cal_drafts_count()
+        try:
+            self.app_toast(f"{n} draft{'s' if n != 1 else ''} to review.", "Calendar Drafts",
+                           actions=[("Review", self.cal_drafts_review)], secs=self.DRAFTS_TOAST_SECS, kind="warning")
+        except Exception:
+            buglog.caught()
+
+    def cal_drafts_review(self):
+        """The toast's Review: the Calendar page, then its Drafts box."""
+        sh = getattr(self, "shell", None)
+        if sh is not None:
+            sh.open("calendar")
+        self.cal_drafts()
 
     def cal_drafts_pull(self):
         """Admins only: ask the board how many drafts wait. Everyone else never asks."""
@@ -168,7 +213,8 @@ class CalendarPage:
         def done(res):
             ok, data = res if isinstance(res, tuple) and len(res) == 2 else (False, None)
             if ok and isinstance(data, dict):
-                self.cal_drafts_set(len(CD.clean_board_rows(data.get("events"))))
+                rows = CD.clean_board_rows(data.get("events"))
+                self.cal_drafts_set(len(rows), [ev["id"] for ev in rows])
         try:
             self.run_bg(B.event_drafts, done)
         except Exception:
@@ -368,7 +414,7 @@ class CalendarPage:
         ev = self.cal_picked()
         m = _menu(self.cal_grid)
         st = lambda on: "normal" if on else "disabled"       # noqa: E731
-        m.add_command(label="Open Link", state=st(ev and ev.get("link")), command=self.cal_open_link)
+        m.add_command(label="Open Link", state=st(self.cal_link_on(ev)), command=self.cal_open_link)
         if self.cal_is_admin():
             board = bool(ev)
             m.add_separator()
@@ -457,8 +503,10 @@ class CalendarPage:
         btns.pack(fill="x", pady=(12, 0))
         b = ttk.Button(btns, text="Open Link", width=0, command=self.cal_open_link)
         b.pack(side="left", padx=(0, 8))
-        Tooltip(b, "Opens its announcement in your browser" if ev.get("link") else "This event has no link")
-        if not ev.get("link"):
+        st = LS.state(ev["link"], "event") if ev.get("link") else LS.BAD
+        Tooltip(b, "Opens its announcement in your browser" if self.cal_link_on(ev) else
+                LS.WORDS.get(st, "This event has no link"))
+        if not self.cal_link_on(ev):
             b.state(["disabled"])
         try:
             from .style import flowify
@@ -494,17 +542,23 @@ class CalendarPage:
     # ---------------------------------------------------------------- acting
     def cal_menu_actions(self, _sel=None):
         ev = self.cal_picked()
-        acts = [("Open Link", self.cal_open_link, bool(ev and ev.get("link")))]
+        acts = [("Open Link", self.cal_open_link, self.cal_link_on(ev))]
         if self.cal_is_admin():
             board = bool(ev)
             acts += [None, ("Admin: Post Event…", self.cal_post, True), ("Admin: Edit Event…", self.cal_edit_event, board),
                      ("Admin: Delete Event", self.cal_delete_event, board)]
         return acts
 
+    @staticmethod
+    def cal_link_on(ev):
+        """A34: an event's link opens only when it passes the one link check and the link safety scan."""
+        link = (ev or {}).get("link") or ""
+        return bool(link) and LS.clickable(link, "event")
+
     def cal_open_link(self):
         ev = self.cal_picked()
         link = (ev or {}).get("link") or ""
-        if link.startswith("https://"):
+        if self.cal_link_on(ev):
             webbrowser.open(link)
 
     def cal_changed(self):
@@ -650,6 +704,7 @@ class CalendarPage:
         if not self.cal_is_admin():
             return None
         dlg = self._cal_dialog("Drafts")
+        self.cal_drafts_box = dlg                           # no drafts toast while this is open
         P2 = C["panel2"]
         tk.Label(dlg, text="The board reads Steam news for Path of Exile 1 and 2 every 6 hours. A draft reaches no "
                            "user until you post it.", bg=P2, fg=C["muted"], justify="left", wraplength=560).pack(
@@ -689,7 +744,7 @@ class CalendarPage:
                     CD.label(ev), f"{CD.day_words(CD.local_day(ev['start']))}, {CD.clock(ev['start'])}"))
             msg.config(fg=C["muted"], text=f"{len(rows)} waiting. Pick one, then Review." if rows else
                        "No drafts. Nothing new on Steam since the last check.")
-            self.cal_drafts_set(len(rows))
+            self.cal_drafts_set(len(rows), list(rows))
             greys()
 
         def load():
@@ -750,7 +805,7 @@ class CalendarPage:
         dropdown(dlg, kind, list(words), width=24).pack(anchor="w", pady=(2, 8))
         tk.Label(dlg, text="Name", bg=P2, fg=C["text"]).pack(anchor="w")
         name = tk.StringVar(value=ev["name"] if ev else "")
-        ent = ttk.Entry(dlg, textvariable=name, width=48)
+        ent = fieldmark.nolinks(ttk.Entry(dlg, textvariable=name, width=48))
         ent.pack(fill="x", pady=(2, 8))
 
         def when(title, ts, day0):
@@ -781,41 +836,48 @@ class CalendarPage:
         eday, eclock = when("Ends", ev["end"] if ev and ev.get("end") else 0, last)
         tk.Label(dlg, text="Link to its announcement", bg=P2, fg=C["text"]).pack(anchor="w", pady=(8, 0))
         link = tk.StringVar(value=ev.get("link", "") if ev else "")
-        le = ttk.Entry(dlg, textvariable=link, width=48)
+        le = fieldmark.url(ttk.Entry(dlg, textvariable=link, width=48), "event")
         le.pack(fill="x", pady=(2, 0))
         cleanguard.free(le)                                 # a web address, checked when it is saved
         tk.Label(dlg, text="Starts with https://  Leave it empty for none.", bg=P2, fg=C["muted"]).pack(anchor="w",
                                                                                                    pady=(0, 8))
         tk.Label(dlg, text="Note", bg=P2, fg=C["text"]).pack(anchor="w")
         note = tk.StringVar(value=ev.get("note", "") if ev else "")
-        ttk.Entry(dlg, textvariable=note, width=48).pack(fill="x", pady=(2, 8))
+        fieldmark.nolinks(ttk.Entry(dlg, textvariable=note, width=48)).pack(fill="x", pady=(2, 8))
         msg = tk.Label(dlg, text="", bg=P2, fg=C["red"], anchor="w", justify="left", wraplength=360)
         msg.pack(fill="x")
 
-        def save():
+        def save(keep_draft=False):
             s, e = sclock(), eclock()
             if s is None or (has_end.get() and e is None):
                 return msg.config(text="Pick a time.")
             body = CD.event_body(words.get(kind.get()), name.get(), CD.at(sday[0], *s),
                                  CD.at(eday[0], *e) if has_end.get() else 0, link.get(), note.get())
-            if isinstance(body, str):
+            if isinstance(body, str):                   # the link's own words first, under Post
                 return msg.config(text=body)
+            if not fieldmark.ok_in(dlg):                # owner, 9 Dec: the link box checks links, the rest take none
+                return msg.config(text="")
+            if body["link"] and body["link"] != (ev or {}).get("link") and LS.hold(body["link"]):
+                return msg.config(text="Links can't be posted yet. Leave it empty.")   # A34: until the scan is on
             from . import board as B
             msg.config(text="Sending…", fg=C["muted"])
             num = CD.board_number(ev) if ev else None
-            self.run_bg(lambda: B.event_save(body, num),
-                        lambda res: (msg.winfo_exists() and msg.config(fg=C["red"]),
-                                     self._cal_board_done(res, dlg, msg) and then and then()))
+            send = (lambda: B.event_keep_draft(body, num)) if keep_draft else (lambda: B.event_save(body, num))
+            self.run_bg(send, lambda res: (msg.winfo_exists() and msg.config(fg=C["red"]),
+                                           self._cal_board_done(res, dlg, msg) and then and then()))
         row = tk.Frame(dlg, bg=P2)
         row.pack(fill="x")
         ttk.Button(row, text="Save" if ev and not draft else "Post", style="Primary.TButton", command=save).pack(
             side="right")
+        if draft:                                           # 3.5.0 owner: an edited draft stays in Drafts
+            ttk.Button(row, text="Save as Draft", command=lambda: save(True)).pack(side="right", padx=(0, 8))
         ttk.Button(row, text="Cancel", command=dlg.destroy).pack(side="right", padx=(0, 8))
-        dlg.bind("<Return>", lambda e: save())
+        dlg.bind("<Return>", lambda e: save(True) if draft else save())     # Enter never posts a draft
         ent.focus_set()
         self._cal_grab(dlg)
-        dlg.cal_save, dlg.cal_vars = save, {"kind": kind, "name": name, "link": link, "note": note, "msg": msg,
-                                            "has_end": has_end, "sclock": sclock, "eclock": eclock}
+        dlg.cal_save, dlg.cal_keep = save, (lambda: save(True))
+        dlg.cal_vars = {"kind": kind, "name": name, "link": link, "note": note, "msg": msg,
+                        "has_end": has_end, "sclock": sclock, "eclock": eclock}
         return dlg
 
     @staticmethod
@@ -826,7 +888,37 @@ class CalendarPage:
             pass
 
     # ---------------------------------------------------------------- every 20 seconds
+    def cal_happening_switch(self):
+        """A47: off stops the popups only; the Dashboard's HAPPENING NOW box stays."""
+        SETTINGS["happening_popups"] = bool(self.cal_hn_var.get())
+        save_json("settings.json", SETTINGS)
+
+    def cal_happening_popups(self, now=None):
+        """A47: a popup inside the app for each event in progress this PC hasn't been told about. Once per event per
+        PC: the ids shown are kept in settings.json, never sent. Never a sound, never the keyboard."""
+        from .core import happening as HN
+        now = time.time() if now is None else now
+        due = HN.popups_due(CD.events(), now, SETTINGS.get("happening_seen"),
+                            SETTINGS.get("happening_popups", True) is not False)
+        if not due:
+            return []
+        SETTINGS["happening_seen"] = HN.mark_seen(SETTINGS.get("happening_seen"), [e["id"] for e in due])
+        save_json("settings.json", SETTINGS)
+        sh = getattr(self, "shell", None)
+        for ev in due:
+            try:
+                self.app_toast(f"HAPPENING NOW: {ev['name']}", kind="info", secs=60,
+                               actions=[("Open", lambda: sh.open("calendar") if sh is not None else None),
+                                        ("Dismiss", lambda: None)])
+            except Exception:
+                buglog.caught()
+        return due
+
     def cal_tick(self):
+        try:
+            self.cal_happening_popups()
+        except Exception:
+            buglog.caught()
         try:
             self.cal_overlay_sync()
             if time.time() - getattr(self, "cal_pulled_at", 0) >= PULL_SECS:

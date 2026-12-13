@@ -77,3 +77,41 @@ class CreditGroups(unittest.TestCase):
         self.assertEqual(groups[0][0], "Made with")
         self.assertIn("Claude by Anthropic", names)
         self.assertIn("Themes", [g for g, _r in groups])
+
+
+class NarrowPage(unittest.TestCase):
+    """i0502: in the Drawer the last columns ran off the edge. They fit the width; when even the headings don't fit,
+    a sideways bar shows, and it hides again on a wide page."""
+
+    def test_columns_fit_or_scroll(self):
+        import tkinter as tk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        from soe2 import playtime_page as P
+
+        class App:
+            tk_session, tk_sessions = None, None
+        try:
+            from unittest import mock
+            with mock.patch.object(PT, "days", lambda app=None: {}):
+                root.geometry("1500x400+0+0")
+                v = P.PlayTimeView(App(), root)
+                for _ in range(4):
+                    root.update()
+                tv = v.tree
+                cols = list(tv["columns"])
+                used = int(tv.column("#0", "width")) + sum(int(tv.column(c, "width")) for c in cols)
+                self.assertLessEqual(used, tv.winfo_width())
+                self.assertFalse(v.hsb.winfo_ismapped(), "wide: no sideways bar")
+                root.geometry("600x400")
+                for _ in range(4):
+                    root.update()
+                self.assertTrue(v.hsb.winfo_ismapped(), "narrow: the sideways bar shows")
+                root.geometry("1500x400")
+                for _ in range(4):
+                    root.update()
+                self.assertFalse(v.hsb.winfo_ismapped())
+        finally:
+            root.destroy()

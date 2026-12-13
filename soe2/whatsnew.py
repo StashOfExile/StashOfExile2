@@ -7,7 +7,7 @@ from .updates import vtuple
 INTRO = [
     "StashOfExile2 runs next to Path of Exile 2: it prices your items and helps while you play.",
     "To price an item: hover it in game and press Ctrl+D. Price Checks shows what it's worth.",
-    "The menu on the left opens every page. The Overlay works over the game.",
+    "The menu on the left opens every page. The Overlay works while you play.",
     "Your league is in Settings › General. BETA things are still being worked on: Settings › General › Features.",
 ]
 
@@ -45,6 +45,39 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.8": {
+        "lead": [
+            ("✦", "New", [
+                ("•", "Game Search Compare: a Patch notes view with new, removed and changed numbers"),
+                ("•", "Added Genesis Tree view"),
+                ("•", "Added Stopwatch to the Overlay"),
+                ("•", "Added Settings backup"),
+                ("•", "Added Theorycraft and My Stats, both BETA"),
+                ("•", "Linux: KDE Plasma on Wayland now works through XWayland"),
+            ]),
+            ("▲", "Improved", [
+                ("•", "Mod Lab now explains itself and lists unique jewels"),
+                ("•", "Map Boss shows tips for unique maps"),
+                ("•", "Hide from Windows Screen Capture is now in Quick settings"),
+                ("•", "One highlight color across the app"),
+                ("•", "Linux: the build makes its own Python setup, and --check-linux shows your exact key command"),
+                ("•", "Thanks to our Linux testers for the KDE Plasma reports"),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Mods that wrap onto two lines should now read as one mod"),
+                ("•", "Price checks should now find Forgemark and other 1.0 wordings"),
+                ("•", "The price card should no longer draw twice when it opens"),
+                ("•", "Potential fix for the sound not playing on the first price check"),
+                ("•", "Linux: screen reads should now land in the right spot on scaled KDE screens"),
+                ("•", "Drawer controls should no longer be cut off"),
+                ("•", "Potential fix for Overlay windows losing their place on a screen left of or above your main screen"),
+                ("•", "The Dashboard should no longer ask you to turn on a new page that's already on"),
+            ]),
+            ("✕", "Turned off", [
+                ("•", "Temple Helper is off for now"),
+            ]),
+        ],
+    },
     "3.4.7": {
         "lead": [
             ("✦", "New", [
@@ -200,7 +233,7 @@ NOTES = {
                 ("•", "Unidentified listings now say Unidentified in red"),
                 ("•", "Priced in now lists every currency the trade site offers"),
                 ("•", "Close to system tray is now one switch in Settings › General"),
-                ("•", "The session timer can show on its own over the game, from Quick settings too"),
+                ("•", "The session timer can show on its own on the Overlay, from Quick settings too"),
             ]),
             ("▲", "Improved", [
                 ("•", "Setup now fits on one page, with Back on the left and Next on the right"),
@@ -443,7 +476,7 @@ NOTES = {
             ]),
         ],
         "big": [
-            ("▥", "Drawer", "The app over the game's side. Suggested for one monitor; Full window for two or more.",
+            ("▥", "Drawer", "The app on the game's side. Suggested for one monitor; Full window for two or more.",
              ("Pick your window", "settings:General"), "Settings"),
             ("⌛", "Trial of the Sekhemas", "BETA. Press the Read Key on the trial map: what to avoid, what to take.",
              ("Overlay › Helpers", "tab:tracker:Helpers"), "Overlay"),
@@ -460,7 +493,7 @@ NOTES = {
              "full card are gone."),
             ("Overlay", "Map Content's icons are no longer read. Ritual follows the game's log between Read Key "
              "presses."),
-            ("Overlay", "Cards over the game close with a click anywhere on them."),
+            ("Overlay", "Cards on the Overlay close with a click anywhere on them."),
             ("App", "No Toolkit row: Go to anything (Ctrl+K) finds every page."),
             ("App", "The project's home moved: github.com/StashOfExile/StashOfExile2."),
             ("App", "New Discord invite: Settings › About."),
@@ -1176,7 +1209,7 @@ NOTES = {
         ],
         "small": [
             ("Everywhere", "Updates should install the newest version - no second update right after."),
-            ("Overlay", "Cards over the game use your overlay style's colors and change with it."),
+            ("Overlay", "Cards on the Overlay use your overlay style's colors and change with it."),
             ("Money Makers", "The Craft Helper's data updates from GitHub for new game patches."),
             ("Settings", "Price checking is shorter: no Valuable mods or Skip cheap items; Here | Overlay + Here."),
         ],
@@ -1286,16 +1319,16 @@ NOTES = {
     },
     "2.123.3": {
         "big": [
-            ("⚖", "Here | Overlay + Here", "Your price check key shows the price in the app, or in a card over the "
-             "game and the app. The item's side of Price Checks has a divider you can drag; it remembers.",
+            ("⚖", "Here | Overlay + Here", "Your price check key shows the price in the app, or in a card on the "
+             "Overlay and the app. The item's side of Price Checks has a divider you can drag; it remembers.",
              ("Open Price Checks", "pricecheck"), "Price Checks"),
         ],
         "small": [],
     },
     "2.123.2": {
         "big": [
-            ("⚖", "Here | Overlay | Both", "Your price check key can show the price in the app, in a card over the "
-             "game, or both together. The app shows it without taking the keyboard from the game.",
+            ("⚖", "Here | Overlay | Both", "Your price check key can show the price in the app, in a card on the "
+             "Overlay, or both together. The app shows it without taking the keyboard from the game.",
              ("Open Price Checks", "pricecheck"), "Price Checks"),
         ],
         "small": [
@@ -1347,9 +1380,9 @@ NOTES = {
     },
     "2.122.0": {
         "big": [
-            ("⚖", "Where your price check key shows the price", "\"Show over the game\" is now a row across the top of "
+            ("⚖", "Where your price check key shows the price", "\"Show on the Overlay\" is now a row across the top of "
              "Price Checks that says what it does: when you press Ctrl+D on an item in game, show the price On this "
-             "page or In a card over the game.", ("Open Price Checks", "pricecheck"), "Price Checks"),
+             "page or In a card on the Overlay.", ("Open Price Checks", "pricecheck"), "Price Checks"),
         ],
         "small": [
             ("Settings", "Leave and delete my data deletes your name, strats and leaderboard times. What you shared "
@@ -1358,7 +1391,7 @@ NOTES = {
     },
     "2.121.1": {
         "big": [
-            ("⌨", "Esc closes the price check card", "While the card over the game is open, Esc closes it (the game's "
+            ("⌨", "Esc closes the price check card", "While the card on the Overlay is open, Esc closes it (the game's "
              "menu doesn't open). Change the key, or where the price shows, with the card's new ⚙.",
              ("Open Keys", "settings:Keys"), "Price Checks"),
             ("🛡", "Community data sharing: mods the app couldn't read", "If you share, the wording of mods your price "
@@ -1394,7 +1427,7 @@ NOTES = {
                              "searches the whole kind now, for every kind of gear - this should match what the card "
                              "says."),
             ("Price Checks", "A corrupted item has a Corrupted listings only switch under Properties, on Price "
-                             "Checks and the card over the game."),
+                             "Checks and the card on the Overlay."),
             ("Price Checks", "A crafted \"... Modifier magnitudes\" line isn't searched any more: what it adds is "
                              "already in the other mods' numbers."),
         ],
@@ -1405,7 +1438,7 @@ NOTES = {
              "at a time on the right (keys S-F, ← →). It was a window that drew badly.", ("Open Rate Mods", "ratemods"),
              "Price Checks"),
             ("⚙", "Settings that read faster", "Price checking is in groups, and your price check key is one choice: "
-             "over the game, in the app, or nowhere. Each section says one line; ⓘ has the rest.",
+             "on the Overlay, in the app, or nowhere. Each section says one line; ⓘ has the rest.",
              ("Open Price checking", "settings:Price checking"), "Settings"),
             ("🖱", "One choice for the mouse on the overlay", "Drag to move, Locked, or Clicks pass through - in "
              "Overlay ↳ Settings and Quick settings. Hide from captures is in Settings › Advanced.", ("Open Options",
@@ -1541,7 +1574,7 @@ NOTES = {
         "small": [
             ("Price checks", "Wombgifts are searched on the trade site by their type, like the site's own search, so "
                              "your price check key should give a price for them now."),
-            ("Price checks", "The card over the game has the item's properties too (base type, item level, quality, "
+            ("Price checks", "The card on the Overlay has the item's properties too (base type, item level, quality, "
                              "sockets with Min / Max), so white and magic bases should price the same as in the app."),
         ],
     },
@@ -1558,7 +1591,7 @@ NOTES = {
                              "give its going rate in a message, from poe.ninja or the trade site's bulk exchange."),
             ("Price checks", "Under the hood: Paste item and Price it (no separate Check button)."),
             ("Rates", "Exchange rates show currency names and plain numbers."),
-            ("Overlay", "Opening Notes shows the note over the game. The calculator starts blank."),
+            ("Overlay", "Opening Notes shows the note on the Overlay. The calculator starts blank."),
             ("App", "The Listing order lab (an admin tool) is gone."),
         ],
     },
@@ -1572,7 +1605,7 @@ NOTES = {
     "2.113.1": {
         "big": [],
         "small": [
-            ("Price checks", "\"Show over the game\" is on the Price Checks page now (top right), and in Settings › "
+            ("Price checks", "\"Show on the Overlay\" is on the Price Checks page now, top right, and in Settings › "
                              "Price checking - one switch, both places."),
             ("Expedition", "Island rumors should catch the middle rumor too (read at twice the size, and found even when "
                            "it's split over two lines)."),
@@ -1580,8 +1613,8 @@ NOTES = {
     },
     "2.113.0": {
         "big": [
-            ("⚖", "Price checks over the game", "Turn on \"Show over the game\" (top right of Price Checks): your price check key "
-             "opens the price, the mods (with Min / Max) and the cheapest listings right over the game.",
+            ("⚖", "Price checks on the Overlay", "Turn on \"Show on the Overlay\" (top right of Price Checks): your price check key "
+             "opens the price, the mods with Min / Max and the cheapest listings right on the Overlay.",
              ("Turn it on", "pricecheck"), "Price checks"),
             ("👥", "Each seller counts once", "Prices come from different sellers - one seller listing five copies "
              "can't set the price any more. Their listing says how many times they listed it.", None, "Price checks"),
@@ -1602,7 +1635,7 @@ NOTES = {
         "big": [],
         "small": [
             ("Looks", "Clicking quickly through the theme cards changes the theme once, to the last one you clicked."),
-            ("Looks", "Theme changes no longer rebuild the overlay over the game (only Classic takes the theme's "
+            ("Looks", "Theme changes no longer rebuild the Overlay (only Classic takes the theme's "
                       "colors)."),
             ("Overlay", "The Flanks style is now called Split."),
             ("Overlay", "Unlocked, the Campaign / Focus line can be dragged anywhere (by its ⠿ grip); that undocks it "
@@ -1657,7 +1690,7 @@ NOTES = {
     "2.110.0": {
         "big": [
             ("✦", "Five new overlay styles", "Herald, Gilded, Warbanner, Verdant and Gloom - the bar, the panel and "
-             "every window over the game.", ("Pick one", "settings:Appearance"), "Overlay"),
+             "every window on the Overlay.", ("Pick one", "settings:Appearance"), "Overlay"),
         ],
         "small": [
             ("Overlay", "The switches go Campaign, Focus, Breach, Delirium, Ritual, Expedition."),
@@ -1667,7 +1700,7 @@ NOTES = {
     },
     "2.109.0": {
         "big": [
-            ("▣", "Everything over the game matches", "Notes, Calc, Regex favorites, Rates and every card follow "
+            ("▣", "Everything on the Overlay matches", "Notes, Calc, Regex favorites, Rates and every card follow "
              "your overlay's Style.", ("Overlay settings", "settings:Appearance"), "Overlay"),
             ("✱", "Regex: one card of options", "Every setting is a row of buttons in one card, like Money Makers.",
              ("Open Regex", "regex"), "Regex"),
@@ -1678,7 +1711,7 @@ NOTES = {
         ],
     },
     "2.108.0": [
-        "Right-click the overlay's cog: Quick settings over the game - overlay, sound, lock, what's on the bar. "
+        "Right-click the overlay's cog: Quick settings on the Overlay - overlay, sound, lock, what's on the bar. "
         "Left-click still opens the full settings.",
         "Expedition: the island rumors show in one panel beside the card.",
         "Game Plan: goals by phase in tabs, and Stockpile / Map supplies / Farm plan / Pokes in tabs.",
@@ -1765,7 +1798,7 @@ NOTES = {
     ],
     "2.102.0": [
         "Wealth › Scan stash (beta - may not work): open your Currency, Abyss, Delirium and Breach tabs one at a time "
-        "and press Start reading on the card over the game - no Ctrl+C on every stack.",
+        "and press Start reading on the Overlay's card - no Ctrl+C on every stack.",
         "You check every number before it's saved; the screen picture is never kept.",
     ],
     "2.101.0": [
@@ -1818,7 +1851,7 @@ NOTES = {
         "The Toolkit menu stays on the monitor the app is on.",
     ],
     "2.98.1": [
-        "Trade Whisper Watcher: at league start, a card over the game when someone whispers to buy an item you "
+        "Trade Whisper Watcher: at league start, a card on the Overlay when someone whispers to buy an item you "
         "listed (Overlay › Settings › Helpers › Trade whispers). On during the campaign; it can stay on after.",
     ],
     "2.98.0": [
@@ -1884,7 +1917,7 @@ NOTES = {
         "Price Checks: socketed rune lines are marked and left out unless you tick them.",
     ],
     "2.92.2": [
-        "Overlay page: Overlay Enabled | Overlay Disabled - one switch for everything over the game. You pick which "
+        "Overlay page: Overlay Enabled | Overlay Disabled - one switch for everything on the Overlay. You pick which "
         "switches go on the bar when you enable it.",
         "Regex ▾ on the overlay bar, beside Notes and Calc: click a favorite to copy it.",
         "Vendor ▾ works again in campaign towns, beside the other menus (one switch for it).",
@@ -1900,7 +1933,7 @@ NOTES = {
         "The app now tells the trade site and poe.ninja plainly who's asking: StashOfExile2 and its version.",
     ],
     "2.91.0": [
-        "New: an Exchange rates window over the game (chaos : div, exalt : div ...), in the overlay's look. Turn it "
+        "New: an Exchange rates window on the Overlay: chaos : div, exalt : div and more, in the overlay's look. Turn it "
         "on in Overlay ↳ Settings › Features and drag it where you like.",
         "Arbitrage › Check a flip: pick the item from every Currency Exchange item (type to narrow the list).",
     ],
@@ -1940,7 +1973,7 @@ NOTES = {
     "2.88.3": [
         "The Campaign switch is always on the overlay's bar now, so you can find the Campaign Helper. Don't want it? "
         "Overlay › Options › On the bar.",
-        "The overlay only shows over the game itself - not over a browser tab or video with \"Path of Exile 2\" in "
+        "The overlay only shows on the game itself - not over a browser tab or video with \"Path of Exile 2\" in "
         "its name.",
         "Screenshots show the overlay again. It's only hidden from captures while the Ritual or Delirium watcher runs.",
     ],
@@ -2060,8 +2093,8 @@ NOTES = {
         "The Remnant price tags show up as soon as the book is open.",
     ],
     "2.78.3": [
-        "The overlay sizes itself to your game's resolution, from 720p to 4K - the bar, its text and the cards over "
-        "the game (map rank, campaign, the calculator).",
+        "The overlay sizes itself to your game's resolution, from 720p to 4K - the bar, its text and the cards on "
+        "the Overlay: map rank, campaign, the calculator.",
         "Price checks: the item card has Item level (tick it, type a number) and Min / Max boxes beside each mod. "
         "Press Enter to search again with them.",
     ],
@@ -2132,7 +2165,7 @@ NOTES = {
         "Under the hood and the Mod book are advanced tools now, hidden unless you want them: Settings › Advanced › "
         "Show advanced tools. The Mod book sits inside Under the hood (Price checks ↳ Under the hood ↳ Mod book). "
         "Both keep working either way.",
-        "The calculator is over the game: Calc ▾ on the overlay's bar opens a small calculator you can drag where "
+        "The calculator is on the Overlay: Calc ▾ on the overlay's bar opens a small calculator you can drag where "
         "you like; the overlay's lock holds it in place. Overlay › Options turns it off or takes Calc ▾ off the bar.",
         "The overlay bar is a little slimmer again, and the Remnant switch's tip mentions the runeshape list.",
         "Settings › Appearance › Overlay settings: Layout, Opacity and Click-through in one place. Click-through is "
@@ -2172,7 +2205,7 @@ NOTES = {
         "StashOfExile2 - One tool to rule them all.",
     ],
     "2.73.1": [
-        "League Focus pokes: your plan now reminds you over the game - a nudge in your own words, \"you reached "
+        "League Focus pokes: your plan now reminds you on the Overlay - a nudge in your own words, \"you reached "
         "maps\" with what you planned for it, cheap stockpile prices, a heads-up before you reroll, and a check-in "
         "every 45 min of play. Only in town, never more than you allow - tune it in Overlay ↳ Game Plan › Pokes.",
     ],
@@ -2205,8 +2238,8 @@ NOTES = {
         "Pick a strat to see Your numbers from the Strat Tracker, and ▶ Track in Strat Tracker to start.",
     ],
     "2.70.1": [
-        "Overlay: \"Hide timer\" is now a \"Timer over the game\" switch - it hides only the timer.",
-        "Overlay › Options › On the overlay: switch off any part you don't want over the game - each number, where "
+        "Overlay: \"Hide timer\" is now a \"Timer on the Overlay\" switch - it hides only the timer.",
+        "Overlay › Options › On the overlay: switch off any part you don't want on the Overlay - each number, where "
         "you are, the clock, Notes, the Mechanic Helper switches.",
     ],
     "2.70.0": [
@@ -2341,7 +2374,7 @@ NOTES = {
         "A search box at the top of Settings finds any setting. Changes save by themselves - no Save & apply.",
     ],
     "2.58.0": [
-        "Every look is in one place: Settings › Appearance - the app, and over the game (style, one window, layout, "
+        "Every look is in one place: Settings › Appearance - the app, and the Overlay (style, one window, layout, "
         "opacity, Notes text size). Overlays no longer has an Appearance tab.",
         "Notes and the copy marker follow the overlay style - no separate colors to set.",
     ],
@@ -2359,7 +2392,7 @@ NOTES = {
         "Strip layout: drag its left or right edge to make it wider or narrower - the area name and your note's line "
         "get the room. It never gets narrower than what it shows.",
         "An overlay past the edge of the screen (a locked strip, say) comes back on the screen by itself.",
-        "One opacity slider for everything over the game (Overlays › Appearance).",
+        "One opacity slider for everything on the Overlay, in Overlays › Appearance.",
     ],
     "2.56.0": [
         "Farm Ledger, redone: your setups as cards, the answer in plain words (\"Makes about 10.3 div an hour\"), "
@@ -2371,7 +2404,7 @@ NOTES = {
         "or click the same item again. A click on the box keeps it.",
     ],
     "2.55.0": [
-        "One overlay window: the Session timer, the Mechanic Helper and Notes together over the game. Turn \"One "
+        "One overlay window: the Session timer, the Mechanic Helper and Notes together on the Overlay. Turn \"One "
         "window\" off in Overlays › Appearance for three separate windows.",
         "Two new styles: Codex (dark stone, bronze corners) and Minimal (just the time, the map and the four switches).",
         "Layout: Panel (a card) or Strip (one thin bar for the top edge - Notes drop down from it), with any style.",
@@ -2404,8 +2437,8 @@ NOTES = {
     ],
     "2.50.0": [
         "Overlays › Appearance (was Look) says what opacity does and shows it in %.",
-        "The Mechanic Helper bar is its own thing now: switch it on in Overlays › Mechanic Helper and it shows over "
-        "the game whether the Session timer is running or not.",
+        "The Mechanic Helper bar is its own thing now: switch it on in Overlays › Mechanic Helper and it shows on "
+        "the Overlay whether the Session timer is running or not.",
         "Fix: the Mechanic Helper icons are bigger and clearly green (on) / red (off); the Session timer's clock no "
         "longer runs into its title; overlays stay at the very bottom of the screen when you lock them.",
         "Report a bug: Tab moves to the next box, the buttons are never cut off, and there's no name box.",
@@ -2443,8 +2476,8 @@ NOTES = {
     ],
     "2.43.0": [
         "New look for the Session timer, Notes and the Mechanic Helper bar (was Helpers): parchment, like the "
-        "remnant's reward book. Prefer the old dark look? Settings > Appearance > Over the game.",
-        "Settings > Appearance > Over the game: how see-through each of them is. They still move by their title bar "
+        "remnant's reward book. Prefer the old dark look? Settings > Appearance > Overlay.",
+        "Settings > Appearance > Overlay: how see-through each of them is. They still move by their title bar "
         "and lock with the lock.",
         "Remnant prices stay while the book is open - hovering a reward no longer makes its price vanish. The "
         "runeshape tips show with the first prices, and can be switched off in Settings too.",
@@ -2692,7 +2725,7 @@ NOTES = {
         "Session tracker > Options: start tracking when StashOfExile2 starts.",
     ],
     "2.13.0": [
-        "Breach alerts look like the Delirium alert again: big flashing text over the game, no box. They go by "
+        "Breach alerts look like the Delirium alert again: big flashing text on the Overlay, no box. They go by "
         "themselves after a few seconds.",
         "Top value is now called Market Insights.",
     ],
@@ -2717,7 +2750,7 @@ NOTES = {
     ],
     "2.10.0": [
         "Session tracker: Delirium and Breach alerts are on its main page, each with on / off, sound and Test. The "
-        "timer over the game shows whether they're on.",
+        "timer on the Overlay shows whether they're on.",
         "Breach: a second, stronger banner when the game says you can't store any more Hiveblood.",
         "The Session tracker is out of Labs. Ctrl+Alt+S starts / stops it and Ctrl+Alt+P pauses it in game (change "
         "them in its Options).",
@@ -2866,13 +2899,13 @@ NOTES = {
         "Labs: features still being worked on are marked BETA and only show when Labs is on.",
     ],
     "2.0.0-beta.9": [
-        "Session tracker (Labs): how long you play, how many maps, average map time and profit, with a timer over "
-        "the game.",
+        "Session tracker, in Labs: how long you play, how many maps, average map time and profit, with a timer on "
+        "the Overlay.",
         "Settings > Hotkeys lists every key the app uses; two things on one key show in red.",
     ],
     "2.0.0-beta.7": [
         "Every tool opens in its own window. Chat commands, Notes and the Delirium alert are utilities that work "
-        "over the game.",
+        "on the Overlay.",
     ],
 }
 

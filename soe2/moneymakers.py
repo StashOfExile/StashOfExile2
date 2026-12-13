@@ -111,7 +111,7 @@ LISTS = ("tags", "requirements", "tablets", "waystones", "atlas", "craft_steps",
          "risks")
 ORDER = ("id", "name", "author", "updated", "patch", "league", "category", "type", "summary", "thoughts_per_click",
          "clicks_per_hour", "tags", "waystone_tiers", "est_cost", "est_profit",
-         "requirements", "tablets", "waystones", "atlas", "masters", "atlas_trees", "craft_steps", "setup", "steps", "loot",
+         "requirements", "tablets", "waystones", "atlas", "masters", "atlas_trees", "genesis_tree", "craft_steps", "setup", "steps", "loot",
          "tips", "risks", "regex", "sources", "items", "ledger", "atlas_image")
 # Quick tips (3.0.6: was the Lucrative Strats tab): one-liners
 ONE_ORDER = ("id", "text", "author", "updated", "category", "type", "tags")
@@ -213,6 +213,10 @@ def validate(s):
         from .core import atlastrees as AT
         if not AT.saved_ok(s["atlas_trees"]):
             out.append("atlas_trees must be {tree: [node id, ...]} for " + ", ".join(AT.TREES))
+    if s.get("genesis_tree") is not None:
+        from .core import genesistree as GT
+        if not GT.saved_ok(s["genesis_tree"]):
+            out.append(f"genesis_tree must be [node id, ...], {GT.MAX_IDS} at most")
     img = s.get("atlas_image")                # 2.78.0: a screenshot of the atlas (l: on this PC, b: on the board)
     if img is not None and not (isinstance(img, str) and re.fullmatch(r"(l:[A-Za-z0-9._-]{1,80}|b:[0-9a-f]{32})", img)):
         out.append("atlas_image must be \"b:<board image id>\" (or \"l:<file>\" on your PC)")
@@ -487,7 +491,7 @@ def _unit_of(text, default="div"):
 
 
 LEDGER_WORDS = {"runs": "runs", "minutes": "minutes", "cost_per_run_div": "div cost / run", "loot_per_run_div": "div loot / run",
-                "profit_per_run_div": "div profit / run", "div_per_hour": "div / hour"}
+                "profit_per_run_div": "div profit / run", "div_per_hour": "div per hour"}
 
 
 def ledger_text(lg):
@@ -591,6 +595,12 @@ LEAGUE_HISTORY = (
     ("Runes of Aldur", "0.5.0", "Return of the Ancients", "2026-05-29", ""),
     ("Forbidden Rites", "0.5.5", "Forbidden Rites event", "2026-09-04", "2026-12-11"),
     ("Conquerors of Wraeclast", "1.0.0", "1.0 Release", "2026-12-11", ""),
+)
+
+# A league's launch, unix seconds UTC, from GGG's announced start: Leaderboards counts nothing dated before it.
+LEAGUE_STARTS = (
+    ("Conquerors of Wraeclast", 1797015600),
+    ("HC Conquerors of Wraeclast", 1797015600),
 )
 ALL_LEAGUES = "All leagues"
 TAB_STRATS = "All Strats"                  # 3.3.0 owner: Farming Strategies' list tab (was Find)
@@ -1070,9 +1080,9 @@ def unknown_fields(answer):
 
 
 def board_compat(data):
-    """A strat for an older community board: without the league, the Atlas masters, the Atlas tree nodes and the
-    copies' other lines. An older board refuses fields it doesn't know."""
-    out = {k: v for k, v in data.items() if k not in ("league", "masters", "atlas_trees")}
+    """A strat for an older community board: without the league, the Atlas masters, the Atlas and Genesis tree
+    nodes and the copies' other lines. An older board refuses fields it doesn't know."""
+    out = {k: v for k, v in data.items() if k not in ("league", "masters", "atlas_trees", "genesis_tree")}
     if out.get("items"):
         out["items"] = [{k: v for k, v in it.items() if k not in ("mods", "rarity")} for it in out["items"]]
     return out
@@ -1170,7 +1180,16 @@ def per_hour(s, mine=None):
         how.append(f"◆ You: {short_div(you)} div an hour over {mine.get('runs', 0)} runs in your Strat Tracker.")
     count = f"{runs:g} runs" if isinstance(runs, (int, float)) else (f"▲ {score}" if isinstance(score, int) and score > 0
                                                                        else "estimate")
-    return {"value": v, "low": min(lo, hi), "high": max(lo, hi), "how": " ".join(how), "count": count, "you": you}
+    from .core import stratparts as SP
+    ok = SP.profit_verified(s, mine)                    # r191 owner: a typed number with no tracked runs says so
+    if not ok:
+        count = NOT_VERIFIED
+    return {"value": v, "low": min(lo, hi), "high": max(lo, hi), "how": " ".join(how), "count": count, "you": you,
+            "verified": ok}
+
+
+NOT_VERIFIED = "Not verified"                           # r191 owner's words
+PROFIT_PER_HOUR = "Profit Per Hour"                     # r191 owner's words: was Per Hour
 
 
 def _item_label(it):
@@ -1180,16 +1199,40 @@ def _item_label(it):
     return str(it.get("name") or it.get("base") or "item").lower()
 
 
-def run_cost(s, costs=None):
+def exchange_price(name):
+    """A Currency Exchange item's price in divines from the poe.ninja prices in hand for your league, or None.
+    Nothing is fetched."""
+    from .wealth import WPRICES
+    return WPRICES.named(name)
+
+
+def item_price(it, exchange=None):
+    """One waystone, tablet or fragment's price -> divines or None, and True when it is poe.ninja's.
+    r193 owner, step 8: a fragment is a Currency Exchange item, so it takes poe.ninja's exchange price when exchange
+    knows it, else the author's. exchange: name -> divines or None, the prices in hand; nothing is fetched."""
+    if it.get("kind") == "fragment" and exchange is not None and it.get("base"):
+        try:
+            v = exchange(str(it["base"]))
+        except Exception:
+            from . import buglog
+            buglog.caught()
+            v = None
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0:
+            return float(v), True
+    return div_value(it.get("est")), False
+
+
+def run_cost(s, costs=None, exchange=None):
     """What one map costs, from the author's price for each item -> {"value", "sum", "how"} or None. 3.4.1 owner: the
     app searches nothing for a strat; each waystone, tablet and fragment carries its author's price ("est"), summed as
     "0.2 + 3 × 0.1 ÷ 10 uses" (a tablet's price is shared by its uses). Older strats: their one estimate (est_cost).
-    costs: unused, kept so older callers still work."""
-    groups, total = [], 0.0                        # [(label, price, lasts, count)]
+    exchange: item_price's, so a fragment counts at poe.ninja's price. costs: unused, kept so older callers work."""
+    groups, total, ninja = [], 0.0, False          # [(label, price, lasts, count)]
     for it in s.get("items") or []:
-        p = div_value(it.get("est"))
+        p, from_ninja = item_price(it, exchange)
         if p is None:
             continue
+        ninja = ninja or from_ninja
         n, lasts = max(1, int(it.get("count") or 1)), max(1, int(it.get("lasts") or 1))
         total += p * n / lasts
         lab = _item_label(it)
@@ -1210,34 +1253,46 @@ def run_cost(s, costs=None):
             short.append((f"{n} × " if n > 1 else "") + short_div(p) + per)
             word = lab if n == 1 else (lab + "s" if lab.endswith("tablet") or lab == "waystone" else lab)
             long_.append((f"{n} {word}" if n > 1 else word[:1].upper() + word[1:]) + f" {short_div(p)}" + per)
-        return {"value": total, "sum": " + ".join(short), "how": " + ".join(long_) + ", the author's prices."}
+        how = ", the author's prices; fragments at poe.ninja's price." if ninja else ", the author's prices."
+        return {"value": total, "sum": " + ".join(short), "how": " + ".join(long_) + how}
     v = div_value(s.get("est_cost"))
     if v is None:
         return None
     return {"value": v, "sum": "the author's estimate", "how": "The author's estimate."}
 
 
-# 3.4.1 owner: fragments for a strat (pinnacle keys, map fragments, Breachstones ...): the game's own lists
-FRAGMENT_KINDS = ("MapFragment", "PinnacleKey", "QuestItem", "VaultKey")
+# 3.4.1 owner: fragments for a strat. r193 owner, 10 Dec, from the game's own fragment list in 0.5.5: exactly these,
+# in the game's groups and order. The Crisis Fragments are back; the Calamity Fragments are gone from the game.
+# r193 owner, step 8, added 11 more. Each sits under the league mechanic its game file is filed under, by the name
+# of that mechanic's own stash tab; the spelling is the game's, from cxnames.json.
+DEVICE_FRAGMENTS = (
+    ("Ultimatum Fragments", ("Cowardly Fate", "Deadly Fate", "Victorious Fate")),
+    ("Pinnacle Fragments", ("Ancient Crisis Fragment", "Faded Crisis Fragment", "Weathered Crisis Fragment",
+                            "Origin Cradle", "Origin Spark", "Origin Core", "Call of the Shadows")),
+    ("Abyss", ("Kulemak's Invitation",)),
+    ("Breach", ("Breachstone",)),
+    ("Delirium", ("Simulacrum", "Raven's Reflection")),
+    ("Expedition", ("Medved's Saga", "Vorana's Saga", "Uhtred's Saga", "Olroth's Saga", "The Triskelion Reforged")),
+    ("Ritual", ("An Audience with the King", "Head of the King")),
+)
+# r191 owner: the game data still lists these, but they no longer reach the map device.
+GONE_FRAGMENTS = ("Primary Calamity Fragment", "Secondary Calamity Fragment", "Tertiary Calamity Fragment")
+
+
+def fragment_groups():
+    """The fragments a strat can list, as the game groups them: ((group title, (names ...)), ...)."""
+    return DEVICE_FRAGMENTS
 
 
 def fragments():
-    """Every fragment a strat can list, A to Z (gamedata's currency of those kinds)."""
-    try:
-        from .gamedata import load
-        cur = load().get("currency") or {}
-    except Exception:
-        return ()
-    return tuple(sorted((k for k, v in cur.items() if isinstance(v, dict) and (
-        v.get("category") in FRAGMENT_KINDS or "Reliquary Key" in k)), key=str.lower))
+    """Every fragment a strat can list, in the game's order."""
+    return tuple(n for _title, names in DEVICE_FRAGMENTS for n in names if n not in GONE_FRAGMENTS)
 
 
 def fragment_links(name, league):
-    """A fragment -> (stash search regex, trade site URL): by its name. Nothing is searched by the app."""
-    q = {"query": {"status": {"option": _status()}, "type": name}, "sort": {"price": "asc"}}
-    url = (f"https://www.pathofexile.com/trade2/search/poe2/{urllib.parse.quote(league or 'Standard')}?q="
-           + urllib.parse.quote(json.dumps(q, separators=(",", ":"))))
-    return f'"{name.lower()}"', url
+    """A fragment -> stash search regex and None. r193 owner, step 8: fragments are Currency Exchange items, so they
+    get no trade site link. league: unused, kept so callers read the same as the other items' links."""
+    return f'"{name.lower()}"', None
 
 
 def run_profit(s):

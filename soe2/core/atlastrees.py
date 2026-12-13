@@ -7,6 +7,8 @@ import json
 import math
 import os
 
+from . import treepath
+
 # Tree key -> the mechanic name Farming Strategies uses. The game's own id for the Temple's tree is Incursion.
 TREES = {"ritual": "Ritual", "delirium": "Delirium", "breach": "Breach", "abyss": "Abyss",
          "expedition": "Expedition", "temple": "Temple"}
@@ -27,7 +29,7 @@ class Tree:
         self.nodes = {}
         for n in doc["nodes"]:
             self.nodes[str(n["id"])] = {
-                "id": str(n["id"]), "name": str(n.get("name") or ""),
+                "id": str(n["id"]), "name": str(n.get("name") or ""), "game_id": str(n.get("game_id") or ""),
                 "stats": [str(s) for s in n.get("stats") or []],
                 "kind": n.get("kind") if n.get("kind") in ("start", "small", "notable") else "small",
                 "x": float(n["x"]), "y": float(n["y"]),
@@ -150,14 +152,11 @@ def editor_keys(mechanics):
 
 
 def toggle(saved, key, nid, tree):
-    """Take or drop one node. saved: {tree key: [ids]}. -> (new saved, taken?), or (saved, None) for the start
-    node or an id not in the tree."""
-    n = tree.nodes.get(str(nid))
-    if n is None or n["kind"] == "start":
+    """Take or drop one node, with the path that joins it to the start: treepath.pick. saved: {tree key: [ids]}.
+    -> (new saved, taken?), or (saved, None) for the start node or an id not in the tree."""
+    ids, taken = treepath.pick(tree, (saved or {}).get(key) or [], nid)
+    if taken is None:
         return saved, None
-    ids = list((saved or {}).get(key) or [])         # ids the tree no longer has stay: updates never remove
-    taken = str(nid) not in ids
-    ids = ids + [str(nid)] if taken else [i for i in ids if i != str(nid)]
     out = {k: list(v) for k, v in (saved or {}).items() if k != key}
     if ids:
         out[key] = ids

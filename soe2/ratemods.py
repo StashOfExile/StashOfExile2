@@ -193,7 +193,7 @@ def set_label(set_name):
         return GB.class_name(set_name[5:])
     if set_name.startswith("unique:"):
         from . import gearbook as GB
-        return next((n for n in GB.all_uniques() if n.lower() == set_name[7:]), set_name[7:].title())
+        return GB.unique_name(set_name[7:], set_name[7:].title())
     return set_name
 
 
@@ -371,7 +371,7 @@ def game_text(set_name, keys, text, info=None):
 
 
 KIND_WORDS = {"prefix": "Prefix", "suffix": "Suffix", "either": "Prefix or Suffix", "implicit": "Implicit",
-              "explicit": "Explicit", "corruption": "Corrupted", "enchant": "Enchant", "rune": "Rune",
+              "explicit": "Explicit", "corruption": "Corrupted", "enchant": "Enchant", "rune": "Augment",
               "desecrated": "Desecrated", "fractured": "Fractured", "crafted": "Crafted", "unique": "Unique"}
 _KIND_CACHE = {}
 
@@ -385,8 +385,9 @@ def mod_kind(set_name, keys, info=None):
     if set_name.startswith(("gear:", "unique:")):
         if set_name not in _KIND_CACHE:
             from . import gearbook as GB
-            rows = GB.class_mods(set_name[5:]) if set_name.startswith("gear:") else \
-                GB.unique_rows(next((n for n in GB.all_uniques() if n.lower() == set_name[7:]), set_name[7:]))
+            cls = set_name[5:]
+            rows = GB.class_mods(cls, None, GB.rune_tags_for(cls)) if set_name.startswith("gear:") else \
+                GB.unique_rows(GB.unique_name(set_name[7:], set_name[7:]))
             _KIND_CACHE[set_name] = {r["key"]: r.get("kind") or "" for r in rows}
         k = _KIND_CACHE[set_name].get(key, "")
         return KIND_WORDS.get(str(k).lower(), str(k).title()) if k else ""

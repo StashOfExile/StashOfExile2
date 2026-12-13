@@ -30,6 +30,15 @@ The Linux build comes with every release, from the same code as the Windows app.
 - Tags can't be left out of screenshots and streams (Windows-only).
 - Tesseract reads small game text a little less reliably than Windows' reader.
 
+## KDE Plasma on Wayland
+
+Works with XWayland, which Plasma runs by default. Thanks to our Linux testers.
+
+- **Keys:** heard while the game runs through XWayland. If a key does nothing, bind it in System Settings › Keyboard › Shortcuts › Add Command to `StashOfExile2 --key "Ctrl+Shift+R"`, one shortcut per key. Run from source, the command is Python with the app's script instead: `StashOfExile2 --check-linux` shows the exact line for your PC.
+- **Screen picture:** `spectacle`, which comes with Plasma. Display scaling such as 125% is handled.
+- **Clicks on the Overlay in fullscreen:** the game can hold the mouse in fullscreen. Run it windowed, which works. Reported by a player, not tested by us: setting `GrabPointer` to `N` in the game's Proton prefix, for app 2694490, let clicks through in fullscreen.
+- `StashOfExile2 --check-linux` says what works on your PC and how to fix the rest.
+
 ## Other desktops (secondary)
 
 | | X11 (GNOME on Xorg, Plasma X11, Xfce ...) | Other Wayland (GNOME, KDE, sway) |

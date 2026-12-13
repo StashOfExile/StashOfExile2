@@ -3,12 +3,10 @@
 Data: searchdata.json (8,500+ entries from the RePoE export of Path of Exile 2's game files; tools/build_searchdata.py).
 Search rules (same as the PoE2 Keyword Search page): every word must match; -word excludes; "exact phrase" for
 phrases. Ranking: exact name, then name starts with it, then name contains it, then tags, then text."""
-import json
-import os
 import re
 
 from . import buglog, gamesearch_clean
-from .config import APP_DIR, P
+from .config import APP_DIR
 
 try:
     from .config import RESOURCE_DIR
@@ -24,11 +22,12 @@ JEWELS = "Jewels"
 def load():
     if _DATA["rows"] is not None:
         return _DATA
-    path = next((p for p in (P("searchdata.json"), os.path.join(RESOURCE_DIR, "searchdata.json"),
-                             os.path.join(APP_DIR, "searchdata.json")) if os.path.isfile(p)), None)
+    from .core import datafiles                          # A54: one loader for every data file
+    path = datafiles.path("searchdata.json")
     try:
-        with open(path, encoding="utf-8") as f:
-            d = json.load(f)
+        d = datafiles.load("searchdata.json", ok=lambda d: isinstance(d, dict) and isinstance(d.get("rows"), list))
+        if d is None:
+            raise ValueError("no readable copy")
         rows = []
         gone, new = d.get("gone") or {}, d.get("added") or {}     # 3.3.0: tools/update_game_data.py's marks
         for n, g, c, k, t in d["rows"]:
@@ -48,6 +47,7 @@ def load():
             order.insert(at, JEWELS)
         rows += anoint_rows()
         _unique_lines(rows)                              # 3.3.0 owner: a unique's mods, so its effects can be searched
+        _rune_lines(rows)                                # n20261208d14: the prefixes and suffixes a rune opens
         db_rows, db_order = gamedb_rows()
         rows += db_rows
         rows = gamesearch_clean.clean_rows(rows, hidden_names())      # no developer-only entries, no placeholder text
@@ -64,6 +64,14 @@ def load():
                         r["changed_in"] = by[r["n"]]
                 rows = chg + rows
                 order.insert(0, chg[0]["g"])
+            present = {r["n"] for r in rows if not r.get("gone") and not r.get("chg")}
+            rem, review, _renamed = gamesnap.removed_rows(picked=SETTINGS.get("gs_compare"), present=present,
+                                                          gone_rows=[r for r in rows if r.get("gone")])
+            rem = [r for r in rem if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows above
+            _DATA["review"] = review                     # A51: unsure ones, for the owner, never in the group
+            if rem:                                      # A51 owner: Removed in <patch>, first in the list
+                rows = rem + rows
+                order.insert(0, rem[0]["g"])
         except Exception:
             buglog.caught()
         for g in reversed(db_order):                       # the new categories follow Endgame Items, in the file's order
@@ -93,20 +101,27 @@ def notable_effect(name):
     return list(_NOTABLES.get(str(name or "").strip().lower(), []))
 
 
+FILES = ("searchdata.json", "anointdata.json", "gamedb.json", "gamedb_hide.json")
+
+
 def _find(name):
-    return next((p for p in (P(name), os.path.join(RESOURCE_DIR, name), os.path.join(APP_DIR, name))
-                 if os.path.isfile(p)), None)
+    """Shim (A54): the copy soe2/core/datafiles.py reads."""
+    from .core import datafiles
+    return datafiles.path(name)
+
+
+def _json(name):
+    from .core import datafiles
+    return datafiles.load(name)
 
 
 def anoint_rows():
     """2.17.0: Game search > Anoints - every notable an amulet can be instilled with, and the three Liquid Emotions it
     takes (anointdata.json, tools/build_anointdata.py). Searching an emotion's name finds every anoint that uses it."""
-    path = _find("anointdata.json")
-    if not path:
+    d = _json("anointdata.json")
+    if not d:
         return []
     try:
-        with open(path, encoding="utf-8") as f:
-            d = json.load(f)
         names = d["emotions"]
         out = []
         for n, rec, stats in d["rows"]:
@@ -124,12 +139,10 @@ def gamedb_rows():
     Temple, pinnacles and areas, Trial of the Sekhemas, Ritual altars, leagues - facts from the game's own files only.
     A row listed in gamedb_hide.json ([{"id": ..., "reason": ...}] or {"name": ..., "group": ..., "reason": ...}) is left out, so a wrong row is removed by adding
     its id there, with no rebuild. -> (rows, the categories in order)"""
-    path = _find("gamedb.json")
-    if not path:
+    d = _json("gamedb.json")
+    if not d:
         return [], []
     try:
-        with open(path, encoding="utf-8") as f:
-            d = json.load(f)
         hide = hidden_ids()
         out = []
         for r in d["rows"]:
@@ -146,12 +159,10 @@ def gamedb_rows():
 
 
 def _hide_entries():
-    path = _find("gamedb_hide.json")
-    if not path:
+    d = _json("gamedb_hide.json")
+    if not d:
         return []
     try:
-        with open(path, encoding="utf-8-sig") as f:
-            d = json.load(f)
         return [e for e in d if isinstance(e, dict)]
     except Exception:
         buglog.caught()
@@ -169,6 +180,28 @@ def _unique_lines(rows):
             if not u:
                 continue
             lines = list(u.get("implicit") or []) + list(u.get("explicit") or [])
+            r["ul"] = lines
+            r["lt"] = (r.get("lt") or "") + " " + " ".join(lines).lower()
+    except Exception:
+        buglog.caught()
+
+
+def _rune_lines(rows):
+    """A rune that lets gear roll a mod family, Kolr's Hunt, gets that family's prefixes and suffixes on its card,
+    each with its range over every tier, and they are searched."""
+    try:
+        from . import wellsouls as W
+        from .core import rune_mods as R
+        from .makeitem import _range_text, nice
+        tags = {x["name"]: x["tag"] for x in R.runes(rows)}
+        if not tags:
+            return
+        mods = W.data().get("mods") or {}
+        for r in rows:
+            tag = tags.get(r.get("n")) if r.get("g") == R.RUNE_GROUP else None
+            if not tag:
+                continue
+            lines = [f"{side}: {_range_text(nice(tpl), R.span(rng))}" for tpl, side, rng in R.family(mods, tag)]
             r["ul"] = lines
             r["lt"] = (r.get("lt") or "") + " " + " ".join(lines).lower()
     except Exception:
@@ -209,6 +242,9 @@ def forget():
     """The rows are read again next time: an admin hid a row."""
     _DATA.clear()
     _DATA["rows"] = None
+    from .core import datafiles
+    for name in FILES:                                   # (the files too: a new copy may have come)
+        datafiles.forget(name)
 
 
 def emotion_counts(em):

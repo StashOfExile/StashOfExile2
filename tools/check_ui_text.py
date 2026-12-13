@@ -15,6 +15,11 @@ which drops the lines that no longer exist and never adds new ones.
 written; "just now" and Mod Lab's "Just rated" name a time, not filler; item names like Robust Crossbow are the game's.
 3.4.1 owner: no "at once" - write "immediately", or "together" for many things in one go.
 
+i0502, owner d61: built strings too. The check above reads one string token at a time, so it missed an aside put
+together from parts: an f-string whose aside holds a value, a part that is only the aside, such as " (" + key + ")",
+and an aside that starts with a number. built_hits() reads those. The ones already there are listed in
+tools/ui_text_built_baseline.txt, which only shrinks the same way.
+
 Run: python tools/check_ui_text.py - it exits with 1 and lists each new string."""
 import ast
 import io
@@ -25,6 +30,9 @@ import tokenize
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "tools", "ui_text_baseline.txt")
+BUILT_BASELINE = os.path.join(ROOT, "tools", "ui_text_built_baseline.txt")
+VALUE = "{…}"                                      # a value inside an f-string, as built_hits() writes it
+BUILT_ASIDE = re.compile(r"(?:^|[A-Za-z0-9.,'’%+?!…}])\s?\(([A-Za-z0-9{][^()]{0,80})\)")
 ASIDE = re.compile(r"[A-Za-z0-9.,'’%+?!]\s\(([A-Za-z][^()]{0,80})\)")
 # 3.3.0 owner: a keyboard shortcut after an action, "Undo (Ctrl+Z)", is how apps write it - allowed. The trade site's own option names stay word for word: "Unique (Foil)".
 # 3.4.1: Windows' own language names stay word for word too: "English (United States)".
@@ -88,35 +96,139 @@ def hits():
     return out
 
 
+def _unquote(tok):
+    """A string token's text without its prefix and quotes."""
+    body = tok.lstrip("abfruABFRU")
+    q = body[:3] if body[:3] in ('"""', "'''") else body[:1]
+    return body[len(q):len(body) - len(q)]
+
+
+def _values(text):
+    """An f-string's text with each value, nested braces included, written as VALUE; {{ and }} stay as written."""
+    out, depth, i = [], 0, 0
+    while i < len(text):
+        c = text[i]
+        if depth == 0 and text[i:i + 2] in ("{{", "}}"):
+            out.append(text[i:i + 2])
+            i += 2
+            continue
+        if c == "{":
+            if depth == 0:
+                out.append(VALUE)
+            depth += 1
+        elif c == "}" and depth:
+            depth -= 1
+        elif depth == 0:
+            out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def _strings(src):
+    """(line, text) for each string literal; an f-string as one text with each value written as VALUE."""
+    toks = list(tokenize.generate_tokens(io.StringIO(src).readline))
+    i = 0
+    while i < len(toks):
+        t, name = toks[i], tokenize.tok_name[toks[i].type]
+        if name == "FSTRING_START":
+            parts, depth, j = [], 0, i + 1
+            while j < len(toks):
+                n, v = tokenize.tok_name[toks[j].type], toks[j].string
+                if n == "FSTRING_END" and depth == 0:
+                    break
+                if n == "FSTRING_START":
+                    depth += 1
+                elif n == "FSTRING_END":
+                    depth -= 1
+                elif n == "OP" and v == "{":
+                    if depth == 0:
+                        parts.append(VALUE)
+                    depth += 1
+                elif n == "OP" and v == "}":
+                    depth -= 1
+                elif n == "FSTRING_MIDDLE" and depth == 0:
+                    parts.append(v)
+                j += 1
+            if "r" not in t.string.lower():                    # a raw f-string is a pattern, not text
+                yield t.start[0], "".join(parts)
+            i = j + 1
+            continue
+        if name == "STRING" and not re.match(r"^[rRbB]{1,2}['\"]", t.string):
+            text = _unquote(t.string)
+            prefix = t.string[:len(t.string) - len(t.string.lstrip("abfruABFRU"))]
+            if "f" in prefix.lower():                    # Python before 3.12 gives an f-string as one STRING token
+                if "r" in prefix.lower():
+                    i += 1
+                    continue
+                text = _values(text)
+            yield t.start[0], text
+        i += 1
+
+
+def built_hits():
+    """Asides the one-token check misses: built from parts, holding a value, or starting with a number."""
+    out = []
+    for p in files():
+        if not os.path.exists(p):
+            continue
+        rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+        src = open(p, encoding="utf-8").read()
+        try:
+            docs = doc_lines(ast.parse(src))
+        except SyntaxError:
+            continue
+        for line, s in _strings(src):
+            if line in docs or SQL.search(s):
+                continue
+            found = re.fullmatch(r"\s?\(", s) is not None              # " (" + key + ")"
+            for m in BUILT_ASIDE.finditer(s):
+                inner = m.group(1)
+                if ALLOWED.match(inner) or rel in CREDIT_FILES:
+                    continue
+                if not ASIDE.search(s) or VALUE in inner or inner[:1].isdigit() or m.start() == 0:
+                    found = True
+                    break
+            if found:
+                out.append((rel, line, s.strip() or s))
+    return out
+
+
 def key(rel, s):
     return f"{rel}\t{' '.join(s.split())}"
 
 
-def load():
+def load(path=BASELINE):
     try:
-        return {ln.rstrip("\n") for ln in open(BASELINE, encoding="utf-8") if ln.strip() and not ln.startswith("#")}
+        return {ln.rstrip("\n") for ln in open(path, encoding="utf-8") if ln.strip() and not ln.startswith("#")}
     except OSError:
         return set()
 
 
+HEADS = {BASELINE: "# Strings with a parenthesis aside from before tools/check_ui_text.py. Shrink only; never add.\n",
+         BUILT_BASELINE: "# Built strings with a parenthesis aside from before check_ui_text read them, i0502. Shrink "
+                         "only; never add.\n"}
+
+
 def main(argv):
-    found = hits()
-    base = load()
+    found, built = hits(), built_hits()
+    base, built_base = load(), load(BUILT_BASELINE)
     if "--update" in argv:
-        now = {key(r, s) for r, _ln, s in found}
-        kept = sorted(base & now)
-        with open(BASELINE, "w", encoding="utf-8") as f:
-            f.write("# Strings with a parenthesis aside from before tools/check_ui_text.py. Shrink only; never add.\n")
-            f.write("\n".join(kept) + "\n")
-        print(f"UI text baseline: {len(kept)} kept, {len(base) - len(kept)} gone")
+        for path, rows, have in ((BASELINE, found, base), (BUILT_BASELINE, built, built_base)):
+            kept = sorted(have & {key(r, s) for r, _ln, s in rows})
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(HEADS[path])
+                f.write("\n".join(kept) + "\n")
+            print(f"{os.path.basename(path)}: {len(kept)} kept, {len(have) - len(kept)} gone")
         return 0
     new = [(r, ln, s) for r, ln, s in found if key(r, s) not in base]
+    new += [(r, ln, s) for r, ln, s in built if key(r, s) not in built_base and key(r, s) not in base]
     if new:
         print("UI text with a parenthesis aside or a filler word - say it plainly, detail in the tooltip:")
         for r, ln, s in new:
             print(f"  {r}:{ln}: {s[:140]}")
         return 1
-    print(f"UI text: no new parenthesis asides ({len(base)} older ones in the baseline to rewrite)")
+    print(f"UI text: no new parenthesis asides ({len(base)} older ones and {len(built_base)} built ones in the "
+          "baselines to rewrite)")
     return 0
 
 

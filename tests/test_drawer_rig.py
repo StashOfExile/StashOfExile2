@@ -10,8 +10,7 @@ import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KNOWN = {"T7": "the update splash brings the window forward itself; fix waits until after launch, owner 8 Dec 2026",
-         "T3": "the Drawer starts as a Full window in the rig since the handle change 3856091; Roadmap n20261212j, "
+KNOWN = {"T3": "the Drawer starts as a Full window in the rig since the handle change 3856091; Roadmap n20261212j, "
                "to check on the owner's PC, 12 Dec 2026",
          "T9b": "same cause as T3: after Setup the Drawer doesn't take over in the rig; Roadmap n20261212j, 12 Dec 2026"}
 

@@ -850,3 +850,34 @@ Only Runes can be Socketed in this item
 200% increased effect of Socketed Runes
 --------
 Corrupted
+=== rare_ring_fractured_essence_owner_r191
+Item Class: Rings
+Rarity: Rare
+Loath Turn
+Mnemonic Ring
+--------
+Quality (Mana Modifiers): +40% (augmented)
+--------
+Requires: Level 63
+--------
+Item Level: 79
+--------
+{ Implicit Modifier — Mana — 40% Increased }
+6(4-6)% increased maximum Mana
+--------
+{ Fractured Prefix Modifier "Calculating" — Mana, Caster — 40% Increased }
+26(23-26)% increased Mana Cost Efficiency of Spells
+{ Prefix Modifier "Zaffre" (Tier: 1) — Mana — 40% Increased }
++178(165-179) to maximum Mana
+{ Crafted Prefix Modifier "Essences" — Mana — 40% Increased }
+6(4-6)% increased maximum Mana
+{ Suffix Modifier "of Legerdemain" (Tier: 1) — Caster, Speed }
+23(22-24)% increased Cast Speed
+{ Suffix Modifier "of Nirvana" (Tier: 1) — Mana — 40% Increased }
+67(60-69)% increased Mana Regeneration Rate
+{ Desecrated Suffix Modifier "of Archaeology" (Tier: 1) }
+17(15-18)% increased Rarity of Items found
+--------
+Build the mind, so that it may serve.
+--------
+Fractured Item

@@ -4,13 +4,14 @@
     box = dropdown(parent, var, ["Gold", "Divine Orb"], on_pick=lambda value: ..., width=18)
 
 A picked-from list, never free text: readonly, the theme's TCombobox look, typeable (typeahead.py: letters jump to the
-first entry that starts with them), the list as wide as its longest entry, and one callback with the picked value.
+first entry that starts with them), a click anywhere on the box opens the list, the list as wide as its longest entry, and one callback with the picked value.
 A dropdown where typing a value of your own is the point (a search box with suggestions) passes free=True."""
 import tkinter as tk
 from tkinter import ttk
 
 from .. import buglog
 from .typeahead import make_typeable
+from . import fieldmark
 
 MIN_CHARS, MAX_CHARS = 6, 40
 
@@ -30,7 +31,7 @@ def dropdown(parent, var, values, on_pick=None, width=None, free=False, style=No
                 state="normal" if free else "readonly", **kw)
     if style:
         opts["style"] = style
-    cb = ttk.Combobox(parent, **opts)
+    cb = fieldmark.nolinks(ttk.Combobox(parent, **opts))
     if on_pick is not None:
         def picked(_e=None):
             try:

@@ -66,6 +66,23 @@ class Fit(unittest.TestCase):
                                    msg=f"list + card fill the page at {w}")
             self.assertGreaterEqual(mid.winfo_height(), wrap.winfo_height() - 4, "and the whole height")
 
+    def test_narrow_drawer_lists_under_the_card_wide_beside_it(self):
+        """r194 owner: "trade listings need moved beneath the favorited results or something, this layout doesn't
+        work in narrow drawer"."""
+        a = self.app
+        a.fav_layout(True)
+        self.size(1000, 1300)
+        self.assertFalse(a.fav_right.winfo_ismapped(), "a narrow page has no squeezed listings column")
+        self.assertTrue(a.fav_nbox.winfo_ismapped(), "the listings sit under the card")
+        self.assertIs(a.favv.lst, a.fav_nlist)
+        self.assertAlmostEqual(a.fav_lf.winfo_width() + a.fav_mid.winfo_width(), a.fav_wrap.winfo_width(), delta=4)
+        self.size(1900, 1000)
+        self.assertTrue(a.fav_right.winfo_ismapped(), "a wide window keeps them side by side")
+        self.assertFalse(a.fav_nbox.winfo_ismapped())
+        self.assertIsNot(a.favv.lst, a.fav_nlist)
+        a.fav_layout(False)
+        self.size(1700)
+
     def test_picked_the_listings_sit_beside_the_card(self):
         self.size(1700)
         self.app.fav_layout(True)

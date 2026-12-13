@@ -250,7 +250,7 @@ class OnPriceChecks(Base):
         from soe2.style import C
         by = {str(x.cget("text")): x for x in shown}
         for lab, val in (("Quality", "+21%"), ("Energy Shield", "297"), ("Level", "80"), ("Int", "101"),
-                         ("Rune", "Bonded: +20 to maximum Life"), ("Base type", "Vaal Wraps")):
+                         ("Augment", "Bonded: +20 to maximum Life"), ("Base type", "Vaal Wraps")):
             a, b = by[lab], next(x for x in shown if x.cget("text") == val and x.winfo_rooty() == by[lab].winfo_rooty())
             self.assertEqual(a.cget("fg"), C["muted"], f"{lab}: the label muted")
             self.assertNotEqual(b.cget("fg"), C["muted"], f"{val}: the value bright")
@@ -267,7 +267,7 @@ class OnPriceChecks(Base):
             self.assertEqual(lab.cget("fg"), C["text"])
             self.assertIn("bold", str(lab.cget("font")))
         self.assertGreater(by["Quality"].winfo_rootx(), by["BASE AND PROPERTIES"].winfo_rootx(), "indented")
-        self.assertLessEqual(by["Rune"].winfo_rootx() - by["AUGMENTS"].winfo_rootx(), 16, "Augments: not deep in")
+        self.assertLessEqual(by["Augment"].winfo_rootx() - by["AUGMENTS"].winfo_rootx(), 16, "Augments: not deep in")
         gap = by["REQUIREMENTS"].winfo_rooty() - (by["Energy Shield"].winfo_rooty() + by["Energy Shield"].winfo_height())
         self.assertGreaterEqual(gap, 12, "a token gap between sections")
         mods = [x for x in shown if x.cget("text") in ("Implicit · +10% to Fire Resistance",

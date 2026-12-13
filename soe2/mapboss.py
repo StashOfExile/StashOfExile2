@@ -39,13 +39,15 @@ def card_for_name(name, any_map=False):
     if not name:
         return None
     from . import bosses as BS
+    from .core.unique_map_tips import tip_for
     who = BS.bosses_for(name)
     rl = rank_line(name)
+    tip = tip_for(name)                                  # n20261206h: a unique map's one-line tip, first
     if not who:
-        if any_map and name.lower() in _areas():
-            return name, [], [rl] if rl else []
+        if tip or any_map and name.lower() in _areas():
+            return name, [], [x for x in (tip, rl) if x]
         return None
-    lines = []
+    lines = [(None, tip)] if tip else []
     for b in who:
         inf = BS.info(b)
         bits = []
@@ -61,9 +63,10 @@ def card_for_name(name, any_map=False):
     if len(who) == 1:
         return name, who, [t for _b, t in lines] + ([rl] if rl else [])
     same = {}                                            # 6 Dec r151: bosses with the same stats share one block
-    for b, t in lines:
+    for b, t in lines[1 if tip else 0:]:
         same.setdefault(t, []).append(b)
-    return name, who, [" · ".join(bs) + ("\n" + t if t else "") for t, bs in same.items()] + ([rl] if rl else [])
+    return name, who, ([tip] if tip else []) + [" · ".join(bs) + ("\n" + t if t else "") for t, bs in same.items()] \
+        + ([rl] if rl else [])
 
 
 ALIASES = {"estazunti's vault": "Sealed Vault"}   # owner, 6 Dec: the Atlas names Sealed Vault this way
@@ -103,20 +106,11 @@ _AREAS = {}
 def _areas():
     """{lower-case area name: name} from mapdata.json - every Atlas area, boss or not."""
     if not _AREAS:
-        import json
-        import os
-        from .config import APP_DIR, P, RESOURCE_DIR
-        for path in (P("mapdata.json"), os.path.join(RESOURCE_DIR, "mapdata.json"), os.path.join(APP_DIR, "mapdata.json")):
-            try:
-                with open(path, encoding="utf-8") as f:
-                    d = json.load(f)
-                for v in (d.get("areas") or {}).values():
-                    if isinstance(v, dict) and v.get("name"):
-                        _AREAS[str(v["name"]).lower()] = str(v["name"])
-                if _AREAS:
-                    break
-            except Exception:
-                continue
+        from .core import datafiles                    # A54: one loader for every data file
+        d = datafiles.load("mapdata.json", ok=lambda d: isinstance(d, dict) and isinstance(d.get("areas"), dict))
+        for v in ((d or {}).get("areas") or {}).values():
+            if isinstance(v, dict) and v.get("name"):
+                _AREAS[str(v["name"]).lower()] = str(v["name"])
     return _AREAS
 
 

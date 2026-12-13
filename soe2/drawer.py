@@ -23,7 +23,7 @@ PUT_AWAY = "minimize"       # "minimize" (taskbar button stays) | "withdraw" (th
 DRAWER_MIN = (900, 400)     # root.minsize per shape
 FULL_MIN = (1000, 560)
 DEFAULT_KEY = "Ctrl+Shift+Space"
-HANDLE = False              # r193 owner, 10 Dec: the handle on the screen edge is off; the Drawer key still works
+HANDLE = False              # r193 owner, 10 Dec: the handle on the screen edge is off until a player turns it on
 SHAPES = ("drawer", "full")
 AWAY, SHOWN = "away", "shown"
 
@@ -47,6 +47,7 @@ def cfg(settings):
     d.setdefault("side", "right")
     d.setdefault("share", SHARE)
     d.setdefault("click_away", True)
+    d.setdefault("handle", HANDLE)                        # owner, 9 Dec: the handle can be off; r193: off by default
     if d["shape"] not in SHAPES:
         d["shape"] = "drawer"
     if d["side"] not in ("right", "left"):

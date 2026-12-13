@@ -59,10 +59,22 @@ def banned(ref, shas, names):
         bad += [f"{sha[:7]}: commit message or author: banned name #{n}" for n in named(who, names)]
         base = parent(sha)
         bad += [f"{sha[:7]}: file name: banned name #{n}" for n in named(git("diff", "--name-only", base, sha), names)]
+        current = ""
         for line in git("diff", "--unified=0", base, sha).splitlines():
-            if line.startswith("+") and not (line.startswith("+++ b/") or line == "+++ /dev/null"):
-                bad += [f"{sha[:7]}: added line: banned name #{n}" for n in named(line, names)]
+            if line.startswith("+++ "):
+                current = line[6:] if line.startswith("+++ b/") else ""
+            elif line.startswith("+"):
+                bad += [f"{sha[:7]}: added line: banned name #{n}" for n in named_here(line, names, current)]
     return bad
+
+
+def named_here(line, names, path):
+    """As check_banned: the two link allow lists may name one forum, as part of a site address only."""
+    hits = named(line, names)
+    if path in B.DOMAIN_OK_IN:
+        low = line.lower()
+        hits = [n for n in hits if not B._domain_only(low, names[n - 1])]
+    return hits
 
 
 def problems(ref, shas):

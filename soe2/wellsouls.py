@@ -17,11 +17,8 @@ How it works:
 GGG ToS: one picture per Read Key press, tags drawn on top; nothing is sent to the game."""
 import base64
 import difflib
-import json
-import os
 import re
 
-from .config import APP_DIR, RESOURCE_DIR, P
 
 FILE = "tierdata.json"
 AREAS = ("Abyss_Hub",)                    # The Well of Souls (the hub with the Well; the pinnacle arena shares the name)
@@ -79,15 +76,8 @@ _DATA = {}
 
 def data():
     if _DATA.get("d") is None:
-        d = None
-        for path in (P(FILE), os.path.join(RESOURCE_DIR, FILE), os.path.join(APP_DIR, FILE)):
-            try:
-                with open(path, encoding="utf-8") as f:
-                    d = json.load(f)
-                break
-            except (OSError, ValueError):
-                continue
-        _DATA["d"] = d or {"mods": {}, "bases": [], "arts": {}}
+        from .core import datafiles                    # A54: one loader for every data file
+        _DATA["d"] = datafiles.load(FILE, ok=lambda d: isinstance(d, dict)) or {"mods": {}, "bases": [], "arts": {}}
     return _DATA["d"]
 
 

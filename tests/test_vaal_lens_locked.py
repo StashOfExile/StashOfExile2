@@ -16,6 +16,9 @@ os.environ["HOME"] = os.environ["APPDATA"] = HOME
 os.environ.setdefault("SOE2_NO_BOARD", "1")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import offline                                          # noqa: E402
+offline.on()                                            # the whole app starts here: as on a PC with no internet
 
 from PIL import Image                                   # noqa: E402
 
@@ -184,7 +187,7 @@ class HelpersRow(unittest.TestCase):
         self.assertFalse(SETTINGS["temple"].get("lens"))
         self.assertEqual(c.cget("text"), "○ Vaal Lens")
         self.assertEqual(self.app.al_lens_note.cget("text"), LENS_LOCKED_LINE)
-        self.assertEqual(LENS_LOCKED_LINE, "Not available: being fixed.")
+        self.assertEqual(LENS_LOCKED_LINE, "Not available yet.")
         self.assertIs(self.app.al_lens_note.master, c.master)           # (beside the switch)
 
     def test_the_count_card_over_the_game(self):
@@ -196,7 +199,8 @@ class HelpersRow(unittest.TestCase):
 
     def test_temple_still_switches(self):
         self.assertTrue(self.app.al_rows["temple"]["switch"].winfo_exists())
-        self.assertNotIn("disabled", self.app.al_rows["temple"]["switch"].state())
+        locked = "disabled" in self.app.al_rows["temple"]["switch"].state()
+        self.assertEqual(locked, TM.TEMPLE_LOCKED, "3.4.8 owner: the whole Temple Helper locked off for now")
 
 
 if __name__ == "__main__":
