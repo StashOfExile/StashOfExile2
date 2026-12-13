@@ -165,15 +165,23 @@ def keep_missing(name, old, new, version):
 
 
 def mark_new(name, old, new, version):
-    """Mark what the new build added: Game Search can show it as new."""
+    """Mark what the new build added: Game Search can show it as new. A mark from an earlier run stays on an item
+    still there, since a builder writes its file afresh. -> how many items are new in this run."""
     before, after = items(name, old), items(name, new)
     added = [k for k in after if k not in before]
     if name in ("searchdata.json", "anointdata.json"):
         marks = new.setdefault("added", {})
+        for k, v in ((old or {}).get("added") or {}).items():
+            if k in after:
+                marks.setdefault(k, v)
         for k in added:
             marks[k] = version
             (new.get("gone") or {}).pop(k, None)
         return len(added)
+    for k, it in after.items():
+        was = before.get(k)
+        if isinstance(it, dict) and isinstance(was, dict) and was.get("added") and not it.get("added"):
+            it["added"] = was["added"]
     for k in added:
         it = after[k]
         if isinstance(it, dict):
@@ -265,8 +273,7 @@ def main(argv=None):
         if old is not None and new is not None:
             kept = keep_missing(name, old, new, ver)
             added = mark_new(name, old, new, ver)
-            if kept or added:
-                write(path, new)
+            write(path, new)                             # earlier marks are carried over even when nothing is new
         if md5(path) != before:
             changed.append(name)
         report.append(f"- {name}: {n_old} → {n_new} items. {added} new, {kept} kept though not in the new files.")
