@@ -4,7 +4,7 @@
  "name": "Abyss",
  "game_tree": "Abyss",
  "root": "63227",
- "game_version": "0.5.5.10",
+ "game_version": "1.0.0.2.8",
  "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
  "nodes": [
   {
@@ -16,7 +16,7 @@
    ],
    "kind": "notable",
    "x": 0.5,
-   "y": -1200.1,
+   "y": -1200.2,
    "connections": [
     "4414"
    ]
@@ -401,7 +401,7 @@
    ],
    "kind": "notable",
    "x": -350.5,
-   "y": -1495.1,
+   "y": -1495.2,
    "connections": [
     "53378",
     "62943"
@@ -416,7 +416,7 @@
    ],
    "kind": "notable",
    "x": 430.0,
-   "y": -1495.1,
+   "y": -1495.2,
    "connections": [
     "62471"
    ]
@@ -461,7 +461,7 @@
    ],
    "kind": "small",
    "x": 115.1,
-   "y": -765.5,
+   "y": -765.6,
    "connections": [
     "25524",
     "41515"
@@ -476,7 +476,7 @@
    ],
    "kind": "small",
    "x": -115.5,
-   "y": -1495.1,
+   "y": -1495.2,
    "connections": [
     "43434",
     "59874"
@@ -561,7 +561,7 @@
    ],
    "kind": "notable",
    "x": 119.5,
-   "y": -1495.1,
+   "y": -1495.2,
    "connections": [
     "53378"
    ]

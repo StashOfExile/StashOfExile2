@@ -66,7 +66,10 @@ def steps(a):
                 ("trialdata.json", ["tools/build_trialdata.py", r, "trialdata.json"], "repoe"),
                 ("mapdata.json", ["tools/build_mapdata.py", os.path.join(r, "world_areas.json")], "repoe"),
                 ("bossdata.json", ["tools/build_bossdata.py", r], "repoe")]
-    if e:
+    if r:                                            # owner, 12 Dec: the game's bases from RePoE, every run
+        out.append(("gamedata.json", ["tools/build_gamebases.py", r, "gamedata.json"] + (["--pob", p] if p else []) +
+                    (["--ee2", e] if e else []), "ee2 stats, then repoe and pob bases" if e else "repoe, then pob"))
+    elif e:
         out.append(("gamedata.json", ["tools/build_gamedata.py", e, "gamedata.json"], "ee2"))
     if p:
         out.append(("uniquedata.json", ["tools/build_uniquedata.py", p, "uniquedata.json"] +
@@ -78,6 +81,11 @@ def steps(a):
             ver = os.path.join(os.path.dirname(r.rstrip("/\\")), "version.txt")
             out.append(("anointdata.json", ["tools/build_anointdata.py", tree, os.path.join(r, "base_items.json")] +
                         ([ver] if os.path.exists(ver) else []), "pob + repoe"))
+    if r:                                            # owner, 12 Dec: these two were run by hand and went stale
+        out.append(("cxnames.json", ["tools/build_cxnames.py", os.path.join(r, "base_items.json")], "repoe"))
+        if os.path.exists(os.path.join(r, "passive_skill_trees", "Atlas.json")):
+            out.append(("data/atlas_trees", ["tools/build_atlastrees.py", r, os.path.join("data", "atlas_trees")],
+                        "repoe"))
     if r:                                            # A49: Game Search's main list, from RePoE, before gamedb reads it
         out.append(("searchdata.json", ["tools/build_searchdata.py", "--repoe", r], "repoe"))
     out.append(("gamedb.json", ["tools/build_gamedb.py"], "the files above"))
@@ -106,6 +114,8 @@ def items(name, data):
         return out
     if name == "gamedata.json":
         return dict(data.get("bases") or {})
+    if name == "cxnames.json":                       # {game id: name}
+        return {k: v for k, v in data.items() if isinstance(v, str)}
     if name == "tierdata.json":
         return dict(data.get("mods") or {})
     if name == "regexdata.json":                    # counted, not kept: a mod the game dropped can't roll
@@ -152,6 +162,9 @@ def keep_missing(name, old, new, version):
     elif name == "gamedata.json":
         for k in gone:
             new.setdefault("bases", {})[k] = dict(before[k], gone=version)
+    elif name == "cxnames.json":                     # a name the game dropped still names old history rows
+        for k in gone:
+            new[k] = before[k]
     elif name == "mapdata.json":
         for k in gone:
             new.setdefault("areas", {})[k] = dict(before[k], gone=version)
@@ -192,6 +205,8 @@ def mark_new(name, old, new, version):
 
 # ---------------------------------------------------------------- helpers
 def read(path):
+    if os.path.isdir(path):                          # a folder of files, such as the Atlas trees: compared by hash only
+        return None
     try:
         with open(path, encoding="utf-8-sig") as f:
             return json.load(f)
@@ -204,7 +219,25 @@ def write(path, data):
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
 
+def copy_any(src, dst):
+    """Copy a data file or a folder of them, making the folders it needs. A folder copied back replaces the one
+    there, so files a failed build wrote don't stay behind."""
+    os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
+    if os.path.isdir(src):
+        if os.path.isdir(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(src, dst)
+    else:
+        shutil.copy2(src, dst)
+
+
 def md5(path):
+    if os.path.isdir(path):
+        h = hashlib.md5()
+        for fn in sorted(os.listdir(path)):
+            h.update(fn.encode())
+            h.update((md5(os.path.join(path, fn)) or "").encode())
+        return h.hexdigest()
     try:
         with open(path, "rb") as f:
             return hashlib.md5(f.read()).hexdigest()
@@ -254,19 +287,19 @@ def main(argv=None):
         path = os.path.join(ROOT, name)
         old = read(path)
         if os.path.exists(path):
-            shutil.copy2(path, os.path.join(backup, name))
+            copy_any(path, os.path.join(backup, name))
         before = md5(path)
         res = subprocess.run([PY] + cmd, cwd=ROOT, capture_output=True, text=True)
         if res.returncode != 0:
             report.append(f"- {name}: the builder failed, old file kept. {res.stderr.strip()[-300:]}")
             if os.path.exists(os.path.join(backup, name)):
-                shutil.copy2(os.path.join(backup, name), path)
+                copy_any(os.path.join(backup, name), path)
             continue
         new = read(path)
         n_old, n_new = len(items(name, old)), len(items(name, new))
         if old is not None and n_old and n_new < n_old * (1 - DROP_LIMIT) and not a.force:
             report.append(f"- {name}: STOPPED. {n_old} items would become {n_new}. Old file put back.")
-            shutil.copy2(os.path.join(backup, name), path)
+            copy_any(os.path.join(backup, name), path)
             stopped = True
             break
         kept = added = 0
@@ -282,7 +315,7 @@ def main(argv=None):
         for name, _c, _n in plan:                         # put every file back: a half update is worse
             b = os.path.join(backup, name)
             if os.path.exists(b):
-                shutil.copy2(b, os.path.join(ROOT, name))
+                copy_any(b, os.path.join(ROOT, name))
         report += ["", "Stopped: every file is back as it was. Check the sources, or run again with --force."]
         changed = []
     elif a.repoe and a.pob:

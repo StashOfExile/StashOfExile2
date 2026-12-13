@@ -4,7 +4,7 @@
  "name": "Expedition",
  "game_tree": "Expedition",
  "root": "25844",
- "game_version": "0.5.5.10",
+ "game_version": "1.0.0.2.8",
  "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
  "nodes": [
   {
@@ -151,7 +151,7 @@
    "game_id": "AtlasExpeditionNotable10",
    "name": "Sown Seeds",
    "stats": [
-    "Runic Monsters have 50% increased chance to drop Logbooks per Runic Modifier"
+    "Runic Monsters have 50% increased chance to drop Expedition Logbooks per Runic Modifier"
    ],
    "kind": "notable",
    "x": 838.5,
@@ -198,7 +198,7 @@
     "Expeditions may now contain Verisium Sentries"
    ],
    "kind": "notable",
-   "x": 399.1,
+   "x": 399.0,
    "y": -553.1,
    "connections": [
     "18339"
@@ -444,7 +444,7 @@
    ],
    "kind": "notable",
    "x": -677.9,
-   "y": 245.3,
+   "y": 245.4,
    "connections": [
     "5892"
    ]

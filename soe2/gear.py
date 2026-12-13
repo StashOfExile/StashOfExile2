@@ -32,7 +32,8 @@ from .net import call
 from .trade import ANY_FLAGS, apply_opts, _cached, flag_filters, _search_cache, listing_rules
 
 ARMOUR_CLASSES = {"body_armour", "helmet", "gloves", "boots", "shield", "buckler", "focus"}
-PER_BASE_CLASSES = {"ring", "amulet", "belt", "quiver", "charm", "flask", "relic"}
+PER_BASE_CLASSES = {"ring", "amulet", "belt", "quiver", "charm", "flask", "relic",
+                    "trap", "coin", "claw"}  # 12 Dec 2026: classes with no known trade category: searched by base
 ATTACK_WEAPONS = {"bow", "crossbow", "quarterstaff", "spear", "flail", "dagger", "one_hand_axe", "one_hand_mace",
                   "one_hand_sword", "two_hand_axe", "two_hand_mace", "two_hand_sword", "talisman", "claw"}
 EXCEPTIONAL_SOCKETS = {"gloves": 2, "boots": 2, "helmet": 2, "body_armour": 3,     # owner: this many sockets

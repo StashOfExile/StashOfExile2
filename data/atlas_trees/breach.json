@@ -4,7 +4,7 @@
  "name": "Breach",
  "game_tree": "Breach",
  "root": "5477",
- "game_version": "0.5.5.10",
+ "game_version": "1.0.0.2.8",
  "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
  "nodes": [
   {
@@ -228,7 +228,7 @@
    ],
    "kind": "notable",
    "x": 380.6,
-   "y": -1146.3,
+   "y": -1146.4,
    "connections": [
     "56019"
    ]
@@ -356,7 +356,7 @@
    ],
    "kind": "notable",
    "x": 129.1,
-   "y": -1152.4,
+   "y": -1152.5,
    "connections": [
     "2691",
     "4050"
@@ -579,7 +579,7 @@
     "The Genesis Tree has 5 extra passive points for the Amulet Womb"
    ],
    "kind": "notable",
-   "x": 648.5,
+   "x": 648.4,
    "y": -691.3,
    "connections": [
     "12042"

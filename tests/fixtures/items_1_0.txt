@@ -1,0 +1,219 @@
+# Items new in PoE2 1.0, each after a "=== name" line. prosperos_coin is a real in-game copy from the owner, 12 Dec
+# 2026. The others are written from the 1.0 game data: replace each with a real copy when one is pasted.
+=== prosperos_coin
+Item Class: Coin
+Rarity: Magic
+Prospero's Coin - Endless Munitions
+--------
+Item Level: 50
+--------
+{ Prefix Modifier "" (Tier: 2) — Damage, Elemental, Lightning }
+Gain 4(4-6)% of Damage as Extra Lightning Damage
+{ Suffix Modifier "- Endless Munitions" (Tier: 1) }
++45(40-50)% Surpassing chance to fire an additional Projectile
+--------
+Corrupted
+--------
+Note: ~price 19 divine
+=== rare_ritual_sword
+Item Class: Two Hand Swords
+Rarity: Rare
+Doom Edge
+Ritual Sword
+--------
+Requires: Level 65
+--------
+Item Level: 79
+--------
+{ Prefix Modifier "Tempered" (Tier: 3) — Damage, Physical, Attack }
+Adds 25(21-29) to 44(36-51) Physical Damage
+{ Prefix Modifier "Precise" (Tier: 4) — Attack }
++180(150-200) to Accuracy Rating
+{ Suffix Modifier "of Celebration" (Tier: 3) — Attack, Speed }
+14(11-15)% increased Attack Speed
+=== normal_basket_trap
+Item Class: Traps
+Rarity: Normal
+Basket Trap
+--------
+Item Level: 12
+=== rare_signet_cuffs
+Item Class: Gloves
+Rarity: Rare
+Grim Grip
+Signet Cuffs
+--------
+Item Level: 75
+--------
+{ Prefix Modifier "Fecund" (Tier: 4) — Life }
++72(70-84) to maximum Life
+{ Suffix Modifier "of the Furnace" (Tier: 4) — Elemental, Fire, Resistance }
++28(26-30)% to Fire Resistance
+=== magic_goliath_greathelm
+Item Class: Helmets
+Rarity: Magic
+Hale Goliath Greathelm
+--------
+Item Level: 68
+--------
+{ Prefix Modifier "Hale" (Tier: 7) — Life }
++45(40-49) to maximum Life
+=== real_magic_bronze_greaves_a
+Item Class: Boots
+Rarity: Magic
+Runner's Bronze Greaves of Reinforced Skin
+--------
+Armour: 74
+--------
+Requires: Level 16 (unmet), 23 (unmet) Str
+--------
+Item Level: 19
+--------
+{ Prefix Modifier "Runner's" (Tier: 6) — Speed }
+10% increased Movement Speed
+{ Suffix Modifier "of Reinforced Skin" (Tier: 10) }
++21(12-29) to Stun Threshold
+=== real_magic_bronze_greaves_b
+Item Class: Boots
+Rarity: Magic
+Runner's Bronze Greaves of the Salamander
+--------
+Armour: 74
+--------
+Requires: Level 16 (unmet), 23 (unmet) Str
+--------
+Item Level: 20
+--------
+{ Prefix Modifier "Runner's" (Tier: 6) — Speed }
+10% increased Movement Speed
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++14(11-15)% to Fire Resistance
+=== real_rare_steelmail_gauntlets
+Item Class: Gloves
+Rarity: Rare
+Rage Vise
+Steelmail Gauntlets
+--------
+Armour: 89
+Evasion Rating: 81
+--------
+Requires: Level 65 (unmet), 44 (unmet) Str, 44 (unmet) Dex
+--------
+Sockets: S 
+--------
+Item Level: 67
+--------
++12 to Strength (rune)
+--------
+{ Prefix Modifier "Deliberate" (Tier: 6) — Attack }
++121(85-123) to Accuracy Rating
+{ Prefix Modifier "Freezing" (Tier: 5) — Damage, Elemental, Cold, Attack }
+Adds 10(9-10) to 16(15-17) Cold damage to Attacks
+{ Prefix Modifier "Shocking" (Tier: 3) — Damage, Elemental, Lightning, Attack }
+Adds 1(1-2) to 44(41-47) Lightning damage to Attacks
+{ Suffix Modifier "of the Arid" (Tier: 3) — Mana, Physical, Attack }
+Leech 6.11(6-6.9)% of Physical Attack Damage as Mana
+{ Suffix Modifier "of Diversion" (Tier: 2) — Evasion }
+Gain Deflection Rating equal to 19(18-20)% of Evasion Rating
+=== real_rare_sombre_gloves
+Item Class: Gloves
+Rarity: Rare
+Behemoth Touch
+Sombre Gloves
+--------
+Energy Shield: 16 (augmented)
+--------
+Requires: Level 12 (unmet), 17 (unmet) Int
+--------
+Item Level: 13
+--------
+{ Prefix Modifier "Monk's" (Tier: 6) — Life, Energy Shield }
+6(6-13)% increased Energy Shield
++8(7-10) to maximum Life
+{ Prefix Modifier "Hale" (Tier: 9) — Life }
++10(10-19) to maximum Life
+{ Suffix Modifier "of the Student" (Tier: 7) — Attribute }
++10(9-12) to Intelligence
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 4(4-6) Life per enemy killed
+=== real_magic_gauze_wraps
+Item Class: Gloves
+Rarity: Magic
+Burnished Gauze Wraps of Success
+--------
+Evasion Rating: 9
+Energy Shield: 6
+--------
+Requires: Level 6 (unmet)
+--------
+Item Level: 8
+--------
+{ Prefix Modifier "Burnished" (Tier: 8) — Damage, Physical, Attack }
+Adds 3(2-3) to 4(4-6) Physical Damage to Attacks
+{ Suffix Modifier "of Success" (Tier: 8) — Life }
+Gain 5(4-6) Life per enemy killed
+=== real_rare_layered_gauntlets
+Item Class: Gloves
+Rarity: Rare
+Rune Mitts
+Layered Gauntlets
+--------
+Armour: 50 (augmented)
+Evasion Rating: 64 (augmented)
+--------
+Requires: Level 16 (unmet), 13 Str, 13 (unmet) Dex
+--------
+Item Level: 20
+--------
+{ Fractured Prefix Modifier "Pliant" (Tier: 3) — Armour, Evasion }
++23(17-46) to Armour
++41(11-41) to Evasion Rating
+{ Prefix Modifier "Precise" (Tier: 9) — Attack }
++15(11-32) to Accuracy Rating
+{ Fractured Suffix Modifier "of Disaster" (Tier: 3) — Critical }
+23(20-24)% increased Critical Hit Chance
+{ Suffix Modifier "of the Salamander" (Tier: 7) — Elemental, Fire, Resistance }
++13(11-15)% to Fire Resistance
+--------
+Fractured Item
+=== real_rare_shabby_hood
+Item Class: Helmets
+Rarity: Rare
+Mind Crown
+Shabby Hood
+--------
+Evasion Rating: 22 (augmented)
+--------
+Requires: Level 13 (unmet)
+--------
+Item Level: 21
+--------
+{ Prefix Modifier "Hale" (Tier: 10) — Life }
++19(10-19) to maximum Life
+{ Prefix Modifier "Drifter's" (Tier: 5) — Mana, Evasion }
+14(14-20)% increased Evasion Rating
++9(9-16) to maximum Mana
+{ Suffix Modifier "of the Starfish" (Tier: 5) — Life }
+5.6(4.1-6) Life Regeneration per second
+{ Suffix Modifier "of the Cloud" (Tier: 8) — Elemental, Lightning, Resistance }
++10(6-10)% to Lightning Resistance
+=== real_rare_soldier_greathelm_fractured
+Item Class: Helmets
+Rarity: Rare
+Demon Star
+Soldier Greathelm
+--------
+Armour: 98 (augmented)
+--------
+Requires: Level 12 (unmet), 19 Str
+--------
+Item Level: 15
+--------
+{ Prefix Modifier "Reinforced" (Tier: 7) — Armour }
+22(15-26)% increased Armour
+{ Suffix Modifier "of the Wrestler" (Tier: 7) — Attribute }
++11(9-12) to Strength
+{ Suffix Modifier "of the Taskmaster" (Tier: 2) — Minion, Gem }
++1 to Level of all Minion Skills
+{ Suffix Modifier "of the Newt" (Tier: 8) — Life }
+1.3(1-2) Life Regeneration per second
