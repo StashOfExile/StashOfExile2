@@ -78,7 +78,7 @@ class Match(unittest.TestCase):
         mods, missed = IF.match_mods(got["mods"], ring_opts())
         self.assertEqual(missed, [])
         life = next(m for m in mods if m["tpl"] == "+# to maximum Life")
-        self.assertEqual((life["side"], life["tier"]), ("Prefix", 2), "the game data: 85 to 99 is T2 on rings")
+        self.assertEqual((life["side"], life["tier"]), ("Prefix", 3), "1.0 game data: 80 to 99 is T3 on rings")
         self.assertEqual(sum(1 for m in mods if m["side"] == "Prefix"), 2)
         self.assertEqual(sum(1 for m in mods if m["side"] == "Suffix"), 3)
 
@@ -87,7 +87,7 @@ class Match(unittest.TestCase):
         mods, missed = IF.match_mods(got["mods"], ring_opts())
         self.assertEqual(missed, [])
         life = next(m for m in mods if m["tpl"] == "+# to maximum Life")
-        self.assertEqual(life["tier"], 2, "95 sits in 85 to 99")
+        self.assertEqual(life["tier"], 3, "95 sits in 80 to 99, T3 in 1.0")
 
     def test_plain_copy_hybrid_from_two_lines(self):
         opts = MI.options("Slicing Quarterstaff", 82)
@@ -128,7 +128,7 @@ class Match(unittest.TestCase):
 class Pool(unittest.TestCase):
     def test_pool_names_are_the_base_types_mods_with_ranges(self):
         names = IF.pool_names(ring_opts())
-        self.assertIn("+(10–119) to maximum Life", names)
+        self.assertIn("+(10–139) to maximum Life", names)
         self.assertFalse(any("#" in n for n in names), "never a bare #")
         self.assertEqual(len(names), len(set(names)))
         self.assertFalse(any(n.startswith("c:") for n in names))
