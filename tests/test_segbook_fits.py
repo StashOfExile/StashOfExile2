@@ -55,6 +55,22 @@ class SegBookFits(unittest.TestCase):
         finally:
             win.destroy()
 
+    def test_a_wider_font_steps_the_names_down_a_size(self):
+        """r205 CI: DejaVu on Linux overflowed at the narrowest space; a narrower page shows the same overflow here."""
+        import tkinter.font as tkfont
+        win, book = self._book(640)
+        try:
+            self.assertLessEqual(book.bar.winfo_reqwidth(), book.top.winfo_width())
+            size = abs(tkfont.Font(font=book.bar.btns[TITLES[0]][0].cget("font")).actual("size"))
+            self.assertLess(size, book.bar.size)
+            self.assertGreaterEqual(size, book.FIT_MIN_SIZE)
+            win.geometry("1400x200")
+            win.update()
+            size = abs(tkfont.Font(font=book.bar.btns[TITLES[0]][0].cget("font")).actual("size"))
+            self.assertEqual(size, book.bar.size, "a wide page gives the size back")
+        finally:
+            win.destroy()
+
     def test_wide_page_keeps_the_full_space_and_the_same_buttons(self):
         win, book = self._book(760)
         try:

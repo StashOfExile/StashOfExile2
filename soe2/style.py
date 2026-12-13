@@ -1643,6 +1643,31 @@ class SegBook(tk.Frame):
         if pad != now:
             for lab in labs:
                 lab.config(padx=pad)
+        self._fit_size(labs, natural - 2 * n * (full - self.FIT_MIN_PAD), avail)
+
+    FIT_MIN_SIZE = 8
+
+    def _fit_size(self, labs, at_min_pad, avail):
+        """r205 CI: with a wider font, such as DejaVu on Linux, the row still overflowed at the narrowest space. Then
+        the tab names step down a size, to FIT_MIN_SIZE at the least, and go back up on a wide page."""
+        import tkinter.font as tkfont
+        try:
+            now = abs(int(tkfont.Font(font=labs[0].cget("font")).actual("size")))
+        except (tk.TclError, ValueError):
+            return
+        full = self.bar.size
+        texts = [lab.cget("text") for lab in labs]
+
+        def width(size):
+            f = tkfont.Font(family="Segoe UI", size=size, weight="bold")
+            return sum(f.measure(t) for t in texts)
+        base = width(now)
+        want = full
+        while want > self.FIT_MIN_SIZE and at_min_pad - base + width(want) > avail:
+            want -= 1
+        if want != now:
+            for lab in labs:
+                lab.config(font=("Segoe UI", want, "bold"))
 
     def add(self, frame, text=""):
         self.pages.append(frame)
