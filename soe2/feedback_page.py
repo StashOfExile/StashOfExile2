@@ -43,6 +43,8 @@ REPORT_HEAD = ("It becomes a public issue on GitHub at StashOfExile/StashOfExile
                "developer is told. It always adds the app version, the Windows version, your screen class "
                "(like 1440p) and your league. Your account name, character names and Windows user name are taken out. "
                "Below is exactly what goes, word for word. Don't paste whispers or chat.")
+# Owner, 13 Dec 2026: malware comments on app issues. The same words close every issue the board opens.
+NO_COMMANDS = "We will never ask you to run commands. Don't run code from comments."
 
 
 def os_line():
@@ -216,7 +218,9 @@ class FeedbackPage:
         tk.Label(f, text="Report a bug", bg=P1, fg=C["accent"], font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x")
         tk.Label(f, text=REPORT_HEAD, bg=P1,
                  fg=C["muted"], font=("Segoe UI", 9), wraplength=600, justify="left", anchor="w").pack(fill="x",
-                                                                                                       pady=(2, 8))
+                                                                                                       pady=(2, 4))
+        tk.Label(f, text="⚠ " + NO_COMMANDS, bg=P1, fg=C["text"], font=("Segoe UI", 9, "bold"), wraplength=600,
+                 justify="left", anchor="w").pack(fill="x", pady=(0, 8))
         self.bug_vars = {}
 
         def field(key, label, h=0):

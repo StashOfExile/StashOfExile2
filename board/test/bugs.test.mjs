@@ -58,6 +58,11 @@ gh = sent.find((s) => s.url.includes("github")).body;
 assert.equal(gh.title, "[Bug] Crash on start");
 assert.deepEqual(gh.labels, ["bug", "from the app"]);
 assert.match(sent.find((s) => s.url.includes("discord")).body.content, /^🐞 New bug report/);
+// owner 13 Dec 2026: each app issue says we never ask for commands, and is locked right after it opens
+assert.match(gh.body, /We will never ask you to run commands\. Don't run code from comments\.$/);
+const lock = sent.find((s) => /\/issues\/\d+\/lock$/.test(s.url));
+assert.ok(lock, "the new issue is locked");
+assert.ok(sent.indexOf(lock) > sent.findIndex((s) => s.url.endsWith("/issues")), "locked after it was created");
 
 // too short says what's missing, in the idea's words
 r = await lib.bugReport(req({ kind: "idea", title: "Hi", body: "x" }), env);
@@ -83,7 +88,7 @@ console.log("bugs.test.mjs: ok");
   assert.equal(r2.status, 400);
   r2 = await lib.bugReport(req({ title: "Inventory not found", body: "**What happened**\nThe Assassin's homogeneous grid, 1488 exalted, then a Cocktail.\n\n**App** 3.2.0\n\n**App log**\nshit 1488 kkk", version: "3.2.0" }), env2);
   assert.equal(r2.status, 201, JSON.stringify(r2.body));
-  assert.equal(sent.length, before + 2);                     // only the clean one reached GitHub and Discord
+  assert.equal(sent.length, before + 3);                     // only the clean one reached GitHub: issue and lock, then Discord
   assert.equal(lib.textProblem("my tranny build"), 'Please keep it clean: reword "tranny" and send again.');
   assert.equal(lib.textProblem("Hitler's map"), 'Please keep it clean: reword "hitler" and send again.');
   assert.equal(lib.textProblem("Therapist, Raccoon, Spice and a Torpedo"), null);

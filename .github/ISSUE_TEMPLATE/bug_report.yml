@@ -8,6 +8,8 @@ body:
         If the app opens, Report a bug inside the app sends more detail. Use this form if it doesn't.
 
         Thanks for taking the time. Leave out your account name and character names.
+
+        ⚠ We will never ask you to run commands. Don't run code from comments.
   - type: input
     id: version
     attributes:
