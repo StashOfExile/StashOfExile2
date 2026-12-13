@@ -49,6 +49,19 @@ class Priced(unittest.TestCase):
     def test_magic_goliath_greathelm(self):
         self.check("magic_goliath_greathelm", "Goliath Greathelm", "helmet")
 
+    def test_real_armour_copies(self):
+        # Owner, 13 Dec 2026: 8 real copies from his clipboard history, the real_ blocks in the fixture file. Each reads its base and class, every mod has a trade stat
+        for name, base, cls in [("real_magic_bronze_greaves_a", "Bronze Greaves", "boots"),
+                                ("real_magic_bronze_greaves_b", "Bronze Greaves", "boots"),
+                                ("real_rare_steelmail_gauntlets", "Steelmail Gauntlets", "gloves"),
+                                ("real_rare_sombre_gloves", "Sombre Gloves", "gloves"),
+                                ("real_magic_gauze_wraps", "Gauze Wraps", "gloves"),
+                                ("real_rare_layered_gauntlets", "Layered Gauntlets", "gloves"),
+                                ("real_rare_shabby_hood", "Shabby Hood", "helmet"),
+                                ("real_rare_soldier_greathelm_fractured", "Soldier Greathelm", "helmet")]:
+            with self.subTest(name):
+                self.check(name, base, cls)
+
     def test_classes_know_the_game_words(self):
         self.assertEqual(gamedata.class_from_text("Traps"), "trap")
         self.assertEqual(gamedata.class_from_text("Coin"), "coin")
