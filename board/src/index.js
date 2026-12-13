@@ -1921,6 +1921,8 @@ async function errorList(env, me, url) {
 // 3.2.0 (owner): Suggest a Feature posts here too, with kind "idea" - the same checks and the same daily limit, an
 // [Idea] issue labelled enhancement, and "💡 New idea" on Discord. A name to credit is only there if the player typed one.
 async function bugReport(req, env) {
+  // Owner, 13 Dec 2026: the same words as the app's bug report screen, NO_COMMANDS in soe2/feedback_page.py.
+  const NO_COMMANDS = "We will never ask you to run commands. Don't run code from comments.";
   // 2.89.3: only the app sends these - a web page can't (a JSON body and the app's own header force a check first)
   if (!/^application\/json/i.test(req.headers.get("content-type") || "") || req.headers.get("x-soe2") !== "1")
     return fail(400, "bad request");
@@ -1948,10 +1950,18 @@ async function bugReport(req, env) {
       "user-agent": "soe2-board", "content-type": "application/json" },
     body: JSON.stringify({ title: `${idea ? "[Idea]" : "[Bug]"} ${title}`,
       labels: [idea ? "enhancement" : "bug", "from the app"],
-      body: `${text}\n\n---\nSent from StashOfExile2 ${version} (${idea ? "Suggest a Feature" : "Report a bug"}).` }),
+      body: `${text}\n\n---\nSent from StashOfExile2 ${version} (${idea ? "Suggest a Feature" : "Report a bug"}).\n\n${NO_COMMANDS}` }),
   });
   if (!r.ok) return fail(502, `GitHub said ${r.status}.`);
   const issue = await r.json();
+  // Owner, 13 Dec 2026: bots posted fake fixes with a PowerShell download line on app issues within a minute.
+  // Lock each new app issue right away, so only collaborators can comment. A failed lock still returns the issue.
+  await fetch(`https://api.github.com/repos/${repo}/issues/${issue.number}/lock`, {
+    method: "PUT",
+    headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json",
+      "user-agent": "soe2-board", "content-type": "application/json" },
+    body: "{}",
+  }).catch(() => {});
   if (env.DISCORD_WEBHOOK) {
     await fetch(env.DISCORD_WEBHOOK, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ content: `${idea ? "💡 New idea" : "🐞 New bug report"} #${issue.number} (v${version}): ${title}\n${issue.html_url}`,
