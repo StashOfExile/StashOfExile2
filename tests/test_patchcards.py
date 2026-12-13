@@ -1,4 +1,4 @@
-"""Game Search Compare's Patch notes view, owner's mockups C and D: number cards, new and removed chips."""
+"""Game Search Compare's Changes view, owner's mockups C and D: number cards, new and removed chips."""
 import gzip
 import json
 import os
@@ -16,6 +16,13 @@ from soe2.core import patchcards as PC  # noqa: E402
 
 def row(name, chg, status="Changed", cls="Unique Boots"):
     return {"n": name, "c": cls, "g": "Changed in 1.0", "chg_status": status, "chg": chg}
+
+
+class Name(unittest.TestCase):
+    def test_view_is_called_changes(self):
+        """Owner, 13 Dec 2026: the Dashboard has Patch Notes, so this view is Changes."""
+        from soe2.pages.gs_notes import VIEWS
+        self.assertEqual(dict(VIEWS)["notes"], "Changes")
 
 
 class Numbers(unittest.TestCase):
@@ -130,7 +137,7 @@ class View(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
 class OnThePage(unittest.TestCase):
-    """The View row shows with Compare; Patch notes swaps the cards out; a card opens the entry in Side by side."""
+    """The View row shows with Compare; Changes swaps the cards out; a card opens the entry in Side by side."""
 
     def setUp(self):
         from soe2 import search_page as SP, style as S, themes as TH
@@ -184,7 +191,7 @@ class OnThePage(unittest.TestCase):
         self.assertTrue(p.gs_view.on("side"))
 
     def test_a_category_click_filters(self):
-        """r205 owner: the categories on the left work in Patch notes."""
+        """r205 owner: the categories on the left work in Changes."""
         p = self.page
         view = p.gs_cards.notes_view
         row = next(r for r in p._gs_chip_rows if r[0] == "Skill Gems")
@@ -192,7 +199,7 @@ class OnThePage(unittest.TestCase):
         row[3].event_generate("<Button-1>")
         self.root.update()
         self.assertEqual(p.gs_active, "Skill Gems")
-        self.assertTrue(view.winfo_ismapped(), "still the Patch notes view")
+        self.assertTrue(view.winfo_ismapped(), "still the Changes view")
         self.assertTrue(0 < len(view.cards) < all_cards)
         self.assertTrue(all(c["c"] in ("Skill Gem", "Spirit Gem") for c in view.cards), {c["c"] for c in view.cards})
         self.assertEqual(int(row[4].cget("text").replace(",", "")),
