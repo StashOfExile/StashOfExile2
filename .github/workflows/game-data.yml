@@ -76,7 +76,7 @@ jobs:
           sudo apt-get install -y -qq xvfb python3-tk >/dev/null
           pip install -q -r requirements-build.txt || true
           xvfb-run -a python -m unittest tests.test_gamedb tests.test_uniquedata tests.test_gamesnap \
-            tests.test_update_game_data tests.test_changed_in tests.test_modlab_kinds tests.test_datasync
+            tests.test_update_game_data tests.test_changed_in tests.test_modlab_kinds tests.test_datasync tests.test_items_1_0
 
       - name: One pull request for the owner
         if: steps.new.outputs.go == 'yes'
@@ -85,7 +85,8 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add -A gamedb.json modlists.json regexdata.json tierdata.json trialdata.json mapdata.json \
-            uniquedata.json gamedata.json anointdata.json bossdata.json searchdata.json snapshots soe2/config.py data_sources.json data_manifest.json
+            uniquedata.json gamedata.json anointdata.json bossdata.json searchdata.json snapshots soe2/config.py data_sources.json data_manifest.json \
+            cxnames.json learnedmods.json data/atlas_trees
           if git diff --cached --quiet; then echo "No data changed."; exit 0; fi
           # size and long-text guard, against main: a flagged update still opens, titled for review, and waits
           GITHUB_OUTPUT=_guard.txt python tools/data_guard.py --ref HEAD || true
