@@ -72,5 +72,29 @@ class KeepAndMark(unittest.TestCase):
         self.assertEqual(U.main(["--dry"]), 0)
 
 
+class MarksStay(unittest.TestCase):
+    """12 Dec 2026, PR #385: a run with nothing new wiped the 1.0 marks, 722 in Game Search and 36 maps."""
+
+    def test_search_marks_carry_over(self):
+        old = {"rows": [["A", "G", "c", "", ""], ["B", "G", "c", "", ""]], "added": {"A|G": "1.0.0.2.4"}}
+        new = {"rows": [["A", "G", "c", "", ""], ["B", "G", "c", "", ""]]}
+        U.mark_new("searchdata.json", old, new, "1.0.0.2.8")
+        self.assertEqual(new["added"], {"A|G": "1.0.0.2.4"})
+
+    def test_item_marks_carry_over(self):
+        old = {"areas": {"MapA": {"name": "A", "added": "1.0.0.2.4"}, "MapB": {"name": "B"}}}
+        new = {"areas": {"MapA": {"name": "A"}, "MapB": {"name": "B"}, "MapC": {"name": "C"}}}
+        self.assertEqual(U.mark_new("mapdata.json", old, new, "1.0.0.2.8"), 1)
+        self.assertEqual(new["areas"]["MapA"]["added"], "1.0.0.2.4", "the older mark stays")
+        self.assertEqual(new["areas"]["MapC"]["added"], "1.0.0.2.8")
+        self.assertNotIn("added", new["areas"]["MapB"])
+
+    def test_carried_marks_are_written(self):
+        old = {"areas": {"MapA": {"name": "A", "added": "1.0.0.2.4"}}}
+        new = {"areas": {"MapA": {"name": "A"}}}
+        self.assertEqual(U.mark_new("mapdata.json", old, new, "1.0.0.2.8"), 0)
+        self.assertEqual(new["areas"]["MapA"]["added"], "1.0.0.2.4")
+
+
 if __name__ == "__main__":
     unittest.main()
