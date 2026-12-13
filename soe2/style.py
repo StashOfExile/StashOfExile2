@@ -927,7 +927,8 @@ def _setup_style(root, TH):
                  lightcolor=mix(C["odd"], "#000000", 0.4), darkcolor=C["gold_dim"], insertcolor=C["text"])
     s.configure("TCombobox", background=face_mid, arrowcolor=C["text"], padding=4, **field)
     s.map("TCombobox", fieldbackground=[("readonly", C["odd"])], foreground=[("readonly", C["text"])],
-          background=[("active", TH.grad_at(t.grad(nb["hover"]), 0.5))], bordercolor=[("focus", C["accent"])])
+          background=[("active", TH.grad_at(t.grad(nb["hover"]), 0.5))], bordercolor=[("focus", C["accent"])],
+          selectbackground=[("readonly", C["odd"])], selectforeground=[("readonly", C["text"])])  # no mark, border shows focus
     root.option_add("*TCombobox*Listbox.background", C["panel2"])
     root.option_add("*TCombobox*Listbox.foreground", C["text"])
     root.option_add("*TCombobox*Listbox.selectBackground", C["sel"])
