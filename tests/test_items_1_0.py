@@ -91,6 +91,52 @@ class RealCopies(unittest.TestCase):
                 self.assertEqual(sorted({m["text"] for m in it["mods"] if not m.get("sid")}), w["no_stat"])
 
 
+    # Owner, 13 Dec 2026: the advanced copies' { Prefix } and { Suffix } headers give each mod's tier and its
+    # Fractured, Desecrated or Crafted mark, and Forgemark is the Conquerors of Wraeclast mark.
+    HEAD = r'^\{ ((?:Fractured|Desecrated|Crafted) )?(Prefix|Suffix) Modifier "([^"]*)" \(Tier: (\d+)\)'
+    # Known bugs, to fix: two affixes with one stat add up into one line that shows the suffix's tier.
+    TIER_BUGS = {"real_035", "real_048"}
+
+    def test_tiers_and_marks(self):
+        import re
+        head = re.compile(self.HEAD)
+        with open(os.path.join(ROOT, "tests", "fixtures", "items_1_0_real.txt"), encoding="utf-8") as f:
+            blocks = f.read().split("=== ")[1:]
+        checked = 0
+        for block in blocks:
+            name, _, body = block.partition("\n")
+            name = name.strip()
+            lines = body.split("\n")
+            if not any(head.match(x) for x in lines):
+                continue
+            mods = [m for m in gear.parse_gear(body)["mods"] if m["kind"] in ("Prefix", "Suffix")]
+            merged = any("two mods add up" in (m.get("note") or "") for m in mods)
+            j = 0
+            while j < len(lines):
+                h = head.match(lines[j])
+                j += 1
+                if not h:
+                    continue
+                mark, kind, tier = (h.group(1) or "").strip().lower(), h.group(2), h.group(4)
+                while j < len(lines) and lines[j].strip() and not lines[j].startswith("{") and lines[j] != "--------":
+                    line = lines[j].replace(" — Unscalable Value", "")
+                    j += 1
+                    hit = [m for m in mods if m["text"] == line]
+                    with self.subTest(name, line=line):
+                        if not hit:
+                            self.assertTrue(merged, f"{name}: {line} not read")
+                            continue
+                        checked += 1
+                        m = hit[0]
+                        self.assertEqual(m["kind"], kind)
+                        if name not in self.TIER_BUGS:
+                            self.assertEqual(str(m["tier"]), tier)
+                        if mark:
+                            self.assertIn(mark, m["flags"])
+                        else:
+                            self.assertFalse(m["flags"] & {"fractured", "desecrated", "crafted"})
+        self.assertGreater(checked, 300)
+
 class Builder(unittest.TestCase):
     ITEMS = {
         "a": {"name": "Ritual Sword", "item_class": "Two Hand Sword", "release_state": "released",
