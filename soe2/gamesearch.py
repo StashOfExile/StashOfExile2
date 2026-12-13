@@ -55,6 +55,7 @@ def load():
             from . import gamesnap
             from .config import SETTINGS
             chg = gamesnap.change_rows(picked=SETTINGS.get("gs_compare"))    # n20261207e: the pair you picked
+            chg = [r for r in chg if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows below
             if chg:
                 by = {r["n"]: r["labels"][1] for r in chg}
                 for r in rows:                           # r75 owner: the entry itself says it changed
