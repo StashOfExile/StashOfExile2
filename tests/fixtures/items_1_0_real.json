@@ -1,0 +1,549 @@
+{
+ "real_001": {
+  "base": "Bronze Greaves",
+  "gclass": "boots",
+  "no_stat": []
+ },
+ "real_002": {
+  "base": "Bronze Greaves",
+  "gclass": "boots",
+  "no_stat": []
+ },
+ "real_003": {
+  "base": "Steelmail Gauntlets",
+  "gclass": "gloves",
+  "no_stat": []
+ },
+ "real_004": {
+  "base": "Sombre Gloves",
+  "gclass": "gloves",
+  "no_stat": []
+ },
+ "real_005": {
+  "base": "Gauze Wraps",
+  "gclass": "gloves",
+  "no_stat": []
+ },
+ "real_006": {
+  "base": "Layered Gauntlets",
+  "gclass": "gloves",
+  "no_stat": []
+ },
+ "real_007": {
+  "base": "Shabby Hood",
+  "gclass": "helmet",
+  "no_stat": []
+ },
+ "real_008": {
+  "base": "Soldier Greathelm",
+  "gclass": "helmet",
+  "no_stat": []
+ },
+ "real_009": {
+  "base": "Stacked Sabatons",
+  "gclass": "boots",
+  "no_stat": []
+ },
+ "real_010": {
+  "base": "Amethyst Ring",
+  "gclass": "ring",
+  "no_stat": []
+ },
+ "real_011": {
+  "base": "Guarded Helm",
+  "gclass": "helmet",
+  "no_stat": []
+ },
+ "real_012": {
+  "base": "Chain Tiara",
+  "gclass": "helmet",
+  "no_stat": []
+ },
+ "real_013": {
+  "base": "Iron Crown",
+  "gclass": "helmet",
+  "no_stat": []
+ },
+ "real_014": {
+  "base": "Visored Helm",
+  "gclass": "helmet",
+  "no_stat": []
+ },
+ "real_015": {
+  "base": "Pelt Mantle",
+  "gclass": "body_armour",
+  "no_stat": []
+ },
+ "real_016": {
+  "base": "Pelt Mantle",
+  "gclass": "body_armour",
+  "no_stat": []
+ },
+ "real_017": {
+  "base": "Full Plate",
+  "gclass": "body_armour",
+  "no_stat": []
+ },
+ "real_018": {
+  "base": "Shaman Mantle",
+  "gclass": "body_armour",
+  "no_stat": []
+ },
+ "real_019": {
+  "base": "Keth Raiment",
+  "gclass": "body_armour",
+  "no_stat": []
+ },
+ "real_020": {
+  "base": "Vagabond Armour",
+  "gclass": "body_armour",
+  "no_stat": []
+ },
+ "real_021": {
+  "base": "Crone Knife",
+  "gclass": "dagger",
+  "no_stat": []
+ },
+ "real_022": {
+  "base": "Moon Dagger",
+  "gclass": "dagger",
+  "no_stat": [
+   "Ambushing Strikes are Lunaris Boosted"
+  ]
+ },
+ "real_023": {
+  "base": "Engraved Knife",
+  "gclass": "dagger",
+  "no_stat": [
+   "Damage of Ambushing Hits with this weapon is Lucky"
+  ]
+ },
+ "real_024": {
+  "base": "Engraved Knife",
+  "gclass": "dagger",
+  "no_stat": [
+   "Damage of Ambushing Hits with this weapon is Lucky"
+  ]
+ },
+ "real_025": {
+  "base": "Bloodletting Dagger",
+  "gclass": "dagger",
+  "no_stat": [
+   "Ambushing Hits with this Weapon inflict Corrupted Blood on",
+   "Hit equal to 31(21-37)% of Damage dealt"
+  ]
+ },
+ "real_026": {
+  "base": "Obsidian Dagger",
+  "gclass": "dagger",
+  "no_stat": [
+   "Ambushing Hits with this weapon inflict Bleeding"
+  ]
+ },
+ "real_027": {
+  "base": "Obsidian Dagger",
+  "gclass": "dagger",
+  "no_stat": [
+   "Ambushing Hits with this weapon inflict Bleeding"
+  ]
+ },
+ "real_028": {
+  "base": "Skinning Knife",
+  "gclass": "dagger",
+  "no_stat": []
+ },
+ "real_029": {
+  "base": "Skinning Knife",
+  "gclass": "dagger",
+  "no_stat": []
+ },
+ "real_030": {
+  "base": "Cutlass",
+  "gclass": "one_hand_sword",
+  "no_stat": [
+   "Ready Stance has 25% less Movement Speed Penalty"
+  ]
+ },
+ "real_031": {
+  "base": "Slaughter Blade",
+  "gclass": "one_hand_sword",
+  "no_stat": []
+ },
+ "real_032": {
+  "base": "Engraved Knife",
+  "gclass": "dagger",
+  "no_stat": [
+   "Damage of Ambushing Hits with this weapon is Lucky"
+  ]
+ },
+ "real_033": {
+  "base": "Skinning Knife",
+  "gclass": "dagger",
+  "no_stat": []
+ },
+ "real_034": {
+  "base": "Crone Knife",
+  "gclass": "dagger",
+  "no_stat": []
+ },
+ "real_035": {
+  "base": "Skinning Knife",
+  "gclass": "dagger",
+  "no_stat": []
+ },
+ "real_036": {
+  "base": "Shortsword",
+  "gclass": "one_hand_sword",
+  "no_stat": []
+ },
+ "real_037": {
+  "base": "Sanctuary Sword",
+  "gclass": "one_hand_sword",
+  "no_stat": [
+   "Parried Debuff lasts for an additional +1 second"
+  ]
+ },
+ "real_038": {
+  "base": "Scimitar",
+  "gclass": "one_hand_sword",
+  "no_stat": []
+ },
+ "real_039": {
+  "base": "Charred Shortsword",
+  "gclass": "one_hand_sword",
+  "no_stat": []
+ },
+ "real_040": {
+  "base": "Twilight Longsword",
+  "gclass": "two_hand_sword",
+  "no_stat": [
+   "Bejewelled"
+  ]
+ },
+ "real_041": {
+  "base": "Rippled Longsword",
+  "gclass": "two_hand_sword",
+  "no_stat": [
+   "Hits have 11(10-15)% chance to refresh Bleeding Duration"
+  ]
+ },
+ "real_042": {
+  "base": "Bastard Sword",
+  "gclass": "two_hand_sword",
+  "no_stat": []
+ },
+ "real_043": {
+  "base": "Rippled Longsword",
+  "gclass": "two_hand_sword",
+  "no_stat": [
+   "Hits have 10(10-15)% chance to refresh Bleeding Duration"
+  ]
+ },
+ "real_044": {
+  "base": "Rippled Longsword",
+  "gclass": "two_hand_sword",
+  "no_stat": [
+   "Hits have 13(10-15)% chance to refresh Bleeding Duration"
+  ]
+ },
+ "real_045": {
+  "base": "Urn Trap",
+  "gclass": "trap",
+  "no_stat": [
+   "Grants Skill: Level 5 Release Toxins",
+   "Grants Skill: Shrapnel Trap"
+  ]
+ },
+ "real_046": {
+  "base": "Clay Trap",
+  "gclass": "trap",
+  "no_stat": [
+   "Grants Skill: Shrapnel Trap"
+  ]
+ },
+ "real_047": {
+  "base": "Clay Trap",
+  "gclass": "trap",
+  "no_stat": [
+   "Grants Skill: Shrapnel Trap"
+  ]
+ },
+ "real_048": {
+  "base": "Brazier Trap",
+  "gclass": "trap",
+  "no_stat": [
+   "Grants Skill: Shrapnel Trap",
+   "Ignites you inflict spread to other Enemies that",
+   "stay within 1.5 metres for 0.5 seconds"
+  ]
+ },
+ "real_049": {
+  "base": "Urn Trap",
+  "gclass": "trap",
+  "no_stat": [
+   "Grants Skill: Level 6 Release Toxins",
+   "Grants Skill: Shrapnel Trap"
+  ]
+ },
+ "real_050": {
+  "base": "Urn Trap",
+  "gclass": "trap",
+  "no_stat": [
+   "Grants Skill: Level 7 Release Toxins",
+   "Grants Skill: Shrapnel Trap"
+  ]
+ },
+ "real_051": {
+  "base": "Conduit Trap",
+  "gclass": "trap",
+  "no_stat": [
+   "+2 to Level of all Trap Skills",
+   "Grants Skill: Level 10 Conduit",
+   "Grants Skill: Shrapnel Trap"
+  ]
+ },
+ "real_052": {
+  "base": "Bronze Greaves",
+  "gclass": "boots",
+  "no_stat": [
+   "14(10-20)% increased Hazard Critical Hit Chance",
+   "50% increased Hazard Critical Damage Bonus",
+   "Grants Skill: Level 13 Bonespear Field"
+  ]
+ },
+ "real_053": {
+  "base": "Intricate Crossbow",
+  "gclass": "crossbow",
+  "no_stat": []
+ },
+ "real_054": {
+  "base": "Arming Longsword",
+  "gclass": "two_hand_sword",
+  "no_stat": []
+ },
+ "real_055": {
+  "base": "Fine Bracers",
+  "gclass": "gloves",
+  "no_stat": []
+ },
+ "real_056": {
+  "base": "Runeforged Juggernaut Plate",
+  "gclass": "body_armour",
+  "no_stat": []
+ },
+ "real_057": {
+  "base": "Sentinel Greathelm",
+  "gclass": "helmet",
+  "no_stat": []
+ },
+ "real_058": {
+  "base": "Monument Greaves",
+  "gclass": "boots",
+  "no_stat": []
+ },
+ "real_059": {
+  "base": "Prismatic Ring",
+  "gclass": "ring",
+  "no_stat": []
+ },
+ "real_060": {
+  "base": "Gold Amulet",
+  "gclass": "amulet",
+  "no_stat": []
+ },
+ "real_061": {
+  "base": "Prismatic Ring",
+  "gclass": "ring",
+  "no_stat": []
+ },
+ "real_062": {
+  "base": "Lapis Amulet",
+  "gclass": "amulet",
+  "no_stat": []
+ },
+ "real_063": {
+  "base": "Parrying Dagger",
+  "gclass": "dagger",
+  "no_stat": []
+ },
+ "real_064": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "Fissures Branch an additional time"
+  ]
+ },
+ "real_065": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "Hits have 36(35-50)% chance to ignore Enemy Monster Physical Damage Reduction"
+  ]
+ },
+ "real_066": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "7(5-10)% of Physical Damage taken as Chaos Damage"
+  ]
+ },
+ "real_067": {
+  "base": "Obsidian Dagger",
+  "gclass": "dagger",
+  "no_stat": [
+   "Ambushing Hits with this weapon inflict Bleeding"
+  ]
+ },
+ "real_068": {
+  "base": "Arming Longsword",
+  "gclass": "two_hand_sword",
+  "no_stat": []
+ },
+ "real_069": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "Hits have 36(35-50)% chance to ignore Enemy Monster Physical Damage Reduction"
+  ]
+ },
+ "real_070": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "Gain 1 Tailwind when you enter Stealth"
+  ]
+ },
+ "real_071": {
+  "base": "Snare Trap",
+  "gclass": "trap",
+  "no_stat": [
+   "Grants Skill: Shrapnel Trap",
+   "Snares targets Hit"
+  ]
+ },
+ "real_072": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "Meta Skills have 25(20-30)% increased Reservation Efficiency"
+  ]
+ },
+ "real_073": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "17(15-25)% increased Electrocute Buildup"
+  ]
+ },
+ "real_074": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": []
+ },
+ "real_075": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": []
+ },
+ "real_076": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "Fissures Branch an additional time"
+  ]
+ },
+ "real_077": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": []
+ },
+ "real_078": {
+  "base": "Charged Dirk",
+  "gclass": "dagger",
+  "no_stat": [
+   "+1 to Shade Limit",
+   "Impales inflicted with this Weapon are Electrified"
+  ]
+ },
+ "real_079": {
+  "base": "Charged Dirk",
+  "gclass": "dagger",
+  "no_stat": [
+   "+1 to Shade Limit",
+   "Forgemark",
+   "Impales inflicted with this Weapon are Electrified"
+  ]
+ },
+ "real_080": {
+  "base": "Charmed Shoes",
+  "gclass": "boots",
+  "no_stat": []
+ },
+ "real_081": {
+  "base": "Ritual Sword",
+  "gclass": "two_hand_sword",
+  "no_stat": [
+   "Breaks 14(10-15) Armour on Hit"
+  ]
+ },
+ "real_082": {
+  "base": "Broadsword",
+  "gclass": "one_hand_sword",
+  "no_stat": []
+ },
+ "real_083": {
+  "base": "Broadsword",
+  "gclass": "one_hand_sword",
+  "no_stat": []
+ },
+ "real_084": {
+  "base": "Bastard Sword",
+  "gclass": "two_hand_sword",
+  "no_stat": [
+   "Grants Skill: Level 8 Arctic Cyclone"
+  ]
+ },
+ "real_085": {
+  "base": "Charged Dirk",
+  "gclass": "dagger",
+  "no_stat": [
+   "Impales inflicted with this Weapon are Electrified"
+  ]
+ },
+ "real_086": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "52(40-60)% increased damage with Shades"
+  ]
+ },
+ "real_087": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": []
+ },
+ "real_088": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": []
+ },
+ "real_089": {
+  "base": "Prospero's Coin",
+  "gclass": "coin",
+  "no_stat": [
+   "+1 to Level of all Skills with an Intelligence requirement"
+  ]
+ },
+ "real_090": {
+  "base": "Treasured Blade",
+  "gclass": "one_hand_sword",
+  "no_stat": []
+ },
+ "real_091": {
+  "base": "Saw Blade",
+  "gclass": "two_hand_sword",
+  "no_stat": [
+   "Skills used while Readied have 24(20-25)% increased Area of Effect"
+  ]
+ }
+}

@@ -67,6 +67,30 @@ class Priced(unittest.TestCase):
         self.assertEqual(gamedata.class_from_text("Coin"), "coin")
 
 
+class RealCopies(unittest.TestCase):
+    """Owner, 13 Dec 2026: 91 real 1.0 copies his clipboard watcher kept, in fixtures/items_1_0_real.txt. Each reads
+    its base and class. The mod lines without a trade stat in the bundled data must be exactly the ones listed in
+    items_1_0_real.json: most are found at run time on the trade site's own stat list, the rest are known gaps."""
+
+    def test_every_copy(self):
+        import json
+        fx = os.path.join(ROOT, "tests", "fixtures")
+        with open(os.path.join(fx, "items_1_0_real.json"), encoding="utf-8") as f:
+            want = json.load(f)
+        with open(os.path.join(fx, "items_1_0_real.txt"), encoding="utf-8") as f:
+            blocks = f.read().split("=== ")[1:]
+        self.assertEqual(len(blocks), len(want))
+        for block in blocks:
+            head, _, body = block.partition("\n")
+            name = head.strip()
+            with self.subTest(name):
+                it = gear.parse_gear(body)
+                self.assertIsNotNone(it, f"{name} gets no price check")
+                w = want[name]
+                self.assertEqual((it["base"], it["gclass"]), (w["base"], w["gclass"]))
+                self.assertEqual(sorted({m["text"] for m in it["mods"] if not m.get("sid")}), w["no_stat"])
+
+
 class Builder(unittest.TestCase):
     ITEMS = {
         "a": {"name": "Ritual Sword", "item_class": "Two Hand Sword", "release_state": "released",
