@@ -71,9 +71,16 @@ export function linkCheck(url, field) {
 
 export const linkOk = (url, field) => linkCheck(url, field) === OK;
 
+// A sentence's closing marks after a link are not part of it. A loop, not a regex: it stays linear on any input.
+export function trimTail(s) {
+  let end = s.length;
+  while (end > 0 && ".,;)".includes(s[end - 1])) end--;
+  return s.slice(0, end);
+}
+
 export function linkTextOk(text, field) {
   for (const m of String(text ?? "").matchAll(LINKLIKE))
-    if (!linkOk(m[0].replace(/[.,;)]+$/, ""), field)) return false;
+    if (!linkOk(trimTail(m[0]), field)) return false;
   return true;
 }
 

@@ -57,6 +57,14 @@ is("https://example.com/race", "event", L.OK);
 assert.ok(L.linkTextOk("By Krakenbul", "source"));
 assert.ok(L.linkTextOk("costs 1.5 div", "source"));
 assert.ok(!L.linkTextOk("see evil.com/free-currency", "source"));
+// closing marks after a link are trimmed, and a long run of them stays quick
+assert.equal(L.trimTail("https://poe.ninja/x)."), "https://poe.ninja/x");
+assert.equal(L.trimTail(")))"), "");
+{
+  const t0 = Date.now();
+  L.linkTextOk("https://poe.ninja/" + ")".repeat(50000) + "x", "source");
+  assert.ok(Date.now() - t0 < 1000, "a long run of closing marks stays quick");
+}
 assert.ok(!L.linkTextOk("see www.evil.com", "source"));
 
 // the scan: what an answer means

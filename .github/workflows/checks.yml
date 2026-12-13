@@ -92,4 +92,6 @@ jobs:
         working-directory: board
         run: npm ci --omit=dev
       - name: Tests (headless, Python 3.13)
+        env:
+          PYTHON: python          # the 3.13 venv: runall.sh runs python3.12 by default
         run: xvfb-run -a -s "-screen 0 2560x1440x24" bash tests/runall.sh
