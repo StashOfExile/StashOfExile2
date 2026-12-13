@@ -13,6 +13,7 @@ Games, as with RePoE's export. Only the current version of each unique is kept: 
 is left out. Uniques the game data does not know, from gamedata.json, are left out too, and listed when it runs.
 
 Run it again after each patch with an updated checkout and bump "uniquedata.json" in BUNDLED_DATA (soe2/config.py)."""
+import difflib
 import json
 import os
 import re
@@ -154,8 +155,27 @@ def repoe_uniques(repoe):
     out = {}
     for u in data.values() if isinstance(data, dict) else []:
         name = isinstance(u, dict) and u.get("name")
-        if name and not u.get("is_alternate_art") and isinstance(name, str) and len(name) <= 80:
+        if name and not u.get("is_alternate_art") and isinstance(name, str) and len(name) <= 80 \
+                and name.isprintable() and _NAME_OK.match(name):
             out.setdefault(name, str(u.get("item_class") or ""))
+    return out
+
+
+_NAME_OK = re.compile(r"^[A-Za-z][A-Za-z0-9 ',.:-]*$")    # a unique's name: letters and a few marks, nothing else
+MAX_FROM_REPOE = 150                                      # more name-only rows than this is an accident: the build stops
+
+
+def respell(got, listed):
+    """A Path of Building name one letter off a RePoE name of the same unique takes the game's own spelling, so a
+    typo there doesn't make a second, empty row. -> [(old, new)]."""
+    out = []
+    spare = [n for n in got if n not in listed]
+    for name in [n for n in listed if n not in got]:
+        close = difflib.get_close_matches(name, spare, n=1, cutoff=0.93)
+        if close and abs(len(close[0]) - len(name)) <= 1:
+            got[name] = got.pop(close[0])
+            spare.remove(close[0])
+            out.append((close[0], name))
     return out
 
 
@@ -224,7 +244,12 @@ def main(argv):
         missing = sorted(n for n in known if n not in got)
         if missing:
             print(f"In gamedata.json with no mods here: {len(missing)}: " + ", ".join(missing[:40]))
+    for old, new in respell(got, listed):
+        print(f"Spelled as the game spells it: {old} -> {new}")
     from_repoe = fill_from_repoe(got, listed)
+    if len(from_repoe) > MAX_FROM_REPOE:
+        print(f"STOPPED: {len(from_repoe)} name-only uniques from RePoE, more than {MAX_FROM_REPOE}. Nothing written.")
+        return 1
     if from_repoe:
         print(f"From RePoE, name only, as Path of Building lacks them: {len(from_repoe)}")
         for n in from_repoe:

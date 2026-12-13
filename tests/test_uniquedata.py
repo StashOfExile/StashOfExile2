@@ -107,9 +107,6 @@ class Rows(unittest.TestCase):
         self.assertEqual(UD.group_of("Unknown"), UD.OTHER)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class RepoeFallback(unittest.TestCase):
     """Owner, 12 Dec 2026: a unique RePoE lists that Path of Building lacks gets a name-only row, marked repoe."""
@@ -137,3 +134,25 @@ class RepoeFallback(unittest.TestCase):
                            "2": {"name": "A", "item_class": "Ring", "is_alternate_art": True},
                            "3": {"name": "B", "item_class": "Belt", "is_alternate_art": True}}, f)
             self.assertEqual(BU.repoe_uniques(d), {"A": "Ring"})
+
+    def test_a_typo_takes_the_game_spelling(self):
+        got = {"Horns of Bynden": {"base": "x", "kind": "armour", "group": "Helmets", "implicit": [], "explicit": ["a"],
+                                   "corruption": [], "src": "pob"}}
+        listed = {"Horns of Brynden": "Helmet"}
+        self.assertEqual(BU.respell(got, listed), [("Horns of Bynden", "Horns of Brynden")])
+        self.assertEqual(BU.fill_from_repoe(got, listed), [], "no second, empty row")
+        self.assertEqual(got["Horns of Brynden"]["explicit"], ["a"])
+
+    def test_odd_names_stay_out(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "uniques.json"), "w") as f:
+                json.dump({"1": {"name": "Good Name", "item_class": "Ring"},
+                           "2": {"name": "Bad\u202eName", "item_class": "Ring"},
+                           "3": {"name": "<b>Tag</b>", "item_class": "Ring"}}, f)
+            self.assertEqual(BU.repoe_uniques(d), {"Good Name": "Ring"})
+
+
+if __name__ == "__main__":
+    unittest.main()
