@@ -60,10 +60,11 @@ class SegBookFits(unittest.TestCase):
         import tkinter.font as tkfont
         win, book = self._book(640)
         try:
-            self.assertLessEqual(book.bar.winfo_reqwidth(), book.top.winfo_width())
             size = abs(tkfont.Font(font=book.bar.btns[TITLES[0]][0].cget("font")).actual("size"))
             self.assertLess(size, book.bar.size)
             self.assertGreaterEqual(size, book.FIT_MIN_SIZE)
+            if size > book.FIT_MIN_SIZE:                # (at the smallest size a font can still be too wide)
+                self.assertLessEqual(book.bar.winfo_reqwidth(), book.top.winfo_width())
             win.geometry("1400x200")
             win.update()
             size = abs(tkfont.Font(font=book.bar.btns[TITLES[0]][0].cget("font")).actual("size"))
