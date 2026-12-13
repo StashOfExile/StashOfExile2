@@ -13,6 +13,7 @@ Games, as with RePoE's export. Only the current version of each unique is kept: 
 is left out. Uniques the game data does not know, from gamedata.json, are left out too, and listed when it runs.
 
 Run it again after each patch with an updated checkout and bump "uniquedata.json" in BUNDLED_DATA (soe2/config.py)."""
+import difflib
 import json
 import os
 import re
@@ -144,6 +145,66 @@ def known_names():
         return set()
 
 
+def repoe_uniques(repoe):
+    """{name: RePoE item class} for every unique in RePoE's uniques.json, alternate art left out."""
+    path = os.path.join(repoe, "uniques.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    out = {}
+    for u in data.values() if isinstance(data, dict) else []:
+        name = isinstance(u, dict) and u.get("name")
+        if name and not u.get("is_alternate_art") and isinstance(name, str) and len(name) <= 80 \
+                and name.isprintable() and _NAME_OK.match(name):
+            out.setdefault(name, str(u.get("item_class") or ""))
+    return out
+
+
+_NAME_OK = re.compile(r"^[A-Za-z][A-Za-z0-9 ',.:-]*$")    # a unique's name: letters and a few marks, nothing else
+MAX_FROM_REPOE = 150                                      # more name-only rows than this is an accident: the build stops
+
+
+def respell(got, listed):
+    """A Path of Building name one letter off a RePoE name of the same unique takes the game's own spelling, so a
+    typo there doesn't make a second, empty row. -> [(old, new)]."""
+    out = []
+    spare = [n for n in got if n not in listed]
+    for name in [n for n in listed if n not in got]:
+        close = difflib.get_close_matches(name, spare, n=1, cutoff=0.93)
+        if close and abs(len(close[0]) - len(name)) <= 1:
+            got[name] = got.pop(close[0])
+            spare.remove(close[0])
+            out.append((close[0], name))
+    return out
+
+
+# RePoE item classes no Path of Building unique shares yet -> (kind, Mod Lab group)
+WEAPON_GROUPS = {"Dagger": ("weapon", "Daggers"), "Sword": ("weapon", "Swords"), "Claw": ("weapon", "Claws"),
+                 "Axe": ("weapon", "Axes"), "Mace": ("weapon", "Maces"), "Flail": ("weapon", "Flails")}
+
+
+def fill_from_repoe(got, listed):
+    """Owner, 12 Dec 2026: a unique RePoE lists that Path of Building lacks gets a row of its own, its name and
+    group only, marked src "repoe". The group comes from the uniques both list. -> the names added."""
+    by_class = {}
+    for n, cls in listed.items():
+        if n in got:
+            by_class.setdefault(cls, []).append((got[n]["kind"], got[n]["group"]))
+    pick = {c: max(set(v), key=v.count) for c, v in by_class.items()}
+    for c, kg in WEAPON_GROUPS.items():                 # RePoE files some uniques under one word, as Dagger
+        pick.setdefault(c, kg)
+    added = []
+    for n, cls in sorted(listed.items()):
+        if n in got:
+            continue
+        kind, group = pick.get(cls, ("", "Other uniques"))
+        got[n] = {"base": "", "kind": kind, "group": group, "implicit": [], "explicit": [], "corruption": [],
+                  "src": "repoe"}
+        added.append(n)
+    return added
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -156,6 +217,9 @@ def main(argv):
         del args[i:i + 2]
     out_path = args[1] if len(args) > 1 else os.path.join(ROOT, "uniquedata.json")
     got = read(args[0])
+    for u in got.values():
+        u["src"] = "pob"
+    listed = repoe_uniques(repoe) if repoe else {}
     if repoe:
         bases, pool = corruption_pool(repoe)
         no_base = []
@@ -171,7 +235,7 @@ def main(argv):
             u["corruption"] = lines
         if no_base:
             print(f"No base in RePoE, so no corruption lines: {len(no_base)}: " + ", ".join(sorted(no_base)[:30]))
-    known = known_names()
+    known = known_names() | set(listed)               # RePoE says which uniques exist, as well as the base list
     if known:
         left = sorted(n for n in got if n not in known)
         got = {n: u for n, u in got.items() if n in known}
@@ -180,9 +244,20 @@ def main(argv):
         missing = sorted(n for n in known if n not in got)
         if missing:
             print(f"In gamedata.json with no mods here: {len(missing)}: " + ", ".join(missing[:40]))
-    data = {"version": VERSION, "source": "Path of Building Community PoE2, MIT license",
-            "uniques": {n: {k: got[n].get(k) or [] if k == "corruption" else got[n][k]
-                            for k in ("base", "kind", "group", "implicit", "explicit", "corruption")}
+    for old, new in respell(got, listed):
+        print(f"Spelled as the game spells it: {old} -> {new}")
+    from_repoe = fill_from_repoe(got, listed)
+    if len(from_repoe) > MAX_FROM_REPOE:
+        print(f"STOPPED: {len(from_repoe)} name-only uniques from RePoE, more than {MAX_FROM_REPOE}. Nothing written.")
+        return 1
+    if from_repoe:
+        print(f"From RePoE, name only, as Path of Building lacks them: {len(from_repoe)}")
+        for n in from_repoe:
+            print(f"NEW unique from RePoE, no mod lines yet: {n}")
+    data = {"version": VERSION, "source": "Path of Building Community PoE2, MIT license; RePoE for uniques it lacks",
+            "uniques": {n: {k: got[n].get(k) or [] if k == "corruption" else got[n].get(k, "pob") if k == "src"
+                            else got[n][k]
+                            for k in ("base", "kind", "group", "implicit", "explicit", "corruption", "src")}
                         for n in sorted(got, key=str.lower)}}
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
