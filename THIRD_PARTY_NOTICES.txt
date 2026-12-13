@@ -52,6 +52,18 @@ nodes, names, stat text, positions and links, from RePoE's export (above), passi
 The game data belongs to Grinding Gear Games.
 
 ------------------------------------------------------------------------------
+Creative Commons Attribution-NonCommercial-ShareAlike 3.0, https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+poe2db, https://poe2db.tw: game data in atlasmasters.json, bossdata.json and data/unique_map_tips.json, each unique
+map's tip line in the last. These files are shared under the same license, CC BY-NC-SA 3.0.
+
+Path of Exile 2 Wiki editors, https://www.poe2wiki.net/wiki/Guide:Acts_quick_guide: the order and essentials of the
+Campaign Helper's Rush route in campaign.json, rewritten from the carrier's side. Those route lines are shared under
+the same license, CC BY-NC-SA 3.0.
+
+The game data belongs to Grinding Gear Games.
+
+------------------------------------------------------------------------------
 cxnames.json (Exchange Helper's flip check, 2.26.0, tools/build_cxnames.py): the names of the items traded on the Currency
 Exchange, by their game id, from RePoE's export (above).
 
