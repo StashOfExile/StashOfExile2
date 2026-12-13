@@ -2,7 +2,7 @@
 Drawer's page tabs use it as they are; a page with browser-style tabs also gets a × in each tab and a + at the end.
 
     strip = TabStrip(parent, items=lambda: [(key, title), ...], current=lambda: key, on_pick=lambda key: ...,
-                     on_close=lambda key: ..., on_add=lambda: ..., add_tip="New search tab")
+                     on_close=lambda key: ..., on_add=lambda: ..., add_tip="New search tab", last_closable=lambda: ...)
 
 Drawn on one canvas and drawn again only for a hover, a pick or a new list: no widget per tab."""
 import tkinter as tk
@@ -15,11 +15,13 @@ class TabStrip(tk.Canvas):
     CLOSE = "×"
     ADD = "+"
 
-    def __init__(self, parent, items=None, current=None, on_pick=None, on_close=None, on_add=None, add_tip=""):
+    def __init__(self, parent, items=None, current=None, on_pick=None, on_close=None, on_add=None, add_tip="",
+                 last_closable=None):
         from .. import themes as TH
         super().__init__(parent, height=self.H, highlightthickness=0, bd=0)
         self._items, self._current, self.on_pick = items, current, on_pick
         self.on_close, self.on_add, self.add_tip = on_close, on_add, add_tip
+        self.last_closable = last_closable              # -> True when the only tab has something to clear
         self.hover, self.hits, self.tip = None, [], None
         if on_add is not None and add_tip:
             from ..style import Tooltip
@@ -44,7 +46,9 @@ class TabStrip(tk.Canvas):
             self.on_pick(key)
 
     def closable(self):
-        return self.on_close is not None and len(self.tab_list()) > 1
+        if self.on_close is None:
+            return False
+        return len(self.tab_list()) > 1 or bool(self.last_closable and self.last_closable())
 
     # ---- the mouse
     def _at(self, x):
