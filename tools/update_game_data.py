@@ -66,11 +66,11 @@ def steps(a):
                 ("trialdata.json", ["tools/build_trialdata.py", r, "trialdata.json"], "repoe"),
                 ("mapdata.json", ["tools/build_mapdata.py", os.path.join(r, "world_areas.json")], "repoe"),
                 ("bossdata.json", ["tools/build_bossdata.py", r], "repoe")]
-    if e:
-        out.append(("gamedata.json", ["tools/build_gamedata.py", e, "gamedata.json"], "ee2"))
     if r:                                            # owner, 12 Dec: the game's bases from RePoE, every run
-        out.append(("gamedata.json", ["tools/build_gamebases.py", r, "gamedata.json"] + (["--pob", p] if p else []),
-                    "repoe, then pob"))
+        out.append(("gamedata.json", ["tools/build_gamebases.py", r, "gamedata.json"] + (["--pob", p] if p else []) +
+                    (["--ee2", e] if e else []), "ee2 stats, then repoe and pob bases" if e else "repoe, then pob"))
+    elif e:
+        out.append(("gamedata.json", ["tools/build_gamedata.py", e, "gamedata.json"], "ee2"))
     if p:
         out.append(("uniquedata.json", ["tools/build_uniquedata.py", p, "uniquedata.json"] +
                     (["--repoe", r] if r else []), "pob"))
@@ -197,7 +197,7 @@ def mark_new(name, old, new, version):
 
 # ---------------------------------------------------------------- helpers
 def read(path):
-    if os.path.isdir(path):                          # a folder of files (the Atlas trees): compared by hash only
+    if os.path.isdir(path):                          # a folder of files, such as the Atlas trees: compared by hash only
         return None
     try:
         with open(path, encoding="utf-8-sig") as f:
@@ -212,10 +212,13 @@ def write(path, data):
 
 
 def copy_any(src, dst):
-    """Copy a data file, or a folder of them (the Atlas trees), making the folders it needs."""
+    """Copy a data file or a folder of them, making the folders it needs. A folder copied back replaces the one
+    there, so files a failed build wrote don't stay behind."""
     os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
     if os.path.isdir(src):
-        shutil.copytree(src, dst, dirs_exist_ok=True)
+        if os.path.isdir(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(src, dst)
     else:
         shutil.copy2(src, dst)
 

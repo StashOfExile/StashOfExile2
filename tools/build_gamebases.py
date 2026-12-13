@@ -47,6 +47,7 @@ _POB_ENTRY = re.compile(r'itemBases\["[^"]*"\]\s*=\s*\{(.*?)\n\}', re.S)
 _POB_FIELD = {k: re.compile(r'\b%s\s*=\s*"([^"]*)"' % k) for k in ("name", "type", "subType")}
 _POB_TAGS = re.compile(r"\btags\s*=\s*\{([^}]*)\}")
 _POB_ARMOUR = re.compile(r"\barmour\s*=\s*\{([^}]*)\}")
+_POB_HIDDEN = re.compile(r"\bhidden\s*=\s*true")
 
 
 def pob_items(text):
@@ -56,8 +57,8 @@ def pob_items(text):
         body = m.group(1)
         f = {k: (rx.search(body).group(1) if rx.search(body) else None) for k, rx in _POB_FIELD.items()}
         cls = "Warstaff" if f["subType"] == "Warstaff" else POB_TYPE.get(f["type"] or "")
-        if not f["name"] or not cls:
-            continue
+        if not f["name"] or not cls or _POB_HIDDEN.search(body):
+            continue                                  # a base Path of Building hides doesn't drop in the game
         tags = re.findall(r"(\w+)\s*=\s*true", (_POB_TAGS.search(body) or [None, ""])[1] or "")
         props = {}
         arm = _POB_ARMOUR.search(body)
@@ -148,11 +149,13 @@ def add_bases(gd, base_items, item_classes, src="repoe"):
     return sorted(added)
 
 
-def main(repoe, out, pob=None):
+def main(repoe, out, pob=None, ee2=None):
     with open(os.path.join(repoe, "base_items.json"), encoding="utf-8") as f:
         base_items = json.load(f)
     with open(os.path.join(repoe, "item_classes.json"), encoding="utf-8") as f:
         item_classes = json.load(f)
+    if ee2:                                           # Exiled Exchange 2's stats first, in the same step, so the
+        BG.main(ee2, out)                             # count check sees the bases added below as well
     with open(out, encoding="utf-8") as f:
         gd = json.load(f)
     added = add_bases(gd, base_items, item_classes, "repoe")
@@ -171,9 +174,10 @@ def main(repoe, out, pob=None):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    pob = None
-    if "--pob" in args:
-        i = args.index("--pob")
-        pob = args[i + 1]
-        del args[i:i + 2]
-    main(args[0], args[1] if len(args) > 1 else "gamedata.json", pob)
+    opts = {}
+    for flag in ("--pob", "--ee2"):
+        if flag in args:
+            i = args.index(flag)
+            opts[flag[2:]] = args[i + 1]
+            del args[i:i + 2]
+    main(args[0], args[1] if len(args) > 1 else "gamedata.json", opts.get("pob"), opts.get("ee2"))

@@ -91,7 +91,8 @@ class Builder(unittest.TestCase):
                '\ttags = { default = true, trap = true, },\n}\n'
                'itemBases["Metadata/X/Staff9"] = {\n\tname = "Oak Pole",\n\ttype = "Staff",\n\tsubType = "Warstaff",\n}\n'
                'itemBases["Metadata/X/Gloves9"] = {\n\tname = "Iron Grips",\n\ttype = "Gloves",\n'
-               '\tarmour = { Armour = 40, EnergyShield = 12, },\n}\n')
+               '\tarmour = { Armour = 40, EnergyShield = 12, },\n}\n'
+               'itemBases["Metadata/X/Sword9"] = {\n\tname = "Keyblade",\n\ttype = "One Hand Sword",\n\thidden = true,\n}\n')
         items = GB.pob_items(lua)
         self.assertEqual(sorted((v["name"], v["item_class"]) for v in items.values()),
                          [("Iron Grips", "Gloves"), ("Oak Pole", "Warstaff"), ("Spring Trap", "TrapTool")])

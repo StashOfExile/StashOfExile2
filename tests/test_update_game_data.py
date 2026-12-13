@@ -96,6 +96,27 @@ class OwnerTwelveDec(unittest.TestCase):
             cmd = self.plan(d, pob="/pob")["gamedata.json"][0]
             self.assertEqual(cmd[-2:], ["--pob", "/pob"])
 
+    def test_ee2_and_repoe_build_gamedata_in_one_step(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "passive_skill_trees"), exist_ok=True)
+            a = type("A", (), {"repoe": d, "pob": None, "ee2": "/ee2"})()
+            steps = [c for n, c, _need in U.steps(a) if n == "gamedata.json"]
+            self.assertEqual(len(steps), 1, "one step, so the count check sees the bases added too")
+            self.assertEqual(steps[0][0], "tools/build_gamebases.py")
+            self.assertEqual(steps[0][-2:], ["--ee2", "/ee2"])
+
+    def test_a_folder_put_back_drops_files_a_failed_build_wrote(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = os.path.join(d, "backup"), os.path.join(d, "trees")
+            os.makedirs(src)
+            os.makedirs(dst)
+            open(os.path.join(src, "a.json"), "w").write("{}")
+            open(os.path.join(dst, "stray.json"), "w").write("{}")
+            U.copy_any(src, dst)
+            self.assertEqual(os.listdir(dst), ["a.json"])
+
     def test_a_dropped_exchange_name_is_kept(self):
         old, new = {"a": "Old Orb", "b": "Raw Bloodstone"}, {"b": "Raw Bloodstone", "c": "Auric Gold"}
         self.assertEqual(U.keep_missing("cxnames.json", old, new, "1.0"), 1)
