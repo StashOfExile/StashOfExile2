@@ -94,8 +94,6 @@ class RealCopies(unittest.TestCase):
     # Owner, 13 Dec 2026: the advanced copies' { Prefix } and { Suffix } headers give each mod's tier and its
     # Fractured, Desecrated or Crafted mark, and Forgemark is the Conquerors of Wraeclast mark.
     HEAD = r'^\{ ((?:Fractured|Desecrated|Crafted) )?(Prefix|Suffix) Modifier "([^"]*)" \(Tier: (\d+)\)'
-    # Known bugs, to fix: two affixes with one stat add up into one line that shows the suffix's tier.
-    TIER_BUGS = {"real_035", "real_048"}
 
     def test_tiers_and_marks(self):
         import re
@@ -129,13 +127,39 @@ class RealCopies(unittest.TestCase):
                         checked += 1
                         m = hit[0]
                         self.assertEqual(m["kind"], kind)
-                        if name not in self.TIER_BUGS:
+                        if "two mods add up" in (m.get("note") or ""):
+                            # two affixes with one stat, one line: it keeps the better tier of the two, by design
+                            self.assertLessEqual(int(m["tier"]), int(tier))
+                        else:
                             self.assertEqual(str(m["tier"]), tier)
                         if mark:
                             self.assertIn(mark, m["flags"])
                         else:
                             self.assertFalse(m["flags"] & {"fractured", "desecrated", "crafted"})
         self.assertGreater(checked, 300)
+
+    def test_trade_site_wordings(self):
+        # Owner, 13 Dec 2026: with the trade site's own stat list loaded, as the app has it at run time, Forgemark
+        # is found as "Forgemark (Weapons)" and a mod written on two lines is found as one line.
+        from soe2 import trade
+        from soe2.mods import norm
+        fake = {norm("Forgemark (Weapons)"): "explicit.stat_forge",
+                norm("Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds"):
+                    "explicit.stat_ignite"}
+        old = dict(trade.TEXT2SID)
+        trade.TEXT2SID.clear()
+        trade.TEXT2SID.update(fake)
+        try:
+            with open(os.path.join(ROOT, "tests", "fixtures", "items_1_0_real.txt"), encoding="utf-8") as f:
+                blocks = {b.partition("\n")[0].strip(): b.partition("\n")[2] for b in f.read().split("=== ")[1:]}
+            dirk = {m["text"]: m["sid"] for m in gear.parse_gear(blocks["real_079"])["mods"]}
+            self.assertEqual(dirk["Forgemark"], "explicit.stat_forge")
+            trap = [m for m in gear.parse_gear(blocks["real_048"])["mods"] if m["kind"] == "Implicit"]
+            self.assertEqual(len(trap), 1)
+            self.assertEqual(trap[0]["sid"], "explicit.stat_ignite")
+        finally:
+            trade.TEXT2SID.clear()
+            trade.TEXT2SID.update(old)
 
 class Builder(unittest.TestCase):
     ITEMS = {

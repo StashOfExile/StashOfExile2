@@ -79,14 +79,22 @@ def _loose_id(k):
     return next(iter(hits)) if len(hits) == 1 else None
 
 
-def live_ids(text):
+# Owner, 13 Dec 2026: the 1.0 trade site lists a mod by the item kind it's on, "Forgemark (Weapons)" for the copy's
+# "Forgemark". Item kind from gamedata.classes() -> the word the trade site adds.
+KIND_QUALIFIER = {"weapon": "Weapons", "jewellery": "Jewellery", "armour": "Armour"}   # game text
+
+
+def live_ids(text, kind=None):
     """2.79.0: a mod the game data doesn't know -> its id on the trade site's own stat list (the daily download),
-    trying the wording as it is, then a granted skill without its level. -> [id] or []."""
+    trying the wording as it is, then with the item kind the trade site adds, then a granted skill without its
+    level. -> [id] or []."""
     from .trade import TEXT2SID
     from .mods import norm
     if not TEXT2SID:
         return []
     tries = [text]
+    if kind in KIND_QUALIFIER:
+        tries.append(f"{text} ({KIND_QUALIFIER[kind]})")
     sk = SKILL.match(strip_markup(text))
     names = []
     if sk:
@@ -466,7 +474,7 @@ def _parse_gear(text):
         if v is not None and neg and m["roll"] is not None:
             m["roll"] = 1 - m["roll"]
         if not ids:                                          # 2.79.0: the game data doesn't know it - the trade site's
-            ids = live_ids(clean)                             # own list (downloaded daily) might (Mageblood, new skills)
+            ids = live_ids(clean, cinfo.get("kind"))          # own list (downloaded daily) might (Mageblood, new skills)
             if ids:
                 m.update(sid=ids[0], ids=ids)
         skill = SKILL.match(strip_markup(clean))
