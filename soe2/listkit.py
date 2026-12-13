@@ -404,6 +404,8 @@ def install(app):
         pass
     from . import cleanguard                           # 3.3.0 owner: every typing box refuses the filtered words
     cleanguard.install(root)
+    from .ui import fieldmark                          # owner, 9 Dec: a name asked for in a small window takes no links
+    fieldmark.install()
     for cls in TYPING + ("Text",):
         root.bind_class(cls, "<Button-3>", edit_menu, add="+")
         root.bind_class(cls, "<Control-a>", lambda e: select_all(e.widget))
@@ -532,16 +534,29 @@ def fit_shares(widths, floors, room):
     return out
 
 
-def fit_columns(tree, floor=lambda cid: 40):
+def _tree_col(tree):
+    """The width the first tree column takes, when the list shows it; 0 for a list of headings only."""
+    try:
+        return int(tree.column("#0", "width")) if "tree" in str(tree.cget("show")) else 0
+    except (tk.TclError, ValueError):
+        return 0
+
+
+def fit_columns(tree, floor=lambda cid: 40, with_tree=False):
     """Owner, 8 Dec 2026: the columns fill the list's full width and refit when it resizes, so every column stays
-    in view. One refit per resize, in place."""
+    in view. One refit per resize, in place. with_tree: the first tree column "#0" is fitted with the others;
+    otherwise it keeps its width and the others share the rest."""
     job = [None]
+
+    def shown():
+        cols = [c for c in tree["displaycolumns"] if c != "#all"] or list(tree["columns"])
+        return (["#0"] + cols) if with_tree and _tree_col(tree) else cols
 
     def refit():
         job[0] = None
         try:
-            cols = [c for c in tree["displaycolumns"] if c != "#all"] or list(tree["columns"])
-            room = tree.winfo_width() - 4
+            cols = shown()
+            room = tree.winfo_width() - 4 - (0 if with_tree else _tree_col(tree))
             if room < 50 or not cols:
                 return
             now = [int(tree.column(c, "width")) for c in cols]
@@ -559,8 +574,8 @@ def fit_columns(tree, floor=lambda cid: 40):
     def dragged(_e=None):
         """A heading border was dragged: the widths you set stay, the last column takes up the difference."""
         try:
-            cols = [c for c in tree["displaycolumns"] if c != "#all"] or list(tree["columns"])
-            room = tree.winfo_width() - 4
+            cols = shown()
+            room = tree.winfo_width() - 4 - (0 if with_tree else _tree_col(tree))
             now = [int(tree.column(c, "width")) for c in cols]
             last = now[-1] + room - sum(now)
             if room < 50 or sum(now) == room:

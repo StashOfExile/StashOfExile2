@@ -281,6 +281,7 @@ _LIVE = []                        # windows that follow the game
 _JOB = [None]
 TICK_MS = 350
 LAST_OK = [False]                 # 2.88.3: the last answer of foreground_ok
+GATE = [True]                     # False after a game launch until Client.txt says you're in: helpers/ovgate_ov.py
 
 
 def _fg_hwnd():
@@ -312,6 +313,23 @@ def _child_hwnds(w):
     return out
 
 
+def linux_click_through(w, on):
+    """i0560, Linux X11 and XWayland: clicks go through window w, or not. -> True when set; False when nothing could,
+    such as no X or a window not made yet."""
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        wid = int(str(w.wm_frame()), 0)
+    except (tk.TclError, ValueError):
+        return False
+    from . import linsys
+    try:
+        return bool(wid) and linsys.x_click_through(wid, on)
+    except Exception:
+        buglog.caught()
+        return False
+
+
 def foreign_foreground():
     """3.0.1, Windows: the window in front when it isn't one of the app's own (the game, as a card over it opens), or
     None - the window to hand the keyboard back to once you've typed in the card."""
@@ -333,6 +351,8 @@ def foreground_ok():
     popped up over the app's own windows."""
     if not GAME_ONLY[0]:
         return True
+    if not GATE[0]:
+        return False
     if sys.platform != "win32":                      # Linux: Hyprland or X11's window hints can tell; else don't block
         if sys.platform.startswith("linux"):
             from . import linsys
@@ -1002,6 +1022,8 @@ class OverlayWindow(tk.Toplevel):
                 layered.apply(self, click_through=True)
             except Exception:
                 buglog.caught()
+        elif getattr(self, "click_through", False):
+            linux_click_through(self, True)
 
     def unlock_look(self, force=False):
         """3.4.1 owner (r121): while unlocked, the whole window catches the mouse and drags - see-through parts too,
@@ -1020,6 +1042,8 @@ class OverlayWindow(tk.Toplevel):
             if sys.platform == "win32":
                 from . import layered
                 layered.apply(self, click_through=False)
+            else:
+                linux_click_through(self, False)          # unlocked: the window takes the mouse to be dragged
             tag = f"ovdrag{id(self)}"
 
             def walk(w):
@@ -1120,7 +1144,7 @@ class OverlayWindow(tk.Toplevel):
         m = re.match(r"(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)", self.geometry())
         if not m:
             return self.winfo_x(), self.winfo_y(), self.winfo_width(), self.winfo_height()
-        w, h, x, y = (int(v) for v in m.groups())
+        w, h, x, y = (int(v.lstrip("+")) for v in m.groups())   # Tk writes a spot left of the main screen as +-1920
         return x, y, w, h
 
     def _settle(self, e=None):

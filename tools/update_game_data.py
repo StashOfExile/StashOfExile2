@@ -136,6 +136,42 @@ def items(name, data):
     return {}
 
 
+MARK_KEYS = ("added", "gone", "version")
+
+
+def _plain(v):
+    """An item without the job's own marks, to compare values: a gamedb row's "Not in the files of" goes too."""
+    if isinstance(v, dict):
+        out = {k: x for k, x in v.items() if k not in MARK_KEYS}
+        if isinstance(out.get("props"), list):
+            out["props"] = [p for p in out["props"] if not (p and p[0] == "Not in the files of")]
+        return out
+    return v
+
+
+def changed_values(name, old, new):
+    """Owner, 13 Dec 2026: a hotfix nerfs items without adding any. -> how many items in both builds have a changed
+    value: a mod range, a tier, a line. The marks this job writes don't count."""
+    before, after = items(name, old or {}), items(name, new or {})
+    return sum(1 for k in before if k in after and _plain(before[k]) != _plain(after[k]))
+
+
+def snapshot_changes(path=None):
+    """The newest snapshot against the one before: (old version, new version, uniques, gems, mods) with a changed
+    value, or None with fewer than two."""
+    sys.path.insert(0, ROOT)
+    from soe2 import gamesnap
+    gamesnap.reset()
+    vs = gamesnap.versions(path)
+    if len(vs) < 2:
+        return None
+    o, n = gamesnap.load(vs[-2], path), gamesnap.load(vs[-1], path)
+    cmp = gamesnap.compare(o, n)
+    om, nm = o.get("mods") or {}, n.get("mods") or {}
+    mods = sum(1 for k in om if k in nm and om[k] != nm[k])
+    return vs[-2], vs[-1], len(cmp["uniques"]), len(cmp["gems"]), mods
+
+
 def keep_missing(name, old, new, version):
     """Put back what the new build left out, marked with the version it went missing in. Returns how many."""
     before, after = items(name, old), items(name, new)
@@ -157,7 +193,7 @@ def keep_missing(name, old, new, version):
             r.setdefault("gone", version)
             if name == "gamedb.json":
                 props = [p for p in r.get("props") or [] if p and p[0] != "Not in the files of"]
-                r["props"] = props + [["Not in the files of", version]]
+                r["props"] = props + [["Not in the files of", r["gone"]]]   # the patch it went missing in
             new.setdefault("rows", []).append(r)
     elif name == "gamedata.json":
         for k in gone:
@@ -302,14 +338,16 @@ def main(argv=None):
             copy_any(os.path.join(backup, name), path)
             stopped = True
             break
-        kept = added = 0
+        kept = added = moved = 0
         if old is not None and new is not None:
+            moved = changed_values(name, old, new)
             kept = keep_missing(name, old, new, ver)
             added = mark_new(name, old, new, ver)
             write(path, new)                             # earlier marks are carried over even when nothing is new
         if md5(path) != before:
             changed.append(name)
-        report.append(f"- {name}: {n_old} → {n_new} items. {added} new, {kept} kept though not in the new files.")
+        report.append(f"- {name}: {n_old} → {n_new} items. {added} new, {moved} with changed values, "
+                      f"{kept} kept though not in the new files.")
         report += [f"  - {x[4:].strip()}" for x in res.stdout.splitlines() if x.startswith("NEW ")]   # for a person
     if stopped:
         for name, _c, _n in plan:                         # put every file back: a half update is worse
@@ -322,6 +360,12 @@ def main(argv=None):
         snap = subprocess.run([PY, "tools/build_snapshot.py", a.repoe, a.pob], cwd=ROOT, capture_output=True, text=True)
         report.append("- snapshot: " + (snap.stdout.strip().splitlines() or ["made"])[-1] if snap.returncode == 0
                       else "- snapshot: kept the one already saved for this version")
+        try:
+            sc = snapshot_changes()
+        except Exception as e:                           # a report line, never a failed run
+            sc, report = None, report + [f"- snapshot compare failed: {type(e).__name__}"]
+        if sc:
+            report.append(f"- changed values, {sc[0]} → {sc[1]}: {sc[2]} uniques, {sc[3]} gems, {sc[4]} mods")
     if changed:
         bump(changed)
         report += ["", "Shipped again: " + ", ".join(changed)]

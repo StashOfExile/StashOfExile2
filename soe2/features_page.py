@@ -7,11 +7,13 @@ from tkinter import filedialog, ttk
 
 from . import buglog
 from . import features as FEAT
+from . import temple as TM
 from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
 from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB, SHARE_TITLE as _CM_TITLE
+from .ui import fieldmark
 
 SETUP_W = 980                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
@@ -341,11 +343,11 @@ class FeaturesPage:
         def overlay_screen():
             clear()
             head(2, total(), "Do you want the Overlay?",
-                 "Over the game: a session timer, Notes, Calc, Regex and helpers that warn you in maps.",
-                 "Off: nothing shows over the game and its keys do nothing. Change it any time: Settings › General › "
+                 "On the Overlay: a session timer, Notes, Calc, Regex and helpers that warn you in maps.",
+                 "Off: the Overlay is hidden. Change it any time: Settings › General › "
                  "Features › Overlay.")
             for val, name, what in (("yes", "Yes", "Use the Overlay. Pick its helpers next."),
-                                    ("no", "No", "No overlay over the game.")):
+                                    ("no", "No", "No Overlay.")):
                 r = tk.Frame(body, bg=P2)
                 r.pack(fill="x", pady=(0, gap()))
                 ttk.Radiobutton(r, text=name, value=val, variable=st["overlay"], style="Card.TRadiobutton",
@@ -390,8 +392,13 @@ class FeaturesPage:
                 for k in ks:
                     r = tk.Frame(box, bg=P2)
                     r.pack(fill="x", pady=(0, gap()))
-                    ttk.Checkbutton(r, text=self.HELPER_NAMES[k], variable=st["helpers"][k],
-                                    style="Card.TCheckbutton").pack(anchor="w")
+                    hcb = ttk.Checkbutton(r, text=self.HELPER_NAMES[k], variable=st["helpers"][k],
+                                          style="Card.TCheckbutton")
+                    hcb.pack(anchor="w")
+                    if k == "temple" and TM.TEMPLE_LOCKED:           # 3.4.8 owner: grayed, can't be switched on
+                        st["helpers"][k].set(False)
+                        hcb.state(["disabled"])
+                        Tooltip(hcb, TM.OFF_TIP)
                     tk.Label(r, text=("Beta · " if k in FEAT.BETA_HELPERS else "") + helper_blurb(k, self.look_key_text()), bg=P2,
                              fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=(cw - 24 * (n3 - 1)) // n3 - 32).pack(
                         fill="x", padx=(24, 0))
@@ -515,7 +522,7 @@ class FeaturesPage:
             box = tk.Frame(parent, bg=P2)
             tk.Label(box, text="Community name (optional): shown beside your strats and leaderboard times.", bg=P2,
                      fg=C["text"], font=("Segoe UI", 9), anchor="w").pack(fill="x")
-            ttk.Entry(box, textvariable=st["name"], width=30).pack(anchor="w", pady=(2, 2))
+            fieldmark.nolinks(ttk.Entry(box, textvariable=st["name"], width=30)).pack(anchor="w", pady=(2, 2))
             tk.Label(box, text=NAME_RULE, bg=P2, fg=C["accent"], font=("Segoe UI", 9), anchor="w", justify="left",
                      wraplength=cw - 88).pack(fill="x")
 
@@ -603,6 +610,8 @@ class FeaturesPage:
                         self.merged_set(layout=layout)
                     except Exception:
                         buglog.caught()
+            if how == "Done" and not fieldmark.ok_in(w):          # owner, 9 Dec: no links in the name
+                return None
             if how == "Done":                                    # the last page's answers (Skip leaves them unasked)
                 on = st["updates"].get() == "on"                 # (On installs by itself, which includes checking)
                 SETTINGS["auto_update"] = on

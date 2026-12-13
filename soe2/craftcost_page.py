@@ -8,11 +8,13 @@ from . import craftcost as CC
 from . import makeitem as MI
 from .config import SETTINGS
 from .core import itemfill as IF
-from .style import C, M, S_, XS, BODY, SMALL, Tooltip
+from .listkit import fit_columns
+from .style import C, M, S_, XS, BODY, SMALL, Tooltip, flowify
 from .ui.dropdown import dropdown
 from .ui import itempaste
 from .ui.itempaste import PasteBox
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 
 def _num(text):
@@ -72,8 +74,6 @@ class CraftCostView:
     def __init__(self, app, parent):
         self.app, self.d = app, CC.load()
         self._pool_key, self._pool_opts, self._pool_names = None, [], []
-        if not CC.current(self.d):
-            CC.new_craft(self.d)
         self.name, self.base, self.ilvl, self.base_cost = tk.StringVar(), tk.StringVar(), tk.StringVar(), \
             tk.StringVar()
         self.cur, self.qty, self.res, self.pick = tk.StringVar(), tk.StringVar(value="1"), tk.StringVar(), \
@@ -86,7 +86,8 @@ class CraftCostView:
 
     @property
     def craft(self):
-        return CC.current(self.d)
+        """The open craft to write to. With none saved, a change such as a copied item or a step starts one."""
+        return CC.current(self.d) or CC.new_craft(self.d)
 
     def _fmt(self, x):
         from .pricefmt import fmt_div
@@ -101,12 +102,13 @@ class CraftCostView:
         self.picker.pack(side="left")
         Tooltip(self.picker, "Craft")
         ttk.Button(top, text="New craft", style="Quiet.TButton", command=self.new).pack(side="left", padx=(S_, 0))
-        ttk.Button(top, text="Delete craft", style="Quiet.TButton", command=self.delete).pack(side="left",
-                                                                                            padx=(S_, 0))
+        self.del_craft_btn = ttk.Button(top, text="Delete craft", style="Quiet.TButton", command=self.delete)
+        self.del_craft_btn.pack(side="left", padx=(S_, 0))
         self.league_lbl = tk.Label(top, text="", bg=C["panel"], fg=C["muted"], font=("Segoe UI", BODY))
         self.league_lbl.pack(side="right")
+        flowify(top)                                      # the Drawer: the row wraps, nothing past the edge
 
-        body = tk.Frame(p, bg=C["panel"])
+        body = self.body = tk.Frame(p, bg=C["panel"])
         body.pack(fill="both", expand=True, padx=M, pady=(0, M))
         body.columnconfigure(0, weight=3, uniform="cc")
         body.columnconfigure(1, weight=2, uniform="cc")
@@ -121,15 +123,18 @@ class CraftCostView:
         fields = (("Craft name", self.name, None, 22), ("Base", self.base, sorted(MI.bases()), 24),
                   ("Item level", self.ilvl, None, 6), ("Base cost, divines", self.base_cost, None, 10))
         for col, (label, var, values, w) in enumerate(fields):
-            tk.Label(start, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").grid(
-                row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
-            e = dropdown(start, var, values, on_pick=lambda _v: self._save_start(), width=w, free=True) if values \
-                else ttk.Entry(start, textvariable=var, width=w)
-            e.grid(row=1, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
+            cell = tk.Frame(start, bg=C["panel2"])            # each name over its box; the boxes wrap in the Drawer
+            cell.pack(side="left", padx=(0 if col == 0 else S_, 0))
+            tk.Label(cell, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").pack(
+                anchor="w")
+            e = dropdown(cell, var, values, on_pick=lambda _v: self._save_start(), width=w, free=True) if values \
+                else fieldmark.nolinks(ttk.Entry(cell, textvariable=var, width=w))
+            e.pack(anchor="w")
             e.bind("<FocusOut>", lambda ev: self._save_start())
             e.bind("<Return>", lambda ev: self._save_start())
             if values:
                 e.bind("<KeyRelease>", lambda ev, cb=e, allv=values: self._filter_bases(ev, cb, allv))
+        flowify(start)
 
         self.paste = PasteBox(left, self._fill_from).pack(fill="x", padx=S_, pady=(0, S_))   # r188 owner
 
@@ -143,6 +148,7 @@ class CraftCostView:
         # Cost cells mix units, 1.5 div and 30 exalted: Cost sorts by the divine value kept in the hidden column
         sortable(self.tree, {"used": "word", "result": "word", "cost": "number"},
                  values={"cost": lambda iid: self.tree.set(iid, "cost_div")})
+        fit_columns(self.tree, lambda cid: {"cost": 60}.get(cid, 100))
         self.tree.pack(side="left", fill="both", expand=True)
         sb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=sb.set)
@@ -153,6 +159,8 @@ class CraftCostView:
 
         self._build_add(left)
         self._build_right(body)
+        from .chrome import EmptyState
+        self.empty = EmptyState(body, "", "No crafts yet.", button=("New craft", self.new))
 
     def _build_add(self, left):
         """Under the steps: Currency used and How many, What it gave on a row of its own, then the total and the
@@ -165,7 +173,7 @@ class CraftCostView:
                 row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
         cb = dropdown(add, self.cur, CC.CURRENCY, width=28, free=True)
         cb.grid(row=1, column=0, sticky="w")
-        sp = ttk.Spinbox(add, from_=1, to=9999, textvariable=self.qty, width=5)
+        sp = fieldmark.nolinks(ttk.Spinbox(add, from_=1, to=9999, textvariable=self.qty, width=5))
         sp.grid(row=1, column=1, sticky="w", padx=(S_, 0))
         tk.Label(add, text="What it gave", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").grid(
             row=2, column=0, columnspan=3, sticky="w", pady=(S_, 0))
@@ -178,11 +186,17 @@ class CraftCostView:
         self.total_lbl = tk.Label(foot, text="", bg=C["panel2"], fg=C["text"], font=("Segoe UI", BODY, "bold"),
                                   anchor="w")
         self.total_lbl.pack(side="left", fill="x", expand=True)
-        self.add_btn = ttk.Button(foot, text="Add step", style="Primary.TButton", command=self.add_step)
+        btns = tk.Frame(foot, bg=C["panel2"])            # the two buttons wrap together, Remove step before Add step
+        btns.pack(side="right")
+        self.add_btn = ttk.Button(btns, text="Add step", style="Primary.TButton", command=self.add_step)
         self.add_btn.pack(side="right")
-        self.del_btn = ttk.Button(foot, text="Remove step", style="Quiet.TButton", command=self.del_step,
+        for v in (self.cur, self.qty):                       # i0502 #11: gray until a currency and a count are set
+            v.trace_add("write", lambda *_: self.add_greys())
+        self.add_greys()
+        self.del_btn = ttk.Button(btns, text="Remove step", style="Quiet.TButton", command=self.del_step,
                                   state="disabled")
         self.del_btn.pack(side="right", padx=(0, S_))
+        flowify(foot)                                     # the buttons drop under the total when it is narrow
 
     def _build_right(self, body):
         """Right: the item so far, then Stash Scan."""
@@ -190,7 +204,7 @@ class CraftCostView:
         right.grid(row=0, column=1, sticky="nsew", padx=(S_, 0))
         self.itemview = ItemView(right)
         self.itemview.frame.pack(fill="x", padx=S_, pady=(S_, S_))
-        tk.Label(right, text="STASH SCAN", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL, "bold"),
+        tk.Label(right, text="SCAN STASH", bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL, "bold"),
                  anchor="w").pack(fill="x", padx=S_, pady=(S_, XS))
         tk.Label(right, text="Count your currency before a craft and after it.", bg=C["panel2"], fg=C["text"],
                  font=("Segoe UI", BODY), anchor="w", wraplength=360, justify="left").pack(fill="x", padx=S_)
@@ -206,19 +220,31 @@ class CraftCostView:
         for c, t in (("before", "Before"), ("now", "Now"), ("used", "Used")):
             self.scan.heading(c, text=t)
             self.scan.column(c, width=64, anchor="e", stretch=False)
-        self.scan.column("#0", width=180)
+        self.scan.column("#0", width=180, stretch=False)
+        fit_columns(self.scan, lambda cid: {"#0": 90, "before": 64}.get(cid, 52), with_tree=True)
         sortable(self.scan, {"#0": "word", "before": "number", "now": "number", "used": "number"})
         self.scan.pack(fill="both", expand=True, padx=S_)
         row = tk.Frame(right, bg=C["panel2"])
         row.pack(fill="x", padx=S_, pady=S_)
-        ttk.Button(row, text="Count before", style="Quiet.TButton", command=self.take_before).pack(side="left")
-        self.use_btn = ttk.Button(row, text="Add as a step", style="Quiet.TButton", command=self.add_scan_step,
+        ttk.Button(row, text="Count my stash", style="Quiet.TButton", command=self.take_before).pack(side="left")
+        self.use_btn = ttk.Button(row, text="Add to the craft", style="Quiet.TButton", command=self.add_scan_step,
                                   state="disabled")
         self.use_btn.pack(side="left", padx=(S_, 0))
+        flowify(row)
 
     # ---- show
     def show(self):
-        c = self.craft
+        c = CC.current(self.d)
+        if c is None:                                    # nothing saved: the empty state covers the craft panels
+            self.picker.configure(values=[])
+            self.pick.set("")
+            self.league_lbl.configure(text="")
+            self.del_craft_btn.state(["disabled"])
+            self.empty.place(relx=0, rely=0, relwidth=1, relheight=1)
+            return
+        self.del_craft_btn.state(["!disabled"])
+        if self.empty.winfo_manager():
+            self.empty.place_forget()
         self.picker.configure(values=[self._label(x) for x in reversed(self.d["crafts"])])
         self.pick.set(self._label(c))
         self.name.set(c.get("name") or "")
@@ -235,6 +261,8 @@ class CraftCostView:
         self._show_item(c)
         tot, missing = CC.total(c)
         n = len(c.get("steps") or [])
+        if not n and not c.get("base_cost"):             # i0502 item 49: nothing spent yet reads —, not 0.000 div
+            tot = None
         self.total_lbl.configure(text=f"Total {self._fmt(tot)} · {n} step{'s' if n != 1 else ''}"
                                       + (f" · ✕ {missing} with no price" if missing else ""))
         tot_l, n_l = CC.league_total(self.d, SETTINGS.get("league") or None)
@@ -332,12 +360,10 @@ class CraftCostView:
 
     def delete(self):
         from tkinter import messagebox
-        c = self.craft
+        c = CC.current(self.d)
         if not c or not messagebox.askyesno("Delete craft", f"Delete {self._label(c)}?", parent=self.page):
             return
         CC.delete(self.d, c["id"])
-        if not CC.current(self.d):
-            CC.new_craft(self.d)
         CC.save(self.d)
         self.show()
 
@@ -345,6 +371,12 @@ class CraftCostView:
         CC.new_craft(self.d)
         CC.save(self.d)
         self.show()
+
+    def add_greys(self):
+        b = getattr(self, "add_btn", None)
+        if b is not None:
+            q = _num(self.qty.get())
+            b.state(["!disabled"] if self.cur.get().strip() and q and q > 0 else ["disabled"])
 
     def add_step(self):
         name, q = self.cur.get().strip(), _num(self.qty.get())

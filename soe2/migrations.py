@@ -481,6 +481,14 @@ def _lb_share_kept_340(S):
         S["lb_share"] = True
 
 
+def _drawer_handle_off_r193(S):
+    """r193 owner, 10 Dec: the Drawer handle stayed in the middle of the screen. It is off by default now; a saved
+    on from the build that added the switch goes off once. A player who turns it back on keeps it."""
+    d = S.get("drawer")
+    if isinstance(d, dict) and d.get("handle") is True:
+        d["handle"] = False
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -529,6 +537,7 @@ STEPS = (
     ("pc_height_341", "3.4.1", "settings", _pc_height_341, None),
     ("themes_removed_346", "3.4.6", "settings", _themes_removed_346, None),
     ("rank_card_seen_gone_346", "3.4.6", "settings", _rank_card_seen_gone_346, None),
+    ("drawer_handle_off_r193", "r193", "settings", _drawer_handle_off_r193, None),
 )
 
 

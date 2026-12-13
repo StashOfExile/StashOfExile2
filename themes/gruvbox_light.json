@@ -89,15 +89,15 @@
    "fill": [
     [
      0,
-     "#f2e5bc"
+     "#ebdbb2"
     ],
     [
      1,
-     "#ebdbb2"
+     "#e3d3a6"
     ]
    ],
-   "top": "#fbf1c7",
-   "bottom": "#d5c4a1",
+   "top": "#f9f5d7",
+   "bottom": "#bdae93",
    "text": "#983203",
    "texture": "none"
   }

@@ -15,6 +15,8 @@ import webbrowser
 from . import buglog
 from . import themes as TH
 from . import moneymakers as MM
+from .core import linkscan as LS
+from .core import stratcost as SC
 from .config import SETTINGS
 
 R = 10                                  # card corner
@@ -115,11 +117,14 @@ class StratCanvas(tk.Canvas):
             self._tip(tip, self.canvasx(e.x), self.canvasy(e.y))
 
     def _light(self, tag, on):
-        for item, normal, lit in self.lifts.get(tag, ()):
-            try:
-                self.itemconfigure(item, **(lit if on else normal))
-            except tk.TclError:
-                pass
+        # r191 owner: the page is drawn under TH.raw(), so its hover colors go to Tk as they are too; re-toned, a
+        # light theme's hover came out near-black
+        with TH.raw():
+            for item, normal, lit in self.lifts.get(tag, ()):
+                try:
+                    self.itemconfigure(item, **(lit if on else normal))
+                except tk.TclError:
+                    pass
 
     def _fire(self, table, e):
         fn = next((table[t] for t in self._tags_at(e) if t in table), None)
@@ -296,12 +301,13 @@ class StratCanvas(tk.Canvas):
         self.lifts.setdefault(tag, []).append((i, {"fill": self.c("text_muted")}, {"fill": self.c("accent_2")}))
         return (self.bbox(i) or (0, 0, x, 0))[2]
 
-    def button(self, x, y, text, tag, fn, kind="ghost", enabled=True, tip=None, h=34, anchor="w", w=None):
+    def button(self, x, y, text, tag, fn, kind="ghost", enabled=True, tip=None, h=34, anchor="w", w=None, icon=None):
         """A button drawn on the canvas: kind primary (the one orange button) or ghost (outlined). anchor "e": x is
-        its right edge. -> (x0, x1)."""
+        its right edge. icon: a lineicons name drawn before the word. -> (x0, x1)."""
         from .style import text_on
         f = ("Segoe UI", 10, "bold" if kind == "primary" else "normal")
-        bw = w or self.tw(text, f) + 32
+        isz = 16 if icon else 0
+        bw = w or self.tw(text, f) + 32 + (isz + 8 if icon else 0)
         x0 = x - bw if anchor == "e" else x
         x1 = x0 + bw
         acc = self.c("accent")
@@ -315,7 +321,15 @@ class StratCanvas(tk.Canvas):
             lit = {"fill": self.c("surface_high"), "outline": self.c("text_muted")}
         b = TH.round_rect(self, x0, y, x1, y + h, 8, fill=fill, outline=line if enabled else self.c("border"),
                           tags=(tag,))
-        self.text((x0 + x1) / 2, y + h / 2, text, f, fill=ink, anchor="center", tags=(tag,))
+        img = None
+        if icon:
+            from . import lineicons
+            img = lineicons.icon(self, icon, isz, ink)
+        if img is not None:
+            self.create_image(x0 + 16, y + h / 2, image=img, anchor="w", tags=(tag,))
+            self.text(x0 + 16 + isz + 8, y + h / 2, text, f, fill=ink, anchor="w", tags=(tag,))
+        else:
+            self.text((x0 + x1) / 2, y + h / 2, text, f, fill=ink, anchor="center", tags=(tag,))
         if enabled:
             self.acts[tag] = fn
             self.lifts.setdefault(tag, []).append((b, {"fill": fill, "outline": line}, dict(lit, outline=lit.get(
@@ -451,7 +465,7 @@ class StratViews:
         bw = 220 if W > 1100 else 170
         px1 = x1 - 40
         px0 = px1 - bw
-        lab = cv.text(px0, y + 18, "PER HOUR", ("Segoe UI", 9, "bold"), fill=cv.c("text_muted"), anchor="w",
+        lab = cv.text(px0, y + 18, MM.PROFIT_PER_HOUR.upper(), ("Segoe UI", 9, "bold"), fill=cv.c("text_muted"), anchor="w",
                       tags=(tag,))
         how = ph["how"] if ph else "No estimate given."
         cv.info(cv.bbox(lab)[2] + 5, y + 18, f"{tag}_i", how, tags=(tag,))
@@ -524,7 +538,7 @@ class StratViews:
             cv.text(rx, y + 16, MM.short_div(ph["value"]), (TH.head_font(None, "num"), 15), fill=cv.c("money"),
                     anchor="ne", tags=(tag, f"{tag}_v"))
             cv.tips[f"{tag}_v"] = ph["how"]
-        cv.text(rx, y + 46, "div / hour", ("Segoe UI", 9), fill=cv.c("text_muted"), anchor="ne", tags=(tag,))
+        cv.text(rx, y + 46, "div per hour", ("Segoe UI", 9), fill=cv.c("text_muted"), anchor="ne", tags=(tag,))
         room = rx - 80 - tx
         cv.text(tx, y + 20, cv.fit(s["name"], ("Segoe UI", 12, "bold"), room), ("Segoe UI", 12, "bold"),
                 fill=cv.c("text_strong"), anchor="w", tags=(tag,))
@@ -649,23 +663,17 @@ class StratViews:
         mine = self._mm_my_numbers_all().get(s["id"])
         y = self._mm_head_card(cv, s, pad, y, W, narrow) + 16
         y = self._mm_tiles(cv, s, mine, pad, y, W, narrow) + 16
-        left = (self._mm_device_card, self._mm_steps_card, self._mm_money_card)
-        right = (self._mm_master_card, self._mm_tree_card, self._mm_content_card, self._mm_loot_card, self._mm_tips_card,
-                 self._mm_risks_card, self._mm_sources_card, self._mm_author_card)
-        if narrow or W < 900:
-            for part in left + right:
-                y2 = part(cv, s, mine, pad, W - pad, y)
-                y = y2 + 16 if y2 > y else y
-            return y
-        mid = pad + (W - 2 * pad - 16) * 0.55
-        yl = yr = y
-        for part in left:
-            y2 = part(cv, s, mine, pad, mid, yl)
-            yl = y2 + 16 if y2 > yl else yl
-        for part in right:
-            y2 = part(cv, s, mine, mid + 16, W - pad, yr)
-            yr = y2 + 16 if y2 > yr else yr
-        return max(yl, yr)
+        # r191 owner: one layout at every width - the Drawer's order, one box under another, no empty column
+        for part in self.mm_detail_parts():
+            y2 = part(cv, s, mine, pad, W - pad, y)
+            y = y2 + 16 if y2 > y else y
+        return y
+
+    def mm_detail_parts(self):
+        """An opened strat's boxes, top to bottom, at every width."""
+        return (self._mm_device_card, self._mm_steps_card, self._mm_money_card, self._mm_master_card,
+                self._mm_tree_card, self._mm_content_card, self._mm_loot_card, self._mm_tips_card, self._mm_risks_card,
+                self._mm_sources_card, self._mm_author_card)
 
     def _mm_head_card(self, cv, s, pad, y, W, narrow):
         """The hero: the main mechanic's tablet, BOSSING › SIMULACRUM and the league, the name, one line, its tags
@@ -700,25 +708,33 @@ class StratViews:
         if s.get("summary"):
             ty = cv.bottom(cv.text(tx, ty, s["summary"], ("Segoe UI", 10), fill=cv.c("text"), width=wr - tx), ty) + 8
         x = tx
+        pos = [tx, ty]
+
+        def room(w):
+            """r191 owner: a saved strat shows all it saved - a tag that doesn't fit goes on the next line."""
+            if pos[0] > tx and pos[0] + w > wr:
+                pos[0], pos[1] = tx, pos[1] + 28
+            return pos[0], pos[1]
         for m in self._mm_mechs_of(s):
-            if x + 70 > wr:
-                break
-            x = cv.chip(x, ty, m, MECH_COL.get(m, "money"), MM.MECH_ICON.get(m)) + 6
+            x, yy = room(cv.tw(m, f9) + 40)
+            pos[0] = cv.chip(x, yy, m, MECH_COL.get(m, "money"), MM.MECH_ICON.get(m)) + 6
         b = MM.budget_of(s)
-        if b and x + cv.tw(b, f9) + 20 < wr:
-            x = cv.chip(x, ty, b) + 8
-        if x + 90 < wr:
-            x = self._mm_effort(cv, x + 4, ty + 11, s, tags=("h_eff",))
-            cv.tips["h_eff"] = "Effort: " + MM.THINKING.get(s.get("thoughts_per_click"), ("", "?"))[1]
+        if b:
+            x, yy = room(cv.tw(b, f9) + 20)
+            pos[0] = cv.chip(x, yy, b) + 8
+        word = MM.thinking_word(s.get("thoughts_per_click"))
+        x, yy = room(cv.tw(word, f9) + 46)
+        pos[0] = self._mm_effort(cv, x + 4, yy + 11, s, tags=("h_eff",))
+        cv.tips["h_eff"] = "Effort: " + MM.THINKING.get(s.get("thoughts_per_click"), ("", "?"))[1]
         by = post.get("author", {}).get("name") or s.get("author") or "?"
         src = next((x_["title"] for x_ in MM.sources_of(s) if x_["title"] and x_["title"] != x_["url"]), None)
         meta = " · ".join(m for m in ([f"By {by}", src] + ([f"▲ {post.get('score', 0)}"] if post else [])
                                        + (["⊘ HIDDEN"] if post.get("hidden") else [])) if m)
-        if x + 60 < wr:
-            cv.text(x + 8, ty + 11, cv.fit("· " + meta, f9, wr - x - 8), f9, fill=cv.c("text_muted"), anchor="w",
-                    tags=("h_meta",))
-            cv.tips["h_meta"] = meta
-        ty += 22
+        x, yy = room(min(cv.tw("· " + meta, f9) + 8, wr - tx))
+        cv.text(x + 8, yy + 11, cv.fit("· " + meta, f9, wr - x - 8), f9, fill=cv.c("text_muted"), anchor="w",
+                tags=("h_meta",))
+        cv.tips["h_meta"] = meta
+        ty = pos[1] + 22
         if post.get("pending") or (post.get("mine") and post.get("suggestions")):
             extra = [f"{post['pending']} change waiting for reviewers"] if post.get("pending") else []
             if post.get("mine") and post.get("suggestions"):
@@ -766,7 +782,7 @@ class StratViews:
         """Per hour, Cost per map, Waystone, Atlas master - each says how its number came (ⓘ). A tile with nothing
         to say isn't drawn (no waystone, no master)."""
         ph = MM.per_hour(s, mine)
-        cost = MM.run_cost(s)
+        cost = MM.run_cost(s, exchange=MM.exchange_price)
         slots = MM.device_slots(s)
         way = next((x for x in slots if x["kind"] == "waystone"), None)
         master, picks = MM.master_of(s.get("masters"))
@@ -794,7 +810,7 @@ class StratViews:
             cv.tile_boxes = (getattr(cv, "tile_boxes", {}) if i else {}) | {kind: (x0, ty, x0 + tw, ty + th)}
             cv.card(x0, ty, x0 + tw, ty + th, None, lift=False)
             if kind == "ph":
-                l_ = cv.text(x0 + 20, ty + 26, "PER HOUR", lab, fill=cv.c("text_muted"), anchor="w")
+                l_ = cv.text(x0 + 20, ty + 26, MM.PROFIT_PER_HOUR.upper(), lab, fill=cv.c("text_muted"), anchor="w")
                 you = (mine or {}).get("per_hour")
                 if you is not None:
                     big, line = f"{MM.short_div(you)} div", f"from your {mine.get('runs', 0)} runs"
@@ -805,17 +821,29 @@ class StratViews:
                     big, line = "—", "fills in from your runs"
                     how = "Comes from your counted maps once you run it."
                 cv.info(cv.bbox(l_)[2] + 6, ty + 26, f"{tag}_i", how)
-                cv.text(x0 + 20, ty + 42, big, num, fill=cv.c("money") if big != "—" else cv.c("text_muted"),
-                        tags=(tag,))
+                bt = cv.text(x0 + 20, ty + 42, big, num, fill=cv.c("money") if big != "—" else cv.c("text_muted"),
+                             tags=(tag,))
                 cv.tips[tag] = how
+                if you is None and ph and not ph.get("verified", True):
+                    cv.chip(cv.bbox(bt)[2] + 12, ty + 50, MM.NOT_VERIFIED, "warn", tags=(f"{tag}_nv",))
+                    cv.tips[f"{tag}_nv"] = how
                 cv.text(x0 + 20, ty + 86, line, f9, fill=cv.c("text_muted"), width=tw - 40)
             elif kind == "cost":
                 l_ = cv.text(x0 + 20, ty + 26, "COST PER MAP", lab, fill=cv.c("text_muted"), anchor="w")
                 how = cost["how"] if cost else "The author's prices for what goes in your map device."
                 cv.info(cv.bbox(l_)[2] + 6, ty + 26, f"{tag}_i", how)
-                cv.text(x0 + 20, ty + 42, f"{MM.short_div(cost['value'])} div" if cost else "—", num,
-                        fill=cv.c("text_strong"), tags=(tag,))
+                bt = cv.text(x0 + 20, ty + 42, f"{MM.short_div(cost['value'])} div" if cost else "—", num,
+                             fill=cv.c("text_strong"), tags=(tag,))
                 cv.tips[tag] = how
+                full = SC.full_cost(s.get("items"), lambda it: MM.item_price(it, MM.exchange_price))
+                if full:                                 # i0507 owner: beside it, the cost for a tablet's 10 uses
+                    word = f"{MM.short_div(full['value'])} div for {full['uses']} uses"
+                    fx, fy, fa = cv.bbox(bt)[2] + 12, ty + 60, "w"
+                    if cv.tw(word, f9) > x0 + tw - fx - 16:      # a narrow tile: under the sum instead
+                        fx, fy, fa = x0 + 20, ty + 102, "nw"
+                    cv.text(fx, fy, cv.fit(word, f9, x0 + tw - fx - 16), f9, fill=cv.c("text_muted"), anchor=fa,
+                            tags=(f"{tag}_full",))
+                    cv.tips[f"{tag}_full"] = full["how"]
                 line = cost["sum"] if cost else "No prices from the author"
                 cv.text(x0 + 20, ty + 86, cv.fit(line, f9, tw - 40), f9, fill=cv.c("text_muted"))
             elif kind == "way":
@@ -978,7 +1006,8 @@ class StratViews:
 
     def _mm_price_rows(self, cv, s, x0, x1, y):
         """3.4.1 owner: each waystone, tablet and fragment - how many a map uses, the author's price, Regex and Trade
-        site. The app searches nothing: Trade site opens the search in your browser."""
+        site. The app searches nothing: Trade site opens the search in your browser. r193 owner, step 8: a fragment is a
+        Currency Exchange item: no Regex or Trade site, and poe.ninja's price when it is in hand."""
         league = SETTINGS.get("league")
         rows = [it for it in s.get("items") or [] if it.get("kind") in ("waystone", "tablet", "fragment")]
         if not rows:
@@ -989,26 +1018,27 @@ class StratViews:
         for i, it in enumerate(rows):
             tag = f"pr{i}"
             kind = it["kind"]
-            if kind == "fragment":
-                rx, url = MM.fragment_links(it["base"], league)
-            else:
-                rx = MM.item_regex([it])
-                url = MM.item_trade_link(league, it)
             name = it.get("name") or it.get("base") or kind
             n, lasts = max(1, int(it.get("count") or 1)), int(it.get("lasts") or 1)
-            sub = (f"{n} per map" if n > 1 or lasts <= 1 else "") + (f"{lasts} uses" if lasts > 1 else "")
+            sub = " · ".join(w for w in (f"{n} per map" if n > 1 or lasts <= 1 else "",
+                                         f"{lasts} uses" if lasts > 1 else "") if w)
             got = cv.icon(name if kind == "fragment" or it.get("rarity") == "Unique" else it.get("base"), x0, y + 17,
                           26, anchor="w", tags=(tag,))
             tx = x0 + (34 if got is not None else 0)
-            bx, _ = cv.button(x1, y + 2, "Trade site ↗", f"{tag}_t", lambda u=url: webbrowser.open(u) if u else None,
-                              enabled=bool(url), anchor="e", h=30, tip="Opens its search on the trade site in your "
-                                                                       "browser.")
-            bx, _ = cv.button(bx - 8, y + 2, "Regex", f"{tag}_r", lambda r=rx, nm=name: self.mm_item_copy(r, nm),
-                              enabled=bool(rx), anchor="e", h=30,
-                              tip="Copies its stash search. In game: Ctrl+V in the stash search.")
-            p = MM.div_value(it.get("est"))
+            bx = x1 + 8
+            if kind != "fragment":                       # r193 owner, step 8: fragments are Currency Exchange items
+                rx, url = MM.item_regex([it]), MM.item_trade_link(league, it)
+                bx, _ = cv.button(x1, y + 2, "Trade site ↗", f"{tag}_t",
+                                  lambda u=url: webbrowser.open(u) if u else None, enabled=bool(url), anchor="e",
+                                  h=30, tip="Opens its search on the trade site in your browser.")
+                bx, _ = cv.button(bx - 8, y + 2, "Regex", f"{tag}_r", lambda r=rx, nm=name: self.mm_item_copy(r, nm),
+                                  enabled=bool(rx), anchor="e", h=30,
+                                  tip="Copies its stash search. In game: Ctrl+V in the stash search.")
+            p, ninja = MM.item_price(it, MM.exchange_price)
             pt = cv.text(bx - 16, y + 17, f"{MM.short_div(p)} div" if p is not None else "—", f10,
-                         fill=cv.c("text_strong") if p is not None else cv.c("text_muted"), anchor="e")
+                         fill=cv.c("text_strong") if p is not None else cv.c("text_muted"), anchor="e",
+                         tags=(f"{tag}_p",))
+            cv.tips[f"{tag}_p"] = "poe.ninja's Currency Exchange price." if ninja else "The author's price."
             room = max(40, cv.bbox(pt)[0] - tx - 12)
             cv.text(tx, y + 9, cv.fit(name, f10, room), f10, fill=cv.c("text"), anchor="w", tags=(tag,))
             cv.text(tx, y + 26, cv.fit(sub, f9, room), f9, fill=cv.c("text_muted"), anchor="w", tags=(tag,))
@@ -1188,7 +1218,8 @@ class StratViews:
         tags = s.get("tags") or []
         groups = MM.content_groups()
         rest = [MM.short_tag(t) for g in groups.values() for t in g if t in tags] + \
-               [t for t in MM.TAG_GROUPS["Map type"] if t in tags]
+               [t for t in MM.TAG_GROUPS["Map type"] if t in tags] + \
+               [t for t in MM.TAG_GROUPS["Play style"] if t in tags]          # r191 owner: all it saved
         if s.get("category") == "Bossing" and s.get("type") and MM.short_tag(s["type"]) not in rest:
             rest.insert(0, s["type"])
         if not mechs and not rest:
@@ -1269,13 +1300,18 @@ class StratViews:
         import webbrowser
         for i, src in enumerate(srcs):
             tg = f"src{i}"
-            link = bool(src["url"])
+            st = LS.state(src["url"], "source") if src["url"] else LS.BAD
+            link = st in (LS.SAFE, LS.OFF)                 # an older strat's other links stay plain text
+            if st == LS.CHECKING:                          # A34: the link safety scan, when it is on
+                self.run_bg(lambda u=src["url"]: LS.want(u, "source", wait=True), lambda _r: cv.later(1))
             si = cv.text(x0 + 20, yy, src["title"] + ("  ↗" if link else ""), ("Segoe UI", 9),
                          fill=cv.c("link") if link else cv.c("text"), width=x1 - x0 - 40, tags=(tg,))
             if link:
                 cv.acts[tg] = lambda u=src["url"]: webbrowser.open(u)
                 cv.lifts[tg] = [(si, {"fill": cv.c("link")}, {"fill": cv.c("accent")})]
                 cv.tips[tg] = src["url"]
+            elif st in LS.WORDS:
+                cv.tips[tg] = LS.WORDS[st]
             yy = cv.bottom(si, yy + 14) + 6
         yy += 14
         cv.coords(card, *_rr_points(x0, y, x1, yy, R))

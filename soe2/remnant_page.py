@@ -32,6 +32,11 @@ def capture_affinity(win, hide=True):
         buglog.caught()
 
 
+def capture_works():
+    """Leaving a window out of screen captures is a Windows feature; elsewhere the switch does nothing."""
+    return sys.platform == "win32"
+
+
 def capture_hidden():
     """3.0.6 (items show in screen captures unless the hide setting is on): Overlay › Options › Hide all overlay
     information from screen captures - one switch for every

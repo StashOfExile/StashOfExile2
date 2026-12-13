@@ -1,4 +1,4 @@
-"""3.3.0 owner: "Without runes" - a listing's defence or DPS worked out again as if its sockets were empty, so a rune that
+"""3.3.0 owner: "Without augments" - a listing's defence or DPS worked out again as if its sockets were empty, so a rune that
 pads the numbers (an Iron Rune's % increased Armour, Evasion and Energy Shield, a Desert Rune's added fire damage) doesn't
 make a listing look better than it is.
 
@@ -113,7 +113,7 @@ def rail_without(f):
         sub_ = [(f"{pd:.1f} Physical", DMG_COL["physical"])] if pd else []
         sub_ += [(f"{ed:.1f} Elemental", DMG_COL["fire"])] if ed else []
         sub_ += [(f"{cd:.1f} Chaos", DMG_COL["chaos"])] if cd else []
-        sub_.append((f"{val} with runes", C["muted"]))
+        sub_.append((f"{val} with augments", C["muted"]))
         return f"{new:.1f}", "DPS", sub_
     key = DEFENCE.get(lab if lab != "Evasion" else "Evasion Rating")
     if not key:
@@ -121,7 +121,7 @@ def rail_without(f):
     new = defence_without(_num(val), q, lines, runes, key)
     if round(new) == round(_num(val)):
         return None
-    return str(round(new)), lab, [(f"{val} with runes", C["muted"])]
+    return str(round(new)), lab, [(f"{val} with augments", C["muted"])]
 
 
 def prop_without(f, name, value):

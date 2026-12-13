@@ -190,9 +190,25 @@ def pick_pair(vs, picked=None):
     return tuple(sorted((a, b), key=_vkey))
 
 
+def unique_kind(u):
+    """"Unique Helmet", "Unique Boots": one item of the group, and Boots and Gloves keep their s, as in the game."""
+    g = u.get("group") or "Items"
+    one = {"Boots": "Boots", "Gloves": "Gloves", "Foci": "Focus", "Staves": "Staff", "Flasks and Charms": "Flask or Charm"}
+    return "Unique " + one.get(g, g[:-1] if g.endswith("s") else g)
+
+
+GEM_KIND = {"active": "Skill Gem", "support": "Support Gem", "spirit": "Spirit Gem"}
+
+
+def gem_kind(g):
+    """The game's word for a gem's type: "active" -> "Skill Gem"."""
+    t = g.get("type") or ""
+    return GEM_KIND.get(t, t or "Gem")
+
+
 def change_rows(path=None, picked=None):
-    """Game Search rows for what changed between two snapshots, the two newest unless picked: each changed, new or
-    removed unique and gem. [] while there is only one snapshot."""
+    """Game Search rows for what changed between two snapshots, the two newest unless picked: each changed or new
+    unique and gem; removed ones are in removed_rows. [] while there is only one snapshot."""
     two = pick_pair(versions(path), picked)
     if not two:
         return []
@@ -206,18 +222,17 @@ def change_rows(path=None, picked=None):
     def add(name, cls, status, changes):
         text = " ".join(f"{a} {b}" for _k, a, b in changes)
         rows.append({"n": name, "g": group, "c": cls, "k": status.lower(), "t": "", "ln": name.lower(),
-                     "lk": status.lower(), "lt": (name + " " + text).lower(), "chg": changes, "chg_status": status,
+                     "lk": status.lower(), "lt": (name + " " + cls + " " + text).lower(), "chg": changes, "chg_status": status,
                      "vs": (ov, nv), "labels": (lo, ln)})
     nu, ng = new.get("uniques") or {}, new.get("gems") or {}
     ou, og = old.get("uniques") or {}, old.get("gems") or {}
     for n, d in cmp["uniques"].items():
-        add(n, "Unique " + (nu[n].get("group") or "Item").rstrip("s"), "Changed", pair(d["added"], d["removed"]))
+        add(n, unique_kind(nu[n]), "Changed", pair(d["added"], d["removed"]))
     for n in cmp["new_uniques"]:
         u = nu[n]
-        add(n, "Unique " + (u.get("group") or "Item").rstrip("s"), "New",
+        add(n, unique_kind(u), "New",
             [("new", x, "") for x in (u.get("implicit") or []) + (u.get("explicit") or [])])
-    for n in cmp["gone_uniques"]:
-        add(n, "Unique " + (ou[n].get("group") or "Item").rstrip("s"), "Removed", [])
+    # A51: a gone unique or gem is listed under "Removed in <patch>", not here
     for n, d in cmp["gems"].items():
         ch = []
         if "text" in d:
@@ -225,12 +240,41 @@ def change_rows(path=None, picked=None):
         for k in ("first_level", "last_level"):
             if k in d:
                 ch += pair(d[k]["added"], d[k]["removed"])
-        add(n, ng[n].get("type") or "Gem", "Changed", ch)
+        add(n, gem_kind(ng[n]), "Changed", ch)
     for n in cmp["new_gems"]:
-        add(n, ng[n].get("type") or "Gem", "New", [("new", ng[n].get("text") or "", "")])
-    for n in cmp["gone_gems"]:
-        add(n, og[n].get("type") or "Gem", "Removed", [])
+        add(n, gem_kind(ng[n]), "New", [("new", ng[n].get("text") or "", "")])
     return rows
+
+
+def removed_group(path=None, picked=None):
+    """A51 owner: the name of the "Removed in <patch>" group for the pair Game Search compares, or None."""
+    two = pick_pair(versions(path), picked)
+    return f"Removed in {short(two[1])}" if two else None
+
+
+def removed_rows(path=None, picked=None, present=(), gone_rows=()):
+    """A51 owner: Game Search rows for what the newer patch removed, each showing its card from the older patch.
+    present: every name the current game files have. gone_rows: searchdata rows marked gone, each {"n", "g", "gone"}:
+    the ones gone at the newer patch join the group as they are. -> (rows, review list, renamed pairs)"""
+    from .core import removed as RM
+    two = pick_pair(versions(path), picked)
+    if not two:
+        return [], [], []
+    ov, nv = two
+    group, lo, ln = f"Removed in {short(nv)}", label(ov), label(nv)
+    got = RM.removed(load(ov, path), load(nv, path), short(nv), present)
+    rows, seen = [], set()
+    for kind, name, cls, lines in got["rows"]:
+        of = {"unique": "Unique Items", "gem": "Skill Gems", "mod": "Modifiers"}[kind]
+        rows.append({"n": name, "g": group, "c": cls, "k": "removed", "t": "", "ln": name.lower(), "lk": "removed",
+                     "lt": (name + " " + " ".join(lines)).lower(), "chg": [("removed", "", x) for x in lines],
+                     "chg_status": "Removed", "vs": (ov, nv), "labels": (lo, ln), "of": of})
+        seen.add(name)
+    for r in gone_rows:
+        if short(r.get("gone") or "") == short(nv) and r.get("n") not in seen:
+            rows.append(dict(r, g=group, of=r.get("g"), _card=None))
+            seen.add(r.get("n"))
+    return rows, got["review"], got["renamed"]
 
 
 # ---------------------------------------------------------------- a37: one patch for Game Search, and Compare
@@ -259,7 +303,7 @@ def lines_at(row, patch, path=None):
     vs = versions(path)
     if not vs or not patch:
         return None
-    name, group = (row or {}).get("n"), (row or {}).get("g")
+    name, group = (row or {}).get("n"), (row or {}).get("of") or (row or {}).get("g")    # A51: its own group
     if group == "Unique Items":
         at = next((v for v in vs if _vkey(v) >= _vkey(patch)), None)
         if at is None:

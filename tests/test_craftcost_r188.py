@@ -139,6 +139,29 @@ class Page(unittest.TestCase):
         self.root.update()
         self.assertGreaterEqual(cv.res_box.winfo_width(), add.winfo_width() - 2)
 
+    def test_nothing_runs_past_the_page_in_the_drawer(self):
+        """bl-s: in the Drawer, Item level, Base cost, Remove step and the Scan stash columns ran past the edge."""
+        cv = self.view()
+        cv.new()
+        self.root.geometry("760x900")
+        cv.page.master.pack(fill="both", expand=True)
+        for _ in range(4):
+            self.root.update()
+        right = cv.page.winfo_rootx() + cv.page.winfo_width()
+        out = []
+
+        def walk(w):
+            for k in w.winfo_children():
+                if k.winfo_ismapped() and k.winfo_rootx() + k.winfo_width() > right + 1:
+                    out.append((k.winfo_class(), str(k)))
+                walk(k)
+        walk(cv.page)
+        self.assertEqual(out, [])
+        cols = ["#0"] + list(cv.scan["columns"])
+        self.assertLessEqual(sum(int(cv.scan.column(c, "width")) for c in cols), cv.scan.winfo_width())
+        steps = [c for c in cv.tree["displaycolumns"] if c != "#all"]
+        self.assertLessEqual(sum(int(cv.tree.column(c, "width")) for c in steps), cv.tree.winfo_width())
+
     def test_not_an_item_says_so_and_stays(self):
         cv = self.view()
         self.assertIsNone(cv.take_copy("hello"), "the copy key's read goes on to Price Checks")
@@ -169,6 +192,26 @@ class Page(unittest.TestCase):
         cv._save_start()
         cv.take_copy(fixture("rare_ring"))
         self.assertEqual((cv.name.get(), cv.base_cost.get(), cv.ilvl.get()), ("Doom Grasp", "", "82"))
+
+    def test_no_crafts_shows_the_empty_state_until_new_craft(self):
+        """d63 owner: with no craft saved, the page says No crafts yet. with a New craft button; the panels stay."""
+        from unittest import mock
+        with mock.patch.object(CC, "load", lambda: {"crafts": []}), mock.patch.object(CC, "save", lambda d: None):
+            cv = self.view()
+            before = (cv.tree, cv.scan, cv.itemview.frame)
+            self.assertEqual(cv.d["crafts"], [], "opening the page saves no craft")
+            self.assertEqual(cv.empty.winfo_manager(), "place")
+            self.assertEqual(cv.empty.title_lbl.cget("text"), "No crafts yet.")
+            self.assertEqual(cv.empty.btn.cget("text"), "New craft")
+            self.assertTrue(cv.del_craft_btn.instate(["disabled"]), "nothing to delete: grayed")
+            cv.empty.btn.invoke()
+            self.assertFalse(cv.del_craft_btn.instate(["disabled"]))
+            self.assertEqual(len(cv.d["crafts"]), 1)
+            self.assertEqual(cv.empty.winfo_manager(), "")
+            CC.delete(cv.d, cv.d["crafts"][0]["id"])
+            cv.show()
+            self.assertEqual(cv.empty.winfo_manager(), "place", "deleting the last craft brings it back")
+            self.assertEqual(before, (cv.tree, cv.scan, cv.itemview.frame), "same widgets")
 
     def test_annul_step_takes_the_mod_off_the_item_view(self):
         cv = self.view()

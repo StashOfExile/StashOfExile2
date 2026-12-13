@@ -207,6 +207,8 @@ class CommunityPage:
         btn("Inbox…", self.bm_inbox)
         if me.get("reviewer") or me.get("admin"):
             btn("Review queue…", self.bm_review_queue)
+        if me.get("admin"):                                      # n20261130zi: read-only, admins only
+            btn("Unmatched mods review…", self.ur_open)
         if me.get("reviewer"):
             btn("Stop reviewing", lambda: self.bm_reviewer(False))
         elif not me.get("admin"):
@@ -274,3 +276,11 @@ class CommunityPage:
             except tk.TclError:
                 pass
         self._say(text, 6)
+
+    def ur_admin(self):
+        return bool((B.signed_in() or {}).get("admin"))
+
+    def ur_open(self):
+        """n20261130zi: the admins' Review list of unmatched mods, read-only."""
+        from .pages import unmatched_review
+        return unmatched_review.open_list(self)

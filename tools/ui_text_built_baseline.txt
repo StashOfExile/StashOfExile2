@@ -1,0 +1,273 @@
+# Built strings with a parenthesis aside from before check_ui_text read them, i0502. Shrink only; never add.
+soe2/alerts_page.py	(
+soe2/alerts_page.py	(last trade whisper {…})
+soe2/app.py	(about {…} at the trade site's pace)
+soe2/app.py	(old copies kept as .bak).
+soe2/app.py	(press O on the item).
+soe2/app.py	(some are hidden by the Show filter)
+soe2/app.py	({…} times)
+soe2/app.py	({…})
+soe2/app.py	; {…} item(s) marked Rating changed.
+soe2/app.py	Bulk Pricing prices tablets, jewels, waystones and gear. Gear (2.72.0) is searched on the mods
+soe2/app.py	Couldn't restart by itself ({…}); close and open the app to see the change.
+soe2/app.py	Download {…} ({…} MB) now?\n{…}\n{…}
+soe2/app.py	Exported {…} {…} rules ({…} high, {…} normal, {…} ignored)
+soe2/app.py	High (community: {…}x, {…} listings)
+soe2/app.py	High ({…}x, {…} listings)
+soe2/app.py	Imported {…} rule(s) into your Mod Book
+soe2/app.py	Problem ({…}): {…}
+soe2/app.py	Something went wrong ({…}) - Report a bug sends the details
+soe2/app.py	The new version was downloaded to:\n{…}\n\nbut could not be installed automatically ({…}).\n
+soe2/app.py	Updating to version {…} (auto-update is on in Settings). The app restarts
+soe2/app.py	Version {…} is available (you have {…}).
+soe2/app.py	Version {…} is available (you have {…}).\n\n
+soe2/app.py	You are up to date (version {…}).
+soe2/app.py	and {…} tier(s)
+soe2/app.py	debug: {…} requests ({…} slow)
+soe2/app.py	first start: centered at {…},{…} ({…}x{…})
+soe2/app.py	you have the newest version ({…}).
+soe2/app.py	{…} ({…})
+soe2/app.py	{…} new rule(s) will be added.\n\n{…} rule(s) in the file differ from
+soe2/app.py	{…} unknown mod(s) skipped.
+soe2/app.py	{…} x{…}: {…} ({…} each, {…}).
+soe2/app.py	{…} {…}/{…} ({…})
+soe2/app.py	{…} · debug: {…} requests ({…} slow), see the app's log
+soe2/app.py	{…}, tier {…} (1 is the best roll)
+soe2/app.py	{…}: {…} ({…}).
+soe2/app.py	⏳ Staying under the trade site's limits - next check in {…} ({…}).
+soe2/app.py	✔ Pricing finished ({…} priced) - {…}
+soe2/board.py	Couldn't reach the community board ({…}). Check your internet.
+soe2/board.py	Couldn't write the file ({…}).
+soe2/boardmod_page.py	(Inbox shows what happens).
+soe2/boardmod_page.py	(empty)
+soe2/boardmod_page.py	(none written)
+soe2/boardmod_page.py	{…} (by {…}) · change by
+soe2/buglog.py	(detail left out)
+soe2/bulk_page.py	(click ⓘ to go there).
+soe2/bulk_tabs.py	(
+soe2/bulk_tabs.py	Close {…} and remove its {…} item(s) from the list?
+soe2/calc.py	(
+soe2/campaign.py	({…})
+soe2/campaign.py	Could not reach GitHub ({…}).
+soe2/campaign.py	{…} {…} ({…}): {…}
+soe2/campaign_ui.py	(
+soe2/campaign_ui.py	(done)
+soe2/campaign_ui.py	({…})
+soe2/campaign_ui.py	Guide pack: {…} (revision {…})
+soe2/campaign_ui.py	{…} ({…}). Did you get it?
+soe2/campaign_ui.py	{…} in {…} ({…}).
+soe2/campaign_ui.py	{…} in {…} ({…}). It's still there.
+soe2/chrome.py	(
+soe2/cleantext.py	(
+soe2/community_page.py	(admin)
+soe2/community_page.py	(from {…})
+soe2/community_page.py	(reviewer)
+soe2/config.py	Couldn't copy your data there ({…}) - nothing was changed.
+soe2/config.py	StashOfExile2/{…} (contact: stashofexile@gmail.com)
+soe2/core/itemfill.py	({…}–{…})
+soe2/crafthelper.py	({…})
+soe2/crafthelper.py	Could not reach GitHub ({…}).
+soe2/crafthelper.py	{…} of {…} listings ({…}) have both: they ask {…}x that kind's
+soe2/dashboard_page.py	(Today, 7 days or League). The same number as Wealth.
+soe2/drawer_page.py	({…} or Esc)
+soe2/drawer_page.py	({…}% - the rest is Tk drawing and Windows)\n
+soe2/engine.py	(enough listings, other searches skipped)
+soe2/engine.py	(your exact values found too few)
+soe2/engine.py	Couldn't download the trade site's mod list ({…}). Check your internet.
+soe2/engine.py	Memory: an earlier search ({…} ago, {…} listings, {…} of these mods)
+soe2/engine.py	full {…}-use tablet ({…} × {…} = {…}).
+soe2/engine.py	its skill ({…}) isn't on the trade site's list, and the price
+soe2/engine.py	no listings match - not priced ({…})
+soe2/engine.py	{…} ({…})
+soe2/engine.py	{…}/{…} uses: {…} of the {…}-use price ({…}) ·
+soe2/favorites.py	Couldn't read that link from the trade site ({…}).
+soe2/favorites.py	{…} (copy)
+soe2/favorites_page.py	(no group)
+soe2/favorites_page.py	(their favorites stay, ungrouped)
+soe2/favours.py	no grid of cells at the window's place (score {…}, needs {…})
+soe2/favours_page.py	learned the picture of {…} (cell {…},{…})
+soe2/favours_page.py	window read: {…} cells hold items, {…} known ({…} as a copy of another) -
+soe2/favours_page.py	{…} ({…})
+soe2/feed_page.py	{…} ({…}): {…} mods, {…} the Mod Book can learn.
+soe2/feed_page.py	{…} mod(s) became High.
+soe2/feedback_page.py	(like 1440p) and your league. Your account name, character names and Windows user name are taken out.
+soe2/feedback_page.py	({…})
+soe2/feedback_page.py	**App log**\n(nothing logged - no errors, crashes or freezes)
+soe2/feedback_page.py	Linux ({…}) · {…} · {…}
+soe2/gamecards.py	(
+soe2/gamedata.py	gamedata.json {…} ({…})
+soe2/gamedata.py	{…}\t| mod header word not known yet: {…} (the mod is read as usual)\n
+soe2/gamelog.py	(null)
+soe2/gamemon.py	(gone)
+soe2/gamesearch.py	searchdata.json {…} ({…})
+soe2/gear.py	(a kind of item the app doesn't know yet)
+soe2/gear.py	(yours is {…}%)
+soe2/gear.py	({…})
+soe2/gear.py	by base type ({…})
+soe2/gear.py	by category ({…}) and its totals
+soe2/gear.py	by name ({…})
+soe2/gear.py	item level {…}+ (82 and up roll the same)
+soe2/gear.py	low tier (T{…}) - rarely adds to the price, not searched - tick it to
+soe2/gear.py	sockets not searched ({…} is not exceptional)
+soe2/gear.py	two mods add up ({…}): searched as one line, like the trade site
+soe2/gear.py	well rolled ({…} of its range): searched at least this high
+soe2/hangwatch.py	(no reason given)
+soe2/hangwatch.py	slow {…} ({…} s)
+soe2/hover_page.py	no medallion name ({…} lines)
+soe2/insights_page.py	(augmented)
+soe2/insights_page.py	(no mods saved)
+soe2/leaderboard_page.py	(you)
+soe2/leaderboard_page.py	Couldn't save the CSV ({…}).
+soe2/ledger.py	(imported)
+soe2/ledger.py	({…} a run)
+soe2/ledger_page.py	(copy)
+soe2/ledger_page.py	(none - my own idea)
+soe2/ledger_page.py	(now)
+soe2/ledger_page.py	({…} item(s) without a price)
+soe2/ledger_page.py	({…} mods)
+soe2/ledger_page.py	({…} without a price)
+soe2/ledger_page.py	Added {…} log(s) to {…}.
+soe2/ledger_page.py	Copied {…} row(s) - paste into a spreadsheet.
+soe2/ledger_page.py	Delete {…} and its {…} log(s)?
+soe2/ledger_page.py	Delete {…} log(s)?
+soe2/ledger_page.py	Everything else ({…})
+soe2/ledger_page.py	Saved {…} - fill in the rest before sharing it ({…}).
+soe2/ledger_page.py	\n{…} item(s) still without a price - type it on the item
+soe2/ledger_page.py	{…} ({…})
+soe2/ledger_page.py	{…} div ({…} a run, from your setup)
+soe2/ledger_page.py	{…}d ({…} each)
+soe2/ledger_page.py	{…}× {…} (lasts {…} runs)
+soe2/library_page.py	(it is on the Bulk Pricing page too)
+soe2/library_page.py	({…} jewel)
+soe2/library_page.py	\nModifiers ({…})\n
+soe2/library_page.py	data from {…} ({…})
+soe2/library_page.py	{…} (not in the library)
+soe2/lincheck.py	({…})
+soe2/lincheck.py	install python-xlib ({…})
+soe2/lincheck.py	install socat ({…}) - the binds use it to tell the app
+soe2/lincheck.py	install tesseract ({…})
+soe2/lincheck.py	install xclip ({…})
+soe2/lincheck.py	install xdotool ({…})
+soe2/lincheck.py	install {…} ({…})
+soe2/lincheck.py	{…} (chat commands, the price check key's copy)
+soe2/linkeys.py	can't open the X display ({…})
+soe2/linkeys.py	can't open {…} ({…})
+soe2/linkeys.py	the X key watcher stopped ({…})
+soe2/linkeys.py	the X server refused to listen ({…})
+soe2/listingcard.py	{…}, tier {…} (1 is the best roll)
+soe2/look_page.py	your {…} ({…})
+soe2/makeitem.py	({…}–{…})
+soe2/makeitem.py	{…} ({…})
+soe2/mapprofit.py	Waystone (Tier {…})
+soe2/mapprofit.py	{…} (Level {…})
+soe2/mapprofit_page.py	(no price)
+soe2/mapprofit_page.py	({…} item{…} × poe.ninja's price)
+soe2/mapprofit_page.py	Couldn't save the CSV ({…}).
+soe2/mapprofit_page.py	Session: {…} ({…})
+soe2/mapprofit_page.py	Show hidden maps ({…}) ›
+soe2/market.py	(it knows {…} wordings).
+soe2/market.py	(known mod texts: {…}) - if that is 0 the mod list failed to download
+soe2/market.py	CREATE INDEX IF NOT EXISTS lab_base ON lab(base, seen);
+soe2/market.py	CREATE INDEX IF NOT EXISTS listings_bl ON listings(base, league)
+soe2/market.py	CREATE INDEX IF NOT EXISTS obs_base ON obs(base, ts);
+soe2/market.py	CREATE INDEX IF NOT EXISTS pool_ls ON pool(league, seen);
+soe2/market.py	Model check: its own guess landed within 25% of the real search {…} of {…} times ({…})
+soe2/market.py	PRAGMA table_info({…})
+soe2/market.py	You listed {…}x the app's estimate (median of {…}).
+soe2/market.py	{…} were priced in currencies with no exchange rate ({…}).
+soe2/medallions.py	adds {…} (pays at tier 3)
+soe2/merged_page.py	(paused)
+soe2/migrations.py	settings update {…} ({…})
+soe2/mods.py	singular wording on the trade site ({…}) - fixed count, no roll to filter
+soe2/mods.py	singular wording on the trade site ({…}) - roll not filtered
+soe2/moneymakers.py	(any of them)
+soe2/moneymakers.py	Could not reach GitHub ({…}).
+soe2/moneymakers.py	Waystone (Tier {…})
+soe2/moneymakers.py	Waystone tiers (1-16, e.g. 14-16)
+soe2/moneymakers.py	text: keep it to one line (300 characters at most)
+soe2/moneymakers.py	unknown field(s):
+soe2/moneymakers_page.py	Couldn't read that file ({…}).
+soe2/moneymakers_page.py	Suggestions waiting ({…})…
+soe2/moneymakers_page.py	{…} sell as a pair (rated {…})
+soe2/music_page.py	no media player reached ({…})
+soe2/net.py	{…} per {…}s (penalty {…}s)
+soe2/ocrengine.py	{…} - install tesseract ({…})
+soe2/ovparts.py	(
+soe2/ovstylepick.py	(
+soe2/packcheck.py	{…} It looks for a newer copy on its own, once a day ({…}).
+soe2/pcpop.py	(no mods)
+soe2/pcpop.py	({…})
+soe2/pricecheck_page.py	Range, lowest to highest: {…} (no exchange rate to compare them)
+soe2/pricefmt.py	{…} listing(s) dropped: they lacked a searched mod
+soe2/ratemods.py	({…}–{…})
+soe2/ratemods_page.py	{…}: {…} ({…})
+soe2/rates.py	poe.ninja ({…})
+soe2/rates.py	{…} div ({…}%) or {…} div ({…}%)
+soe2/regex.py	(
+soe2/regex.py	not a valid regex ({…})
+soe2/regex_page.py	(empty)
+soe2/regex_page.py	({…})
+soe2/regex_page.py	Copied ({…} characters). In game: open the stash, Ctrl+V in its search.
+soe2/regex_page.py	{…} ({…})
+soe2/regex_page.py	★ Select valuable ({…})
+soe2/remnant.py	(level {…})
+soe2/remnant.py	Windows' text reader didn't start ({…})
+soe2/remnant.py	Windows' text reader isn't part of this build ({…})
+soe2/remnant.py	read failed (error {…}) - trying again with a new reader
+soe2/remnant.py	tesseract failed (error {…})
+soe2/remnant_page.py	({…} ...)
+soe2/remnant_page.py	Players' tier list · purple runes B, blue C ({…})
+soe2/remnant_page.py	parchment ({…}) but no book title, {…} reward lines
+soe2/remnant_page.py	{…} ({…}×{…})
+soe2/screenread.py	mss ({…})
+soe2/screenread.py	{…} ({…})
+soe2/screenread.py	{…} pressed: nothing to read here ({…}) - the screen wasn't read
+soe2/searchopts_page.py	(desecrated)
+soe2/sekhemas_page.py	({…} of {…} frame parts)
+soe2/stashscan_page.py	({…} page)
+soe2/stashscan_page.py	({…} page, button {…} of {…})
+soe2/stashscan_page.py	Finish ({…})
+soe2/stratnew.py	(History shows it waiting).
+soe2/stratnew.py	(only Cities have a 4th slot)
+soe2/stratnew.py	Waystone (Tier {…})
+soe2/stratnew.py	Your strat uses {…} ({…} pick{…}). Ticking one here
+soe2/temple.py	Crystals {…}/{…} ({…} run{…})
+soe2/temple_page.py	(medallion)
+soe2/temple_page.py	Path to {…} ({…}){…}
+soe2/temple_page.py	Spare paths as filler ({…}): lost first when rooms destabilize
+soe2/temple_page.py	{…} ({…}/{…})
+soe2/topup_page.py	({…}) - Overlay › Helpers › Items…
+soe2/tracker_page.py	(app closed)
+soe2/tracker_page.py	({…})
+soe2/tracker_page.py	({…}) · fastest: {…} in {…}
+soe2/tracker_page.py	Counting deaths for {…} (worked out from the log). Not you? Type your character's name.
+soe2/tracker_page.py	Following {…} ({…} MB - only new lines are read).
+soe2/trade.py	(tablets)
+soe2/updates.py	Could not reach GitHub ({…}). Check your internet.
+soe2/updates.py	Download failed (GitHub answered {…}).
+soe2/updates.py	incomplete download ({…} of {…} bytes)
+soe2/updates.py	{…} the update could not replace {…} (still in use) -
+soe2/utilities_page.py	On, but chat keys need xdotool ({…})
+soe2/vaallens_plan.py	Corruption Chamber: upgraded and locked, it pays 2 runs (2 Architect's Orbs).
+soe2/waystone.py	area level {…} (shown only: waystones are searched by their tier)
+soe2/waystone.py	by base type ({…})
+soe2/wealth.py	{…} (Level {…})
+soe2/wealth_page.py	(
+soe2/wealth_page.py	({…} stacks)
+soe2/wealth_page.py	Add ({…})
+soe2/wealth_page.py	Replace ({…})
+soe2/wellsouls_page.py	at The Well of Souls ({…}) -
+soe2/whatsnew.py	(Breach), and the Delirium alert's on / off.
+soe2/whatsnew.py	(Settings > Appearance).
+soe2/whatsnew.py	(gruvbox by morhetz).
+soe2/whatsnew.py	(no more pile in the screen's corner), and the \"valuable mods\" pop-up no longer shows for setup items.
+soe2/whatsnew.py	Mageblood and similar uniques price correctly: two of the same Legacy (2 Quicksilver, 2 Diamond) are searched
+soe2/whatsnew.py	Press your Read Key ({look}) where a helper applies.
+soe2/whatsnew.py	Remnant price tags are shorter (16ex, 20c, 29d) and make no sound.
+soe2/whatsnew.py	Ritual watcher (Session tracker > Alerts): reads the Ritual counter (0/3 ...) from your screen and reminds
+soe2/whatsnew.py	The Ritual line should count maps with more than 4 rituals (3 of 6 and up).
+soe2/whatsnew.py	The Ritual reminder only comes when you did some rituals but left before finishing (0 done = skipped).
+soe2/whatsnew.py	White and magic bases at item level 82 or more search 82+ (82 and up roll the same).
+soe2/whatsnew.py	misreads (\"Wodviw' to c(riwkv..\" for Nothin' to drink) should still be recognized.
+stashofexile2.py	The soe2 folder is missing next to this file ({…}).\n\nKeep this file and the soe2 folder together.
+stashofexile2.py	selftest: window check failed ({…})

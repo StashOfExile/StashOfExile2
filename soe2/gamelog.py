@@ -34,6 +34,8 @@ SCENE = re.compile(r"\[SCENE\] Set Source \[(.+)\]")
 # going through the character screen connects to the login server again (seen in a real log, Nov 2026):
 #   ... [INFO Client 17636] Async connecting to wdc.login.pathofexile2.com:21268
 LOGIN = re.compile(r"^Async connecting to \S*login\.", re.I)
+# owner, 3 Dec: the line that says you are in the game; the channel's number and language are ignored
+CHAT_JOIN = re.compile(r"^: You have joined global chat channel\b")
 GOLD = re.compile(r"local player sold an item for ([\d,]+) gold")
 SLAIN = re.compile(r"^: (.+) has been slain\.")           # 2.7.0: confirmed in a real PoE 2 log (anyone in the area)
 PARTY = re.compile(r"^: (.+) has (joined|left) the area\.")
@@ -193,6 +195,8 @@ def parse(line):
         return "area", ts, {"level": int(a.group(1)), "area": a.group(2), "seed": int(a.group(3))}
     if LOGIN.search(text):
         return "login", ts, {}                    # (no server name kept)
+    if CHAT_JOIN.search(text):
+        return "chat_join", ts, {}
     s = SCENE.search(text)
     if s:
         name = s.group(1)

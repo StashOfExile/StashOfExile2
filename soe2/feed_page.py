@@ -21,6 +21,7 @@ from .style import C, Tooltip
 from .ui.sortable import sortable
 from .chrome import section as chrome_section
 from . import cleanguard as _cleanguard
+from .ui import fieldmark
 
 
 def _st_text(st):
@@ -41,7 +42,7 @@ class FeedPage:
         top.pack(fill="x")
         tk.Label(top, text="Teach the Mod Book a price", bg=P1, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
-        tk.Label(top, text="Ctrl+Alt+C an item in game, or paste it here, then type its price if you know it and Feed it. "
+        tk.Label(top, text="Ctrl+Alt+C an item in game, or paste it here, then type its price if you know it and press Learn from it. "
                            "With a price it joins what the Mod Book learns from; without one, the mods you tick are "
                            "rated High.",
                  bg=P1, fg=C["muted"], font=("Segoe UI", 9), wraplength=720, justify="left", anchor="w").pack(fill="x")
@@ -49,18 +50,19 @@ class FeedPage:
         body.pack(fill="both", expand=True)
         lfo, left = chrome_section(body, "The item", padx=12, pady=8)          # 2.69.0
         lfo.pack(side="left", fill="y", pady=(0, 8))
-        self.fd_text = tk.Text(left, width=44, height=12, bg=C["panel"], fg=C["text"], insertbackground=C["text"],
-                               relief="flat", wrap="none", font=("Consolas", 9), highlightthickness=1,
-                               highlightbackground=C["line"])
+        self.fd_text = fieldmark.nolinks(
+            tk.Text(left, width=44, height=12, bg=C["panel"], fg=C["text"], insertbackground=C["text"],
+                    relief="flat", wrap="none", font=("Consolas", 9), highlightthickness=1,
+                    highlightbackground=C["line"]))
         _cleanguard.free(self.fd_text)        # 3.3.0: the game's own text, pasted
         self.fd_text.pack(fill="both", expand=True, pady=(2, 4))
         self.fd_text.bind("<<Modified>>", self._fd_typed)
         self.fd_text.bind("<Tab>", lambda e: (e.widget.tk_focusNext().focus_set(), "break")[1])
         g = tk.Frame(left, bg=P2)
         g.pack(fill="x", pady=(8, 0))
-        tk.Label(g, text="Price (optional)", bg=P2, fg=C["text"]).grid(row=0, column=0, sticky="w", pady=2)
+        tk.Label(g, text="Price, optional", bg=P2, fg=C["text"]).grid(row=0, column=0, sticky="w", pady=2)
         self.fd_price = tk.StringVar()
-        pe = ttk.Entry(g, textvariable=self.fd_price, width=12)
+        pe = fieldmark.nolinks(ttk.Entry(g, textvariable=self.fd_price, width=12))
         pe.grid(row=0, column=1, sticky="w", padx=(8, 8))
         Tooltip(pe, "Type an amount like 8 div, 35c or 2 ex; a bare number is divines.")
         self.fd_price_lbl = tk.Label(g, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9))
@@ -69,13 +71,14 @@ class FeedPage:
         # (2.54.1: "Counts as N listings" is gone - one fed item is one price, like any listing)
         tk.Label(g, text="Note", bg=P2, fg=C["text"]).grid(row=2, column=0, sticky="w", pady=2)
         self.fd_note = tk.StringVar()
-        ttk.Entry(g, textvariable=self.fd_note, width=26).grid(row=2, column=1, columnspan=2, sticky="w", padx=(8, 0))
+        fieldmark.nolinks(ttk.Entry(g, textvariable=self.fd_note, width=26)).grid(row=2, column=1, columnspan=2,
+                                                                            sticky="w", padx=(8, 0))
         self.fd_rate = tk.BooleanVar(value=True)
         ttk.Checkbutton(left, text="Also rate the ticked mods High in my Mod Book", variable=self.fd_rate).pack(
             anchor="w", pady=(8, 0))
         b = tk.Frame(left, bg=P2)
         b.pack(fill="x", pady=(8, 0))
-        self.fd_btn = ttk.Button(b, text="Feed it", style="Primary.TButton", command=self.fd_feed)
+        self.fd_btn = ttk.Button(b, text="Learn from it", style="Primary.TButton", command=self.fd_feed, state="disabled")
         self.fd_btn.pack(side="left")
         ttk.Button(b, text="Clear", style="Quiet.TButton", command=self.fd_clear).pack(side="left", padx=(8, 0))
         self.fd_msg = tk.Label(left, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), wraplength=320,
@@ -102,9 +105,10 @@ class FeedPage:
         h = tk.Frame(right, bg=P1)
         h.pack(fill="x", pady=(12, 2))
         tk.Label(h, text="Fed so far in this league", bg=P1, fg=C["accent"], font=("Segoe UI", 10, "bold")).pack(side="left")
-        ttk.Button(h, text="Export CSV", command=self.fd_export, style="Quiet.TButton").pack(side="right")
-        ttk.Button(h, text="Forget selected", command=self.fd_forget, style="Danger.TButton").pack(side="right",
-                                                                                                padx=(0, 8))
+        self.fd_export_btn = ttk.Button(h, text="Export CSV", command=self.fd_export, style="Quiet.TButton")
+        self.fd_export_btn.pack(side="right")
+        self.fd_forget_btn = ttk.Button(h, text="Forget selected", command=self.fd_forget, style="Danger.TButton")
+        self.fd_forget_btn.pack(side="right", padx=(0, 8))
         fcols = (("when", "When", 110, "w"), ("item", "Item", 200, "w"), ("price", "Price", 80, "e"),
                  ("mods", "Mods", 400, "w"))
         self.fd_list = ttk.Treeview(right, columns=[c[0] for c in fcols], show="headings", height=8)
@@ -114,6 +118,7 @@ class FeedPage:
         sortable(self.fd_list, {"item": "word", "price": "number", "mods": "word"})
         self.fd_list.pack(fill="both", expand=True)
         self.fd_list.bind("<Delete>", lambda e: self.fd_forget())
+        self.fd_list.bind("<<TreeviewSelect>>", lambda e: self.fd_greys(), add="+")
         self.fd_item, self.fd_rows, self._fd_job = None, [], None
         self.fd_fill_list()
 
@@ -130,7 +135,7 @@ class FeedPage:
         self.fd_text.delete("1.0", "end")
         self.fd_text.insert("1.0", text.strip())
         self.fd_read()
-        self._say("Manual feed: item read - type its price (optional) and press Feed it.", 5)
+        self._say("Manual feed: item read - type its price, optional, and press Learn from it.", 5)
 
     def _fd_typed(self, _e=None):
         if not self.fd_text.edit_modified():
@@ -152,6 +157,7 @@ class FeedPage:
         text = self.fd_text.get("1.0", "end-1c")
         item = self.read_any(text) if text.strip() else None
         self.fd_item = item
+        self.fd_btn.state(["!disabled"] if item else ["disabled"])     # i0543: grayed until an item is read
         tv = self.fd_tv
         tv.delete(*tv.get_children())
         self.fd_rows = []
@@ -264,6 +270,15 @@ class FeedPage:
             tv.insert("", "end", iid=f["sig"], values=(time.strftime("%b %d %H:%M", time.localtime(f["ts"])), f["name"],
                                                        f"{f['div']:.2f}d" if f["div"] is not None else "-",
                                                        " · ".join(f["lines"])[:200]))
+        self.fd_greys()
+
+    def fd_greys(self):
+        """i0502 #11: Forget selected is gray with nothing picked, Export CSV with nothing fed."""
+        for name, ok in (("fd_forget_btn", bool(self.fd_list.selection())),
+                         ("fd_export_btn", bool(self.fd_list.get_children()))):
+            b = getattr(self, name, None)
+            if b is not None:
+                b.state(["!disabled"] if ok else ["disabled"])
 
     def fd_forget(self):
         sel = self.fd_list.selection()
@@ -271,6 +286,7 @@ class FeedPage:
             MARKET.unfeed(sig)
         if sel:
             self.fd_fill_list()
+            self.fd_greys()
             self.fd_msg.config(text=f"Forgot {len(sel)} - the Mod Book learned again without them.", fg=C["muted"])
 
     def fd_export(self, path=None):

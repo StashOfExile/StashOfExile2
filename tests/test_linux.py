@@ -692,6 +692,48 @@ class LinuxCheck(unittest.TestCase):
         self.assertIn("✗ FIX   OCR", txt)
         self.assertIn("⚠ NOTE  Session: Wayland", txt)
 
+    @unittest.skipUnless(LINUX, "Linux")
+    def test_kde_plasma_wayland(self):
+        # 3.4.8, Linux testers: KDE Plasma on Wayland with XWayland is OK; without XWayland it says to install it
+        from soe2 import lincheck as LC
+        kde = {"XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": "w", "XDG_CURRENT_DESKTOP": "KDE", "DISPLAY": ":0"}
+        with mock.patch.dict(os.environ, {"PATH": tool_dir(), "HYPRLAND_INSTANCE_SIGNATURE": ""}):
+            by = {r[0]: r for r in LC.report(env=kde, path=tool_dir())}
+            self.assertEqual(by["Session"][1:3], ("ok", "KDE Plasma on Wayland with XWayland"))
+            no_x = dict(kde)
+            no_x.pop("DISPLAY")
+            by = {r[0]: r for r in LC.report(env=no_x, path=tool_dir())}
+        self.assertEqual(by["Session"][1], "fix")
+        self.assertIn("XWayland", by["Session"][3])
+
+    @unittest.skipUnless(LINUX, "Linux")
+    def test_key_command_reaches_the_app(self):
+        # 3.4.8, Linux testers: "--key" did nothing when run from source; the command we show must work as it is
+        import shlex
+        cmd = LK.key_command("F9")
+        self.assertIn("stashofexile2.py", cmd)
+        self.assertTrue(cmd.endswith("--key F9"))
+        got = []
+
+        class KW:
+            def feed(self, vk, down, up):
+                got.append((vk, down, up))
+        with tempfile.TemporaryDirectory() as d:
+            os.chmod(d, 0o700)
+            sk = LK.SocketKeys(KW(), os.path.join(d, LK.SOCK_NAME))
+            self.assertEqual(sk.open(), "")
+            import threading
+            threading.Thread(target=sk.run, daemon=True).start()
+            r = subprocess.run(shlex.split(cmd), env=dict(os.environ, XDG_RUNTIME_DIR=d), capture_output=True,
+                               text=True, timeout=60)
+            sk.close()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(got, [(0x78, True, False), (0x78, False, True)], "F9 down, then up")
+        from soe2 import lincheck as LC
+        with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": "w"}):
+            self.assertIn("stashofexile2.py --key", " ".join(str(x) for x in LC._keys_line(
+                {"XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": "w"}, tool_dir())))
+
     def test_cli(self):
         r = subprocess.run([sys.executable, os.path.join(ROOT, "stashofexile2.py"), "--check-linux"],
                            capture_output=True, text=True, timeout=60)

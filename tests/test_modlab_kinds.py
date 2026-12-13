@@ -20,7 +20,7 @@ class Kinds(unittest.TestCase):
             self.assertTrue(kinds <= {"Prefix", "Suffix"} and kinds, (s, kinds))
 
     def test_gear_says_prefix_suffix_or_both(self):
-        with mock.patch("soe2.gearbook.class_mods", lambda cls: [{"key": "gear:ring:a", "kind": "Prefix"},
+        with mock.patch("soe2.gearbook.class_mods", lambda cls, base=None, extra=(): [{"key": "gear:ring:a", "kind": "Prefix"},
                                                                  {"key": "gear:ring:b", "kind": "Either"}]):
             self.assertEqual(RM.mod_kind("gear:ring", ["gear:ring:a"]), "Prefix")
             self.assertEqual(RM.mod_kind("gear:ring", ["gear:ring:b"]), "Prefix or Suffix")

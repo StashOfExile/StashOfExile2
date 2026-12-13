@@ -200,8 +200,8 @@ def _change_card(it, cls):
         lines.append(f"{CHANGE_MARK[kind]} {now}" + (f"   · was: {was}" if was else ""))
     status = it.get("chg_status") or "Changed"
     lo, ln = it.get("labels") or (ov, nv)
-    if status == "Removed":
-        lines = [f"Not in the {nv} game files."]
+    if status == "Removed":                               # A51: its card as it was, under the patch that removed it
+        lines = [f"Not in the {nv} game files."] + [was for _k, _now, was in it.get("chg") or [] if was]
     # r75 owner: Old vs New side by side (Settings off by default) - each patch under its league's name
     old = [was for kind, _now, was in it.get("chg") or [] if was] or ["—"]
     new = [now for _kind, now, _was in it.get("chg") or [] if now] or ["—"]
@@ -230,6 +230,8 @@ def card(it):
         if it.get("g") == "Unique Items":                     # the text only said "Unique <class>": that is the kind
             kind = f"Unique {KIND_WORDS.get(cls, cls)}"
             lines = [x for x in lines if x != f"Unique {cls}"] + list(it.get("ul") or [])
+        elif it.get("ul"):                                    # a rune's prefixes and suffixes, Kolr's Hunt
+            lines = list(lines) + list(it["ul"])
         if it.get("changed_in"):                             # r75 owner: flagged on its own entry too
             muted = list(muted) + [f"Changed in {it['changed_in']}"]
         if it.get("gone"):                                   # kept by tools/update_game_data.py, never removed

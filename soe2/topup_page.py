@@ -14,6 +14,7 @@ from . import topup as TU
 from .config import SETTINGS, save_json
 from .style import C, Tooltip
 from .ui.dropdown import dropdown
+from .ui import fieldmark
 
 ROW_ICON = 40                       # the list rows' picture (px)
 CARD_COLOR = "#8ec5ff"
@@ -405,7 +406,8 @@ class TopUpPage:
         self.tu_add_pick = pick
         tk.Label(box, text="Keep", bg=P2, fg=C["text"]).pack(side="left")
         self.tu_add_keep = tk.StringVar(value="10")
-        ttk.Spinbox(box, from_=0, to=9999, textvariable=self.tu_add_keep, width=5).pack(side="left", padx=(8, 8))
+        fieldmark.nolinks(
+            ttk.Spinbox(box, from_=0, to=9999, textvariable=self.tu_add_keep, width=5)).pack(side="left", padx=(8, 8))
         ok = ttk.Button(box, text="Add", state="disabled", command=self.topup_add_picked)
         ok.pack(side="left")
         Tooltip(ok, "Add the item you picked to your list.")
@@ -565,8 +567,8 @@ class TopUpPage:
                 tk.Label(r, text="", bg=P2, width=5).pack(side="left")
             tk.Label(r, text=name, bg=P2, fg=C["text"], width=26, anchor="w").pack(side="left")
             v = tk.StringVar(value=str(it.get("keep", 1)))
-            sp = ttk.Spinbox(r, from_=0, to=9999, textvariable=v, width=6,
-                             command=lambda n=name, v=v: self.topup_keep(n, v.get()))
+            sp = fieldmark.nolinks(ttk.Spinbox(r, from_=0, to=9999, textvariable=v, width=6,
+                                               command=lambda n=name, v=v: self.topup_keep(n, v.get())))
             sp.pack(side="left", padx=(0, 16))
             sp.bind("<FocusOut>", lambda _e, n=name, v=v: self.topup_keep(n, v.get()))
             sp.bind("<Return>", lambda _e, n=name, v=v: self.topup_keep(n, v.get()))

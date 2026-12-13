@@ -6,8 +6,6 @@ Grinding Gear Games. Nothing is looked up while the app runs.
                "corruption": the enchantments a Vaal Orb can give its base, from RePoE's export
   names()    -> every unique the file has
   GROUP_ORDER - the groups Mod Lab folds them under, in its order"""
-import json
-import os
 import re
 import threading
 
@@ -23,23 +21,18 @@ _data = None
 
 
 def _find():
-    from .config import APP_DIR, RESOURCE_DIR, P
-    for p in (P(FILE), os.path.join(RESOURCE_DIR, FILE), os.path.join(APP_DIR, FILE)):
-        if os.path.isfile(p):
-            return p
-    return None
+    """Shim (A54): the copy soe2/core/datafiles.py reads."""
+    from .core import datafiles
+    return datafiles.path(FILE)
 
 
 def load():
     global _data
     with _lock:
         if _data is None:
-            try:
-                with open(_find(), encoding="utf-8") as f:
-                    d = json.load(f)
-                _data = d.get("uniques") if isinstance(d, dict) and isinstance(d.get("uniques"), dict) else {}
-            except (OSError, TypeError, ValueError):
-                _data = {}
+            from .core import datafiles
+            d = datafiles.load(FILE, ok=lambda d: isinstance(d, dict) and isinstance(d.get("uniques"), dict))
+            _data = d["uniques"] if d else {}
         return _data
 
 

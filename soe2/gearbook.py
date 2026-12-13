@@ -51,10 +51,12 @@ def class_name(cls):
     return dict(classes()).get(cls, cls)
 
 
-def class_mods(cls, base=None):
+def class_mods(cls, base=None, extra=()):
     """[{"key", "text", "kind", "tiers"}] - every line that can roll on this class, sorted. With a known base name,
-    only that base's lines: an Ancestral Tiara (int) never rolls evasion, though other helmets do."""
-    ck = ("mods", cls, base)
+    only that base's lines: an Ancestral Tiara (int) never rolls evasion, though other helmets do.
+    extra: spawn tags a rune opens, "marksman"; a line only they let roll has "rune": the rune's name."""
+    extra = tuple(sorted(set(extra or ())))
+    ck = ("mods", cls, base, extra)
     if ck in _CACHE:
         return _CACHE[ck]
     from . import gamedata
@@ -62,10 +64,25 @@ def class_mods(cls, base=None):
     ee2 = ((gamedata.load().get("classes") or {}).get(cls) or {}).get("ee2")
     bases = [b for b in W.data().get("bases") or [] if b["c"] == ee2]
     own = [b for b in bases if base and b["n"].lower() == str(base).lower()]
-    tagsets = [set(b["t"]) for b in (own or bases)]
+    # many bases share one tag set: each distinct set is checked once, the answer is the same
+    tagsets = [set(t) for t in {frozenset(b["t"]) for b in (own or bases)}]
+    names = rune_names() if extra else {}
     rows, seen = [], set()
+    rolls = {}                                              # spawn tags -> rolls here; many mods share them
+
+    def can_roll(spawn):
+        k = tuple(tuple(x) for x in spawn)
+        if k not in rolls:
+            rolls[k] = any(W.weight(spawn, t) > 0 for t in tagsets)
+        return rolls[k]
     for tpl, entries in (W.data().get("mods") or {}).items():
-        fit = [e for e in entries if any(W.weight(e["s"], t) > 0 for t in tagsets)]
+        fit = [e for e in entries if can_roll(e["s"])]
+        rune = None
+        if not fit and extra:                               # only a rune lets it roll: Kolr's Hunt, Marksman
+            from .core.rune_mods import opens
+            tag = next((t for t in extra if any(opens(e["s"], t) for e in entries)), None)
+            fit = [e for e in entries if tag and opens(e["s"], tag)]
+            rune = (names.get(tag) or tag.title()) if fit else None
         if not fit:
             continue
         kind = "Prefix" if all(e.get("k") == "p" for e in fit) else "Suffix" if all(e.get("k") == "s" for e in fit) \
@@ -78,9 +95,37 @@ def class_mods(cls, base=None):
             seen.add(k)
             rows.append({"key": k, "text": line[:1].upper() + line[1:], "kind": kind, "tiers": tiers,
                          "desecrated": all(e.get("a") for e in fit)})   # abyss mods: only by desecrating
+            if rune:
+                rows[-1]["rune"] = rune
     rows.sort(key=lambda r: r["text"].lower())
     _CACHE[ck] = rows
     return rows
+
+
+def runes():
+    """[{"name", "slot", "tag"}]: the runes that let gear roll a mod family, from Game Search's data."""
+    if "runes" not in _CACHE:
+        try:
+            from . import gamesearch
+            from .core.rune_mods import runes as parse
+            _CACHE["runes"] = parse(gamesearch.load().get("rows") or [])
+        except Exception:
+            buglog.caught()
+            _CACHE["runes"] = []
+    return _CACHE["runes"]
+
+
+def rune_names():
+    """{tag: rune name}: "marksman" -> "Kolr's Hunt"."""
+    return {r["tag"]: r["name"] for r in runes()}
+
+
+def rune_tags_for(cls):
+    """The spawn tags of every rune that fits this gear class: gloves -> {"marksman", "decay"}."""
+    from . import ratemods as RM
+    from .core.rune_mods import slot_classes
+    classes_ = [(k, RM.gear_kind(k)) for k, _n in classes()]
+    return {r["tag"] for r in runes() if cls in slot_classes(r["slot"], classes_)}
 
 
 # ---------------------------------------------------------------- uniques
@@ -194,11 +239,29 @@ def unique_rows(name):
 
 def all_uniques():
     """Every unique Mod Lab lists: the game data's, and any you price checked that it does not have."""
+    return list(_uniques()[0])
+
+
+def unique_name(low, default=None):
+    """The unique's name as the game writes it, from its lowercase name, or default."""
+    return _uniques()[1].get(low, default)
+
+
+def _uniques():
+    """(sorted names, lowercase -> name), worked out again only when the game data or your price checked uniques
+    change: Mod Lab asks thousands of times while it counts its sets."""
     from . import uniquedata as UD
-    out = {n.lower(): n for n in UD.names()}
-    for n in store():
+    d, s = UD.load(), store()
+    stamp = (id(d), len(d), tuple(s))
+    hit = _CACHE.get("uniques")
+    if hit is not None and hit[0] == stamp:
+        return hit[1]
+    out = {n.lower(): n for n in d}
+    for n in s:
         out.setdefault(n.lower(), n)
-    return sorted(out.values(), key=str.lower)
+    names = sorted(out.values(), key=str.lower)
+    _CACHE["uniques"] = (stamp, (names, {n.lower(): n for n in names}))
+    return _CACHE["uniques"][1]
 
 
 def migrate_plus(rules, tiers):

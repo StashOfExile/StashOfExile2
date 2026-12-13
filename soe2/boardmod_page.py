@@ -23,6 +23,7 @@ from . import board as B
 from .config import SETTINGS, save_json
 from .style import C
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 STATUS_WORDS = {"live": "live now", "old": "earlier version", "suggested": "suggested", "pending": "waiting for reviewers",
                 "declined": "declined", "withdrawn": "withdrawn", "new": "new"}
@@ -105,7 +106,7 @@ class BoardModPage:
         ti.pack(side="left", anchor="n", padx=(4, 0))
         Tooltip(ti, NAME_TIP)
         var = tk.StringVar()
-        ent = ttk.Entry(win, textvariable=var, width=30)
+        ent = fieldmark.nolinks(ttk.Entry(win, textvariable=var, width=30))
         ent.pack(fill="x")
         msg = tk.Label(win, text="2-24 letters, numbers, spaces, _ . or -", bg=P2, fg=C["muted"], anchor="w")
         msg.pack(fill="x", pady=(4, 8))
@@ -127,6 +128,8 @@ class BoardModPage:
                 btn.state(["!disabled"])
 
         def save():
+            if not fieldmark.ok_in(win):                # owner, 9 Dec: no links in a name
+                return None
             name = var.get().strip()
             if len(name) < 2:
                 return msg.config(text="At least 2 characters.", fg=C["red"])
@@ -168,8 +171,9 @@ class BoardModPage:
         return win
 
     def _bm_text(self, parent):
-        t = tk.Text(parent, bg=C["panel2"], fg=C["text"], relief="flat", wrap="word", font=("Segoe UI", 9),
-                    padx=8, pady=8, highlightthickness=0)
+        t = fieldmark.shown(
+            tk.Text(parent, bg=C["panel2"], fg=C["text"], relief="flat", wrap="word", font=("Segoe UI", 9),
+                    padx=8, pady=8, highlightthickness=0))
         t.tag_configure("h", foreground=C["accent"], font=("Segoe UI", 9, "bold"), spacing1=8)
         t.tag_configure("old", foreground=C["red"])
         t.tag_configure("new", foreground=C["green"])

@@ -21,6 +21,9 @@ os.environ.setdefault("SOE2_NO_BOARD", "1")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import offline                                          # noqa: E402
+offline.on()                                            # the whole app starts here: as on a PC with no internet
 
 from soe2 import moneymakers as MM                      # noqa: E402
 from soe2.config import SETTINGS, save_json            # noqa: E402

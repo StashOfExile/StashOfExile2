@@ -2,3 +2,7 @@
 # README screenshots, which show game art. No game art inside any download.
 tests/ export-ignore
 docs/screenshots/ export-ignore
+# 3.4.8, a Linux player's report: the build kit is made on Windows, so shell scripts and the Linux files must keep
+# Unix line ends, or bash stops on "bash\r".
+*.sh text eol=lf
+linux/** text eol=lf

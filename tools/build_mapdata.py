@@ -3,8 +3,8 @@
     py tools/build_mapdata.py [path to repoe2/data/world_areas.json]
 
 Every endgame area the Session tracker can count, with a kind:
-  Map, Tower, Unique map, Citadel (the lineage / special maps: citadels, Jade Isles ...), Pinnacle (Simulacrum,
-  Arbiter, Breach, Ritual, Abyss, Expedition bosses ...), League area (Trials, Expedition logbooks, Vaal temple ...).
+  Map, Tower, Unique map, Citadel (the citadels, by their name: the Jade Isles is a unique map), Pinnacle
+  (Simulacrum, Arbiter, Breach, Ritual, Abyss, Expedition bosses ...), League area (Trials, Expedition logbooks, Vaal temple ...).
 Hideouts, towns, the campaign and test areas are left out (the tracker never counts those). Areas the game adds later
 are learned by the app the first time you enter them (maplib.learn)."""
 import json
@@ -35,7 +35,8 @@ def kind_of(a):
             i.startswith("MapUberBoss_") and "pinnacle_boss" in tags:
         return "Pinnacle"
     if i.startswith("MapUberBoss_"):
-        return "Citadel"
+        # r191 owner: a citadel by its name. The Jade Isles' id says JadeCitadel, but it is a unique map.
+        return "Citadel" if "Citadel" in (a.get("name") or "") else "Unique map"
     if i.startswith(("MapUnique", "Map_")) or i.startswith(("MapMothersoul", "MapVoid")):
         return "Unique map"
     if i.startswith("Map"):

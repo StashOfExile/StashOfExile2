@@ -4,11 +4,12 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { linkOk } from "../src/links.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
 const code = src.slice(src.indexOf("// patch notes: start"), src.indexOf("// patch notes: end"));
-const { patchMerge, patchIsPoe2 } = new Function(code + "; return { patchMerge, patchIsPoe2 };")();
+const { patchMerge, patchIsPoe2 } = new Function("linkOk", code + "; return { patchMerge, patchIsPoe2 };")(linkOk);
 assert.ok(readFileSync(join(here, "../wrangler.toml"), "utf8").includes("crons"), "the board runs once an hour");
 
 const S = "https://store.steampowered.com/news/app/2694490/view/";
@@ -31,5 +32,8 @@ assert.equal(list.length, 2, "0.5.5h once");
 ({ list } = patchMerge(list, [{ title: "0.5.5h Hotfix 2", url: S + "7", at: 6 }], 3000));
 assert.equal(list.length, 3, "a hotfix is its own entry");
 
+// A34: a note's link passes the "news" field's check
+({ list, added } = patchMerge(list, [{ title: "0.6.0 Patch Notes", url: "https://example.com/0.6.0", at: 20 }], 4000));
+assert.equal(added, 0, "a link from another site is left out");
 assert.ok(!/pathofexile\.com\/forum|patchCheck|patchfeed/.test(src), "the board never reads GGG's forum");
 console.log("patchnotes: ok");

@@ -48,6 +48,8 @@ ICONS = {
     "circle": '<circle cx="12" cy="12" r="6"/>',
     "warn": '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
     "open": '<path d="M9 5H5v14h14v-4"/><path d="M13 5h6v6M19 5l-8 8"/>',
+    "tree": '<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>'
+            '<path d="M12 7v5M12 12l-5 5.3M12 12l5 5.3"/>',                # r191: Genesis Tree, nodes and links
     # the app's mark: its chest icon as one line, lid, body and the hex lock (3.3.0 owner; it was a diamond)
     "mark": '<path d="M8.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v1.5"/>'
             '<path d="M3 6.5h18V11H3z"/><path d="M4 11v8.5h16V11"/>'
@@ -66,10 +68,10 @@ ICONS = {
 PAGE_ICON = {
     "_goto": "search", "_update": "up", "dashboard": "grid", "tracker": "layers", "pricecheck": "tag",
     "checks": "stack", "favorites": "star", "ratemods": "rate", "rates": "swap", "insights": "bars",
-    "wealth": "coins", "regex": "regex", "crafthelper": "hammer", "plan": "flag", "mapprofit": "route",
-    "money": "trend", "maps": "map", "leaderboards": "trophy", "bossledger": "skull", "search": "book",
+    "wealth": "coins", "regex": "regex", "crafthelper": "hammer", "plan": "flag", "stats": "route", "bossledger": "skull",
+    "money": "trend", "maps": "map", "leaderboards": "trophy", "search": "book",
     "library": "history", "modbook": "book", "notes": "note", "calendar": "calendar",
-    "makeitem": "make", "craftcost": "receipt", "playtime": "clock",
+    "makeitem": "make", "craftcost": "receipt", "theorycraft": "make", "playtime": "clock",
 }
 
 SS = 4                       # drawn this many times larger, then scaled down (smooth edges)

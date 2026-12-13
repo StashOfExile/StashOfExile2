@@ -1,5 +1,5 @@
 """3.0.6 (owner): one switch - Hide all overlay information from screen captures - for every window over the game,
-only in Overlay › Options; Helpers (by Sound) and Quick settings show a read-out that opens Options; off by default (everything shows on captures)."""
+in Overlay › Options and, owner 3 Dec, the same switch in Quick settings; off by default, everything shows on captures."""
 import os
 import sys
 import unittest
@@ -12,7 +12,7 @@ from soe2.ovquick import HIDECAP  # noqa: E402
 
 class Switch(unittest.TestCase):
     def test_one_name(self):
-        self.assertEqual(HIDECAP, "Hide all overlay information from screen captures")
+        self.assertEqual(HIDECAP, "Hide from Windows Screen Capture")
         self.assertIn(HIDECAP, names.FEATURES)
         self.assertEqual(names.OLD["Hide the overlay from screen captures"], HIDECAP)
 
@@ -32,13 +32,63 @@ class Switch(unittest.TestCase):
 
 
 class OneHome(unittest.TestCase):
-    def test_only_in_options_no_readouts(self):
-        # (owner: the read-outs in Helpers and Quick settings were poor UI)
+    def test_one_setting_two_switches_no_readouts(self):
+        # (owner: the read-outs in Helpers and Quick settings were poor UI. Owner, 3 Dec: the same switch in Quick
+        # settings, beside Click-through; one setting, hide_capture)
         import inspect
         from soe2 import alerts_page, ovquick, tracker_page
         self.assertIn("tk_hidecap = tk.BooleanVar", inspect.getsource(tracker_page))
         self.assertNotIn("al_hidecap", inspect.getsource(alerts_page))
-        self.assertNotIn("ovq_hidecap", inspect.getsource(ovquick))
+        self.assertIn("row(HIDECAP, self.overlay_hide_capture(), self.ov_hidecap_set)", inspect.getsource(ovquick))
+        tip = ovquick.QUICK_TIPS[HIDECAP]
+        self.assertLessEqual(len(tip.split()), 15)
+
+    def test_grayed_off_windows(self):
+        from unittest import mock
+        import tkinter as tk
+        from soe2 import ovquick
+        with mock.patch("soe2.remnant_page.sys.platform", "linux"):
+            self.assertEqual(ovquick.hidecap_tip("x"), ovquick.HIDECAP_ONLY_WIN)
+            try:
+                root = tk.Tk()
+            except tk.TclError:
+                self.skipTest("no display")
+            root.withdraw()
+            try:
+                cb = tk.Checkbutton(root, text=HIDECAP)
+                ovquick.hidecap_gray(cb)
+                self.assertEqual(str(cb.cget("state")), "disabled")
+            finally:
+                root.destroy()
+        with mock.patch("soe2.remnant_page.sys.platform", "win32"):
+            self.assertEqual(ovquick.hidecap_tip("x"), "x")
+
+    def test_the_two_boxes_agree(self):
+        import tkinter as tk
+        from soe2.tracker_page import TrackerPage
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        root.withdraw()
+        try:
+            cfg = {}
+
+            class A:
+                ov_hidecap_set = TrackerPage.ov_hidecap_set
+                tracker_cfg = staticmethod(lambda: cfg)
+                tracker_save = overlay_click_through = staticmethod(lambda: None)
+            a = A()
+            a.tk_hidecap = tk.BooleanVar(master=root, value=False)
+            a.ovq_hidecap = tk.BooleanVar(master=root, value=False)
+            a.ov_hidecap_set(True)                          # (from Quick settings)
+            self.assertTrue(cfg["hide_capture"])
+            self.assertTrue(a.tk_hidecap.get())
+            self.assertTrue(a.ovq_hidecap.get())
+            a.ov_hidecap_set(False)                         # (from Overlay › Options)
+            self.assertFalse(a.ovq_hidecap.get())
+        finally:
+            root.destroy()
 
 
 class MedallionSlots(unittest.TestCase):

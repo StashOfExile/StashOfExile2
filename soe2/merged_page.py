@@ -78,6 +78,11 @@ def set_click_through(w, on, _tries=0):
     changing the style alone could drop the color key."""
     import sys
     if sys.platform != "win32":
+        from .overlaywin import linux_click_through          # i0560: Linux, X Shape input area
+        if linux_click_through(w, on):
+            return True
+        if _tries < 20:
+            w.after(50, lambda: w.winfo_exists() and set_click_through(w, on, _tries + 1))
         return False
     from . import layered
     try:
@@ -298,6 +303,7 @@ class MergedOverlay:
         b = self.tracker_cfg().setdefault("bar", {})
         b.setdefault("notes", True)
         b.setdefault("calc", True)                       # 2.74.0: Calc ▾ (the calculator over the game)
+        b.setdefault("stopwatch", True)                  # the Stopwatch, beside Notes and Calc
         b.setdefault("vendor", True)                     # 2.77.0: Vendor ▾ in town (campaign)
         b.setdefault("regex", True)                      # 2.92.2: Regex ▾ (your favorites)
         b.setdefault("app", True)                        # drawer build: App ▸ (opens the Drawer)
@@ -392,7 +398,7 @@ class MergedOverlay:
         try:
             self.ov_cards_restyle()
         except Exception:
-            self.log_error("restyling the cards over the game")
+            self.log_error("restyling the cards on the Overlay")
 
     def ov_cards_restyle(self):
         """2.125.5 (feedback: every tool over the game follows the overlay's style): the open cards are built again
@@ -423,8 +429,14 @@ class MergedOverlay:
         w = getattr(self, "pp_win", None)
         rid = getattr(self, "pp_rid", None)
         if w is not None and rid is not None and rid in getattr(self, "records", {}):
-            self.pcpop_close()
-            self.pcpop_show(self.records[rid])
+            # 3.4.8 owner: an overlay rebuild closed and opened the card again. Same colors: the card stays and is
+            # filled in place. New colors: built again, where it was.
+            if self.pcpop_palette() == getattr(self, "pp_P", None):
+                self.pcpop_show(self.records[rid])
+            else:
+                xy = spot(w)
+                self.pcpop_close()
+                put(self.pcpop_show(self.records[rid]), xy)
 
     # ---------------------------------------------------------------- the window
     def merged_destroy(self):
@@ -776,10 +788,12 @@ class MergedOverlay:
         if on:
             self.merged_build()
             self.calc_ov_restore()
+            self.sw_restore()
             self.ovr_restore()
             self.music_sync()
             return None
         self.calc_ov_close(remember=False)
+        self.sw_close(remember=False)
         self.music_close()
         self.ovr_close()
         self.rx_ov_close()
@@ -824,11 +838,11 @@ class MergedOverlay:
 
     # ---------------------------------------------------------------- 2.139.0 Grouped (the mockup the user picked:
     # "A. grouped looks sick"): the tools are icons - their name on hover - and an open one carries ▴
-    TOOL_ICONS = {"notes": "\uE70B", "calc": "\uE8EF", "regex": None, "rates": "\uE9D2", "vendor": "\uE7BF",
+    TOOL_ICONS = {"notes": "\uE70B", "calc": "\uE8EF", "stopwatch": "\uE916", "regex": None, "rates": "\uE9D2", "vendor": "\uE7BF",
                   "app": None}
-    TOOL_TIPS = {"notes": "Notes", "calc": "Calc", "regex": "Regex favorites", "rates": "Exchange Rates",
+    TOOL_TIPS = {"notes": "Notes", "calc": "Calc", "stopwatch": "Stopwatch", "regex": "Regex favorites", "rates": "Exchange Rates",
                  "vendor": "Vendor", "app": "Open the Drawer"}
-    TOOL_NAMES = {"notes": "Notes", "calc": "Calc", "regex": "Regex", "rates": "Rates", "vendor": "Vendor",
+    TOOL_NAMES = {"notes": "Notes", "calc": "Calc", "stopwatch": "Stopwatch", "regex": "Regex", "rates": "Rates", "vendor": "Vendor",
                   "app": "App ▸"}                              # (drawer build: words, not an icon font)
 
     def _mg_icon_family(self):
@@ -889,6 +903,7 @@ class MergedOverlay:
         changes, in place. Falls back to drawing the bar again when the icon isn't there or shows ▾ / ▴ in words."""
         tag = "mg_notes" if what == "notes" else "mg_" + what
         shown = {"notes": lambda: self.overlay.notes_shown(), "calc": lambda: self.calc_ov_shown(),
+                 "stopwatch": lambda: self.sw_shown(),
                  "regex": lambda: self.rx_ov_shown(), "rates": lambda: self.ovr_shown(),
                  "vendor": lambda: getattr(self, "camp_vendor_win", None) is not None}.get(what, lambda: False)()
         P = pal()
@@ -1001,6 +1016,7 @@ class MergedOverlay:
         it's on). 2.104.1: Rates ▾ (the exchange rates window)."""
         app = bool(self.bar_cfg().get("app", True))      # drawer build: App ▸ - one switch
         return [k for k, on in (("notes", self.notes_on_bar()), ("calc", self.calc_on_bar()),
+                                ("stopwatch", self.stopwatch_on_bar()),
                                 ("regex", self.regex_on_bar()), ("rates", bool(self.ovr_cfg()["on"])),
                                 ("vendor", self.vendor_on_bar()), ("app", app)) if on]
 
@@ -1074,6 +1090,7 @@ class MergedOverlay:
         """Calc ▾, Regex ▾ or Vendor ▾: a click opens / closes its small window."""
         name, shown, click = {
             "calc": ("Calc", self.calc_ov_shown, self.calc_ov_toggle),
+            "stopwatch": ("Stopwatch", lambda: self.sw_shown(), lambda: self.sw_toggle()),
             "regex": ("Regex", self.rx_ov_shown, self.rx_ov_toggle),
             "rates": ("Rates", self.ovr_shown, self.ovr_toggle),
             "vendor": ("Vendor", lambda: getattr(self, "camp_vendor_win", None) is not None, self.camp_vendor_toggle),
@@ -1385,21 +1402,27 @@ class MergedOverlay:
         face = P.get("field") or P.get("cell_bg") or P["bg"]
         sig = "|".join(str(P.get(k)) for k in ("bg", "text", "line", "field", "cell_bg", "font", "body"))
         name = f"Ov{abs(hash(sig)) % 10 ** 6}.TCombobox"
+        from .style import own_colors
         try:
             st = ttk.Style(self.root)
-            st.configure(name, fieldbackground=face, background=P.get("cell_bg") or face, foreground=P["text"],
-                         arrowcolor=P["text"], bordercolor=P.get("cell_line") or P["line"], lightcolor=face,
-                         darkcolor=face, selectbackground=face, selectforeground=P["text"])
-            st.map(name, fieldbackground=[("readonly", face)], foreground=[("readonly", P["text"])],
-                   selectbackground=[("readonly", face)], selectforeground=[("readonly", P["text"])])
-            cb.configure(style=name, font=(P.get("body") or P.get("font") or "Segoe UI", self.ov_font(10)))
-            pd = cb.tk.call("ttk::combobox::PopdownWindow", str(cb))
-            cb.tk.call(f"{pd}.f.l", "configure", "-background", P["bg"], "-foreground", P["text"],
-                       "-selectbackground", P.get("cell_bg") or P["line"], "-selectforeground", P["head"],
-                       "-font", (P.get("body") or P.get("font") or "Segoe UI", self.ov_font(10)))
+            with own_colors():                    # r191 owner: the field stays the overlay Style's, on every app theme
+                self._ov_combo_look(cb, st, name, P, face)
         except tk.TclError:
             pass
         return cb
+
+    def _ov_combo_look(self, cb, st, name, P, face):
+        """ov_combo's colors and font; the caller holds own_colors()."""
+        st.configure(name, fieldbackground=face, background=P.get("cell_bg") or face, foreground=P["text"],
+                     arrowcolor=P["text"], bordercolor=P.get("cell_line") or P["line"], lightcolor=face,
+                     darkcolor=face, selectbackground=face, selectforeground=P["text"])
+        st.map(name, fieldbackground=[("readonly", face)], foreground=[("readonly", P["text"])],
+               selectbackground=[("readonly", face)], selectforeground=[("readonly", P["text"])])
+        cb.configure(style=name, font=(P.get("body") or P.get("font") or "Segoe UI", self.ov_font(10)))
+        pd = cb.tk.call("ttk::combobox::PopdownWindow", str(cb))
+        cb.tk.call(f"{pd}.f.l", "configure", "-background", P["bg"], "-foreground", P["text"],
+                   "-selectbackground", P.get("cell_bg") or P["line"], "-selectforeground", P["head"],
+                   "-font", (P.get("body") or P.get("font") or "Segoe UI", self.ov_font(10)))
 
     def _hf(self, n):
         """A font size for the Bar, grown with the game window (made for 1080 px high)."""

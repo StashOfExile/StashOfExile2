@@ -9,6 +9,7 @@ POSTS_PER_DAY = "10"       # per player
 JOINS_PER_DAY = "5"        # new board accounts per internet address per day
 BUGS_PER_DAY = "5"
 AUTO_EVENTS = "1"          # 3.3.0: leagues, Twitch Drops, events and races from Steam news go live on their own; "0": drafts         # bug reports per internet address per day (2.48.0)
+LINK_SCAN = "1"          # owner 9 Dec: links posted to the board pass the link safety scan
 
 [triggers]
 crons = ["7 * * * *"]      # 3.3.0: once an hour - housekeeping and the Steam news feed (3.4.1: never the forum)

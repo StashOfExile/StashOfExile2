@@ -13,10 +13,16 @@ from tkinter import ttk
 from .. import buglog
 from ..config import SETTINGS, save_json
 from ..style import C
+from .gs_notes import GameSearchNotes
 
 TAB_ATTRS = ("gs_active", "gs_shown", "gs_job", "gs_last", "gs_q", "gs_entry", "gs_side", "gs_scroll", "gs_chips",
              "gs_summary", "gs_head", "gs_text", "gs_sb", "gs_cards", "gs_save_job", "gs_open", "_gs_chip_rows")
 TITLE_CHARS = 22
+
+
+def one_line(text):
+    """A game line the data wraps with a newline, as one line: a newline inside a column row drew over the next words."""
+    return " ".join(str(text or "").split())
 SAME_VERSION = "! Pick two different versions to compare."      # owner words, d63
 
 
@@ -38,7 +44,7 @@ def saved_tabs(cfg):
     return tabs, cur if cur in [t["id"] for t in tabs] else tabs[0]["id"]
 
 
-class GameSearchTabs:
+class GameSearchTabs(GameSearchNotes):
     """Mixed into SearchPage."""
     SAME_VERSION = SAME_VERSION
 
@@ -231,6 +237,7 @@ class GameSearchTabs:
         self.gs_cmp_note = tk.Label(row.master, text="", bg=P1, fg=C["accent"], font=("Segoe UI", 9), anchor="w")
         self.gs_patch_row = row                            # the note goes on a line under it, for room in the Drawer
         self.gs_cmp_boxes = (self.gs_patch_box, self.gs_vs_box)
+        self._gs_view_row(row.master, row)
         self._gs_vs_show()
 
     def gs_patch_state(self):
@@ -249,6 +256,7 @@ class GameSearchTabs:
         if getattr(self, "gs_sbs", None) is None:
             return
         on = bool(self.gs_sbs.get())
+        self._gs_view_show(on)
         same = on and self.gs_cmp[0].get() == self.gs_cmp[1].get()
         self.gs_cmp_note.config(text=SAME_VERSION if same else "")
         for w, pad in ((self.gs_vs, (8, 8)), (self.gs_vs_box, 0)):
@@ -307,14 +315,15 @@ class GameSearchTabs:
         if on and row.get("chg") is not None:              # a Changed in row: its two snapshots, older first
             lo, ln = row.get("labels") or ("", "")
             word = {"changed": "changed", "new": "added", "removed": "removed"}
-            rows = [(word[k], was if k != "new" else "", now) for k, now, was in row["chg"]]
+            rows = [(word[k], one_line(was) if k != "new" else "", one_line(now)) for k, now, was in row["chg"]]
             return {"heads": (lo, ln), "rows": rows} if rows else None
         if on and a != b:
-            la, lb = gamesnap.lines_at(row, a), gamesnap.lines_at(row, b)
-            if la is None or lb is None:
+            old, new = sorted((a, b), key=gamesnap._vkey)   # r202 owner: the older patch on the left, everywhere
+            lo, ln = gamesnap.lines_at(row, old), gamesnap.lines_at(row, new)
+            if lo is None or ln is None:
                 return None
-            return {"heads": (gamesnap.label(a), gamesnap.label(b)),
-                    "rows": patchdiff.view_rows(la, lb, a_newer=gamesnap._vkey(a) > gamesnap._vkey(b))}
+            return {"heads": (gamesnap.label(old), gamesnap.label(new)),
+                    "rows": patchdiff.view_rows([one_line(x) for x in lo], [one_line(x) for x in ln], a_newer=False)}
         if a != self.gs_patches[0]:
             la = gamesnap.lines_at(row, a)
             return {"lines": la} if la is not None else None

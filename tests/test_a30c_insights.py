@@ -88,6 +88,20 @@ class Sorts(unittest.TestCase):
             cb.event_generate("<<ComboboxSelected>>")
             r.assert_called_once()
 
+    def test_slot_box_shows_for_gear_only_and_the_row_wraps(self):
+        """i0502: the top row wraps in the Drawer; the slot box still comes and goes with Gear and Tablets."""
+        cb = self.h.ins_sub_box
+        with mock.patch.object(self.h, "refresh_insights"):
+            self.root.update()
+            self.assertFalse(cb.winfo_ismapped())
+            self.h.ins_kind.pick("Gear")
+            self.root.update()
+            self.assertTrue(cb.winfo_ismapped())
+            self.h.ins_kind.pick("All")
+            self.root.update()
+            self.assertFalse(cb.winfo_ismapped())
+        self.assertTrue(hasattr(cb.master, "_flow_layout"), "the row wraps")
+
 
 if __name__ == "__main__":
     unittest.main()

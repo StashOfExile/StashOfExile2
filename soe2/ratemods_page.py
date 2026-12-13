@@ -23,14 +23,16 @@ from .inplace import set_cfg
 from .mods import F_TIP
 from .style import C, SegBar, Tooltip, letter_color, text_on
 from . import cleanguard as _cleanguard
+from .ui import fieldmark
 
 SETS = RM.MAP_SETS + (RM.JEWEL_SET,)
 # Owner, after 3.1.0: Mod Lab's intro stands out - bigger, in the heading font, key words bold in the accent color
-# (bold too, so color is never the only change). The page header draws INTRO_RICH; INTRO is the same words plain.
+# so color is never the only change. Mockup B, d59: the question is a bigger lead line, the rest under it; the "\n"
+# piece is that break. The page header draws INTRO_RICH; INTRO is the same words plain, on one line.
 INTRO_RICH = (("Bored, have ", False), ("a few minutes", True), (" to kill? ", False), ("Rate some mods", True),
-              (": it builds community mod data so ", False), ("everyone's price checks", True),
-              (" get more accurate.", False))
-INTRO = "".join(t for t, _ in INTRO_RICH)
+              (":", False), ("\n", False), ("it builds community mod data so ", False),
+              ("everyone's price checks", True), (" get more accurate.", False))
+INTRO = "".join(" " if t == "\n" else t for t, _ in INTRO_RICH)
 INTRO_TIP = ("S and A count as High, B, C and D as Normal, F is left out of searches. Your ratings change your price "
              "checks immediately. With Community data sharing on, they're your vote too.")
 VIEWS = ("One at a Time", "Table")
@@ -83,10 +85,17 @@ def owner_on_top(w):
         return False
 
 
+def _count_text(r, n):
+    return f"{r} of {n}" + (" ✓" if n and r == n else "")
+
+
 def _letter(g):
     return "F" if g == "ignore" else g
 
 
+JEWELS_GROUP = "Jewels"                   # the unique jewels' type, uniquedata.group_of
+UNIQUE_WORD = "Unique"
+JSORT_TIPS = {"name": "Sort the jewels by name", "unique": "Put the unique jewels together"}
 UNIQ_TITLE = "UNIQUES"                    # 3.3.0 owner: every unique in the game, folded by type (was: you've checked)
 
 
@@ -115,15 +124,37 @@ class RateModsPage:
         # 3.3.0 owner: every unique in the game (uniquedata.json), not only the ones you price checked. Megalomaniac
         # showed 0 of 0: a unique with no mods to rate, only passives it allocates, is left out of the list
         # 3.3.0 owner: an unidentified unique was learned by its base name, Utility Belt or Ritual Tablet - not a unique
+        from . import datareports as DR
+        gone = DR.hidden("ratemods") | RM.not_price()
         return out + [(f"unique:{n.lower()}", n) for n in GB.all_uniques()
-                      if not _is_base(n) and self.rm_entries(f"unique:{n.lower()}")]
+                      if not _is_base(n) and self.rm_has_mods(f"unique:{n.lower()}", gone)]
+
+    def rm_has_mods(self, s, gone):
+        """Does the set show a mod? The same answer as rm_entries, without putting every row in order or working
+        out its words. gone: the keys left out, hidden by an admin or marked Doesn't affect price."""
+        return any(k not in gone and not RM.fixed_line(s, t) for k, t in self.rm_gear_mods(s))
 
     def rm_gear_mods(self, set_name):
+        """A gear class's or unique's mods with the ones from your price checks, kept while your checks are the same:
+        counting every set asked for each one twice."""
+        from . import gearbook as GB
+        recs, seen = getattr(self, "records", None) or {}, GB.store()
+        stamp = (id(recs) if recs else 0, len(recs), id(seen), len(seen),
+                 sum(len(u.get("lines") or ()) for u in seen.values() if isinstance(u, dict)))
+        cache = self.__dict__.get("_rm_gm")
+        if cache is None or cache[0] != stamp:
+            cache = self.__dict__["_rm_gm"] = (stamp, {})
+        if set_name not in cache[1]:
+            cache[1][set_name] = self._rm_gear_mods(set_name)
+        return list(cache[1][set_name])
+
+    def _rm_gear_mods(self, set_name):
         from . import gearbook as GB
         if set_name.startswith("gear:"):                     # 2.99.0: every line that rolls on the class
-            out = [(r["key"], r["text"]) for r in GB.class_mods(set_name[5:])]
+            cls = set_name[5:]                               # n20261208d14: with the rune families it can roll
+            out = [(r["key"], r["text"]) for r in GB.class_mods(cls, None, GB.rune_tags_for(cls))]
         else:
-            name = next((n for n in GB.all_uniques() if f"unique:{n.lower()}" == set_name), None)
+            name = GB.unique_name(set_name[7:]) if set_name.startswith("unique:") else None
             out = [(r["key"], r["text"]) for r in GB.unique_rows(name)] if name else []
         for rec in self._rm_records_by_set().get(set_name, ()):
             for m in (rec.get("item") or {}).get("mods") or []:
@@ -173,11 +204,15 @@ class RateModsPage:
         # 3.3.0 owner: Tablets, Waystones, Relics and Jewels fold the way Armour, Weapons and Jewelry do. Each is
         # a group of its own ("set:<set>"), its mod groups inside it
         one = lambda s, lab: (f"set:{s}", lab, [(s, lab)])                       # noqa: E731
-        out = [("MAP ITEMS", [one(*x) for x in RM.MAP_SETS]), ("JEWELS", [one(*RM.JEWEL_SET)]),
-               ("GEAR", [k for k in kinds if k[2]])]
+        from . import uniquedata as UD
         uniq = [(s, lab) for s, lab in sets if s.startswith("unique:")]
+        ujewels = [(s, lab) for s, lab in uniq if UD.group_of(lab) == JEWELS_GROUP]
+        # Mockup B, d59: the unique jewels sit in the Jewels list, each marked Unique, not under Uniques
+        jewels = ("set:" + RM.JEWEL_SET[0], RM.JEWEL_SET[1], [RM.JEWEL_SET] + ujewels)
+        out = [("MAP ITEMS", [one(*x) for x in RM.MAP_SETS]), ("JEWELS", [jewels]),
+               ("GEAR", [k for k in kinds if k[2]])]
+        uniq = [x for x in uniq if x not in ujewels]
         if uniq:                                             # 3.3.0 owner: folded by type, like Gear
-            from . import uniquedata as UD
             by = {}
             for s, lab in uniq:
                 by.setdefault(UD.group_of(lab), []).append((s, lab))
@@ -309,8 +344,9 @@ class RateModsPage:
         bg = C["odd"]
         box = tk.Frame(parent, bg=bg, highlightthickness=1, highlightbackground=C["line"])
         tk.Label(box, text="⌕", bg=bg, fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(8, 0))
-        ent = tk.Entry(box, textvariable=self.rm_qv, bg=bg, fg=C["text"], insertbackground=C["text"], relief="flat",
-                       font=("Segoe UI", 9), highlightthickness=0, bd=0, width=26)
+        ent = fieldmark.nolinks(
+            tk.Entry(box, textvariable=self.rm_qv, bg=bg, fg=C["text"], insertbackground=C["text"], relief="flat",
+                     font=("Segoe UI", 9), highlightthickness=0, bd=0, width=26))
         _cleanguard.free(ent)        # 3.3.0: a search
         ent.pack(side="left", fill="x", expand=True, padx=(4, 8), ipady=4)
         ph = tk.Label(box, text=SEARCH_HINT, bg=bg, fg=C["muted"], font=("Segoe UI", 9))
@@ -430,7 +466,8 @@ class RateModsPage:
             self.rm_fold.add(RM.gear_kind(set_name[5:]))
         elif set_name.startswith("unique:"):
             from . import uniquedata as UD
-            self.rm_fold.add(f"u:{UD.group_of(RM.set_label(set_name))}")    # its type's group opens
+            g = UD.group_of(RM.set_label(set_name))
+            self.rm_fold.add(f"set:{RM.JEWEL_SET[0]}" if g == JEWELS_GROUP else f"u:{g}")    # its group opens
         else:
             self.rm_fold.add(f"set:{set_name}")              # the picked set's group opens
         self.rm_ticked.clear()
@@ -498,8 +535,7 @@ class RateModsPage:
             return
         rated, n = self.rm_counts.get(s, (0, 0)) if hasattr(self, "rm_counts") else (0, 0)
         lab = self.rm_set_label
-        set_cfg(self.rm_note, text=f"{rated} of {n} {lab} mods rated" if self.rm_view != "Table"
-                else f"Set: {lab} · {n} mods")
+        set_cfg(self.rm_note, text="" if self.rm_view != "Table" else f"Set: {lab} · {n} mods")
         pick = f"{lab} · {rated} of {n} ▾"
         set_cfg(self.rm_pick_btn, text=pick)
         set_cfg(self.rm_tset, text=pick)
@@ -513,6 +549,8 @@ class RateModsPage:
             for it in items:
                 if len(it) == 3 and str(it[0]).startswith("set:"):
                     self._rm_menu_row(menu, *it[2][0])
+                    for s, lab in it[2][1:]:                 # the unique jewels, under Jewels
+                        self._rm_menu_row(menu, s, f"{lab} · {UNIQUE_WORD}")
                 elif len(it) == 3:
                     for s, lab in it[2]:
                         self._rm_menu_row(menu, s, f"{it[1]} › {lab}")
@@ -544,7 +582,9 @@ class RateModsPage:
             for it in items:
                 if len(it) == 3:
                     kids = [(s, lab) for s, lab in it[2] if self.rm_visible(s, lab)]
-                    if kids:
+                    if kids and str(it[0]).startswith("set:"):
+                        shown.append(it)                     # the set stays first; its rows filter when drawn
+                    elif kids:
                         shown.append((it[0], it[1], kids))
                 elif self.rm_visible(*it):
                     shown.append(it)
@@ -616,8 +656,15 @@ class RateModsPage:
         if not opened:
             return y
         top = y
-        y = self._rm_set_row(cv, s, "Every mod", 16, y, w, groups=False, whole=title)
-        if cats:
+        own = not q or self.rm_visible(s, title)         # a search: the set's own rows only when it matches
+        if own:
+            y = self._rm_set_row(cv, s, "Every mod", 16, y, w, groups=False, whole=title)
+        else:
+            cats = {}
+        uniq = [(u, lab) for u, lab in kids[1:] if self.rm_visible(u, lab)]
+        if uniq:
+            y = self._rm_jewel_rows(cv, s, 18, w - 4, y, cats, uniq)
+        elif cats:
             y = self._rm_cat_rows(cv, s, 18, w - 4, y, cats)
         cv.create_line(10, top, 10, y - 4, fill=cv.c("border"))
         return y + 4
@@ -701,29 +748,80 @@ class RateModsPage:
             return y
         top = y
         for name in names:
-            r, n = cats[name]
-            on = name == self.rm_cat and s == self.rm_set
-            tag = f"cat:{s}:{name}"
-            cv.card(x0, y, x1, y + 30, tag=tag, fill=cv.c("surface_high") if on else cv.c("surface"),
-                    outline=cv.c("surface_high") if on else cv.c("surface"), r=6)
-            pic = self.rm_pic(s, {"cat": name}, 18)
-            tx = x0 + 10
-            if pic is not None:                                # 3.3.0 owner: each group shows its item
-                cv.create_image(tx + 9, y + 13, image=pic, anchor="center", tags=(tag,))
-                tx += 24
-            cv.text(tx, y + 6, ("▸ " if on else "") + name, F_BOLD if on else F_SMALL, tags=(tag,),
-                    fill=cv.c("text_strong") if on else cv.c("text"))
-            cv.text(x1 - 8, y + 6, f"{r} of {n}" + (" ✓" if n and r == n else ""), F_SMALL, anchor="ne",
-                    fill=cv.c("text_muted"), tags=(tag,))
-            cv.create_rectangle(x0 + 10, y + 24, x1 - 8, y + 26, fill=cv.c("surface_high"), outline="", tags=(tag,))
-            if r:
-                cv.create_rectangle(x0 + 10, y + 24, x0 + 10 + max(2, int((x1 - x0 - 18) * r / n)), y + 26,
-                                    fill=cv.c("accent") if on else cv.c("text_muted"), outline="", tags=(tag,))
-            cv.acts[tag] = lambda s=s, name=name: self.rm_pick_cat(s, name)
-            cv.tips[tag] = f"{r} of {n} {name} mods rated by you" + (" - click again for the whole set" if on else "")
-            y += 32
+            y = self._rm_cat_row(cv, s, name, cats[name], x0, x1, y)
         cv.create_line(x0 - 6, top, x0 - 6, y - 2, fill=cv.c("border"))
         return y + 6
+
+    def _rm_cat_row(self, cv, s, name, counts, x0, x1, y, uniq=None, pill_x=None):
+        """One row under a set: a mod group of set s, or with uniq, a unique jewel's own set, marked Unique."""
+        r, n = counts
+        on = (self.rm_set == uniq) if uniq else (name == self.rm_cat and s == self.rm_set)
+        tag = f"set:{uniq}" if uniq else f"cat:{s}:{name}"
+        cv.card(x0, y, x1, y + 30, tag=tag, fill=cv.c("surface_high") if on else cv.c("surface"),
+                outline=cv.c("surface_high") if on else cv.c("surface"), r=6)
+        pic = self.rm_pic(uniq, None, 18) if uniq else self.rm_pic(s, {"cat": name}, 18)
+        tx = x0 + 10
+        if pic is not None:                                # 3.3.0 owner: each group shows its item
+            cv.create_image(tx + 9, y + 13, image=pic, anchor="center", tags=(tag,))
+            tx += 24
+        font = F_BOLD if on else F_SMALL
+        count = _count_text(r, n)
+        room = (pill_x if uniq and pill_x is not None else x1 - 8 - cv.tw(count, F_SMALL)) - tx - 6
+        cv.text(tx, y + 6, cv.fit(("▸ " if on else "") + name, font, room), font, tags=(tag,),
+                fill=cv.c("text_strong") if on else cv.c("text"))
+        if uniq and pill_x is not None:
+            self._rm_unique_pill(cv, pill_x, y + 13, tag)
+        cv.text(x1 - 8, y + 6, count, F_SMALL, anchor="ne", fill=cv.c("text_muted"), tags=(tag,))
+        cv.create_rectangle(x0 + 10, y + 24, x1 - 8, y + 26, fill=cv.c("surface_high"), outline="", tags=(tag,))
+        if r:
+            cv.create_rectangle(x0 + 10, y + 24, x0 + 10 + max(2, int((x1 - x0 - 18) * r / n)), y + 26,
+                                fill=cv.c("accent") if on else cv.c("text_muted"), outline="", tags=(tag,))
+        if uniq:
+            cv.acts[tag] = lambda u=uniq: self.rm_pick(u)
+            cv.tips[tag] = f"{r} of {n} {name} mods rated by you"
+        else:
+            cv.acts[tag] = lambda s=s, name=name: self.rm_pick_cat(s, name)
+            cv.tips[tag] = f"{r} of {n} {name} mods rated by you" + (" - click again for the whole set" if on else "")
+        return y + 32
+
+    def _rm_unique_pill(self, cv, x, cy, tag):
+        """The lit Unique pill: the word, in the unique role's color, so it never shows by color alone."""
+        u = cv.c("unique")
+        w = cv.tw(UNIQUE_WORD, F_SMALL) + 12
+        cv.card(x, cy - 8, x + w, cy + 8, fill=TH.mix(cv.c("surface"), u, .2), outline=u, r=0, lift=False, tag=tag)
+        cv.text(x + w / 2, cy, UNIQUE_WORD, F_SMALL, anchor="center", fill=TH.mix(u, cv.c("text_strong"), .45),
+                tags=(tag,))
+        return x + w
+
+    def _rm_jewel_rows(self, cv, s, x0, x1, y, cats, uniq):
+        """Mockup B, d59: the jewel types and the unique jewels in one list under two headings that sort it."""
+        from .core.jewel_rows import jewel_rows
+        by, desc = self.__dict__.get("rm_jsort", ("name", False))
+        names = list(cats) if cats else []
+        cw = max(cv.tw(_count_text(*self.rm_counts.get(u, (0, 0))), F_SMALL) for u, _l in uniq)
+        pill_x = x1 - 8 - cw - 8 - (cv.tw(UNIQUE_WORD, F_SMALL) + 12)    # a column of the unique rows' own width
+        top = y
+        for col, label, hx in (("name", RM.JEWEL_SET[1], x0 + 10), ("unique", UNIQUE_WORD, pill_x)):
+            tag = f"jsort:{col}"
+            mark = (" ▼" if desc else " ▲") if by == col else ""
+            cv.text(hx, y + 4, label + mark, F_CAP, fill=cv.c("text") if by == col else cv.c("text_muted"),
+                    tags=(tag,))
+            cv.acts[tag] = lambda c=col: self.rm_jewel_sort(c)
+            cv.tips[tag] = JSORT_TIPS[col]
+        y += 22
+        for kind, key, label in jewel_rows(names, uniq, by, desc):
+            if kind == "unique":
+                y = self._rm_cat_row(cv, s, label, self.rm_counts.get(key, (0, 0)), x0, x1, y, uniq=key,
+                                     pill_x=pill_x)
+            else:
+                y = self._rm_cat_row(cv, s, key, cats[key], x0, x1, y, pill_x=pill_x)
+        cv.create_line(x0 - 6, top, x0 - 6, y - 2, fill=cv.c("border"))
+        return y + 6
+
+    def rm_jewel_sort(self, col):
+        from .core.jewel_rows import next_sort
+        self.rm_jsort = next_sort(self.__dict__.get("rm_jsort", ("name", False)), col)
+        self.rm_setcv.later(0)
 
     def rm_pick_cat(self, s, name):
         """A category in the set list: only its mods on the card (again: the whole set)."""
@@ -836,15 +934,16 @@ class RateModsPage:
         return self._rm_below(cv, x0, x1, y + 36, narrow)
 
     def _rm_progress(self, cv, xr, y, n, narrow):
-        """Top right of the card: "13 of 86 · 15%" over a thin warm bar, "12 rated today" beside it."""
-        i = self.rm_i + 1
+        """Top right of the card: "13 of 86 · 15%", the mods shown here that you rated, over a thin warm bar, "12 rated
+        today" beside it. i0502 item 45: the page's one counter; the line over the page says it no more."""
+        i = sum(1 for e in self.rm_q if RM.current(e["keys"]) is not None)
         txt = f"{i} of {n} · {round(100 * i / max(1, n))}%"
         cv.text(xr, y + 4, txt, F_SMALL, fill=cv.c("text"), anchor="ne", tags=("prog",))
         bw = max(96, cv.tw(txt, F_SMALL))
         cv.create_rectangle(xr - bw, y + 22, xr, y + 25, fill=cv.c("surface_high"), outline="", tags=("prog",))
         cv.create_rectangle(xr - bw, y + 22, xr - bw + max(2, int(bw * i / max(1, n))), y + 25,
                             fill=cv.c("money"), outline="", tags=("prog",))
-        cv.tips["prog"] = f"Mod {i} of the {n} shown here"
+        cv.tips["prog"] = f"{i} of {n} {self.rm_set_label} mods rated by you"
         today = RM.rated_today()
         if today:
             tt = f"{today} rated today"
@@ -1125,6 +1224,9 @@ class RateModsPage:
                 cv.acts[tag] = lambda i=i, gg=gg: self.rm_group_pick(key, i, gg)
                 cv.tips[tag] = f"{g['name']}: {lab} - " + ("left out of searches" if gg == "ignore" else
                                                              RM.MEANING[RM.GRADE_WORD[gg]])
+                if on:                                     # r191 owner: your lit letter again removes it
+                    cv.acts[tag] = lambda i=i: self.rm_group_clear(key, i)
+                    cv.tips[tag] = "Clear my rating"
                 lx += lw + lgap
             pick = ("– not rated yet" if grade is None else
                     "F · not searched" if grade == "ignore" else f"{grade} · {RM.MEANING[RM.GRADE_WORD[grade]]}")
@@ -1168,6 +1270,18 @@ class RateModsPage:
                     self.root.after(450, lambda: (setattr(self, "rm_i", min(self.rm_i + 1, len(self.rm_q) - 1)),
                                                   self._rm_redraw()))
 
+    def rm_group_clear(self, key, i):
+        """A lit letter clicked again: a group's own letter goes and the group follows the mod again; a letter the
+        group has from the mod removes your rating of the whole mod, its groups' letters too."""
+        groups = RM.roll_groups(self.rm_set, key) or []
+        if i < len(groups) and groups[i]["grade"]:
+            RM.set_group_grade(key, i, None, mod_grade=RM.current([key]))
+            self._rm_roll_changed(key)
+            return self._rm_redraw()
+        RM.same_again(key)
+        self._rm_roll_changed(key)
+        return self.rm_clear()
+
     def rm_same(self, key):
         RM.same_again(key)
         self._rm_roll_changed(key)
@@ -1208,9 +1322,10 @@ class RateModsPage:
             x += gw + ggap
         return y + 28 + bh + 6 + 20 + 16
 
-    def _rm_letter(self, cv, x, y, w, h, g, on, font, tip, fn=None, tag=None):
+    def _rm_letter(self, cv, x, y, w, h, g, on, font, tip, fn=None, tag=None, clear=None):
         """A letter button: the letter drawn in its own color (the button filled with that color when it's yours, with
-        a ✓) - the group's word stays under it, so the color is never alone. 3.3.0 owner: no color strip on it."""
+        a ✓) - the group's word stays under it, so the color is never alone. 3.3.0 owner: no color strip on it.
+        r191 owner: a click on your own lit letter removes your rating; clear is what that does, else rm_clear."""
         col = letter_color(g)
         tag = tag or f"rate:{g}"
         if on:
@@ -1224,13 +1339,17 @@ class RateModsPage:
             cv.text(x + w - 6, y + 4, "✓", F_SMALL, fill=ink, anchor="ne", tags=(tag,))
         cv.acts[tag] = fn or (lambda g=g: self.rm_rate(g))
         cv.tips[tag] = tip
+        if on:
+            cv.acts[tag] = clear or self.rm_clear
+            cv.tips[tag] = "Clear my rating"
 
     # ---------------------------------------------------------------- rating
     def _rm_apply(self, keys_list, grade):
         """Rate these mods (each a list of rule keys): your price checks follow immediately."""
         done = self.rm_rated_keys = getattr(self, "rm_rated_keys", set())
         allk = []
-        RM.note_rated(len(keys_list))                           # (saved with the ratings: "12 rated today")
+        if grade is not None:                                   # a removed rating is not a rating made today
+            RM.note_rated(len(keys_list))                       # (saved with the ratings: "12 rated today")
         for keys in keys_list:
             RM.apply(keys, grade)
             done.add(tuple(keys))
@@ -1274,6 +1393,15 @@ class RateModsPage:
             self.rm_i += 1
         self._rm_redraw()
         return grade
+
+    def rm_clear(self):
+        """Your rating on the card's mod goes; the card stays on that mod."""
+        e = self.rm_current()
+        if e is None:
+            return None
+        self._rm_apply([e["keys"]], None)
+        self._rm_redraw()
+        return True
 
     def rm_not_price(self):
         """3.3.0 owner: this mod leaves the list - a toast can bring it back."""
@@ -1775,7 +1903,7 @@ class RateModsPage:
                 bx, y = x0 + pad, y + 38
             tip = F_TIP if g == "ignore" else f"{g}: {RM.MEANING[RM.GRADE_WORD[g]]} ({RM.GRADE_WORD[g]})"
             self._rm_letter(cv, bx, y, bw, 32, g, g == cur, F_BOLD, tip, fn=lambda g=g, e=e: self.rm_rate_one(e, g),
-                            tag=f"side:rate:{g}")
+                            tag=f"side:rate:{g}", clear=lambda e=e: self.rm_rate_one(e, None))
             bx += bw + gap
         y += 32 + 8
         t = cv.text(x0 + pad, y, "High is S A. Normal is B C D. F is left out of searches.", F_SMALL,

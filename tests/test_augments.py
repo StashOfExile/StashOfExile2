@@ -27,7 +27,7 @@ class Defence(unittest.TestCase):
              "mods": [("P1", t, "explicit") for t in ES] + [("", IRON, "rune")]}
         val, lab, sub_ = rail_without(f)
         self.assertEqual((val, lab), ("526", "Energy Shield"))
-        self.assertEqual(sub_[0][0], "614 with runes")
+        self.assertEqual(sub_[0][0], "614 with augments")
         f["mods"] = f["mods"][:-1]
         self.assertIsNone(rail_without(f), "no runes: nothing to show")
 

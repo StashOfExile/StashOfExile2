@@ -8,6 +8,7 @@ own content into the window they are given.
   Window   - title bar (drag), minimize to the taskbar, maximize, close (hides it; utilities keep running), resize corner
 
 Window positions, sizes and which ones are open are saved in settings.json ("shell")."""
+import contextlib
 import os
 import re
 import sys
@@ -17,6 +18,7 @@ import tkinter as tk
 from . import buglog
 from .style import C, bind_own_configure
 from . import cleanguard as _cleanguard
+from .ui import fieldmark
 
 
 TITLE_ON = ("#34508a", "#1a2a4c")
@@ -39,6 +41,7 @@ EMBED = PAGES
 # 2.131.0 (plan: Settings as a window over the app): these open over the page you're on - it stays under a dim
 # layer; Esc, × or a click on the dim layer closes them and you're back where you were
 OVER = ("settings",)
+OLD_TABS = {"mapprofit": "Map Profit", "playtime": "Play Time"}   # A54: their pages are My Stats tabs
 DRAG_POLL_MS = 60                # 3.4.1: while a resize drag holds the mouse, how often its release is checked
 
 
@@ -139,6 +142,7 @@ class PageBar(GradientBar):
 
     H = 96
     RICH_PT = 12                     # a page's rich intro line: the heading font at this size (Mod Lab)
+    RICH_BIG_PT = 17                 # its lead line, before a "\n" piece: Mod Lab mockup B, 22 px over 15 px
 
     def __init__(self, parent, win, kind="title"):
         self.win = win
@@ -164,7 +168,8 @@ class PageBar(GradientBar):
         lines = self._rich_layout()[1]
         if not lines:
             return base
-        return base + 8 + (len(lines) - 1) * self._rich_fonts()[2]
+        tall = sum(self._rich_fonts(line[0][3])[2] for line in lines)
+        return base + 8 + tall - self._rich_fonts()[2]
 
     def family(self):
         """3.3.0 owner, Drawer option 2: this page, its parent and its siblings - [(key, title)]. One page alone: []."""
@@ -173,16 +178,22 @@ class PageBar(GradientBar):
         except Exception:
             return []
 
-    def _rich_fonts(self):
-        """(plain font, key word font, line height) of a rich intro line."""
+    def rich_pt(self, big=False):
+        return self.RICH_BIG_PT if big else self.RICH_PT
+
+    def _rich_fonts(self, big=False):
+        """(plain font, key word font, line height) of a rich intro line; big: the lead line before the break."""
         from . import themes as _th
         import tkinter.font as tkf
         fam = _th.head_font(_th.ST.theme) if _th.ST.theme is not None else "Segoe UI"
-        got = getattr(self, "_rich_f", None)
-        if got is None or got[0] != fam:                # (kept: Tk drops a font once nothing holds it, and the
-            plain = tkf.Font(root=self, family=fam, size=self.RICH_PT)       # text falls back to the default)
-            bold = tkf.Font(root=self, family=fam, size=self.RICH_PT, weight="bold")
-            self._rich_f = got = (fam, plain, bold, plain.metrics("linespace") + 2)
+        cache = self.__dict__.setdefault("_rich_fs", {})
+        got = cache.get(big)
+        if got is None or got[0] != fam:                # kept: Tk drops a font once nothing holds it, and the
+            size = self.rich_pt(big)                    # text falls back to the default
+            plain = tkf.Font(root=self, family=fam, size=size)
+            bold = tkf.Font(root=self, family=fam, size=size, weight="bold")
+            cache[big] = got = (fam, plain, bold, plain.metrics("linespace") + 2)
+        self._rich_f = got
         return got[1:]
 
     def _rich_layout(self):
@@ -195,20 +206,27 @@ class PageBar(GradientBar):
         rich = getattr(mod, "blurb_rich", None)
         if not rich:
             return mod, []
-        plain, bold, _lh = self._rich_fonts()
+        big = "\n" in [t for t, _k in rich]            # a lead line, bigger, before the break
+        plain, bold, _lh = self._rich_fonts(big)
         avail = max(200, max(self.winfo_width(), 2) - 48 - (24 if getattr(mod, "blurb_tip", None) else 0))
         lines, line, x = [], [], 0
         for text, key in rich:
+            if text == "\n":
+                if line:
+                    lines.append(line)
+                line, x, big = [], 0, False
+                plain, bold, _lh = self._rich_fonts(big)
+                continue
             f = bold if key else plain
             lead = text[:len(text) - len(text.lstrip())]
-            if lead and line:                           # (a space before a key word, or after one)
+            if lead and line:                           # a space before a key word, or after one
                 x += f.measure(lead)
             for piece in re.findall(r"\S+\s*", text) or [text]:
                 wd = f.measure(piece.rstrip())
                 if line and x + wd > avail:
                     lines.append(line)
                     line, x = [], 0
-                line.append((x, piece, key))
+                line.append((x, piece, key, big))
                 x += f.measure(piece)
         if line:
             lines.append(line)
@@ -253,21 +271,25 @@ class PageBar(GradientBar):
             mod = self.win.shell.modules.get(self.win.key)
             blurb = getattr(mod, "blurb", "") if mod is not None else ""
             _rmod, rich = self._rich_layout()
-            if rich:                                                # (Mod Lab: bigger, key words bold and in the accent)
-                plain, bold, lh = self._rich_fonts()
-                key_col, text_col = t.c("accent"), t.c("text")
-                y = y_blurb + 4
+            if rich:                                                # Mod Lab: bigger, key words bold and in the accent
+                key_col = t.c("accent")
+                top = y_blurb + 4 - self._rich_fonts()[2] / 2       # the first line's top, as a one-size intro sets it
                 for line in rich:
-                    for x, piece, key in line:
-                        fam = self._rich_f[0]                       # (drawn by family, as the title is)
+                    big = line[0][3]
+                    plain, bold, lh = self._rich_fonts(big)
+                    fam, pt = self._rich_f[0], self.rich_pt(big)    # drawn by family, as the title is
+                    y = top + lh / 2
+                    for x, piece, key, _big in line:
                         self.create_text(24 + x, y, text=piece, anchor="w",
-                                         font=(fam, self.RICH_PT, "bold") if key else (fam, self.RICH_PT),
-                                         fill=key_col if key else text_col, tags=("pg", "pgrich"))
-                    y += lh
+                                         font=(fam, pt, "bold") if key else (fam, pt),
+                                         fill=key_col if key else t.c("text_strong" if big else "text"),
+                                         tags=("pg", "pgrich"))
+                    top += lh
                 if getattr(mod, "blurb_tip", None) is not None:
                     last = rich[-1]
+                    plain, bold, lh = self._rich_fonts(last[-1][3])
                     end = 24 + last[-1][0] + (bold if last[-1][2] else plain).measure(last[-1][1].rstrip())
-                    self.create_text(end + 8, y - lh, text="ⓘ", anchor="w", font=("Segoe UI", 10), fill=mut,
+                    self.create_text(end + 8, top - lh / 2, text="ⓘ", anchor="w", font=("Segoe UI", 10), fill=mut,
                                      tags=("pg", "pgtip"))
                     self._blurb_tip_bind(mod)
                 blurb = ""
@@ -416,8 +438,10 @@ class DeskWindow(tk.Frame if EMBED else tk.Toplevel):
         for txt, cmd, bg in (((("×", self.close, "#7a2a20"),) if over else ()) if PAGES else
                              (("×", self.close, "#7a2a20"), ("□", self.toggle_max, "#22345a"),
                               ("_", self.minimise, "#22345a"))):
-            b = tk.Label(self.bar, text=txt, bg=bg, fg="#cfe0ff", font=("Segoe UI", 9, "bold"), width=2,
-                         highlightthickness=1, highlightbackground="#5b77ad", cursor="hand2")
+            with _th.raw():                    # r191 owner: on a light theme the × went dark on the dark red
+                b = _th.self_painted(tk.Label(self.bar, text=txt, bg=bg, fg="#cfe0ff", font=("Segoe UI", 9, "bold"),
+                                              width=2, highlightthickness=1, highlightbackground="#5b77ad",
+                                              cursor="hand2"))
             b.bind("<Button-1>", lambda e, c=cmd: c())
             if over:
                 from .style import Tooltip
@@ -1675,6 +1699,14 @@ class Shell:
 
     def open_tab(self, key, title):
         """Open the module's page on one of its tabs."""
+        with self._side_hold():
+            self._open_tab(key, title)
+
+    def _side_hold(self):
+        side = getattr(self, "sidebar", None)
+        return side.hold() if side is not None else contextlib.nullcontext()
+
+    def _open_tab(self, key, title):
         if title and title == self.open_item(key):            # the open item's own row: show it, keep it open
             self._keep_open_item = True
             try:
@@ -1949,6 +1981,10 @@ class Shell:
 
     # ---- open / focus
     def open(self, key, save=True):
+        with self._side_hold():
+            self._open(key, save)
+
+    def _open(self, key, save=True):
         if key == "chat":                          # 2.27.0: Chat commands is a tab in Settings now
             self.app.open_settings_tab("Chat commands")
             return
@@ -1960,6 +1996,9 @@ class Shell:
             return
         if key == "favorites" and "pricecheck" in self.windows:   # 3.3.0: Favorites is a Price Checks tab
             self.open_tab("pricecheck", "Favorites")
+            return
+        if key in OLD_TABS and "stats" in self.windows:    # A54: Map Profit, Play Time and the Boss Ledger are Stats
+            self.open_tab("stats", OLD_TABS[key])           # tabs now (an old saved page, link or button)
             return
         if key == "ovset" and "tracker" in self.windows:   # nav phase 2: that page is gone - the Overlay page's tabs
             self.open_tab("tracker", "Helpers")            # (an old saved page or link)
@@ -2287,8 +2326,9 @@ class Shell:
             head.create_text(62, 44, text=self.app.menu_subtitle(), anchor="w", fill=_th.mix(tc, _th.ST.C["muted"], .45),
                              font=("Segoe UI", 9))
         q = tk.StringVar()
-        e = tk.Entry(m, textvariable=q, bg="#0b1222", fg=C["text"], insertbackground=C["text"], relief="flat",
-                     highlightthickness=1, highlightbackground=C["line"], font=("Segoe UI", 10))
+        e = fieldmark.nolinks(
+            tk.Entry(m, textvariable=q, bg="#0b1222", fg=C["text"], insertbackground=C["text"], relief="flat",
+                     highlightthickness=1, highlightbackground=C["line"], font=("Segoe UI", 10)))
         _cleanguard.free(e)        # 3.3.0: a search
         e.pack(fill="x", padx=8, pady=8, ipady=4)
         e.insert(0, "")

@@ -119,6 +119,55 @@ class ColumnsFit(unittest.TestCase):
         finally:
             root.destroy()
 
+    def test_a_list_with_a_first_tree_column_fits_too(self):
+        """i0502: Play Time's Day column is the tree column; the other columns fill only what it leaves."""
+        import tkinter as tk
+        from tkinter import ttk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        from soe2.listkit import fit_columns
+        try:
+            root.geometry("900x200")
+            tv = ttk.Treeview(root, columns=("a", "b", "c"), show="tree headings")
+            tv.column("#0", width=110, stretch=False)
+            for c in ("a", "b", "c"):
+                tv.column(c, width=100, stretch=False)
+            tv.pack(fill="both", expand=True)
+            fit_columns(tv)
+            root.update()
+            used = int(tv.column("#0", "width")) + sum(int(tv.column(c, "width")) for c in ("a", "b", "c"))
+            self.assertEqual(used, tv.winfo_width() - 4)
+        finally:
+            root.destroy()
+
+    def test_a_wide_tree_column_shrinks_with_the_others_when_asked(self):
+        """bl-s: Craft Cost's Scan stash list in the Drawer - its Currency tree column took most of the width and
+        Now and Used ran past the edge. with_tree fits the tree column too."""
+        import tkinter as tk
+        from tkinter import ttk
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        from soe2.listkit import fit_columns
+        try:
+            root.geometry("280x200")
+            tv = ttk.Treeview(root, columns=("a", "b", "c"), show="tree headings")
+            tv.column("#0", width=180, stretch=False)
+            for c in ("a", "b", "c"):
+                tv.column(c, width=64, stretch=False)
+            tv.pack(fill="both", expand=True)
+            fit_columns(tv, with_tree=True)
+            root.update()
+            root.update()
+            used = int(tv.column("#0", "width")) + sum(int(tv.column(c, "width")) for c in ("a", "b", "c"))
+            self.assertEqual(used, tv.winfo_width() - 4)
+            self.assertLess(int(tv.column("#0", "width")), 180)
+        finally:
+            root.destroy()
+
 
 WAYSTONE = """Item Class: Waystones
 Rarity: Rare

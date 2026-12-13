@@ -13,7 +13,7 @@ from .market import MARKET
 from .valuelog import VALUE_LOG, sig_of
 from .mods import JEWEL_BASE, SIDTEXT
 from .pricefmt import fmt_div
-from .style import C, SegBar, trade_icon
+from .style import C, SegBar, flow_add, flow_show, flowify, trade_icon
 from .chrome import section as chrome_section
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
@@ -95,6 +95,8 @@ class InsightsPage:
         self.ins_sub_box = dropdown(top, self.ins_sub, [], on_pick=lambda _v: self.refresh_insights(), width=18)
         tk.Label(top, text="Your price checks, this league - nothing is searched here", bg=P1, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="right")
+        flowify(top)                                     # i0502: wraps in the Drawer, the line is never cut off
+        flow_add(top, self.ins_sub_box, padx=(12, 0), shown=False)
         # 2.73.2: the picked row's item in a panel at the side (like Price checks) - it was a pop-up at the mouse
         main = tk.Frame(body, bg=P1)
         main.pack(fill="both", expand=True, padx=8, pady=(8, 8))
@@ -142,7 +144,8 @@ class InsightsPage:
             tv.pack(fill="both", expand=True)
             tv.tag_configure("star", foreground="#ffd9a8")
             from .chrome import EmptyState                    # 2.120.0: one empty look everywhere
-            empty = EmptyState(box)
+            empty = EmptyState(box, button=("Open Price Checks", lambda: self.shell.open("pricecheck"))
+                               if key == "seen" else None)          # d63 owner: the seen list's one button
             self.ins_tables[key] = (tv, empty)
             tv.bind("<<TreeviewSelect>>", lambda e, k=key: self.ins_show(k))
             return tv
@@ -173,10 +176,7 @@ class InsightsPage:
         self.ins_sub.set(ALL_SUB)
         if subs:
             self.ins_sub_box.config(values=subs)
-            if not self.ins_sub_box.winfo_ismapped():
-                self.ins_sub_box.pack(side="left", padx=(12, 0))
-        else:
-            self.ins_sub_box.pack_forget()
+        flow_show(self.ins_sub_box.master, self.ins_sub_box, bool(subs))
         self.refresh_insights()
 
     def ins_kind_fn(self, kind):
@@ -224,8 +224,12 @@ class InsightsPage:
             name = x["name"] or x["base"]
             iid = tv.insert("", "end", values=(x["price"] or fmt_div(x["div"]), name, mods, when))
             self.ins_seenmap[iid] = x
-        self._ins_empty(empty, not seen, "Nothing seen yet.\nIt fills in as your price checks find listings."
-                        if kind != "Relics" else "Relics aren't price-checked yet.")
+        self._ins_empty(empty, not seen, "No listings seen yet." if kind != "Relics" else "Relics aren't price-checked yet.")
+        if empty.btn is not None:                          # Relics have no price checks to open
+            if kind == "Relics" and empty.btn.winfo_manager():
+                empty.btn.pack_forget()
+            elif kind != "Relics" and not empty.btn.winfo_manager():
+                empty.btn.pack(pady=(12, 0))
 
     @staticmethod
     def ins_listing_mods(x):

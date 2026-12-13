@@ -2,12 +2,15 @@
 
 read_copy(text) reads the item with the game-data reader every price check uses (gamedata.read_item). match_mods
 finds each copied mod in Make an Item's mod list for that base (makeitem.options): its tier from the copy's own
-header when it has one, else from where its numbers sit. Craft Cost Tracker uses the same list as its mod pool:
-pool_names, side_of, filter_names and item_view. No entry ever shows a bare "#": a pool entry shows its range over
-every tier the base rolls, "+(10–119) to maximum Life", as Make an Item does."""
+header when it has one, else from where its numbers sit. A mod that list doesn't have is looked up over the whole
+game data, makeitem.game_options and makeitem.crafted_any: r191 owner, a fractured mod from another pool or an
+essence's mod is found too. Craft Cost Tracker uses the same list as its mod pool: pool_names, side_of,
+filter_names and item_view. No entry ever shows a bare "#": a pool entry shows its range over every tier the base
+rolls, "+(10–119) to maximum Life", as Make an Item does."""
 import re
 
 from .. import gamedata
+from .. import makeitem as MI
 from ..mods import strip_markup
 
 NOT_ITEM = "Not an item"
@@ -129,7 +132,7 @@ def match_mods(item_mods, opts):
         if got is None and len(lines) == 1 and lines[0].get("affix") is None:
             left.append(lines[0])
             continue
-        _add(mods, missed, got, lines)
+        _add(mods, missed, got or _outside(keys, lines), lines)
     while left:                                     # a plain copy writes a hybrid as two lines with no header
         first = left.pop(0)
         k1 = line_key(first.get("text"))
@@ -143,8 +146,20 @@ def match_mods(item_mods, opts):
             left.remove(pair[0])
             _add(mods, missed, pair[1], [first, pair[0]])
         else:
-            missed.append(first.get("text") or "")
+            got = _outside([k1], [first])
+            if got is None:
+                missed.append(first.get("text") or "")
+            else:
+                _add(mods, missed, got, [first])
     return mods, missed
+
+
+def _outside(keys, lines):
+    """r191 owner: a mod the base's own pool doesn't roll, looked up over the whole game data and the trade site's
+    crafted stats: a fractured mod from another pool, an essence's mod. None when the game data doesn't know it."""
+    side = _side_word(lines)
+    cands = MI.game_options(keys) + MI.crafted_any(keys, side)
+    return _pick(_find(keys, cands, side) or _find(keys, cands), lines)
 
 
 def _add(mods, missed, opt, lines):

@@ -9,11 +9,10 @@ areas - with your rank for each, and what the Session tracker learned.
     Replace all, Add and update, or Add new only (keep yours where they differ).
 Your ranks also count as your vote for the community map ranks (communitymods: hourly, anonymous)."""
 import json
-import os
 import re
 import time
 
-from .config import APP_DIR, RESOURCE_DIR, P, load_json, save_json
+from .config import load_json, save_json
 
 FILE, LEARNED, RANKS_FILE = "mapdata.json", "maps_learned.json", "map_ranks.json"
 RANKS = ("S", "A", "B", "C", "D", "Avoid")
@@ -26,15 +25,9 @@ _lib = None
 
 
 def _bundled():
-    for path in (P(FILE), os.path.join(RESOURCE_DIR, FILE), os.path.join(APP_DIR, FILE)):
-        try:
-            with open(path, encoding="utf-8") as f:
-                d = json.load(f)
-            if isinstance(d, dict) and isinstance(d.get("areas"), dict):
-                return d["areas"]
-        except Exception:
-            continue
-    return {}
+    from .core import datafiles                        # A54: one loader for every data file
+    d = datafiles.load(FILE, ok=lambda d: isinstance(d, dict) and isinstance(d.get("areas"), dict))
+    return d["areas"] if d else {}
 
 
 def learned():
@@ -244,7 +237,8 @@ def apply_import(incoming, mode):
 
 # ---------------------------------------------------------------- the community's ranks (downloaded by communitymods)
 def community():
-    """name -> {"rank": average letter, "score": 1-5, "votes": n, "avoid": n} (at least 2 votes)."""
+    """name -> {"rank": average letter, "score": 1-5, "votes": n, "avoid": n, "counts": {rank: n}}, 2 votes at
+    least."""
     d = load_json("community_mods.json", {})
     out = {}
     for row in d.get("maps", []) if isinstance(d, dict) else []:
@@ -260,5 +254,6 @@ def community():
         letter = min(SCORE, key=lambda k: abs(SCORE[k] - avg)) if scored else "Avoid"
         if counts.get("Avoid", 0) > scored:
             letter = "Avoid"
-        out[name] = {"rank": letter, "score": round(avg, 2), "votes": total, "avoid": counts.get("Avoid", 0)}
+        out[name] = {"rank": letter, "score": round(avg, 2), "votes": total, "avoid": counts.get("Avoid", 0),
+                     "counts": {k: int(counts.get(k, 0) or 0) for k in RANKS}}      # i0564: the side panel's bars
     return out

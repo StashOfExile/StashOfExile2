@@ -163,13 +163,27 @@ class Rates:
             except Exception:
                 buglog.caught()
 
+    def problem(self):
+        """The last fetch's problem in plain words for players; the raw error stays in self.error for the log.
+        i0502: players saw the Python error text."""
+        if not self.error:
+            return ""
+        if self.unreachable():
+            return "poe.ninja can't be reached. Check your connection."
+        return "poe.ninja sent no prices. The app tries again later."
+
+    def unreachable(self):
+        """True when the last fetch failed to reach poe.ninja at all: no connection, a timeout, a name not found."""
+        low = (self.error or "").lower()
+        return any(w in low for w in ("connection", "timed out", "timeout", "max retries", "resolve", "unreachable"))
+
     def status_text(self):
         a = self.age()
         if not self.table:
-            return "Rates: none yet" + (f" ({self.error})" if self.error else "")
+            return "Rates: none yet" + (f" · {self.problem()}" if self.error else "")
         mins = int(a // 60) if a is not None else 0
         ago_txt = "just now" if mins < 1 else f"{mins} min ago" if mins < 120 else f"{mins // 60} h ago"
-        return f"Rates: {self.source or 'poe.ninja'} · {ago_txt}" + ("  ⚠ " + self.error if self.error and a and a > 5400 else "")
+        return f"Rates: {self.source or 'poe.ninja'} · {ago_txt}" + ("  ⚠ " + self.problem() if self.error and a and a > 5400 else "")
 
     def equivalents(self, div, min_volume=5):
         """[(currency id, amount)] for the currencies people list in, worth a look next to a price in divines."""

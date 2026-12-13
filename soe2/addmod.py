@@ -4,6 +4,8 @@ import re
 
 from . import buglog
 
+AUGMENT_HEAD = "AUGMENT"               # Add mod's heading over the mods a socketed augment lets the item roll
+
 
 def _shape(text):
     """"+20(16-20)% to Cold Resistance" and "+#% to Cold Resistance" have one shape."""
@@ -18,8 +20,11 @@ def candidates(rec):
     if not it.get("gear") or not cls or str(it.get("rarity") or "").lower() == "unique":
         return []                                    # (r74: a unique - Megalomaniac - rolls no class mods)
     try:
+        from .core.rune_mods import tags_in
         from .gearbook import class_mods
-        rows = class_mods(cls, it.get("base"))
+        # n20261208d14: a rune's "Can roll Marksman modifiers" line opens Kolr's Hunt's prefixes and suffixes
+        lines = [m.get("text") for m in it.get("mods") or []]
+        rows = class_mods(cls, it.get("base"), tags_in(lines))
     except Exception:
         buglog.caught()
         return []
@@ -28,9 +33,10 @@ def candidates(rec):
     # 3.3.0 owner: a hybrid line (+# to maximum Mana with % Energy Shield) doesn't stand for the mod of its own -
     # only single mods the item has are left out
     have = {_shape(m.get("text")) for m in it.get("mods") or [] if not m.get("mid") or n[m["mid"]] < 2}
-    out = [{"text": r["text"], "kind": r["kind"], "desecrated": r.get("desecrated", False)}
+    out = [dict({"text": r["text"], "kind": r["kind"], "desecrated": r.get("desecrated", False)},
+                **({"rune": r["rune"]} if r.get("rune") else {}))
            for r in rows if _shape(r["text"]) not in have]
-    return out + crafted_rows(rows, have)
+    return out + crafted_rows([r for r in rows if not r.get("rune")], have)
 
 
 def crafted_rows(rows, have=()):

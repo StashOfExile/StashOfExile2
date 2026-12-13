@@ -9,6 +9,7 @@ from . import board as B
 from . import buglog
 from .config import load_json
 from .style import C
+from .ui import fieldmark
 
 VIEWS = ("Built-in", "Community", "Mine")
 OFFICIAL_KEY = {"regex": "regex", "trade": "trade"}
@@ -114,10 +115,12 @@ class SharePage:
         r1 = tk.Frame(box, bg=P1)
         r1.pack(fill="x", pady=(8, 0))
         tk.Label(r1, text="🔍", bg=P1, fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(0, 4))
-        q = ttk.Entry(r1, textvariable=q_var, width=22)
+        q = fieldmark.nolinks(ttk.Entry(r1, textvariable=q_var, width=22))
         q.pack(side="left")
         cleanguard.free(q)                                  # a search
         Tooltip(q, q_tip)
+        from .ui.hint import hint
+        hint(q, q_var, "Search favorites")
         view = SegBar(r1, list(VIEWS), value="Mine", command=lambda v: on_view(), size=10, pad=(12, 4))
         view.pack(side="left", padx=(12, 0))
         self.undo_button(r1, key, side="right")

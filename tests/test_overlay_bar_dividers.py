@@ -47,6 +47,7 @@ def bar(root, style, gw, gh, rank, timer, icons=False, own=False):
 
     def a8_bar(w, cv, P, want, x0, right, mid, sep, **kw):
         seen["right"] = right
+        seen["seps"].clear()                                # (Micro may draw its left side twice: the last one shows)
 
         def mark(x, *r):
             seen["seps"].append(x)
@@ -332,6 +333,22 @@ class SessionWindow(unittest.TestCase):
                 self.assertNotIn("(", tip)
             finally:
                 a.ov_quick_close()
+
+    def test_quick_settings_has_the_capture_switch(self):
+        """Owner, 3 Dec: Hide all overlay information from screen captures, beside Click-through."""
+        from soe2.ovquick import HIDECAP
+        a, _box = self.quick(False)
+        try:
+            every, todo = [], [a.ov_quick_win]
+            while todo:
+                todo += todo[0].winfo_children()
+                every.append(todo.pop(0))
+            texts = [c.cget("text") for c in every if isinstance(c, tk.Checkbutton)]
+            self.assertIn(HIDECAP, texts)
+            self.assertEqual(texts.index(HIDECAP), texts.index("Click-through") + 1)
+            self.assertIs(a.ovq_vars[HIDECAP], a.ovq_hidecap)
+        finally:
+            a.ov_quick_close()
 
     def test_340_quick_settings_and_the_overlay_page_agree(self):
         a, box = self.quick(False)

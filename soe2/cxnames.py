@@ -3,7 +3,6 @@
 2.92.0: what is left of the Arbitrage tab (exchange_page.py). Arbitrage read Grinding Gear Games' hourly Currency
 Exchange history and was removed: the app shows no flip routes or arbitrage. GGG lists that history as a public
 API, web.poecdn.com/api/currency-exchange, checked 4 Dec 2026. Nothing here makes a request."""
-import os
 
 HUB_NAMES = {"divine": "Divine Orb", "exalted": "Exalted Orb", "chaos": "Chaos Orb"}
 # 2.26.0: the history now names items by their game id; the three hubs are turned back into the short names the
@@ -16,18 +15,7 @@ def item_name(cid):
     if cid in HUB_NAMES:
         return HUB_NAMES[cid]
     if not _NAMES:
-        import json
-        from .config import APP_DIR, P
-        try:
-            from .config import RESOURCE_DIR
-        except ImportError:
-            RESOURCE_DIR = APP_DIR
-        for path in (P("cxnames.json"), os.path.join(RESOURCE_DIR, "cxnames.json"), os.path.join(APP_DIR, "cxnames.json")):
-            try:
-                with open(path, encoding="utf-8") as f:
-                    _NAMES.update(json.load(f))
-                break
-            except (OSError, ValueError):
-                continue
+        from .core import datafiles                    # A54: one loader for every data file
+        _NAMES.update(datafiles.load("cxnames.json", ok=lambda d: isinstance(d, dict), default={}))
         _NAMES.setdefault("_loaded", "1")
     return _NAMES.get(cid)

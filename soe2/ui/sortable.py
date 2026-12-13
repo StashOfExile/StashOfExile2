@@ -141,3 +141,16 @@ def in_sort_order(tree, rows):
         cell = lambda kw: (list(kw.get("values") or ()) + [""] * (at + 1))[at]  # noqa: E731
     by_id = dict(rows)
     return [(i, by_id[i]) for i in SK.order([(i, cell(kw)) for i, kw in rows], s.kinds[s.col], s.desc)]
+
+
+def fit_heading(tree, title, width):
+    """i0502: a column's width, at least wide enough for its heading and the sort mark, at this screen's font size."""
+    import tkinter.font as tkfont
+    from tkinter import ttk
+    try:
+        font = ttk.Style(tree).lookup("Treeview.Heading", "font") or "TkHeadingFont"
+        need = tkfont.Font(root=tree, font=font).measure(f"{title}{DOWN}") + 24
+    except tk.TclError:
+        buglog.caught()
+        need = 0
+    return max(int(width), need)

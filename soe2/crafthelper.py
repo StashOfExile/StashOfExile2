@@ -65,7 +65,7 @@ KINDS = {
     },
 }
 GOOD = ("S", "A")                      # what counts as a good mod in the advice
-SOURCE_WORD = {"you": "you", "players": "players", "market": "market", "default": "the app's default",
+SOURCE_WORD = {"you": "you", "players": "players", "market": "market", "default": "Default",
                "none": "not enough data yet"}
 LIFT_TIERS = ((3.0, "S"), (2.0, "A"), (1.5, "B"), (1.2, "C"))     # market: x the kind's middle price -> letter
 MARKET_MIN_N = 12

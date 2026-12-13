@@ -197,7 +197,7 @@ DEFAULTS = {
     "league": "",
     "good_div": 0.5,       # a mod is "good" if the cheapest listings with it cost at least this many divines
     "popups": True,
-    "sound": True,         # beep when a batch finishes
+    "sound": False,        # beep when a batch finishes; owner d61: sounds start off, the price check sound stays on
     "pc_sound": True,
     "pc_view": "One per row",   # 3.3.0 owner: Similar Listings' view (listingcard.VIEWS)      # 3.3.0 owner: the app's sound when a single price check finishes
     "toast_secs": 6,

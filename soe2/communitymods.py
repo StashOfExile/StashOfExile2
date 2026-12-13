@@ -126,7 +126,8 @@ def sent_state():
 # 2.121.1 (feedback: send unmatched_mods.txt to the cloud in a way that needs no input from anyone): the mod lines
 # your price checks couldn't match ride on the same switch and the same hourly batch - no new option. Only the wording
 # with every number as #, and the base type; never the item's name, never a note. The board publishes a line once
-# two installs sent it (GET /mods/unmatched). 3.4.0 check: no workflow, job or admin page reads them yet.
+# two installs sent it (GET /mods/unmatched). n20261130zi: admins see
+# the lines 3 or more installs sent on a read-only Review list; nothing matches them by itself.
 _UM_OK = re.compile(r"^[\w #%+\-.,'():/]{3,100}$")
 _UM_BASE = re.compile(r"^[\w ',.\-]{1,60}$")
 

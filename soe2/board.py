@@ -58,7 +58,8 @@ def call(method, path, params=None, body=None, get=None):
         return False, "The community board isn't set up yet."
     import requests
     # 3.3.0: reading the Calendar's events needs no account, so the key is not sent with it
-    anon = path.startswith(ANON) or (method == "GET" and path in ("/events", "/reports/hidden")) or \
+    # n20261130za: Patch Notes too, so every app gets the board's one kept answer
+    anon = path.startswith(ANON) or (method == "GET" and path in ("/events", "/reports/hidden", "/patchnotes")) or \
         (method == "POST" and path == "/reports")             # 3.3.0: a data report is never tied to your account
     tok = None if anon else session().get("token")
     headers = {"User-Agent": APP_UA, "X-SOE2": "1"}
@@ -164,6 +165,11 @@ def event_drafts():
 def event_save(data, eid=None):
     """Admins: post a new event, or change one. Saving a draft makes it live. eid is the board's own number."""
     return call("PUT", f"/events/{int(eid)}", body=data) if eid else call("POST", "/events", body=data)
+
+
+def event_keep_draft(data, eid):
+    """Admins: keep an edited draft as a draft. It stays in Drafts and reaches no player."""
+    return call("PUT", f"/events/{int(eid)}/draft", body=data)
 
 
 def event_delete(eid):

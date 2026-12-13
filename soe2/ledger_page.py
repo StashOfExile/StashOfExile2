@@ -20,6 +20,7 @@ from .style import C, MONO, ScrollArea, SegBar, Tooltip
 from .trade import listing_rules
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 from .ui.dropdown import dropdown
+from .ui import fieldmark
 
 
 def _hms(secs):
@@ -135,7 +136,7 @@ class SetupCards(tk.Frame):
                      fg=C["accent"] if ph is not None and ph >= 0 else C["red"] if ph is not None else C["muted"],
                      font=("Segoe UI", 16, "bold"))
         v.pack(side="left")
-        u = tk.Label(row, text="div / hour" if ph is not None else "not enough runs yet", bg=C["panel"],
+        u = tk.Label(row, text="div per hour" if ph is not None else "not enough runs yet", bg=C["panel"],
                      fg=C["muted"], font=("Segoe UI", 9))
         u.pack(side="left", padx=(8, 0), pady=(4, 0))
         bits += [s, row, v, u]
@@ -213,11 +214,12 @@ class LedgerPage:
         left.pack_propagate(False)
         lh = tk.Frame(left, bg=P2)
         lh.pack(fill="x")
-        tk.Label(lh, text="MY SETUPS", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold")).pack(side="left")
+        tk.Label(lh, text="MY STRATS", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold")).pack(side="left")
         ttk.Button(lh, text="＋ New strat", command=self.fl_new_strat, style="Quiet.TButton").pack(side="right")
         self.fl_list = SetupCards(left, self, bg=P2)
         self.fl_list.pack(fill="both", expand=True, pady=(8, 8))
-        ttk.Button(left, text="Compare setups", command=self.fl_compare).pack(fill="x")
+        self.fl_compare_btn = ttk.Button(left, text="Compare setups", command=self.fl_compare)
+        self.fl_compare_btn.pack(fill="x")
         tk.Label(left, text="Ctrl+click cards to compare a few. Right-click a card: rename, duplicate, delete.",
                  bg=P2, fg=C["muted"], font=("Segoe UI", 9), justify="left", anchor="w", wraplength=226).pack(
             fill="x", pady=(8, 0))
@@ -313,7 +315,7 @@ class LedgerPage:
         self.fl_sheet.pack(side="left")
         tk.Label(bar, text="Filter", bg=P1, fg=C["muted"]).pack(side="left", padx=(16, 4))
         self.fl_filter = tk.StringVar()
-        fe = ttk.Entry(bar, textvariable=self.fl_filter, width=24)
+        fe = fieldmark.nolinks(ttk.Entry(bar, textvariable=self.fl_filter, width=24))
         fe.pack(side="left")
         self.fl_filter.trace_add("write", lambda *a: self.fl_fill_sheet())
         Tooltip(fe, "Search notes and loot, or type >1 or <0 for profit per run.")
@@ -354,20 +356,23 @@ class LedgerPage:
         inner.place(relx=0.5, rely=0.42, anchor="center")
         tk.Label(inner, text="Does a farming setup make money?", bg=P1, fg="#ffffff",
                  font=("Segoe UI", 18, "bold")).pack()
-        tk.Label(inner, text="The Strat Tracker works it out from your own runs: what a run costs, what its loot is "
-                             "worth, and how many divines an hour that makes.", bg=P1, fg=C["text"],
-                 font=("Segoe UI", 10), wraplength=560, justify="center").pack(pady=(8, 16))
+        intro = tk.Label(inner, text="The Strat Tracker works it out from your own runs: what a run costs, what its "
+                                     "loot is worth, and how many divines an hour that makes.", bg=P1, fg=C["text"],
+                         font=("Segoe UI", 10), wraplength=560, justify="center")
+        intro.pack(pady=(8, 16))
         steps = tk.Frame(inner, bg=P1)
         steps.pack()
+        cards = []
         for i, (t, d) in enumerate((("Make a setup", "Ctrl+Alt+C your waystone and tablets in game. The app prices "
                                                      "them, so it knows what one run costs."),
                                     ("Play", "Runs are counted by themselves from the game's log file. Nothing "
                                                   "acts in the game."),
                                     ("Log your loot", "Every few runs a box asks for your drops (Ctrl+Alt+C each). You "
-                                                      "get profit per run and div / hour."))):
+                                                      "get profit per run and div per hour."))):
             c = tk.Frame(steps, bg=P2, padx=16, pady=12, highlightthickness=1, highlightbackground=C["line"],
                          width=180, height=160)
             c.grid(row=0, column=i, padx=8, sticky="n")
+            cards.append(c)
             c.pack_propagate(False)
             tk.Label(c, text=str(i + 1), bg=C["accent"], fg="#1a1206", font=("Segoe UI", 12, "bold"), width=2).pack(
                 anchor="w")
@@ -375,6 +380,7 @@ class LedgerPage:
                                                                                                    pady=(8, 2))
             tk.Label(c, text=d, bg=P2, fg=C["muted"], font=("Segoe UI", 9), wraplength=148, justify="left",
                      anchor="w").pack(fill="x")
+        f.bind("<Configure>", lambda e: self._fl_empty_fit(e.width, intro, cards), add="+")
         b = tk.Frame(inner, bg=P1)
         b.pack(pady=(16, 0))
         ttk.Button(b, text="＋ New strat", style="Primary.TButton", command=self.fl_new_strat).pack(side="left")   # 3.0.6: one way
@@ -382,6 +388,21 @@ class LedgerPage:
         ttk.Button(b, text="Import a CSV…", style="Quiet.TButton", command=self.fl_import_csv).pack(side="left",
                                                                                                  padx=(8, 0))
         return f
+
+    @staticmethod
+    def _fl_empty_fit(width, intro, cards):
+        """The Drawer: the three step cards go two or one to a row, and the line over them wraps, so none runs past
+        the page edge. Only the cards' places change."""
+        per = max(1, min(3, (width - 16) // 196))        # a card is 180 wide with 8 on each side
+        try:
+            if int(str(intro.cget("wraplength"))) != max(200, min(560, width - 32)):
+                intro.config(wraplength=max(200, min(560, width - 32)))
+            for i, c in enumerate(cards):
+                g = c.grid_info()
+                if (int(g["row"]), int(g["column"])) != (i // per, i % per):
+                    c.grid(row=i // per, column=i % per, pady=(16 if i >= per else 0, 0))
+        except (tk.TclError, KeyError, ValueError):
+            buglog.caught()
 
     def fl_new_strat(self):
         """3.0.6 (owner): ＋ New strat here is Find's - the same New strat page (one way to make one); Run this strat
@@ -413,6 +434,9 @@ class LedgerPage:
         if cur and not (len(keep) > 1 and cur["id"] in keep):       # (several picked for Compare: keep them)
             keep = [cur["id"]]
         cards.selection_set(keep)
+        b = getattr(self, "fl_compare_btn", None)                  # i0502 #41: gray with no setup to compare
+        if b is not None:
+            b.state(["!disabled"] if d["setups"] else ["disabled"])
         self.fl_fill_setup()
 
     def fl_pick(self):
@@ -695,7 +719,7 @@ class LedgerPage:
         opens."""
         d, s = self.fl_data(), self.fl_setup()
         p = d.get("pending")
-        every = int(s.get("every", L.EVERY)) if s else L.EVERY
+        every = L.every_of(s)
         done = 0
         if p and s and p.get("setup") == s["id"]:
             done = int(p.get("runs", 0))
@@ -825,7 +849,7 @@ class LedgerPage:
         cur = {"runs": l["runs"], "cost": l["cost"], "loot": l.get("loot") if l.get("loot") is not None else "",
                "profit": l.get("profit") if l.get("profit") is not None else "", "note": l.get("note") or ""}[key]
         v = tk.StringVar(value=str(cur))
-        ent = ttk.Entry(tv, textvariable=v)
+        ent = fieldmark.nolinks(ttk.Entry(tv, textvariable=v))
         ent.place(x=x, y=y, width=max(w, 80 if key != "note" else 240), height=h)
         ent.focus_set()
         ent.select_range(0, "end")
@@ -1279,7 +1303,7 @@ class LedgerPage:
     @staticmethod
     def fl_due(s, p):
         """Time for the loot box: N runs done (Later: one more)."""
-        return (p.get("runs", 0) >= s.get("every", L.EVERY) and not p.get("asked")
+        return (p.get("runs", 0) >= L.every_of(s) and not p.get("asked")
                 and p.get("runs", 0) >= p.get("later_at", 0))
 
     def fl_key_label(self):
@@ -1376,8 +1400,9 @@ class LedgerPage:
         top.pack(fill="x")
         tk.Label(top, text="Runs", bg=bg, fg=fg, font=(P["font"], 11)).pack(side="left")
         self.fl_box_runs = tk.StringVar(value=str(max(1, p.get("runs", 0)) if not p.get("manual") else max(1, p.get("runs", 0) or 1)))
-        self.fl_box_runs_box = ttk.Spinbox(top, from_=1, to=999, textvariable=self.fl_box_runs, width=4,
-                                           command=self.fl_box_recalc)
+        self.fl_box_runs_box = fieldmark.nolinks(
+            ttk.Spinbox(top, from_=1, to=999, textvariable=self.fl_box_runs, width=4,
+                        command=self.fl_box_recalc))
         self.fl_box_runs_box.pack(side="left", padx=(8, 8))
         self.fl_box_runs.trace_add("write", lambda *a: self.fl_box_recalc())
         tk.Label(top, text=f"since your last log · {_hms(secs)}", bg=bg, fg=mut, font=font).pack(side="left")
@@ -1392,8 +1417,9 @@ class LedgerPage:
         tk.Label(f2, text="Ctrl+Alt+C each drop in game, or a stash full of them, paste, or type \"7 Divine Orb\". "
                           "Each one is priced with poe.ninja.", bg=bg, fg=mut, font=(P["font"], 9), anchor="w",
                  justify="left", wraplength=420).pack(fill="x", pady=(0, 8))
-        self.fl_box_text = tk.Text(f2, height=4, bg=P["field"], fg=fg, insertbackground=fg, relief="flat",
-                                   highlightthickness=1, highlightbackground=P["line"], font=font, wrap="word")
+        self.fl_box_text = fieldmark.nolinks(
+            tk.Text(f2, height=4, bg=P["field"], fg=fg, insertbackground=fg, relief="flat",
+                    highlightthickness=1, highlightbackground=P["line"], font=font, wrap="word"))
         self.fl_box_text.pack(fill="x")
         self.fl_box_text.bind("<<Modified>>", self._fl_box_typed)
         self.fl_box_rows = tk.Frame(f2, bg=bg)
@@ -1409,7 +1435,7 @@ class LedgerPage:
                      anchor="w").grid(row=i, column=0, sticky="w", pady=2)
             v = tk.StringVar()
             self.fl_box_vars[key] = v
-            e = ttk.Entry(sums, textvariable=v, width=10)
+            e = fieldmark.nolinks(ttk.Entry(sums, textvariable=v, width=10))
             e.grid(row=i, column=1, sticky="w", padx=(8, 8))
             if key == "cost":
                 e.configure(state="readonly")
@@ -1422,7 +1448,8 @@ class LedgerPage:
         nrow.pack(fill="x", pady=(12, 0))
         tk.Label(nrow, text="Note", bg=bg, fg=fg, font=font).pack(side="left")
         self.fl_box_note = tk.StringVar()
-        ttk.Entry(nrow, textvariable=self.fl_box_note).pack(side="left", fill="x", expand=True, padx=(8, 0))
+        fieldmark.nolinks(
+            ttk.Entry(nrow, textvariable=self.fl_box_note)).pack(side="left", fill="x", expand=True, padx=(8, 0))
         w.bind("<Return>", lambda e: None if isinstance(e.widget, tk.Text) else self.fl_box_forward())
         self.fl_box_items, self._fl_box_typing = [], None
         self._fl_box_set = False
@@ -1448,6 +1475,8 @@ class LedgerPage:
     def fl_box_forward(self):
         st = getattr(self, "fl_box_steps", None)
         if st is None or getattr(self, "fl_box", None) is None:
+            return None
+        if st.last() and not fieldmark.ok_in(self.fl_box):     # owner, 9 Dec: no links in a run's note
             return None
         if st.last():
             return self.fl_box_log()
@@ -1587,7 +1616,7 @@ class LedgerPage:
             n = _num(self.fl_box_vars["profit"].get().replace("+", ""))
             secs = time.time() - self.fl_box_p.get("start", time.time())
             self.fl_box_vars["profit_note"].config(
-                text=f"{n * 3600 / secs:.1f} div / hour" if isinstance(n, float) and secs > 60 else "")
+                text=f"{n * 3600 / secs:.1f} div per hour" if isinstance(n, float) and secs > 60 else "")
         finally:
             self._fl_box_set = False
 
@@ -1710,7 +1739,7 @@ class LedgerPage:
         r.pack(fill="x", pady=(0, 8))
         tk.Label(r, text="Name", bg=P2, fg=C["muted"], width=6, anchor="w").pack(side="left")
         self.fl_ed_name = tk.StringVar(value=s["name"])
-        self.fl_ed_name_entry = ttk.Entry(r, textvariable=self.fl_ed_name, width=36)
+        self.fl_ed_name_entry = fieldmark.nolinks(ttk.Entry(r, textvariable=self.fl_ed_name, width=36))
         self.fl_ed_name_entry.pack(side="left", padx=(8, 0))
         r = tk.Frame(g, bg=P2)
         r.pack(fill="x")
@@ -1768,7 +1797,8 @@ class LedgerPage:
         self.fl_ed_tree_name = tk.StringVar(value=L.ATLAS_TREES[1])
         dropdown(add, self.fl_ed_tree_name, list(L.ATLAS_TREES), width=18, free=True).pack(side="left")
         self.fl_ed_tree_pts = tk.StringVar(value="10")
-        ttk.Spinbox(add, from_=0, to=400, textvariable=self.fl_ed_tree_pts, width=4).pack(side="left", padx=4)
+        fieldmark.nolinks(
+            ttk.Spinbox(add, from_=0, to=400, textvariable=self.fl_ed_tree_pts, width=4)).pack(side="left", padx=4)
         tk.Label(add, text="points", bg=P2, fg=C["muted"]).pack(side="left")
         ttk.Button(add, text="Add", command=self.fl_ed_add_tree, style="Quiet.TButton").pack(side="left", padx=(8, 0))
         tk.Label(a, text="YOUR ATLAS", bg=P2, fg=C["steel"], font=("Segoe UI", 9, "bold"), anchor="w").pack(
@@ -1797,8 +1827,9 @@ class LedgerPage:
         win.bind("<Control-v>", shot_key, add="+")
         tk.Label(a, text="Notes", bg=P2, fg=C["muted"],
                  font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(12, 2))
-        self.fl_ed_notes = tk.Text(a, height=4, bg=C["panel"], fg=C["text"], insertbackground=C["text"],
-                                   relief="flat", font=("Segoe UI", 9), wrap="word")
+        self.fl_ed_notes = fieldmark.nolinks(
+            tk.Text(a, height=4, bg=C["panel"], fg=C["text"], insertbackground=C["text"],
+                    relief="flat", font=("Segoe UI", 9), wrap="word"))
         self.fl_ed_notes.pack(fill="x")
         self.fl_ed_notes.insert("1.0", self.fl_ed_ver["atlas"].get("notes", ""))
         self.fl_ed_shot_paint()
@@ -1808,8 +1839,9 @@ class LedgerPage:
         er = tk.Frame(g, bg=P2)
         er.pack(fill="x", pady=(0, 8))
         tk.Label(er, text="Ask for the loot every", bg=P2, fg=C["text"]).pack(side="left")
-        self.fl_ed_every = tk.StringVar(value=str(s.get("every", L.EVERY)))
-        ttk.Spinbox(er, from_=1, to=100, textvariable=self.fl_ed_every, width=4).pack(side="left", padx=4)
+        self.fl_ed_every = tk.StringVar(value=str(L.every_of(s)))
+        fieldmark.nolinks(
+            ttk.Spinbox(er, from_=1, to=L.EVERY_MAX, textvariable=self.fl_ed_every, width=4)).pack(side="left", padx=4)
         tk.Label(er, text="runs", bg=P2, fg=C["text"]).pack(side="left")
         self.fl_ed_counting = tk.StringVar(value=s.get("counting", "auto"))
         for k, label in L.COUNTING.items():
@@ -1819,7 +1851,7 @@ class LedgerPage:
         xr.pack(fill="x", pady=(12, 0))
         tk.Label(xr, text="Other costs a run", bg=P2, fg=C["text"]).pack(side="left")
         self.fl_ed_extra = tk.StringVar(value=f"{self.fl_ed_ver.get('extra') or 0:g}")
-        ttk.Entry(xr, textvariable=self.fl_ed_extra, width=6).pack(side="left", padx=4)
+        fieldmark.nolinks(ttk.Entry(xr, textvariable=self.fl_ed_extra, width=6)).pack(side="left", padx=4)
         tk.Label(xr, text="div", bg=P2, fg=C["text"]).pack(side="left")
         self.fl_ed_extra.trace_add("write", lambda *a: self.fl_ed_cost())
         self._fl_ed_publish_page(head(f6, "Publish", "How people find it in Farming Strategies. Asked before anything "
@@ -1917,7 +1949,8 @@ class LedgerPage:
         row.pack(fill="x", pady=(0, 8))
         tk.Label(row, text="One line", bg=P2, fg=C["muted"], width=14, anchor="w").pack(side="left")
         self.fl_pub_sum = tk.StringVar(value=gd.get("summary", ""))
-        ttk.Entry(row, textvariable=self.fl_pub_sum, width=52).pack(side="left", fill="x", expand=True)
+        fieldmark.nolinks(
+            ttk.Entry(row, textvariable=self.fl_pub_sum, width=52)).pack(side="left", fill="x", expand=True)
         self.fl_pub_sum.trace_add("write", lambda *a: self.fl_pub_check())
         row = tk.Frame(a, bg=P2)
         row.pack(fill="x", pady=(0, 8))
@@ -1950,8 +1983,9 @@ class LedgerPage:
                 self.fl_pub_tags[t] = v
         tk.Label(a, text="STEPS - what you do, one per line", bg=P2, fg=C["steel"], font=("Segoe UI", 9, "bold"),
                  anchor="w").pack(fill="x", pady=(8, 2))
-        self.fl_pub_steps = tk.Text(a, height=4, bg=C["panel"], fg=C["text"], insertbackground=C["text"],
-                                    relief="flat", font=("Segoe UI", 9), wrap="word")
+        self.fl_pub_steps = fieldmark.nolinks(
+            tk.Text(a, height=4, bg=C["panel"], fg=C["text"], insertbackground=C["text"],
+                    relief="flat", font=("Segoe UI", 9), wrap="word"))
         self.fl_pub_steps.pack(fill="x")
         self.fl_pub_steps.insert("1.0", "\n".join(gd.get("steps") or base.get("steps") or []))
         self.fl_pub_steps.bind("<KeyRelease>", lambda e: self.fl_pub_check())
@@ -2090,13 +2124,13 @@ class LedgerPage:
         r = tk.Frame(card, bg=P1)
         r.pack(fill="x", pady=(4, 0))
         cnt = tk.StringVar(value=str(e.get("count", 1)))
-        ttk.Spinbox(r, from_=1, to=99, textvariable=cnt, width=3).pack(side="left")
+        fieldmark.nolinks(ttk.Spinbox(r, from_=1, to=99, textvariable=cnt, width=3)).pack(side="left")
         tk.Label(r, text="×", bg=P1, fg=C["muted"]).pack(side="left", padx=(2, 8))
         cnt.trace_add("write", lambda *a: self._fl_ed_int(e, "count", cnt))
         if kind != "waystones":
             tk.Label(r, text="lasts", bg=P1, fg=C["muted"]).pack(side="left")
             lasts = tk.StringVar(value=str(e.get("lasts", 10)))
-            ttk.Spinbox(r, from_=1, to=999, textvariable=lasts, width=4).pack(side="left", padx=4)
+            fieldmark.nolinks(ttk.Spinbox(r, from_=1, to=999, textvariable=lasts, width=4)).pack(side="left", padx=4)
             tk.Label(r, text="runs", bg=P1, fg=C["muted"]).pack(side="left", padx=(0, 8))
             lasts.trace_add("write", lambda *a: self._fl_ed_int(e, "lasts", lasts))
         auto = e.get("price_src", "auto") == "auto"
@@ -2104,7 +2138,7 @@ class LedgerPage:
                       font=(MONO, 9, "bold"))
         pl.pack(side="right")
         mine = tk.StringVar(value="" if auto or e.get("manual") is None else f"{e['manual']:g}")
-        ent = ttk.Entry(r, textvariable=mine, width=6)
+        ent = fieldmark.nolinks(ttk.Entry(r, textvariable=mine, width=6))
         ent.pack(side="right", padx=(0, 4))
         Tooltip(ent, "Your own price in divines. Empty uses the price checker's")
         mine.trace_add("write", lambda *a: self._fl_ed_manual(e, mine, pl))
@@ -2431,6 +2465,8 @@ class LedgerPage:
         self._say(f"Copied the stash search: {rx}", 8)
 
     def fl_ed_save(self):
+        if not fieldmark.ok_in(self.fl_ed_notes.winfo_toplevel()):     # owner, 9 Dec: no links in a setup
+            return None
         d, s = self.fl_data(), self.fl_ed_s
         ver = self.fl_ed_ver
         ver["atlas"]["notes"] = self.fl_ed_notes.get("1.0", "end-1c").strip()
@@ -2438,10 +2474,7 @@ class LedgerPage:
         s["guide"] = {k: v for k, v in self.fl_pub_guide().items() if v not in (None, "", [])}
         s["name"] = self.fl_ed_name.get().strip()[:60] or s["name"]
         s["strat"] = self.fl_ed_strats.get(self.fl_ed_strat.get())
-        try:
-            s["every"] = max(1, int(self.fl_ed_every.get()))
-        except ValueError:
-            pass
+        s["every"] = L.every_of({"every": self.fl_ed_every.get()}, L.every_of(s))
         s["counting"] = self.fl_ed_counting.get()
         cur = L.version(s)
         changed = L.what_changed(cur, ver) != "-"

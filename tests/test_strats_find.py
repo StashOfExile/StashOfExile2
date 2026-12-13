@@ -17,6 +17,7 @@ import tempfile
 import time
 import tkinter as tk
 import unittest
+from unittest import mock
 
 HOME = tempfile.mkdtemp(prefix="soe2-strats-")
 os.environ["HOME"] = os.environ["APPDATA"] = HOME
@@ -102,7 +103,7 @@ class Numbers(unittest.TestCase):
         for bit in ("1.1-3.6 div an hour", "middle is 2.4", "38 runs", "◆ You: 3.9"):
             self.assertIn(bit, ph["how"])
         self.assertEqual(ph["count"], "38 runs")
-        self.assertEqual(MM.per_hour(STRATS[1])["count"], "estimate")
+        self.assertEqual(MM.per_hour(STRATS[1])["count"], "Not verified")      # r191 owner: no tracked runs
         self.assertIsNone(MM.per_hour(dict(STRATS[1], est_profit=None)))
 
     def test_cost_written_out(self):
@@ -276,6 +277,32 @@ class Page(unittest.TestCase):
         self.pump()
         self.assertFalse(self.app.mm_detail_on)
         self.assertIsNone(self.app.mm_sel)
+
+    def test_sources_open_only_when_the_link_passes(self):
+        from soe2.core import linkallow as LA
+        from soe2.core import linkscan as LS
+        forum = sorted(LA.FIELDS["source"]["hosts"], key=len)[1]
+        new, old = "https://maxroll.gg/poe2/new-guide", "https://www.youtube.com/watch?v=abc"
+        srcs = [{"title": "Old guide", "url": old}, {"title": "New guide", "url": new},
+                {"title": "Forum post", "url": f"https://{forum}/r/pathofexile2/comments/x"},
+                {"title": "Other forum", "url": f"https://{forum}/r/other/x"}]
+        strats = [dict(STRATS[0], sources=srcs)] + STRATS[1:]
+        save_json(MM.FILE, {"schema": MM.SCHEMA, "revision": 1000, "strats": strats, "oneliners": []})
+        with mock.patch.object(LS, "ON", False), mock.patch.object(LS, "_save", lambda d: None):
+            LS.forget()
+            LS.hold(new)
+            self.app.mm_reload()
+            self.app.mm_open("breach-t15|community")
+            self.pump()
+            dv = self.app.mm_detail_cv
+            dv.redraw()
+            self.root.update()
+            self.assertIn("src0", dv.acts, "a link from before opens")
+            self.assertNotIn("src1", dv.acts, "a new link waits")
+            self.assertEqual(dv.tips.get("src1"), "Not checked yet")
+            self.assertIn("src2", dv.acts, "the forum's game board opens")
+            self.assertNotIn("src3", dv.acts, "another board on the forum does not")
+        LS.forget()
 
     def test_drawer(self):
         self.app._drawer = True

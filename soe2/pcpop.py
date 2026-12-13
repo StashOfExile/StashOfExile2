@@ -251,6 +251,15 @@ class PricePopup:
             pass
         return w
 
+    def pcpop_palette(self):
+        """The card's colors in the overlay style now: the Card layout has its own look, owner 5 Dec."""
+        from .overlaywin import pal
+        P = pal()
+        if card_layout() == "card":
+            from .ovcard.cardart import palette as card_palette
+            P = card_palette(P)
+        return P
+
     def _pcpop_window(self):
         """The card's window - the one that's open, or a new one."""
         from .overlaywin import OverlayWindow, pal
@@ -262,10 +271,7 @@ class PricePopup:
             except tk.TclError:
                 w = None
         if w is None:
-            P = pal()
-            if card_layout() == "card":                   # owner, 5 Dec: the Card layout has its own look
-                from .ovcard.cardart import palette as card_palette
-                P = card_palette(P)
+            P = self.pcpop_palette()
 
             def moved(x, y, ww, hh):
                 SETTINGS[self.GEO_KEY] = [int(x), int(y), int(ww), int(hh)]
@@ -636,17 +642,18 @@ class PricePopup:
         from .pricefmt import fmt_div
         from .trade import ago
         P = self.pp_P
-        inner = self.pp_inner
-        top = self.pp_cv.yview()[0] if inner.winfo_children() else 0.0
-        if card_layout() in ("compact", "card"):          # 3.4.1 owner (r105): the card lab's Compact card
-            self._pcpop_fill_compact(rec, P, inner)
+        outer = self.pp_inner
+        top = self.pp_cv.yview()[0] if outer.winfo_children() else 0.0
+        if card_layout() in ("compact", "card"):          # 3.4.1 owner (r105): the card lab's Compact card, which
+            self._pcpop_fill_compact(rec, P, outer)       # changes in place on its own
             self._pcpop_buttons(rec, top)
             return
-        self.pp_card = None
         if getattr(self, "_pp_refocus", None) is None:     # 3.0.1: a box you're in keeps the keyboard after a redraw
             self._pp_refocus = self._pcpop_box_focused()
-        for c in inner.winfo_children():
-            c.destroy()
+        # 3.4.8 owner: the card drew, then drew again. The new body is built out of sight in a page of its own and
+        # takes the old one's place in one step, so the card never shows half a body or jumps.
+        inner = tk.Frame(outer, bg=outer["bg"])
+        self.pp_card = None
         self.pp_wraps, self.pp_wraps_row = [], []
         self.pp_wraps_mod = []
         self.pp_ticks = []                                   # every box on the card - for drag-to-tick
@@ -754,7 +761,16 @@ class PricePopup:
                 f = listing_facts(e)
                 self._pcpop_listing(inner, P, f, body, head, cur_label, ago, RARITY_COL, lvl)
         tk.Frame(inner, bg=P["bg"], height=10).pack(fill="x")
+        self._pcpop_swap(outer, inner)
         self._pcpop_buttons(rec, top)
+
+    @staticmethod
+    def _pcpop_swap(outer, page):
+        """The page built out of sight takes the old pages' place: packed first, the old ones gone after."""
+        old = [c for c in outer.winfo_children() if c is not page]
+        page.pack(fill="both", expand=True)
+        for c in old:
+            c.destroy()
 
     def _pcpop_mods_searched(self, inner, P, rec, mods, body, head):
         """MODS SEARCHED: a tick per mod (drag across ticks to set many), Min / Max where the mod has a value, the

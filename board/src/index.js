@@ -23,6 +23,9 @@
 import RULES from "./schema.json";
 import GAMEWORDS from "./gamewords.json";           // 3.3.0: the game's own words the filter lets through
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
+import { linkCheck, linkOk, linkTextOk, scanProblem, OK as LINK_OK } from "./links.js";   // A34: one link checker
+import { linkProblem } from "./fieldrule.js";   // 3.5.0 owner: no links in typed text, URL fields aside
+import { groupUnmatched, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
 
 const DAY = 86400;
 const MAX_BODY = 24000;
@@ -103,11 +106,12 @@ export function textProblem(text) {
 }
 // 3.2.1 owner: "anything that accepts text input and can leave a person's computer" - every typed text in a post.
 // Left out: game text and patterns - item mods and bases, a regex, a trade query - and the fields the board sets.
+// sources: the strat's URL field, checked by sourceLinkOk and sourceTextOk in validateStrat.
 const NOT_TYPED = new Set(["id", "updated", "author", "regex", "query", "patch", "mods", "key_mods", "base", "rarity",
-  "kind", "atlas_image", "masters", "atlas_trees", "ledger", "category", "type", "tags", "items_raw"]);
+  "kind", "atlas_image", "masters", "atlas_trees", "genesis_tree", "ledger", "category", "type", "tags", "items_raw"]);
 export function postProblem(data, key = "") {
-  if (NOT_TYPED.has(key)) return null;
-  if (typeof data === "string") return textProblem(data);
+  if (NOT_TYPED.has(key) || key === "sources") return null;
+  if (typeof data === "string") return typedProblem(data);
   if (Array.isArray(data)) {
     for (const x of data) { const p = postProblem(x, key); if (p) return p; }
     return null;
@@ -116,6 +120,11 @@ export function postProblem(data, key = "") {
     for (const [k, v] of Object.entries(data)) { const p = postProblem(v, k); if (p) return p; }
   }
   return null;
+}
+// 3.5.0 owner, 9 Dec: every field is a URL field or a no-links field. Typed text gets both checks; a URL field gets
+// its own link check instead.
+export function typedProblem(text) {
+  return linkProblem(text) || textProblem(text);
 }
 const typedPart = (body) => String(body || "").split("\n\n**App**")[0];
 const APPROVALS = 2, REVIEWER_DAYS = 14, REPORTER_DAYS = 7, AWAY_DAYS = 30;
@@ -152,6 +161,19 @@ export function atlasTreesOk(t) {
     v.every((x) => typeof x === "string" && /^[0-9]{1,6}$/.test(x)));
 }
 // end atlasTreesOk
+
+// The nodes a Breach strat takes on the Genesis Tree: one list of the game's node ids, checked as atlas_trees' lists.
+const GENESIS_MAX = 250;
+export function genesisTreeOk(v) {
+  return Array.isArray(v) && v.length <= GENESIS_MAX && new Set(v).size === v.length &&
+    v.every((x) => typeof x === "string" && /^[0-9]{1,6}$/.test(x));
+}
+// end genesisTreeOk
+
+// A strat's source links: the "source" field's rules in links.js, one list with the app's in linkallow.js.
+export const sourceLinkOk = (url) => linkOk(url, "source");
+export const sourceTextOk = (text) => linkTextOk(text, "source");
+// end sourceLinkOk
 
 export function validateStrat(s) {
   if (!s || typeof s !== "object" || Array.isArray(s)) return ["a strat must be an object"];
@@ -200,6 +222,8 @@ export function validateStrat(s) {
   }
   if (s.atlas_trees !== undefined && !atlasTreesOk(s.atlas_trees))
     out.push(`atlas_trees must be {tree: [node id, ...]}, up to ${ATLAS_TREE_MAX} ids a tree, for ` + ATLAS_TREES.join(", "));
+  if (s.genesis_tree !== undefined && !genesisTreeOk(s.genesis_tree))
+    out.push(`genesis_tree must be [node id, ...], up to ${GENESIS_MAX} ids`);
   if (s.ledger !== undefined) {
     const lg = s.ledger;
     if (!lg || typeof lg !== "object" || Array.isArray(lg) || !Object.entries(lg).every(([k, v]) =>
@@ -213,8 +237,8 @@ export function validateStrat(s) {
     if (!ok) out.push('waystone_tiers must be {"min": 1-16, "max": 1-16} with min <= max');
   }
   if (s.sources !== undefined && (!Array.isArray(s.sources) || s.sources.length > 10 || !s.sources.every((x) => x && typeof x.url === "string" &&
-    /^https?:\/\//.test(x.url) && x.url.length <= 300 && String(x.title ?? "").length <= 120)))
-    out.push('sources must be a list of {"title", "url"} with http(s) links');
+    sourceLinkOk(x.url) && x.url.length <= 300 && String(x.title ?? "").length <= 120 && sourceTextOk(String(x.title ?? "")))))
+    out.push("sources must be a list of {\"title\", \"url\"} with https links from known Path of Exile sites or YouTube");
   const unknown = Object.keys(s).filter((k) => !RULES.order.includes(k));
   if (unknown.length) out.push("unknown field(s): " + unknown.sort().join(", "));
   return out;
@@ -481,6 +505,8 @@ const MIGRATIONS = [
   "UPDATE revisions SET data = json_remove(data, '$.atlas_image') WHERE json_extract(data, '$.atlas_image') IS NOT NULL",
   "DELETE FROM snapshots WHERE k = '/official'",
   "DELETE FROM meta WHERE k = 'patch_feed'",                    // 3.4.1: the forum address nothing reads any more
+  // n20261130zj, d66 A: unmatched mod lines an admin marked resolved; the line's key and when, nothing about who
+  "CREATE TABLE IF NOT EXISTS unmatched_resolved (key TEXT PRIMARY KEY, at INTEGER NOT NULL)",
 ];
 // Free plan: a database stamped with this list's signature needs none of it again, so a cold start reads one meta row
 // instead of running every statement (some scan a whole table) and the once-only checks. A statement that fails for
@@ -621,7 +647,7 @@ async function join(req, env) {
   const { name } = await readBody(req);
   const clean = String(name || "").trim();
   if (!NAME.test(clean)) return fail(400, "Pick a name of 2-24 letters, numbers, spaces, _ . or -.");
-  if (nameProblem(clean)) return fail(400, nameProblem(clean));
+  if (linkProblem(clean) || nameProblem(clean)) return fail(400, linkProblem(clean) || nameProblem(clean));
   if (clean.toLowerCase() === "former member") return fail(400, "That name isn't allowed - pick another.");
   const day = today();
   const ip = await ipKey(req, env, "join");
@@ -663,7 +689,7 @@ async function rename(req, env, me) {
   const { name } = await readBody(req);
   const clean = String(name || "").trim();
   if (!NAME.test(clean)) return fail(400, "Pick a name of 2-24 letters, numbers, spaces, _ . or -.");
-  if (nameProblem(clean)) return fail(400, nameProblem(clean));
+  if (linkProblem(clean) || nameProblem(clean)) return fail(400, linkProblem(clean) || nameProblem(clean));
   if (clean.toLowerCase() === "former member") return fail(400, "That name isn't allowed - pick another.");
   if (await nameTaken(env, clean, me.id)) return fail(409, "Someone on the board already has that name - pick another.");
   // 2.85.0 (feedback): your name is permanent - it can change once every RENAME_DAYS days
@@ -780,7 +806,7 @@ async function createPost(req, env, me) {
   const kind = KINDS.includes(body.kind) ? body.kind : "strat";
   const today = await env.DB.prepare("SELECT COUNT(*) AS n FROM posts WHERE author_id = ? AND created > ?").bind(me.id, now() - DAY).first();
   if (today.n >= Number(env.POSTS_PER_DAY || 10) && !me.admin) return fail(429, "That's enough posts for today - try again tomorrow.");
-  const r = prepare(kind, body.data ?? {}, me, null);
+  const r = await scanned(env, prepare(kind, body.data ?? {}, me, null));
   if (r.probs) return json({ error: r.dirty || "Not in the standard layout: " + r.probs[0], problems: r.probs }, 400);
   let basedOn = Number(body.based_on) || null;                     // 2.85.0: a copy credits the post it came from
   if (basedOn && !(await env.DB.prepare("SELECT 1 AS x FROM posts WHERE id = ?").bind(basedOn).first())) basedOn = null;
@@ -829,7 +855,14 @@ const authorName = async (env, row) => row.author_name ??
 
 // the post's own author keeps the author field, whoever writes the version
 async function prepareFor(env, row, data) {
-  return prepare(row.kind, data ?? {}, { name: await authorName(env, row) }, row.id);
+  return scanned(env, prepare(row.kind, data ?? {}, { name: await authorName(env, row) }, row.id));
+}
+
+// A34: a post's links pass the link safety scan too, when LINK_SCAN is "1"
+async function scanned(env, r) {
+  if (!r.data || !Array.isArray(r.data.sources)) return r;
+  const why = await scanProblem(env, r.data.sources.map((x) => x?.url));
+  return why ? { probs: [why], dirty: why } : r;
 }
 
 async function updatePost(req, env, me, id) {
@@ -838,7 +871,7 @@ async function updatePost(req, env, me, id) {
   if (row.author_id !== me.id) return fail(403, "only its author can change it - use Suggest an edit");
   if (!(await allowance(env, "edit", me.id, limitFor(env, "edit")))) return fail(429, "That's enough edits for today.");
   const body = await readBody(req);
-  if (body.note && textProblem(String(body.note))) return fail(400, textProblem(String(body.note)));
+  if (body.note && typedProblem(String(body.note))) return fail(400, typedProblem(String(body.note)));
   const r = await prepareFor(env, row, body.data);
   if (r.probs) return json({ error: r.dirty || "Not in the standard layout: " + r.probs[0], problems: r.probs }, 400);
   const old = JSON.parse(row.data);
@@ -865,7 +898,7 @@ async function suggest(req, env, me, id) {
   const body = await readBody(req);
   const note = String(body.note || "").trim();
   if (note.length < 3) return fail(400, "Say in a few words what you changed and why.");
-  if (textProblem(note)) return fail(400, textProblem(note));
+  if (typedProblem(note)) return fail(400, typedProblem(note));
   const r = await prepareFor(env, row, body.data);
   if (r.probs) return json({ error: r.dirty || "Not in the standard layout: " + r.probs[0], problems: r.probs }, 400);
   const old = JSON.parse(row.data);
@@ -922,7 +955,7 @@ async function revAction(req, env, me, rid) {
   const row = await getPost(env, me, rev.post_id);
   if (!row) return fail(404, "not found");
   const { action, why } = await readBody(req);
-  if (why && textProblem(String(why))) return fail(400, textProblem(String(why)));
+  if (why && typedProblem(String(why))) return fail(400, typedProblem(String(why)));
   const owner = row.author_id === me.id || me.admin;
   const t = now();
   if (action === "withdraw") {
@@ -1119,7 +1152,7 @@ async function report(req, env, me, id) {
   const row = await getPost(env, me, id);
   if (!row) return fail(404, "not found");
   if (row.author_id === me.id) return fail(400, "That's your own post.");
-  if (body.reason && textProblem(String(body.reason))) return fail(400, textProblem(String(body.reason)));
+  if (body.reason && typedProblem(String(body.reason))) return fail(400, typedProblem(String(body.reason)));
   if (!(await allowance(env, "report", me.id, limitFor(env, "report")))) return fail(429, "That's enough reports for today.");
   await env.DB.prepare("INSERT OR IGNORE INTO reports (post_id, user_id, reason, created) VALUES (?, ?, ?, ?)")
     .bind(id, me.id, String(body.reason || "").slice(0, 200), now()).run();
@@ -1192,7 +1225,7 @@ async function lbSend(req, env, me) {
     const cls = String(e?.cls ?? "").trim(), secs = Number(e?.secs);
     if (!LB_CATS.includes(cat) || !key || key.length > 80 || !league || league.length > 60 || cls.length > 40 ||
         !isFinite(secs) || secs < LB_FLOOR[cat] || secs > LB_CEIL[cat] ||
-        textProblem(key) || textProblem(league) || textProblem(cls)) { bad++; continue; }   // 3.2.1: a private league's name
+        typedProblem(key) || typedProblem(league) || typedProblem(cls)) { bad++; continue; }   // 3.2.1: a private league's name
     const level = Math.max(0, Math.min(100, Math.floor(Number(e.level) || 0)));
     const deaths = Math.max(0, Math.min(999, Math.floor(Number(e.deaths) || 0)));
     // 2.89.3: only the day is kept - the exact second would show when (and in which time zone) someone plays
@@ -1268,7 +1301,7 @@ async function lbReport(req, env, me, id) {
   if (row.user_id === me.id) return fail(400, "That's your own time.");
   if (!(await allowance(env, "report", me.id, limitFor(env, "report")))) return fail(429, "That's enough reports for today.");
   const { reason } = await readBody(req);
-  if (reason && textProblem(String(reason))) return fail(400, textProblem(String(reason)));
+  if (reason && typedProblem(String(reason))) return fail(400, typedProblem(String(reason)));
   await env.DB.prepare("INSERT OR IGNORE INTO lb_reports (lb_id, user_id, reason, created) VALUES (?, ?, ?, ?)")
     .bind(id, me.id, String(reason || "").slice(0, 200), now()).run();
   const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM lb_reports WHERE lb_id = ?").bind(id).first()).n;
@@ -1466,14 +1499,16 @@ function eventProblem(d, nowSecs) {
   const name = String(d.name ?? "").replace(/\s+/g, " ").trim();
   if (!name) return "it needs a name";
   if (name.length > EVENT_NAME_MAX) return `the name is over ${EVENT_NAME_MAX} letters`;
-  const bad = textProblem(name) || textProblem(String(d.note ?? ""));
+  const bad = typedProblem(name) || typedProblem(String(d.note ?? ""));
   if (bad) return bad;
   if (String(d.note ?? "").length > EVENT_NOTE_MAX) return "the note is too long";
   if (!Number.isInteger(d.start) || d.start <= 0 || Math.abs(d.start - nowSecs) > EVENT_FAR) return "that start is not a real date";
   const end = d.end ?? 0;
   if (!Number.isInteger(end) || end < 0 || (end && end < d.start) || end > d.start + EVENT_FAR) return "it ends before it starts";
   const link = String(d.link ?? "");
-  if (link && (!/^https:\/\/[^\s<>"']+$/.test(link) || link.length > EVENT_LINK_MAX)) return "the link must start with https://";
+  const linkWhy = link ? linkCheck(link, "event") : LINK_OK;
+  if (linkWhy !== LINK_OK || link.length > EVENT_LINK_MAX)
+    return "the link must start with https://" + ([LINK_OK, "Use https://"].includes(linkWhy) ? "" : ". " + linkWhy);
   return null;
 }
 const eventClean = (d) => ({ kind: d.kind, name: String(d.name).replace(/\s+/g, " ").trim(), start: d.start,
@@ -1495,7 +1530,7 @@ async function eventDrafts(env, me) {
 async function eventSave(req, env, me, id = 0) {
   if (!canPostEvents(me)) return fail(403, "admins only");
   const d = await readBody(req);
-  const why = eventProblem(d, now());
+  const why = eventProblem(d, now()) || (d.link ? await scanProblem(env, [String(d.link)]) : null);
   if (why) return fail(400, why);
   const e = eventClean(d);
   if (id) {                                           // a change, or an admin approving a draft: it goes live
@@ -1510,6 +1545,19 @@ async function eventSave(req, env, me, id = 0) {
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'live', ?7, ?8)`).bind(e.kind, e.name, e.start, e.end, e.link, e.note, me.id, now()).run();
   await uncache("/events");
   return json({ event: eventOut({ id: made?.meta?.last_row_id, ...e }) }, 201);
+}
+// 3.5.0 owner: Save as draft. An admin's edits to a draft stay a draft: players never see it and it stays in Drafts
+async function eventKeepDraft(req, env, me, id) {
+  if (!canPostEvents(me)) return fail(403, "admins only");
+  const d = await readBody(req);
+  const why = eventProblem(d, now()) || (d.link ? await scanProblem(env, [String(d.link)]) : null);
+  if (why) return fail(400, why);
+  const e = eventClean(d);
+  const done = await env.DB.prepare(`UPDATE events SET kind = ?1, name = ?2, start = ?3, end = ?4, link = ?5, note = ?6,
+    by_id = ?7, at = ?8 WHERE id = ?9 AND status = 'draft'`)
+    .bind(e.kind, e.name, e.start, e.end, e.link, e.note, me.id, now(), id).run();
+  if (!done?.meta?.changes) return fail(404, "no such draft");
+  return json({ event: eventOut({ id, ...e }) });
 }
 async function eventDelete(env, me, id) {
   if (!canPostEvents(me)) return fail(403, "admins only");
@@ -1604,6 +1652,13 @@ function steamDrafts(appid, items, nowSecs) {
   }
   return out;
 }
+// n20261130za owner (Free plan): /patchnotes is the same for every app, so it is kept in Cloudflare's cache and one
+// snapshot row. Patch day then costs requests only, not a meta read per app. New notes drop both.
+const PATCH_SNAP_SECS = 3600;
+async function patchUnsnap(env) {
+  try { await env.DB.prepare("DELETE FROM snapshots WHERE k = '/patchnotes'").run(); } catch (_e) { /* it expires on its own */ }
+  await uncache("/patchnotes");
+}
 async function steamCheck(env, force = false) {
   const last = Number(await metaGet(env, "steam_at")) || 0;
   if (!force && now() - last < STEAM_EVERY) return { checked: false, added: 0 };
@@ -1619,14 +1674,17 @@ async function steamCheck(env, force = false) {
       read += 1;
     } catch (_e) { continue; }                          // Steam is down: the next check tries again
     if (String(appid) === "2694490") {                  // 3.3.0 owner: big patches' notes are on Steam too
-      const found = items.filter((it) => /\b(patch notes?|hotfix)\b/i.test(it?.title ?? ""))
+      const all = items.filter((it) => /\b(patch notes?|hotfix)\b/i.test(it?.title ?? ""))
         .map((it) => ({ title: patchText(it.title), url: patchText(it.url ?? ""), at: Number(it.date) || 0 }));
+      const found = [];
+      for (const f of all) if (!(await scanProblem(env, [f.url]))) found.push(f);     // A34: off unless LINK_SCAN is "1"
       if (found.length) {
         const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
         const m = patchMerge(kept, found, now());
         if (m.added) {
           await metaSet(env, "patch_notes", JSON.stringify(m.list));
           await metaSet(env, "patch_new_at", now());
+          await patchUnsnap(env);                         // n20261130za: every app sees the new notes within 10 minutes
         }
         await metaSet(env, "patch_read_at", now());
       }
@@ -1651,12 +1709,18 @@ async function steamCheck(env, force = false) {
 // whatever AUTO_EVENTS says). A dismissed one is not drafted again. The game's log says nothing about sales.
 const SALE_ANCHOR = Date.UTC(2026, 5, 19) / 1000, SALE_EVERY = 21 * 86400, SALE_LASTS = 4 * 86400;
 const SALE_NEAR = 3 * 86400;
-function saleNext(nowSecs) {
-  const n = Math.ceil((nowSecs - SALE_LASTS - SALE_ANCHOR) / SALE_EVERY);
-  return SALE_ANCHOR + Math.max(0, n) * SALE_EVERY;
+// n20261204h owner: the 3 weeks count from the last sale an admin posted that has started; June 19 until there is one
+function saleNext(nowSecs, anchor = SALE_ANCHOR) {
+  const n = Math.ceil((nowSecs - SALE_LASTS - anchor) / SALE_EVERY);
+  return anchor + Math.max(0, n) * SALE_EVERY;
+}
+async function saleAnchor(env) {
+  const row = await env.DB.prepare("SELECT MAX(start) AS s FROM events WHERE kind = 'sale' AND status = 'live' AND start <= ?1")
+    .bind(now()).all();
+  return Number(row.results[0]?.s) || SALE_ANCHOR;
 }
 async function saleCheck(env) {
-  const start = saleNext(now());
+  const start = saleNext(now(), await saleAnchor(env));
   if (now() < start || now() >= start + SALE_LASTS) return { drafted: false };   // only while it runs
   const near = await env.DB.prepare("SELECT 1 AS x FROM events WHERE kind = 'sale' AND ABS(start - ?1) < ?2 LIMIT 1")
     .bind(start, SALE_NEAR).all();
@@ -1716,7 +1780,7 @@ function patchMerge(kept, found, nowSecs) {
   const keys = new Set((kept ?? []).map(patchKey));
   let added = 0;
   for (const f of found ?? []) {
-    if (!patchIsPoe2(f.title) || !/^https:\/\//.test(f.url) || by.has(f.url) || keys.has(patchKey(f))) continue;
+    if (!patchIsPoe2(f.title) || !linkOk(f.url, "news") || by.has(f.url) || keys.has(patchKey(f))) continue;
     keys.add(patchKey(f));
     by.set(f.url, { title: f.title.slice(0, 160), url: f.url, at: f.at || nowSecs, seen: nowSecs });
     added++;
@@ -1753,7 +1817,7 @@ function reportProblem(d) {
     const v = d[k] ?? "";
     if (typeof v !== "string" || v.length > max || /[\u0000-\u0009\u000b-\u001f]/.test(v)) return `the ${k} is too long`;
   }
-  return textProblem(String(d.note ?? "")) || textProblem(String(d.item ?? ""));
+  return typedProblem(String(d.note ?? "")) || typedProblem(String(d.item ?? ""));
 }
 async function reportSend(req, env) {
   if (!/^application\/json/i.test(req.headers.get("content-type") || "") || req.headers.get("x-soe2") !== "1")
@@ -1844,14 +1908,55 @@ async function campaignZones(env) {
     after: best[r.act + "|" + r.zone] || "" })) });
 }
 
-// 2.121.1: the mod lines installs couldn't match, pooled (2 or more installs, last 90 days) - read by the weekly
-// "Unmatched mods" workflow. Wording and base type only.
+// 2.121.1: the mod lines installs couldn't match, pooled (2 or more installs, last 90 days). No workflow reads it; admins
+// see the Review list at /admin/unmatched. Wording and base type only.
 async function unmatchedMods(env) {
   const rows = await env.DB.prepare(`SELECT text, COUNT(*) AS n, MAX(base) AS base, MAX(updated) AS last
     FROM unmatched_mods WHERE updated > ?1 GROUP BY text HAVING COUNT(*) >= 2 ORDER BY n DESC LIMIT 1000`)
     .bind(now() - 90 * 86400).all();
   return json({ unmatched: rows.results.map((r) => ({ text: r.text, n: r.n, base: r.base, last: r.last })) });
 }
+
+// ------------------------------------------------------------------ unmatched review
+// n20261130zi, d63 owner 9 Dec: a Review list only, nothing is matched. Once a day, the first hourly run
+// after 05:00 UTC groups the lines 3 or more installs sent in the last 30 days and keeps the list in one meta row.
+// It reads unmatched_mods and changes nothing in it. It downloads nothing. Admins read the list; it holds counts
+// only, never an install id or a base type.
+async function unmatchedReviewJob(env) {
+  const t = now(), day = new Date(t * 1000).toISOString().slice(0, 10);
+  if (new Date(t * 1000).getUTCHours() < 5) return false;
+  if ((await metaGet(env, "unmatched_review_day")) === day) return false;
+  await metaSet(env, "unmatched_review_day", day);       // set first: two runs at the same time make one list
+  const rows = await env.DB.prepare("SELECT text, cid, updated FROM unmatched_mods WHERE updated > ?1 LIMIT 20000")
+    .bind(t - REVIEW_DAYS * 86400).all();
+  await metaSet(env, "unmatched_review", JSON.stringify({ at: t, groups: groupUnmatched(rows.results, REVIEW_MIN) }));
+  return true;
+}
+
+async function unmatchedReview(env, me) {
+  if (!me?.admin) return fail(403, "admins only");
+  let kept = {};
+  try { kept = JSON.parse((await metaGet(env, "unmatched_review")) || "{}"); } catch (_e) { kept = {}; }
+  const all = Array.isArray(kept.groups) ? kept.groups : [];
+  const rows = await env.DB.prepare("SELECT key, at FROM unmatched_resolved LIMIT 20000").all();
+  const done = new Map(rows.results.map((r) => [r.key, Number(r.at) || 0]));
+  return json({ at: Number(kept.at) || 0, days: REVIEW_DAYS, min: REVIEW_MIN,
+    groups: all.filter((g) => !done.has(unmatchedKey(g?.text))), week: unmatchedWeek(all, done, now()) });
+}
+
+// d66 A, owner 10 Dec: an admin marks a line resolved and it leaves the Review list; undo puts it back. Any roll of
+// the line resolves it. Only the line's key and the time are kept, never who resolved it.
+async function unmatchedResolve(req, env, me) {
+  if (!me?.admin) return fail(403, "admins only");
+  const { text, undo } = await readBody(req);
+  const key = unmatchedKey(text);
+  if (!key || key.length > 200) return fail(400, "no mod line");
+  if (undo === true) await env.DB.prepare("DELETE FROM unmatched_resolved WHERE key = ?1").bind(key).run();
+  else await env.DB.prepare("INSERT INTO unmatched_resolved (key, at) VALUES (?1, ?2) ON CONFLICT(key) DO NOTHING")
+    .bind(key, now()).run();
+  return json({ ok: true, text: unmatchedShown(text), resolved: undo !== true });
+}
+// unmatched review: end
 
 async function modRatings(env) {
   const rows = await env.DB.prepare(`SELECT key, SUM(value = 'high') AS high, SUM(value = 'normal') AS normal,
@@ -1934,7 +2039,7 @@ async function bugReport(req, env) {
   const version = String(b.version || "?").slice(0, 30);
   if (title.length < 4 || text.length < 10)
     return fail(400, idea ? "Say what you'd like: a title and a few words." : "Say what happened: a title and a few words.");
-  const dirty = textProblem(title) || textProblem(typedPart(text));
+  const dirty = typedProblem(title) || typedProblem(typedPart(text));
   if (dirty) return fail(400, dirty);
   const day = today();
   const ip = await ipKey(req, env, "bug");
@@ -2043,8 +2148,8 @@ export default {
       // 3.3.0: poe.ninja's prices for every app, cached here - no database work on this path
       if (path.startsWith("/ninja/") && req.method === "GET") return tradeStamp(await ninjaProxy(req, url, ctx), env);
       await migrate(env);
-      try { await housekeeping(env); } catch (_e) { /* next request */ }
-      // Steam news: the hourly job looks every 6 hours (Free plan: no meta read on every request)
+      // n20261130h (Free plan): the day's sweep and Steam news are the hourly job's alone, so a cold start reads one
+      // meta row, the schema stamp, and a warm request reads none
       if (path === "/" || path === "/health") return json({ ok: true, schema: RULES.schema });
       await countDownload(req, env, path);                                                  // 3.3.0
       if (path === "/auth/join" && req.method === "POST") return join(req, env);
@@ -2061,7 +2166,8 @@ export default {
       if (path === "/maps/ratings") return cached("/maps/ratings", CACHE_SECS, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
       if (path === "/campaign/zones") return campaignZones(env);
       if (path === "/events" && req.method === "GET") return tradeStamp(await cached("/events", CACHE_SECS, () => eventList(env)), env);   // 3.3.0: no account needed
-      if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization")) return tradeStamp(await patchList(env, null), env);
+      if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization"))
+        return tradeStamp(await cached("/patchnotes", CACHE_SECS, () => snapshot(env, "/patchnotes", PATCH_SNAP_SECS, () => patchList(env, null))), env);
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);
       if (path === "/bugs" && req.method === "POST") return bugReport(req, env);
@@ -2092,7 +2198,10 @@ export default {
       if (path === "/me/inbox" && req.method === "GET") return inbox(env, me);
       if (path === "/errors" && req.method === "GET") return errorList(env, me, url);          // 2.137.0: admins
       if (path === "/downloads" && req.method === "GET") return downloadList(env, me);         // 3.3.0: admins
+      if (path === "/admin/unmatched" && req.method === "GET") return unmatchedReview(env, me);   // n20261130zi: admins
+      if (path === "/admin/unmatched/resolve" && req.method === "POST") return unmatchedResolve(req, env, me);   // d66 A
       const ev = /^\/events\/(\d+)$/.exec(path);
+      const evd = /^\/events\/(\d+)\/draft$/.exec(path);
       if (path === "/events/drafts" && req.method === "GET") return eventDrafts(env, me);
       if (path === "/reports" && req.method === "GET") return reportList(env, me);
       const rp = /^\/reports\/(\d+)$/.exec(path);
@@ -2101,6 +2210,7 @@ export default {
       if (path === "/patchnotes" && req.method === "GET") return patchList(env, me);
       if (path === "/events" && req.method === "POST") return eventSave(req, env, me);
       if (ev && req.method === "PUT") return eventSave(req, env, me, Number(ev[1]));
+      if (evd && req.method === "PUT") return eventKeepDraft(req, env, me, Number(evd[1]));
       if (ev && req.method === "DELETE") return eventDelete(env, me, Number(ev[1]));
       if (path === "/admin/names/sweep" && req.method === "POST") return sweepNames(env, me);
       if (path === "/review" && req.method === "GET") return reviewQueue(env, me);
@@ -2140,6 +2250,7 @@ export default {
       await housekeeping(env).catch(() => null);
       await steamCheck(env).catch(() => null);
       await saleCheck(env).catch(() => null);
+      await unmatchedReviewJob(env).catch(() => null);      // n20261130zi: the admins' Review list, once a day
     })());
   },
 };

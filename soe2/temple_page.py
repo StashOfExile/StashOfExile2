@@ -9,7 +9,7 @@ import tkinter as tk
 from . import buglog
 from . import temple as TM
 from .config import SETTINGS, save_json
-from . import cleanguard as _cleanguard
+from .ui import fieldmark
 
 
 class TemplePage:
@@ -17,6 +17,8 @@ class TemplePage:
 
     def temple_on(self):
         from . import features as FEAT
+        if TM.TEMPLE_LOCKED:                                       # 3.4.8 owner: off for now, everywhere
+            return False
         return bool(TM.cfg().get("on")) and FEAT.on("overlay")     # (its one switch: Overlay › Helpers)
 
     def vaal_lens_on(self):
@@ -36,6 +38,8 @@ class TemplePage:
         return on
 
     def temple_set(self, on):
+        if TM.TEMPLE_LOCKED:                                       # 3.4.8 owner: never switched on while locked
+            on = False
         TM.cfg()["on"] = bool(on)
         if not on:
             self.temple_pad_close()                         # 2.136.0
@@ -804,10 +808,10 @@ class TemplePage:
         fold = tk.Label(body, bg=P["bg"], fg=P["muted"], font=(P["font"], self.ov_font(8), "bold"), anchor="w",
                         cursor="hand2")
         fold.pack(fill="x", pady=(8, 0))
-        t = tk.Text(body, bg=P.get("field") or P["cell_bg"], fg=P["text"], insertbackground=P["text"], relief="flat",
+        t = fieldmark.free(           # owner, 9 Dec: the notepad is the player's own, any words and links
+            tk.Text(body, bg=P.get("field") or P["cell_bg"], fg=P["text"], insertbackground=P["text"], relief="flat",
                     highlightthickness=1, highlightbackground=P["line"], wrap="word", height=4, width=1, font=f10, padx=8,
-                    pady=4)                         # (width=1: it fills the card - 80 characters stretched it off screen)
-        _cleanguard.free(t)        # 3.3.0: a notepad: notes take any words
+                    pady=4))                         # (width=1: it fills the card - 80 characters stretched it off screen)
         t.insert("1.0", c.get("notes") or "")
         t.bind("<FocusOut>", lambda _e: self._temple_pad_keep(), add="+")
         t.bind("<KeyRelease>", lambda _e: self._temple_pad_soon(), add="+")

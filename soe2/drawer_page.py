@@ -1117,7 +1117,7 @@ class DrawerHost:
         st = self.drawer_st
         if st.eff != "drawer" or D.GAME_CLOSED[0]:     # r123 owner: away, the tab stays; as_drawer() means shown
             return None
-        if not self.drawer_handle_on():                   # r193 owner: no handle; the Drawer key still works
+        if not self.drawer_handle_on():                   # owner, 9 Dec: switched off, no handle; the key still works
             return None
         from . import gamemon                             # 3.4.1 owner (monitors): every read in the app's pixels
         held = getattr(self, "_tab_held", None)
@@ -1148,9 +1148,8 @@ class DrawerHost:
         return int(x), y, arrow
 
     def drawer_handle_on(self):
-        """r193 owner, 10 Dec: the Drawer handle is off. 3.4.6 has no switch, so a saved setting from a newer test
-        build is not read here."""
-        return bool(D.HANDLE)
+        """Settings › General › Window: Show the Drawer handle. Off by default, r193 owner, 10 Dec."""
+        return bool(self.drawer_cfg().get("handle", D.HANDLE))
 
     def drawer_inner_rect(self):
         """(x, y, w, h) of the Drawer as drawn - Tk's own window area, in the pixels the tab is placed in."""
@@ -1189,8 +1188,8 @@ class DrawerHost:
         return bool(fg) and bool(own) and int(fg) == int(own)
 
     def drawer_tab_place(self):
-        if not self.drawer_handle_on():                   # r193 owner: off - no handle window is built, no game
-            tab = getattr(self, "drawer_tab", None)       # window search on the tick; one already shown hides
+        if not self.drawer_handle_on():                   # r193 owner: switched off - no handle window is built, no
+            tab = getattr(self, "drawer_tab", None)       # game window search on the tick; one already shown hides
             if tab is not None and getattr(tab, "wanted", True):
                 tab.hide()
                 tab._at = None
@@ -1392,7 +1391,8 @@ class DrawerHost:
         lab = dict(bg=P2, fg=C["text"])
         v = self._drawer_vars = {"shape": tk.StringVar(value=self.drawer_st.shape),
                                  "side": tk.StringVar(value=c["side"]),
-                                 "click": tk.BooleanVar(value=bool(c.get("click_away", True)))}
+                                 "click": tk.BooleanVar(value=bool(c.get("click_away", True))),
+                                 "handle": tk.BooleanVar(value=bool(c.get("handle", D.HANDLE)))}
         r1 = tk.Frame(row, bg=P2)
         r1.pack(fill="x")
         tk.Label(r1, text="Window", **lab).pack(side="left", padx=(0, 8))
@@ -1425,8 +1425,13 @@ class DrawerHost:
                         command=self._drawer_click_pick).pack(side="left")
         tk.Label(r3, text="once you've used the Drawer - a price check's quiet show stays", bg=P2, fg=C["muted"],
                  font=("Segoe UI", 9)).pack(side="left", padx=(8, 0))
+        r4 = tk.Frame(row, bg=P2)
+        r4.pack(fill="x", pady=(8, 0))
+        hb = ttk.Checkbutton(r4, text="Show the Drawer handle", variable=v["handle"], command=self._drawer_handle_pick)
+        hb.pack(side="left")
+        Tooltip(hb, "The small tab on the screen edge that opens the Drawer.")
         from .style import flowify
-        for r_ in (r1, r2, r3):                          # D3: each row wraps at Drawer width
+        for r_ in (r1, r2, r3, r4):                      # D3: each row wraps at Drawer width
             flowify(r_)
         self._drawer_settings_paint()
 
@@ -1469,6 +1474,12 @@ class DrawerHost:
     def _drawer_side_pick(self):
         if self._drawer_vars["side"].get() != self.drawer_cfg()["side"]:
             self.drawer_flip_side()
+
+    def _drawer_handle_pick(self):
+        """Show the Drawer handle: off hides the tab immediately; on puts it back on the next placing."""
+        self.drawer_cfg()["handle"] = bool(self._drawer_vars["handle"].get())
+        save_json("settings.json", SETTINGS)
+        self.drawer_tab_place()
 
     def _drawer_click_pick(self):
         on = bool(self._drawer_vars["click"].get())
@@ -1588,7 +1599,7 @@ class DrawerStrip(tk.Frame):
                                                                               "it back)"),
                               ("side", app.drawer_flip_side, "The Drawer on the other side of the game"),
                               ("full", app.drawer_full, "Full window"),
-                              ("dock", app.drawer_dock, "The Drawer: the app over the game's side - remembered")):
+                              ("dock", app.drawer_dock, "The Drawer: the app on the game's side - remembered")):
             b = IconButton(self, self.ICONS[key], cmd)
             self.btns[key] = (b, Tooltip(b, tip))
         TH.subscribe(lambda t: self.paint(), owner=self)
@@ -1709,7 +1720,7 @@ class DrawerStrip(tk.Frame):
             self._caps(t, bg, k, "full")
         self.say.config(text=text)
         tips = {"full": "Full window",
-                "dock": "Drawer: the app over the game's side - remembered" if k else
+                "dock": "Drawer: the app on the game's side - remembered" if k else
                         "Set a Drawer key first in Settings › Keybinds",
                 "away": "Put away" + (f" ({k} or Esc)" if k else " (Esc)") + ": the app is off screen",
                 "side": "Move to the " + ("right" if side == "left" else "left") + " side of the game"}

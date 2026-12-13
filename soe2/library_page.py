@@ -9,6 +9,7 @@ from .chrome import section as chrome_section
 from .pricefmt import fmt_div
 from . import cleanguard as _cleanguard
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 DEF_SHORT = {"ar": "AR", "ev": "EV", "es": "ES"}
 MORE = "lib-more"                                   # the mod list's "… more" row: it stays last however it sorts
@@ -36,7 +37,7 @@ class LibraryPage:
         tk.Label(bar, text="Search", **lab).pack(side="left", padx=(0, 8))
         self.lib_q = tk.StringVar()
         self.lib_q.trace_add("write", lambda *a: self.root.after_idle(self.lib_fill))
-        ttk.Entry(bar, textvariable=self.lib_q, width=30).pack(side="left")
+        fieldmark.nolinks(ttk.Entry(bar, textvariable=self.lib_q, width=30)).pack(side="left")
         self.lib_info = tk.Label(bar, text="", anchor="w", padx=16, justify="left", wraplength=300, **lab)   # (2.98.0)
         self.lib_info.pack(side="left", fill="x", expand=True)
 
@@ -118,8 +119,9 @@ class LibraryPage:
                                                                                               padx=(0, 8))
         ttk.Button(btns, text="Clear", style="Quiet.TButton",
                    command=lambda: (self.lib_in.delete("1.0", "end"), self.lib_check())).pack(side="left")
-        self.lib_in = tk.Text(right, height=9, bg=C["odd"], fg=C["text"], insertbackground=C["text"], relief="flat",
-                              highlightthickness=1, highlightbackground=C["line"], font=(MONO, 9), wrap="none")
+        self.lib_in = fieldmark.nolinks(
+            tk.Text(right, height=9, bg=C["odd"], fg=C["text"], insertbackground=C["text"], relief="flat",
+                    highlightthickness=1, highlightbackground=C["line"], font=(MONO, 9), wrap="none"))
         _cleanguard.free(self.lib_in)        # 3.3.0: the game's own text, pasted
         self.lib_in.pack(fill="x")
         self._lib_typed = None
@@ -137,8 +139,9 @@ class LibraryPage:
                                       font=("Segoe UI", 10, "bold"))
         self.lib_price_lbl.pack(side="left", fill="x", expand=True)
         self.lib_rid = None
-        self.lib_out = tk.Text(right, bg=P2, fg=C["text"], relief="flat", highlightthickness=0, font=("Segoe UI", 10),
-                               wrap="word", cursor="arrow")
+        self.lib_out = fieldmark.shown(
+            tk.Text(right, bg=P2, fg=C["text"], relief="flat", highlightthickness=0, font=("Segoe UI", 10),
+                    wrap="word", cursor="arrow"))
         self.lib_out.pack(fill="both", expand=True, pady=(8, 0))
         for tag, kw in (("h", dict(foreground=C["accent"], font=("Segoe UI", 10, "bold"))),
                         ("k", dict(foreground=C["muted"])), ("good", dict(foreground=C["green"])),

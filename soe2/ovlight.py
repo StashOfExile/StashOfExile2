@@ -443,7 +443,7 @@ class LightOverlay:
     def _lt_menus(self, w, cv, P, x, y, anchor="e", right=None, step=0):
         """Notes ▾ / Calc ▾ / Regex ▾ / Vendor ▾ (MergedOverlay draws them). -> the far edge."""
         x = self._mg_bar_buttons(w, cv, P, x, y, anchor=anchor, right=right, step=step)
-        self._lt_halo_tags(cv, P, ("mg_start", "mg_notes", "mg_calc", "mg_regex", "mg_rates", "mg_vendor"))
+        self._lt_halo_tags(cv, P, ("mg_start", "mg_notes", "mg_calc", "mg_stopwatch", "mg_regex", "mg_rates", "mg_vendor"))
         return x
 
     def _lt_menus_w(self, cv, P):
@@ -623,7 +623,7 @@ class LightOverlay:
         def sep(x):
             cv.create_line(x, mid - u(12), x, mid + u(12), fill=P["line"], tags=("mg",))
             return x + u(10)
-        x = self.a8_bar(w, cv, P, want, pad, None, mid, sep, map_w=u(160)) + u(10) if want["timer"] else pad
+        x = self._lt_micro_left(w, cv, P, want, spot, pad, mid, sep) if want["timer"] else pad
         if self.bar_buttons_on():
             x = sep(x)
             mw = self._lt_menus_w(cv, P)
@@ -636,6 +636,28 @@ class LightOverlay:
         W = x + self._lt_glyphs_w(cv, P) + pad
         self._lt_glyphs(w, cv, P, W - pad, mid)
         return W, H
+
+    def _lt_micro_left(self, w, cv, P, want, spot, pad, mid, sep):
+        """Micro's left side, as wide as it needs - but the whole Bar never wider than the game's XP bar. On a 16:10
+        screen it was up to a third wider and reached past both ends of the XP bar: then the left side is
+        drawn again with the room the XP bar leaves, and gives way as the other styles' Bars do. -> where it ends."""
+        u = self._u
+        items, keys, seps = set(cv.find_all()), set(self.tk_ov_lbls), []
+        x = self.a8_bar(w, cv, P, want, pad, None, mid, seps.append, map_w=u(160)) + u(10)
+        limit = spot[2] if spot else 0
+        cb_w = max(self._lt_fm(cv, P, 9).measure("00:00 PM") if self.tracker_cfg().get("clock", True) else 0,
+                   self.ov_badge_size(cv, P)[0])
+        rest = ((u(10) + self._lt_menus_w(cv, P) + u(6)) if self.bar_buttons_on() else 0) + u(10) + cb_w + u(8) + \
+            u(10) + self._lt_glyphs_w(cv, P) + pad
+        if limit <= 0 or x + rest <= limit + u(40):       # a little past the XP bar's ends, as on 16:9, is fine
+            for sx in seps:                                # the dividers, once the left side is kept
+                sep(sx)
+            return x
+        for i in set(cv.find_all()) - items:
+            cv.delete(i)
+        for k in set(self.tk_ov_lbls) - keys:
+            self.tk_ov_lbls.pop(k, None)
+        return self.a8_bar(w, cv, P, want, pad, max(pad, limit - rest - u(10)), mid, sep) + u(10)
 
     # ---------------------------------------------------------------- Panels
     def _lt_hairline_panel(self, w, cv, P, want, spot, piece):

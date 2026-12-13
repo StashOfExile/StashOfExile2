@@ -91,7 +91,7 @@ TARGET_RANGE = {"level": (1, 100), "act": (1, 6), "act_done": (1, 6), "maps": (1
                 "boss": (1, 100), "networth": (1, 100000), "divhour": (1, 1000), "farm": (1, 1000)}
 STOCK_TEXT = "Stock up for the league"
 # the tool a goal's count comes from: (the words, the page) - one click from the goal
-SOURCE = {"networth": ("Wealth", "wealth"), "divhour": ("Map Profit", "mapprofit"),
+SOURCE = {"networth": ("Wealth", "wealth"), "divhour": ("Map Profit", "stats"),
           "stock": ("Stockpile in Exchange Rates", "rates"), "farm": ("Farming Strategies", "money"),
           "boss": ("Leaderboards", "leaderboards")}
 # pinnacle arenas by their boss, where the name is known - the rest go by the arena's name

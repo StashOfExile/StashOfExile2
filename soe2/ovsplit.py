@@ -461,7 +461,7 @@ class SplitOverlay:
         for what in [t for t in tools if t != "app"]:
             x = self._sp_tool(w, cv, P, what, x, r1)
         row1 = x - u(12)
-        self._lt_halo_tags(cv, P, ("mg_notes", "mg_calc", "mg_regex", "mg_rates", "mg_vendor", "mg_app"))
+        self._lt_halo_tags(cv, P, ("mg_notes", "mg_calc", "mg_stopwatch", "mg_regex", "mg_rates", "mg_vendor", "mg_app"))
         x = x0
         if "app" in tools:
             x = self._sp_tool(w, cv, P, "app", x0, r2)

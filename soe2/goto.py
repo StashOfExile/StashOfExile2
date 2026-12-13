@@ -10,6 +10,7 @@ import tkinter as tk
 from .inplace import set_cfg
 from . import buglog
 from . import themes as TH
+from .ui import fieldmark
 
 MAX_ROWS = 9
 KIND_ORDER = {"Page": 0, "Feature": 1, "Tab": 2, "Part": 3, "Setting": 4}
@@ -22,7 +23,7 @@ FEATURE_AT = {
     "Favours prices": OV, "Filter in the Ritual window": OV,
     "Session timer": ("tracker", "Sessions"), "Session timer on its own": ("tracker", "On the Overlay"),
     "Trade Whisper Watcher": OV, "Quick settings": OV, "Reset position": ("tracker", "Options"),
-    "Layout": ("tracker", "Appearance"), "Style": ("tracker", "Appearance"), "Theme": ("settings", "Appearance"),
+    "Layout": ("tracker", "Layout and Style"), "Style": ("tracker", "Layout and Style"), "Theme": ("settings", "Appearance"),
     "Regex keys": ("regex", None), "Data pack": ("crafthelper", None),
     "Scan stash": ("wealth", None), "Clear All": ("checks", None), "Manually Add": ("checks", None),
     "Keybinds": ("settings", "Keybinds"), "Read Key": ("settings", "Keybinds"), "Features": ("settings", "Features"), "Setup": ("settings", "Features"),
@@ -52,6 +53,31 @@ def score(q, title, words):
     return s
 
 
+def ranked(q, entries, limit=MAX_ROWS):
+    """The rows to show for q, best first. r191 step 44: a row whose title holds none of the typed words matched only
+    on the words behind it, such as Credits for "exchange helper"; it shows only when no row matches on its title."""
+    q = q.strip()
+    hits = []
+    for e in entries:
+        s = score(q, e[1], e[3])
+        if s:
+            hits.append((-s, KIND_ORDER.get(e[0], 9), e[1].lower(), e))
+    if not q:
+        hits = [h for h in hits if h[3][0] == "Page"]
+    elif any(h[0] < -1 for h in hits):
+        hits = [h for h in hits if h[0] < -1]
+    hits.sort(key=lambda h: h[:3])
+    out, seen = [], set()
+    for h in hits:
+        e = h[3]
+        place = (e[1].strip().lower(), getattr(e[4], "key", None) or e[2])
+        if place in seen:
+            continue
+        seen.add(place)
+        out.append(e)
+    return out[:limit]
+
+
 def tab_of(frames, w):
     """The tab a widget sits on, for a page that says which frame is which tab (Shell.tab_frames[key]: {tab: frame})
     - or None."""
@@ -74,6 +100,27 @@ def owner_key(w):
     return None
 
 
+def _at(key, fn):
+    """fn, marked with the page it opens, for one_per_place."""
+    fn.key = key
+    return fn
+
+
+def one_per_place(rows):
+    """i0502 item 14: one thing found as a Feature, a Tab and a Part of the same page is one row, the kind that comes
+    first in KIND_ORDER. Rows not marked with a page, Settings, all stay."""
+    best = {}
+    for i, r in enumerate(rows):
+        key = getattr(r[4], "key", None)
+        if key is None:
+            continue
+        k = (r[1].strip().lower(), key)
+        if k not in best or KIND_ORDER.get(r[0], 9) < KIND_ORDER.get(rows[best[k]][0], 9):
+            best[k] = i
+    keep = set(best.values())
+    return [r for i, r in enumerate(rows) if getattr(r[4], "key", None) is None or i in keep]
+
+
 class GoTo:
     """The Ctrl+K box. GoTo(app).show()"""
 
@@ -82,7 +129,11 @@ class GoTo:
 
     # ---- what can be found
     def entries(self):
-        """[(kind, title, where, words, open)]"""
+        """[(kind, title, where, words, open)]: one row per place, i0502 item 14."""
+        return one_per_place(self._entries())
+
+    def _entries(self):
+        """[(kind, title, where, words, open)], with the page key each opens as the open function's .key."""
         sh = self.app.shell
         out = []
         from . import sidebar as SB
@@ -100,10 +151,10 @@ class GoTo:
             from .names import OLD                 # (an old name still finds the page: Rate Mods -> Mod Lab)
             olds = " ".join(o for o, new in OLD.items() if new == m.title)
             out.append(("Page", m.title, where_of(key), f"{m.title} {olds} {getattr(m, 'blurb', '')}",
-                        lambda k=key: sh.open(k)))
+                        _at(key, lambda k=key: sh.open(k))))
             for tab in sh.tab_titles(key):
                 out.append(("Tab", tab, f"{where_of(key)} › {m.title}".lstrip(" ›"), f"{tab} {m.title}",
-                            lambda k=key, t=tab: sh.open_tab(k, t)))
+                            _at(key, lambda k=key, t=tab: sh.open_tab(k, t))))
         from .names import FEATURES
         for name in FEATURES:
             key, tab = FEATURE_AT.get(name, (None, None))
@@ -114,7 +165,8 @@ class GoTo:
                 m = sh.modules[key]
                 place = f"{where_of(key)} › {m.title}".lstrip(" ›") + (f" › {tab}" if tab else "")
                 out.append(("Feature", name, place, f"{name} {m.title}",
-                            lambda k=key, t=tab: sh.open_tab(k, t) if t and t in sh.tab_titles(k) else sh.open(k)))
+                            _at(key, lambda k=key, t=tab: sh.open_tab(k, t) if t and t in sh.tab_titles(k)
+                                else sh.open(k))))
         from . import chrome
         seen = set()
         for title, note, w in list(chrome.INDEX):
@@ -133,7 +185,7 @@ class GoTo:
             tab = tab_of(getattr(sh, "tab_frames", {}).get(key), w)     # nav phase 2: a part on a page's tab opens that tab
             out.append(("Part", title, f"{where_of(key)} › {m.title}".lstrip(" ›") + (f" › {tab}" if tab else ""),
                         f"{title} {note} {m.title}",
-                        lambda k=key, t=tab: sh.open_tab(k, t) if t else sh.open(k)))
+                        _at(key, lambda k=key, t=tab: sh.open_tab(k, t) if t else sh.open(k))))
         try:
             for page, frame, title, words in self.app.settings_index():
                 out.append(("Setting", title, f"Settings › {page}", words,
@@ -175,8 +227,9 @@ class GoTo:
         top.pack(fill="x")
         tk.Label(top, text="⌕", bg=surf, fg=t.c("accent_2") if t else mut, font=("Segoe UI Symbol", 16)).pack(side="left")
         self.q = tk.StringVar()
-        self.entry = tk.Entry(top, textvariable=self.q, bg=surf, fg=txt, insertbackground=txt, relief="flat",
-                              font=("Segoe UI", 12), width=48, highlightthickness=0, bd=0)
+        self.entry = fieldmark.nolinks(
+            tk.Entry(top, textvariable=self.q, bg=surf, fg=txt, insertbackground=txt, relief="flat",
+                     font=("Segoe UI", 12), width=48, highlightthickness=0, bd=0))
         self.entry.pack(side="left", fill="x", expand=True, padx=(12, 12))
         tk.Label(top, text="Esc", bg=surf, fg=mut, font=("Segoe UI", 9), padx=4,
                  highlightthickness=1, highlightbackground=line).pack(side="right")
@@ -308,16 +361,7 @@ class GoTo:
             buglog.caught()
 
     def refresh(self):
-        q = self.q.get().strip()
-        hits = []
-        for e in self._all:
-            s = score(q, e[1], e[3])
-            if s:
-                hits.append((-s, KIND_ORDER.get(e[0], 9), e[1].lower(), e))
-        if not q:
-            hits = [h for h in hits if h[3][0] == "Page"]
-        hits.sort(key=lambda h: h[:3])
-        self.rows = [h[3] for h in hits[:MAX_ROWS]]
+        self.rows = ranked(self.q.get(), self._all)
         self.sel = 0
         self.paint()
 
@@ -344,6 +388,15 @@ class GoTo:
             none.pack_forget()
         while len(ws) > len(self.rows):
             ws.pop()[0].destroy()
+        with TH.raw():                     # r191 owner: on a light theme the picked row was re-toned to near-black
+            self._paint_rows(ws, surf, hov, txt, mut, acc)
+        try:
+            self._place()
+        except tk.TclError:
+            pass
+
+    def _paint_rows(self, ws, surf, hov, txt, mut, acc):
+        """The rows in the theme's own colors, as they are: the caller holds TH.raw()."""
         for i, (kind, title, where, _w, _fn) in enumerate(self.rows):
             on = i == self.sel
             bg = hov if on else surf
@@ -367,7 +420,3 @@ class GoTo:
             set_cfg(k, text=kind, bg=bg, fg=mut)
             set_cfg(t_, text=title, bg=bg, fg=txt)
             set_cfg(w_, text=where, bg=bg, fg=mut)
-        try:
-            self._place()
-        except tk.TclError:
-            pass

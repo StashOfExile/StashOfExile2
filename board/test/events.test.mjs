@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { linkCheck, linkOk, scanProblem, OK as LINK_OK } from "../src/links.js";
+import { linkProblem } from "../src/fieldrule.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
@@ -32,6 +34,7 @@ let NOW = 1795000000;
 const now = () => NOW;
 const readBody = async (req) => req.body;
 const textProblem = (t) => (String(t).includes("BADWORD") ? "Please keep it clean" : null);
+const typedProblem = (t) => linkProblem(t) || textProblem(t);
 const meta = {};
 const metaGet = async (_e, k) => meta[k] ?? null;
 const metaSet = async (_e, k, v) => { meta[k] = String(v); };
@@ -43,8 +46,10 @@ const fetchStub = async (url, opts) => {
   return { ok: true, json: async () => ({ appnews: { newsitems: FEEDS[appid] ?? [] } }) };
 };
 const uncache = async () => {};                                 // the Cloudflare cache: not in tests
-const E = new Function("json", "fail", "now", "readBody", "textProblem", "metaGet", "metaSet", "fetch", "uncache",
-  code + "; return { eventProblem, eventList, eventDrafts, eventSave, eventDelete, canPostEvents, steamKind, steamStart, steamTime, steamDrafts, steamCheck, eventCheckNow, saleNext, saleCheck };")(json, fail, now, readBody, textProblem, metaGet, metaSet, fetchStub, uncache);
+const E = new Function("json", "fail", "now", "readBody", "textProblem", "typedProblem", "metaGet", "metaSet", "fetch", "uncache",
+  "linkCheck", "linkOk", "scanProblem", "LINK_OK",
+  code + "; return { eventProblem, eventList, eventDrafts, eventSave, eventKeepDraft, eventDelete, canPostEvents, steamKind, steamStart, steamTime, steamDrafts, steamCheck, eventCheckNow, saleNext, saleCheck };")(json, fail, now, readBody, textProblem, typedProblem, metaGet, metaSet, fetchStub, uncache,
+  linkCheck, linkOk, scanProblem, LINK_OK);
 
 const admin = { id: "a1", admin: 1 }, user = { id: "u1", admin: 0 }, banned = { id: "a2", admin: 1, banned: 1 };
 const good = { kind: "league", name: "  League   start ", start: NOW + 86400, end: 0, link: "https://example.com/x", note: "" };
@@ -66,6 +71,9 @@ bad({ kind: "anything" }, /pick a kind/);
 bad({ name: "   " }, /needs a name/);
 bad({ name: "x".repeat(61) }, /over 60/);
 bad({ name: "a BADWORD" }, /keep it clean/);
+bad({ name: "league at www.example.com" }, /Links aren't allowed here/);       // no links in typed text
+bad({ note: "more on example.gg" }, /Links aren't allowed here/);
+assert.equal(E.eventProblem({ ...good, name: "League 0.4 start, 1.5x drops" }, NOW), null, "numbers are not links");
 bad({ note: "a BADWORD" }, /keep it clean/);
 bad({ note: "n".repeat(401) }, /too long/);
 bad({ start: "soon" }, /not a real date/);
@@ -77,6 +85,8 @@ bad({ link: "http://example.com" }, /https/);
 bad({ link: "javascript:alert(1)" }, /https/);
 bad({ link: "https://x.com/ a" }, /https/);
 bad({ link: "https://x.com/" + "a".repeat(300) }, /https/);
+bad({ link: "https://1.2.3.4/x" }, /No IP address/);                 // A34: the one link checker
+bad({ link: "https://user@x.com/" }, /No user name/);
 assert.equal(E.eventProblem(null, NOW), "bad event");
 assert.equal(E.eventProblem([], NOW), "bad event");
 assert.equal(E.eventProblem(good, NOW), null);
@@ -101,6 +111,14 @@ raw.prepare("INSERT INTO events (kind, name, start, status, source) VALUES ('dro
 assert.deepEqual((await E.eventList(env)).body.events.map((e) => e.id), ["b1"]);
 const drafts = (await E.eventDrafts(env, admin)).body.events;
 assert.deepEqual(drafts.map((e) => [e.id, e.source]), [["b2", "steam:1"]]);
+// Save as draft: the edit is kept, it stays a draft, players never see it
+assert.equal((await E.eventKeepDraft({ body: { kind: "drops", name: "Edited drops", start: NOW + 5 } }, env, user, 2)).status, 403);
+assert.equal((await E.eventKeepDraft({ body: { kind: "drops", name: "", start: NOW + 5 } }, env, admin, 2)).status, 400);
+assert.equal((await E.eventKeepDraft({ body: { kind: "drops", name: "Edited drops", start: NOW + 5 } }, env, admin, 2)).status, 200);
+assert.deepEqual((await E.eventDrafts(env, admin)).body.events.map((e) => [e.id, e.name]), [["b2", "Edited drops"]]);
+assert.deepEqual((await E.eventList(env)).body.events.map((e) => e.id), ["b1"], "still a draft: nobody sees it");
+assert.equal((await E.eventKeepDraft({ body: good }, env, admin, 1)).status, 404, "a live event never turns back into a draft");
+assert.equal((await E.eventList(env)).body.events[0].name, "New name");
 await E.eventSave({ body: { kind: "drops", name: "Draft drops", start: NOW + 5 } }, env, admin, 2);
 assert.deepEqual((await E.eventList(env)).body.events.map((e) => e.id), ["b2", "b1"], "approved: live, earliest first");
 assert.equal((await E.eventDrafts(env, admin)).body.events.length, 0);
@@ -248,6 +266,25 @@ assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status = 'live'
   raw.exec("DELETE FROM events WHERE kind = 'sale'");
   NOW = Date.UTC(2026, 11, 8, 1) / 1000;
   assert.equal((await E.saleCheck(auto)).drafted, false, "not after it ended");
+
+  // n20261204h owner: the 3 weeks count from the last sale an admin posted, not from June 19
+  const shifted = Date.UTC(2026, 11, 11) / 1000;            // GGG moved it a week: an admin posted Dec 11
+  assert.equal(E.saleNext(Date.UTC(2026, 11, 20) / 1000, shifted), Date.UTC(2027, 0, 1) / 1000, "Dec 11 + 3 weeks");
+  assert.equal(E.saleNext(Date.UTC(2026, 11, 12) / 1000, shifted), shifted, "during it: this one");
+  raw.prepare("INSERT INTO events (kind, name, start, end, status, source) VALUES ('sale', 'Stash Tab Sale', ?, ?, 'draft', 'sale:x')")
+    .run(Date.UTC(2026, 11, 18) / 1000, Date.UTC(2026, 11, 22) / 1000);
+  raw.prepare("INSERT INTO events (kind, name, start, end, status) VALUES ('sale', 'Stash Tab Sale', ?, ?, 'live')")
+    .run(shifted, shifted + 4 * 86400);
+  NOW = Date.UTC(2026, 11, 25, 1) / 1000;                   // the old pattern's day: nothing now
+  assert.equal((await E.saleCheck(auto)).drafted, false, "the fixed date no longer counts once a sale was posted");
+  NOW = Date.UTC(2027, 0, 1, 1) / 1000;
+  const r = await E.saleCheck(auto);
+  assert.equal(r.drafted, true, "3 weeks after the posted one");
+  assert.equal(r.start, Date.UTC(2027, 0, 1) / 1000);
+  raw.exec("DELETE FROM events WHERE kind = 'sale'");
+  raw.prepare("INSERT INTO events (kind, name, start, status) VALUES ('sale', 'Stash Tab Sale', ?, 'live')").run(Date.UTC(2027, 5, 1) / 1000);
+  NOW = Date.UTC(2026, 11, 25, 1) / 1000;
+  assert.equal((await E.saleCheck(auto)).drafted, true, "a sale posted for the future is not counted from yet");
   NOW = keep;
 }
 console.log("events: ok");

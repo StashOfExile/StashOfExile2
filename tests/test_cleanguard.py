@@ -147,7 +147,7 @@ class Boxes(unittest.TestCase):
     def test_notes_code_marks_itself_free(self):
         import inspect
         from soe2 import overlay, tracker_page
-        self.assertIn("_cleanguard.free(text)", inspect.getsource(overlay))
+        self.assertIn("text = fieldmark.free(", inspect.getsource(overlay))     # fieldmark.free sets cleanguard.free
         self.assertIn("with cleanguard.paused():", inspect.getsource(tracker_page))
 
     def test_wired_once_for_the_whole_app(self):

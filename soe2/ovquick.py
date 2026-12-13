@@ -10,7 +10,7 @@ from tkinter import ttk
 from . import buglog
 from .config import SETTINGS, save_json
 from .ova8 import SES_OWN, SES_OWN_TIP
-from .style import Tooltip
+from .style import C, Tooltip
 from .ui.dropdown import dropdown
 
 # (label, key): the helpers switched on / off, then the tools' menus on the bar
@@ -21,6 +21,12 @@ def _labels():
     return AlertsPage.HELPER_NAMES
 
 
+def quick_locked(key):
+    """A helper that can't be switched on now: 3.4.8, the Temple Helper (temple.TEMPLE_LOCKED)."""
+    from . import temple
+    return key == "temple" and temple.TEMPLE_LOCKED
+
+
 def quick_groups():
     """[(group, ((label, key), ...))] - Overlay › Helpers' groups, in its order."""
     from .alerts_page import AlertsPage
@@ -28,11 +34,32 @@ def quick_groups():
 
 
 QUICK_HELPERS = tuple(x for _g, items in quick_groups() for x in items)
-QUICK_BAR = (("Notes", "notes"), ("Calc", "calc"), ("Regex", "regex"), ("Rates", "rates"), ("App ▸", "app"))
-HIDECAP = "Hide all overlay information from screen captures"      # (names.py: one name)
+QUICK_BAR = (("Notes", "notes"), ("Calc", "calc"), ("Stopwatch", "stopwatch"), ("Regex", "regex"), ("Rates", "rates"), ("App ▸", "app"))
+HIDECAP = "Hide from Windows Screen Capture"      # (names.py: one name)
+HIDECAP_ONLY_WIN = "Works on Windows only"          # lead review: grayed where it does nothing
+
+
+def hidecap_tip(tip):
+    """The capture switch's tooltip: its own, or off Windows, where it does nothing, HIDECAP_ONLY_WIN."""
+    from .remnant_page import capture_works
+    return tip if capture_works() else HIDECAP_ONLY_WIN
+
+
+def hidecap_gray(box):
+    """Off Windows the capture switch is grayed, in Options and in Quick settings."""
+    from .remnant_page import capture_works
+    if box is None or capture_works():
+        return
+    try:
+        if isinstance(box, tk.Checkbutton):
+            box.configure(state="disabled")
+        else:
+            box.state(["disabled"])
+    except tk.TclError:
+        buglog.caught()
 # 2.124.0 (feedback: each toggle should say what it is on hover): the one-line tips (the helpers' come from
 # alerts_page.HELPER_BLURBS - the same line as on Helpers)
-QUICK_TIPS = {"Style": "How the overlay looks over the game",
+QUICK_TIPS = {"Style": "How the Overlay looks",
               "Reload Overlay": "Builds the overlay again, for when something looks stuck or wrong",
               "Layout": "Bar: on the game's XP bar. Panel: a card you place anywhere. Split: two halves by the orbs",
               "Swap sides": "Puts the session's half by the mana orb and the tools' half by the life orb, or the other way round",
@@ -41,9 +68,11 @@ QUICK_TIPS = {"Style": "How the overlay looks over the game",
               "Place": "Where the overlay sits: the Bar on the XP bar or at the top, the Panel left or right. Picking "
                        "one puts it there, wherever you dragged it",
               "Click-through": "Clicks go through the overlay to the game",
+              HIDECAP: hidecap_tip("Screenshots, recordings and streams won't show the Overlay"),
               SES_OWN: SES_OWN_TIP.rstrip("."),
-              "notes": "Opens your own notes in a window over the game",
-              "calc": "Opens a small calculator over the game",
+              "notes": "Opens your own notes in a window on the Overlay",
+              "calc": "Opens a small calculator on the Overlay",
+              "stopwatch": "Opens a stopwatch on the Overlay",
               "regex": "Your saved stash searches - click one to copy it",
               "rates": "Today's currency exchange rates",
               "app": "Opens the Drawer"}
@@ -121,6 +150,8 @@ class OverlayQuick:
             b[key] = on
             if key == "regex" and not on:
                 self.rx_ov_close()
+            if key == "stopwatch" and not on:
+                self.sw_close(remember=False)
         self.tracker_save()
         try:
             self.tracker_helpers_sync()
@@ -139,18 +170,26 @@ class OverlayQuick:
 
     def ov_quick_close(self, _e=None):
         w, self.ov_quick_win = getattr(self, "ov_quick_win", None), None
+        back, self._ovq_back = getattr(self, "_ovq_back", None), None
         if w is not None:
             try:
                 w.destroy()
             except tk.TclError:
                 pass
+            # The box took the keyboard from a full-screen game, so Windows showed the taskbar and kept it up
+            # until the game was clicked: the game gets the keyboard back, as a price card does
+            from .overlaywin import OverlayWindow
+            OverlayWindow.give_keyboard_back(None, back)
 
     def ov_quick_style(self):
         """2.125.1 (feedback: the Quick settings cog UI should match the chosen style): its colors and type from the
         overlay's style (the app theme's before)."""
         from .overlaywin import pal
         P = pal()
-        return {"bg": P["bg"], "band": P.get("band") or P.get("field") or P["bg"], "text": P["text"],
+        # r191 owner: "color inconsistencies on header of quick settings". Classic's palette is built on the app
+        # theme's, so its "band" was the app theme's; Classic's own raised brown heads the box instead
+        band = P.get("bg_top") if P.get("poe") else P.get("band")
+        return {"bg": P["bg"], "band": band or P.get("field") or P["bg"], "text": P["text"],
                 "muted": P["muted"], "line": P["line"],
                 "accent": P["head"] if P.get("poe") else (P.get("accent") or P["head"]),     # (Classic: its gold)
                 "field": P.get("cell_bg") or P.get("field") or P["bg"], "font": P.get("font") or "Segoe UI",
@@ -166,6 +205,7 @@ class OverlayQuick:
         P = pal()
         w = tk.Toplevel(self.root, bg=P.get("leather") or Q["line"], highlightthickness=1,
                         highlightbackground=P.get("edge") or Q["line"])
+        w._soe2_over_game = True                 # r191 owner: its dropdowns in the overlay Style, not the app theme
         w.withdraw()
         w.overrideredirect(True)
         try:
@@ -260,17 +300,19 @@ class OverlayQuick:
                                    font=(F, 9), width=5, anchor="e")
         self.ovq_op_pct.pack(side="right")
         sc = ttk.Scale(orow, from_=OPACITY_MIN, to=255, variable=ov, orient="horizontal", length=150,
-                       command=lambda _v: self.on_ov_opacity(value=ov.get()))
+                       command=lambda _v: self.on_ov_opacity(value=ov.get()), style=self._ovq_scale_style(Q))
         sc.pack(side="right")
         from .ui.slider import as_percent
         as_percent(sc)
-        row("Sound", SETTINGS.get("helpers_sound", True), self.helpers_sound_set)
-        # 2.120.1: Lock position and Click-through, as in Options (Hide from captures is in Settings › Advanced)
+        row("Sound", SETTINGS.get("helpers_sound", False), self.helpers_sound_set)
+        # 2.120.1: Lock position and Click-through, as in Options. Owner, 3 Dec: the capture switch here too, the
+        # same setting as Overlay › Options; ov_hidecap_set keeps the two boxes agreeing
         self.ovq_lock = row("Lock position", cfg.get("mlocked"), self._ovq_lock)
         self.ovq_ct = row("Click-through", self.click_through_on(), self.ov_click_through_set)
+        self.ovq_hidecap = row(HIDECAP, self.overlay_hide_capture(), self.ov_hidecap_set)
+        hidecap_gray(body.winfo_children()[-1])
         # 3.4.0 owner: the same setting as Overlay › On the Overlay's (ses_own_boxes keeps the two boxes agreeing)
         self.ovq_ses_own = row(SES_OWN, cfg.get("ses_own"), self.ses_own_switch)
-        # (3.0.6 owner: the capture read-out here was removed as poor UI - the switch lives in Overlay › Options only)
         self.ovq_chips = {}
         sections = [("HELPERS", None)] + [(g, items) for g, items in quick_groups()] + [("ON THE BAR", QUICK_BAR)]
         for title, items in sections:
@@ -284,12 +326,16 @@ class OverlayQuick:
             grid = tk.Frame(body, bg=P1)
             grid.pack(fill="x")
             for i, (label, key) in enumerate(items):
-                b = tk.Label(grid, text=label, font=(F, 10), padx=8, pady=4, cursor="hand2",
-                             highlightthickness=1)
+                b = tk.Label(grid, text=label, font=(F, 10), padx=8, pady=4,
+                             cursor="" if quick_locked(key) else "hand2", highlightthickness=1)
                 b.grid(row=i // 4, column=i % 4, sticky="ew", padx=(0, 4), pady=(0, 4))
                 b.bind("<Button-1>", lambda _e, k=key: self._ovq_chip(k))
                 from .alerts_page import HELPER_BLURBS, helper_tip
-                Tooltip(b, helper_tip(key, self.look_key_text()) if key in HELPER_BLURBS else QUICK_TIPS.get(key, ""))
+                if quick_locked(key):
+                    from .temple import OFF_TIP
+                    Tooltip(b, OFF_TIP)
+                else:
+                    Tooltip(b, helper_tip(key, self.look_key_text()) if key in HELPER_BLURBS else QUICK_TIPS.get(key, ""))
                 b.label = label
                 self.ovq_chips[key] = b
                 self._ovq_paint(key)
@@ -325,12 +371,26 @@ class OverlayQuick:
         x = min(max(gx, x0 - ww + 20), gx + gw - ww)              # (stays on the game's monitor)
         y = y0 - wh - 12 if y0 - wh - 12 >= gy else min(y0 + 16, gy + gh - wh)
         w.geometry(f"+{int(x)}+{int(y)}")
+        from .overlaywin import foreign_foreground
+        self._ovq_back = foreign_foreground()           # the game in front as the box opens
         w.deiconify()
         try:
             w.focus_force()
         except tk.TclError:
             pass
         w.bind("<FocusOut>", lambda _e: self.root.after(150, self._ovq_focus_gone))
+
+    def _ovq_scale_style(self, Q):
+        """The Opacity slider in the overlay Style's colors, like the rest of the box. -> its ttk style name."""
+        from .style import own_colors
+        name = "OvQ.Horizontal.TScale"
+        try:
+            with own_colors():
+                ttk.Style(self.root).configure(name, troughcolor=Q["field"], background=Q["band"],
+                                               bordercolor=Q["line"], lightcolor=Q["band"], darkcolor=Q["band"])
+        except tk.TclError:
+            return "Horizontal.TScale"
+        return name
 
     def _ovq_focus_gone(self):
         w = getattr(self, "ov_quick_win", None)
@@ -349,6 +409,12 @@ class OverlayQuick:
             return
         on = self.quick_bar_on(key)
         self._ovq_chip_look(b, on, getattr(b, "label", b.cget("text").lstrip("✓ ")))
+        if quick_locked(key):                                    # grayed: the muted text color, no ✓
+            Q = getattr(self, "ovq_P", None) or self.ov_quick_style()
+            try:
+                b.config(fg=Q.get("muted", C["muted"]))
+            except tk.TclError:
+                pass
 
     def _ovq_chip_look(self, b, on, label):
         """A chip in the overlay's style; on: ✓, the accent edge and the field background; off: the same text color
@@ -365,6 +431,8 @@ class OverlayQuick:
             self._ovq_chip_look(ch, key == self.merged_layout(), LAYOUTS[key])
 
     def _ovq_chip(self, key):
+        if quick_locked(key):                                    # 3.4.8 owner: Temple Helper can't be switched on
+            return
         self.quick_bar_set(key, not self.quick_bar_on(key))
         self._ovq_paint(key)
 

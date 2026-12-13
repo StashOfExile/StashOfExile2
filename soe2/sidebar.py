@@ -27,8 +27,8 @@ LAST = "Codex"
 GROUPS = ((None, ("dashboard", "tracker")),
           ("Trade", ("pricecheck", "checks", "rates", "insights")),   # owner, 8 Dec 2026: no Modifiers group
           ("Stash", ("wealth", "regex")),
-          ("League", ("plan", "mapprofit", "money", "leaderboards")),
-          (LAST, ("search", "ratemods", "crafthelper", "bossledger", "maps", "library")))   # owner, 7 Dec 2026: above Map Library
+          ("League", ("plan", "money", "leaderboards")),
+          (LAST, ("search", "ratemods", "crafthelper", "bossledger", "maps", "stats", "library")))   # owner, 7 Dec 2026: above Map Library
 NO_GROUP = ("settings",)               # pages that live outside the groups (Settings sits at the bottom)
 
 
@@ -132,8 +132,8 @@ class Sidebar(tk.Canvas):
             return NARROW
 
     def rail_label(self, k):
-        """The short name under a rail icon: the page's name; a long one (over 13 letters) its short name, as the
-        dock's tiles do. Go to anything and Settings keep theirs."""
+        """The name under a rail icon: the page's one name from names.py, wrapped to two lines when long. i0502: the
+        short names, Rates, Insights and Strats, read as other features."""
         if k == "_goto":
             return "Go to anything"
         if k == "_update":
@@ -141,8 +141,7 @@ class Sidebar(tk.Canvas):
         mod = self.shell.modules.get(k)
         if mod is None:
             return ""
-        t = mod.title
-        return (getattr(mod, "short", "") or t) if len(t) > 13 else t
+        return mod.title
 
     # ---- mouse
     def _hit(self, y):
@@ -229,8 +228,27 @@ class Sidebar(tk.Canvas):
 
     # ---- drawing (the theme's own nav style: bar, glow, pill, gem, bracket, arrow, step)
     def redraw(self):
+        if getattr(self, "_hold", 0):                          # a page is opening: drawn once when it is up
+            self._held_dirty = True
+            return
         with TH.raw():
             self._redraw()
+
+    def hold(self):
+        """While a page opens, the many asks to redraw become one, at the end."""
+        side = self
+
+        class _Held:
+            def __enter__(self):
+                side._hold = getattr(side, "_hold", 0) + 1
+
+            def __exit__(self, *exc):
+                side._hold -= 1
+                if not side._hold and getattr(side, "_held_dirty", False):
+                    side._held_dirty = False
+                    side.redraw()
+                return False
+        return _Held()
 
     def rail_look(self):
         """The Drawer's own rail (mockups.html .rail): line icons in the theme's sidebar - only in the Drawer shape."""

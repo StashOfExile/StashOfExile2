@@ -12,6 +12,9 @@ os.environ["HOME"] = os.environ["APPDATA"] = HOME
 os.environ.setdefault("SOE2_NO_BOARD", "1")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import offline                                          # noqa: E402
+offline.on()                                            # the whole app starts here: as on a PC with no internet
 
 import tkinter as tk  # noqa: E402
 

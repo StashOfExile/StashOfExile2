@@ -31,6 +31,11 @@ def setup_home():
         os.environ[k] = home
     os.environ["SOE2_TRADE_API"] = OFFLINE + "/api/trade2"
     os.environ["SOE2_NINJA"] = OFFLINE
+    os.environ["SOE2_NO_BOARD"] = "1"
+    os.environ["SOE2_NO_DATASYNC"] = "1"
+    sys.path.insert(0, os.path.join(ROOT, "tests", "nonet"))
+    import nonet                                         # board, data and picture downloads fail without leaving the PC
+    nonet.install(quiet=True)
     sys.path.insert(0, ROOT)
     from soe2 import __version__
     data = os.path.join(home, "StashOfExile2") if sys.platform == "win32" else os.path.join(home, ".stashofexile2")
@@ -108,7 +113,8 @@ def look(screen, top, tk, ttk, out):
         if not any(t.selection() for t in trees):
             for w in ws:
                 if isinstance(w, (ttk.Button, tk.Button)) and NEEDS_PICK.search(text_of(w).strip()):
-                    if str(w.cget("state")) != "disabled":
+                    off = w.instate(["disabled"]) if isinstance(w, ttk.Button) else str(w.cget("state")) == "disabled"
+                    if not off:                          # i0502: a ttk button is grayed by its state flag
                         out.append(("pick", screen, f"{text_of(w).strip()!r} is on with nothing picked"))
 
 

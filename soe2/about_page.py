@@ -44,13 +44,16 @@ CREDITS = (
      "Check out their SoundCloud!"),                                                # 3.3.0 owner: first, the owner's words
     ("RePoE (repoe-fork)", "the game data behind the mod lists, Regex, Game Search and tiers - exported from Path of "
                            "Exile 2's own files.", "https://github.com/repoe-fork/repoe-fork"),
-    ("poe.ninja (rasmuskl)", "the economy data: Exchange Rates, the rates window over the game, Remnant prices and "
+    ("poe.ninja (rasmuskl)", "the economy data: Exchange Rates, the rates window on the Overlay, Remnant prices and "
                              "currency values.", "https://github.com/rasmuskl"),
     ("Krakenbul and the Prohibited Library Discord", "Path of Exile 2 weighting data: each mod's chance in Make an "
                                                      "Item, and the crafting sheets from the Discord's members.",
      "https://discord.gg/FyH8MEvSPz"),
     ("hypr-exiled (gfsd3v)", "the idea for the Trade Whisper Watcher - ours is built from scratch, none of its code "
                              "is used.", "https://github.com/gfsd3v/hypr-exiled"),
+    ("Loot Sense", "the idea for Settings backup: a copy each day, the last 7 kept. None of its code is used.", ""),
+    ("Linux testers", "reports that brought KDE Plasma support, the build's own venv and the scaled screen picture "
+                      "to the Linux build.", ""),
     ("gruvbox by Pavel Pertsev (morhetz)", "the colors of the Gruvbox Dark and Gruvbox Light themes (MIT)",
      "https://github.com/morhetz/gruvbox"),
     ("Catppuccin by the Catppuccin team", "the colors of the Catppuccin Mocha theme (MIT)",
@@ -66,7 +69,7 @@ CREDITS = (
     ("NeverSink and Ryonnen", "the game's hidden setting that applies your item filter to the Ritual window "
                                        "(Filter in the Ritual window).", "https://www.youtube.com/watch?v=6hiQtcQhB3k"),
     ("Path of Building PoE2 (PathOfBuildingCommunity)", "the anoint recipes.", "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2"),
-    ("poe2db (poe2db.tw)", "game data in atlasmasters.json and bossdata.json, CC BY-NC-SA 3.0.", "https://poe2db.tw"),
+    ("poe2db (poe2db.tw)", "game data in atlasmasters.json, bossdata.json and unique_map_tips.json, CC BY-NC-SA 3.0.", "https://poe2db.tw"),
     ("Cinzel (Natanael Gama)", "a font of the ornate overlay styles. SIL Open Font License.",
      "https://github.com/NDISCOVER/Cinzel"),
     ("EB Garamond (Georg Duffner, Octavio Pardo)", "a font of the ornate overlay styles. SIL Open Font License.",

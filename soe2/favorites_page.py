@@ -17,16 +17,19 @@ from urllib.parse import quote
 
 from . import buglog
 from . import favorites as FV
+from .core import linkscan as LS
 from .config import SETTINGS
 from .style import over_app, trade_icon
 from .style import C
 from .ui.dropdown import dropdown
+from .ui import fieldmark
 
 KEY = "favorites"
 GROUP_PRE = "grp:"
 SHARED_PRE = "s:"           # 2.132.6: a Community / Official favorite (not one of yours)
 GROUP_TYPES = {"and": "All of these", "not": "None of these", "if": "If present", "count": "At least {n} of these",
                "weight": "Weighted sum ≥ {n}", "weight2": "Weighted sum ≥ {n}"}
+FAV_WIDE_PX = 1440          # r194: from this page width up the listings sit beside the card; under it below
 
 
 def _ago(ts):
@@ -80,7 +83,7 @@ class FavoritesPage:
         bar.pack(fill="x")
         self.fav_link_var = tk.StringVar()
         tk.Label(bar, text="Add", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
-        ent = ttk.Entry(bar, textvariable=self.fav_link_var)
+        ent = fieldmark.url(ttk.Entry(bar, textvariable=self.fav_link_var), "trade")
         ent.pack(side="left", fill="x", expand=True)
         self._fav_hint(ent)                               # P2 (2.104.0): a hint in the empty box
         ent.bind("<Return>", lambda e: self.fav_add_link())
@@ -117,7 +120,6 @@ class FavoritesPage:
         self.list_register(KEY, tv, delete=self.fav_delete)
         tv.menu_actions = self.fav_menu_actions
         tv.bind("<<TreeviewSelect>>", lambda e: self.fav_selected())
-        tv.bind("<Double-1>", self.fav_double)
         tv.bind("<Return>", lambda e: (self.fav_search(), "break")[-1])
         tv.bind("<F2>", lambda e: (self.fav_rename(), "break")[-1])
         tv.bind("<Alt-Up>", lambda e: (self.fav_step(-1), "break")[-1])
@@ -131,12 +133,21 @@ class FavoritesPage:
         from .chrome import EmptyState                    # 2.120.0: one empty look everywhere
         self.fav_empty = EmptyState(wrap, "★", "No favorites yet\nPress ☆ Favorite on a price check, or paste "
                                               "a trade-site link above.",
-                                    button=("Open Price Checks", lambda: self.shell.open("pricecheck")))
+                                    button=("Open Price Checks", lambda: self.shell.open_tab("pricecheck", "Check")))
         # ---- the card
         mid = tk.Frame(wrap, bg=P2, width=480)
         mid.pack(side="left", fill="y")
         mid.pack_propagate(False)
-        lcanvas, left = self._pc_scroller(mid, padx=12)
+        lcanvas, inner = self._pc_scroller(mid, padx=12)
+        left = tk.Frame(inner, bg=P2)
+        left.pack(fill="x")
+        # r194 owner: "trade listings need moved beneath the favorited results or something, this layout doesn't
+        # work in narrow drawer" - a narrow page lists them here, under the card: fav_layout_w
+        nbox = tk.Frame(inner, bg=P2)
+        ncount = tk.Label(nbox, text="", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold"), anchor="w")
+        ncount.pack(fill="x", pady=(0, 8))
+        nlist = tk.Frame(nbox, bg=P2)
+        nlist.pack(fill="x")
         # ---- the listings
         right = tk.Frame(wrap, bg=P1)
         right.pack(side="left", fill="both", expand=True)
@@ -152,9 +163,12 @@ class FavoritesPage:
         self.favv.recard = lambda: self.fav_show(card_only=True)
         self.favv.search_btn = None
         self.favv.head_open = ob                            # P2: the card's own button replaces it while shown
-        self.pcv_fit(self.favv, wrap, mid, lo=460, share=0.42, hi=900)   # 2.97.0: scale to fit; P2: a wider card
         self.fav_lf, self.fav_mid, self.fav_right, self.fav_wrap = lf, mid, right, wrap
-        self._fav_right_on = True
+        self.fav_nbox, self.fav_nlist, self.fav_ncount = nbox, nlist, ncount
+        self.fav_wide_parts = (lst, count, rcanvas)
+        self._fav_has, self._fav_narrow, self._fav_packed = True, None, (True, False)
+        self.pcv_fit(self.favv, wrap, mid, lo=460, share=0.42, hi=900,    # 2.97.0: scale to fit; P2: a wider card
+                     layout=self.fav_layout_w)
         wrap.bind("<Configure>", self._fav_wrap_cfg, add="+")     # the list takes ~a quarter of the page, the card
         self.fav_fill()
         self.fav_show()
@@ -177,18 +191,55 @@ class FavoritesPage:
             pass
 
     def fav_layout(self, listings):
-        """Nothing picked (or nothing to list): the card takes the whole width after the list; else the listings sit
-        beside it. Re-packed only when that changes (never on a resize)."""
-        if listings == getattr(self, "_fav_right_on", True):
-            return
-        self._fav_right_on = listings
+        """Nothing picked: the card takes the whole width after the list; else the listings sit beside it, or under
+        the card on a narrow page. Re-packed only when that changes."""
+        self._fav_has = bool(listings)
+        self._fav_place()
+
+    def fav_layout_w(self, width=None, check=False):
+        """pcv_fit's layout for the page's width, as Price Checks has it: the shared layout_for says side or stack.
+        check: -> does this width need the other layout? -> True when the layout changed."""
+        from .core.bulk_layout import layout_for
         try:
-            if listings:
+            w = int(width if width is not None else self.fav_wrap.winfo_width())
+            h = self.fav_wrap.winfo_height()
+        except (tk.TclError, AttributeError):
+            return False
+        if w <= 1:
+            return False
+        narrow = layout_for(w, h, FAV_WIDE_PX) == "stack"
+        if check or narrow == self._fav_narrow:
+            return narrow != self._fav_narrow
+        self._fav_narrow = narrow
+        self._fav_place()
+        return True
+
+    def _fav_place(self):
+        """Packs the listings beside the card, under it, or not at all, and points the view at the list in use."""
+        has, narrow = getattr(self, "_fav_has", True), bool(getattr(self, "_fav_narrow", False))
+        key = (has and not narrow, has and narrow)
+        if key == getattr(self, "_fav_packed", None):
+            return
+        self._fav_packed = key
+        v = self.favv
+        old = v.lst
+        try:
+            if key[0]:
                 self.fav_mid.pack_configure(fill="y", expand=False)
                 self.fav_right.pack(side="left", fill="both", expand=True)
             else:
                 self.fav_right.pack_forget()
                 self.fav_mid.pack_configure(fill="both", expand=True)
+            if key[1]:
+                self.fav_nbox.pack(fill="x", pady=(16, 0))
+            else:
+                self.fav_nbox.pack_forget()
+            v.lst, v.count, v.rcanvas = (self.fav_nlist, self.fav_ncount, v.lcanvas) if narrow \
+                else self.fav_wide_parts
+            if old is not v.lst:                         # hidden now: they go without a flicker
+                for c in old.winfo_children():
+                    c.destroy()
+                v.cards, v.list_w = [], -1
         except tk.TclError:
             pass
 
@@ -560,10 +611,11 @@ class FavoritesPage:
         self.fav_add_link()
 
     def fav_add_link(self, url=None, group=None):
+        if url is None and not fieldmark.ok(getattr(self, "fav_link_entry", None)):     # a URL field
+            return None
         url = (url or self.fav_link_var.get()).strip()
         if not FV.is_link(url):
-            return self.fav_say("That doesn't look like a Path of Exile 2 trade-site search link "
-                                "(https://www.pathofexile.com/trade2/search/poe2/...).", C["red"])
+            return self.fav_say("Paste a trade search link from pathofexile.com.", C["red"])
         if group is None:
             gids = self._fav_groups_sel()
             f0 = self.favs().get((self._fav_ids() or [None])[0])
@@ -583,6 +635,7 @@ class FavoritesPage:
         if name is None:
             return self.fav_say("Not added.")
         f = self.favs().add_link(url, info, name=name.strip() or None, group=group or "")
+        LS.hold(url)                                      # A34: saved as not checked yet; the app never opens it
         self.fav_link_var.set("")
         self.fav_changed([f["id"]])
         self.fav_say(f"Added \"{f['name']}\".", C["green"])
@@ -801,7 +854,8 @@ class FavoritesPage:
         for key, label, val in rows:
             tk.Label(dlg, text=label, bg=P2, fg=C["text"]).pack(anchor="w")
             v = tk.StringVar(value=val)
-            ttk.Entry(dlg, textvariable=v, width=60).pack(fill="x", pady=(2, 8))
+            box = fieldmark.field(ttk.Entry(dlg, textvariable=v, width=60), "trade" if key == "url" else None)
+            box.pack(fill="x", pady=(2, 8))
             vars_[key] = v
         tk.Label(dlg, text="Group", bg=P2, fg=C["text"]).pack(anchor="w")
         gnames = ["(no group)"] + [g["name"] for g in st.groups]
@@ -812,6 +866,8 @@ class FavoritesPage:
         msg.pack(fill="x")
 
         def save():
+            if not fieldmark.ok_in(dlg):                # owner, 9 Dec: the link box checks links, the rest take none
+                return None
             name = vars_["name"].get().strip()
             if not name:
                 return msg.config(text="It needs a name.")
@@ -855,11 +911,12 @@ class FavoritesPage:
             return self.fav_say(err, C["red"])
         f.update(url=url, league=info.get("league") or "", query=info["query"], sort=info.get("sort"),
                  qid=info.get("qid"))
+        LS.hold(url)
         self.fav_res.pop(fid, None)
         self.fav_changed([fid])
         self.fav_say(f"\"{f['name']}\" now uses the new link.", C["green"])
         if self.fav_sel == fid:
-            self.fav_search()
+            self.fav_show()
 
     # ---------------------------------------------------------------- open / search
     def fav_pick(self, fid):
@@ -872,13 +929,6 @@ class FavoritesPage:
             tv.focus(fid)
             tv.see(fid)
         self.fav_selected()
-
-    def fav_double(self, e):
-        row = self.fav_tv.identify_row(e.y)
-        if row and not str(row).startswith(GROUP_PRE):
-            self.fav_search()
-            return "break"
-        return None
 
     def fav_selected(self):
         if getattr(self, "fav_view", None) is not None and self.fav_view.get() != "Mine":
@@ -899,15 +949,16 @@ class FavoritesPage:
             return self.records.get(rid)
         rid = self.next_id
         self.next_id += 1
-        self.records[rid] = {"id": rid, "item": FV.unpack_item(f["item"]), "state": "queued", "label": "", "total": 0,
+        self.records[rid] = {"id": rid, "item": FV.unpack_item(f["item"]), "state": "idle", "label": "", "total": 0,
                              "prices": [], "est": None, "qid": None, "time": time.time(),
                              "resolved": bool(f.get("resolved")), "mark": "new", "raw": f.get("raw") or "",
-                             "src": "fav", "fav": f["id"], "opts": copy.deepcopy(f.get("opts") or {})}
+                             "src": "fav", "fav": f["id"], "opts": copy.deepcopy(f.get("opts") or {}),
+                             "fav_last": dict(f.get("last") or {})}
         self.dirty = True
         return self.records[rid]
 
     def fav_show(self, first=False, card_only=False):
-        """Draw the selected favorite (first: it was just picked - search it if it hasn't been this session).
+        """Draw the selected favorite. Picking one never searches: the trade site is asked only on Search.
         2.103.3 (feedback: every action flickered): the card is built out of sight and swapped in immediately, and
         card_only keeps the listings as they are."""
         v = getattr(self, "favv", None)
@@ -952,10 +1003,7 @@ class FavoritesPage:
             self._fav_note(v, f)
             if not (keep and rid0 == rec["id"]):
                 self.pcv_list(v, rec)
-            if first and not rec.get("fav_searched"):
-                rec["fav_searched"] = True
-                self.reprice([rec["id"]])
-            return
+            return                                      # owner, 9 Dec: a pick only shows it; Search asks the trade site
         self.fav_link_card(v, f)
         self._fav_note(v, f)
         res = self.fav_res.get(f["id"])
@@ -964,8 +1012,6 @@ class FavoritesPage:
             self.pcv_entries(v, None, 0, 0, "Searching the trade site…")
         elif res is None:
             self.pcv_entries(v, None, 0, 0, "")
-            if first:
-                self.fav_search()
         elif res.get("err"):
             self.pcv_entries(v, None, 0, 0, "Couldn't search: " + res["err"][:90])
         else:
@@ -1242,9 +1288,10 @@ class FavoritesPage:
 
         def vbox(row, holder, key, width=5):
             val = holder.get(key)
-            e = tk.Entry(row, width=width, bg=C["panel"], fg=C["text"], insertbackground=C["text"], relief="flat",
+            e = fieldmark.nolinks(
+                tk.Entry(row, width=width, bg=C["panel"], fg=C["text"], insertbackground=C["text"], relief="flat",
                          highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["accent"],
-                         font=("Segoe UI", 9), justify="center")
+                         font=("Segoe UI", 9), justify="center"))
             e.insert(0, "" if val is None else f"{val:g}" if isinstance(val, (int, float)) else str(val))
 
             def keep(_e=None):

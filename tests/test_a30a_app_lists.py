@@ -34,7 +34,7 @@ class Lists(unittest.TestCase):
         tv = self.a.rt["tablet"].tv
         self.assertEqual(tv.sorter.kinds, {"tier": "rank", "type": "word", "mod": "word", "on": "word",
                                            "learned": "word"})
-        for i, (tier, mod) in enumerate((("C  · auto", "b"), ("S", "c"), ("F", "a"), ("A", "d"))):
+        for i, (tier, mod) in enumerate((("C, set by the app", "b"), ("S", "c"), ("F", "a"), ("A", "d"))):
             tv.insert("", "end", iid=str(i), values=(tier, "Prefix", mod, "All tablets", "-"))
         tv.tk.call(tv.heading("tier", "command"))
         self.assertEqual(list(tv.get_children()), ["1", "3", "0", "2"], "S first, F last")

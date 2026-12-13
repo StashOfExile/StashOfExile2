@@ -3,7 +3,7 @@ from . import Module
 
 class Notes(Module):
     key, title, short, icon, kind = "notes", "Notes", "Notes", "📝", "utility"
-    blurb = "A sticky note over the game, shown and hidden with a key."
+    blurb = "A sticky note on the Overlay, shown and hidden with a key."
     hidden = True       # 2.44.0: a tab of Overlays now - opening "notes" opens Overlays › Notes (shell.open)
 
     def build(self, body):

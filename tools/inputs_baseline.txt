@@ -1,0 +1,4 @@
+# file  boxes-without-a-mark   (only shrinks: tools/check_inputs.py)
+# protected files: marked when each gets its own plan
+soe2/pcpop.py 2
+soe2/sekhemas_page.py 1

@@ -825,9 +825,12 @@ def behind(w):
 
 
 def _over_game(w):
+    """Is the widget in a window on the Overlay: an OverlayWindow, or a window marked _soe2_over_game, such as
+    Quick settings."""
     try:
         from .overlaywin import OverlayWindow
-        return isinstance(w.winfo_toplevel(), OverlayWindow)
+        top = w.winfo_toplevel()
+        return isinstance(top, OverlayWindow) or bool(getattr(top, "_soe2_over_game", False))
     except Exception:
         return False
 

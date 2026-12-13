@@ -64,6 +64,8 @@ Checks a release runs (each exits 1 and lists what to fix):
                                add --tests path\to\tests to look at the tests too)
   py tools/check_ui_text.py    no parenthesis aside in a UI string - the detail goes in the tooltip; older ones
                                are listed in tools/ui_text_baseline.txt, which only shrinks: --update drops fixed ones
+  py tools/check_readme_keys.py  README's Contents links every section; its Keyboard shortcuts table matches the
+                               app's key list. After a key change: py tools/build_readme_keys.py
   py tools/check_ux.py         opens every page in an empty data folder (offline): one orange button and one BETA
                                chip per screen; lists icon buttons without a tip, list pages whose search box isn't
                                first, and buttons that are on with nothing picked (UX round 2)

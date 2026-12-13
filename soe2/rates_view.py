@@ -15,6 +15,7 @@ from . import buglog
 from . import themes as TH
 from .config import APP_UA, P, SETTINGS
 from .style import C
+from .ui import fieldmark
 
 ROW_H, ICON = 52, 32
 SORTS = ("Most traded", "Most valuable", "Rising", "Falling", "A–Z")   # 3.3.0 owner: Rising / Falling - 7 days
@@ -285,8 +286,9 @@ class RatesList(tk.Frame):
         box.pack(side="left")
         tk.Label(box, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(8, 0))
         self.q = tk.StringVar()
-        self.entry = tk.Entry(box, textvariable=self.q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                              relief="flat", font=("Segoe UI", 10), width=26, highlightthickness=0, bd=0)
+        self.entry = fieldmark.nolinks(
+            tk.Entry(box, textvariable=self.q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+                     relief="flat", font=("Segoe UI", 10), width=26, highlightthickness=0, bd=0))
         self.entry.pack(side="left", padx=8, ipady=8)
         self.ph = tk.Label(box, text="Search the exchange", bg=C["odd"], fg=C["muted"], font=("Segoe UI", 10))
         self.ph.bind("<Button-1>", lambda e: self.entry.focus_set())
@@ -336,6 +338,31 @@ class RatesList(tk.Frame):
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             self.cv.bind(ev, self._wheel)
         self._rows = []
+        from .chrome import EmptyState                  # d63 owner: poe.ninja out of reach -> words and Retry
+        self.empty = EmptyState(self, "", "Can't reach poe.ninja.", button=("Retry", self._retry))
+
+    def _retry(self):
+        """Retry, one press: one fresh fetch of the rates and of Wealth's price list, the page repaints after."""
+        app, lg = self.app, SETTINGS.get("league")
+        if lg and not getattr(app, "_rates_busy", False) and hasattr(app, "_rates_worker"):
+            app._rates_busy = True
+            threading.Thread(target=app._rates_worker, args=(lg, True), daemon=True).start()
+        self._ensure_prices()
+        self.empty.btn.state(["disabled"])
+        self._poll_retry()
+
+    def _poll_retry(self):
+        if getattr(self.app, "_rates_busy", False) or self._loading:
+            self.after(800, self._poll_retry)
+            return
+        self.empty.btn.state(["!disabled"])
+        self.paint()
+
+    def _empty_show(self, on):
+        if on and not self.empty.winfo_manager():
+            self.empty.place(in_=self.cv, relx=0.5, y=16, anchor="n")
+        elif not on and self.empty.winfo_manager():
+            self.empty.place_forget()
 
     def _status_wrap(self, e):
         w = max(200, e.width - 32)
@@ -591,11 +618,14 @@ class RatesList(tk.Frame):
                 hd.create_text(x0, hh // 2, text=label.upper(), anchor=anchor, font=("Segoe UI", 9, "bold"), fill=ink)
             cv = self.cv
             cv.delete("all")
-            if not rows:
+            have = bool(RATES.table or exchange_rows())
+            out = not have and not self._loading and RATES.unreachable()
+            self._empty_show(out)
+            if not rows and not out:
                 cv.create_text(8, 16, anchor="nw", font=("Segoe UI", 10), fill=mut, width=W - 16,
-                               text="Nothing matches. Clear the search or pick All." if RATES.table or exchange_rows()
+                               text="Nothing matches. Clear the search or pick All." if have
                                else ("Loading prices from poe.ninja…" if self._loading else
-                                     "No rates yet. Pick a league in Settings."))
+                                     RATES.problem() or "No rates yet. Pick a league in Settings."))
             top_vol = max((r[4] for r in rows), default=1) or 1
             cv.configure(scrollregion=(0, 0, W, max(len(rows) * ROW_H, cv.winfo_height())))
             vy = cv.canvasy(0)                         # 3.0.3: only the rows in view (and a few either side) are
@@ -653,7 +683,7 @@ class RatesList(tk.Frame):
                     cv.create_text(W - 12, cy, text="! Thin", anchor="e", font=("Segoe UI", 9, "bold"), fill=warn)
                 else:
                     cv.create_text(W - 12, cy, text=f"{vol:,.0f}", anchor="e", font=("Segoe UI", 9), fill=mut)
-        self.status.config(text=RATES.status_text() + (f"  ·  last problem: {RATES.error}" if RATES.error else "")
+        self.status.config(text=RATES.status_text()
                            + f"  ·  {len(rows)} items. 7 days: the price change in divines over the last week, "
                              f"from poe.ninja. Traded: how much poe.ninja saw change hands, in divines. "
                              f"Under {THIN} is marked ! Thin, its price is shaky.")

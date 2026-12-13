@@ -668,14 +668,14 @@ def _pads(v):
     return (parts[0], parts[-1]) if parts else (0, 0)
 
 
-def autowrap(label, pad=0, minw=160):
+def autowrap(label, pad=0, minw=160, justify="left"):
     """D3: a label that wraps to the width it is given (fill="x", or a grid cell that stretches) instead of being cut
     off at Drawer width. Returns the label."""
     def cfg(e):
         w = max(minw, e.width - pad)
         try:
             if abs(int(str(label.cget("wraplength")) or 0) - w) >= 8:
-                label.config(wraplength=w, justify="left")
+                label.config(wraplength=w, justify=justify)
         except tk.TclError:
             pass
     label.bind("<Configure>", cfg, add="+")
@@ -717,7 +717,7 @@ def flowify(row, vgap=6):
                 py = int(float(str(row.cget("pady") or 0)))
             except Exception:
                 px = py = 0
-            W = row.winfo_width() - 2 * px
+            W = row.winfo_width() - 2 * px          # i0502: place starts inside the padding, so x and y skip it
             if W <= 1 - 2 * px:
                 W = sum(width(k) for k in kids)
             lines, cur, x = [], [], 0
@@ -748,14 +748,14 @@ def flowify(row, vgap=6):
                 for i, k in enumerate(ls):
                     ww = k["w"].winfo_reqwidth() + (extra if k in grow else 0)
                     lp = 0 if li and not i else k["l"]  # 3.0.7 (owner): a wrapped line lines up with the first
-                    k["w"].place(x=px + x + lp, y=py + y + (h - k["w"].winfo_reqheight()) // 2,
+                    k["w"].place(x=x + lp, y=y + (h - k["w"].winfo_reqheight()) // 2,
                                  width=ww if k in grow else "")      # its own width: new words resize it and the row
                                                                       # lays out again, never cut off
                     x += lp + ww + k["r"]
                 rx = max(x, W - sum(width(k) for k in rs))      # right-aligned, in their on-screen order
                 for k in rs:
                     ww = k["w"].winfo_reqwidth()
-                    k["w"].place(x=px + rx + k["l"], y=py + y + (h - k["w"].winfo_reqheight()) // 2, width="")
+                    k["w"].place(x=rx + k["l"], y=y + (h - k["w"].winfo_reqheight()) // 2, width="")
                     rx += k["l"] + ww + k["r"]
                 y += h + (vgap if li < len(lines) - 1 else 0)
             if int(row.cget("height") or 0) != y + 2 * py:
@@ -1622,6 +1622,27 @@ class SegBook(tk.Frame):
             w.destroy()
         self.bar.btns = {}
         self.pages, self.titles, self.cur = [], [], None
+        self.top.bind("<Configure>", lambda e: self._fit(), add="+")
+
+    FIT_MIN_PAD = 4
+
+    def _fit(self):
+        """i0502: on a narrow page, such as the Drawer, the last tabs fell off the right edge. Narrow the space beside
+        each tab name until the row fits, and give it back on a wide page. Only padx changes: the same buttons stay."""
+        labs = [lab for lab, _l in self.bar.btns.values()]
+        avail = self.top.winfo_width()
+        if not labs or avail <= 1:
+            return
+        full, n = self.bar.pad[0], len(labs)
+        try:
+            now = int(labs[0].cget("padx"))
+            natural = self.bar.winfo_reqwidth() + 2 * n * (full - now)
+        except (tk.TclError, ValueError):
+            return
+        pad = full if natural <= avail else max(self.FIT_MIN_PAD, full - -(-(natural - avail) // (2 * n)))
+        if pad != now:
+            for lab in labs:
+                lab.config(padx=pad)
 
     def add(self, frame, text=""):
         self.pages.append(frame)
@@ -1631,6 +1652,7 @@ class SegBook(tk.Frame):
             self.select(0)
         else:
             self.bar.paint()
+        self._fit()
 
     def _picked(self, text):
         self.select(self.titles.index(text))

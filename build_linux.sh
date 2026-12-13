@@ -7,12 +7,20 @@
 #
 # Tested setup: Arch + Hyprland (a player builds every release with this script). Run time (not bundled):
 #   sudo pacman -S tesseract tesseract-data-eng grim socat xdotool
-# Needs: python3 (3.11+) with Tk built with Xft (Debian / Ubuntu: python3-tk), pip install -r linux/requirements-linux.txt,
+# Needs: python3 (3.11+) with Tk built with Xft (Debian / Ubuntu: python3-tk). The build tools come from
+# linux/requirements-linux.txt: when that Python can't import PyInstaller, the script makes its own .venv-build
+# and installs them there, since Arch and other PEP 668 systems refuse pip into the system Python.
 # for the smoke run xvfb-run (Debian / Ubuntu: xvfb) or a desktop session. The data files are the same as the Windows
 # build's --add-data list (build_uioverhaul.bat / release.yml) plus crafthelper.json.
 set -euo pipefail
 cd "$(dirname "$0")"
 PY=${PYTHON:-python3}
+if ! "$PY" -c "import PyInstaller" >/dev/null 2>&1; then
+  echo "PyInstaller isn't in $PY: making .venv-build, with the system's Tk"
+  "$PY" -m venv --system-site-packages .venv-build
+  .venv-build/bin/python -m pip install --quiet -r linux/requirements-linux.txt
+  PY=.venv-build/bin/python
+fi
 VER=$("$PY" -c "import re; print(re.search(r'^APP_VERSION = \"([^\"]+)\"', open('stashofexile2.py').read(), re.M).group(1))")
 echo "StashOfExile2 $VER - Linux build with $("$PY" --version)"
 
@@ -29,7 +37,7 @@ for t in tesseract grim socat xdotool; do command -v "$t" >/dev/null || echo "no
   --add-data "modlists.json:." --add-data "gamedata.json:." --add-data "uniquedata.json:." --add-data "snapshots:snapshots" --add-data "regexdata.json:." \
   --add-data "default_rules.json:." --add-data "searchdata.json:." --add-data "anointdata.json:." \
   --add-data "cxnames.json:." --add-data "gamedb.json:." --add-data "gamedb_hide.json:." --add-data "atlasmasters.json:." --add-data "moneymakers.json:." --add-data "mapdata.json:." --add-data "bossdata.json:." --add-data "weightdata.json:." --add-data "campaign.json:." \
-  --add-data "crafthelper.json:." --add-data "tierdata.json:." --add-data "themes:themes" --add-data "data/atlas_trees:data/atlas_trees" \
+  --add-data "crafthelper.json:." --add-data "tierdata.json:." --add-data "themes:themes" --add-data "data/atlas_trees:data/atlas_trees" --add-data "data/unique_map_tips.json:data" \
   --add-data "stashofexile2.ico:." \
   --add-data "soe2/sekhemas.json:soe2" --add-data "soe2/cleanwords.json:soe2" --add-data "soe2/fonts:soe2/fonts" --add-data "soe2/sounds:soe2/sounds" --add-data "linux/fonts.conf:linux" \
   --hidden-import PIL._tkinter_finder --hidden-import cv2 --hidden-import mss --hidden-import numpy \

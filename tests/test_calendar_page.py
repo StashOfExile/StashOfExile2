@@ -9,6 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from soe2 import calendar_data as CD  # noqa: E402
+from soe2.core import linkscan as _LS  # noqa: E402
 from soe2 import calendar_page, names, sidebar as SB  # noqa: E402
 from soe2.modules.calendar import Calendar  # noqa: E402
 
@@ -262,7 +263,8 @@ class Page(unittest.TestCase):
         self.assertEqual(self.h.cal_overlay_text(), "", "off as the app comes")
         switches = [w for w in all_widgets(self.body) if isinstance(w, ttk.Checkbutton)]
         self.assertTrue(switches)
-        self.assertEqual([str(w.cget("text")) for w in switches], ["Next event on the overlay"])
+        self.assertEqual([str(w.cget("text")) for w in switches], ["Next event on the overlay", "Happening Now popups"],
+                         "A47: one overlay switch; the popups have their own")
         built = []
         self.h.mg_win, self.h.goal_rows, self.h.tk_ov_lbls = object(), [], {}
         self.h.goalbar_rows = lambda: ["calendar"] if self.h.cal_overlay_text() else []
@@ -354,6 +356,28 @@ class AdminPage(Page):
         self.assertEqual(pulls, [1])
         self.assertEqual([e["id"] for e in CD.events()], ["b9"], "the Calendar shows what the board now has")
 
+    def test_a_new_link_is_held_while_the_link_scan_is_off(self):
+        from soe2.core import linkscan as LS
+        sent, held = [], []
+        with mock.patch("soe2.board.event_save", lambda body, eid=None: (sent.append((body, eid)), (True, {}))[1]), \
+                mock.patch.object(LS, "_save", lambda d: held.append(list(d["held"]))), \
+                mock.patch.object(LS, "ON", False), mock.patch.object(CD, "h24", lambda: True):
+            LS.forget()
+            dlg = self.h.cal_post()
+            v = dlg.cal_vars
+            v["kind"].set("⚑ Race")
+            v["name"].set("Launch race")
+            v["link"].set("https://1.2.3.4/x")
+            dlg.cal_save()
+            self.assertEqual(v["msg"].cget("text"), "The link: No IP address.")
+            v["link"].set("https://example.com/race")
+            dlg.cal_save()
+            self.assertEqual(v["msg"].cget("text"), "Links can't be posted yet. Leave it empty.")
+            dlg.destroy()
+        LS.forget()
+        self.assertEqual(sent, [], "a held link is not posted")
+        self.assertEqual(held, [["https://example.com/race"]], "it is saved as not checked yet")
+
     def test_post_event_takes_a_picked_range(self):
         d1, d2 = self.month_days(0, 4)
         self.h.cal_grid_click(self.click(d1))
@@ -439,6 +463,23 @@ class AdminPage(Page):
             self.assertEqual(box.title(), "Review Draft")
             self.assertEqual(box.cal_vars["name"].get(), "Covens Twitch Drops")
             self.assertEqual(box.cal_vars["kind"].get(), "▶ Twitch Drops")
+            self.assertIn("Save as Draft", self.buttons(box))
+            kept = []
+
+            def keep(body, eid):
+                kept.append((body["name"], eid))
+                return True, {}
+            box.cal_vars["name"].set("Covens Drops")
+            with mock.patch("soe2.board.event_keep_draft", keep):
+                box.cal_keep()
+            self.assertEqual(kept, [("Covens Drops", 20)], "Save as Draft keeps it a draft")
+            self.assertEqual(saved, [], "nothing went live")
+            self.assertFalse(box.winfo_exists())
+            self.assertEqual(list(p["tv"].get_children()), ["b20", "b21"], "it stays in Drafts")
+            p["tv"].selection_set("b20")
+            before = set(self.root.winfo_children())
+            p["do_review"]()
+            box = next(w for w in self.root.winfo_children() if w not in before)
             box.cal_save()
             self.assertEqual(saved, [("Covens Twitch Drops", 20)], "saving a draft is what posts it")
             self.assertEqual(list(p["tv"].get_children()), ["b21"], "the list is read again")
@@ -456,6 +497,61 @@ class AdminPage(Page):
             self.assertIn("does not have the Calendar yet", dlg.cal_parts["msg"].cget("text"))
             dlg.destroy()
 
+
+    def test_new_drafts_raise_a_toast_once_per_id(self):
+        said = []
+        self.h.app_toast = lambda text, title="", actions=(), secs=None, colour=None, kind=None: said.append(
+            (title, text, [a[0] for a in actions], secs))
+        self.h.cal_drafts_set(2, ["b1", "b2"])
+        self.assertEqual(said, [("Calendar Drafts", "2 drafts to review.", ["Review"], 120)])
+        self.h.cal_drafts_set(2, ["b1", "b2"])
+        self.assertEqual(len(said), 1, "the same drafts are told once")
+        self.h.cal_drafts_set(2, ["b1", "b3"])
+        self.assertEqual(len(said), 2, "one went, a new one came: the count is the same, still told")
+        self.h.cal_drafts_set(1, ["b3"])
+        self.h.cal_drafts_set(2, ["b3", "b1"])
+        self.assertEqual(len(said), 2, "a draft told before is not told again")
+        self.h.cal_drafts_set(1, ["b9"])
+        self.assertEqual(said[-1][1], "1 draft to review.")
+        self.h.cal_drafts_set(1)
+        self.assertEqual(len(said), 3, "a count with no ids tells nothing")
+        opened = []
+        self.h.shell = type("S", (), {"open": lambda s, k: opened.append(k), "modules": {}})()
+        self.h.cal_drafts = lambda: opened.append("drafts")
+        self.h.cal_drafts_review()
+        self.assertEqual(opened, ["calendar", "drafts"])
+
+    def test_no_drafts_toast_while_the_drafts_box_is_open(self):
+        said = []
+        self.h.app_toast = lambda *a, **k: said.append(a)
+        with mock.patch("soe2.board.event_drafts", lambda: (True, {"events": [
+                {"id": "b40", "kind": "drops", "name": "A", "start": 5}]})):
+            dlg = self.h.cal_drafts()
+            self.h.cal_drafts_pull()
+            self.assertEqual(said, [], "the admin is looking at them")
+            dlg.destroy()
+            self.h.cal_drafts_pull()
+        self.assertEqual(said, [], "seen in the box: told")
+
+    def test_enter_in_review_draft_never_posts(self):
+        ev = {"id": "b20", "kind": "drops", "name": "Drops", "start": CD.at(self.day, 12), "end": 0}
+        posted, kept = [], []
+        with mock.patch("soe2.board.event_save", lambda body, eid=None: (posted.append(eid), (True, {}))[1]), \
+                mock.patch("soe2.board.event_keep_draft", lambda body, eid: (kept.append(eid), (True, {}))[1]), \
+                mock.patch.object(CD, "pull", lambda call=None: None):
+            box = self.h.cal_post(ev, draft=True)
+            box.update()
+            box.focus_force()
+            box.update()
+            (box.focus_get() or box).event_generate("<Return>", when="now")
+            self.root.update()
+        self.assertEqual(posted, [])
+        self.assertEqual(kept, [20], "Enter saves it as a draft")
+
+    def test_edit_and_post_boxes_have_no_save_as_draft(self):
+        dlg = self.h.cal_post()
+        self.assertNotIn("Save as Draft", self.buttons(dlg))
+        dlg.destroy()
 
     def test_waiting_drafts_are_said_in_words_on_the_button(self):
         self.assertEqual(self.h.cal_drafts_btn.cget("text"), "Drafts")
@@ -481,10 +577,22 @@ class NotAdmin(Page):
         self.assertFalse(self.h.cal_drafts_btn.winfo_manager())
         with mock.patch("soe2.board.event_drafts", lambda: self.fail("only an admin asks the board for drafts")):
             self.h.cal_drafts_pull()
-        self.h.cal_drafts_n = 5
+        self.h.app_toast = lambda *a, **k: self.fail("no drafts toast for everyone else")
+        self.h.cal_drafts_set(5, ["b1", "b2"])
         self.assertEqual(self.h.cal_drafts_count(), 0)
         self.assertIsNone(self.h.cal_delete_event())
         self.assertFalse(any(a and str(a[0]).startswith("Admin") for a in self.h.cal_menu_actions()))
+
+
+def setUpModule():
+    """These tests are about the page, not the link safety scan: links count as checked."""
+    global _scan
+    _scan = mock.patch.object(_LS, "clickable", lambda url, field: bool(url))
+    _scan.start()
+
+
+def tearDownModule():
+    _scan.stop()
 
 
 if __name__ == "__main__":

@@ -73,8 +73,9 @@ def links(tree):
 
 def arc(pos, a, b, spline, radii):
     """The circle a curved link runs on, as [center x, center y, radius] in game units, or None for a straight one.
-    A spline value picks an orbit radius, its sign the side of the center. Two nodes on one orbit of one group with no
-    spline curve around the group's center."""
+    A spline value picks an orbit radius, its sign the side of the center: positive puts the center on the left of
+    the line from a to b with screen y down, so the curve bows to the right, as the game draws it. Two nodes on one
+    orbit of one group with no spline curve around the group's center."""
     ax, ay, gax, gay, ra = pos[a]
     bx, by, gbx, gby, rb = pos[b]
     if not spline:
@@ -87,7 +88,7 @@ def arc(pos, a, b, spline, radii):
     if d == 0 or r < d / 2:
         return None
     h = math.sqrt(r * r - (d / 2) ** 2)
-    nx, ny = -dy / d, dx / d
+    nx, ny = dy / d, -dx / d
     side = 1 if spline > 0 else -1
     return [(ax + bx) / 2 + side * h * nx, (ay + by) / 2 + side * h * ny, r]
 

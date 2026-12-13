@@ -26,6 +26,8 @@ from .style import C, Tooltip
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 from . import cleanguard as _cleanguard
+from . import temple as _TMl
+from .ui import fieldmark
 
 REPEAT_SECS = 45          # the game repeats a warning (twice in 2 s, then every ~15 s when full): one banner per level
 RETRY_TICKS = 15          # Client.txt not found: look again every this many seconds
@@ -132,14 +134,14 @@ def breach_level(text):
 # 2.119.0 (UX pass): what each helper does, in one line - under its name on Helpers, and (2.124.0) the tip on its
 # Quick settings chip
 LOOK = "{look}"                     # GGG policy (Nov 2026): the Read Key's name goes here (look_page.LookPage)
-LENS_LOCKED_LINE = "Not available: being fixed."     # 3.4.0 owner: beside the grayed Vaal Lens switch
+LENS_LOCKED_LINE = "Not available yet."     # 3.4.0 owner: beside the grayed Vaal Lens switch
 # 3.3.0 owner: each line was long and said "Press your Read Key" again and again. A helper's line now says only
 # what it does, in his words. Where to press is said once, in its status line on Helpers, and in HELPER_HOW for
 # the tooltips that have no status line.
 HELPER_BLURBS = {"breach": "Better alerts for full Hiveblood.",
                  "ritual": "Ritual price checker for the Favours window.",
                  "remnant": "Remnant price checker, Runeshape tooltips and rumor help.",
-                 "focus": "Your League Plan goal and its reminders, over the game.",
+                 "focus": "Your League Plan goal and its reminders, on the Overlay.",
                  "campaign": "Campaign route, next step and missed rewards.",
                  "whispers": "A card when someone whispers to buy your item.",
                  "desecrate": "Shows mod tiers over the Desecration options.",
@@ -214,7 +216,7 @@ class AlertsPage:
                     or (hasattr(self, "fl_counting") and self.fl_counting())      # 2.45.0: the Strat Tracker's runs
                     or bool(SETTINGS.get("topup", {}).get("on"))                  # 2.131.0: Top Up (hideout / town)
                     or bool(SETTINGS.get("map_profit", {}).get("on"))             # 2.132.0: Map profit (maps)
-                    or bool(SETTINGS.get("temple", {}).get("on"))                 # 2.132.1: the Temple Helper (areas)
+                    or self.temple_on()                                           # 2.132.1: the Temple Helper (areas)
                     or bool(SETTINGS.get("sekhemas", {}).get("on"))               # Trial of the Sekhemas (the trial)
                     or bool(SETTINGS.get("map_boss", {}).get("on")))              # 3.3.0 Map Boss (which map)
 
@@ -263,8 +265,9 @@ class AlertsPage:
         sbox = tk.Frame(find, bg=C["odd"], highlightthickness=1, highlightbackground=C["line"])
         sbox.pack(side="left")
         tk.Label(sbox, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(8, 0))
-        ent = tk.Entry(sbox, textvariable=self.al_q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                       relief="flat", font=("Segoe UI", 10), highlightthickness=0, bd=0, width=28)
+        ent = fieldmark.nolinks(
+            tk.Entry(sbox, textvariable=self.al_q, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+                     relief="flat", font=("Segoe UI", 10), highlightthickness=0, bd=0, width=28))
         _cleanguard.free(ent)        # 3.3.0: a search
         ent.pack(side="left", padx=8, ipady=4)
         ph = tk.Label(sbox, text="Search helpers", bg=C["odd"], fg=C["muted"], font=("Segoe UI", 10))
@@ -299,7 +302,7 @@ class AlertsPage:
         top = tk.Frame(box, bg=P2)
         top.pack(fill="x")
         # (2.119.0: "They only watch and show..." is the section's own intro - it was said twice)
-        self.al_sound_all = tk.BooleanVar(value=bool(SETTINGS.get("helpers_sound", True)))
+        self.al_sound_all = tk.BooleanVar(value=bool(SETTINGS.get("helpers_sound", False)))
         snd = ttk.Checkbutton(top, text="Sound", variable=self.al_sound_all, style=CB, command=self.alerts_sound_all)
         snd.pack(side="right")
         Tooltip(snd, "Every helper's alert sound, on or off.")
@@ -318,9 +321,9 @@ class AlertsPage:
         tb = ttk.Button(top, text="Test", command=self.alert_card_test, width=6)
         tb.pack(side="left", padx=(8, 0))
         flowify(top)                                           # D3: wraps at Drawer width
-        Tooltip(wcb, "Where helper cards show over the game; trade whisper cards stay at the top.")
+        Tooltip(wcb, "Where helper cards show on the Overlay; trade whisper cards stay at the top.")
         Tooltip(scb, "How big the alert card is.")
-        Tooltip(tb, "Shows a sample alert card over the game.")
+        Tooltip(tb, "Shows a sample alert card on the Overlay.")
         self.al_card_where, self.al_card_size = wcb, scb
         # 2.119.0 (UX pass): Client.txt not found - one banner here (it was the same red line on every helper)
         ban = tk.Frame(box, bg=C["warn_bg"], padx=8, pady=8, highlightthickness=1, highlightbackground=C["red"])
@@ -392,12 +395,13 @@ class AlertsPage:
                  "temple": self.temple_pad_test, "music": self.music_open,
                  "breaks": lambda: self.break_check(force=True), "topup": lambda: self.topup_remind(force=True),
                  "mapprofit": self.mp_list_open, "sekhemas": self.sek_test, "mapboss": self.mb_test}
-        from . import temple as _TMl
+        if _TMl.TEMPLE_LOCKED:                                  # 3.4.8 owner: nothing to test while it's off
+            tests.pop("temple")
         test_tips = {"breaks": "Shows the next reminder now.", "topup": "Shows the reminder now, with what it last saw.",
-                     "temple": ("Shows your last crystal count over the game." if _TMl.LENS_LOCKED else
+                     "temple": ("Shows your last crystal count on the Overlay." if _TMl.LENS_LOCKED else
                                 "Shows the Vaal Lens card now, with your last crystal count."),
                      "mapprofit": "The Map Profit page: every map counted, with how each number was worked out.",
-                     "sekhemas": "Shows the legend over the game now: Afflictions left, Rooms and Boons right.",
+                     "sekhemas": "Shows the legend on the Overlay now: Afflictions left, Rooms and Boons right.",
                      "mapboss": "Shows the card for Sump now."}
         names = self.HELPER_NAMES
         from . import features as _FEAT
@@ -543,6 +547,9 @@ class AlertsPage:
             g = self._ov_rows(body, items, prefix="helper:", min_w=360, most=3, band=True)
             for key in keys:                            # (the row is made after its extras: the switch is there now)
                 self.al_rows[key]["switch"] = self.tk_ov_switches["helper:" + helper_short(names[key])]
+                if key == "temple" and _TMl.TEMPLE_LOCKED:      # 3.4.8 owner: grayed, can't be switched on
+                    self.al_rows[key]["switch"].state(["disabled"])
+                    Tooltip(self.al_rows[key]["switch"], _TMl.OFF_TIP)
             self.al_heads[group] = (outer, g)
         self.al_find = [(k, gr, w_, (ws[0], self.al_rows[k]["switch"]) + ws[2:]) for k, gr, w_, ws in self.al_find]
 
@@ -660,8 +667,9 @@ class AlertsPage:
         r = rows.get(key) or {"on": _Box(bool(want)), "note": ""}
         if want is None:
             want = bool(r["on"].get())
-        else:
-            r["on"].set(bool(want))
+        if key == "temple" and _TMl.TEMPLE_LOCKED:            # 3.4.8 owner: Temple Helper stays off
+            want = False
+        r["on"].set(bool(want))
         if key == "breach":
             self.breach_cfg()["on"] = want
             save_json("settings.json", SETTINGS)
@@ -789,6 +797,10 @@ class AlertsPage:
         w.show()
         cards.append(w)
         self.ww_cards = cards
+        try:
+            self.maprank_fit()                                   # the map rank card moves under it
+        except Exception:
+            buglog.caught()
         secs = int(W.cfg().get("secs") or 20)
         self.root.after(secs * 1000, lambda: w.winfo_exists() and w.destroy())
         if W.cfg().get("sound") and not test:
@@ -930,7 +942,7 @@ class AlertsPage:
         return {"focus": "on" if _F.cfg()["on"] else "off", "campaign": "on" if _CP.cfg()["on"] else "off",
                 "whispers": w, "topup": "on" if _TU.cfg().get("on") else "off",
                 "breaks": "on" if _BR.cfg().get("on") else "off",
-                "mapprofit": "on" if _MP.cfg().get("on") else "off", "temple": "on" if _TM.cfg().get("on") else "off",
+                "mapprofit": "on" if _MP.cfg().get("on") else "off", "temple": "on" if self.temple_on() else "off",
                 "music": "on" if self.music_wanted() else "off",
                 "sekhemas": "on" if self.sek_on() else "off", "mapboss": "on" if self.mb_on() else "off"}
 
@@ -1128,6 +1140,7 @@ class AlertsPage:
     def breach_stop(self):
         if not self.log_wanted():
             self.br_reader = None
+            self.ovgate_release()                            # the Overlay never waits on a log it can't read
         self.breach_dismiss()
         self.alerts_refresh()
 
@@ -1135,11 +1148,14 @@ class AlertsPage:
         try:
             if self.log_wanted():
                 if self.br_reader is None:
+                    self.ovgate_release()                    # no log yet: the Overlay never waits on it
                     self.br_ticks += 1
                     if self.br_ticks % RETRY_TICKS == 0:
                         self.breach_start()
                 else:
+                    self.ovgate_tick()                               # the Overlay waits for the game after a launch
                     for kind, _ts, data in self.br_reader.poll():   # (_ts: the line's time)
+                        self.ovgate_line(kind)
                         if kind == "breach" and "hiveblood" in data["text"].lower() and \
                                 self.breach_cfg().get("on"):
                             self.breach_set_pending(breach_level(data["text"]))
@@ -1180,6 +1196,7 @@ class AlertsPage:
             self.root.after(1000, self.breach_tick)
         else:
             self._br_ticking = False
+            self.ovgate_release()
 
     def breach_set_pending(self, level):
         cfg = self.breach_cfg()
@@ -1226,6 +1243,10 @@ class AlertsPage:
             self.break_check()                               # 2.131.0: break reminders - in hideout / town only
         if kind == "map" and before != "map":
             self.rt_where = where                        # (the map's name for the Back from a map card)
+        try:
+            self.session_ask_area(kind, before)          # Start session tracking? on entering a map
+        except Exception:
+            self.log_error("asking to start a session")
         try:
             self.overlay_capture_sync()                  # (in / out of captures follows where you are now)
         except Exception:
@@ -1355,7 +1376,7 @@ class AlertsPage:
         tk.Label(form, text="Every", bg=C["panel2"], fg=C["muted"], anchor="w").grid(row=0, column=1,
                                                                                    sticky="w", padx=(8, 0))
         txt, every = tk.StringVar(), tk.StringVar(value=BR.preset_text(30))
-        ttk.Entry(form, textvariable=txt).grid(row=1, column=0, sticky="ew")
+        fieldmark.nolinks(ttk.Entry(form, textvariable=txt)).grid(row=1, column=0, sticky="ew")
         dropdown(form, every, [BR.preset_text(m) for m in BR.PRESETS], width=10).grid(row=1, column=1, padx=(8, 0))
 
         def fill():
@@ -1365,6 +1386,8 @@ class AlertsPage:
             rm.configure(state="disabled")
 
         def add(_e=None):
+            if not fieldmark.ok_in(form):               # owner, 9 Dec: no links in a reminder
+                return None
             if BR.add_custom(txt.get(), BR.preset_minutes(every.get())):
                 save_json("settings.json", SETTINGS)
                 txt.set("")

@@ -298,6 +298,24 @@ KNOWN_HEADER_WORDS = set(MOD_KINDS) | set(SOURCES) | {"essence", "corruption", "
 _HEADERS_LOGGED = set()
 
 
+# Owner, 13 Dec 2026: some 1.0 mods are written on two lines in a copy ("Ignites you inflict spread to other Enemies
+# that" / "stay within 1.5 metres for 0.5 seconds"). A line that ends on one of these words, or a line that starts
+# lower case, is the rest of the line above it: both are read as one mod.
+_WRAP_END = re.compile(r"\b(?:on|that|to|of|with|for|and|the|a|an|by|from|while|when|if|per)$")
+
+
+def join_wrapped(lines):
+    out = []
+    for l in lines:
+        prev = out[-1] if out else None
+        if prev and not prev.startswith(("{", "｛")) and not l.startswith(("{", "｛")) and l.strip() and \
+                (_WRAP_END.search(prev) or l[:1].islower()):
+            out[-1] = prev + " " + l
+        else:
+            out.append(l)
+    return out
+
+
 def header_words(words):
     """A mod header's words (lower-case) -> (kind or None, source or None, the other words: tags)."""
     kind = next((w for w in words if w in MOD_KINDS), None)
@@ -466,7 +484,7 @@ def read_item(text):
         if si in flavour:
             continue
         kind, tier, mname, source, tags = None, None, None, None, []
-        for l in sec:
+        for l in join_wrapped(sec):
             if CORRUPTION_HEADER.match(l):                    # 2.98.2: "{ Corruption Enhancement — Mana }" - what a
                 kind, tier, mname, source, tags = "enchant", None, None, None, []    # Vaal Orb added (an enchantment)
                 continue

@@ -10,10 +10,11 @@ from . import buglog
 from . import mapprofit as MP
 from .core import leagues as LG
 from .config import SETTINGS, save_json
-from .style import C, SegBar, Tooltip, autowrap
+from .style import C, SegBar, Tooltip, autowrap, flowify
 from .ui.sortable import in_sort_order
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 REFS_SECS = 600                     # Scan stash's pictures are built again at most this often
 ART_GAP = 0.5                       # 3.0.6: seconds between two of poe.ninja's pictures downloaded for Map Profit
@@ -763,9 +764,11 @@ class MapProfitPage:
         bar.pack(fill="x")
         self.mp_q = tk.StringVar()
         tk.Label(bar, text="🔍", bg=P1, fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(0, 4))
-        ent = ttk.Entry(bar, textvariable=self.mp_q, width=22)
+        ent = fieldmark.nolinks(ttk.Entry(bar, textvariable=self.mp_q, width=22))
         ent.pack(side="left")
         Tooltip(ent, "Type an item name to find the maps it dropped in.")
+        from .ui.hint import hint
+        hint(ent, self.mp_q, "Search maps")
         self.mp_q.trace_add("write", lambda *_a: self.mp_list_refresh())
         self.mp_view = SegBar(bar, list(VIEWS), command=lambda v: self.mp_list_refresh(), size=10, pad=(12, 4))
         self.mp_view.pack(side="left", padx=(12, 0))
@@ -774,17 +777,22 @@ class MapProfitPage:
         lcb = dropdown(bar, self.mp_lg, self.mp_league_choices(), on_pick=lambda _v: self.mp_list_refresh(), width=18,
                        postcommand=lambda: lcb.configure(values=self.mp_league_choices()))
         lcb.pack(side="left")
-        self.mp_clear_btn = ttk.Button(bar, text="Clear all…", command=self.mp_clear_all)
+        # d65 owner: one layout at every width. In the Drawer, Delete and Export CSV were pushed off the row's right
+        # edge; the buttons are one group that moves to a line of its own when the row is too narrow
+        acts = tk.Frame(bar, bg=P1)
+        acts.pack(side="right")
+        self.mp_clear_btn = ttk.Button(acts, text="Clear all…", command=self.mp_clear_all)
         self.mp_clear_btn.pack(side="right")
         Tooltip(self.mp_clear_btn, "Hides or deletes every map in the list; asks first and offers a CSV.")
         # 2.138.0 (feedback: an Export CSV option on Map profit)
-        self.mp_export_btn = ttk.Button(bar, text="Export CSV…", command=self.mp_export)
+        self.mp_export_btn = ttk.Button(acts, text="Export CSV…", command=self.mp_export)
         self.mp_export_btn.pack(side="right", padx=(0, 8))
         Tooltip(self.mp_export_btn, "Every map in the list, one row per item: before, after, change and value")
-        self.mp_del_btn = ttk.Button(bar, text="Delete", command=self.mp_delete_sel)
+        self.mp_del_btn = ttk.Button(acts, text="Delete", command=self.mp_delete_sel)
         self.mp_del_btn.pack(side="right", padx=(0, 8))
         Tooltip(self.mp_del_btn, "Delete the picked rows. Undo puts them back.")
-        self.undo_button(bar, "mapprofit", side="right", padx=(0, 8))
+        self.undo_button(acts, "mapprofit", side="right", padx=(0, 8))
+        flowify(bar)
         self.mp_sum = tk.Label(body, text="", bg=P1, fg=C["text"], font=("Segoe UI", 10, "bold"), anchor="w", padx=12)
         self.mp_sum.pack(fill="x")
         self.look_needed(body, P1, "Map profit counts a map only when you press your Read Key, a key you use "
@@ -821,7 +829,7 @@ class MapProfitPage:
         self.mp_empty = tk.Frame(box, bg=P1)
         self.mp_how = tk.Label(body, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", padx=12,
                                justify="left")
-        self.mp_how.pack(fill="x", pady=(0, 8))
+        self.mp_how.pack(side="bottom", fill="x", pady=(0, 8), before=box)    # i0502: keeps its room on a short page
         autowrap(self.mp_how, pad=24)                     # (D3: wraps at Drawer width)
         self.mp_list_refresh()
 
@@ -1127,7 +1135,7 @@ class MapProfitPage:
         if getattr(self, "mp_view", None) is not None and self.mp_view.get() == "Daily":
             bs = bs[-30:]
         if not bs:
-            cv.create_text(w // 2, h // 2, text="No profit to chart yet", fill=C["muted"], font=("Segoe UI", 9))
+            cv.create_text(w // 2, h // 2, text="No maps yet.", fill=C["muted"], font=("Segoe UI", 9))
             return
         top = max(max(b[3] for b in bs), 1e-9)
         pad, base = 12, h - 22

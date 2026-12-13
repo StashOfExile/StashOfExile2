@@ -104,24 +104,24 @@
    "fill": [
     [
      0,
-     "#ffffff"
+     "#e6eef8"
     ],
     [
      0.5,
-     "#f1f5fa"
+     "#dce6f2"
     ],
     [
      0.5,
-     "#e5edf6"
+     "#d2deed"
     ],
     [
      1,
-     "#eef3f9"
+     "#d9e4f1"
     ]
    ],
    "top": "#ffffff",
-   "bottom": "#b9c9dc",
-   "text": "accent",
+   "bottom": "#9bb2cc",
+   "text": "#174f8f",
    "texture": "none"
   }
  },
@@ -339,8 +339,8 @@
   }
  },
  "box": {
-  "shape": "flat",
-  "head": "rule",
+  "shape": "square",
+  "head": "strip",
   "caps": false
  }
 }

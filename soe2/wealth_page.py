@@ -24,6 +24,7 @@ from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across t
 from .ui.sortable import in_sort_order
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 
 class _MenuItem:
@@ -83,7 +84,7 @@ class WealthPage:
         more.pack(side="right")
         self.w_price_btn = _MenuItem(None, 0)               # (no menu line any more: config does nothing)
         # P3 (2.105.1): no synced stash tabs - Scan stash is the main button
-        self.w_scan_btn = ttk.Button(abar, text="Scan stash…", command=self.stash_scan_start,    # 2.102.0
+        self.w_scan_btn = ttk.Button(abar, text="Scan stash", command=self.stash_scan_start,    # 2.102.0
                                      style="Primary.TButton")                                    # (2.135.0: the main one)
         self.w_scan_btn.pack(side="right", padx=(0, 8))
         Tooltip(self.w_scan_btn, "Reads your currency-type stash tabs from the screen; you check the numbers "
@@ -92,6 +93,13 @@ class WealthPage:
                               font=("Segoe UI", 10, "bold"))
         self.w_msg.pack(fill="x", pady=(4, 0))
         self.w_msg.bind("<Configure>", lambda e: self.w_msg.config(wraplength=max(300, e.width - 30)))
+        # d63 owner: a poe.ninja category failed -> one line and Retry, under the message; packed only then
+        self.w_err = tk.Frame(tab, bg=P1, padx=12)
+        tk.Label(self.w_err, text="Some poe.ninja prices didn't load.", bg=P1, fg=C["good"],
+                 font=("Segoe UI", 10)).pack(side="left")
+        self.w_retry_btn = ttk.Button(self.w_err, text="Retry", style="Quiet.TButton",
+                                      command=self.wealth_update_prices)
+        self.w_retry_btn.pack(side="left", padx=(8, 0))
 
         # ---- the pages (their names are in the sidebar, under Wealth)
         self.w_side_mode = SegBar(tab, list(self.W_PAGES), command=lambda v: self.wealth_show_page(), size=10,
@@ -176,8 +184,9 @@ class WealthPage:
         self.w_from.pack(side="left", padx=(0, 12))
         self.w_filter = tk.StringVar()
         self.w_filter.trace_add("write", lambda *a: self.wealth_fill_items())
-        se = tk.Entry(ibar, textvariable=self.w_filter, width=24, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                      relief="flat", highlightthickness=1, highlightbackground=C["line"], font=("Segoe UI", 10))
+        se = fieldmark.nolinks(
+            tk.Entry(ibar, textvariable=self.w_filter, width=24, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+                     relief="flat", highlightthickness=1, highlightbackground=C["line"], font=("Segoe UI", 10)))
         _cleanguard.free(se)        # 3.3.0: a search
         se.pack(side="left", ipady=4, before=self.w_from)        # UI overhaul: the search box first
         self.w_from.pack_configure(padx=(12, 12))
@@ -243,7 +252,8 @@ class WealthPage:
         crow = tk.Frame(right, bg=P1)                    # 2.4.0: under the list - what's in it, Clear and Undo
         crow.pack(fill="x", pady=(4, 0), side="bottom", before=self.w_items_head)   # (first in line: never squeezed out)
         self.undo_button(crow, "wealth").pack(side="right")
-        ttk.Button(crow, text="Clear…", command=self.wealth_clear_items, style="Danger.TButton").pack(side="right", padx=(0, 8))
+        self.w_clear_btn = ttk.Button(crow, text="Clear…", command=self.wealth_clear_items, style="Danger.TButton")
+        self.w_clear_btn.pack(side="right", padx=(0, 8))
         self.w_count = tk.Label(crow, text="", bg=P1, fg=C["muted"], anchor="w", font=("Segoe UI", 9),
                                 justify="left")
         self.w_count.pack(side="left", fill="x", expand=True)
@@ -275,20 +285,25 @@ class WealthPage:
         sv.pack(fill="both", expand=True)
         sv.bind("<<TreeviewSelect>>", lambda e: self.wealth_pick_snapshot())
         self.w_snaps = sv
+        from .chrome import EmptyState                    # d63 owner: one sentence and the Scan stash button
+        self.w_snaps_empty = EmptyState(pf, "", "No snapshots yet.", button=("Scan stash", self.stash_scan_start),
+                                        bg_key="panel2")
         self.list_register("wealth", sv, delete=lambda rows: self.wealth_remove_snaps(rows))
         self.w_snap_info = tk.Label(sf2, text="Pick a snapshot to see what it held.", bg=P2, fg=C["muted"], anchor="nw",
                                     justify="left", wraplength=320, font=("Segoe UI", 10))
         self.w_snap_info.pack(fill="x")
         self.w_snap_cats = tk.Frame(sf2, bg=P2)
         self.w_snap_cats.pack(fill="x", pady=(8, 0))
-        ttk.Button(sf2, text="Remove", style="Quiet.TButton",
-                   command=lambda: self.wealth_remove_snaps(self.w_snaps.selection())).pack(side="bottom", fill="x")
+        self.w_snap_rm_btn = ttk.Button(sf2, text="Remove", style="Quiet.TButton",
+                                        command=lambda: self.wealth_remove_snaps(self.w_snaps.selection()))
+        self.w_snap_rm_btn.pack(side="bottom", fill="x")
+        sv.bind("<<TreeviewSelect>>", lambda e: self.wealth_greys(), add="+")
 
         self.w_rowmap, self.w_sort_col, self.w_sort_rev = {}, "total", True
         self.wealth_show_page()
         self.refresh_wealth(force=True)
 
-    W_PAGES = ("Overview", "Snapshots", "Play Time")   # 3.3.0 owner: Play Time lives in Wealth, not a page of its own
+    W_PAGES = ("Overview", "Snapshots")   # A54: Play Time left Wealth for Stats (mockup G, owner pick 10 Dec 2026)
     SNAP_WHY = {"counted": "Counted currency", "scanned": "Scanned stash", "prices updated": "Prices updated",
                 "synced": "Old synced tabs", "rares priced": "Old rares priced", "session start": "Session start",
                 "session end": "Session end"}
@@ -305,12 +320,6 @@ class WealthPage:
                 f.pack_forget()
         if cur == "Snapshots":
             self.wealth_side()
-        if cur == "Play Time":                       # (built when first opened; reads Client.txt in the background)
-            v = getattr(self, "w_playtime", None)
-            if v is None:
-                from .playtime_page import PlayTimeView
-                self.w_playtime = v = PlayTimeView(self, self.w_pages["Play Time"])
-            v.refresh()
 
     WEALTH_GUIDE = [
         ("What Wealth is", "Tracks and logs your overall net worth, converts all currency items to Divine values."),
@@ -341,8 +350,8 @@ class WealthPage:
         y = (w.winfo_rooty() + 60) if w is not None else self.root.winfo_rooty() + 120
         g = OverlayWindow(self.root, "How Wealth works", "💰", (x, y, 560, 520), opacity=255, body_bg=C["panel"],
                           app_colours=True, lockable=False, on_close=lambda: g.destroy())
-        t = tk.Text(g.body, bg=C["panel"], fg=C["text"], relief="flat", wrap="word", padx=16, pady=8,
-                    highlightthickness=0, font=("Segoe UI", 10), cursor="arrow")
+        t = fieldmark.shown(tk.Text(g.body, bg=C["panel"], fg=C["text"], relief="flat", wrap="word", padx=16, pady=8,
+                                    highlightthickness=0, font=("Segoe UI", 10), cursor="arrow"))
         t.pack(fill="both", expand=True)
         t.tag_configure("h", foreground=C["accent"], font=("Segoe UI", 12, "bold"), spacing1=8, spacing3=3)
         for head, body in self.WEALTH_GUIDE:
@@ -591,6 +600,13 @@ class WealthPage:
                                               fmt_div(sn["total"]),
                                               "" if d is None else f"{'▲ +' if d >= 0 else '▼ -'}{fmt_div(abs(d))}"))))
         tv_sync(self.w_snaps, in_sort_order(self.w_snaps, rows))   # (UI rule 22: the picked row and the scroll stay)
+        e = getattr(self, "w_snaps_empty", None)
+        if e is not None:
+            if not rows and not e.winfo_manager():
+                e.place(in_=self.w_snaps, relx=0.5, rely=0.4, anchor="center")
+            elif rows and e.winfo_manager():
+                e.place_forget()
+        self.wealth_greys()
 
     def wealth_pick_tab(self, tid):
         self.w_tabfilter = tid
@@ -734,13 +750,13 @@ class WealthPage:
             f = tk.Frame(row, bg=P1, padx=12, pady=8, highlightthickness=1,
                          highlightbackground=C["accent"] if main else C["line"])
             f.grid(row=0, column=col, sticky="nsew", padx=(0, 8) if col == 0 else (6, 0))
+            b = ttk.Button(f, text=label, command=fn, style="Primary.TButton" if main else "TButton")
+            b.pack(side="right", padx=(8, 0))            # i0502: packed first, so the Drawer squeezes the words
             mid = tk.Frame(f, bg=P1)
             mid.pack(side="left", fill="x", expand=True)
             tk.Label(mid, text=title, bg=P1, fg=C["text"], font=("Segoe UI", 10, "bold"), anchor="w").pack(fill="x")
-            tk.Label(mid, text=text, bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
-                     wraplength=300).pack(fill="x")
-            b = ttk.Button(f, text=label, command=fn, style="Primary.TButton" if main else "TButton")
-            b.pack(side="right", padx=(8, 0))
+            autowrap(tk.Label(mid, text=text, bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
+                              wraplength=300), minw=80).pack(fill="x")
             self.w_step_btns[(col + 1, label)] = b
         card(0, "Scan stash", "Reads your Currency, Abyss, Delirium, Breach, Expedition, Ritual, Essence and Fragments "
                               "tabs from the screen. You check the numbers before they're saved.", "Scan stash…",
@@ -811,6 +827,8 @@ class WealthPage:
         if not lg:
             return self._say("Pick a league first.", 8)
         self.w_price_btn.config(state="disabled")
+        if hasattr(self, "w_retry_btn"):
+            self.w_retry_btn.state(["disabled"])
         self.w_msg.config(text="Updating prices from poe.ninja…", fg=C["muted"])
 
         def work():
@@ -852,9 +870,20 @@ class WealthPage:
     def ev_wealth(self, kind):
         if kind == "prices":
             self.w_price_btn.config(state="normal")
-            msg = "Prices updated." if not WPRICES.errors else "Prices updated, but some poe.ninja categories failed."
-            self.w_msg.config(text=msg, fg=C["green"] if not WPRICES.errors else C["good"])
+            if hasattr(self, "w_retry_btn"):
+                self.w_retry_btn.state(["!disabled"])
+            self.w_msg.config(text="" if WPRICES.errors else "Prices updated.", fg=C["green"])
             self.refresh_wealth(force=True)
+
+    def wealth_err_show(self, on):
+        """Some poe.ninja prices didn't load: its line and Retry under the message, kept and reused."""
+        err = getattr(self, "w_err", None)
+        if err is None:
+            return
+        if on and not err.winfo_manager():
+            err.pack(fill="x", pady=(4, 0), after=self.w_msg)
+        elif not on and err.winfo_manager():
+            err.pack_forget()
 
     # ---------------- drawing
     def refresh_wealth(self, force=False):
@@ -895,8 +924,7 @@ class WealthPage:
                          + (f" {len(rows) - priced} without a price aren't in the total." if priced < len(rows) else ""))
         if WPRICES.ts:
             facts.append(f"Prices from poe.ninja, {self._w_ago(WPRICES.ts)}.")
-        if WPRICES.errors:
-            facts.append(f"{len(WPRICES.errors)} poe.ninja categories failed last time.")
+        self.wealth_err_show(bool(WPRICES.errors))
         if delta:
             word = "Up" if not delta.startswith("-") else "Down"
             facts.insert(0, f"{word} {delta.lstrip('+-')} {getattr(self, 'w_delta_since', '')}.")
@@ -1056,6 +1084,18 @@ class WealthPage:
             self.w_empty.place_forget()
         else:
             self.w_empty.place(relx=0.5, y=40, anchor="n")
+        self.wealth_greys()
+
+    def wealth_greys(self):
+        """i0502 #11: Clear… is gray with nothing counted, Remove with no snapshot picked."""
+        for name, ok in (("w_clear_btn", bool(getattr(self, "w_rows", None))),
+                         ("w_snap_rm_btn", bool(getattr(self, "w_snaps", None) and self.w_snaps.selection()))):
+            b = getattr(self, name, None)
+            try:
+                if b is not None and b.winfo_exists():
+                    b.state(["!disabled"] if ok else ["disabled"])
+            except tk.TclError:
+                buglog.caught()
 
     # ---------------- 3.0.4: What moved it (the week's change: prices vs amounts, each item's week)
     @staticmethod
@@ -1146,8 +1186,8 @@ class WealthPage:
         if self.w_mv_item:
             return self._w_moved_item(box, self.w_mv_item, moved[self.w_mv_item])
         if not moved:
-            tk.Label(box, text="No 7-day prices yet.\nThey come with the next price update from poe.ninja.",
-                     bg=P2, fg=C["muted"], justify="left", anchor="w").pack(fill="x", pady=8)
+            autowrap(tk.Label(box, text="No 7-day prices yet.\nThey come with the next price update from poe.ninja.",
+                              bg=P2, fg=C["muted"], justify="left", anchor="w")).pack(fill="x", pady=8)
             return
         prices = sum(r[3] for r in moved.values())
         unpriced = sum(1 for _it, e, _t, _s in getattr(self, "w_rows", []) if e is not None) - sum(

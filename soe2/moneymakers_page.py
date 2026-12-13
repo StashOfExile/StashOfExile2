@@ -11,9 +11,11 @@ from tkinter import filedialog, ttk
 from . import buglog, packcheck
 from . import board as B
 from . import moneymakers as MM
+from .core import linkscan as LS
 from .config import SETTINGS, save_json
 from .style import over_app
-from .style import C, SegBar, Tooltip, menu_popup
+from .style import C, SegBar, Tooltip, autowrap, flowify, menu_popup
+from .listkit import fit_columns
 from .chrome import section as chrome_section
 from .stratview import StratViews, scroller
 from .stratnew import StratNewPage
@@ -21,6 +23,7 @@ from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
+from .ui import fieldmark
 
 ORIGIN = {"community": "Built-in", "mine": "Mine", "example": "Example", "board": "Community"}
 VIEWS = ("All", "Built-in", "Community", "Mine")             # 3.0.6: All by default (yours show with the rest)
@@ -110,8 +113,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
         from . import soft
         soft.round_frame(sbox, outside=lambda: P1)           # the search box in the rounded softer look too
         tk.Label(sbox, text="⌕", bg=C["odd"], fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(8, 0))
-        se = tk.Entry(sbox, textvariable=self.mm_q, width=38, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
-                      relief="flat", highlightthickness=0, bd=0, font=("Segoe UI", 10))
+        se = fieldmark.nolinks(
+            tk.Entry(sbox, textvariable=self.mm_q, width=38, bg=C["odd"], fg=C["text"], insertbackground=C["text"],
+                     relief="flat", highlightthickness=0, bd=0, font=("Segoe UI", 10)))
         _cleanguard.free(se)        # 3.3.0: a search
         se.pack(side="left", padx=8, ipady=8, fill="x", expand=True)
         self.mm_search = se
@@ -597,7 +601,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         for s in self.mm_rows():
             m = mine.get(s["id"])
             rows.append({"key": s["id"] + "|" + s["origin"], "s": s, "mine": m, "ph": MM.per_hour(s, m),
-                         "cost": MM.run_cost(s)})
+                         "cost": MM.run_cost(s, exchange=MM.exchange_price)})
         if rows:
             best = max(rows, key=lambda r: r["ph"]["value"] if r["ph"] else float("-inf"))
             rows.remove(best)
@@ -1118,6 +1122,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
         for s in items:
             if isinstance(s, dict):
                 s = MM.migrate({k: v for k, v in s.items() if k != "origin"})
+                if isinstance(s, dict) and isinstance(s.get("sources"), list):     # A34: the one link check, then
+                    s = dict(s, sources=LS.import_sources(s["sources"]))           # held for the link safety scan
             probs = MM.validate(s)
             if probs:
                 bad.append(f"{(s or {}).get('name', '?') if isinstance(s, dict) else '?'}: {probs[0]}")
@@ -1159,6 +1165,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if isinstance(data, dict) and data.get("items"):
             data = dict(data, items=[{k: v for k, v in it.items() if k != "key_max"} if isinstance(it, dict) else it
                                      for it in data["items"]])
+        if isinstance(data, dict) and data.get("sources"):
+            data = dict(data, sources=LS.postable_sources(data["sources"]))     # A34: a held link stays on this PC
         res = send(data)
         if not res[0] and isinstance(data, dict):        # first drop only the fields the board names, so the rest stays
             named = MM.unknown_fields(res[1])
@@ -1408,9 +1416,11 @@ class MoneyMakersPage(StratViews, StratNewPage):
         bar.pack(fill="x")
         self.mm_tab_q = tk.StringVar()                       # (every list page: its search first, top left)
         tk.Label(bar, text="🔍", bg=P1, fg=C["muted"], font=("Segoe UI Symbol", 10)).pack(side="left", padx=(0, 4))
-        q = ttk.Entry(bar, textvariable=self.mm_tab_q, width=24)
+        q = fieldmark.nolinks(ttk.Entry(bar, textvariable=self.mm_tab_q, width=24))
         q.pack(side="left")
         Tooltip(q, "Search the mods")
+        from .ui.hint import hint
+        hint(q, self.mm_tab_q, "Search mods")
         self.mm_tab_q.trace_add("write", lambda *_a: self.mm_tab_fill())
         self.mm_ch_seg = SegBar(bar, [k["label"] for k in CH.KINDS.values()], size=9, pad=(12, 4),
                                 command=lambda v: self.mm_ch_pick(v))
@@ -1424,6 +1434,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         self.mm_tab_only = tk.BooleanVar(value=True)
         ttk.Checkbutton(bar, text="Only S and A", variable=self.mm_tab_only, command=self.mm_tab_fill).pack(
             side="left", padx=(12, 0))
+        flowify(bar)                                     # the Drawer: the row wraps, nothing past the edge
         pane = ttk.PanedWindow(page, orient="horizontal")
         pane.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         self.mm_ch_lfo, left = chrome_section(pane, "How to craft a tablet")
@@ -1433,12 +1444,14 @@ class MoneyMakersPage(StratViews, StratNewPage):
         tk.Frame(left, bg=C["line"], height=1).pack(fill="x", pady=12)
         self.mm_ch_check_lbl = tk.Label(left, text="", bg=P2, fg=C["steel"], font=("Segoe UI", 9, "bold"), anchor="w")
         self.mm_ch_check_lbl.pack(fill="x")
-        self.mm_ch_hint = tk.Label(left, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
+        self.mm_ch_hint = autowrap(tk.Label(left, text="", bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w"),
+                                   minw=80)
         self.mm_ch_hint.pack(fill="x", pady=(2, 8))
         # (GGG policy: no Check button - a click never reads the clipboard. Click the box, press Ctrl+V: one read)
         self.mm_ch_btn = tk.Label(left, text="Click here and press Ctrl+V to check your tablet", bg=C["panel"],
                                   fg=C["muted"], font=("Segoe UI", 9), pady=8, cursor="xterm", highlightthickness=1,
                                   highlightbackground=C["gold_dim"], highlightcolor=C["accent"], takefocus=1)
+        autowrap(self.mm_ch_btn, pad=8, minw=80, justify="center")
         self.mm_ch_btn.pack(fill="x")
         self.mm_ch_btn.bind("<Button-1>", lambda e: e.widget.focus_set())
         for seq in ("<Control-v>", "<Shift-Insert>"):
@@ -1477,12 +1490,15 @@ class MoneyMakersPage(StratViews, StratNewPage):
         vp.pack(fill="both", expand=True)
         box, low = vp.top, vp.bottom
         self.root.after(300, self.mm_ch_split_put)
-        cols = (("tier", "Rating", 56, "center"), ("mod", "Mod", 360, "w"), ("where", "Type", 90, "w"),
-                ("side", "Prefix / suffix", 90, "center"), ("from", "From", 130, "w"))
+        # i0502 item 47: Rating and Prefix / suffix were cut off - each column at least as wide as its heading
+        cols = (("tier", "Rating", 76, "center"), ("mod", "Mod", 360, "w"), ("where", "Type", 90, "w"),
+                ("side", "Prefix / suffix", 124, "center"), ("from", "From", 130, "w"))
         self.mm_tab_tree = ttk.Treeview(box, columns=[c[0] for c in cols], show="headings", selectmode="extended")
         for cid, title, w, anchor in cols:
             self.mm_tab_tree.heading(cid, text=title)
-            self.mm_tab_tree.column(cid, width=w, minwidth=30, anchor=anchor, stretch=cid == "mod")
+            self.mm_tab_tree.column(cid, width=w, minwidth=w if cid in ("tier", "side") else 30, anchor=anchor,
+                                    stretch=cid == "mod")
+        fit_columns(self.mm_tab_tree, lambda cid: {"tier": 76, "side": 124, "mod": 120, "where": 70}.get(cid, 60))
         sortable(self.mm_tab_tree, {"tier": "rank", "mod": "word", "where": "word", "side": "word", "from": "word"})
         self.mm_tab_tree.tag_configure("good", foreground="#ffd9a8")
         self.mm_tab_tree.tag_configure("plain", foreground=C["muted"])
@@ -1502,12 +1518,13 @@ class MoneyMakersPage(StratViews, StratNewPage):
         Tooltip(pi, "Mod pairs that sell clearly above the better mod alone; hover a pair for details.")
         pbox = tk.Frame(low, bg=P1)
         pbox.pack(fill="both", expand=True)
-        pcols = (("tier", "Rating", 56, "center"), ("mods", "Mods", 450, "w"), ("from", "From", 170, "w"))
+        pcols = (("tier", "Rating", 76, "center"), ("mods", "Mods", 450, "w"), ("from", "From", 170, "w"))
         self.mm_ch_ptree = pt = ttk.Treeview(pbox, columns=[c[0] for c in pcols], show="headings", height=5,
                                              selectmode="browse")
         for cid, title, w, anchor in pcols:
             pt.heading(cid, text=title)
-            pt.column(cid, width=w, minwidth=w if cid == "from" else 30, anchor=anchor, stretch=cid == "mods")
+            pt.column(cid, width=w, minwidth=w if cid in ("from", "tier") else 30, anchor=anchor, stretch=cid == "mods")
+        fit_columns(pt, lambda cid: {"tier": 76, "mods": 120}.get(cid, 170))
         sortable(pt, {"tier": "rank", "mods": "word", "from": "number"})     # From reads "price checks · 12 listings"
         pt.tag_configure("good", foreground="#ffd9a8")
         pt.tag_configure("plain", foreground=C["muted"])
@@ -1528,9 +1545,9 @@ class MoneyMakersPage(StratViews, StratNewPage):
         # 2.125.5: the data pack (kinds, steps, market numbers) - shipped, and kept up to date from GitHub
         pk = tk.Frame(left, bg=C["panel2"])
         pk.pack(fill="x", side="bottom", pady=(12, 0))
-        self.mm_ch_pack_lbl = tk.Label(pk, text=CH.pack_line(packcheck.state()), bg=C["panel2"], fg=C["muted"], font=("Segoe UI", 9),
-                                       anchor="w")
-        self.mm_ch_pack_lbl.pack(side="left")
+        self.mm_ch_pack_lbl = autowrap(tk.Label(pk, text=CH.pack_line(packcheck.state()), bg=C["panel2"],
+                                                fg=C["muted"], font=("Segoe UI", 9), anchor="w"), minw=80)
+        self.mm_ch_pack_lbl.pack(side="left", fill="x", expand=True)
         self.mm_ch_paint()
         self.packs_status_refresh()                          # (the pack checks itself - see packcheck.py; no button)
 
@@ -1589,11 +1606,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
         if self.mm_ch_pairs:
             self.mm_ch_pempty.pack_forget()
         else:
-            one = CH.KINDS[kind]["one"]
-            self.mm_ch_pempty_lbl.config(
-                text=("No pairs match the search." if q else
-                      f"No pairs yet: they're learned from the {one}s your price checks look up "
-                      f"({CH.PAIR_MIN_N}+ listings with both mods)."))
+            self.mm_ch_pempty_lbl.config(text="No pairs match the search." if q else "No pairs learned yet.")
             self.mm_ch_pempty.pack(fill="x", pady=(4, 0), after=pt.master)
 
     def mm_ch_pick(self, label):

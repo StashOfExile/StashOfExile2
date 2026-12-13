@@ -24,6 +24,7 @@ from . import buglog
 from . import board as B
 from .config import APP_VERSION, SETTINGS
 from .style import C, Tooltip, over_app
+from .ui import fieldmark
 
 FAILED = object()                                    # the log's cleaning failed: the log part is left out
 
@@ -226,8 +227,9 @@ class FeedbackPage:
         def field(key, label, h=0):
             tk.Label(f, text=label, bg=P1, fg=C["text"], anchor="w").pack(fill="x", pady=(4, 2))
             if h:
-                t = tk.Text(f, height=h, bg=P2, fg=C["text"], insertbackground=C["text"], relief="flat",
-                            highlightthickness=1, highlightbackground=C["line"], wrap="word", font=("Segoe UI", 9))
+                t = fieldmark.nolinks(
+                    tk.Text(f, height=h, bg=P2, fg=C["text"], insertbackground=C["text"], relief="flat",
+                            highlightthickness=1, highlightbackground=C["line"], wrap="word", font=("Segoe UI", 9)))
                 t.pack(fill="x")
                 t.bind("<KeyRelease>", lambda e: self._bug_preview())
                 # 2.50.0: Tab moves on to the next box (in a text box it typed a tab character)
@@ -236,7 +238,7 @@ class FeedbackPage:
                 self.bug_vars[key] = t
             else:
                 v = tk.StringVar()
-                ttk.Entry(f, textvariable=v).pack(fill="x")
+                fieldmark.nolinks(ttk.Entry(f, textvariable=v)).pack(fill="x")
                 v.trace_add("write", lambda *a: self._bug_preview())
                 self.bug_vars[key] = v
         field("title", "The title, in a few words")
@@ -263,9 +265,10 @@ class FeedbackPage:
         b = tk.Frame(f, bg=P1)                   # 2.50.0: the buttons first, at the bottom - never cut off
         b.pack(side="bottom", fill="x", pady=(8, 0))
         tk.Label(f, text="What will be sent", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(fill="x")
-        self.bug_prev = tk.Text(f, height=6, bg=C["bg"], fg=C["muted"], relief="flat", wrap="word",
-                                font=("Consolas", 9), highlightthickness=1, highlightbackground=C["line"],
-                                takefocus=0)
+        self.bug_prev = fieldmark.shown(
+            tk.Text(f, height=6, bg=C["bg"], fg=C["muted"], relief="flat", wrap="word",
+                    font=("Consolas", 9), highlightthickness=1, highlightbackground=C["line"],
+                    takefocus=0))
         self.bug_prev.pack(fill="both", expand=True)
         self.bug_msg = tk.Label(b, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
                                 wraplength=380)
@@ -343,6 +346,8 @@ class FeedbackPage:
         self.run_bg(lambda: sysinfo.report_part(root), done)
 
     def bug_send(self):
+        if not fieldmark.ok_in(getattr(self, "bug_win", None) or self.root):     # owner, 9 Dec: no links
+            return None
         title, what = self._bug_val("title").strip(), self._bug_val("what").strip()
         if len(title) < 4 or len(what) < 10:
             self.bug_msg.config(text="A title and a few words about what happened, please.", fg=C["red"])
@@ -438,8 +443,9 @@ class FeedbackPage:
         def field(key, label, h=0, note=""):
             tk.Label(f, text=label, bg=P1, fg=C["text"], anchor="w").pack(fill="x", pady=(4, 2))
             if h:
-                t = tk.Text(f, height=h, bg=P2, fg=C["text"], insertbackground=C["text"], relief="flat",
-                            highlightthickness=1, highlightbackground=C["line"], wrap="word", font=("Segoe UI", 9))
+                t = fieldmark.nolinks(
+                    tk.Text(f, height=h, bg=P2, fg=C["text"], insertbackground=C["text"], relief="flat",
+                            highlightthickness=1, highlightbackground=C["line"], wrap="word", font=("Segoe UI", 9)))
                 t.pack(fill="x")
                 t.bind("<KeyRelease>", lambda e: self._idea_preview())
                 t.bind("<Tab>", lambda e: (e.widget.tk_focusNext().focus_set(), "break")[1])
@@ -447,7 +453,7 @@ class FeedbackPage:
                 self.idea_vars[key] = t
             else:
                 v = tk.StringVar()
-                ttk.Entry(f, textvariable=v).pack(fill="x")
+                fieldmark.nolinks(ttk.Entry(f, textvariable=v)).pack(fill="x")
                 v.trace_add("write", lambda *a: self._idea_preview())
                 self.idea_vars[key] = v
             if note:
@@ -461,9 +467,10 @@ class FeedbackPage:
         b.pack(side="bottom", fill="x", pady=(8, 0))
         tk.Label(f, text="What will be sent", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(fill="x",
                                                                                                         pady=(8, 0))
-        self.idea_prev = tk.Text(f, height=5, bg=C["bg"], fg=C["muted"], relief="flat", wrap="word",
-                                 font=("Consolas", 9), highlightthickness=1, highlightbackground=C["line"],
-                                 takefocus=0)
+        self.idea_prev = fieldmark.shown(
+            tk.Text(f, height=5, bg=C["bg"], fg=C["muted"], relief="flat", wrap="word",
+                    font=("Consolas", 9), highlightthickness=1, highlightbackground=C["line"],
+                    takefocus=0))
         self.idea_prev.pack(fill="both", expand=True)
         self.idea_msg = tk.Label(b, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
                                  wraplength=380)
@@ -514,6 +521,8 @@ class FeedbackPage:
         self.idea_prev.config(state="disabled")
 
     def idea_send(self):
+        if not fieldmark.ok_in(getattr(self, "idea_win", None) or self.root):    # owner, 9 Dec: no links
+            return None
         if not self._idea_ready():
             return None
         title = self._idea_val("title").strip()

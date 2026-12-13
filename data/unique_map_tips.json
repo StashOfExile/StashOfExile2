@@ -1,0 +1,99 @@
+{
+ "format": 1,
+ "source": "poe2db.tw, CC BY-NC-SA 3.0; tip words approved by the owner on d62, 9 Dec 2026",
+ "note": "One line per unique map. Citadels share one tip. Freight and The Voyage have none.",
+ "tips": {
+  "The Matriarch Halls": {
+   "tip": "Phya, Sentinel of the Cradle; tier 15 Waystone, quest version grants 7 Atlas points.",
+   "source": "https://poe2db.tw/us/The_Matriarch_Halls"
+  },
+  "The Patriarch Halls": {
+   "tip": "Phyx, Sentinel of the Spark; tier 15 Waystone, quest version grants 7 Atlas points.",
+   "source": "https://poe2db.tw/us/The_Patriarch_Halls"
+  },
+  "Castaway": {
+   "tip": "dig up buried treasure; every drop turns into gold, boss Torrek of the Drowned Fleet.",
+   "source": "https://poe2db.tw/us/Castaway"
+  },
+  "Precursor Tower": {
+   "tip": "unique tower guarded by Karash, The Dune Dweller.",
+   "source": "https://poe2db.tw/us/Precursor_Tower"
+  },
+  "The Fractured Lake": {
+   "tip": "rare monsters come mirrored and in large numbers; holds the Fragmented Mirror.",
+   "source": "https://poe2db.tw/us/The_Fractured_Lake"
+  },
+  "The Ezomyte Megaliths": {
+   "tip": "a powerful boss fight among werewolves and hags; needs a tier 11 Waystone.",
+   "source": "https://poe2db.tw/us/The_Ezomyte_Megaliths"
+  },
+  "Merchant's Campsite": {
+   "tip": "a traveling merchant sells wares; four biome versions.",
+   "source": "https://poe2db.tw/us/Merchant's_Campsite"
+  },
+  "Jado's Campsite": {
+   "tip": "a desert camp where a traveling merchant sells wares.",
+   "source": "https://poe2db.tw/us/Jado's_Campsite"
+  },
+  "Moment of Zen": {
+   "tip": "the Nameless Seer gives one free unique item; no monsters.",
+   "source": "https://poe2db.tw/us/Atlas_passive_skill"
+  },
+  "Western Gateway": {
+   "tip": "quest map with boss Precursor Separator; tier 5 Waystone, grants 3 Atlas points.",
+   "source": "https://poe2db.tw/us/Western_Gateway"
+  },
+  "Ancient Gateway": {
+   "tip": "opens after a Tower map; clearing it unlocks the unique Precursor Tower.",
+   "source": "https://poe2db.tw/us/Ancient_Gateway"
+  },
+  "Eastern Gateway": {
+   "tip": "quest map with boss Precursor Refiner; tier 5 Waystone, grants 3 Atlas points.",
+   "source": "https://poe2db.tw/us/Eastern_Gateway"
+  },
+  "Site of the Chosen": {
+   "tip": "quest area with a waypoint, its lore honors ancients who gave themselves for tomorrow.",
+   "source": "https://poe2db.tw/us/Site_of_the_Chosen"
+  },
+  "The Silent Cave": {
+   "tip": "rares trapped in Essences feed an imprisoned boss; tier 11 Waystone.",
+   "source": "https://poe2db.tw/us/The_Silent_Cave"
+  },
+  "Untainted Paradise": {
+   "tip": "island of beasts with huge bonus experience, but monsters drop no items.",
+   "source": "https://poe2db.tw/us/Untainted_Paradise"
+  },
+  "Vaults of Kamasa": {
+   "tip": "Vaal city where every chest is magic or rare, with extra item rarity.",
+   "source": "https://poe2db.tw/us/Vaults_of_Kamasa"
+  },
+  "The Viridian Wildwood": {
+   "tip": "a dark forest holding Omen Altars.",
+   "source": "https://poe2db.tw/us/The_Viridian_Wildwood"
+  },
+  "The Reliquary Vault": {
+   "tip": "Vaal treasure vault opened with Reliquary Keys found across the Atlas.",
+   "source": "https://poe2db.tw/us/The_Reliquary_Vault"
+  },
+  "Hilda's Campsite": {
+   "tip": "a hunters' rest camp in forest or swamp.",
+   "source": "https://poe2db.tw/us/Hilda's_Campsite"
+  },
+  "The Copper Citadel": {
+   "tip": "tier 15 Waystone; each boss drops a Crisis Fragment, three unlock the Burning Monolith.",
+   "source": "https://poe2db.tw/us/Citadel"
+  },
+  "The Stone Citadel": {
+   "tip": "tier 15 Waystone; each boss drops a Crisis Fragment, three unlock the Burning Monolith.",
+   "source": "https://poe2db.tw/us/Citadel"
+  },
+  "The Iron Citadel": {
+   "tip": "tier 15 Waystone; each boss drops a Crisis Fragment, three unlock the Burning Monolith.",
+   "source": "https://poe2db.tw/us/Citadel"
+  },
+  "The Jade Isles": {
+   "tip": "three fights against Manoki, the Chosen, Fevered and Defiled; tier 6 Waystone.",
+   "source": "https://poe2db.tw/us/The_Jade_Isles"
+  }
+ }
+}

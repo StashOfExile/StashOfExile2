@@ -67,7 +67,7 @@ def is_net(t):
 SETTLE_MS = 900                                # after each open (Shell.open heals 600 ms later)
 # pages taken out on purpose because they became tabs of another page: key -> (that page, its tabs). Gone is a CHANGE
 # (not a failure) only while every one of those tabs opens.
-MERGED = {"ovset": ("tracker", ("Helpers", "On the Overlay", "Appearance", "Options"))}   # nav phase 2: Overlay Settings
+MERGED = {"ovset": ("tracker", ("Helpers", "On the Overlay", "Layout and Style", "Options"))}   # nav phase 2: Overlay Settings
 REDIRECT = {"notes": "the Notes overlay (Shell.open('notes') -> app.notes_open)"}   # pages that open something else
 
 
@@ -121,7 +121,7 @@ def make_home(data, shape="full"):
     from soe2 import features as FEAT
     s.update({"labs": True, "show_advanced": True, "features_asked": "done", "seen_version": __version__,
               "whatsnew_lead": __version__, "quickstart_done": True, "share_asked": True, "board_name_asked": True, "lb_name_asked": True,
-              "wealth_setup_seen": True, "check_updates": False})
+              "wealth_setup_seen": True, "check_updates": False, "error_asked": True})
     s.setdefault("league", "Standard")
     s["features"] = {g["key"]: True for g in FEAT.ALL}           # every feature on, BETA ones too
     for k, sub, _name in FEAT.HELPER_SWITCHES.values():           # every helper on (its own switch)

@@ -14,6 +14,7 @@ import datetime as _dt
 import time
 
 from .config import load_json, save_json
+from .core import links as LK
 
 FILE = "calendar.json"
 KINDS = {                      # kind: its mark, its word, the theme color it is drawn in
@@ -108,7 +109,7 @@ def clean_board_rows(rows):
         if not name or cleantext.problem(name) or not isinstance(link, str) or not isinstance(note, str):
             continue
         end = r.get("end") if num(r.get("end")) and r.get("end") >= r["start"] else 0
-        if link and (not link.startswith("https://") or len(link) > LINK_MAX or any(c.isspace() for c in link)):
+        if link and (len(link) > LINK_MAX or LK.check(link, "event") != LK.OK):     # A34: the one link check
             link = ""
         out.append({"id": eid, "kind": r["kind"], "name": name, "start": float(r["start"]), "end": float(end),
                     "link": link, "note": "" if cleantext.problem(note) else note[:NOTE_MAX], "by": "StashOfExile2"})
@@ -148,8 +149,11 @@ def event_body(kind, name, start, end=0, link="", note=""):
         return "That wording is not allowed."
     if end and end < start:
         return "It ends before it starts."
-    if link and (not link.startswith("https://") or len(link) > LINK_MAX or any(c.isspace() for c in link)):
+    why = LK.check(link, "event") if link else LK.OK
+    if link and (len(link) > LINK_MAX or why in (LK.R_HTTPS, LK.R_BAD, LK.R_LONG)):
         return "The link must start with https://"
+    if why != LK.OK:
+        return "The link: " + why + "."
     return {"kind": kind, "name": name, "start": int(start), "end": int(end or 0), "link": link,
             "note": str(note or "").strip()[:NOTE_MAX]}
 
@@ -287,11 +291,13 @@ def ends_line(ev):
     return f"{day_words(local_day(ev['end']))}, {clock(ev['end'])}"
 
 
-def upcoming(evs=None, now=None, n=3, kinds=None):
-    """The next n that are not over, earliest first; a live one counts."""
+def upcoming(evs=None, now=None, n=3, kinds=None, started=True):
+    """The next n that are not over, earliest first; a live one counts. started=False: only the ones still to start,
+    for the Dashboard, where HAPPENING NOW shows the rest."""
     now = time.time() if now is None else now
     evs = events() if evs is None else evs
-    out = [e for e in evs if not over(e, now) and (kinds is None or e.get("kind") in kinds)]
+    out = [e for e in evs if not over(e, now) and (kinds is None or e.get("kind") in kinds)
+           and (started or e["start"] > now)]
     return out[:n]
 
 

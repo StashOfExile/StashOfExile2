@@ -21,9 +21,12 @@ AMBER = ((70, 34, 6), (150, 80, 16), (220, 150, 50), (255, 226, 160))
 
 
 def palette(base):
-    """The Bar's text and switch colors (drawn over the artwork): cream text, gold headings, a gold "on"."""
+    """The Bar's text and switch colors, drawn over the artwork: cream text, gold headings, a gold "on". The
+    accent is the heading gold, as on the Classic Panel and Split: owner, 3 Dec, one highlight color for lit
+    buttons and the Name badge in every layout."""
     P = dict(base)
     P.update(bg="#100f0d", field="#0d0c0b", text="#d9cfb5", muted="#9a8f78", big="#efe4c6", head="#c4a05c",
+             accent="#c4a05c",
              line="#3a362f", on="#e3b961", off="#7d735f", warn="#e0a352", cell_bg="#0d0c0b", cell_line="#3a3630",
              rim="#807969", rim_hi="#b2aa98", rim_lo="#3a3630", bg_top="#1e1c19", on_icon="◆", off_icon="◇",
              font="Palatino Linotype", hfont="Palatino Linotype", poe=True)

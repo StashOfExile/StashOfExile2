@@ -13,8 +13,9 @@ from .style import C, MONO, SegBar, Tooltip, flowify
 from .chrome import section as chrome_section
 from . import cleanguard as _cleanguard
 from .core import sortkeys as SK
-from .ui.sortable import in_sort_order, sortable
+from .ui.sortable import fit_heading, in_sort_order, sortable
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
+from .ui import fieldmark
 
 
 MAX_KEYS = 4                             # 2.132.7 Regex keys: one favorite each, pressed = copied
@@ -92,13 +93,15 @@ class RegexPage:
         rso.pack(fill="x", padx=8)
         btns = tk.Frame(res, bg=P2)
         btns.pack(side="right", anchor="n", padx=(8, 0))
-        ttk.Button(btns, text="Copy", style="Primary.TButton", command=self.rx_copy, width=10).pack(side="left")
+        self.rx_copy_btn = ttk.Button(btns, text="Copy", style="Primary.TButton", command=self.rx_copy, width=10)
+        self.rx_copy_btn.pack(side="left")
         # owner, 6 Dec, for a Linux player: Edit lets you type in the search; picking a mod or option rebuilds it
         ttk.Button(btns, text="Edit", command=self.rx_edit_search, width=8).pack(side="left", padx=(8, 0))
         ttk.Button(btns, text="Reset", command=self.rx_reset, width=8).pack(side="left", padx=8)
         ttk.Button(btns, text="☆ Add to Favorites", command=self.rx_save_preset).pack(side="left")
-        self.rx_out = tk.Text(res, height=2, bg=C["odd"], fg=C["good"], relief="flat", highlightthickness=1,
-                              highlightbackground=C["line"], font=(MONO, 10), wrap="char")
+        self.rx_out = fieldmark.nolinks(
+            tk.Text(res, height=2, bg=C["odd"], fg=C["good"], relief="flat", highlightthickness=1,
+                    highlightbackground=C["line"], font=(MONO, 10), wrap="char"))
         _cleanguard.free(self.rx_out)        # 3.3.0: a search the app wrote
         self.rx_out.pack(fill="x")
         info = tk.Frame(res, bg=P2)
@@ -124,7 +127,7 @@ class RegexPage:
         tk.Label(fbar, text="Filter mods", bg=P1, fg=C["muted"]).pack(side="left", padx=(0, 8))
         self.rx_q = tk.StringVar()
         self.rx_q.trace_add("write", lambda *a: self.root.after_idle(self.rx_filter))
-        ttk.Entry(fbar, textvariable=self.rx_q, width=30).pack(side="left")
+        fieldmark.nolinks(ttk.Entry(fbar, textvariable=self.rx_q, width=30)).pack(side="left")
         hq = tk.Label(fbar, text=" ? ", bg=P1, fg=C["muted"], cursor="question_arrow", highlightthickness=1,
                       highlightbackground=C["line"])
         hq.pack(side="left", padx=12)
@@ -219,9 +222,10 @@ class RegexPage:
         tv.see(mid)
         cur = self._rx()["want"].get(mid)
         var = tk.StringVar(value=_val_text(cur))
-        ent = tk.Entry(tv, textvariable=var, justify="center", bg=C["odd"], fg=C["text"], relief="flat",
-                       insertbackground=C["text"], highlightthickness=2, highlightbackground=C["accent"],
-                       highlightcolor=C["accent"], font=("Segoe UI", 10))
+        ent = fieldmark.nolinks(
+            tk.Entry(tv, textvariable=var, justify="center", bg=C["odd"], fg=C["text"], relief="flat",
+                     insertbackground=C["text"], highlightthickness=2, highlightbackground=C["accent"],
+                     highlightcolor=C["accent"], font=("Segoe UI", 10)))
         self.rx_editor = {"entry": ent, "var": var, "mid": mid}
         var.trace_add("write", lambda *_a: self.rx_set_value(mid, var.get()))
         for key in ("<Return>", "<KP_Enter>", "<Escape>", "<FocusOut>"):
@@ -343,9 +347,10 @@ class RegexPage:
             tk.Label(parent, text=label, bg=P2, fg=C["text"]).pack(side="left", padx=(0, 4), pady=2)
             v = tk.StringVar(value="" if o.get(key) in (None, "") else str(o[key]))
             self.rx_vars[key] = v
-            ent = tk.Entry(parent, textvariable=v, width=5, justify="center", bg=C["odd"], fg=C["text"], relief="flat",
-                           insertbackground=C["text"], highlightthickness=1, highlightbackground=C["line"],
-                           font=("Segoe UI", 9))
+            ent = fieldmark.nolinks(
+                tk.Entry(parent, textvariable=v, width=5, justify="center", bg=C["odd"], fg=C["text"], relief="flat",
+                         insertbackground=C["text"], highlightthickness=1, highlightbackground=C["line"],
+                         font=("Segoe UI", 9)))
             ent.pack(side="left", padx=(0, 16), pady=2, ipady=4)
             ent.bind("<FocusOut>", lambda _e: self.rx_commit_opts())
             v.trace_add("write", changed)
@@ -678,7 +683,10 @@ class RegexPage:
         self.rx_len_show(len(s))
 
     def rx_len_show(self, n):
-        self.rx_len.config(text=f"length: {n} / {R.LIMIT}" + ("  - too long for the game" if n > R.LIMIT else ""),
+        b = getattr(self, "rx_copy_btn", None)               # i0502 #11: gray with nothing to copy
+        if b is not None:
+            b.state(["!disabled"] if n else ["disabled"])
+        self.rx_len.config(text=f"{n} of {R.LIMIT} characters" + ("  - too long for the game" if n > R.LIMIT else ""),
                            fg=C["red"] if n > R.LIMIT else C["muted"])
 
     def rx_edit_search(self):
@@ -927,7 +935,7 @@ class RegexPage:
         tv = ttk.Treeview(tf, columns=[c[0] for c in cols], show="headings")
         for cid, title, w, anchor in cols:
             tv.heading(cid, text=title)
-            tv.column(cid, width=w, anchor=anchor, stretch=(cid == "search"))
+            tv.column(cid, width=fit_heading(tv, title, w) if title else w, anchor=anchor, stretch=(cid == "search"))
         sortable(tv, {"name": "word", "kind": "word", "search": "word", "len": "number", "tags": "word",
                       "key": "word", "by": "word"})
         sb = ttk.Scrollbar(tf, orient="vertical", command=tv.yview)
@@ -953,8 +961,9 @@ class RegexPage:
                                        ("Add to Mine", self.rx_fav_take, len(sel) == 1 and not self._rx_one_mine()),
                                        ("Report…", self.rx_fav_report, bool(self._rx_post()))] + \
             self.share_admin_actions("regex", self._rx_post(), self.rx_fill_favorites)
-        self.rx_fav_empty = tk.Label(tf, text="No Favorites yet.\nBuild a search, then press ☆ Add to Favorites.",
-                                     bg=P1, fg=C["muted"], font=("Segoe UI", 10), justify="center")
+        from .chrome import EmptyState                    # d63 owner: one sentence and one button
+        self.rx_fav_empty = EmptyState(tf, "", "No favorites yet.",
+                                       button=("Open Build a search", lambda: self.rx_page.pick("Build a search")))
 
     def rx_fav_search(self, f):
         if f.get("_shared") or not f.get("state"):
@@ -1015,8 +1024,13 @@ class RegexPage:
         if self.rx_rows:
             self.rx_fav_empty.place_forget()
         else:
-            self.rx_fav_empty.config(text="No Favorites yet.\nBuild a search, then press ☆ Add to Favorites."
-                                     if view == "Mine" else "Nothing here yet.")
+            mine = view == "Mine"
+            self.rx_fav_empty.set_text("No favorites yet." if mine else "Nothing here yet.")
+            btn = self.rx_fav_empty.btn                   # the button opens Build a search: Mine only
+            if mine and not btn.winfo_manager():
+                btn.pack(pady=(12, 0))
+            elif not mine and btn.winfo_manager():
+                btn.pack_forget()
             self.rx_fav_empty.place(in_=self.rx_fav_tv, relx=0.5, rely=0.5, anchor="center", y=12)
             self.rx_fav_empty.lift()
         self.rx_fav_greys()

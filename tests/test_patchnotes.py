@@ -1,9 +1,29 @@
 """Patch Notes come from the board (3.4.1: from the Steam news feed only); the app keeps the last list."""
+import os
+import re
 import unittest
 from unittest import mock
 
 from soe2 import patchnotes as PN
 
+GGG_URL = re.compile(r"https?://(?:[a-z0-9-]+\.)*pathofexile[a-z0-9-]*\.[a-z]", re.I)
+GGG_FETCH = re.compile(r"\bfetch\s*\(([^)]{0,400})", re.I)
+
+
+def ggg_reads(src_dir):
+    """Lines in the board's JS files with an http or https address on any pathofexile site, or a fetch whose argument
+    names one. Naming a site in plain words or in an allow list is fine; reading it is not."""
+    hits = []
+    for d, _s, files in os.walk(src_dir):
+        for f in files:
+            if not f.endswith(".js"):
+                continue
+            text = open(os.path.join(d, f), encoding="utf-8").read()
+            found = list(GGG_URL.finditer(text))
+            found += [m for m in GGG_FETCH.finditer(text) if "pathofexile" in m.group(1).lower()]
+            for m in found:
+                hits.append(f"{f}:{text.count(chr(10), 0, m.start()) + 1}")
+    return hits
 
 class FromBoard(unittest.TestCase):
     def test_keeps_only_https_links(self):
@@ -34,6 +54,36 @@ class FromBoard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoKey(unittest.TestCase):
+    """n20261130za: Patch Notes are asked for without the board key, so the board answers from its cache."""
+    def test_no_key_and_the_board_keeps_it(self):
+        import os
+        import shutil
+        import subprocess
+        from soe2 import board as B
+        seen = []
+
+        class R:
+            status_code = 200
+
+            def json(self):
+                return {}
+
+        def get(method, url, **kw):
+            seen.append("Authorization" in kw["headers"])
+            return R()
+        with mock.patch.object(B, "configured", lambda: True), mock.patch.object(B, "url", lambda: "https://b"), \
+                mock.patch.object(B, "session", lambda: {"token": "secret"}):
+            B.call("GET", "/patchnotes", get=get)
+        self.assertEqual(seen, [False])
+        if not shutil.which("node"):
+            self.skipTest("needs node")
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        r = subprocess.run(["node", os.path.join(root, "board", "test", "freeplan.test.mjs")], capture_output=True,
+                           text=True, timeout=120)
+        self.assertIn("free plan: ok", r.stdout, r.stderr[-1500:])
 
 
 class Rows(unittest.TestCase):
@@ -71,8 +121,21 @@ class Pinned(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         dash = open(os.path.join(root, "soe2", "dashboard_page.py"), encoding="utf-8").read()
         self.assertIn("rows = [PN.PINNED] + PN.latest(3)", dash)
-        worker = ""
-        for d, _s, files in os.walk(os.path.join(root, "board", "src")):
-            worker += "".join(open(os.path.join(d, f), encoding="utf-8").read() for f in files if f.endswith(".js"))
-        self.assertTrue(worker)
-        self.assertNotIn("pathofexile2.com", worker, "the board never reads GGG's site")
+        self.assertEqual(ggg_reads(os.path.join(root, "board", "src")), [],
+                         "the board uses only documented resources: it never reads GGG's site")
+
+    def test_the_ggg_read_check_catches_a_planted_fetch(self):
+        import os
+        import shutil
+        import tempfile
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        tmp = tempfile.mkdtemp(prefix="soe2-gggread-")
+        src = os.path.join(tmp, "src")
+        shutil.copytree(os.path.join(root, "board", "src"), src)
+        self.assertEqual(ggg_reads(src), [], "naming the site in the allow list is fine")
+        for planted in ('await fetch("https://www.pathofexile.com/forum/view-forum/2212");',
+                        "const r = await fetch(`https://${host}.pathofexile2.com/x`);",
+                        "const u = 'http://pathofexile2.com/community/patch-notes';"):
+            with open(os.path.join(src, "planted.js"), "w", encoding="utf-8") as f:
+                f.write(planted + "\n")
+            self.assertTrue(ggg_reads(src), planted)

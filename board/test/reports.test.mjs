@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { linkProblem } from "../src/fieldrule.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
@@ -23,10 +24,10 @@ const wrap = (sql, args = []) => ({
 });
 const env = { DB: { prepare: (sql) => wrap(sql) } };
 let NOW = 1795000000, left = 3;
-const R = new Function("json", "fail", "now", "readBody", "textProblem", "allowance", "ipKey", "canPostEvents",
+const R = new Function("json", "fail", "now", "readBody", "typedProblem", "allowance", "ipKey", "canPostEvents",
   code + "; return { reportProblem, reportSend, reportList, reportAct, reportHidden };")(
   (o, status = 200) => ({ status, body: o }), (status, error) => ({ status, body: { error } }), () => NOW,
-  async (r) => r.body, (t) => (String(t).includes("BADWORD") ? "Please keep it clean" : null),
+  async (r) => r.body, (t) => linkProblem(t) || (String(t).includes("BADWORD") ? "Please keep it clean" : null),
   async () => left-- > 0, async () => "ip", (me) => !!me && !!me.admin && !me.banned);
 const app = (body) => ({ body, headers: { get: (k) => ({ "content-type": "application/json", "x-soe2": "1" })[k] ?? null } });
 const admin = { id: "a", admin: 1 }, user = { id: "u", admin: 0 };
@@ -40,6 +41,8 @@ for (const [over, want] of [[{ page: "pricecheck" }, /cannot be reported/], [{ k
   assert.match(R.reportProblem({ ...good, ...over }) ?? "ok", want, JSON.stringify(over));
 }
 assert.equal(R.reportProblem(good), null);
+assert.match(R.reportProblem({ ...good, note: "see https://example.com" }), /Links aren't allowed here/, "no links in a note");
+assert.equal(R.reportProblem({ ...good, note: "it is 1.5 to 2.5 now" }), null, "numbers are not links");
 assert.equal((await R.reportSend({ body: good, headers: { get: () => null } }, env)).status, 400, "only the app sends reports");
 
 // the same row and kind again counts up; a new note replaces the old

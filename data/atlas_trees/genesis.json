@@ -1,0 +1,3725 @@
+{
+ "format": 1,
+ "key": "genesis",
+ "name": "Genesis Tree",
+ "game_tree": "The Genesis Tree",
+ "root": "36599",
+ "game_version": "0.5.5.10",
+ "source": "RePoE export of Path of Exile 2, passive_skill_trees/BrequelTree.json",
+ "nodes": [
+  {
+   "id": "166",
+   "game_id": "BrequelTreeBelts6",
+   "name": "Twisted Pursuit",
+   "stats": [
+    "Birthed Items have 5% chance to be Stalking Belts"
+   ],
+   "kind": "notable",
+   "x": 2736.0,
+   "y": -987.2,
+   "connections": [
+    "16174"
+   ]
+  },
+  {
+   "id": "640",
+   "game_id": "BrequelTreeRings18_",
+   "name": "Modifier Values",
+   "stats": [
+    "Modifiers on Birthed Items roll their values an additional 2 times, keeping the highest value"
+   ],
+   "kind": "small",
+   "x": -2753.2,
+   "y": -251.2,
+   "connections": [
+    "2945",
+    "50244",
+    "60382"
+   ]
+  },
+  {
+   "id": "695",
+   "game_id": "BrequelTreeBelts32",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 851.3,
+   "y": -1351.5,
+   "connections": [
+    "24412",
+    "44601",
+    "58373"
+   ]
+  },
+  {
+   "id": "1919",
+   "game_id": "BrequelTreeRings47",
+   "name": "Beyond the Body",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": -3.5,
+   "y": -1165.7,
+   "connections": [
+    "38828"
+   ]
+  },
+  {
+   "id": "2149",
+   "game_id": "BrequelTreeCurrency6",
+   "name": "Additional Item Chance",
+   "stats": [
+    "40% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -2396.5,
+   "y": -4169.3,
+   "connections": [
+    "16590",
+    "42016"
+   ]
+  },
+  {
+   "id": "2382",
+   "game_id": "BrequelTreeAmulets62",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2737.5,
+   "y": -2110.0,
+   "connections": [
+    "36574",
+    "52264",
+    "59192",
+    "62622",
+    "8172"
+   ]
+  },
+  {
+   "id": "2792",
+   "game_id": "BrequelTreeCurrency77_",
+   "name": "Increased Regal Orb Chance",
+   "stats": [
+    "100% increased chance to Birth Regal Orbs"
+   ],
+   "kind": "small",
+   "x": 591.9,
+   "y": -5261.1,
+   "connections": [
+    "60535"
+   ]
+  },
+  {
+   "id": "2945",
+   "game_id": "BrequelTreeRings21",
+   "name": "Elude the Storm",
+   "stats": [
+    "Birthed Items cannot have Modifiers of type"
+   ],
+   "kind": "notable",
+   "x": -3132.6,
+   "y": -319.5,
+   "connections": [
+    "640"
+   ]
+  },
+  {
+   "id": "3012",
+   "game_id": "BrequelTreeAmulets23",
+   "name": "Inherited Talents",
+   "stats": [
+    "Birthed Items have a Modifier of type"
+   ],
+   "kind": "notable",
+   "x": 1299.2,
+   "y": -2982.0,
+   "connections": [
+    "37985"
+   ]
+  },
+  {
+   "id": "3029",
+   "game_id": "BrequelTreeAmulets11___",
+   "name": "Lament No More",
+   "stats": [
+    "Birthed Items always have an empty Prefix Modifier"
+   ],
+   "kind": "notable",
+   "x": 710.8,
+   "y": -3284.6,
+   "connections": [
+    "20840"
+   ]
+  },
+  {
+   "id": "3273",
+   "game_id": "BrequelTreeCurrency58",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -315.7,
+   "y": -5994.8,
+   "connections": [
+    "21508",
+    "22634",
+    "62720"
+   ]
+  },
+  {
+   "id": "3728",
+   "game_id": "BrequelTreeBelts46_",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2865.6,
+   "y": 651.2,
+   "connections": [
+    "22146",
+    "43113"
+   ]
+  },
+  {
+   "id": "3992",
+   "game_id": "BrequelTreeAmulets7",
+   "name": "Strength Modifier Level",
+   "stats": [
+    "Strength Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": 770.8,
+   "y": -3720.1,
+   "connections": [
+    "21806"
+   ]
+  },
+  {
+   "id": "4849",
+   "game_id": "BrequelTreeRings50",
+   "name": "Unrestrained",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": -784.8,
+   "y": -1201.6,
+   "connections": [
+    "23276"
+   ]
+  },
+  {
+   "id": "4903",
+   "game_id": "BrequelTreeCurrency56_",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -115.9,
+   "y": -4902.8,
+   "connections": [
+    "26554",
+    "54630",
+    "62720",
+    "6671"
+   ]
+  },
+  {
+   "id": "5147",
+   "game_id": "BrequelTreeAmulets34",
+   "name": "Increased Portent Amulet Chance",
+   "stats": [
+    "Birthed Items have 100% increased chance to be Portent Amulets"
+   ],
+   "kind": "small",
+   "x": 2909.3,
+   "y": -4441.4,
+   "connections": [
+    "13059"
+   ]
+  },
+  {
+   "id": "5299",
+   "game_id": "BrequelTreeRings6",
+   "name": "Damage Modifier Level",
+   "stats": [
+    "Damage Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": -2345.4,
+   "y": -1069.9,
+   "connections": [
+    "14050"
+   ]
+  },
+  {
+   "id": "5434",
+   "game_id": "BrequelTreeAmulets9",
+   "name": "Dexterity Modifier Level",
+   "stats": [
+    "Dexterity Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": 1194.2,
+   "y": -3965.0,
+   "connections": [
+    "21806"
+   ]
+  },
+  {
+   "id": "5485",
+   "game_id": "BrequelTreeAmulets42",
+   "name": "Reduced Hiveblood Consumed",
+   "stats": [
+    "Birthing consumes 5% reduced Hiveblood"
+   ],
+   "kind": "small",
+   "x": 1753.8,
+   "y": -3875.5,
+   "connections": [
+    "19732",
+    "47679",
+    "9487"
+   ]
+  },
+  {
+   "id": "5985",
+   "game_id": "BrequelTreeBelts10",
+   "name": "Modifier Values",
+   "stats": [
+    "Modifiers on Birthed Items roll their values an additional 2 times, keeping the highest value"
+   ],
+   "kind": "small",
+   "x": 1980.8,
+   "y": -59.8,
+   "connections": [
+    "33779",
+    "8977",
+    "9827"
+   ]
+  },
+  {
+   "id": "6569",
+   "game_id": "BrequelTreeBelts18",
+   "name": "Modifier Values",
+   "stats": [
+    "Modifiers on Birthed Items roll their values an additional 2 times, keeping the highest value"
+   ],
+   "kind": "small",
+   "x": 1817.8,
+   "y": -969.8,
+   "connections": [
+    "12075",
+    "13596",
+    "20486"
+   ]
+  },
+  {
+   "id": "6671",
+   "game_id": "BrequelTreeCurrency55",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 75.9,
+   "y": -4541.6,
+   "connections": [
+    "21001",
+    "4903",
+    "60535"
+   ]
+  },
+  {
+   "id": "6682",
+   "game_id": "BrequelTreeBelts50",
+   "name": "Branded With Hexes",
+   "stats": [
+    "Birthed Items always have two Caster Modifiers"
+   ],
+   "kind": "notable",
+   "x": 3341.2,
+   "y": -202.4,
+   "connections": [
+    "8806"
+   ]
+  },
+  {
+   "id": "7193",
+   "game_id": "BrequelTreeRings26",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -2956.9,
+   "y": 854.7,
+   "connections": [
+    "27815",
+    "52005"
+   ]
+  },
+  {
+   "id": "7811",
+   "game_id": "BrequelTreeAmulets39",
+   "name": "Potential Ignored",
+   "stats": [
+    "Birthed Items cannot be"
+   ],
+   "kind": "notable",
+   "x": 2295.2,
+   "y": -3519.5,
+   "connections": [
+    "24503"
+   ]
+  },
+  {
+   "id": "7883",
+   "game_id": "BrequelTreeRings12_",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -1787.7,
+   "y": -853.6,
+   "connections": [
+    "10469",
+    "18569",
+    "23849"
+   ]
+  },
+  {
+   "id": "8102",
+   "game_id": "BrequelTreeRings29",
+   "name": "Legion from Beyond: Multitudes",
+   "stats": [
+    "Birthed Items have an 5% chance to be crafted with ''of Multitudes''"
+   ],
+   "kind": "notable",
+   "x": -3510.6,
+   "y": 250.4,
+   "connections": [
+    "41099"
+   ]
+  },
+  {
+   "id": "8172",
+   "game_id": "BrequelTreeAmulets63",
+   "name": "Armour Modifier Level",
+   "stats": [
+    "Armour Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": 3008.6,
+   "y": -2266.5,
+   "connections": [
+    "2382"
+   ]
+  },
+  {
+   "id": "8280",
+   "game_id": "BrequelTreeCurrency32",
+   "name": "Catalyst Chance",
+   "stats": [
+    "15% chance for Birthed Currency to be a Catalyst"
+   ],
+   "kind": "small",
+   "x": -1534.6,
+   "y": -2177.7,
+   "connections": [
+    "21000",
+    "23188",
+    "26189",
+    "34992",
+    "49971"
+   ]
+  },
+  {
+   "id": "8289",
+   "game_id": "BrequelTreeAmulets1_",
+   "name": "Modifier Level",
+   "stats": [
+    "Birthed Items have Minimum Modifier Level 20"
+   ],
+   "kind": "small",
+   "x": 1397.9,
+   "y": -2425.0,
+   "connections": [
+    "32459",
+    "45356",
+    "50934",
+    "9079"
+   ]
+  },
+  {
+   "id": "8504",
+   "game_id": "BrequelTreeCurrency8",
+   "name": "Wild Growth",
+   "stats": [
+    "10% chance to Birth 5 additional Items of the same type"
+   ],
+   "kind": "notable",
+   "x": -2899.5,
+   "y": -3967.2,
+   "connections": [
+    "16590"
+   ]
+  },
+  {
+   "id": "8685",
+   "game_id": "BrequelTreeCurrency61",
+   "name": "Become Hollow",
+   "stats": [
+    "100% increased chance to Birth Orbs of Annulment"
+   ],
+   "kind": "notable",
+   "x": -460.2,
+   "y": -5773.3,
+   "connections": [
+    "26554"
+   ]
+  },
+  {
+   "id": "8806",
+   "game_id": "BrequelTreeBelts49",
+   "name": "Caster Modifier Values",
+   "stats": [
+    "Caster Modifiers on Birthed Items roll their values an additional 2 times,\nkeeping the highest value"
+   ],
+   "kind": "small",
+   "x": 3242.8,
+   "y": 218.1,
+   "connections": [
+    "17213",
+    "22146",
+    "6682"
+   ]
+  },
+  {
+   "id": "8893",
+   "game_id": "BrequelTreeCurrency51",
+   "name": "Additional Breach Splinters",
+   "stats": [
+    "50% chance to Birth an 16 to 24 additional Breach Splinters when Birthing Breach Splinters"
+   ],
+   "kind": "small",
+   "x": -2904.0,
+   "y": -2116.8,
+   "connections": [
+    "38476",
+    "51227"
+   ]
+  },
+  {
+   "id": "8977",
+   "game_id": "BrequelTreeBelts16",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 1842.6,
+   "y": -362.8,
+   "connections": [
+    "12075",
+    "5985",
+    "59852"
+   ]
+  },
+  {
+   "id": "9079",
+   "game_id": "BrequelTreeAmulets2",
+   "name": "Suffix Modifier Values",
+   "stats": [
+    "Suffix Modifiers on Birthed Items roll their values an additional 2 times,\nkeeping the highest value"
+   ],
+   "kind": "small",
+   "x": 1187.1,
+   "y": -2610.8,
+   "connections": [
+    "49941",
+    "8289"
+   ]
+  },
+  {
+   "id": "9487",
+   "game_id": "BrequelTreeAmulets47_",
+   "name": "Ground Smooth",
+   "stats": [
+    "Birthed Items cannot have Critical Modifiers"
+   ],
+   "kind": "notable",
+   "x": 1690.9,
+   "y": -4276.0,
+   "connections": [
+    "5485"
+   ]
+  },
+  {
+   "id": "9827",
+   "game_id": "BrequelTreeBelts1_",
+   "name": "Modifier Level",
+   "stats": [
+    "Birthed Items have Minimum Modifier Level 20"
+   ],
+   "kind": "small",
+   "x": 1689.9,
+   "y": 492.3,
+   "connections": [
+    "21219",
+    "41571",
+    "43113",
+    "57610",
+    "5985"
+   ]
+  },
+  {
+   "id": "9875",
+   "game_id": "BrequelTreeAmulets40",
+   "name": "Burn the Harvest",
+   "stats": [
+    "Birthed Items cannot be"
+   ],
+   "kind": "notable",
+   "x": 1992.5,
+   "y": -3070.1,
+   "connections": [
+    "50934"
+   ]
+  },
+  {
+   "id": "10176",
+   "game_id": "BrequelTreeRings53",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -1061.7,
+   "y": 410.9,
+   "connections": [
+    "19440",
+    "38276"
+   ]
+  },
+  {
+   "id": "10469",
+   "game_id": "BrequelTreeRings13",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -1889.1,
+   "y": -1203.7,
+   "connections": [
+    "58168",
+    "7883"
+   ]
+  },
+  {
+   "id": "11051",
+   "game_id": "BrequelTreeCurrencySlot",
+   "name": "Currency Womb",
+   "stats": [],
+   "kind": "notable",
+   "x": -982.5,
+   "y": -2073.3,
+   "connections": [
+    "21000",
+    "36599"
+   ]
+  },
+  {
+   "id": "11189",
+   "game_id": "BrequelTreeCurrency81_",
+   "name": "Riches Beget Riches",
+   "stats": [
+    "15% chance to Birth 10 additional items of the same type when Birthing Exalted Orbs"
+   ],
+   "kind": "notable",
+   "x": 1045.6,
+   "y": -5752.5,
+   "connections": [
+    "64041"
+   ]
+  },
+  {
+   "id": "12073",
+   "game_id": "BrequelTreeRings35",
+   "name": "Minion Speed Modifier Level",
+   "stats": [
+    "Minion speed Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": -4324.1,
+   "y": 315.1,
+   "connections": [
+    "31951"
+   ]
+  },
+  {
+   "id": "12075",
+   "game_id": "BrequelTreeBelts17",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 1758.8,
+   "y": -690.2,
+   "connections": [
+    "42537",
+    "6569",
+    "8977"
+   ]
+  },
+  {
+   "id": "12330",
+   "game_id": "BrequelTreeAmulets38",
+   "name": "The Greatest Cost",
+   "stats": [
+    "Birthed Items cannot be"
+   ],
+   "kind": "notable",
+   "x": 2023.3,
+   "y": -3676.5,
+   "connections": [
+    "24503"
+   ]
+  },
+  {
+   "id": "12401",
+   "game_id": "BrequelTreeAmulets45",
+   "name": "Jewel of the Lords",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": 2386.4,
+   "y": -4543.0,
+   "connections": [
+    "19732"
+   ]
+  },
+  {
+   "id": "12716",
+   "game_id": "BrequelTreeRings45",
+   "name": "Overtaken by Power",
+   "stats": [
+    "Birthed Items always have two Caster Modifiers"
+   ],
+   "kind": "notable",
+   "x": 155.9,
+   "y": -491.0,
+   "connections": [
+    "58137"
+   ]
+  },
+  {
+   "id": "12757",
+   "game_id": "BrequelTreeBelts15",
+   "name": "Charm Modifier Level",
+   "stats": [
+    "Charm Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": 2444.5,
+   "y": -672.4,
+   "connections": [
+    "33779"
+   ]
+  },
+  {
+   "id": "13059",
+   "game_id": "BrequelTreeAmulets32",
+   "name": "Forms Beyond Understanding",
+   "stats": [
+    "Birthed Items have 10% chance to be Lament, Portent or Absent Amulets"
+   ],
+   "kind": "notable",
+   "x": 2752.3,
+   "y": -4169.4,
+   "connections": [
+    "17897",
+    "22497",
+    "5147",
+    "59363"
+   ]
+  },
+  {
+   "id": "13596",
+   "game_id": "BrequelTreeBelts22_",
+   "name": "Husk",
+   "stats": [
+    "Birthed Items cannot have Modifiers of type"
+   ],
+   "kind": "notable",
+   "x": 1817.3,
+   "y": -1266.8,
+   "connections": [
+    "6569"
+   ]
+  },
+  {
+   "id": "14050",
+   "game_id": "BrequelTreeRings3",
+   "name": "Modifier Level",
+   "stats": [
+    "Birthed Items have Minimum Modifier Level 30"
+   ],
+   "kind": "small",
+   "x": -2303.5,
+   "y": -733.4,
+   "connections": [
+    "26951",
+    "45978",
+    "5299",
+    "56198",
+    "60021"
+   ]
+  },
+  {
+   "id": "14644",
+   "game_id": "BrequelTreeAmulets54",
+   "name": "Form or Focus",
+   "stats": [
+    "Birthed Items have a Modifier of type"
+   ],
+   "kind": "notable",
+   "x": 2360.1,
+   "y": -3104.9,
+   "connections": [
+    "17630"
+   ]
+  },
+  {
+   "id": "15128",
+   "game_id": "BrequelTreeBelts28",
+   "name": "Minion Modifier Values",
+   "stats": [
+    "Minion Modifiers on Birthed Items roll their values an additional 2 times,\nkeeping the highest value"
+   ],
+   "kind": "small",
+   "x": 1056.5,
+   "y": -1011.0,
+   "connections": [
+    "50320",
+    "54034",
+    "63647"
+   ]
+  },
+  {
+   "id": "15542",
+   "game_id": "BrequelTreeCurrency13_",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -909.9,
+   "y": -3930.8,
+   "connections": [
+    "37729",
+    "50063"
+   ]
+  },
+  {
+   "id": "15635",
+   "game_id": "BrequelTreeBelts38",
+   "name": "Minion Suffix Modifier Level",
+   "stats": [
+    "Minion Suffix Modifiers on Birthed Items have Minimum Modifier Level 50"
+   ],
+   "kind": "small",
+   "x": 574.0,
+   "y": -1509.1,
+   "connections": [
+    "20578"
+   ]
+  },
+  {
+   "id": "16174",
+   "game_id": "BrequelTreeBelts4",
+   "name": "Modifier Values",
+   "stats": [
+    "Modifiers on Birthed Items roll their values an additional 2 times, keeping the highest value"
+   ],
+   "kind": "small",
+   "x": 2793.2,
+   "y": -577.0,
+   "connections": [
+    "166",
+    "24083",
+    "54712"
+   ]
+  },
+  {
+   "id": "16419",
+   "game_id": "BrequelTreeAmulets25",
+   "name": "Prefix Modifier Level",
+   "stats": [
+    "Prefix Modifiers on Birthed Items have Minimum Modifier Level 30"
+   ],
+   "kind": "small",
+   "x": 2003.5,
+   "y": -2486.7,
+   "connections": [
+    "17630",
+    "21243",
+    "45356",
+    "53271"
+   ]
+  },
+  {
+   "id": "16590",
+   "game_id": "BrequelTreeCurrency5_",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -2385.8,
+   "y": -3796.9,
+   "connections": [
+    "2149",
+    "42866",
+    "8504"
+   ]
+  },
+  {
+   "id": "16614",
+   "game_id": "BrequelTreeCurrency22",
+   "name": "Increased Quality Currency Chance",
+   "stats": [
+    "100% increased chance to Birth Quality Currency"
+   ],
+   "kind": "small",
+   "x": -2331.6,
+   "y": -5068.1,
+   "connections": [
+    "55945"
+   ]
+  },
+  {
+   "id": "17011",
+   "game_id": "BrequelTreeRings54",
+   "name": "Caster Prefix Modifier Level",
+   "stats": [
+    "Caster Prefix Modifiers on Birthed Items have Minimum Modifier Level 50"
+   ],
+   "kind": "small",
+   "x": -892.5,
+   "y": -913.9,
+   "connections": [
+    "50564"
+   ]
+  },
+  {
+   "id": "17213",
+   "game_id": "BrequelTreeBelts51",
+   "name": "Arcane Possession",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": 3106.5,
+   "y": -29.2,
+   "connections": [
+    "8806"
+   ]
+  },
+  {
+   "id": "17630",
+   "game_id": "BrequelTreeAmulets49",
+   "name": "Full of Vigor",
+   "stats": [
+    "Birthed Items always have a Life or Mana Modifier"
+   ],
+   "kind": "notable",
+   "x": 2334.4,
+   "y": -2753.5,
+   "connections": [
+    "14644",
+    "16419",
+    "26595"
+   ]
+  },
+  {
+   "id": "17897",
+   "game_id": "BrequelTreeAmulets31_",
+   "name": "Reduced Hiveblood Consumed",
+   "stats": [
+    "Birthing consumes 5% reduced Hiveblood"
+   ],
+   "kind": "small",
+   "x": 2615.9,
+   "y": -3851.5,
+   "connections": [
+    "13059",
+    "18620",
+    "32630"
+   ]
+  },
+  {
+   "id": "18050",
+   "game_id": "BrequelTreeRingsStartNode",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": -1886.7,
+   "y": 1316.8,
+   "connections": [
+    "37651"
+   ]
+  },
+  {
+   "id": "18466",
+   "game_id": "BrequelTreeBelts35",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 816.3,
+   "y": -127.8,
+   "connections": [
+    "21219",
+    "54034"
+   ]
+  },
+  {
+   "id": "18569",
+   "game_id": "BrequelTreeRings11",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -1874.2,
+   "y": -375.0,
+   "connections": [
+    "19095",
+    "56198",
+    "7883"
+   ]
+  },
+  {
+   "id": "18620",
+   "game_id": "BrequelTreeAmulets36",
+   "name": "Bloodless",
+   "stats": [
+    "10% chance for Birthing to not consume Hiveblood"
+   ],
+   "kind": "notable",
+   "x": 2986.5,
+   "y": -3922.9,
+   "connections": [
+    "17897"
+   ]
+  },
+  {
+   "id": "18694",
+   "game_id": "BrequelTreeRings8",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -2642.3,
+   "y": -646.0,
+   "connections": [
+    "46997",
+    "53276",
+    "56198"
+   ]
+  },
+  {
+   "id": "19095",
+   "game_id": "BrequelTreeRings16",
+   "name": "Engorged",
+   "stats": [
+    "10% chance for Birthed Items to be"
+   ],
+   "kind": "notable",
+   "x": -1560.2,
+   "y": -400.6,
+   "connections": [
+    "18569"
+   ]
+  },
+  {
+   "id": "19440",
+   "game_id": "BrequelTreeRings42",
+   "name": "Natural Weaving",
+   "stats": [
+    "Birthed Items always have a Caster Modifier"
+   ],
+   "kind": "notable",
+   "x": -802.4,
+   "y": 61.9,
+   "connections": [
+    "10176",
+    "54771"
+   ]
+  },
+  {
+   "id": "19732",
+   "game_id": "BrequelTreeAmulets43",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2039.9,
+   "y": -4180.6,
+   "connections": [
+    "12401",
+    "47370",
+    "5485"
+   ]
+  },
+  {
+   "id": "19984",
+   "game_id": "BrequelTreeCurrency15",
+   "name": "Increased Jeweller's Orb Chance",
+   "stats": [
+    "100% increased chance to Birth Jeweller's Orbs"
+   ],
+   "kind": "small",
+   "x": -443.5,
+   "y": -3365.3,
+   "connections": [
+    "22007",
+    "50063"
+   ]
+  },
+  {
+   "id": "20108",
+   "game_id": "BrequelTreeCurrency62",
+   "name": "Increased Orb of Annulment Chance",
+   "stats": [
+    "50% increased chance to Birth Orbs of Annulment"
+   ],
+   "kind": "small",
+   "x": -671.4,
+   "y": -5491.8,
+   "connections": [
+    "26554"
+   ]
+  },
+  {
+   "id": "20326",
+   "game_id": "BrequelTreeCurrency71",
+   "name": "Known Destiny",
+   "stats": [
+    "Cannot Birth Orbs of Chance",
+    "150% increased chance to Birth Orbs of Alchemy",
+    "150% increased chance to Birth Regal Orbs"
+   ],
+   "kind": "notable",
+   "x": 466.9,
+   "y": -4505.6,
+   "connections": [
+    "37698",
+    "42380",
+    "46925",
+    "60535"
+   ]
+  },
+  {
+   "id": "20486",
+   "game_id": "BrequelTreeBelts19",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2090.3,
+   "y": -1078.8,
+   "connections": [
+    "59650",
+    "6569"
+   ]
+  },
+  {
+   "id": "20527",
+   "game_id": "BrequelTreeAmulets21",
+   "name": "Cold Resistance Modifier Level",
+   "stats": [
+    "Cold Resistance Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": 13.7,
+   "y": -2952.2,
+   "connections": [
+    "60502"
+   ]
+  },
+  {
+   "id": "20578",
+   "game_id": "BrequelTreeBelts36",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 549.0,
+   "y": -1121.5,
+   "connections": [
+    "15635",
+    "44601",
+    "51925"
+   ]
+  },
+  {
+   "id": "20840",
+   "game_id": "BrequelTreeAmulets10",
+   "name": "Suffix Modifier Values",
+   "stats": [
+    "Suffix Modifiers on Birthed Items roll their values an additional 2 times,\nkeeping the highest value"
+   ],
+   "kind": "small",
+   "x": 584.7,
+   "y": -2995.0,
+   "connections": [
+    "3029",
+    "48498",
+    "49941"
+   ]
+  },
+  {
+   "id": "20878",
+   "game_id": "BrequelTreeCurrency66",
+   "name": "Rebirth",
+   "stats": [
+    "10% chance for Birthing to not consume Hiveblood"
+   ],
+   "kind": "notable",
+   "x": -464.1,
+   "y": -6875.7,
+   "connections": [
+    "22634"
+   ]
+  },
+  {
+   "id": "21000",
+   "game_id": "BrequelTreeCurrency11",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -992.1,
+   "y": -2409.7,
+   "connections": [
+    "11051",
+    "50063",
+    "61017",
+    "8280"
+   ]
+  },
+  {
+   "id": "21001",
+   "game_id": "BrequelTreeCurrency54_",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -382.3,
+   "y": -3885.6,
+   "connections": [
+    "42380",
+    "50063",
+    "6671"
+   ]
+  },
+  {
+   "id": "21219",
+   "game_id": "BrequelTreeBelts24",
+   "name": "Stench of Carrion",
+   "stats": [
+    "Birthed Items can roll additional Minion-related Modifiers"
+   ],
+   "kind": "notable",
+   "x": 1102.9,
+   "y": 214.6,
+   "connections": [
+    "18466",
+    "9827"
+   ]
+  },
+  {
+   "id": "21232",
+   "game_id": "BrequelTreeBelts9",
+   "name": "Surprise Spark",
+   "stats": [
+    "Birthed Items have 10% chance to be Forking Belts"
+   ],
+   "kind": "notable",
+   "x": 2631.2,
+   "y": 172.1,
+   "connections": [
+    "41571"
+   ]
+  },
+  {
+   "id": "21243",
+   "game_id": "BrequelTreeAmulets24",
+   "name": "Prefix Modifier Values",
+   "stats": [
+    "Prefix Modifiers on Birthed Items roll their values an additional 2 times,\nkeeping the highest value"
+   ],
+   "kind": "small",
+   "x": 2533.6,
+   "y": -2537.5,
+   "connections": [
+    "16419",
+    "54372",
+    "57997"
+   ]
+  },
+  {
+   "id": "21508",
+   "game_id": "BrequelTreeCurrency67",
+   "name": "Increased Chaos and Vaal Orb Chance",
+   "stats": [
+    "67% increased chance to Birth Chaos Orbs",
+    "67% increased chance to Birth Vaal Orbs"
+   ],
+   "kind": "small",
+   "x": -21.7,
+   "y": -6155.6,
+   "connections": [
+    "3273",
+    "35724",
+    "52113"
+   ]
+  },
+  {
+   "id": "21806",
+   "game_id": "BrequelTreeAmulets6",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 1052.8,
+   "y": -3720.1,
+   "connections": [
+    "3992",
+    "42989",
+    "49991",
+    "5434"
+   ]
+  },
+  {
+   "id": "22007",
+   "game_id": "BrequelTreeCurrency16",
+   "name": "Increased Jeweller's Orb Chance",
+   "stats": [
+    "100% increased chance to Birth Jeweller's Orbs"
+   ],
+   "kind": "small",
+   "x": -167.3,
+   "y": -3459.9,
+   "connections": [
+    "19984",
+    "50194"
+   ]
+  },
+  {
+   "id": "22146",
+   "game_id": "BrequelTreeBelts48",
+   "name": "Sorcerer's Scar",
+   "stats": [
+    "Birthed Items always have a Caster Modifier"
+   ],
+   "kind": "notable",
+   "x": 3229.4,
+   "y": 489.7,
+   "connections": [
+    "31687",
+    "3728",
+    "8806"
+   ]
+  },
+  {
+   "id": "22316",
+   "game_id": "BrequelTreeCurrency45",
+   "name": "Complete Refinement",
+   "stats": [
+    "Can only Birth Catalysts"
+   ],
+   "kind": "notable",
+   "x": -2976.1,
+   "y": -2869.8,
+   "connections": [
+    "22854",
+    "51219",
+    "62365"
+   ]
+  },
+  {
+   "id": "22497",
+   "game_id": "BrequelTreeAmulets35_",
+   "name": "Increased Absent Amulet Chance",
+   "stats": [
+    "Birthed Items have 100% increased chance to be Absent Amulets"
+   ],
+   "kind": "small",
+   "x": 3055.6,
+   "y": -4250.7,
+   "connections": [
+    "13059"
+   ]
+  },
+  {
+   "id": "22634",
+   "game_id": "BrequelTreeCurrency59",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -536.1,
+   "y": -6357.5,
+   "connections": [
+    "20878",
+    "3273",
+    "37369"
+   ]
+  },
+  {
+   "id": "22854",
+   "game_id": "BrequelTreeCurrency43",
+   "name": "Catalyst Chance",
+   "stats": [
+    "15% chance for Birthed Currency to be a Catalyst"
+   ],
+   "kind": "small",
+   "x": -2908.2,
+   "y": -2481.7,
+   "connections": [
+    "22316",
+    "30078",
+    "64886"
+   ]
+  },
+  {
+   "id": "23188",
+   "game_id": "BrequelTreeCurrency34",
+   "name": "Additional Duplicate Catalyst Chance",
+   "stats": [
+    "30% Surpassing chance to Birth an additional Catalyst of the same type\nwhen Birthing Catalysts"
+   ],
+   "kind": "small",
+   "x": -1380.3,
+   "y": -2556.7,
+   "connections": [
+    "59626",
+    "8280"
+   ]
+  },
+  {
+   "id": "23276",
+   "game_id": "BrequelTreeRings41",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -544.2,
+   "y": -858.3,
+   "connections": [
+    "4849",
+    "53283",
+    "54771"
+   ]
+  },
+  {
+   "id": "23849",
+   "game_id": "BrequelTreeRings15",
+   "name": "Beaten to a Pulp",
+   "stats": [
+    "10% chance for Birthed Items to be"
+   ],
+   "kind": "notable",
+   "x": -1499.9,
+   "y": -1087.8,
+   "connections": [
+    "7883"
+   ]
+  },
+  {
+   "id": "24083",
+   "game_id": "BrequelTreeBelts7____",
+   "name": "Muscular Amalgamation",
+   "stats": [
+    "Birthed Items have 10% chance to be Sinew Belts"
+   ],
+   "kind": "notable",
+   "x": 3104.5,
+   "y": -901.3,
+   "connections": [
+    "16174"
+   ]
+  },
+  {
+   "id": "24412",
+   "game_id": "BrequelTreeBelts34",
+   "name": "Strength of the Crypt",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": 775.5,
+   "y": -1744.8,
+   "connections": [
+    "695"
+   ]
+  },
+  {
+   "id": "24503",
+   "game_id": "BrequelTreeAmulets28",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2023.3,
+   "y": -3362.5,
+   "connections": [
+    "12330",
+    "32630",
+    "50934",
+    "7811"
+   ]
+  },
+  {
+   "id": "24777",
+   "game_id": "BrequelTreeCurrency79",
+   "name": "Increased Exalted Orb Chance",
+   "stats": [
+    "100% increased chance to Birth Exalted Orbs"
+   ],
+   "kind": "small",
+   "x": 284.7,
+   "y": -5779.9,
+   "connections": [
+    "54630"
+   ]
+  },
+  {
+   "id": "25475",
+   "game_id": "BrequelTreeRings20",
+   "name": "Sever Inexperience",
+   "stats": [
+    "Birthed Items cannot have Modifiers of type"
+   ],
+   "kind": "notable",
+   "x": -2808.3,
+   "y": 20.5,
+   "connections": [
+    "60382"
+   ]
+  },
+  {
+   "id": "26189",
+   "game_id": "BrequelTreeCurrency38",
+   "name": "Additional Duplicate Catalyst Chance",
+   "stats": [
+    "30% Surpassing chance to Birth an additional Catalyst of the same type\nwhen Birthing Catalysts"
+   ],
+   "kind": "small",
+   "x": -1831.3,
+   "y": -2278.8,
+   "connections": [
+    "43407",
+    "8280"
+   ]
+  },
+  {
+   "id": "26554",
+   "game_id": "BrequelTreeCurrency60_",
+   "name": "Increased Orb of Annulment Chance",
+   "stats": [
+    "50% increased chance to Birth Orbs of Annulment"
+   ],
+   "kind": "small",
+   "x": -323.3,
+   "y": -5241.1,
+   "connections": [
+    "20108",
+    "4903",
+    "8685"
+   ]
+  },
+  {
+   "id": "26595",
+   "game_id": "BrequelTreeAmulets50",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2585.7,
+   "y": -2914.9,
+   "connections": [
+    "17630",
+    "28737",
+    "28890"
+   ]
+  },
+  {
+   "id": "26600",
+   "game_id": "BrequelTreeCurrency2",
+   "name": "Overgrown Greed",
+   "stats": [
+    "All Birthed items are converted to Gold"
+   ],
+   "kind": "notable",
+   "x": -1048.7,
+   "y": -3518.7,
+   "connections": [
+    "61017"
+   ]
+  },
+  {
+   "id": "26951",
+   "game_id": "BrequelTreeRings7_",
+   "name": "Resistance Modifier Level",
+   "stats": [
+    "Resistance Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": -2591.9,
+   "y": -1003.9,
+   "connections": [
+    "14050"
+   ]
+  },
+  {
+   "id": "27260",
+   "game_id": "BrequelTreeCurrency64",
+   "name": "Increased Divine Orb Chance",
+   "stats": [
+    "50% increased chance to Birth Divine Orbs"
+   ],
+   "kind": "small",
+   "x": -1188.8,
+   "y": -6598.8,
+   "connections": [
+    "37369"
+   ]
+  },
+  {
+   "id": "27815",
+   "game_id": "BrequelTreeRings23",
+   "name": "Hand in the Grave",
+   "stats": [
+    "Birthed Items can roll additional Minion-related Modifiers"
+   ],
+   "kind": "notable",
+   "x": -2489.5,
+   "y": 816.8,
+   "connections": [
+    "64869",
+    "7193"
+   ]
+  },
+  {
+   "id": "28198",
+   "game_id": "BrequelTreeBelts8",
+   "name": "Unexpected Finesse",
+   "stats": [
+    "Birthed Items have 10% chance to be Invoking Belts"
+   ],
+   "kind": "notable",
+   "x": 2540.3,
+   "y": -446.9,
+   "connections": [
+    "54712"
+   ]
+  },
+  {
+   "id": "28737",
+   "game_id": "BrequelTreeAmulets52",
+   "name": "Mana Modifier Level",
+   "stats": [
+    "Mana Modifiers on Birthed Items have Minimum Modifier Level 55"
+   ],
+   "kind": "small",
+   "x": 2920.9,
+   "y": -2980.8,
+   "connections": [
+    "26595"
+   ]
+  },
+  {
+   "id": "28890",
+   "game_id": "BrequelTreeAmulets55",
+   "name": "Life Modifier Level",
+   "stats": [
+    "Life Modifiers on Birthed Items have Minimum Modifier Level 55"
+   ],
+   "kind": "small",
+   "x": 2760.6,
+   "y": -3203.4,
+   "connections": [
+    "26595"
+   ]
+  },
+  {
+   "id": "29469",
+   "game_id": "BrequelTreeCurrency49_",
+   "name": "Enhanced Creation",
+   "stats": [
+    "10% chance for Birthed Catalysts to be Jewel Catalysts"
+   ],
+   "kind": "notable",
+   "x": -3714.1,
+   "y": -3205.9,
+   "connections": [
+    "30078"
+   ]
+  },
+  {
+   "id": "29672",
+   "game_id": "BrequelTreeAmulets15",
+   "name": "Scarred Flesh",
+   "stats": [
+    "Birthed Items always have a Resistance Modifier"
+   ],
+   "kind": "notable",
+   "x": 443.1,
+   "y": -2428.0,
+   "connections": [
+    "39465",
+    "51963",
+    "60502"
+   ]
+  },
+  {
+   "id": "30078",
+   "game_id": "BrequelTreeCurrency48",
+   "name": "Jewel Catalyst Chance",
+   "stats": [
+    "4% chance for Birthed Catalysts to be Jewel Catalysts"
+   ],
+   "kind": "small",
+   "x": -3349.8,
+   "y": -2721.2,
+   "connections": [
+    "22854",
+    "29469"
+   ]
+  },
+  {
+   "id": "30203",
+   "game_id": "BrequelTreeCurrency10",
+   "name": "Crystallised Form",
+   "stats": [
+    "2% chance for Birthed Currency to be an Essence of the Breach"
+   ],
+   "kind": "notable",
+   "x": -1683.0,
+   "y": -3177.9,
+   "connections": [
+    "34789"
+   ]
+  },
+  {
+   "id": "30304",
+   "game_id": "BrequelTreeAmulets22",
+   "name": "Lightning Resistance Modifier Level",
+   "stats": [
+    "Lightning Resistance Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": 235.7,
+   "y": -3044.2,
+   "connections": [
+    "60502"
+   ]
+  },
+  {
+   "id": "31021",
+   "game_id": "BrequelTreeRings55",
+   "name": "Master of One",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": -1150.0,
+   "y": -955.7,
+   "connections": [
+    "50564"
+   ]
+  },
+  {
+   "id": "31687",
+   "game_id": "BrequelTreeBelts40",
+   "name": "Caster Modifier Level",
+   "stats": [
+    "Caster Modifiers on Birthed Items have Minimum Modifier Level 35"
+   ],
+   "kind": "small",
+   "x": 3609.0,
+   "y": 278.8,
+   "connections": [
+    "22146",
+    "32440",
+    "55154"
+   ],
+   "arcs": {
+    "32440": [
+     3362.5,
+     -148.1,
+     493
+    ]
+   }
+  },
+  {
+   "id": "31951",
+   "game_id": "BrequelTreeRings33",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -4014.3,
+   "y": 427.4,
+   "connections": [
+    "12073",
+    "36020",
+    "49827"
+   ]
+  },
+  {
+   "id": "32440",
+   "game_id": "BrequelTreeBelts39",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 3853.6,
+   "y": -105.1,
+   "connections": [
+    "31687",
+    "43032",
+    "59284"
+   ],
+   "arcs": {
+    "31687": [
+     3362.5,
+     -148.1,
+     493
+    ]
+   }
+  },
+  {
+   "id": "32459",
+   "game_id": "BrequelTreeAmuletsSlot",
+   "name": "Amulet Womb",
+   "stats": [],
+   "kind": "notable",
+   "x": 1346.7,
+   "y": -2168.2,
+   "connections": [
+    "57086",
+    "8289"
+   ]
+  },
+  {
+   "id": "32630",
+   "game_id": "BrequelTreeAmulets30",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2283.4,
+   "y": -3824.3,
+   "connections": [
+    "17897",
+    "24503",
+    "50246"
+   ]
+  },
+  {
+   "id": "33695",
+   "game_id": "BrequelTreeCurrency31",
+   "name": "Increased Orb of Augmentation Chance",
+   "stats": [
+    "100% increased chance to Birth Orbs of Augmentation"
+   ],
+   "kind": "small",
+   "x": -1175.5,
+   "y": -5588.2,
+   "connections": [
+    "46331"
+   ]
+  },
+  {
+   "id": "33779",
+   "game_id": "BrequelTreeBelts11",
+   "name": "Modifier Level",
+   "stats": [
+    "Birthed Items have Minimum Modifier Level 30"
+   ],
+   "kind": "small",
+   "x": 2198.0,
+   "y": -496.4,
+   "connections": [
+    "12757",
+    "37112",
+    "55654",
+    "5985",
+    "62172"
+   ]
+  },
+  {
+   "id": "34789",
+   "game_id": "BrequelTreeCurrency3",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -1514.8,
+   "y": -3467.1,
+   "connections": [
+    "30203",
+    "42866",
+    "61017"
+   ]
+  },
+  {
+   "id": "34992",
+   "game_id": "BrequelTreeCurrency36",
+   "name": "Additional Duplicate Catalyst Chance",
+   "stats": [
+    "30% Surpassing chance to Birth an additional Catalyst of the same type\nwhen Birthing Catalysts"
+   ],
+   "kind": "small",
+   "x": -1642.0,
+   "y": -2514.0,
+   "connections": [
+    "38137",
+    "8280"
+   ]
+  },
+  {
+   "id": "35090",
+   "game_id": "BrequelTreeCurrency19_",
+   "name": "Virtueless",
+   "stats": [
+    "Cannot Birth Gemcutter's Prisms",
+    "500% increased chance to Birth Quality Currency"
+   ],
+   "kind": "notable",
+   "x": -1924.2,
+   "y": -4229.5,
+   "connections": [
+    "52907"
+   ]
+  },
+  {
+   "id": "35504",
+   "game_id": "BrequelTreeRings38_",
+   "name": "Minion Resistance Modifier Level",
+   "stats": [
+    "Minion Resistance Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": -4787.8,
+   "y": 407.3,
+   "connections": [
+    "57713"
+   ]
+  },
+  {
+   "id": "35724",
+   "game_id": "BrequelTreeCurrency68",
+   "name": "Increased Chaos and Vaal Orb Chance",
+   "stats": [
+    "67% increased chance to Birth Chaos Orbs",
+    "67% increased chance to Birth Vaal Orbs"
+   ],
+   "kind": "small",
+   "x": 416.5,
+   "y": -6282.9,
+   "connections": [
+    "21508"
+   ]
+  },
+  {
+   "id": "36020",
+   "game_id": "BrequelTreeRings34",
+   "name": "Disciplined Pets",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": -4250.2,
+   "y": 108.7,
+   "connections": [
+    "31951"
+   ]
+  },
+  {
+   "id": "36123",
+   "game_id": "BrequelTreeCurrency23",
+   "name": "Cut Off the Lesser",
+   "stats": [
+    "Birthed Items are always Greater or Perfect"
+   ],
+   "kind": "notable",
+   "x": -1154.4,
+   "y": -4507.5,
+   "connections": [
+    "37729",
+    "46331",
+    "53625"
+   ]
+  },
+  {
+   "id": "36574",
+   "game_id": "BrequelTreeAmulets64",
+   "name": "Evasion Modifier Level",
+   "stats": [
+    "Evasion Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": 3039.8,
+   "y": -2029.0,
+   "connections": [
+    "2382"
+   ]
+  },
+  {
+   "id": "36599",
+   "game_id": "BrequelTreeCurrencyStartNode",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": -584.1,
+   "y": -2073.9,
+   "connections": [
+    "11051"
+   ]
+  },
+  {
+   "id": "36855",
+   "game_id": "BrequelTreeCurrency65",
+   "name": "Nurture Divinity",
+   "stats": [
+    "100% increased chance to Birth Divine Orbs"
+   ],
+   "kind": "notable",
+   "x": -930.1,
+   "y": -6907.5,
+   "connections": [
+    "37369"
+   ]
+  },
+  {
+   "id": "37112",
+   "game_id": "BrequelTreeBelts13",
+   "name": "Resource Modifier Level",
+   "stats": [
+    "Life and Mana Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": 2112.4,
+   "y": -730.9,
+   "connections": [
+    "33779"
+   ]
+  },
+  {
+   "id": "37369",
+   "game_id": "BrequelTreeCurrency63",
+   "name": "Increased Divine Orb Chance",
+   "stats": [
+    "50% increased chance to Birth Divine Orbs"
+   ],
+   "kind": "small",
+   "x": -811.8,
+   "y": -6479.4,
+   "connections": [
+    "22634",
+    "27260",
+    "36855"
+   ]
+  },
+  {
+   "id": "37651",
+   "game_id": "BrequelTreeRingsSlot",
+   "name": "Ring Womb",
+   "stats": [],
+   "kind": "notable",
+   "x": -1958.6,
+   "y": 829.8,
+   "connections": [
+    "18050",
+    "64869"
+   ]
+  },
+  {
+   "id": "37698",
+   "game_id": "BrequelTreeCurrency74",
+   "name": "Twinned Fruit",
+   "stats": [
+    "Birth an additional item of the same type when Birthing Regal Orbs"
+   ],
+   "kind": "notable",
+   "x": 1189.1,
+   "y": -4692.1,
+   "connections": [
+    "20326"
+   ]
+  },
+  {
+   "id": "37729",
+   "game_id": "BrequelTreeCurrency14",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -1333.1,
+   "y": -4056.8,
+   "connections": [
+    "15542",
+    "36123",
+    "52907"
+   ]
+  },
+  {
+   "id": "37980",
+   "game_id": "BrequelTreeBelts45",
+   "name": "Caster Suffix Modifier Level",
+   "stats": [
+    "Caster Suffix Modifiers on Birthed Items have Minimum Modifier Level 50"
+   ],
+   "kind": "small",
+   "x": 4377.4,
+   "y": 221.3,
+   "connections": [
+    "55154"
+   ]
+  },
+  {
+   "id": "37985",
+   "game_id": "BrequelTreeAmulets4",
+   "name": "Attribute Modifier Level",
+   "stats": [
+    "Attribute Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": 1027.3,
+   "y": -3139.0,
+   "connections": [
+    "3012",
+    "42989",
+    "49941"
+   ]
+  },
+  {
+   "id": "38137",
+   "game_id": "BrequelTreeCurrency37",
+   "name": "Rejection of One",
+   "stats": [
+    "Birthed Items cannot be"
+   ],
+   "kind": "notable",
+   "x": -1896.6,
+   "y": -2921.8,
+   "connections": [
+    "34992"
+   ]
+  },
+  {
+   "id": "38276",
+   "game_id": "BrequelTreeRings39__",
+   "name": "First Working",
+   "stats": [
+    "Birthed Items can roll additional Caster-related Modifiers"
+   ],
+   "kind": "notable",
+   "x": -1546.9,
+   "y": 524.2,
+   "connections": [
+    "10176",
+    "64869"
+   ]
+  },
+  {
+   "id": "38476",
+   "game_id": "BrequelTreeCurrency50",
+   "name": "Scavenge the Remains",
+   "stats": [
+    "10% chance for Birthed Currency to be a stack of Breach Splinters"
+   ],
+   "kind": "notable",
+   "x": -2569.7,
+   "y": -1770.6,
+   "connections": [
+    "49971",
+    "8893"
+   ]
+  },
+  {
+   "id": "38828",
+   "game_id": "BrequelTreeRings46",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -367.5,
+   "y": -716.1,
+   "connections": [
+    "1919",
+    "54771",
+    "62344"
+   ]
+  },
+  {
+   "id": "39388",
+   "game_id": "BrequelTreeRings28",
+   "name": "Buried Alive",
+   "stats": [
+    "Birthed Items always have two Minion Modifiers"
+   ],
+   "kind": "notable",
+   "x": -3256.1,
+   "y": 126.8,
+   "connections": [
+    "41099"
+   ]
+  },
+  {
+   "id": "39465",
+   "game_id": "BrequelTreeAmulets17",
+   "name": "Chaos Resistance Modifier Level",
+   "stats": [
+    "Chaos Resistance Modifiers on Birthed Items have Minimum Modifier Level 59"
+   ],
+   "kind": "small",
+   "x": 291.5,
+   "y": -2144.3,
+   "connections": [
+    "29672"
+   ]
+  },
+  {
+   "id": "39819",
+   "game_id": "BrequelTreeRings22",
+   "name": "Selective Sustenance",
+   "stats": [
+    "Birthed Items cannot have Modifiers of type"
+   ],
+   "kind": "notable",
+   "x": -3389.8,
+   "y": -738.5,
+   "connections": [
+    "50244"
+   ]
+  },
+  {
+   "id": "40692",
+   "game_id": "BrequelTreeAmulets48",
+   "name": "Disarmed",
+   "stats": [
+    "Birthed Items cannot have Attack Modifiers"
+   ],
+   "kind": "notable",
+   "x": 1497.3,
+   "y": -3720.2,
+   "connections": [
+    "47679"
+   ]
+  },
+  {
+   "id": "41099",
+   "game_id": "BrequelTreeRings27",
+   "name": "Minion Modifier Values",
+   "stats": [
+    "Minion Modifiers on Birthed Items roll their values an additional 2 times,\nkeeping the highest value"
+   ],
+   "kind": "small",
+   "x": -3248.0,
+   "y": 467.3,
+   "connections": [
+    "39388",
+    "52005",
+    "8102"
+   ]
+  },
+  {
+   "id": "41478",
+   "game_id": "BrequelTreeCurrency70",
+   "name": "Unpredictable Production",
+   "stats": [
+    "29% chance to Birth an additional 3 to 7 items of the same type when\nBirthing Vaal Orbs or Chaos Orbs"
+   ],
+   "kind": "notable",
+   "x": 2.8,
+   "y": -6910.0,
+   "connections": [
+    "52113"
+   ]
+  },
+  {
+   "id": "41571",
+   "game_id": "BrequelTreeBelts2",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2268.6,
+   "y": 143.7,
+   "connections": [
+    "21232",
+    "54712",
+    "9827"
+   ]
+  },
+  {
+   "id": "42016",
+   "game_id": "BrequelTreeCurrency7",
+   "name": "Additional Item Chance",
+   "stats": [
+    "40% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -2855.1,
+   "y": -4590.0,
+   "connections": [
+    "2149"
+   ]
+  },
+  {
+   "id": "42380",
+   "game_id": "BrequelTreeCurrency72",
+   "name": "Increased Orb of Alchemy Chance",
+   "stats": [
+    "100% increased chance to Birth Orbs of Alchemy"
+   ],
+   "kind": "small",
+   "x": 95.4,
+   "y": -4088.1,
+   "connections": [
+    "20326",
+    "21001",
+    "48654"
+   ]
+  },
+  {
+   "id": "42537",
+   "game_id": "BrequelTreeBelts21",
+   "name": "Hollow Wailing",
+   "stats": [
+    "Birthed Items have an empty Modifier of type"
+   ],
+   "kind": "notable",
+   "x": 1568.5,
+   "y": -909.8,
+   "connections": [
+    "12075"
+   ]
+  },
+  {
+   "id": "42866",
+   "game_id": "BrequelTreeCurrency4_",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -2131.0,
+   "y": -3547.0,
+   "connections": [
+    "16590",
+    "34789",
+    "56902"
+   ]
+  },
+  {
+   "id": "42989",
+   "game_id": "BrequelTreeAmulets5",
+   "name": "Traits Foretold",
+   "stats": [
+    "Birthed Items always have an Attribute Modifier"
+   ],
+   "kind": "notable",
+   "x": 1058.3,
+   "y": -3491.4,
+   "connections": [
+    "21806",
+    "37985"
+   ]
+  },
+  {
+   "id": "43032",
+   "game_id": "BrequelTreeBelts41",
+   "name": "Caster Prefix Modifier Level",
+   "stats": [
+    "Caster Prefix Modifiers on Birthed Items have Minimum Modifier Level 50"
+   ],
+   "kind": "small",
+   "x": 3987.7,
+   "y": -330.9,
+   "connections": [
+    "32440"
+   ]
+  },
+  {
+   "id": "43113",
+   "game_id": "BrequelTreeBelts47",
+   "name": "Imperfect Sacrifice",
+   "stats": [
+    "Birthed Items can roll additional Caster-related Modifiers"
+   ],
+   "kind": "notable",
+   "x": 2377.9,
+   "y": 677.2,
+   "connections": [
+    "3728",
+    "9827"
+   ]
+  },
+  {
+   "id": "43407",
+   "game_id": "BrequelTreeCurrency39",
+   "name": "Forgo the Flesh",
+   "stats": [
+    "Birthed Items cannot be"
+   ],
+   "kind": "notable",
+   "x": -2039.9,
+   "y": -2615.6,
+   "connections": [
+    "26189"
+   ]
+  },
+  {
+   "id": "43915",
+   "game_id": "BrequelTreeRings31",
+   "name": "Augmented Effigies",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": -3708.9,
+   "y": -98.2,
+   "connections": [
+    "56389"
+   ]
+  },
+  {
+   "id": "44042",
+   "game_id": "BrequelTreeRings37",
+   "name": "Under Their Skin",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": -4626.1,
+   "y": 236.2,
+   "connections": [
+    "57713"
+   ]
+  },
+  {
+   "id": "44601",
+   "game_id": "BrequelTreeBelts25",
+   "name": "Minion Modifier Level",
+   "stats": [
+    "Minion Modifiers on Birthed Items have Minimum Modifier Level 35"
+   ],
+   "kind": "small",
+   "x": 668.8,
+   "y": -850.6,
+   "connections": [
+    "20578",
+    "54034",
+    "695"
+   ]
+  },
+  {
+   "id": "45210",
+   "game_id": "BrequelTreeCurrency42",
+   "name": "Additional Different Catalyst Chance",
+   "stats": [
+    "30% Surpassing chance to Birth an additional Catalyst of a different type when Birthing Catalysts"
+   ],
+   "kind": "small",
+   "x": -2594.1,
+   "y": -3072.7,
+   "connections": [
+    "59271"
+   ]
+  },
+  {
+   "id": "45302",
+   "game_id": "BrequelTreeBeltsStartNode",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": 1635.5,
+   "y": 1403.7,
+   "connections": [
+    "57610"
+   ]
+  },
+  {
+   "id": "45356",
+   "game_id": "BrequelTreeAmulets26",
+   "name": "Prefix Modifier Values",
+   "stats": [
+    "Prefix Modifiers on Birthed Items roll their values an additional 2 times,\nkeeping the highest value"
+   ],
+   "kind": "small",
+   "x": 1809.1,
+   "y": -2363.6,
+   "connections": [
+    "16419",
+    "8289"
+   ]
+  },
+  {
+   "id": "45978",
+   "game_id": "BrequelTreeRings4",
+   "name": "Attribute Modifier Level",
+   "stats": [
+    "Attribute Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": -1967.8,
+   "y": -893.8,
+   "connections": [
+    "14050"
+   ]
+  },
+  {
+   "id": "46331",
+   "game_id": "BrequelTreeCurrency29",
+   "name": "Increased Orb of Augmentation Chance",
+   "stats": [
+    "100% increased chance to Birth Orbs of Augmentation"
+   ],
+   "kind": "small",
+   "x": -939.1,
+   "y": -5050.0,
+   "connections": [
+    "33695",
+    "36123",
+    "62683"
+   ]
+  },
+  {
+   "id": "46925",
+   "game_id": "BrequelTreeCurrency75",
+   "name": "Produce Double",
+   "stats": [
+    "Birth an additional item of the same type when Birthing Orbs of Alchemy"
+   ],
+   "kind": "notable",
+   "x": 881.3,
+   "y": -5047.2,
+   "connections": [
+    "20326"
+   ]
+  },
+  {
+   "id": "46997",
+   "game_id": "BrequelTreeRings10",
+   "name": "Whimpering Echos",
+   "stats": [
+    "Birthed Items have an empty Modifier of type"
+   ],
+   "kind": "notable",
+   "x": -3102.7,
+   "y": -974.1,
+   "connections": [
+    "18694"
+   ]
+  },
+  {
+   "id": "47370",
+   "game_id": "BrequelTreeAmulets46",
+   "name": "Spells Forbidden",
+   "stats": [
+    "Birthed Items cannot have Caster Modifiers"
+   ],
+   "kind": "notable",
+   "x": 2036.4,
+   "y": -4561.4,
+   "connections": [
+    "19732"
+   ]
+  },
+  {
+   "id": "47679",
+   "game_id": "BrequelTreeAmulets41",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 1559.2,
+   "y": -3426.2,
+   "connections": [
+    "40692",
+    "50934",
+    "5485"
+   ]
+  },
+  {
+   "id": "48498",
+   "game_id": "BrequelTreeAmulets13",
+   "name": "Premonition Fulfilled",
+   "stats": [
+    "Suffix Modifiers on Birthed Items have maximum values"
+   ],
+   "kind": "notable",
+   "x": 380.9,
+   "y": -3338.6,
+   "connections": [
+    "20840"
+   ]
+  },
+  {
+   "id": "48654",
+   "game_id": "BrequelTreeCurrency73",
+   "name": "Increased Orb of Alchemy Chance",
+   "stats": [
+    "100% increased chance to Birth Orbs of Alchemy"
+   ],
+   "kind": "small",
+   "x": 608.5,
+   "y": -4187.9,
+   "connections": [
+    "42380"
+   ]
+  },
+  {
+   "id": "49827",
+   "game_id": "BrequelTreeRings24",
+   "name": "Minion Modifier Level",
+   "stats": [
+    "Minion Modifiers on Birthed Items have Minimum Modifier Level 35"
+   ],
+   "kind": "small",
+   "x": -3724.2,
+   "y": 594.9,
+   "connections": [
+    "31951",
+    "52005",
+    "56389",
+    "57713"
+   ]
+  },
+  {
+   "id": "49941",
+   "game_id": "BrequelTreeAmulets3",
+   "name": "Suffix Modifier Level",
+   "stats": [
+    "Suffix Modifiers on Birthed Items have Minimum Modifier Level 30"
+   ],
+   "kind": "small",
+   "x": 907.6,
+   "y": -2836.0,
+   "connections": [
+    "20840",
+    "37985",
+    "51963",
+    "9079"
+   ]
+  },
+  {
+   "id": "49971",
+   "game_id": "BrequelTreeCurrency33",
+   "name": "Catalyst Chance",
+   "stats": [
+    "15% chance for Birthed Currency to be a Catalyst"
+   ],
+   "kind": "small",
+   "x": -1941.7,
+   "y": -1763.8,
+   "connections": [
+    "38476",
+    "64886",
+    "8280"
+   ]
+  },
+  {
+   "id": "49991",
+   "game_id": "BrequelTreeAmulets8___",
+   "name": "Intelligence Modifier Level",
+   "stats": [
+    "Intelligence Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": 911.8,
+   "y": -3964.3,
+   "connections": [
+    "21806"
+   ]
+  },
+  {
+   "id": "50063",
+   "game_id": "BrequelTreeCurrency12",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -747.1,
+   "y": -3384.4,
+   "connections": [
+    "15542",
+    "19984",
+    "21000",
+    "21001"
+   ]
+  },
+  {
+   "id": "50194",
+   "game_id": "BrequelTreeCurrency17",
+   "name": "Settle for Less",
+   "stats": [
+    "500% increased chance to Birth Jeweller's Orbs",
+    "Cannot Birth Perfect Jeweller's Orbs"
+   ],
+   "kind": "notable",
+   "x": 104.0,
+   "y": -3714.7,
+   "connections": [
+    "22007"
+   ]
+  },
+  {
+   "id": "50244",
+   "game_id": "BrequelTreeRings19",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -2987.6,
+   "y": -595.4,
+   "connections": [
+    "39819",
+    "640"
+   ]
+  },
+  {
+   "id": "50246",
+   "game_id": "BrequelTreeAmulets37",
+   "name": "The Burden of Authority",
+   "stats": [
+    "Birthed Items have 5% chance to be Corona Amulets"
+   ],
+   "kind": "notable",
+   "x": 2356.3,
+   "y": -4147.0,
+   "connections": [
+    "32630"
+   ]
+  },
+  {
+   "id": "50320",
+   "game_id": "BrequelTreeBelts30",
+   "name": "Beyond Death",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": 1168.5,
+   "y": -1473.3,
+   "connections": [
+    "15128"
+   ]
+  },
+  {
+   "id": "50564",
+   "game_id": "BrequelTreeRings52",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -992.3,
+   "y": -555.8,
+   "connections": [
+    "17011",
+    "31021",
+    "54771"
+   ]
+  },
+  {
+   "id": "50934",
+   "game_id": "BrequelTreeAmulets27",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 1675.5,
+   "y": -2985.2,
+   "connections": [
+    "24503",
+    "47679",
+    "8289",
+    "9875"
+   ]
+  },
+  {
+   "id": "51219",
+   "game_id": "BrequelTreeCurrency44",
+   "name": "Additional Duplicate Catalyst Chance",
+   "stats": [
+    "30% Surpassing chance to Birth an additional Catalyst of the same type\nwhen Birthing Catalysts"
+   ],
+   "kind": "small",
+   "x": -3188.0,
+   "y": -3194.5,
+   "connections": [
+    "22316"
+   ]
+  },
+  {
+   "id": "51227",
+   "game_id": "BrequelTreeCurrency52",
+   "name": "Additional Breach Splinters",
+   "stats": [
+    "50% chance to Birth an 16 to 24 additional Breach Splinters when Birthing Breach Splinters"
+   ],
+   "kind": "small",
+   "x": -3265.4,
+   "y": -2060.3,
+   "connections": [
+    "54649",
+    "8893"
+   ]
+  },
+  {
+   "id": "51285",
+   "game_id": "BrequelTreeBreachstonesSlot",
+   "name": "Breachstone Womb",
+   "stats": [],
+   "kind": "notable",
+   "x": -73.3,
+   "y": 922.9,
+   "connections": [
+    "56403"
+   ]
+  },
+  {
+   "id": "51650",
+   "game_id": "BrequelTreeCurrency27_",
+   "name": "Known Value",
+   "stats": [
+    "Cannot Birth Divine Orbs",
+    "Cannot Birth Orbs of Augmentation"
+   ],
+   "kind": "notable",
+   "x": -1526.8,
+   "y": -5607.0,
+   "connections": [
+    "53625"
+   ]
+  },
+  {
+   "id": "51925",
+   "game_id": "BrequelTreeBelts37_",
+   "name": "Shepherd's Touch",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": 326.2,
+   "y": -1417.5,
+   "connections": [
+    "20578"
+   ]
+  },
+  {
+   "id": "51963",
+   "game_id": "BrequelTreeAmulets14_",
+   "name": "Resistance Modifier Level",
+   "stats": [
+    "Resistance Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": 618.6,
+   "y": -2640.8,
+   "connections": [
+    "29672",
+    "49941"
+   ]
+  },
+  {
+   "id": "52005",
+   "game_id": "BrequelTreeRings25",
+   "name": "Corpse's Clutch",
+   "stats": [
+    "Birthed Items always have a Minion Modifier"
+   ],
+   "kind": "notable",
+   "x": -3289.6,
+   "y": 709.7,
+   "connections": [
+    "41099",
+    "49827",
+    "7193"
+   ]
+  },
+  {
+   "id": "52113",
+   "game_id": "BrequelTreeCurrency69",
+   "name": "Selectively Bred",
+   "stats": [
+    "Birthed Items cannot be"
+   ],
+   "kind": "notable",
+   "x": 32.8,
+   "y": -6494.3,
+   "connections": [
+    "21508",
+    "41478"
+   ]
+  },
+  {
+   "id": "52264",
+   "game_id": "BrequelTreeAmulets65",
+   "name": "Energy Shield Modifier Level",
+   "stats": [
+    "Energy Shield Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": 2894.0,
+   "y": -1838.9,
+   "connections": [
+    "2382"
+   ]
+  },
+  {
+   "id": "52907",
+   "game_id": "BrequelTreeCurrency18",
+   "name": "Increased Quality Currency Chance",
+   "stats": [
+    "100% increased chance to Birth Quality Currency"
+   ],
+   "kind": "small",
+   "x": -1578.8,
+   "y": -4435.8,
+   "connections": [
+    "35090",
+    "37729",
+    "55945"
+   ]
+  },
+  {
+   "id": "53271",
+   "game_id": "BrequelTreeAmulets61_",
+   "name": "Defence Modifier Level",
+   "stats": [
+    "Armour, Evasion and Energy Shield Modifiers on Birthed Items\nhave Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": 2243.2,
+   "y": -2353.8,
+   "connections": [
+    "16419",
+    "62622"
+   ]
+  },
+  {
+   "id": "53276",
+   "game_id": "BrequelTreeRings9",
+   "name": "Refined Grip",
+   "stats": [
+    "Birthed Breach Rings have 5% chance to instead Birth as a Refined Breach Ring"
+   ],
+   "kind": "notable",
+   "x": -2818.7,
+   "y": -1172.7,
+   "connections": [
+    "18694"
+   ]
+  },
+  {
+   "id": "53283",
+   "game_id": "BrequelTreeRings51",
+   "name": "Caster Critical Modifier Level",
+   "stats": [
+    "Caster Critical Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": -546.3,
+   "y": -1277.8,
+   "connections": [
+    "23276"
+   ]
+  },
+  {
+   "id": "53625",
+   "game_id": "BrequelTreeCurrency25",
+   "name": "Increased Orb of Transmutation Chance",
+   "stats": [
+    "100% increased chance to Birth Orbs of Transmutation"
+   ],
+   "kind": "small",
+   "x": -1484.6,
+   "y": -5070.0,
+   "connections": [
+    "36123",
+    "51650",
+    "65313"
+   ]
+  },
+  {
+   "id": "54034",
+   "game_id": "BrequelTreeBelts26",
+   "name": "Necrosis",
+   "stats": [
+    "Birthed Items always have a Minion Modifier"
+   ],
+   "kind": "notable",
+   "x": 810.7,
+   "y": -569.5,
+   "connections": [
+    "15128",
+    "18466",
+    "44601"
+   ]
+  },
+  {
+   "id": "54333",
+   "game_id": "BrequelTreeRings32",
+   "name": "Minion Damage Modifier Level",
+   "stats": [
+    "Minion damage Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": -4003.9,
+   "y": -5.1,
+   "connections": [
+    "56389"
+   ]
+  },
+  {
+   "id": "54372",
+   "game_id": "BrequelTreeAmulets58",
+   "name": "End of Mourning",
+   "stats": [
+    "Prefix Modifiers on Birthed Items have maximum values"
+   ],
+   "kind": "notable",
+   "x": 2886.2,
+   "y": -2511.8,
+   "connections": [
+    "21243"
+   ]
+  },
+  {
+   "id": "54630",
+   "game_id": "BrequelTreeCurrency78",
+   "name": "Increased Exalted Orb Chance",
+   "stats": [
+    "100% increased chance to Birth Exalted Orbs"
+   ],
+   "kind": "small",
+   "x": 213.5,
+   "y": -5356.1,
+   "connections": [
+    "24777",
+    "4903",
+    "64041"
+   ]
+  },
+  {
+   "id": "54649",
+   "game_id": "BrequelTreeCurrency53",
+   "name": "Reappropriated Offspring",
+   "stats": [
+    "30% chance for Birthed Currency to be a Breachlord Sac"
+   ],
+   "kind": "notable",
+   "x": -3351.6,
+   "y": -1735.4,
+   "connections": [
+    "51227"
+   ]
+  },
+  {
+   "id": "54712",
+   "game_id": "BrequelTreeBelts3",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 2569.3,
+   "y": -115.1,
+   "connections": [
+    "16174",
+    "28198",
+    "41571"
+   ]
+  },
+  {
+   "id": "54771",
+   "game_id": "BrequelTreeRings40",
+   "name": "Caster Modifier Level",
+   "stats": [
+    "Caster Modifiers on Birthed Items have Minimum Modifier Level 35"
+   ],
+   "kind": "small",
+   "x": -750.7,
+   "y": -258.1,
+   "connections": [
+    "19440",
+    "23276",
+    "38828",
+    "50564",
+    "58137"
+   ]
+  },
+  {
+   "id": "54932",
+   "game_id": "BrequelTreeAmulets20",
+   "name": "Fire Resistance Modifier Level",
+   "stats": [
+    "Fire Resistance Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": -67.6,
+   "y": -2648.9,
+   "connections": [
+    "60502"
+   ]
+  },
+  {
+   "id": "55154",
+   "game_id": "BrequelTreeBelts43",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 3904.8,
+   "y": 231.6,
+   "connections": [
+    "31687",
+    "37980",
+    "57467"
+   ]
+  },
+  {
+   "id": "55654",
+   "game_id": "BrequelTreeBelts14",
+   "name": "Flask Modifier Level",
+   "stats": [
+    "Flask Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": 2283.6,
+   "y": -730.9,
+   "connections": [
+    "33779"
+   ]
+  },
+  {
+   "id": "55945",
+   "game_id": "BrequelTreeCurrency20",
+   "name": "Increased Quality Currency Chance",
+   "stats": [
+    "100% increased chance to Birth Quality Currency"
+   ],
+   "kind": "small",
+   "x": -1875.2,
+   "y": -4801.9,
+   "connections": [
+    "16614",
+    "52907",
+    "57576"
+   ]
+  },
+  {
+   "id": "56198",
+   "game_id": "BrequelTreeRings2_",
+   "name": "Otherworldly Clutch",
+   "stats": [
+    "Birthed Items have 10% chance to be Breach Rings"
+   ],
+   "kind": "notable",
+   "x": -2149.6,
+   "y": -253.0,
+   "connections": [
+    "14050",
+    "18569",
+    "18694",
+    "64869"
+   ]
+  },
+  {
+   "id": "56389",
+   "game_id": "BrequelTreeRings30",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -3810.9,
+   "y": 271.3,
+   "connections": [
+    "43915",
+    "49827",
+    "54333"
+   ]
+  },
+  {
+   "id": "56403",
+   "game_id": "BrequelTreeBreachstonesStartNode_",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": -120.5,
+   "y": 1509.3,
+   "connections": [
+    "51285"
+   ]
+  },
+  {
+   "id": "56902",
+   "game_id": "BrequelTreeCurrency9",
+   "name": "Curse of the Abyss",
+   "stats": [
+    "2% chance for Birthed Currency to be an Altered Collarbone"
+   ],
+   "kind": "notable",
+   "x": -1884.4,
+   "y": -3843.2,
+   "connections": [
+    "42866"
+   ]
+  },
+  {
+   "id": "57086",
+   "game_id": "BrequelTreeAmuletsStartNode",
+   "name": "",
+   "stats": [],
+   "kind": "start",
+   "x": 955.8,
+   "y": -2156.0,
+   "connections": [
+    "32459"
+   ]
+  },
+  {
+   "id": "57467",
+   "game_id": "BrequelTreeBelts44",
+   "name": "Abberant Power",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": 4094.6,
+   "y": 24.0,
+   "connections": [
+    "55154"
+   ]
+  },
+  {
+   "id": "57576",
+   "game_id": "BrequelTreeCurrency21",
+   "name": "Refined Tissue",
+   "stats": [
+    "Birth an additional item of the same type when Birthing Quality Currency"
+   ],
+   "kind": "notable",
+   "x": -2001.2,
+   "y": -5322.7,
+   "connections": [
+    "55945"
+   ]
+  },
+  {
+   "id": "57610",
+   "game_id": "BrequelTreeBeltsSlot",
+   "name": "Belt Womb",
+   "stats": [],
+   "kind": "notable",
+   "x": 1553.4,
+   "y": 793.5,
+   "connections": [
+    "45302",
+    "9827"
+   ]
+  },
+  {
+   "id": "57713",
+   "game_id": "BrequelTreeRings36_",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -4386.2,
+   "y": 594.9,
+   "connections": [
+    "35504",
+    "44042",
+    "49827"
+   ]
+  },
+  {
+   "id": "57997",
+   "game_id": "BrequelTreeAmulets57_",
+   "name": "Empty Feeling",
+   "stats": [
+    "Birthed Items always have an empty Suffix Modifier"
+   ],
+   "kind": "notable",
+   "x": 2768.1,
+   "y": -2780.0,
+   "connections": [
+    "21243"
+   ]
+  },
+  {
+   "id": "58137",
+   "game_id": "BrequelTreeRings43",
+   "name": "Caster Modifier Values",
+   "stats": [
+    "Caster Modifiers on Birthed Items roll their values an additional 2 times,\nkeeping the highest value"
+   ],
+   "kind": "small",
+   "x": -245.8,
+   "y": -335.2,
+   "connections": [
+    "12716",
+    "54771",
+    "59772"
+   ]
+  },
+  {
+   "id": "58168",
+   "game_id": "BrequelTreeRings14",
+   "name": "Prime Appendages",
+   "stats": [
+    "5% chance for Birthed Items to be"
+   ],
+   "kind": "notable",
+   "x": -1647.4,
+   "y": -1431.7,
+   "connections": [
+    "10469"
+   ]
+  },
+  {
+   "id": "58373",
+   "game_id": "BrequelTreeBelts33_",
+   "name": "Minion Prefix Modifier Level",
+   "stats": [
+    "Minion Prefix Modifiers on Birthed Items have Minimum Modifier Level 50"
+   ],
+   "kind": "small",
+   "x": 1060.4,
+   "y": -1776.6,
+   "connections": [
+    "695"
+   ]
+  },
+  {
+   "id": "59192",
+   "game_id": "BrequelTreeAmulets60_",
+   "name": "Evolved Hide",
+   "stats": [
+    "Birthed Items have a Modifier of type"
+   ],
+   "kind": "notable",
+   "x": 2581.0,
+   "y": -1838.9,
+   "connections": [
+    "2382"
+   ]
+  },
+  {
+   "id": "59271",
+   "game_id": "BrequelTreeCurrency41",
+   "name": "Additional Different Catalyst Chance",
+   "stats": [
+    "30% Surpassing chance to Birth an additional Catalyst of a different type when Birthing Catalysts"
+   ],
+   "kind": "small",
+   "x": -2373.8,
+   "y": -2784.1,
+   "connections": [
+    "45210",
+    "64886"
+   ]
+  },
+  {
+   "id": "59284",
+   "game_id": "BrequelTreeBelts42",
+   "name": "Extract the Elements",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": 3671.2,
+   "y": -378.4,
+   "connections": [
+    "32440"
+   ]
+  },
+  {
+   "id": "59363",
+   "game_id": "BrequelTreeAmulets33",
+   "name": "Increased Lament Amulet Chance",
+   "stats": [
+    "Birthed Items have 100% increased chance to be Lament Amulets"
+   ],
+   "kind": "small",
+   "x": 2671.0,
+   "y": -4472.7,
+   "connections": [
+    "13059"
+   ]
+  },
+  {
+   "id": "59626",
+   "game_id": "BrequelTreeCurrency35",
+   "name": "Ignorant to Power",
+   "stats": [
+    "Birthed Items cannot be"
+   ],
+   "kind": "notable",
+   "x": -1568.1,
+   "y": -2886.2,
+   "connections": [
+    "23188"
+   ]
+  },
+  {
+   "id": "59650",
+   "game_id": "BrequelTreeBelts23",
+   "name": "Severed Veins",
+   "stats": [
+    "Birthed Items cannot have Modifiers of type"
+   ],
+   "kind": "notable",
+   "x": 2303.3,
+   "y": -1318.7,
+   "connections": [
+    "20486"
+   ]
+  },
+  {
+   "id": "59772",
+   "game_id": "BrequelTreeRings44",
+   "name": "Morbid Magic",
+   "stats": [
+    "5% chance for Birthed Items to have a Crafted Modifier"
+   ],
+   "kind": "notable",
+   "x": -35.1,
+   "y": -736.9,
+   "connections": [
+    "58137"
+   ]
+  },
+  {
+   "id": "59852",
+   "game_id": "BrequelTreeBelts20",
+   "name": "Unfeeling",
+   "stats": [
+    "Birthed Items cannot have Modifiers of type"
+   ],
+   "kind": "notable",
+   "x": 1542.4,
+   "y": -495.0,
+   "connections": [
+    "8977"
+   ]
+  },
+  {
+   "id": "60021",
+   "game_id": "BrequelTreeRings5",
+   "name": "Resource Modifier Level",
+   "stats": [
+    "Life and Mana Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": -2137.1,
+   "y": -1023.7,
+   "connections": [
+    "14050"
+   ]
+  },
+  {
+   "id": "60382",
+   "game_id": "BrequelTreeRings17",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -2441.4,
+   "y": -52.5,
+   "connections": [
+    "25475",
+    "640",
+    "64869"
+   ]
+  },
+  {
+   "id": "60502",
+   "game_id": "BrequelTreeAmulets18",
+   "name": "Additional Item Chance",
+   "stats": [
+    "10% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": 235.7,
+   "y": -2730.2,
+   "connections": [
+    "20527",
+    "29672",
+    "30304",
+    "54932",
+    "64529"
+   ]
+  },
+  {
+   "id": "60535",
+   "game_id": "BrequelTreeCurrency76",
+   "name": "Increased Regal Orb Chance",
+   "stats": [
+    "100% increased chance to Birth Regal Orbs"
+   ],
+   "kind": "small",
+   "x": 388.5,
+   "y": -4965.0,
+   "connections": [
+    "20326",
+    "2792",
+    "6671"
+   ]
+  },
+  {
+   "id": "61017",
+   "game_id": "BrequelTreeCurrency1",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -1063.1,
+   "y": -3030.6,
+   "connections": [
+    "21000",
+    "26600",
+    "34789"
+   ]
+  },
+  {
+   "id": "62172",
+   "game_id": "BrequelTreeBelts12",
+   "name": "Resistance Modifier Level",
+   "stats": [
+    "Resistance Modifiers on Birthed Items have Minimum Modifier Level 40"
+   ],
+   "kind": "small",
+   "x": 1951.5,
+   "y": -672.4,
+   "connections": [
+    "33779"
+   ]
+  },
+  {
+   "id": "62344",
+   "game_id": "BrequelTreeRings48",
+   "name": "Caster Speed Modifier Level",
+   "stats": [
+    "Caster speed Modifiers on Birthed Items have Minimum Modifier Level 60"
+   ],
+   "kind": "small",
+   "x": -336.3,
+   "y": -1160.5,
+   "connections": [
+    "38828"
+   ]
+  },
+  {
+   "id": "62365",
+   "game_id": "BrequelTreeCurrency47_",
+   "name": "Additional Duplicate Catalyst Chance",
+   "stats": [
+    "30% Surpassing chance to Birth an additional Catalyst of the same type\nwhen Birthing Catalysts"
+   ],
+   "kind": "small",
+   "x": -2926.4,
+   "y": -3268.4,
+   "connections": [
+    "22316"
+   ]
+  },
+  {
+   "id": "62622",
+   "game_id": "BrequelTreeAmulets59",
+   "name": "Innate Carapace",
+   "stats": [
+    "Birthed Items always have an Armour, Evasion or Energy Shield Modifier"
+   ],
+   "kind": "notable",
+   "x": 2507.7,
+   "y": -2287.3,
+   "connections": [
+    "2382",
+    "53271"
+   ]
+  },
+  {
+   "id": "62683",
+   "game_id": "BrequelTreeCurrency30",
+   "name": "Refuse Emptiness",
+   "stats": [
+    "Cannot Birth Orbs of Annulment",
+    "Cannot Birth Orbs of Transmutation"
+   ],
+   "kind": "notable",
+   "x": -852.6,
+   "y": -5576.6,
+   "connections": [
+    "46331"
+   ]
+  },
+  {
+   "id": "62720",
+   "game_id": "BrequelTreeCurrency57",
+   "name": "Additional Item Chance",
+   "stats": [
+    "20% Surpassing chance to Birth an additional Item"
+   ],
+   "kind": "small",
+   "x": -99.7,
+   "y": -5637.6,
+   "connections": [
+    "3273",
+    "4903"
+   ]
+  },
+  {
+   "id": "63647",
+   "game_id": "BrequelTreeBelts29",
+   "name": "Wrapped in Dread",
+   "stats": [
+    "Birthed Items always have two Minion Modifiers"
+   ],
+   "kind": "notable",
+   "x": 1307.7,
+   "y": -1217.7,
+   "connections": [
+    "15128"
+   ]
+  },
+  {
+   "id": "64041",
+   "game_id": "BrequelTreeCurrency80",
+   "name": "For the Price of One",
+   "stats": [
+    "Birth an additional item of the same type when Birthing Exalted Orbs"
+   ],
+   "kind": "notable",
+   "x": 600.8,
+   "y": -5567.4,
+   "connections": [
+    "11189",
+    "54630"
+   ]
+  },
+  {
+   "id": "64529",
+   "game_id": "BrequelTreeAmulets19",
+   "name": "Imbue the Body",
+   "stats": [
+    "Birthed Items have a Modifier of type"
+   ],
+   "kind": "notable",
+   "x": 154.4,
+   "y": -2426.9,
+   "connections": [
+    "60502"
+   ]
+  },
+  {
+   "id": "64869",
+   "game_id": "BrequelTreeRings1",
+   "name": "Modifier Level",
+   "stats": [
+    "Birthed Items have Minimum Modifier Level 20"
+   ],
+   "kind": "small",
+   "x": -2002.1,
+   "y": 523.8,
+   "connections": [
+    "27815",
+    "37651",
+    "38276",
+    "56198",
+    "60382"
+   ]
+  },
+  {
+   "id": "64886",
+   "game_id": "BrequelTreeCurrency40",
+   "name": "Catalyst Chance",
+   "stats": [
+    "15% chance for Birthed Currency to be a Catalyst"
+   ],
+   "kind": "small",
+   "x": -2466.3,
+   "y": -2344.1,
+   "connections": [
+    "22854",
+    "49971",
+    "59271"
+   ]
+  },
+  {
+   "id": "65313",
+   "game_id": "BrequelTreeCurrency26",
+   "name": "Increased Orb of Transmutation Chance",
+   "stats": [
+    "100% increased chance to Birth Orbs of Transmutation"
+   ],
+   "kind": "small",
+   "x": -1808.4,
+   "y": -5588.6,
+   "connections": [
+    "53625"
+   ]
+  }
+ ]
+}

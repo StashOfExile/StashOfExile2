@@ -13,6 +13,7 @@ from .chrome import section as chrome_section
 from . import inplace as IP
 from .style import C, FONT_TITLE, ScrollArea, SegBar, Tooltip, autowrap
 from .ui.dropdown import dropdown
+from .ui import fieldmark
 
 
 def _num(text):
@@ -437,7 +438,8 @@ class GamePlanPage:
 
     def _gp_numbox(self):
         ok = (self.root.register(self._gp_digits_ok), "%P")
-        e = ttk.Entry(self.gp_form, textvariable=self.gp_num, width=8, validate="key", validatecommand=ok)
+        e = fieldmark.nolinks(
+            ttk.Entry(self.gp_form, textvariable=self.gp_num, width=8, validate="key", validatecommand=ok))
         e.bind("<Return>", lambda ev: self.gp_add_goal())
         return e
 
@@ -525,7 +527,7 @@ class GamePlanPage:
             note = (f"Your Stockpile has {n} items with a quantity, {b} bought. It ticks itself when all are bought."
                     if n else "Your Stockpile is empty. Add items on Exchange Rates, under Stockpile.")
         else:
-            e = ttk.Entry(self.gp_form, textvariable=self.gp_new, width=44)
+            e = fieldmark.nolinks(ttk.Entry(self.gp_form, textvariable=self.gp_new, width=44))
             self._gp_field(0, "Goal", e)
             e.bind("<Return>", lambda ev: self.gp_add_goal())
             note = "For anything the app can't see, like a craft."
@@ -573,6 +575,8 @@ class GamePlanPage:
         self.gp_add_tip.text = missing
 
     def gp_add_goal(self):
+        if not fieldmark.ok_in(self.gp_form):          # owner, 9 Dec: no links in a goal
+            return None
         kind, target, ref, name, text, missing = self.gp_add_spec()
         if missing:
             return None
@@ -651,11 +655,13 @@ class GamePlanPage:
         r2.grid(row=1, column=1, sticky="ew", pady=2)
         whole = (self.root.register(lambda t: _num_ok(t, True)), "%P")
         price = (self.root.register(lambda t: _num_ok(t, False)), "%P")
-        ttk.Entry(r2, textvariable=self.gp_s_goal, width=7, validate="key", validatecommand=whole).pack(side="left")
+        fieldmark.nolinks(ttk.Entry(r2, textvariable=self.gp_s_goal, width=7, validate="key",
+                                    validatecommand=whole)).pack(side="left")
         bu = tk.Frame(r2, bg=P2)                             # "Buy under [ ] [div]" stays together
         bu.pack(side="left", padx=(12, 0))
         tk.Label(bu, text="Buy under", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(0, 8))
-        ttk.Entry(bu, textvariable=self.gp_s_under, width=7, validate="key", validatecommand=price).pack(side="left")
+        fieldmark.nolinks(ttk.Entry(bu, textvariable=self.gp_s_under, width=7, validate="key",
+                                    validatecommand=price)).pack(side="left")
         ub = dropdown(bu, self.gp_s_unit, F.UNITS, width=6)
         ub.pack(side="left", padx=(4, 0))
         self.gp_s_add = ttk.Button(r2, text="+ Add", command=self.gp_add_stock, state="disabled")
@@ -743,7 +749,7 @@ class GamePlanPage:
             hf = tk.Frame(box, bg=P2)
             hf.grid(row=i, column=1, sticky="w", padx=(0, 12), pady=1)
             hv = tk.StringVar(value=str(have or 0))
-            he = ttk.Entry(hf, textvariable=hv, width=5)
+            he = fieldmark.nolinks(ttk.Entry(hf, textvariable=hv, width=5))
             he.pack(side="left")
             he.bind("<Return>", lambda e, n=r["name"], hv=hv: self.gp_stock_have(n, hv.get()))
             he.bind("<FocusOut>", lambda e, n=r["name"], hv=hv: self.gp_stock_have(n, hv.get()))
@@ -784,7 +790,7 @@ class GamePlanPage:
             row.pack(fill="x", pady=2)
             tk.Label(row, text=before, bg=P2, fg=C["text"]).pack(side="left")
             v = tk.StringVar(value=str(pk[key]))
-            sp = ttk.Spinbox(row, from_=lo, to=hi, textvariable=v, width=5)
+            sp = fieldmark.nolinks(ttk.Spinbox(row, from_=lo, to=hi, textvariable=v, width=5))
             sp.pack(side="left", padx=8)
             self.GP_LIMITS[key] = (lo, hi)                  # 3.3.0 owner: a typed number can't pass the limit
             for ev in ("<FocusOut>", "<Return>"):

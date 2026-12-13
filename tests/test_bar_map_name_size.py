@@ -31,7 +31,15 @@ class BarMapNameSize(unittest.TestCase):
         o.ses_own_on = lambda: False
         o._a8_chip = lambda cv, P, x, mid, h, longest=None: 60
         o._a8_pin = lambda cv, P, x, y: 10
-        o._a8_label = lambda cv, P, x, y, text, key=None, anchor="w": _Text()
+        labels = {}
+
+        def a8_label(cv, P, x, y, text, key=None, anchor="w"):
+            labels[key or text] = t = _Text()
+            return t
+        o._a8_label = a8_label
+        clicks = self.clicks = []
+        o._rank_click = lambda cv, t: clicks.append(t)
+        self.labels = labels
         o.mp_on = lambda: True
         o.mp_bar_bind = lambda cv, item: None
         o.ov_tip = lambda *a, **k: None
@@ -50,6 +58,11 @@ class BarMapNameSize(unittest.TestCase):
         self.assertEqual(sizes["a8_place"], sizes["session"])
         self.assertEqual(sizes["a8_place"], sizes["profit"])
         self.assertEqual(sizes["a8_timer"], sizes["a8_place"])
+
+    def test_r191_the_this_map_label_with_its_star_ranks_the_map(self):
+        # r191 step 40, owner: "clicking the star does nothing" - the ★ rank sits in the THIS MAP label
+        self._bar()
+        self.assertIn(self.labels["a8_label"], self.clicks)
 
     def test_the_size_is_ten(self):
         from soe2.ova8 import BAR_VALUE

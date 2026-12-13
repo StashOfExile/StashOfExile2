@@ -102,7 +102,7 @@ def fmt_div(x):
         if x >= 1:
             return f"{_num(x)} div"
         r = RATES.value("exalted")
-        return f"{x / r:.2f} exalted" if r and x > 0 else f"{x:.3f} div"
+        return f"{x / r:.2f} exalted" if r and x > 0 else f"{sig(x)} div"
     if unit not in ("auto", "divine"):
         r = RATES.value(unit)
         if r:
@@ -119,7 +119,7 @@ def fmt_div(x):
     r = RATES.value("exalted")                   # 2.129.0 (feedback: 0.001d): worth less than an Exalted Orb -
     if r and x > 0:                              # said in exalted, not in thousandths of a divine
         return f"{x / r:.2f} exalted"
-    return f"{x:.3f} div"
+    return f"{sig(x)} div"    # i0502 #33: "0 div", not "0.000 div"
 
 
 SHORT_UNITS = {"div": "d", "divine": "d", "exalted": "ex", "ex": "ex", "chaos": "c", "vaal": "v"}

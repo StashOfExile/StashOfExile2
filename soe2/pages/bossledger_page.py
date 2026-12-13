@@ -10,7 +10,8 @@ from .. import bossledger as BL
 from .. import buglog
 from ..core import leagues as LG
 from ..chrome import section
-from ..style import C, Tooltip
+from ..style import C, Tooltip, autowrap, flowify
+from ..ui import fieldmark
 
 ALL = "All"
 SORTS = ("Most runs", "A to Z", "Last run")
@@ -69,9 +70,11 @@ class BossLedgerView:
         P = C["panel"]
         bar = tk.Frame(self.page, bg=P)
         bar.pack(fill="x", padx=16, pady=(12, 8))
-        se = ttk.Entry(bar, textvariable=self.q, width=28)
+        se = fieldmark.nolinks(ttk.Entry(bar, textvariable=self.q, width=28))
         se.pack(side="left")
         Tooltip(se, "Search bosses or maps")
+        from ..ui.hint import hint
+        hint(se, self.q, "Search bosses")
         self.q.trace_add("write", lambda *_: self.fill())
         self.seg = SegBar(bar, (ALL,) + tuple(g for g, _k in BL.GROUPS), command=self._group, bg=P)
         self.seg.pack(side="left", padx=(12, 0))
@@ -79,9 +82,12 @@ class BossLedgerView:
                                 postcommand=self._leagues)
         lb.pack(side="left", padx=(12, 0))
         ttk.Button(bar, text="Export CSV", command=self.export).pack(side="right")
-        sb = dropdown(bar, self.sort, SORTS, on_pick=lambda _v: self._combo_sort(), width=12)
-        sb.pack(side="right", padx=(0, 12))
-        tk.Label(bar, text="Sort", bg=P, fg=C["muted"]).pack(side="right", padx=(0, 8))
+        srt = tk.Frame(bar, bg=P)                    # the Sort word and its pick wrap together
+        srt.pack(side="right", padx=(0, 12))
+        tk.Label(srt, text="Sort", bg=P, fg=C["muted"]).pack(side="left", padx=(0, 8))
+        sb = dropdown(srt, self.sort, SORTS, on_pick=lambda _v: self._combo_sort(), width=12)
+        sb.pack(side="left")
+        flowify(bar)                                 # i0502: in the Drawer the row wraps, the league and Sort stay
 
     def _group(self, value):
         self.group = value
@@ -171,7 +177,10 @@ class BossLedgerView:
         ran = sum(1 for r in self.rows if r["runs"])
         self.count.configure(text=f"{len(self.rows)} bosses · {ran} with a run")
         if self.boss is None and shown:
-            self.select(shown[0]["boss"])
+            # the most run boss opens first; i0502 item 50: with no runs yet, the first row the list shows, not
+            # one further down
+            first = next((kid for g in t.get_children() for kid in t.get_children(g)), "b:" + shown[0]["boss"])
+            self.select(shown[0]["boss"] if shown[0]["runs"] else first[2:])
             t.yview_moveto(0)                        # (the group's heading stays in view)
         elif self.boss is not None:
             self._show(self.boss)
@@ -207,13 +216,14 @@ class BossLedgerView:
         self.d_tiles = {}
         for i, (k, label) in enumerate(TILES):
             f = tk.Frame(tiles, bg=P2)
-            f.grid(row=0, column=i, sticky="w", padx=(0, 16))
+            f.pack(side="left", padx=(0, 16))
             v = tk.Label(f, text="-", bg=P2, fg=C["text"], font=("Segoe UI", 16, "bold"), anchor="w")
             v.pack(anchor="w")
             tk.Label(f, text=label, bg=P2, fg=C["muted"], anchor="w").pack(anchor="w")
             if k in HOW:
                 Tooltip(v, HOW[k])
             self.d_tiles[k] = (f, v)
+        flowify(tiles)                               # i0502: the tiles wrap on a narrow page, none cut off
         self.d_hint = tk.Label(d, text="", bg=P2, fg=C["muted"], anchor="w")
         self.d_hint.pack(fill="x", pady=(4, 0))
         cols = tk.Frame(d, bg=P2)
@@ -234,11 +244,12 @@ class BossLedgerView:
         self.d_res = {}
         for i, el in enumerate(RESISTS):
             c = tk.Frame(row, bg=P2)
-            c.grid(row=0, column=i, sticky="w", padx=(0, 16))
+            c.pack(side="left", padx=(0, 16))
             v = tk.Label(c, text="-", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"))
             v.pack(anchor="w")
             tk.Label(c, text=el, bg=P2, fg=C["muted"]).pack(anchor="w")
             self.d_res[el] = v
+        flowify(row)
         self.d_immune = tk.Label(f, text="", bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=360)
         self.d_immune.pack(fill="x", pady=(8, 0))
         self.d_deals = tk.Label(f, text="", bg=P2, fg=C["text"], anchor="w", justify="left", wraplength=360)
@@ -256,10 +267,10 @@ class BossLedgerView:
         self.d_droplist = tk.Frame(f, bg=P2)
         self.d_droplist.pack(fill="x", pady=(4, 0))
         self._drop_rows = []
-        self.d_known = tk.Frame(f, bg=P2)            # this fight's chase drops, each with how many sources name it
+        self.d_known = tk.Frame(f, bg=P2)            # this fight's chase drops
         self.d_known.pack(fill="x", pady=(8, 0))
         self._known_rows = []
-        self.d_asof = tk.Label(f, text="", bg=P2, fg=C["muted"], anchor="w")
+        self.d_asof = autowrap(tk.Label(f, text="", bg=P2, fg=C["muted"], anchor="w"))
         self.d_asof.pack(fill="x", pady=(4, 0))
         add = tk.Frame(f, bg=P2)
         add.pack(fill="x", pady=(8, 0))
@@ -272,9 +283,31 @@ class BossLedgerView:
         self.d_pick = ImagePick(add, chase_items, self._chase_pic, textvariable=self.drop, width=20, bg=P2)
         self.d_pick.pack(side="left", fill="x", expand=True)
         self.d_pick.entry.bind("<Return>", lambda ev: self.log_drop(), add="+")
+        self.d_add, self._drop_narrow = add, False
+        add.bind("<Configure>", self._drop_row_fit, add="+")
 
         self.drop.trace_add("write", lambda *_: self.d_log.configure(
             state="normal" if self.drop.get().strip() and self.boss else "disabled"))
+
+    def _drop_row_fit(self, _e=None):
+        """d65 owner: one layout at every width. In a narrow pane such as the Drawer, the drop list was squeezed
+        to a few letters beside Log a drop: there the list takes the full row and the button goes under it."""
+        try:
+            w = self.d_add.winfo_width()
+            narrow = 1 < w < self.d_log.winfo_reqwidth() + 8 + self.d_pick.winfo_reqwidth() * 3 // 4
+        except tk.TclError:
+            return
+        if narrow == self._drop_narrow:
+            return
+        self._drop_narrow = narrow
+        self.d_log.pack_forget()
+        self.d_pick.pack_forget()
+        if narrow:
+            self.d_pick.pack(side="top", fill="x")
+            self.d_log.pack(side="top", anchor="e", pady=(4, 0))
+        else:
+            self.d_log.pack(side="right", padx=(8, 0))
+            self.d_pick.pack(side="left", fill="x", expand=True)
 
     def _chase_pic(self, name):
         """A chase drop's picture: the link poe.ninja already sent with its prices (uniques, Lineage gems and the
@@ -372,21 +405,19 @@ class BossLedgerView:
                 row.pack_forget()
 
     def _show_known(self, r):
-        from ..bosses import chase, chase_asof, chase_sources
+        """This fight's chase drops, one name a row. r191 owner: no "2 sources" count; the boss's poe2db link above
+        names where the list comes from."""
+        from ..bosses import chase, chase_asof
         P2 = C["panel2"]
         items = chase().get(r["boss"]) or []
         while len(self._known_rows) < len(items):
             row = tk.Frame(self.d_known, bg=P2)
             lab = tk.Label(row, text="", bg=P2, fg=C["text"], anchor="w")
             lab.pack(side="left", fill="x", expand=True)
-            src = tk.Label(row, text="", bg=P2, fg=C["muted"], anchor="e")
-            src.pack(side="right")
-            self._known_rows.append((row, lab, src))
-        for i, (row, lab, src) in enumerate(self._known_rows):
+            self._known_rows.append((row, lab))
+        for i, (row, lab) in enumerate(self._known_rows):
             if i < len(items):
-                n = chase_sources(items[i])
                 lab.configure(text=items[i])
-                src.configure(text={2: "2 sources", 1: "1 source"}.get(n, ""))
                 row.pack(fill="x")
             else:
                 row.pack_forget()
