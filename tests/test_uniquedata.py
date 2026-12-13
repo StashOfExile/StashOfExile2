@@ -109,3 +109,31 @@ class Rows(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RepoeFallback(unittest.TestCase):
+    """Owner, 12 Dec 2026: a unique RePoE lists that Path of Building lacks gets a name-only row, marked repoe."""
+
+    def test_fill_from_repoe(self):
+        import importlib
+        BU = importlib.import_module("build_uniquedata")
+        got = {"Astramentis": {"base": "Stellar Amulet", "kind": "jewelry", "group": "Amulets", "implicit": [],
+                               "explicit": ["x"], "corruption": [], "src": "pob"}}
+        listed = {"Astramentis": "Amulet", "Bonemeld": "Amulet", "Odd Thing": "Mystery"}
+        self.assertEqual(BU.fill_from_repoe(got, listed), ["Bonemeld", "Odd Thing"])
+        self.assertEqual(got["Bonemeld"], {"base": "", "kind": "jewelry", "group": "Amulets", "implicit": [],
+                                           "explicit": [], "corruption": [], "src": "repoe"})
+        self.assertEqual(got["Odd Thing"]["group"], UD.OTHER)
+        self.assertEqual(got["Astramentis"]["explicit"], ["x"], "a Path of Building row stays as it was")
+
+    def test_repoe_uniques_skips_alternate_art(self):
+        import importlib
+        import json
+        import tempfile
+        BU = importlib.import_module("build_uniquedata")
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "uniques.json"), "w") as f:
+                json.dump({"1": {"name": "A", "item_class": "Ring"},
+                           "2": {"name": "A", "item_class": "Ring", "is_alternate_art": True},
+                           "3": {"name": "B", "item_class": "Belt", "is_alternate_art": True}}, f)
+            self.assertEqual(BU.repoe_uniques(d), {"A": "Ring"})
