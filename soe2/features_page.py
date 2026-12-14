@@ -735,6 +735,10 @@ class FeaturesPage:
                     buglog.caught()
         try:
             SETTINGS.update(dash_share_asked=True, dash_usage_asked=True)     # (the Dashboard doesn't ask again)
+            if picks.get("share"):
+                # This page showed the name box, so the name question is answered. The join below runs in the
+                # background; the later name checks must not open a second window while it is still running.
+                SETTINGS["lb_name_asked"] = True
             save_json("settings.json", SETTINGS)
             if picks.get("share") and picks.get("name"):          # r93: the name typed on Setup's last page
                 name = picks["name"]
