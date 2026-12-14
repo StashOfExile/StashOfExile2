@@ -302,6 +302,24 @@ class Discord(Form):
         self.h._bug_preview()
         self.assertEqual(self.h.bug_msg.cget("text"), F.BUG_COPIED)
 
+    def test_tick_boxes_sit_on_the_form(self):
+        """Owner rule: a control takes the background of the surface it sits on; never a black box behind a switch."""
+        from tkinter import ttk
+        self.open_filled()
+        style = ttk.Style(self.root)
+        boxes = []
+
+        def walk(w):
+            for c in w.winfo_children():
+                if isinstance(c, ttk.Checkbutton):
+                    boxes.append(c)
+                walk(c)
+        walk(self.h.bug_win)
+        self.assertEqual(len(boxes), 2)
+        for b in boxes:
+            name = str(b.cget("style")) or "TCheckbutton"
+            self.assertEqual(style.lookup(name, "background"), str(b.master.cget("bg")), name)
+
     def send_once(self):
         with mock.patch.object(F.webbrowser, "open"):
             return self.h.bug_copy()

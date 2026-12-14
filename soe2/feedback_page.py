@@ -258,10 +258,10 @@ class FeedbackPage:
         field("steps", "What steps can be done to reproduce the issue?", 3)
         field("expected", "What did you expect? Optional", 2)
         self.bug_log = tk.BooleanVar(value=False)                # ticked only by you
-        ttk.Checkbutton(f, text=LOG_LABEL, variable=self.bug_log, command=self._bug_preview).pack(anchor="w",
-                                                                                                 pady=(8, 0))
+        ttk.Checkbutton(f, text=LOG_LABEL, variable=self.bug_log, command=self._bug_preview,
+                        style="Bar.TCheckbutton").pack(anchor="w", pady=(8, 0))
         self.bug_setup_on = tk.BooleanVar(value=False)     # ticked only by you; shown before it is copied
-        ttk.Checkbutton(f, text=SETUP_LABEL, variable=self.bug_setup_on,
+        ttk.Checkbutton(f, text=SETUP_LABEL, variable=self.bug_setup_on, style="Bar.TCheckbutton",
                         command=self._bug_preview).pack(anchor="w")
         shot = tk.Frame(f, bg=P2, highlightthickness=1, highlightbackground=C["orange"], padx=8, pady=8)
         shot.pack(fill="x", pady=(8, 4))
