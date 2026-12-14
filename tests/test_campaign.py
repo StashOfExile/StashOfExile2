@@ -414,7 +414,7 @@ class Hideout(unittest.TestCase):
 
 class ActTimeLongZone(unittest.TestCase):
     """#384: an act's time came out far too short. The split only grew when you changed zone, so a stay of 15 minutes
-    or more in one zone (or one cut by a game restart) was dropped whole, though the log showed you playing."""
+    or more in one zone, or one cut by a game restart, was dropped whole, though the log showed you playing."""
 
     def _long_stay(self, every):
         g = Game()
