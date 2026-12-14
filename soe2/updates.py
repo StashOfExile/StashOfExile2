@@ -145,7 +145,7 @@ def has_checksum(asset):
 
 # n20261214k, 14 Dec: a disk too full to hold the update, or to unpack the one-file app at its next start, leaves a
 # player with an app that fails before any of our code runs. The update checks first and downloads nothing when short.
-# Draft words, waiting for the owner's OK: not shipped until then.
+# Words OK'd by the owner, 14 Dec 2026.
 SPACE_SHORT = "Not enough free disk space for the update: {need} MB needed on {where}, {free} MB free. Free some space, then try again."
 DOWNLOAD_ROOM = 2         # the update file and the copy over the old app, in the app's folder
 UNPACK_ROOM = 3           # the one-file app unpacks itself into the temp folder at every start: about 3 times its size
