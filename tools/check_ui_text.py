@@ -14,6 +14,8 @@ which drops the lines that no longer exist and never adds new ones.
 "powerful", "simply", "just", "easily", "really", "please note". Greetings and What's New history are left as
 written; "just now" and Mod Lab's "Just rated" name a time, not filler; item names like Robust Crossbow are the game's.
 3.4.1 owner: no "at once" - write "immediately", or "together" for many things in one go.
+14 Dec 2026 owner: no reassurance and no lines on how setup or settings work - "change it later",
+"you can always", "get started", "don't worry". Say what the thing is or does, and stop.
 
 i0502, owner d61: built strings too. The check above reads one string token at a time, so it missed an aside put
 together from parts: an f-string whose aside holds a value, a part that is only the aside, such as " (" + key + ")",
@@ -42,7 +44,8 @@ SQL = re.compile(r"\b(?:SELECT|INSERT|UPDATE|DELETE|CREATE TABLE|WHERE)\b")
 CREDIT_FILES = ("soe2/about_page.py",)
 # Strict UI copy limits (owner): no narration of how a feature works or when its data comes
 FILLER = re.compile(r"\b(seamless(ly)?|robust|powerful|simply|just|easily|really|please note|it is important to note|"
-                    r"will appear|appears? here|shows? (up )?here|to get started|at once)\b",
+                    r"will appear|appears? here|shows? (up )?here|get started|at once|"
+                    r"change (?:it|them|this|these|that) later|can be changed later|you can always|don'?t worry)\b",
                     re.I)
 FILLER_OK = re.compile(r"\bjust (now|rated)\b|Robust (Crossbow|\b)", re.I)
 FILLER_SKIP = ("soe2/greetings.py", "soe2/whatsnew.py", "soe2/class_icons.py", "soe2/stashlayouts.py")       # credits put a person's or a project's name in brackets after the work
