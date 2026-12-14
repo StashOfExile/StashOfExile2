@@ -25,7 +25,7 @@ import GAMEWORDS from "./gamewords.json";           // 3.3.0: the game's own wor
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
 import { linkCheck, linkOk, linkTextOk, scanProblem, OK as LINK_OK } from "./links.js";   // A34: one link checker
 import { linkProblem } from "./fieldrule.js";   // 3.5.0 owner: no links in typed text, URL fields aside
-import { groupUnmatched, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
+import { groupUnmatched, unmatchedByText, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
 import USAGE_NAMES from "./usage_names.json";      // Usage Statistics: the page and tool names the app sends
 import { addReport as usageAdd, totals as usageTotals, isoWeek } from "./usagestats.js";
 
@@ -1932,25 +1932,25 @@ async function campaignZones(env) {
 }
 
 // 2.121.1: the mod lines installs couldn't match, pooled (2 or more installs, last 90 days). No workflow reads it; admins
-// see the Review list at /admin/unmatched. Wording and base type only.
+// see the Review list at /admin/unmatched. Wording and base type only. Owner, 13 Dec 2026: each line lists every base
+// type it was sent on, most installs first; base stays, the most-seen one, for readers older than bases.
 async function unmatchedMods(env) {
-  const rows = await env.DB.prepare(`SELECT text, COUNT(*) AS n, MAX(base) AS base, MAX(updated) AS last
-    FROM unmatched_mods WHERE updated > ?1 GROUP BY text HAVING COUNT(*) >= 2 ORDER BY n DESC LIMIT 1000`)
-    .bind(now() - 90 * 86400).all();
-  return json({ unmatched: rows.results.map((r) => ({ text: r.text, n: r.n, base: r.base, last: r.last })) });
+  const rows = await env.DB.prepare(`SELECT text, base, COUNT(*) AS n, MAX(updated) AS last
+    FROM unmatched_mods WHERE updated > ?1 GROUP BY text, base LIMIT 20000`).bind(now() - 90 * 86400).all();
+  return json({ unmatched: unmatchedByText(rows.results) });
 }
 
 // ------------------------------------------------------------------ unmatched review
 // n20261130zi, d63 owner 9 Dec: a Review list only, nothing is matched. Once a day, the first hourly run
 // after 05:00 UTC groups the lines 3 or more installs sent in the last 30 days and keeps the list in one meta row.
 // It reads unmatched_mods and changes nothing in it. It downloads nothing. Admins read the list; it holds counts
-// only, never an install id or a base type.
+// only, never an install id. Owner, 13 Dec 2026: each line names the base types it was sent on, with install counts.
 async function unmatchedReviewJob(env) {
   const t = now(), day = new Date(t * 1000).toISOString().slice(0, 10);
   if (new Date(t * 1000).getUTCHours() < 5) return false;
   if ((await metaGet(env, "unmatched_review_day")) === day) return false;
   await metaSet(env, "unmatched_review_day", day);       // set first: two runs at the same time make one list
-  const rows = await env.DB.prepare("SELECT text, cid, updated FROM unmatched_mods WHERE updated > ?1 LIMIT 20000")
+  const rows = await env.DB.prepare("SELECT text, cid, base, updated FROM unmatched_mods WHERE updated > ?1 LIMIT 20000")
     .bind(t - REVIEW_DAYS * 86400).all();
   await metaSet(env, "unmatched_review", JSON.stringify({ at: t, groups: groupUnmatched(rows.results, REVIEW_MIN) }));
   return true;
