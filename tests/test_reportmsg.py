@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from soe2.core import reportmsg as R                 # noqa: E402
+from soe2.core import reportmsg as R
 
 
 class Message(unittest.TestCase):

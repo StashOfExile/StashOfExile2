@@ -14,6 +14,8 @@ Window options: --geom WxH (the app window, default 1600x1000)   --screen WxH (t
 only used when this run starts its own Xvfb)   --shape full|drawer (default full = today's behavior; drawer needs
 soe2/drawer.py and is a no-op until it exists)   --clip-fail (a clipped control on a P1 page is a failure; else it is a
 WARN "clip")
+Surface check, tools/surface_check.py: a tick box drawn on the wrong background, or a dropdown off the theme, fails
+the page.
 Clip detector (rec["clipped"] + a WARN "clip"), on Button/Label/Entry/Combobox/SegBar: edge = right edge more than 2 px past
 the page's or any parent's right edge; squeezed = a Button/Label/SegBar narrower than it asks for; no room = still
 pack/grid-managed but not shown. Controls scrolled out of view, or in a canvas that scrolls sideways, are skipped.
@@ -58,6 +60,18 @@ P1 = {"pricecheck": None, "dashboard": None, "rates": None, "tracker": ("Helpers
 FAIL_KINDS = ("error", "crash", "tk", "stderr", "fatal", "caught")
 # caught      - an exception the app stepped over (buglog.caught) - a failure, unless it is the network being off
 # caught_net  - the same for a network error (this test runs offline on purpose): a warning
+
+
+def surface_faults(top):
+    """tools/surface_check.py: tick boxes and dropdowns against the owner's look rules."""
+    import surface_check
+    from soe2.style import C
+    return surface_check.faults(top, C)
+
+
+def surface_seen(top):
+    import surface_check
+    return surface_check.seen(top)
 
 
 def is_net(t):
@@ -190,6 +204,15 @@ def summary(rep, out):
     print(f"\nsmoke {rep['run']}: {len(rep['pages'])} pages, {n_tabs} tabs, {len(rep['errors'])} errors, "
           f"{len(rep['warnings'])} warnings, checks: " +
           ", ".join(f"{k}={'OK' if v.get('ok') else 'FAIL'}" for k, v in rep["checks"].items()))
+    surf = [(p["key"] + (f" \u203a {s['tab']}" if s.get("tab") else ""), s["surface"]) for p in rep["pages"]
+            for s in [p] + p.get("tabs", []) if s.get("surface")]
+    views = [s for p in rep["pages"] for s in [p] + p.get("tabs", [])]
+    print(f"\nsurface check looked at {sum(s.get('surface_seen', (0, 0))[0] for s in views)} tick boxes and "
+          f"{sum(s.get('surface_seen', (0, 0))[1] for s in views)} dropdowns")
+    if surf:
+        print(f"\nsurface faults, tick boxes and dropdowns (FAIL): {sum(len(c) for _, c in surf)} on {len(surf)} views")
+        for name, c in surf:
+            print(f"  {name}: " + "; ".join(c[:6]) + (f" ...+{len(c) - 6}" if len(c) > 6 else ""))
     clips = [(p["key"] + (f" \u203a {s['tab']}" if s.get("tab") else ""), s["clipped"]) for p in rep["pages"]
              for s in [p] + p.get("tabs", []) if s.get("clipped")]
     if clips:
@@ -807,6 +830,11 @@ class Driver:
             rec["tab_now"] = sh.tab_current(key)
         rec["popups"] = self.popups()
         rec["clipped"] = self.clipped(win) if rec.get("mapped") else []
+        rec["surface"] = surface_faults(win.body) if rec.get("mapped") else []
+        rec["surface_seen"] = surface_seen(win.body) if rec.get("mapped") else (0, 0)
+        if rec["surface"]:
+            self.add_err("surface", f"{len(rec['surface'])} surface faults: " + "; ".join(rec["surface"][:8]),
+                         f"{len(rec['surface'])} surface faults on {key}" + (f" \u203a {tab}" if tab else ""))
         if rec["clipped"]:
             self.add_err("clip", f"{len(rec['clipped'])} clipped: " + "; ".join(rec["clipped"][:8]),
                          f"{len(rec['clipped'])} clipped on {key}" + (f" \u203a {tab}" if tab else ""))
@@ -830,6 +858,8 @@ class Driver:
             here = tab or sh.tab_current(key)
             if P1[key] is None or here in P1[key]:
                 why.append(f"{len(rec['clipped'])} clipped control(s) on a P1 page: " + "; ".join(rec["clipped"][:4]))
+        if rec.get("surface"):                      # owner, 14 Dec 2026: never a black box behind a switch
+            why.append(f"{len(rec['surface'])} surface fault(s): " + "; ".join(rec["surface"][:4]))
         errs = [e for e in rec.get("errors", []) if e["kind"] in FAIL_KINDS]
         if errs:
             why.append(f"{len(errs)} traceback(s): " + "; ".join(e["where"] for e in errs)[:300])

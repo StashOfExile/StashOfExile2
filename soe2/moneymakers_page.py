@@ -1432,7 +1432,8 @@ class MoneyMakersPage(StratViews, StratNewPage):
                                                                 self.root.after(20, self.root.focus_set)))
         cb.pack(side="left")
         self.mm_tab_only = tk.BooleanVar(value=True)
-        ttk.Checkbutton(bar, text="Only S and A", variable=self.mm_tab_only, command=self.mm_tab_fill).pack(
+        ttk.Checkbutton(bar, text="Only S and A", variable=self.mm_tab_only, command=self.mm_tab_fill,
+                        style="Bar.TCheckbutton").pack(
             side="left", padx=(12, 0))
         flowify(bar)                                     # the Drawer: the row wraps, nothing past the edge
         pane = ttk.PanedWindow(page, orient="horizontal")
