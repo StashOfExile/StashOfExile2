@@ -154,7 +154,8 @@ def short(version):
 
 def label(version):
     """r75 owner (Old vs New by league and patch): "0.5.5.10" -> "Forbidden Rites · 0.5.5.10" - the league whose
-    game version is the longest match (moneymakers.LEAGUE_HISTORY); the bare version when none matches."""
+    game version is the longest match (moneymakers.LEAGUE_HISTORY); the bare version when none matches. Owner,
+    14 Dec 2026: Standard's patches, 0.1.x, are named for their update, Early Access."""
     v = str(version or "")
     try:
         from .moneymakers import LEAGUE_HISTORY
@@ -162,9 +163,9 @@ def label(version):
         return v
     best = ""
     name = ""
-    for lg, gv, *_rest in LEAGUE_HISTORY:
+    for lg, gv, update, *_rest in LEAGUE_HISTORY:
         if lg == "Standard":
-            continue
+            lg = update
         base = gv[:-2] if gv.endswith(".0") else gv          # ("0.5.0" covers every 0.5.x but 0.5.5)
         if (v == gv or v.startswith(base + ".") or v == base) and len(base) > len(best):
             best, name = base, lg

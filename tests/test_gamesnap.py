@@ -106,3 +106,18 @@ class LeagueTie(unittest.TestCase):
         from soe2 import gamesnap as GS
         for v in GS.versions():
             self.assertIn(" · ", GS.label(v), f"snapshot {v}: add its league to moneymakers.LEAGUE_HISTORY")
+
+
+class PatchNames(unittest.TestCase):
+    """Owner, 14 Dec 2026: every patch in Game Search's list shows a name; 0.1.x is Early Access."""
+
+    def test_names(self):
+        for v, want in (("0.1.0", "Early Access · 0.1.0"), ("0.1.1", "Early Access · 0.1.1"),
+                        ("0.2.0", "Dawn of the Hunt · 0.2.0"), ("0.2.1", "Dawn of the Hunt · 0.2.1"),
+                        ("0.5.5.10", "Forbidden Rites · 0.5.5.10"), ("0.5.1", "Runes of Aldur · 0.5.1"),
+                        ("1.0.0.2.4", "Conquerors of Wraeclast · 1.0.0.2.4"), ("9.9", "9.9"), ("", "")):
+            self.assertEqual(gamesnap.label(v), want, v)
+
+    def test_every_patch_in_the_list_has_a_name(self):
+        for v in gamesnap.patch_list():
+            self.assertIn(" · ", gamesnap.label(v), v)
