@@ -1,4 +1,4 @@
-"""The message Report a Bug and Suggest a Feature copy for a Discord forum post: one format for every post.
+"""The message Report a Bug and Suggest a Feature or Improvement copy for a Discord forum post: one format for every post.
 
 No tkinter here. The pages build the body; this module adds the title line and keeps the whole within
 Discord's message limit, cutting from the end, where the log and screen setup parts sit."""

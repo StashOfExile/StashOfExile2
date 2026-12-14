@@ -10,7 +10,7 @@ app's log and the screen setup. Owner, 14 Dec 2026: the app sends nothing. One p
 word, and opens the Bug Reports forum on our Discord, where the player posts it under their own account. Older
 versions still send through the board to GitHub; the board keeps that route for them.
 
-Suggest a Feature (3.2.0, owner): the same way for an idea - a small form: the idea, how it would help, a name to be
+Suggest a Feature or Improvement (3.2.0, owner; renamed 14 Dec 2026): the same way for an idea - a small form: the idea, how it would help, a name to be
 credited by if it ships, all but the idea optional. Owner, 14 Dec 2026: copied and posted on the Feature Suggestions
 forum, like a bug report."""
 import platform
@@ -80,7 +80,7 @@ class FeedbackPage:
                                 highlightbackground="#3d5582")
         self.bug_btn.pack(in_=self.shell.task_right, side="left", padx=4, before=self.league_chip)
         self.bug_btn.bind("<Button-1>", lambda e: self.bug_report_open())
-        self.idea_btn = tk.Label(self.shell.task_right, text="💡 Suggest a Feature", bg=tb, fg="#cfdaf0", padx=8,
+        self.idea_btn = tk.Label(self.shell.task_right, text="💡 Suggest a Feature or Improvement", bg=tb, fg="#cfdaf0", padx=8,
                                  pady=4, cursor="hand2", font=("Segoe UI", 9), highlightthickness=1,
                                  highlightbackground="#3d5582")
         self.idea_btn.pack(in_=self.shell.task_right, side="left", padx=4, before=self.bug_btn)
@@ -383,7 +383,7 @@ class FeedbackPage:
         msg.config(text=copied, fg=C["green"])
         return text
 
-    # ================================================================ Suggest a Feature
+    # ================================================================ Suggest a Feature or Improvement
     IDEA_INTRO = ("Ideas go to the feature suggestions forum on our Discord. Join the server to post: the button copies "
                   "your idea and opens the forum.")
     IDEA_COPIED = "✔ Copied. Open Discord, navigate to Feature Suggestions, New Post, Ctrl+V or paste as the message text."
@@ -411,7 +411,7 @@ class FeedbackPage:
         win = tk.Toplevel(self.root)
         win.withdraw()                                  # (built hidden, shown once: no flicker)
         over_app(win, self.dlg_parent())
-        win.title("Suggest a Feature")
+        win.title("Suggest a Feature or Improvement")
         win.configure(bg=P1)
         win.transient(self.root)
         try:                                           # the preview needs room, never past the screen
@@ -424,7 +424,7 @@ class FeedbackPage:
         win.protocol("WM_DELETE_WINDOW", self._idea_close)
         f = tk.Frame(win, bg=P1, padx=16, pady=12)
         f.pack(fill="both", expand=True)
-        tk.Label(f, text="Suggest a Feature", bg=P1, fg=C["accent"], font=("Segoe UI", 12, "bold"),
+        tk.Label(f, text="Suggest a Feature or Improvement", bg=P1, fg=C["accent"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
         tk.Label(f, text=self.IDEA_INTRO, bg=P1, fg=C["muted"], font=("Segoe UI", 9), wraplength=600, justify="left",
                  anchor="w").pack(fill="x", pady=(2, 8))

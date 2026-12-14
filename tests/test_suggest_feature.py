@@ -133,12 +133,12 @@ class Form(unittest.TestCase):
 class Bar(unittest.TestCase):
     def test_next_to_report_a_bug(self):
         src = open(os.path.join(ROOT, "soe2", "feedback_page.py"), encoding="utf-8").read()
-        self.assertIn('text="💡 Suggest a Feature"', src)
+        self.assertIn('text="💡 Suggest a Feature or Improvement"', src)
         self.assertIn("before=self.bug_btn)", src.split("self.idea_btn = ")[1].split("def ")[0])
 
     def test_no_parentheses_in_its_words(self):
         src = open(os.path.join(ROOT, "soe2", "feedback_page.py"), encoding="utf-8").read()
-        part = src.split("# ================================================================ Suggest a Feature")[1]
+        part = src.split("# ================================================================ Suggest a Feature or Improvement")[1]
         for line in (F.FeedbackPage.IDEA_INTRO, F.FeedbackPage.IDEA_CREDIT, F.FeedbackPage.IDEA_COPIED):
             self.assertNotIn("(", line)
         self.assertNotIn('(optional)', part)

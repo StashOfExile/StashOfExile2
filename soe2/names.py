@@ -46,7 +46,7 @@ FEATURES = (
     "Next event on the overlay",   # 3.3.0 Calendar: one line on the overlay for the next event, its switch on Calendar
     "Top Movers",               # 3.3.0 Dashboard: what went up and down the most, Daily and Hourly, from poe.ninja
     "Feature Spotlight",             # 3.3.0 Dashboard: one feature at a time that you have off or may not know
-    "Suggest a Feature",        # 3.2.0 owner: the bottom bar, next to Report a bug - an idea becomes a GitHub issue
+    "Suggest a Feature or Improvement",   # 3.2.0 owner: the bottom bar, next to Report a bug; renamed 14 Dec 2026
     "Compare a currency",       # Exchange Helper: one currency's worth in every other (was Check a flip)
     "Name badge",               # GGG policy audit: STASH OF EXILE 2 in a small badge under the overlay's clock, every
                                 # style and layout (ovlight.BADGE) - so the overlay never reads as part of the game
