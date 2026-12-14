@@ -14,11 +14,12 @@ import re
 
 # the logs, as paths in the data folder, in the order the file shows them
 LOGS = ("app_log.txt", "crash_report.txt", "hang_report.txt", "slow_report.txt", "error_log.txt", "verify_log.txt",
-        "currency_log.txt", "market_log.txt", "window_place_log.txt", "remnant/remnant_log.txt",
+        "currency_log.txt", "market_log.txt", "remnant/remnant_log.txt",
         "ritual/favours_log.txt")
 # log file names the code writes that are not in the file, with why
 NOT_LOGS = ("tab_reader_log.txt",     # removed: a migration deletes it
-            "update_log.txt")         # written beside the app, not in the data folder, by the updater only
+            "update_log.txt",         # written beside the app, not in the data folder, by the updater only
+            "window_place_log.txt")   # A67: your monitors' layout and positions; PRIVACY.md names only the screen class
 PER_LOG = 200_000                     # characters kept from the end of each log
 
 WHISPER = "<whisper removed>"
