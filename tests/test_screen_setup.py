@@ -324,6 +324,29 @@ class Discord(Form):
         with mock.patch.object(F.webbrowser, "open"):
             return self.h.bug_copy()
 
+    def test_save_logs_writes_one_cleaned_file(self):
+        """Owner, 14 Dec: Save logs makes one file to attach in Discord, with names and whispers taken out."""
+        from soe2 import config as CF
+        self.open_filled()
+        d = tempfile.mkdtemp(prefix="soe2-logs-")
+        with open(os.path.join(d, "app_log.txt"), "w", encoding="utf-8") as fh:
+            fh.write("2026-12-14 10:00:00 [error] read failed\n"
+                     "2026/12/14 10:00:00 1 a [INFO Client 2] @From SomeBuyer: buying your ring\n")
+        out = os.path.join(tempfile.mkdtemp(), "logs.txt")
+        with mock.patch.object(CF, "DATA_DIR", d):
+            self.h.bug_logs_save(out)
+        with open(out, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("read failed", text)
+        self.assertNotIn("SomeBuyer", text)
+        self.assertNotIn("buying", text)
+        self.assertEqual(self.h.bug_msg.cget("text"), F.LOGS_SAVED)
+
+    def test_save_logs_says_when_it_could_not_save(self):
+        self.open_filled()
+        self.h.bug_logs_save(os.path.join(tempfile.mkdtemp(), "no such folder", "logs.txt"))
+        self.assertEqual(self.h.bug_msg.cget("text"), F.LOGS_NOT_SAVED)
+
 
 class Save(unittest.TestCase):
     def test_a_file_held_for_a_moment_still_saves(self):

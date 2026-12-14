@@ -13,8 +13,10 @@ versions still send through the board to GitHub; the board keeps that route for 
 Suggest a Feature or Improvement (3.2.0, owner; renamed 14 Dec 2026): the same way for an idea - a small form: the idea, how it would help, a name to be
 credited by if it ships, all but the idea optional. Owner, 14 Dec 2026: copied and posted on the feature-or-improvement
 forum, like a bug report."""
+import os
 import platform
 import threading
+import time
 import tkinter as tk
 import webbrowser
 from tkinter import ttk
@@ -34,6 +36,9 @@ UPDATE_EVERY = 3600                 # 2.79.1 (feedback): every hour (was 6 h)
 PREVIEW_LABEL = "Your message, as it is copied"
 SETUP_LABEL = "Include screen configuration"
 LOG_LABEL = "Include logs"
+SAVE_LOGS_BTN = "Save logs"
+LOGS_SAVED = "✓ Saved. Attach the file to your post in Discord."
+LOGS_NOT_SAVED = "Couldn't save your logs. Try again."
 # Owner, 14 Dec 2026: reports are posted by the player on our Discord; the app copies the message and opens the forum.
 REPORT_HEAD = "Post your bug report in bug-reports on our Discord."
 SECURITY_LINE = "Have a security problem? Don't post it, email it."
@@ -257,8 +262,12 @@ class FeedbackPage:
         field("steps", "What steps can be done to reproduce the issue?", 3)
         field("expected", "What did you expect? Optional", 2)
         self.bug_log = tk.BooleanVar(value=False)                # ticked only by you
-        ttk.Checkbutton(f, text=LOG_LABEL, variable=self.bug_log, command=self._bug_preview,
-                        style="Bar.TCheckbutton").pack(anchor="w", pady=(8, 0))
+        logs = tk.Frame(f, bg=P1)
+        logs.pack(fill="x", pady=(8, 0))
+        ttk.Checkbutton(logs, text=LOG_LABEL, variable=self.bug_log, command=self._bug_preview,
+                        style="Bar.TCheckbutton").pack(side="left")
+        self.bug_save_logs = ttk.Button(logs, text=SAVE_LOGS_BTN, command=self.bug_logs_save)
+        self.bug_save_logs.pack(side="left", padx=(12, 0))
         self.bug_setup_on = tk.BooleanVar(value=False)     # ticked only by you; shown before it is copied
         ttk.Checkbutton(f, text=SETUP_LABEL, variable=self.bug_setup_on, style="Bar.TCheckbutton",
                         command=self._bug_preview).pack(anchor="w")
@@ -289,6 +298,40 @@ class FeedbackPage:
         self._bug_preview()
         self._bug_setup_read()
         return win
+
+    def bug_logs_save(self, path=None):
+        """Save logs: one cleaned text file of every log, saved where you pick, for your Discord post. path: tests."""
+        from .core import logbundle as LB
+        now = time.strftime("%Y-%m-%d %H:%M")
+        if path is None:
+            from tkinter import filedialog
+            start = os.path.join(os.path.expanduser("~"), "Downloads")
+            path = filedialog.asksaveasfilename(initialfile=LB.file_name(now), defaultextension=".txt",
+                                                initialdir=start if os.path.isdir(start) else None,
+                                                filetypes=[("Text", "*.txt")])
+        if not path:
+            return
+
+        def work():
+            from .config import DATA_DIR
+            text, _used = LB.build(DATA_DIR, version=APP_VERSION, now=now)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            return True
+
+        def done(ok):
+            try:
+                self.bug_msg.config(text=LOGS_SAVED if ok else LOGS_NOT_SAVED, fg=C["green"] if ok else C["orange"])
+            except (tk.TclError, AttributeError):
+                pass
+
+        def safe():
+            try:
+                return work()
+            except Exception:
+                buglog.caught()
+                return False
+        self.run_bg(safe, done)
 
     def _bug_close(self):
         w, self.bug_win = getattr(self, "bug_win", None), None
