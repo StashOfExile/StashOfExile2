@@ -36,6 +36,8 @@ Each switch is off until you tick it, in Setup or in Settings › Privacy & comm
 
 A bug report with Include logs ticked also adds parts of `hang_report.txt` and `slow_report.txt`, as described above.
 
+**Save logs.** Saves one file of the app's logs on your PC, with character and account names, chat and whispers taken out. It sends nothing. You choose whether to attach it to your post.
+
 The app's other logs stay on your PC and are never sent: `error_log.txt`, `update_log.txt`, `verify_log.txt`, `market_log.txt`, `currency_log.txt`, `favours_log.txt`, `remnant_log.txt` and `unpriced_items.txt`. `unmatched_mods.txt` stays on your PC too; with Community data sharing on, its unrecognized mod lines are sent as described above.
 
 ## Leave and delete my data
