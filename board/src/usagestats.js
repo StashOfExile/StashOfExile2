@@ -1,7 +1,7 @@
 // Usage Statistics, owner 14 Dec 2026: opt-in, its own switch in the app. Once a week an app sends that week's counts
 // of pages opened and tools used, and its version. No ID of any kind: the board adds the counts to the week's totals
-// and keeps nothing else from the report. Floods: only names the app knows (usage_names.json, made from the app's
-// code), each count capped, one report per internet address per week. The address is kept only as a keyed hash, for
+// and keeps nothing else from the report. Floods: only names the app knows, from usage_names.json made from the app's
+// code, each count capped, one report per internet address per week. The address is kept only as a keyed hash, for
 // 8 days, for that limit.
 export const CAP = 500;               // one name's uses in a week; the app caps the same
 export const MAX_ROWS = 100;          // names in one report

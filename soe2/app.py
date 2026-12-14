@@ -3446,7 +3446,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     ev = self.ui_q.get_nowait()
                 except queue.Empty:
                     break
-                App._usage_note(ev)                  # (a test loop passes a stand-in for self)
+                App._usage_note(ev)                  # through App: a test loop passes a stand-in for self
                 try:
                     getattr(self, "ev_" + ev[0])(*ev[1:])
                 except Exception:
