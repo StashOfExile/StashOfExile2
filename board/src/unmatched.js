@@ -7,6 +7,17 @@
 export const REVIEW_MIN = 3;          // installs that sent a line before it is listed
 export const REVIEW_DAYS = 30;        // only lines sent in this many days count
 export const REVIEW_MAX = 500;        // lines on the list, most installs first
+export const BASES_MAX = 10;          // base types kept per line, most installs first
+
+// Owner, 13 Dec 2026: which bases a line shows up on points at the item or mod reading problem behind it.
+// counts: Map of base type to the Set of installs that sent the line on it. -> [{ base, installs }], most first.
+export function topBases(counts, max = BASES_MAX) {
+  return [...(counts instanceof Map ? counts : new Map())]
+    .filter(([b]) => b)
+    .map(([base, cids]) => ({ base, installs: cids.size }))
+    .sort((a, b) => b.installs - a.installs || (a.base < b.base ? -1 : a.base > b.base ? 1 : 0))
+    .slice(0, max);
+}
 
 const NUMBER = /\d+(?:[.,]\d+)*/g;
 // a roll range in brackets right after a number, once numbers are #: 9 with 5-10 in brackets becomes #
@@ -29,16 +40,18 @@ export function unmatchedKey(text) {
   return unmatchedShown(text).toLowerCase();
 }
 
-// rows: { text, cid, updated } from unmatched_mods. Gives the groups that min or more installs sent, each with
-// counts only: { text, installs, variants, first, last }. Install ids are counted here and never returned.
+// rows: { text, cid, base, updated } from unmatched_mods. Gives the groups that min or more installs sent, each with
+// counts only: { text, installs, variants, first, last, bases }. Install ids are counted here and never returned.
 export function groupUnmatched(rows, min = REVIEW_MIN) {
   const groups = new Map();
   for (const r of rows || []) {
     const key = unmatchedKey(r?.text);
     if (!key) continue;
     let g = groups.get(key);
-    if (!g) groups.set(key, g = { cids: new Set(), raws: new Set(), shown: new Map(), first: Infinity, last: 0 });
+    if (!g) groups.set(key, g = { cids: new Set(), raws: new Set(), shown: new Map(), bases: new Map(), first: Infinity, last: 0 });
     g.cids.add(String(r.cid));
+    const base = typeof r.base === "string" ? r.base.trim() : "";
+    if (base) (g.bases.get(base) || g.bases.set(base, new Set()).get(base)).add(String(r.cid));
     g.raws.add(r.text);
     const s = unmatchedShown(r.text);
     g.shown.set(s, (g.shown.get(s) || 0) + 1);
@@ -50,7 +63,7 @@ export function groupUnmatched(rows, min = REVIEW_MIN) {
   for (const g of groups.values()) {
     if (g.cids.size < min) continue;
     const text = [...g.shown].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))[0][0];
-    out.push({ text, installs: g.cids.size, variants: g.raws.size, first: g.first, last: g.last });
+    out.push({ text, installs: g.cids.size, variants: g.raws.size, first: g.first, last: g.last, bases: topBases(g.bases) });
   }
   out.sort((a, b) => b.installs - a.installs || b.last - a.last || (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
   return out.slice(0, REVIEW_MAX);
@@ -74,4 +87,31 @@ export function unmatchedWeek(groups, resolved, t, days = WEEK_DAYS) {
   for (const at of done.values()) if (Number(at) >= since) closed++;
   return { since, unmatched, resolved: closed, review,
     line: `This week: ${unmatched} unmatched mods, ${closed} resolved, ${review} to review` };
+}
+
+// rows: { text, base, n, last } from unmatched_mods grouped by text and base (n installs each). -> the board's public
+// list: lines 2 or more installs sent, most first, at most max, each { text, n, base, bases, last }. Counts only.
+export const PUBLIC_MIN = 2, PUBLIC_MAX = 1000;
+
+export function unmatchedByText(rows, min = PUBLIC_MIN, max = PUBLIC_MAX) {
+  const by = new Map();
+  for (const r of rows || []) {
+    if (typeof r?.text !== "string" || !r.text) continue;
+    let g = by.get(r.text);
+    if (!g) by.set(r.text, g = { text: r.text, n: 0, last: 0, bases: [] });
+    const n = Number(r.n) || 0;
+    g.n += n;
+    g.last = Math.max(g.last, Number(r.last) || 0);
+    const base = typeof r.base === "string" ? r.base.trim() : "";
+    if (base) g.bases.push({ base, installs: n });
+  }
+  const out = [];
+  for (const g of by.values()) {
+    if (g.n < min) continue;
+    g.bases.sort((a, b) => b.installs - a.installs || (a.base < b.base ? -1 : a.base > b.base ? 1 : 0));
+    g.bases = g.bases.slice(0, BASES_MAX);
+    out.push({ text: g.text, n: g.n, base: g.bases[0]?.base || "", bases: g.bases, last: g.last });
+  }
+  out.sort((a, b) => b.n - a.n || b.last - a.last || (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
+  return out.slice(0, max);
 }

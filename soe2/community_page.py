@@ -54,7 +54,9 @@ def share_rows():
     Privacy & community and Setup's last page both draw these, so their names, lines and order can't differ."""
     from . import errorreports as ER
     from . import usage as US
+    from .online import usagestats_send as USS
     return [("usage", "Count me as a user", US.LINE, US.DETAIL),
+            ("stats", USS.NAME, USS.LINE, ""),
             ("share", "Community data sharing", CM.SHARE_LINE_HERE, ""),
             ("lb", LB_NAME, LB_LINE, ""),
             ("errors", ER.NAME, ER.LINE_HERE, "")]
@@ -64,7 +66,8 @@ def share_now():
     """Data sharing's switches as set now -> {key: bool}. Each is off until you tick it."""
     from . import errorreports as ER
     from . import usage as US
-    return {"usage": US.on(), "share": CM.sharing(), "lb": bool(SETTINGS.get("lb_share", False)), "errors": ER.on()}
+    from .online import usagestats_send as USS
+    return {"usage": US.on(), "stats": USS.on(), "share": CM.sharing(), "lb": bool(SETTINGS.get("lb_share", False)), "errors": ER.on()}
 
 
 def chip_text(me=None):
@@ -98,7 +101,10 @@ class CommunityPage:
         self.er_var = tk.BooleanVar(value=ER.on())
         from . import usage as US
         self.usage_var = tk.BooleanVar(value=US.on())
+        from .online import usagestats_send as USS
+        self.ustats_var = tk.BooleanVar(value=USS.on())
         how = {"usage": (self.usage_var, lambda: US.set_on(bool(self.usage_var.get()))),
+               "stats": (self.ustats_var, lambda: USS.set_on(bool(self.ustats_var.get()))),
                "share": (self.cm_share_var, self.cm_share_changed),
                "lb": (self.cy_lb_var, self.cy_lb_switch),
                "errors": (self.er_var, lambda: self.er_set(bool(self.er_var.get())))}
@@ -209,6 +215,7 @@ class CommunityPage:
             btn("Review queue…", self.bm_review_queue)
         if me.get("admin"):                                      # n20261130zi: read-only, admins only
             btn("Unmatched mods review…", self.ur_open)
+            btn("Usage Statistics…", self.us_open)                # owner 14 Dec 2026: the weekly totals
         if me.get("reviewer"):
             btn("Stop reviewing", lambda: self.bm_reviewer(False))
         elif not me.get("admin"):
@@ -279,6 +286,11 @@ class CommunityPage:
 
     def ur_admin(self):
         return bool((B.signed_in() or {}).get("admin"))
+
+    def us_open(self):
+        """Usage Statistics: the board's weekly totals of pages and tools, admins only, read-only."""
+        from .pages import usage_review
+        return usage_review.open_list(self)
 
     def ur_open(self):
         """n20261130zi: the admins' Review list of unmatched mods, read-only."""

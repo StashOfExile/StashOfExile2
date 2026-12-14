@@ -9,10 +9,12 @@ from tkinter import ttk
 from .. import buglog
 from ..online import unmatched_review as UR
 from ..style import C, over_app
-from ..ui.sortable import sortable
+from ..ui.sortable import heading_tip, sortable
 
 TITLE = "Unmatched mods review"
-COLS = (("mod", "Mod", 460), ("installs", "Installs", 80), ("variants", "Wordings", 90), ("last", "Last seen", 100))
+COLS = (("mod", "Mod", 460), ("installs", "Installs", 80), ("variants", "Wordings", 90), ("last", "Last seen", 100),
+        ("bases", "Bases", 240))
+BASES_TIP = "Base types this line was sent on, most installs first."
 
 
 def open_list(app, fetch=None, resolve=None):
@@ -40,7 +42,8 @@ def open_list(app, fetch=None, resolve=None):
     for c, t, wd in COLS:
         tv.heading(c, text=t)
         tv.column(c, width=wd, anchor="w", stretch=c == "mod")
-    sortable(tv, {"mod": "word", "installs": "number", "variants": "number", "last": "date"})
+    sortable(tv, {"mod": "word", "installs": "number", "variants": "number", "last": "date", "bases": "word"})
+    heading_tip(tv, "bases", BASES_TIP)
     sb = ttk.Scrollbar(f, orient="vertical", command=tv.yview)
     tv.configure(yscrollcommand=sb.set)
     tv.pack(side="left", fill="both", expand=True)

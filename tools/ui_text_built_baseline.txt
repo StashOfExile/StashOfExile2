@@ -90,8 +90,6 @@ soe2/favours_page.py	window read: {…} cells hold items, {…} known ({…} as 
 soe2/favours_page.py	{…} ({…})
 soe2/feed_page.py	{…} ({…}): {…} mods, {…} the Mod Book can learn.
 soe2/feed_page.py	{…} mod(s) became High.
-soe2/feedback_page.py	(like 1440p) and your league. Your account name, character names and Windows user name are taken out.
-soe2/feedback_page.py	({…})
 soe2/feedback_page.py	**App log**\n(nothing logged - no errors, crashes or freezes)
 soe2/feedback_page.py	Linux ({…}) · {…} · {…}
 soe2/gamecards.py	(

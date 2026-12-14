@@ -6,7 +6,7 @@ counts only, never an install id.
 
   fetch(call)   -> (True, the board's answer) or (False, why)
   resolve(texts, undo, call) -> (True, "") or (False, why)
-  rows(data)    -> [(row id, mod, installs, wordings, last seen day)]
+  rows(data)    -> [(row id, mod, installs, wordings, last seen day, bases)]
   status(data)  -> the line under the list
 """
 import time
@@ -61,6 +61,17 @@ def _count(v, default=None):
         return None
 
 
+def bases(got):
+    """The board's bases for one line, most installs first -> "Gold Ring 4, Ruby Ring 2". Bad entries are skipped."""
+    out = []
+    for b in got if isinstance(got, list) else ():
+        name = str(b.get("base") or "").strip() if isinstance(b, dict) else ""
+        n = _count(b.get("installs")) if name else None
+        if name and n is not None:
+            out.append(f"{name} {n}")
+    return ", ".join(out)
+
+
 def rows(data):
     groups = (data or {}).get("groups") if isinstance(data, dict) else None
     if not isinstance(groups, list):
@@ -74,9 +85,9 @@ def rows(data):
         if not text or installs is None:
             continue
         last = _count(g.get("last"), 0) or 0
-        out.append((-installs, -last, text, _count(g.get("variants"), 1) or 1))
+        out.append((-installs, -last, text, _count(g.get("variants"), 1) or 1, bases(g.get("bases"))))
     out.sort()
-    return [(f"u{i}", text, -n, variants, _day(-last)) for i, (n, last, text, variants) in enumerate(out)]
+    return [(f"u{i}", text, -n, variants, _day(-last), b) for i, (n, last, text, variants, b) in enumerate(out)]
 
 
 def status(data):

@@ -80,12 +80,13 @@ def _names_rx(names):
     return _NAMES_RX[1]
 
 
-def scrub_names(text):
-    """scrub() and also your character names and anything shaped like an account name (Name#1234)."""
+def scrub_names(text, names=None):
+    """scrub() and also your character names and anything shaped like an account name (Name#1234). names: the
+    {name: placeholder} to take out; None reads the names this PC has seen."""
     s = scrub(text)
     if not s:
         return s
-    names = known_names()
+    names = known_names() if names is None else names
     rx = _names_rx(names)
     if rx is not None:
         low = {k.lower(): v for k, v in names.items()}

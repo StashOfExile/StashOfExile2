@@ -1,11 +1,11 @@
-"""Game Search Compare's View row, Side by side or Patch notes, owner's mockups A, C and D, 13 Dec 2026.
+"""Game Search Compare's View row, Side by side or Changes, owner's mockups A, C and D, 13 Dec 2026.
 
-Settings "gs_cmp_view" keeps "side" or "notes". The Patch notes view is soe2/ui/patchcards_view.py, one per tab, kept
+Settings "gs_cmp_view" keeps "side" or "notes". The Changes view is soe2/ui/patchcards_view.py, one per tab, kept
 on that tab's card list; a click on one of its cards or chips opens that entry in Side by side."""
 from .. import buglog
 from ..config import SETTINGS, save_json
 
-VIEWS = (("side", "Side by side"), ("notes", "Patch notes"))
+VIEWS = (("side", "Side by side"), ("notes", "Changes"))     # owner, 13 Dec: the Dashboard already has Patch Notes
 
 
 class GameSearchNotes:
@@ -64,7 +64,7 @@ class GameSearchNotes:
             view.pack_forget()
 
     def _gs_notes_render(self, q):
-        """Game Search's render, while Patch notes is the view. -> False when it isn't, so the cards draw."""
+        """Game Search's render, while Changes is the view. -> False when it isn't, so the cards draw."""
         if not self.gs_notes_on():
             self._gs_notes_hide()
             return False
@@ -109,7 +109,7 @@ class GameSearchNotes:
         return got[1]
 
     def _gs_notes_category(self, d, cards, new, gone, changed_group, gone_group, kinds=None):
-        """r205 owner: the categories on the left work in Patch notes too. Each counts the entries it holds, and a
+        """r205 owner: the categories on the left work in Changes too. Each counts the entries it holds, and a
         click keeps only those. "Changed in" keeps the changed and new ones, "Removed in" the removed ones."""
         from .. import gamesearch
         key = id(d.get("rows"))

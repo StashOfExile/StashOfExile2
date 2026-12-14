@@ -1,4 +1,4 @@
-"""Game Search Compare's Patch notes view, owner's mockups D and C, 13 Dec 2026: new and removed entries as chips,
+"""Game Search Compare's Changes view, owner's mockups D and C, 13 Dec 2026: new and removed entries as chips,
 changed numbers as cards three across. One canvas, drawn from soe2/core/patchcards.py data; a click on a card or a
 chip opens that entry in the Side by side view.
 

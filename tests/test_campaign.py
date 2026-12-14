@@ -412,5 +412,54 @@ class Hideout(unittest.TestCase):
         self.assertFalse(CP.where_now("HideoutFelled", "hideout"), "the helper off: nothing")
 
 
+class ActTimeLongZone(unittest.TestCase):
+    """#384: an act's time came out far too short. The split only grew when you changed zone, so a stay of 15 minutes
+    or more in one zone, or one cut by a game restart, was dropped whole, though the log showed you playing."""
+
+    def _long_stay(self, every):
+        g = Game()
+        CP.SETTINGS.setdefault("tracker", {})["character"] = ""
+        g.enter("G1_12", "Freythorn", 11)
+        start = g.run["secs"].get("1", 0)
+        for _ in range(int(20 * 60 / every)):              # 20 minutes in one zone, a log line every few minutes
+            g.ts += every
+            CP.log_event("level", g.ts, {"who": "Tester", "cls": "Monk", "level": 12})
+        g.enter("G1_13", "Ogham Farmlands", 13)
+        return g.run["secs"].get("1", 0) - start
+
+    def test_a_long_stay_with_log_lines_is_counted(self):
+        self.assertGreaterEqual(self._long_stay(4 * 60), 20 * 60)
+
+    def test_npc_lines_count_as_playing_too(self):
+        g = Game()
+        g.enter("G1_12", "Freythorn", 11)
+        start = g.run["secs"].get("1", 0)
+        for _ in range(5):
+            g.ts += 4 * 60
+            CP.log_event("say", g.ts, {"who": "Some Villager", "text": "Hello there."})
+        g.enter("G1_13", "Ogham Farmlands", 13)
+        self.assertGreaterEqual(g.run["secs"].get("1", 0) - start, 20 * 60)
+
+    def test_a_silent_gap_is_still_left_out(self):
+        g = Game()
+        g.enter("G1_12", "Freythorn", 11)
+        start = g.run["secs"].get("1", 0)
+        g.ts += 20 * 60                                    # nothing in the log for 20 minutes: away, or closed
+        g.enter("G1_13", "Ogham Farmlands", 13)
+        self.assertLess(g.run["secs"].get("1", 0) - start, 60)
+
+    def test_hideout_time_still_left_out(self):
+        g = Game()
+        CP.SETTINGS.setdefault("tracker", {})["character"] = ""
+        g.enter("G1_12", "Freythorn", 11)
+        g.ts += 30
+        CP.log_event("area", g.ts, {"area": "HideoutFelled", "level": 11, "seed": 1}, "hideout")
+        start = g.run["secs"].get("1", 0)
+        for _ in range(5):
+            g.ts += 4 * 60
+            CP.log_event("level", g.ts, {"who": "Tester", "cls": "Monk", "level": 12})
+        self.assertEqual(g.run["secs"].get("1", 0), start)
+
+
 if __name__ == "__main__":
     unittest.main()

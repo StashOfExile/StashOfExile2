@@ -1,5 +1,5 @@
 """3.2.0 bug reports #291 and #292: the inventory was never found on one player's 1440p screen. Report a bug can now add
-the screen setup, shown word for word before Send; a missed inventory read logs what it saw; the whole top of the game
+the screen setup, shown word for word before it is copied; a missed inventory read logs what it saw; the whole top of the game
 is searched when the title isn't at the right; a learned title that stops matching is learned again.
 
     DISPLAY=:99 python3.12 -m unittest tests.test_screen_setup          (or tests/runall.sh)"""
@@ -178,23 +178,19 @@ class Form(unittest.TestCase):
         self.h._bug_preview()
         self.assertNotIn("Screen setup", self.preview())
 
-    def test_what_is_sent_is_what_is_shown(self):
+    def test_what_is_copied_is_what_is_shown(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [{"w": 1920, "h": 1080}], "game": None}):
             self.h.bug_report_open()
         self.h.bug_setup_on.set(True)                     # ticked by you
         self.h.bug_vars["title"].set("Inventory not found")
         self.h.bug_vars["what"].insert("1.0", "Ctrl+Shift+R says nothing found.")
-        sent = {}
-
-        def call(method, path, body=None):
-            sent.update(body)
-            return True, {"url": "u", "number": 1}
-        with mock.patch.object(F.B, "call", side_effect=call):
-            self.h._bug_preview()
-            shown = self.preview()
-            self.h.bug_send()
-        self.assertIn("**Screen setup**\nScreen: 1920×1080", sent["body"])
-        self.assertTrue(shown.endswith(sent["body"]))
+        self.h._bug_preview()
+        shown = self.preview()
+        with mock.patch.object(F.webbrowser, "open"):
+            copied = self.h.bug_copy()
+        self.assertIn("**Screen setup**\nScreen: 1920×1080", copied)
+        self.assertEqual(shown, copied)
+        self.assertEqual(self.root.clipboard_get(), copied)
 
 
 class LogBox(Form):
@@ -216,14 +212,9 @@ class LogBox(Form):
         self.h.bug_vars["what"].insert("1.0", "It broke when I clicked.")
 
     def send(self):
-        sent = {}
-
-        def call(method, path, body=None):
-            sent.update(body)
-            return True, {"url": "u", "number": 1}
-        with mock.patch.object(F.B, "call", side_effect=call) as c:
-            self.h.bug_send()
-        return sent, c
+        with mock.patch.object(F.webbrowser, "open") as web:
+            copied = self.h.bug_copy()
+        return copied, web
 
     def open_form(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
@@ -237,8 +228,9 @@ class LogBox(Form):
             self.h._bug_preview()
             self.assertIn("**App log**\nReading it…", self.preview())
             self.assertEqual(str(self.h.bug_send_btn.cget("state")), "disabled")
-            sent, c = self.send()
-        self.assertEqual(c.call_count, 0, "nothing is sent before the log is cleaned")
+            copied, web = self.send()
+        self.assertIsNone(copied, "nothing is copied before the log is cleaned")
+        self.assertEqual(web.call_count, 0)
 
     def test_failed_cleaning_leaves_the_log_out(self):
         from soe2 import buglog
@@ -248,10 +240,10 @@ class LogBox(Form):
             self.h.bug_log.set(True)
             self.h._bug_preview()
         shown = self.preview()
-        sent, c = self.send()
-        self.assertEqual(c.call_count, 1)
-        self.assertIn("**App log**\nLeft out: it couldn't be cleaned.", sent["body"])
-        self.assertTrue(shown.endswith(sent["body"]), "what you see is what is sent")
+        copied, web = self.send()
+        self.assertEqual(web.call_count, 1)
+        self.assertIn("**App log**\nLeft out: it couldn't be cleaned.", copied)
+        self.assertEqual(shown, copied, "what you see is what is copied")
 
     def test_shown_equals_sent_with_the_log(self):
         from soe2 import buglog
@@ -260,37 +252,100 @@ class LogBox(Form):
             self.h.bug_log.set(True)
             self.h._bug_preview()
         shown = self.preview()
-        sent, c = self.send()
-        self.assertIn("**App log**\ncleaned line", sent["body"])
-        self.assertTrue(shown.endswith(sent["body"]))
+        copied, web = self.send()
+        self.assertIn("**App log**\ncleaned line", copied)
+        self.assertEqual(shown, copied)
 
 
-class Clean(Form):
-    """3.2.1 owner: a refused word keeps the form open with the board's words - no GitHub page in the browser."""
-    def send(self, open_form, fill, send, msg):
+class Discord(Form):
+    """Owner, 14 Dec: one press copies the report and opens the bug-reports forum. The app sends nothing."""
+    def open_filled(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
-            open_form()
-        fill()
-        said = (False, 'Please keep it clean: reword "PENIS" and send again.')
-        with mock.patch.object(F.B, "call", return_value=said), mock.patch.object(F.webbrowser, "open") as web:
-            send()
+            self.h.bug_report_open()
+        self.h.bug_vars["title"].set("Remnant prices")
+        self.h.bug_vars["what"].insert("1.0", "No prices showed on the book.")
+
+    def test_one_press_one_copy_one_open(self):
+        from soe2.about_page import BUGS_INVITE
+        self.open_filled()
+        with mock.patch.object(F.webbrowser, "open") as web, mock.patch("soe2.board.call") as board:
+            copied = self.h.bug_copy()
+        web.assert_called_once_with(BUGS_INVITE)
+        self.assertEqual(board.call_count, 0, "nothing goes to the board")
+        self.assertTrue(copied.startswith("**[Bug] Remnant prices**\n\n**What happened**"))
+        self.assertEqual(self.h.bug_msg.cget("text"), F.BUG_COPIED)
+
+    def test_not_ready_copies_nothing(self):
+        with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
+            self.h.bug_report_open()
+        self.h.bug_vars["title"].set("ab")
+        with mock.patch.object(F.webbrowser, "open") as web:
+            self.assertIsNone(self.h.bug_copy())
         self.assertEqual(web.call_count, 0)
-        self.assertEqual(msg().cget("text"), said[1])
+        self.assertEqual(str(self.h.bug_send_btn.cget("state")), "disabled")
 
-    def test_bug(self):
-        def fill():
-            self.h.bug_vars["title"].set("PENIS")
-            self.h.bug_vars["what"].insert("1.0", "nothing at all here")
-        self.send(self.h.bug_report_open, fill, self.h.bug_send, lambda: self.h.bug_msg)
-        self.assertIsNotNone(self.h.bug_win)
-        self.assertEqual(str(self.h.bug_send_btn.cget("state")), "normal")
+    def test_a_long_log_still_fits_discord(self):
+        from soe2 import buglog
+        from soe2.core import reportmsg
+        self.open_filled()
+        with mock.patch.object(buglog, "diagnostics", return_value="**App log**\n" + "line\n" * 900):
+            self.h.bug_log.set(True)
+            self.h._bug_preview()
+        copied, web = LogBox.send(self)
+        self.assertLessEqual(len(copied), reportmsg.DISCORD_LIMIT)
+        self.assertIn("No prices showed on the book.", copied)
 
-    def test_idea(self):
-        def fill():
-            self.h.idea_vars["title"].set("PENIS")
-            self.h.idea_vars["what"].insert("1.0", "nothing at all here")
-        self.send(self.h.idea_open, fill, self.h.idea_send, lambda: self.h.idea_msg)
-        self.assertIsNotNone(self.h.idea_win)
+    def test_copied_hint_stays_while_typing(self):
+        self.open_filled()
+        self.send_once()
+        self.h.bug_vars["steps"].insert("1.0", "more")
+        self.h._bug_preview()
+        self.assertEqual(self.h.bug_msg.cget("text"), F.BUG_COPIED)
+
+    def test_tick_boxes_sit_on_the_form(self):
+        """Owner rule: a control takes the background of the surface it sits on; never a black box behind a switch."""
+        from tkinter import ttk
+        self.open_filled()
+        style = ttk.Style(self.root)
+        boxes = []
+
+        def walk(w):
+            for c in w.winfo_children():
+                if isinstance(c, ttk.Checkbutton):
+                    boxes.append(c)
+                walk(c)
+        walk(self.h.bug_win)
+        self.assertEqual(len(boxes), 2)
+        for b in boxes:
+            name = str(b.cget("style")) or "TCheckbutton"
+            self.assertEqual(style.lookup(name, "background"), str(b.master.cget("bg")), name)
+
+    def send_once(self):
+        with mock.patch.object(F.webbrowser, "open"):
+            return self.h.bug_copy()
+
+    def test_save_logs_writes_one_cleaned_file(self):
+        """Owner, 14 Dec: Save logs makes one file to attach in Discord, with names and whispers taken out."""
+        from soe2 import config as CF
+        self.open_filled()
+        d = tempfile.mkdtemp(prefix="soe2-logs-")
+        with open(os.path.join(d, "app_log.txt"), "w", encoding="utf-8") as fh:
+            fh.write("2026-12-14 10:00:00 [error] read failed\n"
+                     "2026/12/14 10:00:00 1 a [INFO Client 2] @From SomeBuyer: buying your ring\n")
+        out = os.path.join(tempfile.mkdtemp(), "logs.txt")
+        with mock.patch.object(CF, "DATA_DIR", d):
+            self.h.bug_logs_save(out)
+        with open(out, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("read failed", text)
+        self.assertNotIn("SomeBuyer", text)
+        self.assertNotIn("buying", text)
+        self.assertEqual(self.h.bug_msg.cget("text"), F.LOGS_SAVED)
+
+    def test_save_logs_says_when_it_could_not_save(self):
+        self.open_filled()
+        self.h.bug_logs_save(os.path.join(tempfile.mkdtemp(), "no such folder", "logs.txt"))
+        self.assertEqual(self.h.bug_msg.cget("text"), F.LOGS_NOT_SAVED)
 
 
 class Save(unittest.TestCase):

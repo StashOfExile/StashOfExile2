@@ -85,25 +85,18 @@ class Form(unittest.TestCase):
         self.root.update()
         self.assertEqual(h.idea_msg.cget("text"), "Still needed: 10+ letters on your idea.")
 
-    def test_preview_is_what_goes(self):
+    def test_preview_is_what_is_copied(self):
         h = self.h
         h.idea_open()
         self.fill(why="I farm with tablets.", credit="Worm")
         shown = h.idea_prev.get("1.0", "end-1c")
-        self.assertTrue(shown.startswith("[Idea] Cost of 10 uses"))
+        self.assertTrue(shown.startswith("**[Idea] Cost of 10 uses**\n\n"))
         for part in ("**The idea**", "**How it would help**\nI farm with tablets.", "**Credit me as** Worm", "**App**"):
             self.assertIn(part, shown)
-        sent = {}
-
-        def call(method, path, body=None):
-            sent.update(method=method, path=path, body=body)
-            return True, {"number": 301, "url": "https://github.com/x/301"}
-        with mock.patch.object(F.B, "call", call):
-            h.idea_send()
-        self.assertEqual((sent["method"], sent["path"], sent["body"]["kind"]), ("POST", "/bugs", "idea"))
-        self.assertEqual(shown, f"[Idea] {sent['body']['title']}\n\n{sent['body']['body']}", "word for word")
-        self.assertEqual(h.toasts, ["Thanks! Your idea is #301 on GitHub."])
-        self.assertIsNone(h.idea_win)
+        with mock.patch.object(F.webbrowser, "open"):
+            copied = h.idea_copy()
+        self.assertEqual(shown, copied, "word for word")
+        self.assertEqual(self.root.clipboard_get(), copied)
 
     def test_no_name_no_credit(self):
         h = self.h
@@ -111,19 +104,25 @@ class Form(unittest.TestCase):
         self.fill()
         self.assertNotIn("Credit me as", h.idea_prev.get("1.0", "end-1c"))
 
-    def test_board_down_opens_github(self):
+    def test_one_press_one_copy_one_open(self):
+        """Owner, 14 Dec: the idea is copied and the feature-or-improvement forum opens. The app sends nothing."""
+        from soe2.about_page import IDEAS_INVITE
         h = self.h
         h.idea_open()
         self.fill()
-        opened = []
-        with mock.patch.object(F.B, "call", lambda *a, **k: (False, "the board is down")), \
-                mock.patch.object(F.webbrowser, "open", opened.append):
-            h.idea_send()
-        self.assertEqual(len(opened), 1)
-        self.assertIn("labels=enhancement", opened[0])
-        self.assertIn("%5BIdea%5D", opened[0])
-        self.assertIn("Press Submit there", h.idea_msg.cget("text"))
-        self.assertEqual(str(h.idea_send_btn.cget("state")), "normal")
+        with mock.patch.object(F.webbrowser, "open") as web, mock.patch("soe2.board.call") as board:
+            h.idea_copy()
+        web.assert_called_once_with(IDEAS_INVITE)
+        self.assertEqual(board.call_count, 0)
+        self.assertEqual(h.idea_msg.cget("text"), F.FeedbackPage.IDEA_COPIED)
+        self.assertIsNotNone(h.idea_win, "stays open to copy again")
+
+    def test_not_ready_copies_nothing(self):
+        h = self.h
+        h.idea_open()
+        with mock.patch.object(F.webbrowser, "open") as web:
+            self.assertIsNone(h.idea_copy())
+        self.assertEqual(web.call_count, 0)
 
     def test_one_window(self):
         h = self.h
@@ -134,13 +133,13 @@ class Form(unittest.TestCase):
 class Bar(unittest.TestCase):
     def test_next_to_report_a_bug(self):
         src = open(os.path.join(ROOT, "soe2", "feedback_page.py"), encoding="utf-8").read()
-        self.assertIn('text="💡 Suggest a Feature"', src)
+        self.assertIn('text="💡 Suggest a Feature or Improvement"', src)
         self.assertIn("before=self.bug_btn)", src.split("self.idea_btn = ")[1].split("def ")[0])
 
     def test_no_parentheses_in_its_words(self):
         src = open(os.path.join(ROOT, "soe2", "feedback_page.py"), encoding="utf-8").read()
-        part = src.split("# ================================================================ Suggest a Feature")[1]
-        for line in (F.FeedbackPage.IDEA_INTRO, F.FeedbackPage.IDEA_CREDIT):
+        part = src.split("# ================================================================ Suggest a Feature or Improvement")[1]
+        for line in (F.FeedbackPage.IDEA_INTRO, F.FeedbackPage.IDEA_CREDIT, F.FeedbackPage.IDEA_COPIED):
             self.assertNotIn("(", line)
         self.assertNotIn('(optional)', part)
 

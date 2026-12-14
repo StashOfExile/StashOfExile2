@@ -21,16 +21,25 @@ GOT = {"at": DAY, "days": 30, "min": 3, "groups": [
 class Logic(unittest.TestCase):
     def test_rows_counts_only(self):
         rows = UR.rows(GOT)
-        self.assertEqual([r[1:] for r in rows], [("Adds # to # Fire Damage", 5, 1, "2026-11-30"),
-                                                ("+# to maximum Life", 3, 4, "2026-11-29")])
+        self.assertEqual([r[1:] for r in rows], [("Adds # to # Fire Damage", 5, 1, "2026-11-30", ""),
+                                                ("+# to maximum Life", 3, 4, "2026-11-29", "")])
         self.assertEqual(len({r[0] for r in rows}), 2, "one row id each")
 
     def test_rows_skip_bad(self):
         bad = {"groups": [None, {}, {"text": ""}, {"text": "x", "installs": "lots"}, "line",
                           {"text": "+# to Spirit", "installs": 4}]}
-        self.assertEqual([r[1:] for r in UR.rows(bad)], [("+# to Spirit", 4, 1, "")])
+        self.assertEqual([r[1:] for r in UR.rows(bad)], [("+# to Spirit", 4, 1, "", "")])
         self.assertEqual(UR.rows(None), [])
         self.assertEqual(UR.rows({"groups": "x"}), [])
+
+    def test_rows_list_bases_most_installs_first(self):
+        """Owner, 13 Dec: each line names the base types it was sent on; the board sends them most installs first."""
+        got = {"groups": [{"text": "+# to Spirit", "installs": 6, "bases": [
+            {"base": "Gold Ring", "installs": 4}, {"base": "Ruby Ring", "installs": 2}, {"base": ""}, "x",
+            {"base": "Iron Ring", "installs": "lots"}]}]}
+        self.assertEqual(UR.rows(got)[0][5], "Gold Ring 4, Ruby Ring 2")
+        self.assertEqual(UR.bases([]), "")
+        self.assertEqual(UR.bases(None), "")
 
     def test_status(self):
         self.assertEqual(UR.status(GOT), "2 mods from 3 or more installs. Built 2026-11-30 UTC.")
@@ -111,6 +120,8 @@ class Window(unittest.TestCase):
         self.assertEqual(len(tv.get_children()), 2)
         self.assertEqual(tv.item(tv.get_children()[0], "values")[0], "Adds # to # Fire Damage")
         self.assertIn("2 mods", parts["msg"].cget("text"))
+        self.assertEqual(tv.heading("bases", "text"), "Bases")
+        self.assertEqual(tv.ur_tips["bases"], page.BASES_TIP)
         self.assertEqual(str(parts["copy"].cget("state")), "normal")
         kids = [str(x) for x in w.winfo_children()]
         parts["reload"]()

@@ -154,3 +154,30 @@ def fit_heading(tree, title, width):
         buglog.caught()
         need = 0
     return max(int(width), need)
+
+
+def heading_tip(tree, col, text):
+    """A tip on one column's heading: a Treeview heading has no widget of its own, so one Tooltip follows the mouse
+    and shows text only over that heading. Several columns share the tree's one Tooltip. tree.ur_tips maps column
+    id to its tip, for tests."""
+    from ..style import Tooltip
+    tips = getattr(tree, "ur_tips", None)
+    if tips is None:
+        tips = tree.ur_tips = {}
+        tip = Tooltip(tree, "")
+
+        def hover(e):
+            cols = list(tree["columns"] or ())
+            at = tree.identify_column(e.x)
+            want = ""
+            if tree.identify_region(e.x, e.y) == "heading" and at.startswith("#") and at[1:].isdigit():
+                n = int(at[1:]) - 1
+                want = tips.get(cols[n], "") if 0 <= n < len(cols) else ""
+            if want != tip.text:
+                tip.hide()
+                tip.text = want
+                if want:
+                    tip._enter()
+            tip.at = (tree.winfo_rootx() + e.x, tree.winfo_rooty() + e.y + 22)
+        tree.bind("<Motion>", hover, add="+")
+    tips[col] = text

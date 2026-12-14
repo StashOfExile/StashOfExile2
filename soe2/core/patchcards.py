@@ -1,4 +1,4 @@
-"""Game Search Compare's Patch notes view, owner's mockup D with C's chips, 13 Dec 2026: what changed between the two
+"""Game Search Compare's Changes view, owner's mockup D with C's chips, 13 Dec 2026: what changed between the two
 patches picked, as cards and chips. No tkinter: soe2/ui/patchcards_view.py draws it.
 
 A card is an entry whose numbers changed: its first such line, the new number and the old one, and which way it went.

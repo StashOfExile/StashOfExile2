@@ -25,7 +25,9 @@ import GAMEWORDS from "./gamewords.json";           // 3.3.0: the game's own wor
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
 import { linkCheck, linkOk, linkTextOk, scanProblem, OK as LINK_OK } from "./links.js";   // A34: one link checker
 import { linkProblem } from "./fieldrule.js";   // 3.5.0 owner: no links in typed text, URL fields aside
-import { groupUnmatched, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
+import { groupUnmatched, unmatchedByText, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
+import USAGE_NAMES from "./usage_names.json";      // Usage Statistics: the page and tool names the app sends
+import { addReport as usageAdd, totals as usageTotals, isoWeek } from "./usagestats.js";
 
 const DAY = 86400;
 const MAX_BODY = 24000;
@@ -330,7 +332,7 @@ async function metaGet(env, k) {
 async function metaSet(env, k, v) {
   await env.DB.prepare("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, String(v)).run();
 }
-async function ipKey(req, env, purpose) {
+async function ipKey(req, env, purpose, period = today()) {
   let pepper = env.IP_PEPPER;
   if (!pepper) {
     pepper = await metaGet(env, "pepper");
@@ -339,7 +341,7 @@ async function ipKey(req, env, purpose) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pepper)), { name: "HMAC", hash: "SHA-256" },
     false, ["sign"]);
   const ip = req.headers.get("cf-connecting-ip") || "local";
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ip}|${purpose}|${today()}`));
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${ip}|${purpose}|${period}`));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -361,6 +363,7 @@ async function housekeeping(env) {
     env.DB.prepare("DELETE FROM sessions WHERE expires < ?").bind(now()),
     env.DB.prepare("DELETE FROM app_error_installs WHERE last < ?").bind(now() - 30 * 86400),     // 2.137.0
     env.DB.prepare("DELETE FROM usage_pings WHERE ok IN (0, 1) AND last < ?").bind(now() - 30 * 86400),   // was on every ping
+    env.DB.prepare("DELETE FROM usage_week_ips WHERE at < ?").bind(now() - 8 * 86400),   // Usage Statistics: IP_DAYS
     env.DB.prepare("DELETE FROM downloads WHERE day < date('now', ?)").bind(`-${DOWNLOAD_DAYS} days`),     // 3.3.0
     env.DB.prepare("DELETE FROM data_reports WHERE status IN ('fixed', 'dismissed') AND done_at < ?").bind(now() - REPORT_KEEP),
     // 2.137.0: a flood of made-up errors can't fill the database - the newest 5,000 kinds stay
@@ -507,6 +510,11 @@ const MIGRATIONS = [
   "DELETE FROM meta WHERE k = 'patch_feed'",                    // 3.4.1: the forum address nothing reads any more
   // n20261130zj, d66 A: unmatched mod lines an admin marked resolved; the line's key and when, nothing about who
   "CREATE TABLE IF NOT EXISTS unmatched_resolved (key TEXT PRIMARY KEY, at INTEGER NOT NULL)",
+  // Usage Statistics, owner 14 Dec 2026: a week's totals per page and tool, no ID; and the hashed internet addresses
+  // that sent a report this week, kept 8 days only, for one report per address per week
+  `CREATE TABLE IF NOT EXISTS usage_totals (week TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
+    total INTEGER NOT NULL, installs INTEGER NOT NULL, PRIMARY KEY (week, kind, name))`,
+  "CREATE TABLE IF NOT EXISTS usage_week_ips (key TEXT PRIMARY KEY, at INTEGER NOT NULL)",
 ];
 // Free plan: a database stamped with this list's signature needs none of it again, so a cold start reads one meta row
 // instead of running every statement (some scan a whole table) and the once-only checks. A statement that fails for
@@ -1887,6 +1895,21 @@ async function usageCountNow(env) {
   return json({ online, week });
 }
 
+// Usage Statistics, owner 14 Dec 2026: one week's counts, no ID. See usagestats.js.
+async function usageWeek(req, env) {
+  let body = {};
+  try { body = await req.json(); } catch (_e) { return json({ error: "bad body" }, 400); }
+  const t = now();
+  const week = typeof body?.week === "string" ? body.week.slice(0, 10) : isoWeek(t);
+  const got = await usageAdd(env, body, await ipKey(req, env, "usage_week", week), t, USAGE_NAMES);
+  return got.ok ? json({ ok: true }) : json({ error: got.error }, 400);
+}
+
+async function usageAdmin(env, me) {
+  if (!me?.admin) return fail(403, "admins only");
+  return json(await usageTotals(env, now()));
+}
+
 const MAP_MIN_VOTERS = 2;                     // 3.3.0 owner: a map's rank shows once 2 or more players voted
 async function mapRatings(env) {
   const rows = await env.DB.prepare("SELECT name, rank, COUNT(*) AS n FROM map_votes GROUP BY name, rank").all();
@@ -1909,25 +1932,25 @@ async function campaignZones(env) {
 }
 
 // 2.121.1: the mod lines installs couldn't match, pooled (2 or more installs, last 90 days). No workflow reads it; admins
-// see the Review list at /admin/unmatched. Wording and base type only.
+// see the Review list at /admin/unmatched. Wording and base type only. Owner, 13 Dec 2026: each line lists every base
+// type it was sent on, most installs first; base stays, the most-seen one, for readers older than bases.
 async function unmatchedMods(env) {
-  const rows = await env.DB.prepare(`SELECT text, COUNT(*) AS n, MAX(base) AS base, MAX(updated) AS last
-    FROM unmatched_mods WHERE updated > ?1 GROUP BY text HAVING COUNT(*) >= 2 ORDER BY n DESC LIMIT 1000`)
-    .bind(now() - 90 * 86400).all();
-  return json({ unmatched: rows.results.map((r) => ({ text: r.text, n: r.n, base: r.base, last: r.last })) });
+  const rows = await env.DB.prepare(`SELECT text, base, COUNT(*) AS n, MAX(updated) AS last
+    FROM unmatched_mods WHERE updated > ?1 GROUP BY text, base LIMIT 20000`).bind(now() - 90 * 86400).all();
+  return json({ unmatched: unmatchedByText(rows.results) });
 }
 
 // ------------------------------------------------------------------ unmatched review
 // n20261130zi, d63 owner 9 Dec: a Review list only, nothing is matched. Once a day, the first hourly run
 // after 05:00 UTC groups the lines 3 or more installs sent in the last 30 days and keeps the list in one meta row.
 // It reads unmatched_mods and changes nothing in it. It downloads nothing. Admins read the list; it holds counts
-// only, never an install id or a base type.
+// only, never an install id. Owner, 13 Dec 2026: each line names the base types it was sent on, with install counts.
 async function unmatchedReviewJob(env) {
   const t = now(), day = new Date(t * 1000).toISOString().slice(0, 10);
   if (new Date(t * 1000).getUTCHours() < 5) return false;
   if ((await metaGet(env, "unmatched_review_day")) === day) return false;
   await metaSet(env, "unmatched_review_day", day);       // set first: two runs at the same time make one list
-  const rows = await env.DB.prepare("SELECT text, cid, updated FROM unmatched_mods WHERE updated > ?1 LIMIT 20000")
+  const rows = await env.DB.prepare("SELECT text, cid, base, updated FROM unmatched_mods WHERE updated > ?1 LIMIT 20000")
     .bind(t - REVIEW_DAYS * 86400).all();
   await metaSet(env, "unmatched_review", JSON.stringify({ at: t, groups: groupUnmatched(rows.results, REVIEW_MIN) }));
   return true;
@@ -2155,6 +2178,7 @@ export default {
       if (path === "/auth/join" && req.method === "POST") return join(req, env);
       if (path === "/official") return cached("/official", CACHE_SECS, () => snapshot(env, "/official", 3600, () => official(env)));
       if (path === "/usage/ping" && req.method === "POST") return usagePing(req, env);      // UI overhaul
+      if (path === "/usage/week" && req.method === "POST") return usageWeek(req, env);      // Usage Statistics
       if (path === "/usage/count" && req.method === "GET") return usageCount(env);
       if (path === "/mods/batch" && req.method === "POST") return modBatch(req, env);
       if (path === "/install/leave" && req.method === "POST") return installLeave(req, env);   // owner 2026-11-30
@@ -2198,6 +2222,7 @@ export default {
       if (path === "/me/inbox" && req.method === "GET") return inbox(env, me);
       if (path === "/errors" && req.method === "GET") return errorList(env, me, url);          // 2.137.0: admins
       if (path === "/downloads" && req.method === "GET") return downloadList(env, me);         // 3.3.0: admins
+      if (path === "/admin/usage" && req.method === "GET") return usageAdmin(env, me);   // Usage Statistics: admins
       if (path === "/admin/unmatched" && req.method === "GET") return unmatchedReview(env, me);   // n20261130zi: admins
       if (path === "/admin/unmatched/resolve" && req.method === "POST") return unmatchedResolve(req, env, me);   // d66 A
       const ev = /^\/events\/(\d+)$/.exec(path);

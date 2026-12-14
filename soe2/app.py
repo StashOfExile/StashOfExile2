@@ -508,6 +508,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.dr_start()                              # 3.3.0 owner: rows an admin hid from a data report
         from . import usage as _usage                 # UI overhaul: the anonymous usage count (Settings › Privacy)
         _usage.start(root)
+        from .online import usagestats_send as _usage_stats   # Usage Statistics: the last full week, if its switch is on
+        _usage_stats.start(root)
         root.after(20000, self.er_start)             # 2.137.0: Error reports (opt-in, hourly)
         root.after(4000, self.look_key_notice)       # GGG policy: an old Tab Read Key was cleared - once, why
         root.after(2500, self.calc_ov_restore)
@@ -3420,6 +3422,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         except Exception:
             buglog.caught()
 
+    @staticmethod
+    def _usage_note(ev):
+        """Usage Statistics: a key press that ran a tool. The Drawer key counts; its Esc in the game doesn't."""
+        try:
+            from .core.usagestats import EVENT_TOOLS
+            name = EVENT_TOOLS.get(ev[0])
+            if name and not (ev[0] == "drawer" and tuple(ev[1:2]) != ("key",)):
+                from .online import usagestats_send as USS
+                USS.note("tools", name)
+        except Exception:
+            buglog.caught()
+
     def poll_events(self):
         """Issue #313: Quit from the tray (ev_tray) and the updater close the app from inside this loop. Once the
         window is gone (_closing) nothing more runs here: the status steps drew on destroyed widgets and each logged
@@ -3432,6 +3446,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     ev = self.ui_q.get_nowait()
                 except queue.Empty:
                     break
+                App._usage_note(ev)                  # through App: a test loop passes a stand-in for self
                 try:
                     getattr(self, "ev_" + ev[0])(*ev[1:])
                 except Exception:
@@ -7363,15 +7378,21 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             buglog.caught()
         self.root.after(500, lambda: setattr(self, "_win_restored", True))
 
+    def last_settings_save(self):
+        """The settings once more as the process ends; a Settings backup being restored wins, as in on_close."""
+        kept = getattr(self, "restore_settings", None)
+        return save_json("settings.json", kept if kept is not None else SETTINGS)
+
     def on_close(self):
         self.save_widths()
         self.save_session()
         try:                                         # 2.31.0: send this hour's mod prices before going
             from . import communitymods as CM
             if CM.sharing():
-                t = threading.Thread(target=lambda: CM.push(MARKET, dict(RULES)), daemon=True)
+                t = threading.Thread(target=lambda: CM.push(MARKET, dict(RULES)), daemon=True, name="board batch")
                 t.start()
                 t.join(4)
+                self.board_batch = t                 # main() waits for it once more before the process ends
         except Exception:
             buglog.caught()
         try:                                         # 2.127.0: a running session is saved as it is - the next start
@@ -7514,3 +7535,9 @@ def main():
                 "The app closed by itself", "It closed by itself while I was ... (what were you doing?)")),
                      ("Not now", lambda: None)], kind="warning"))
     root.mainloop()
+    # owner, 14 Dec 2026: the window is closed - the process ends too, even if the tray icon's thread is still running
+    from .core import exitwait
+    exitwait.finish(saves=(app.last_settings_save,
+                           lambda: buglog.record("debug", "app ended")),
+                    must=(getattr(app, "board_batch", None),),
+                    note=lambda names: buglog.record("debug", "threads still running at close", ", ".join(names)))

@@ -1,0 +1,43 @@
+{
+ "about": "Made by tools/build_usage_names.py from the app's code. Don't edit by hand.",
+ "pages": [
+  "Boss Ledger",
+  "Bulk Pricing",
+  "Calendar",
+  "Craft Cost Tracker",
+  "Dashboard",
+  "Exchange Rates",
+  "Farming Strategies",
+  "Game Search",
+  "Leaderboards",
+  "League Plan",
+  "Make an Item",
+  "Map Library",
+  "Map Profit",
+  "Market Insights",
+  "Mod Book",
+  "Mod Lab",
+  "My Stats",
+  "Notes",
+  "Overlay",
+  "Play Time",
+  "Price Checks",
+  "Regex",
+  "Settings",
+  "The Forge",
+  "Theorycraft",
+  "Under the Hood",
+  "Wealth"
+ ],
+ "tools": [
+  "Boss Ledger key",
+  "Calculator",
+  "Drawer key",
+  "Go to anything",
+  "Item copy",
+  "Notes",
+  "Quick link key",
+  "Read Key",
+  "Regex key"
+ ]
+}

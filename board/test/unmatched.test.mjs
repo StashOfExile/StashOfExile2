@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { unmatchedKey, unmatchedShown, groupUnmatched, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS, REVIEW_MAX, WEEK_DAYS } from "../src/unmatched.js";
+import { unmatchedKey, unmatchedShown, groupUnmatched, unmatchedWeek, unmatchedByText, topBases, REVIEW_MIN, REVIEW_DAYS, REVIEW_MAX, WEEK_DAYS,
+  BASES_MAX, PUBLIC_MIN, PUBLIC_MAX } from "../src/unmatched.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
@@ -64,7 +65,7 @@ assert.equal(life.variants, 4, "four wordings grouped");
 assert.equal(life.last, T - 10);
 assert.equal(life.first, T - 50);
 for (const g of groups) {
-  assert.deepEqual(Object.keys(g).sort(), ["first", "installs", "last", "text", "variants"], "counts only, no install ids");
+  assert.deepEqual(Object.keys(g).sort(), ["bases", "first", "installs", "last", "text", "variants"], "counts only, no install ids");
   assert.ok(!JSON.stringify(g).includes('"cid"'));
 }
 // the shown wording is a # form when one was sent, so no single player's roll shows
@@ -78,6 +79,33 @@ const many = [];
 // letters only: digits would become # and merge
 for (let i = 0; i < 600; i++) for (const c of ["a", "b", "c"]) many.push({ text: `+# to Stat ${String.fromCharCode(97 + (i % 26), 97 + Math.floor(i / 26) % 26)}`, cid: c, updated: T });
 assert.equal(groupUnmatched(many).length, REVIEW_MAX, "capped");
+
+// ---- owner 13 Dec 2026: the bases each line shows up on, most installs first, counts only
+{
+  const b = groupUnmatched([
+    { text: "+12 to Spirit", cid: "a", base: "Gold Ring", updated: T }, { text: "+13 to Spirit", cid: "b", base: "Gold Ring", updated: T },
+    { text: "+11 to Spirit", cid: "c", base: "Ruby Ring", updated: T }, { text: "+10 to Spirit", cid: "d", base: "", updated: T },
+    { text: "+9 to Spirit", cid: "e", base: null, updated: T }])[0];
+  assert.deepEqual(b.bases, [{ base: "Gold Ring", installs: 2 }, { base: "Ruby Ring", installs: 1 }], "empty bases left out");
+  const lots = new Map(Array.from({ length: 15 }, (_, i) => [`Base ${String.fromCharCode(97 + i)}`, new Set(Array.from({ length: i + 1 }, (_, j) => `c${j}`))]));
+  const top = topBases(lots);
+  assert.equal(top.length, BASES_MAX);
+  assert.deepEqual(top[0], { base: "Base o", installs: 15 });
+  assert.deepEqual(topBases(null), []);
+}
+// ---- the public list: every base a line was sent on, the most-seen one as base for older readers
+{
+  const list = unmatchedByText([
+    { text: "+# to Spirit", base: "Gold Ring", n: 3, last: 10 }, { text: "+# to Spirit", base: "Ruby Ring", n: 1, last: 20 },
+    { text: "+# to Spirit", base: "", n: 1, last: 5 }, { text: "Lone line", base: "Iron Ring", n: 1, last: 30 },
+    { text: "Two lines", base: "Jade Amulet", n: 2, last: 1 }]);
+  assert.deepEqual(list.map((g) => [g.text, g.n]), [["+# to Spirit", 5], ["Two lines", 2]], "2 installs or more, most first");
+  assert.deepEqual(list[0], { text: "+# to Spirit", n: 5, base: "Gold Ring", last: 20,
+    bases: [{ base: "Gold Ring", installs: 3 }, { base: "Ruby Ring", installs: 1 }] });
+  assert.ok(PUBLIC_MIN === 2 && PUBLIC_MAX === 1000);
+  assert.equal(unmatchedByText(null).length, 0);
+  assert.ok(/GROUP BY text, base/.test(src) && /unmatchedByText\(rows\.results\)/.test(src), "the route groups by line and base");
+}
 
 // ---- the board: the hourly job builds the list once a day; admins only read it
 const code = src.slice(src.indexOf("// ------------------------------------------------------------------ unmatched review"),
@@ -141,7 +169,7 @@ assert.equal(got.at, NOW);
 assert.deepEqual(got.groups.map((g) => [g.text, g.installs, g.variants]), [["+# to maximum Life", 3, 3]],
   "3 installs in 30 days; 2 installs and older rows left out");
 assert.ok(!JSON.stringify(got).includes('"a"') && !JSON.stringify(got).includes("cid"), "no install ids");
-assert.ok(!JSON.stringify(got).includes("Ring"), "no base types either");
+assert.deepEqual(got.groups[0].bases, [{ base: "Ring", installs: 3 }], "owner 13 Dec: the bases a line was sent on, with counts");
 assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM unmatched_mods").get().n, 8, "the reported lines are left as they are");
 NOW += 86400;
 put.run("#% chance to Daze on Hit", "c", "", NOW);
