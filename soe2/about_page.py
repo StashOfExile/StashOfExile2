@@ -14,6 +14,10 @@ from .features_page import GAME_LOG_LINE
 
 GITHUB_URL = f"https://github.com/{REPO}"
 DISCORD_URL = "https://discord.gg/8dwn9kaGNr"
+# Owner, 14 Dec: each report button opens its own forum on the Discord.
+BUGS_INVITE = "https://discord.gg/dvHbYdkAhy"
+IDEAS_INVITE = "https://discord.gg/JVgMCrRCgw"
+SECURITY_EMAIL = "stashofexile@gmail.com"
 DISCORD = "#5865F2"
 DISCORD_HOVER = "#4752c4"
 
@@ -160,8 +164,7 @@ class AboutPage:
         rs = ttk.Button(btns, text="Run setup again", command=self.features_picker)   # 3.0.6 (owner: the first-start
         rs.pack(side="left", padx=(8, 0))                                               # setup, not a quick start)
         Tooltip(rs, "Setup: your features, the Overlay and its helpers - one question a screen.")
-        tk.Label(wrap, text="The Discord is the place for questions, ideas and bug reports. Code, releases and the "
-                            "roadmap are on GitHub.", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
+        tk.Label(wrap, text="Report bugs and ideas on our Discord. Code, releases and the roadmap are on GitHub.", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
                  justify="left", wraplength=620).pack(fill="x", pady=(0, 8))
 
         box = tk.Frame(wrap, bg=P2, padx=16, pady=8, highlightthickness=1, highlightbackground=C["line"])

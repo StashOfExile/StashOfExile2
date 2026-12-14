@@ -5,11 +5,10 @@ Update badge: a quiet look at GitHub's latest release a little after start and e
 "⬆ Update x.y.z" on the taskbar; clicking it is the same as Settings > Updates > Check for updates (asks before
 downloading). It never downloads by itself (that's still the Settings option).
 
-Report a bug: a small form - what happened, how to make it happen, what you expected - and, if you tick it, the app's
-log (2.115.0: buglog.diagnostics - the last crash / freeze / slow report and the newest errors, cleaned).
-You see exactly what will be sent. It goes to the community board server (board/), which opens a GitHub issue with
-its own token (the app holds none) and tells Discord. If the board can't take it, GitHub's
-"new issue" page opens in your browser with everything filled in.
+Report a bug: a small form - what happened, how to make it happen, what you expected - and, if you tick them, the
+app's log and the screen setup. Owner, 14 Dec 2026: the app sends nothing. One press copies the message, shown word for
+word, and opens the Bug Reports forum on our Discord, where the player posts it under their own account. Older
+versions still send through the board to GitHub; the board keeps that route for them.
 
 Suggest a Feature (3.2.0, owner): the same way for an idea - a small form (the idea, how it would help, a name to be
 credited by if it ships, all but the idea optional), every word shown before it's sent, an [Idea] issue on GitHub."""
@@ -24,6 +23,7 @@ from . import buglog
 from . import board as B
 from .config import APP_VERSION, SETTINGS
 from .style import C, Tooltip, over_app
+from .core import reportmsg
 from .ui import fieldmark
 
 FAILED = object()                                    # the log's cleaning failed: the log part is left out
@@ -34,16 +34,18 @@ UPDATE_EVERY = 3600                 # 2.79.1 (feedback): every hour (was 6 h)
 
 
 CLEAN_MSG = "Please keep it clean"          # the board's answer to a refused word - board/src/index.js textProblem
-SETUP_LABEL = "Add your screen setup"
-SETUP_LINE = ("Your screens' size, refresh rate, scaling and HDR; the game window's size, which screen it is on and "
-              "whether it has a title bar or fills the screen; the language Windows uses to read text "
-              "on your screen; and, if your last "
-              "Read Key press missed your inventory, when it was and the words the app read there.")
-# r93 (owner, 2026-11-30): the report's header says it is public and what is always added. Matches PRIVACY.md.
-REPORT_HEAD = ("It becomes a public issue on GitHub at StashOfExile/StashOfExile2 that anyone can read, and the "
-               "developer is told. It always adds the app version, the Windows version, your screen class "
-               "(like 1440p) and your league. Your account name, character names and Windows user name are taken out. "
-               "Below is exactly what goes, word for word. Don't paste whispers or chat.")
+PREVIEW_LABEL = "Your message, as it is copied"
+SETUP_LABEL = "Include screen configuration"
+LOG_LABEL = "Include logs"
+# Owner, 14 Dec 2026: reports are posted by the player on our Discord; the app copies the message and opens the forum.
+REPORT_HEAD = ("Reports go to the bugs forum on our Discord. Join the server to post: the button copies your report "
+               "and opens the forum.")
+SECURITY_LINE = "Have a security problem? Don't post it, email it."
+COPY_BTN = "Copy and open Discord"
+BUG_COPIED = ("✔ Copied. Open Discord, navigate to Bug Reports, New Post, Ctrl+V or paste as the message text. "
+              "Then attach screenshots.")
+SHOT_HEAD = "Screenshots are encouraged to help figure out your problem."
+SHOT_LINES = ("Windows: Win+Shift+S, then Ctrl+V in Discord.", "Linux: your desktop's screenshot key.")
 # Owner, 13 Dec 2026: malware comments on app issues. The same words close every issue the board opens.
 NO_COMMANDS = "We will never ask you to run commands. Don't run code from comments."
 
@@ -210,7 +212,11 @@ class FeedbackPage:
         win.title("Report a bug")
         win.configure(bg=P1)
         win.transient(self.root)
-        win.geometry("640x660")
+        try:                                           # the preview needs room: tall, but never past the screen
+            tall = max(560, min(900, win.winfo_screenheight() - 80))
+        except tk.TclError:
+            tall = 660
+        win.geometry(f"640x{tall}")
         win.minsize(520, 560)
         self.bug_win = win
         win.protocol("WM_DELETE_WINDOW", self._bug_close)
@@ -221,7 +227,16 @@ class FeedbackPage:
                  fg=C["muted"], font=("Segoe UI", 9), wraplength=600, justify="left", anchor="w").pack(fill="x",
                                                                                                        pady=(2, 4))
         tk.Label(f, text="⚠ " + NO_COMMANDS, bg=P1, fg=C["text"], font=("Segoe UI", 9, "bold"), wraplength=600,
-                 justify="left", anchor="w").pack(fill="x", pady=(0, 8))
+                 justify="left", anchor="w").pack(fill="x", pady=(0, 4))
+        sec = tk.Frame(f, bg=P2, highlightthickness=1, highlightbackground=C["line"], padx=8, pady=8)
+        sec.pack(fill="x", pady=(0, 8))
+        tk.Label(sec, text=SECURITY_LINE, bg=P2, fg=C["text"], font=("Segoe UI", 9)).pack(side="left")
+        from .about_page import SECURITY_EMAIL, open_link
+        mail = tk.Label(sec, text=SECURITY_EMAIL, bg=P2, fg=C["accent"], font=("Segoe UI", 9, "underline"),
+                        cursor="hand2", takefocus=1)
+        mail.pack(side="left", padx=(8, 0))
+        mail.bind("<Button-1>", lambda e: open_link("mailto:" + SECURITY_EMAIL))
+        mail.bind("<Return>", lambda e: open_link("mailto:" + SECURITY_EMAIL))
         self.bug_vars = {}
 
         def field(key, label, h=0):
@@ -241,39 +256,34 @@ class FeedbackPage:
                 fieldmark.nolinks(ttk.Entry(f, textvariable=v)).pack(fill="x")
                 v.trace_add("write", lambda *a: self._bug_preview())
                 self.bug_vars[key] = v
-        field("title", "The title, in a few words")
+        field("title", "Describe the issue.")
         field("what", "What happened?", 3)
-        field("steps", "How can it be made to happen? Steps, optional", 3)
-        field("expected", "What did you expect? (optional)", 2)
+        field("steps", "What steps can be done to reproduce the issue?", 3)
+        field("expected", "What did you expect? Optional", 2)
         self.bug_log = tk.BooleanVar(value=False)                # ticked only by you
-        from . import buglog                         # 2.115.0: what the log holds, said plainly
-        n = buglog.counts()
-        seen = ", ".join(f"{v} {k}{'es' if k == 'crash' and v != 1 else 's' if v != 1 else ''}"
-                         for k, v in sorted(n.items()) if v) or "nothing"
-        ttk.Checkbutton(f, text="Add the app's log: the last crash, freeze or slow report and the newest log entries",
-                        variable=self.bug_log, command=self._bug_preview).pack(anchor="w", pady=(8, 0))
-        tk.Label(f, text=f"In the last week: {seen}.", bg=P1, fg=C["muted"], font=("Segoe UI", 9),
-                 anchor="w").pack(fill="x", padx=(24, 0), pady=(0, 4))
-        self.bug_setup_on = tk.BooleanVar(value=False)     # ticked only by you; shown before Send
-        srow = tk.Frame(f, bg=P1)
-        srow.pack(fill="x")
-        ttk.Checkbutton(srow, text=SETUP_LABEL, variable=self.bug_setup_on,
-                        command=self._bug_preview).pack(side="left")
-        tk.Label(f, text=SETUP_LINE, bg=P1, fg=C["muted"], font=("Segoe UI", 9),
-                 anchor="w").pack(fill="x", padx=(24, 0), pady=(0, 4))
+        ttk.Checkbutton(f, text=LOG_LABEL, variable=self.bug_log, command=self._bug_preview).pack(anchor="w",
+                                                                                                 pady=(8, 0))
+        self.bug_setup_on = tk.BooleanVar(value=False)     # ticked only by you; shown before it is copied
+        ttk.Checkbutton(f, text=SETUP_LABEL, variable=self.bug_setup_on,
+                        command=self._bug_preview).pack(anchor="w")
+        shot = tk.Frame(f, bg=P2, highlightthickness=1, highlightbackground=C["orange"], padx=8, pady=8)
+        shot.pack(fill="x", pady=(8, 4))
+        tk.Label(shot, text=SHOT_HEAD, bg=P2, fg=C["text"], font=("Segoe UI", 9, "bold"), anchor="w").pack(fill="x")
+        for line in SHOT_LINES:
+            tk.Label(shot, text=line, bg=P2, fg=C["text"], font=("Segoe UI", 9), anchor="w").pack(fill="x")
         self.bug_setup = ""
         b = tk.Frame(f, bg=P1)                   # 2.50.0: the buttons first, at the bottom - never cut off
         b.pack(side="bottom", fill="x", pady=(8, 0))
-        tk.Label(f, text="What will be sent", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(fill="x")
+        self.bug_msg = tk.Label(f, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
+                                wraplength=600)          # its own row above the buttons: the Copied steps fit
+        self.bug_msg.pack(side="bottom", fill="x", pady=(8, 0))
+        tk.Label(f, text=PREVIEW_LABEL, bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(fill="x")
         self.bug_prev = fieldmark.shown(
             tk.Text(f, height=6, bg=C["bg"], fg=C["muted"], relief="flat", wrap="word",
                     font=("Consolas", 9), highlightthickness=1, highlightbackground=C["line"],
                     takefocus=0))
         self.bug_prev.pack(fill="both", expand=True)
-        self.bug_msg = tk.Label(b, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
-                                wraplength=380)
-        self.bug_msg.pack(side="left", fill="x", expand=True)
-        self.bug_send_btn = ttk.Button(b, text="Send", style="Primary.TButton", command=self.bug_send)
+        self.bug_send_btn = ttk.Button(b, text=COPY_BTN, style="Primary.TButton", command=self.bug_copy)
         self.bug_send_btn.pack(side="right")
         ttk.Button(b, text="Cancel", style="Quiet.TButton", command=self._bug_close).pack(side="right", padx=(0, 8))
         if title:
@@ -307,9 +317,9 @@ class FeedbackPage:
         if self._bug_log_waiting():
             need.append("the app log to finish reading")
         try:
-            if getattr(self, "bug_send_btn", None) is not None and str(self.bug_send_btn.cget("text")) == "Send":
+            if getattr(self, "bug_send_btn", None) is not None and str(self.bug_send_btn.cget("text")) == COPY_BTN:
                 self.bug_send_btn.config(state="disabled" if need else "normal")
-            if getattr(self, "bug_msg", None) is not None and self.bug_msg.cget("fg") != C["orange"]:
+            if getattr(self, "bug_msg", None) is not None and self.bug_msg.cget("fg") not in (C["orange"], C["green"]):
                 self.bug_msg.config(text=("Still needed: " + " and ".join(need) + ".") if need else "",
                                     fg=C["muted"])
         except tk.TclError:
@@ -324,7 +334,8 @@ class FeedbackPage:
         self._bug_ready()                            # after the text: the log may have just finished reading
         self.bug_prev.config(state="normal")
         self.bug_prev.delete("1.0", "end")
-        self.bug_prev.insert("1.0", f"[Bug] {self._bug_val('title').strip()}\n\n{text}")
+        from .privacy import scrub_names
+        self.bug_prev.insert("1.0", reportmsg.message("Bug", scrub_names(self._bug_val("title")), text))
         self.bug_prev.config(state="disabled")
 
     def _bug_log_waiting(self):
@@ -345,57 +356,35 @@ class FeedbackPage:
             self._bug_preview()
         self.run_bg(lambda: sysinfo.report_part(root), done)
 
-    def bug_send(self):
+    def bug_copy(self):
+        """Owner, 14 Dec: the report goes to the clipboard and the Bug Reports forum opens; the player posts it.
+        Nothing is sent by the app. Returns the copied message, or None when the form isn't ready."""
         if not fieldmark.ok_in(getattr(self, "bug_win", None) or self.root):     # owner, 9 Dec: no links
             return None
-        title, what = self._bug_val("title").strip(), self._bug_val("what").strip()
-        if len(title) < 4 or len(what) < 10:
-            self.bug_msg.config(text="A title and a few words about what happened, please.", fg=C["red"])
-            return None
-        if self._bug_log_waiting():
-            return None                              # the log isn't cleaned yet: Send stays gray until it is
-        body = self.bug_report_text(what, self._bug_val("steps"), self._bug_val("expected"), "", self.bug_log.get(),
-                                    self._bug_setup_wanted())
-        self.bug_send_btn.config(state="disabled")
-        self.bug_msg.config(text="Sending…", fg=C["muted"])
+        if not self._bug_ready():
+            return None                              # a short title or text, or the log still being cleaned
+        body = self.bug_report_text(self._bug_val("what"), self._bug_val("steps"), self._bug_val("expected"), "",
+                                    self.bug_log.get(), self._bug_setup_wanted())
+        from .privacy import scrub_names
+        text = reportmsg.message("Bug", scrub_names(self._bug_val("title")), body)
+        from .about_page import BUGS_INVITE
+        return self._copy_and_open(text, BUGS_INVITE, self.bug_msg, BUG_COPIED)
 
-        def work():
-            from .privacy import scrub_names
-            return B.call("POST", "/bugs", body={"title": scrub_names(title), "body": body, "version": APP_VERSION})
-
-        def done(res):
-            ok, data = res
-            if ok and isinstance(data, dict) and data.get("url"):
-                self.app_toast(f"Thanks! Your report is issue #{data.get('number')} on GitHub.", "Report a bug",
-                               kind="success") if hasattr(self, "app_toast") else None
-                self.bug_last = data
-                self._bug_close()
-                return
-            why = data if isinstance(data, str) else ""
-            if why.startswith(CLEAN_MSG):            # 3.2.1: a word the board refuses - fix it here, no browser
-                if getattr(self, "bug_win", None) is None:
-                    return
-                self.bug_send_btn.config(state="normal")
-                self.bug_msg.config(text=why, fg=C["red"])
-                return
-            self.bug_browser(title, body, why=why)
-        self.run_bg(work, done)
-
-    def bug_browser(self, title, body, why=""):
-        """The board couldn't take it: GitHub's new-issue page, filled in (you sign in to GitHub to send it)."""
-        url = (f"https://github.com/{REPO}/issues/new?labels=bug&title=" + urllib.parse.quote(f"[Bug] {title}")
-               + "&body=" + urllib.parse.quote(body[:6000]))
-        self.bug_last = {"url": url, "browser": True}
+    def _copy_and_open(self, text, invite, msg, copied):
+        """One press: the message onto the clipboard, then the forum's invite in the browser."""
         try:
-            webbrowser.open(url)
+            self.root.clipboard_clear()
+            self.root.clipboard_append(text)
+        except tk.TclError:
+            buglog.caught()
+            msg.config(text="Couldn't copy your report. Try again.", fg=C["red"])
+            return None
+        try:
+            webbrowser.open(invite)
         except Exception:
             buglog.caught()
-        if getattr(self, "bug_win", None) is not None:
-            self.bug_send_btn.config(state="normal")
-            self.bug_msg.config(text=("The board couldn't take it" + (f" ({why})" if why else "") + " - GitHub's new "
-                                      "issue page opened in your browser with everything filled in: press Submit "
-                                      "there."), fg=C["orange"])
-        return url
+        msg.config(text=copied, fg=C["green"])
+        return text
 
     # ================================================================ Suggest a Feature
     IDEA_INTRO = ("It becomes a public idea on GitHub, StashOfExile/StashOfExile2, and the developer is told. Your "
