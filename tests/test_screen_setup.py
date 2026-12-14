@@ -268,7 +268,7 @@ class Discord(Form):
     def test_one_press_one_copy_one_open(self):
         from soe2.about_page import BUGS_INVITE
         self.open_filled()
-        with mock.patch.object(F.webbrowser, "open") as web, mock.patch.object(F.B, "call") as board:
+        with mock.patch.object(F.webbrowser, "open") as web, mock.patch("soe2.board.call") as board:
             copied = self.h.bug_copy()
         web.assert_called_once_with(BUGS_INVITE)
         self.assertEqual(board.call_count, 0, "nothing goes to the board")
@@ -305,26 +305,6 @@ class Discord(Form):
     def send_once(self):
         with mock.patch.object(F.webbrowser, "open"):
             return self.h.bug_copy()
-
-
-class Clean(Form):
-    """3.2.1 owner: a refused word keeps the form open with the board's words - no GitHub page in the browser."""
-    def send(self, open_form, fill, send, msg):
-        with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
-            open_form()
-        fill()
-        said = (False, 'Please keep it clean: reword "PENIS" and send again.')
-        with mock.patch.object(F.B, "call", return_value=said), mock.patch.object(F.webbrowser, "open") as web:
-            send()
-        self.assertEqual(web.call_count, 0)
-        self.assertEqual(msg().cget("text"), said[1])
-
-    def test_idea(self):
-        def fill():
-            self.h.idea_vars["title"].set("PENIS")
-            self.h.idea_vars["what"].insert("1.0", "nothing at all here")
-        self.send(self.h.idea_open, fill, self.h.idea_send, lambda: self.h.idea_msg)
-        self.assertIsNotNone(self.h.idea_win)
 
 
 class Save(unittest.TestCase):

@@ -10,17 +10,16 @@ app's log and the screen setup. Owner, 14 Dec 2026: the app sends nothing. One p
 word, and opens the Bug Reports forum on our Discord, where the player posts it under their own account. Older
 versions still send through the board to GitHub; the board keeps that route for them.
 
-Suggest a Feature (3.2.0, owner): the same way for an idea - a small form (the idea, how it would help, a name to be
-credited by if it ships, all but the idea optional), every word shown before it's sent, an [Idea] issue on GitHub."""
+Suggest a Feature (3.2.0, owner): the same way for an idea - a small form: the idea, how it would help, a name to be
+credited by if it ships, all but the idea optional. Owner, 14 Dec 2026: copied and posted on the Feature Suggestions
+forum, like a bug report."""
 import platform
 import threading
 import tkinter as tk
-import urllib.parse
 import webbrowser
 from tkinter import ttk
 
 from . import buglog
-from . import board as B
 from .config import APP_VERSION, SETTINGS
 from .style import C, Tooltip, over_app
 from .core import reportmsg
@@ -28,12 +27,10 @@ from .ui import fieldmark
 
 FAILED = object()                                    # the log's cleaning failed: the log part is left out
 
-REPO = "StashOfExile/StashOfExile2"
 UPDATE_EVERY = 3600                 # 2.79.1 (feedback): every hour (was 6 h)
 
 
 
-CLEAN_MSG = "Please keep it clean"          # the board's answer to a refused word - board/src/index.js textProblem
 PREVIEW_LABEL = "Your message, as it is copied"
 SETUP_LABEL = "Include screen configuration"
 LOG_LABEL = "Include logs"
@@ -387,13 +384,13 @@ class FeedbackPage:
         return text
 
     # ================================================================ Suggest a Feature
-    IDEA_INTRO = ("It becomes a public idea on GitHub, StashOfExile/StashOfExile2, and the developer is told. Your "
-                  "account and character names and your Windows user name are taken out. Below is exactly what goes, "
-                  "word for word.")
+    IDEA_INTRO = ("Ideas go to the feature suggestions forum on our Discord. Join the server to post: the button copies "
+                  "your idea and opens the forum.")
+    IDEA_COPIED = "✔ Copied. Open Discord, navigate to Feature Suggestions, New Post, Ctrl+V or paste as the message text."
     IDEA_CREDIT = "If your idea ships, What's new and the README thank you by this name. Leave it empty for no credit."
 
     def idea_text(self, what, why, credit):
-        """Exactly what is sent, shown in the form before you send it."""
+        """Exactly what is copied, shown in the form before you copy it."""
         from .privacy import scrub_names
         parts = [f"**The idea**\n{what.strip()}"]
         if why.strip():
@@ -417,7 +414,11 @@ class FeedbackPage:
         win.title("Suggest a Feature")
         win.configure(bg=P1)
         win.transient(self.root)
-        win.geometry("640x620")
+        try:                                           # the preview needs room, never past the screen
+            tall = max(520, min(720, win.winfo_screenheight() - 80))
+        except tk.TclError:
+            tall = 620
+        win.geometry(f"640x{tall}")
         win.minsize(520, 520)
         self.idea_win = win
         win.protocol("WM_DELETE_WINDOW", self._idea_close)
@@ -454,17 +455,17 @@ class FeedbackPage:
         field("credit", "A name to credit you by. Optional", note=self.IDEA_CREDIT)
         b = tk.Frame(f, bg=P1)                          # (the buttons first, at the bottom - never cut off)
         b.pack(side="bottom", fill="x", pady=(8, 0))
-        tk.Label(f, text="What will be sent", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(fill="x",
-                                                                                                        pady=(8, 0))
+        self.idea_msg = tk.Label(f, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
+                                 wraplength=600)         # its own row above the buttons: the Copied steps fit
+        self.idea_msg.pack(side="bottom", fill="x", pady=(8, 0))
+        tk.Label(f, text=PREVIEW_LABEL, bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(fill="x",
+                                                                                                  pady=(8, 0))
         self.idea_prev = fieldmark.shown(
             tk.Text(f, height=5, bg=C["bg"], fg=C["muted"], relief="flat", wrap="word",
                     font=("Consolas", 9), highlightthickness=1, highlightbackground=C["line"],
                     takefocus=0))
         self.idea_prev.pack(fill="both", expand=True)
-        self.idea_msg = tk.Label(b, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
-                                 wraplength=380)
-        self.idea_msg.pack(side="left", fill="x", expand=True)
-        self.idea_send_btn = ttk.Button(b, text="Send", style="Primary.TButton", command=self.idea_send)
+        self.idea_send_btn = ttk.Button(b, text=COPY_BTN, style="Primary.TButton", command=self.idea_copy)
         self.idea_send_btn.pack(side="right")
         ttk.Button(b, text="Cancel", style="Quiet.TButton", command=self._idea_close).pack(side="right", padx=(0, 8))
         self._idea_preview()
@@ -491,9 +492,9 @@ class FeedbackPage:
         if len(self._idea_val("what").strip()) < 10:
             need.append("10+ letters on your idea")
         try:
-            if str(self.idea_send_btn.cget("text")) == "Send":
+            if str(self.idea_send_btn.cget("text")) == COPY_BTN:
                 self.idea_send_btn.config(state="disabled" if need else "normal")
-            if self.idea_msg.cget("fg") != C["orange"]:
+            if self.idea_msg.cget("fg") not in (C["orange"], C["green"]):
                 self.idea_msg.config(text=("Still needed: " + " and ".join(need) + ".") if need else "", fg=C["muted"])
         except (tk.TclError, AttributeError):
             pass
@@ -506,55 +507,19 @@ class FeedbackPage:
         text = self.idea_text(self._idea_val("what"), self._idea_val("why"), self._idea_val("credit"))
         self.idea_prev.config(state="normal")
         self.idea_prev.delete("1.0", "end")
-        self.idea_prev.insert("1.0", f"[Idea] {self._idea_val('title').strip()}\n\n{text}")
+        from .privacy import scrub_names
+        self.idea_prev.insert("1.0", reportmsg.message("Idea", scrub_names(self._idea_val("title")), text))
         self.idea_prev.config(state="disabled")
 
-    def idea_send(self):
+    def idea_copy(self):
+        """Owner, 14 Dec: the idea goes to the clipboard and the Feature Suggestions forum opens; the player posts it.
+        Returns the copied message, or None when the form isn't ready."""
         if not fieldmark.ok_in(getattr(self, "idea_win", None) or self.root):    # owner, 9 Dec: no links
             return None
         if not self._idea_ready():
             return None
-        title = self._idea_val("title").strip()
+        from .privacy import scrub_names
         body = self.idea_text(self._idea_val("what"), self._idea_val("why"), self._idea_val("credit"))
-        self.idea_send_btn.config(state="disabled")
-        self.idea_msg.config(text="Sending…", fg=C["muted"])
-
-        def work():
-            from .privacy import scrub_names
-            return B.call("POST", "/bugs", body={"kind": "idea", "title": scrub_names(title), "body": body,
-                                                 "version": APP_VERSION})
-
-        def done(res):
-            ok, data = res
-            if ok and isinstance(data, dict) and data.get("url"):
-                if hasattr(self, "app_toast"):
-                    self.app_toast(f"Thanks! Your idea is #{data.get('number')} on GitHub.", "Suggest a Feature",
-                                   kind="success")
-                self.idea_last = data
-                self._idea_close()
-                return
-            why = data if isinstance(data, str) else ""
-            if why.startswith(CLEAN_MSG):
-                if getattr(self, "idea_win", None) is None:
-                    return
-                self.idea_send_btn.config(state="normal")
-                self.idea_msg.config(text=why, fg=C["red"])
-                return
-            self.idea_browser(title, body, why=why)
-        self.run_bg(work, done)
-
-    def idea_browser(self, title, body, why=""):
-        """The board couldn't take it: GitHub's new-issue page, filled in. You sign in to GitHub to send it."""
-        url = (f"https://github.com/{REPO}/issues/new?labels=enhancement&title=" + urllib.parse.quote(f"[Idea] {title}")
-               + "&body=" + urllib.parse.quote(body[:6000]))
-        self.idea_last = {"url": url, "browser": True}
-        try:
-            webbrowser.open(url)
-        except Exception:
-            buglog.caught()
-        if getattr(self, "idea_win", None) is not None:
-            self.idea_send_btn.config(state="normal")
-            self.idea_msg.config(text="The board couldn't take it" + (f": {why}." if why else ".") + " GitHub's new "
-                                      "issue page opened in your browser with everything filled in. Press Submit "
-                                      "there.", fg=C["orange"])
-        return url
+        text = reportmsg.message("Idea", scrub_names(self._idea_val("title")), body)
+        from .about_page import IDEAS_INVITE
+        return self._copy_and_open(text, IDEAS_INVITE, self.idea_msg, self.IDEA_COPIED)
