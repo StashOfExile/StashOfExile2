@@ -7378,15 +7378,21 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             buglog.caught()
         self.root.after(500, lambda: setattr(self, "_win_restored", True))
 
+    def last_settings_save(self):
+        """The settings once more as the process ends; a Settings backup being restored wins, as in on_close."""
+        kept = getattr(self, "restore_settings", None)
+        return save_json("settings.json", kept if kept is not None else SETTINGS)
+
     def on_close(self):
         self.save_widths()
         self.save_session()
         try:                                         # 2.31.0: send this hour's mod prices before going
             from . import communitymods as CM
             if CM.sharing():
-                t = threading.Thread(target=lambda: CM.push(MARKET, dict(RULES)), daemon=True)
+                t = threading.Thread(target=lambda: CM.push(MARKET, dict(RULES)), daemon=True, name="board batch")
                 t.start()
                 t.join(4)
+                self.board_batch = t                 # main() waits for it once more before the process ends
         except Exception:
             buglog.caught()
         try:                                         # 2.127.0: a running session is saved as it is - the next start
@@ -7531,4 +7537,7 @@ def main():
     root.mainloop()
     # owner, 14 Dec 2026: the window is closed - the process ends too, even if the tray icon's thread is still running
     from .core import exitwait
-    exitwait.finish(note=lambda names: buglog.record("debug", "threads still running at close", ", ".join(names)))
+    exitwait.finish(saves=(app.last_settings_save,
+                           lambda: buglog.record("debug", "app ended")),
+                    must=(getattr(app, "board_batch", None),),
+                    note=lambda names: buglog.record("debug", "threads still running at close", ", ".join(names)))
