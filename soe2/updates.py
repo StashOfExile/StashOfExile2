@@ -143,12 +143,52 @@ def has_checksum(asset):
     return str((asset or {}).get("digest") or "").lower().startswith("sha256:")
 
 
+# n20261214k, 14 Dec: a disk too full to hold the update, or to unpack the one-file app at its next start, leaves a
+# player with an app that fails before any of our code runs. The update checks first and downloads nothing when short.
+# Draft words, waiting for the owner's OK: not shipped until then.
+SPACE_SHORT = "Not enough free disk space for the update: {need} MB needed on {where}, {free} MB free. Free some space, then try again."
+DOWNLOAD_ROOM = 2         # the update file and the copy over the old app, in the app's folder
+UNPACK_ROOM = 3           # the one-file app unpacks itself into the temp folder at every start: about 3 times its size
+
+
+def _disk_usage(path):
+    import shutil
+    return shutil.disk_usage(path)
+
+
+def space_short(asset, dest, temp=None, usage=None):
+    """None when there's room for this update, else {need, free, where} in whole MB. A disk that can't be read
+    never blocks the update: the download's own checks still run."""
+    import tempfile
+    usage = usage or _disk_usage
+    size = int((asset or {}).get("size") or 0)
+    if size <= 0:
+        return None
+    mb = 1 << 20
+    want = [(os.path.dirname(os.path.abspath(dest)), DOWNLOAD_ROOM * size)]
+    if str((asset or {}).get("name") or dest).lower().endswith(".exe"):
+        want.append((temp or tempfile.gettempdir(), UNPACK_ROOM * size))
+    for where, need in want:
+        where = os.path.normcase(os.path.abspath(where))
+        try:
+            free = usage(where).free
+        except (OSError, ValueError):
+            continue
+        if free < need:
+            return {"need": -(-need // mb), "free": free // mb, "where": where}
+    return None
+
+
 def download_asset(asset, dest, progress=None):
-    """Download to dest, verify size, 'MZ' exe header and GitHub's sha256 checksum. -> (ok, message, verified)"""
+    """Download to dest, verify size, 'MZ' exe header and GitHub's sha256 checksum. -> (ok, message, verified)
+    n20261214k: first, enough free disk space to download it and, for the exe, to unpack it at its next start."""
     import hashlib
     url = asset["browser_download_url"]
     if not url.startswith(f"https://github.com/{REPO}/"):
         return False, "The download address is not from the project's GitHub page.", False
+    short = space_short(asset, dest)
+    if short:
+        return False, SPACE_SHORT.format(**short), False
     h, got = hashlib.sha256(), 0
     try:
         with requests.get(url, headers={"User-Agent": APP_UA}, stream=True, timeout=30) as r:
