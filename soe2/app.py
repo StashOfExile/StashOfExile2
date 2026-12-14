@@ -7529,3 +7529,6 @@ def main():
                 "The app closed by itself", "It closed by itself while I was ... (what were you doing?)")),
                      ("Not now", lambda: None)], kind="warning"))
     root.mainloop()
+    # owner, 14 Dec 2026: the window is closed - the process ends too, even if the tray icon's thread is still running
+    from .core import exitwait
+    exitwait.finish(note=lambda names: buglog.record("debug", "threads still running at close", ", ".join(names)))
