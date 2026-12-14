@@ -508,6 +508,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.dr_start()                              # 3.3.0 owner: rows an admin hid from a data report
         from . import usage as _usage                 # UI overhaul: the anonymous usage count (Settings › Privacy)
         _usage.start(root)
+        from .online import usagestats_send as _usage_stats   # Usage Statistics: the last full week, if its switch is on
+        _usage_stats.start(root)
         root.after(20000, self.er_start)             # 2.137.0: Error reports (opt-in, hourly)
         root.after(4000, self.look_key_notice)       # GGG policy: an old Tab Read Key was cleared - once, why
         root.after(2500, self.calc_ov_restore)
@@ -3420,6 +3422,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         except Exception:
             buglog.caught()
 
+    @staticmethod
+    def _usage_note(ev):
+        """Usage Statistics: a key press that ran a tool. The Drawer key counts; its Esc in the game doesn't."""
+        try:
+            from .core.usagestats import EVENT_TOOLS
+            name = EVENT_TOOLS.get(ev[0])
+            if name and not (ev[0] == "drawer" and tuple(ev[1:2]) != ("key",)):
+                from .online import usagestats_send as USS
+                USS.note("tools", name)
+        except Exception:
+            buglog.caught()
+
     def poll_events(self):
         """Issue #313: Quit from the tray (ev_tray) and the updater close the app from inside this loop. Once the
         window is gone (_closing) nothing more runs here: the status steps drew on destroyed widgets and each logged
@@ -3432,6 +3446,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     ev = self.ui_q.get_nowait()
                 except queue.Empty:
                     break
+                App._usage_note(ev)                  # (a test loop passes a stand-in for self)
                 try:
                     getattr(self, "ev_" + ev[0])(*ev[1:])
                 except Exception:

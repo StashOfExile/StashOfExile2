@@ -104,7 +104,7 @@ class OneWindow(unittest.TestCase):
         self.addCleanup(self.root.destroy)
         from soe2 import style
         style.apply_look()
-        p = mock.patch.dict(SETTINGS, {"league": "", "usage_ping": False, "share_prices": False,
+        p = mock.patch.dict(SETTINGS, {"league": "", "usage_ping": False, "usage_stats": False, "share_prices": False,
                                        "error_reports": False})      # (a new install: nothing shared)
         p.start()
         self.addCleanup(p.stop)
@@ -181,10 +181,11 @@ class OneWindow(unittest.TestCase):
                 walk(c)
         walk(self.w)
         self.assertEqual([str(b.cget("text")) for b in boxes],
-                         ["Count me as a user", "Community data sharing", "Leaderboard times",
+                         ["Count me as a user", "Usage Statistics", "Community data sharing", "Leaderboard times",
                           "Help improve Stash of Exile"])
         self.assertEqual({k: v.get() for k, v in self.w.setup_state["share"].items()},
-                         {"usage": False, "share": False, "lb": False, "errors": False}, "nothing ticked")
+                         {"usage": False, "stats": False, "share": False, "lb": False, "errors": False},
+                         "nothing ticked")
         self.assertEqual(str(self.w.setup_next.cget("text")), "Done")
 
     def test_done_applies_only_what_was_ticked(self):
@@ -199,7 +200,7 @@ class OneWindow(unittest.TestCase):
         self.w.setup_state["share"]["usage"].set(True)
         with mock.patch("soe2.features_page.save_json", lambda *a: True):
             self.w.setup_done()
-        self.assertEqual(got, {"usage": True, "share": False, "lb": False, "errors": False, "name": ""})
+        self.assertEqual(got, {"usage": True, "stats": False, "share": False, "lb": False, "errors": False, "name": ""})
 
     def test_the_name_box_shows_only_while_sharing_is_ticked(self):
         from soe2 import board as BRD

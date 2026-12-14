@@ -135,6 +135,10 @@ CREATE TABLE IF NOT EXISTS app_error_installs (sig TEXT NOT NULL, cid TEXT NOT N
 -- ok = 1: sent by an app at 3.1 or newer (only those are counted)
 CREATE TABLE IF NOT EXISTS usage_pings (pid TEXT PRIMARY KEY, last INTEGER NOT NULL, ok INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS usage_pings_last ON usage_pings (ok, last);   -- Free plan: the counts and the daily delete
+-- Usage Statistics, owner 14 Dec 2026: a week's totals per page and tool, no ID; hashed addresses kept 8 days
+CREATE TABLE IF NOT EXISTS usage_totals (week TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
+  total INTEGER NOT NULL, installs INTEGER NOT NULL, PRIMARY KEY (week, kind, name));
+CREATE TABLE IF NOT EXISTS usage_week_ips (key TEXT PRIMARY KEY, at INTEGER NOT NULL);
 -- 3.3.0: how often the shared data is downloaded: a count per day, kind and app version, nothing about who
 CREATE TABLE IF NOT EXISTS downloads (day TEXT NOT NULL, what TEXT NOT NULL, v TEXT NOT NULL DEFAULT '',
   n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, what, v));

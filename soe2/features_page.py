@@ -719,7 +719,13 @@ class FeaturesPage:
             uv = getattr(self, "usage_var", None)
             if uv is not None and bool(uv.get()) != on:
                 uv.set(on)
-        steps = (("share", self.cm_set_sharing), ("usage", usage), ("errors", lambda on: self.er_set(on, say=False)),
+        def stats(on):
+            from .online import usagestats_send as USS
+            USS.set_on(on)
+            sv = getattr(self, "ustats_var", None)
+            if sv is not None and bool(sv.get()) != on:
+                sv.set(on)
+        steps = (("share", self.cm_set_sharing), ("usage", usage), ("stats", stats), ("errors", lambda on: self.er_set(on, say=False)),
                  ("lb", lambda on: on != now["lb"] and self.cy_lb_set(on, ask=False)))
         for key, fn in steps:                        # (one that fails leaves the others to be set)
             if key in picks:

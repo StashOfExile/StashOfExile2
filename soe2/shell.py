@@ -1984,15 +1984,22 @@ class Shell:
         with self._side_hold():
             self._open(key, save)
 
+    @staticmethod
+    def _note_tool(name):
+        from .online import usagestats_send as USS        # Usage Statistics, if its switch is on
+        USS.note("tools", name)
+
     def _open(self, key, save=True):
         if key == "chat":                          # 2.27.0: Chat commands is a tab in Settings now
             self.app.open_settings_tab("Chat commands")
             return
         if key == "notes" and hasattr(self.app, "notes_open"):   # 2.44.0: on the overlay; 2.114.0: the note itself
             self.app.notes_open()
+            self._note_tool("Notes")
             return
         if key == "calc" and hasattr(self.app, "calc_ov_toggle"):  # 2.74.0: the calculator is over the game now
             self.app.calc_ov_toggle(True)
+            self._note_tool("Calculator")
             return
         if key == "favorites" and "pricecheck" in self.windows:   # 3.3.0: Favorites is a Price Checks tab
             self.open_tab("pricecheck", "Favorites")
@@ -2039,6 +2046,8 @@ class Shell:
         self.close_menu()
         if save:
             self.save_layout()
+            from .online import usagestats_send as USS    # Usage Statistics: a page you opened, not one restored
+            USS.note("pages", getattr(self.modules.get(key), "title", ""))
 
     def focus(self, key):
         win = self.windows.get(key)

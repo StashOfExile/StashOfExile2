@@ -20,9 +20,9 @@ from soe2.config import SETTINGS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OLD_TIP = ("Tip: choose a name", "not your game account", "harder for others with bad intentions")
-FRESH = {"usage_ping": False, "share_prices": False, "share_asked": False, "error_reports": False,
+FRESH = {"usage_ping": False, "usage_stats": False, "share_prices": False, "share_asked": False, "error_reports": False,
          "error_asked": False}
-ALL_ON = {"usage_ping": True, "share_prices": True, "share_asked": True, "error_reports": True, "error_asked": True,
+ALL_ON = {"usage_ping": True, "usage_stats": True, "share_prices": True, "share_asked": True, "error_reports": True, "error_asked": True,
           "lb_share": True}
 
 
@@ -52,8 +52,10 @@ class NameLine(unittest.TestCase):
 class Rows(unittest.TestCase):
     def test_settings_order_and_lines(self):
         from soe2 import errorreports as ER, usage as US
+        from soe2.online import usagestats_send as USS
         self.assertEqual([r[:3] for r in share_rows()],
                          [("usage", "Count me as a user", US.LINE),
+                          ("stats", USS.NAME, USS.LINE),
                           ("share", "Community data sharing", CM.SHARE_LINE_HERE),
                           ("lb", "Leaderboard times",
                            "Your best map, boss, trial and act times, with the day but not the time, under your "
@@ -67,9 +69,9 @@ class Rows(unittest.TestCase):
     def test_now(self):
         with mock.patch.dict(SETTINGS, FRESH):
             SETTINGS.pop("lb_share", None)
-            self.assertEqual(share_now(), {"usage": False, "share": False, "lb": False, "errors": False})
+            self.assertEqual(share_now(), {"usage": False, "stats": False, "share": False, "lb": False, "errors": False})
         with mock.patch.dict(SETTINGS, ALL_ON):
-            self.assertEqual(share_now(), {"usage": True, "share": True, "lb": True, "errors": True})
+            self.assertEqual(share_now(), {"usage": True, "stats": True, "share": True, "lb": True, "errors": True})
 
     def test_the_owners_section_line(self):
         """Owner: every box, Leaderboard times included, is off until you tick it. Setup and Settings show this line:
@@ -161,6 +163,7 @@ class SetupPage(unittest.TestCase):
                   mock.patch("soe2.community_page.save_json", lambda *a, **k: True),
                   mock.patch("soe2.app.save_json", lambda *a, **k: True),
                   mock.patch("soe2.usage.save_json", lambda *a, **k: True),
+                  mock.patch("soe2.online.usagestats_send.save_json", lambda *a, **k: True),
                   mock.patch("soe2.errorreports.save_json", lambda *a, **k: True)):
             q.start()
             self.addCleanup(q.stop)
@@ -191,17 +194,17 @@ class SetupPage(unittest.TestCase):
         SETTINGS.pop("lb_share", None)
         w = self.open(FRESH)
         self.assertEqual({k: v.get() for k, v in w.setup_state["share"].items()},
-                         {"usage": False, "share": False, "lb": False, "errors": False})
+                         {"usage": False, "stats": False, "share": False, "lb": False, "errors": False})
 
     def test_a_rerun_starts_at_the_current_settings(self):
         w = self.open(dict(ALL_ON, lb_share=False))
         self.assertEqual({k: v.get() for k, v in w.setup_state["share"].items()},
-                         {"usage": True, "share": True, "lb": False, "errors": True})
+                         {"usage": True, "stats": True, "share": True, "lb": False, "errors": True})
 
     def test_a_rerun_done_changes_nothing(self):
         w = self.open(ALL_ON)
         w.setup_done()
-        self.assertEqual(share_now(), {"usage": True, "share": True, "lb": True, "errors": True})
+        self.assertEqual(share_now(), {"usage": True, "stats": True, "share": True, "lb": True, "errors": True})
 
     def test_done_sets_exactly_the_picks(self):
         """r98 step 7: tick only Help improve Stash of Exile, Done -> only that is on."""
@@ -209,7 +212,7 @@ class SetupPage(unittest.TestCase):
         for k, v in w.setup_state["share"].items():
             v.set(k == "errors")
         w.setup_done()
-        self.assertEqual(share_now(), {"usage": False, "share": False, "lb": False, "errors": True})
+        self.assertEqual(share_now(), {"usage": False, "stats": False, "share": False, "lb": False, "errors": True})
 
     def test_done_updates_an_open_settings_page(self):
         SETTINGS.update(ALL_ON)
@@ -235,7 +238,7 @@ class SetupPage(unittest.TestCase):
             return f
         self.app.build_privacy_community(section)
         self.assertIn(("Data sharing", CM.SHARE_SUB_SETTINGS), notes)
-        settings = [str(b.cget("text")) for b in self.boxes(page)][:4]
+        settings = [str(b.cget("text")) for b in self.boxes(page)][:len(share_rows())]
         w = self.open({})
         w.setup_go(4)
         self.root.update()
