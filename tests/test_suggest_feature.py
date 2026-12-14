@@ -105,7 +105,7 @@ class Form(unittest.TestCase):
         self.assertNotIn("Credit me as", h.idea_prev.get("1.0", "end-1c"))
 
     def test_one_press_one_copy_one_open(self):
-        """Owner, 14 Dec: the idea is copied and the Feature Suggestions forum opens. The app sends nothing."""
+        """Owner, 14 Dec: the idea is copied and the feature-or-improvement forum opens. The app sends nothing."""
         from soe2.about_page import IDEAS_INVITE
         h = self.h
         h.idea_open()

@@ -7,11 +7,11 @@ downloading). It never downloads by itself (that's still the Settings option).
 
 Report a bug: a small form - what happened, how to make it happen, what you expected - and, if you tick them, the
 app's log and the screen setup. Owner, 14 Dec 2026: the app sends nothing. One press copies the message, shown word for
-word, and opens the Bug Reports forum on our Discord, where the player posts it under their own account. Older
+word, and opens the bug-reports forum on our Discord, where the player posts it under their own account. Older
 versions still send through the board to GitHub; the board keeps that route for them.
 
 Suggest a Feature or Improvement (3.2.0, owner; renamed 14 Dec 2026): the same way for an idea - a small form: the idea, how it would help, a name to be
-credited by if it ships, all but the idea optional. Owner, 14 Dec 2026: copied and posted on the Feature Suggestions
+credited by if it ships, all but the idea optional. Owner, 14 Dec 2026: copied and posted on the feature-or-improvement
 forum, like a bug report."""
 import platform
 import threading
@@ -35,12 +35,11 @@ PREVIEW_LABEL = "Your message, as it is copied"
 SETUP_LABEL = "Include screen configuration"
 LOG_LABEL = "Include logs"
 # Owner, 14 Dec 2026: reports are posted by the player on our Discord; the app copies the message and opens the forum.
-REPORT_HEAD = ("Reports go to the bugs forum on our Discord. Join the server to post: the button copies your report "
-               "and opens the forum.")
+REPORT_HEAD = "Post your bug report in bug-reports on our Discord."
 SECURITY_LINE = "Have a security problem? Don't post it, email it."
 COPY_BTN = "Copy and open Discord"
-BUG_COPIED = ("✔ Copied. Open Discord, navigate to Bug Reports, New Post, Ctrl+V or paste as the message text. "
-              "Then attach screenshots.")
+BUG_COPIED = "✓ Copied. In Discord, open bug-reports, click New Post and press Ctrl+V."
+BUG_NOT_COPIED = "Couldn't copy your report. Try again."
 SHOT_HEAD = "Screenshots are encouraged to help figure out your problem."
 SHOT_LINES = ("Windows: Win+Shift+S, then Ctrl+V in Discord.", "Linux: your desktop's screenshot key.")
 # Owner, 13 Dec 2026: malware comments on app issues. The same words close every issue the board opens.
@@ -354,7 +353,7 @@ class FeedbackPage:
         self.run_bg(lambda: sysinfo.report_part(root), done)
 
     def bug_copy(self):
-        """Owner, 14 Dec: the report goes to the clipboard and the Bug Reports forum opens; the player posts it.
+        """Owner, 14 Dec: the report goes to the clipboard and the bug-reports forum opens; the player posts it.
         Nothing is sent by the app. Returns the copied message, or None when the form isn't ready."""
         if not fieldmark.ok_in(getattr(self, "bug_win", None) or self.root):     # owner, 9 Dec: no links
             return None
@@ -365,16 +364,16 @@ class FeedbackPage:
         from .privacy import scrub_names
         text = reportmsg.message("Bug", scrub_names(self._bug_val("title")), body)
         from .about_page import BUGS_INVITE
-        return self._copy_and_open(text, BUGS_INVITE, self.bug_msg, BUG_COPIED)
+        return self._copy_and_open(text, BUGS_INVITE, self.bug_msg, BUG_COPIED, BUG_NOT_COPIED)
 
-    def _copy_and_open(self, text, invite, msg, copied):
+    def _copy_and_open(self, text, invite, msg, copied, not_copied):
         """One press: the message onto the clipboard, then the forum's invite in the browser."""
         try:
             self.root.clipboard_clear()
             self.root.clipboard_append(text)
         except tk.TclError:
             buglog.caught()
-            msg.config(text="Couldn't copy your report. Try again.", fg=C["red"])
+            msg.config(text=not_copied, fg=C["red"])
             return None
         try:
             webbrowser.open(invite)
@@ -384,9 +383,9 @@ class FeedbackPage:
         return text
 
     # ================================================================ Suggest a Feature or Improvement
-    IDEA_INTRO = ("Ideas go to the feature suggestions forum on our Discord. Join the server to post: the button copies "
-                  "your idea and opens the forum.")
-    IDEA_COPIED = "✔ Copied. Open Discord, navigate to Feature Suggestions, New Post, Ctrl+V or paste as the message text."
+    IDEA_INTRO = "Post your idea in feature-or-improvement on our Discord."
+    IDEA_COPIED = "✓ Copied. In Discord, open feature-or-improvement, click New Post and press Ctrl+V."
+    IDEA_NOT_COPIED = "Couldn't copy your idea. Try again."
     IDEA_CREDIT = "If your idea ships, What's new and the README thank you by this name. Leave it empty for no credit."
 
     def idea_text(self, what, why, credit):
@@ -512,7 +511,7 @@ class FeedbackPage:
         self.idea_prev.config(state="disabled")
 
     def idea_copy(self):
-        """Owner, 14 Dec: the idea goes to the clipboard and the Feature Suggestions forum opens; the player posts it.
+        """Owner, 14 Dec: the idea goes to the clipboard and the feature-or-improvement forum opens; the player posts it.
         Returns the copied message, or None when the form isn't ready."""
         if not fieldmark.ok_in(getattr(self, "idea_win", None) or self.root):    # owner, 9 Dec: no links
             return None
@@ -522,4 +521,4 @@ class FeedbackPage:
         body = self.idea_text(self._idea_val("what"), self._idea_val("why"), self._idea_val("credit"))
         text = reportmsg.message("Idea", scrub_names(self._idea_val("title")), body)
         from .about_page import IDEAS_INVITE
-        return self._copy_and_open(text, IDEAS_INVITE, self.idea_msg, self.IDEA_COPIED)
+        return self._copy_and_open(text, IDEAS_INVITE, self.idea_msg, self.IDEA_COPIED, self.IDEA_NOT_COPIED)

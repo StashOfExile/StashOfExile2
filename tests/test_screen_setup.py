@@ -258,7 +258,7 @@ class LogBox(Form):
 
 
 class Discord(Form):
-    """Owner, 14 Dec: one press copies the report and opens the Bug Reports forum. The app sends nothing."""
+    """Owner, 14 Dec: one press copies the report and opens the bug-reports forum. The app sends nothing."""
     def open_filled(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
             self.h.bug_report_open()

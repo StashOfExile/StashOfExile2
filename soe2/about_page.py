@@ -14,7 +14,7 @@ from .features_page import GAME_LOG_LINE
 
 GITHUB_URL = f"https://github.com/{REPO}"
 DISCORD_URL = "https://discord.gg/8dwn9kaGNr"
-# Owner, 14 Dec: each report button opens its own forum on the Discord.
+# Owner, 14 Dec: each report button opens its own forum on the Discord: bug-reports, feature-or-improvement.
 BUGS_INVITE = "https://discord.gg/dvHbYdkAhy"
 IDEAS_INVITE = "https://discord.gg/JVgMCrRCgw"
 SECURITY_EMAIL = "stashofexile@gmail.com"
