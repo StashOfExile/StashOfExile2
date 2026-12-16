@@ -47,6 +47,12 @@ FILLER = re.compile(r"\b(seamless(ly)?|robust|powerful|simply|just|easily|really
                     r"will appear|appears? here|shows? (up )?here|get started|at once|"
                     r"change (?:it|them|this|these|that) later|can be changed later|you can always|don'?t worry)\b",
                     re.I)
+# 16 Dec 2026 owner: no vague time words, say the real time or nothing; "Click to" is filler. "as soon as" names
+# the moment and "too soon" is the board's own refusal word, matched as a key. REPORT_ONLY: these print but don't fail
+# until the owner's rule-check cards on the strings already there are answered; then they join FILLER.
+VAGUE_TIME = re.compile(r"\bright away\b|(?<!too )(?<!as )\bsoon\b", re.I)
+CLICK_TO = re.compile(r"(?<![-+])\bclick to\b", re.I)
+REPORT_ONLY = (("vague time word", VAGUE_TIME), ("Click to", CLICK_TO))
 FILLER_OK = re.compile(r"\bjust (now|rated)\b|Robust (Crossbow|\b)", re.I)
 FILLER_SKIP = ("soe2/greetings.py", "soe2/whatsnew.py", "soe2/class_icons.py", "soe2/stashlayouts.py")       # credits put a person's or a project's name in brackets after the work
 
@@ -196,6 +202,29 @@ def built_hits():
     return out
 
 
+def report_hits():
+    """Strings that break a REPORT_ONLY rule, as rule, relative path, line and the string."""
+    out = []
+    for p in files():
+        rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+        if rel in FILLER_SKIP or not os.path.exists(p):
+            continue
+        src = open(p, encoding="utf-8").read()
+        try:
+            docs = doc_lines(ast.parse(src))
+        except SyntaxError:
+            continue
+        for t in tokenize.generate_tokens(io.StringIO(src).readline):
+            if tokenize.tok_name[t.type] not in ("STRING", "FSTRING_MIDDLE") or t.start[0] in docs:
+                continue
+            if re.match(r"^[rRbB]{1,2}['\"]", t.string) or t.string.strip("'\" ") in ("too soon",):
+                continue
+            for name, rx in REPORT_ONLY:
+                if rx.search(t.string):
+                    out.append((name, rel, t.start[0], t.string.strip()))
+    return out
+
+
 def key(rel, s):
     return f"{rel}\t{' '.join(s.split())}"
 
@@ -230,6 +259,11 @@ def main(argv):
         for r, ln, s in new:
             print(f"  {r}:{ln}: {s[:140]}")
         return 1
+    rep = report_hits()
+    if rep:
+        print(f"Report only, waiting on the owner's rule-check cards: {len(rep)} strings")
+        for name, r, ln, s in rep:
+            print(f"  {name}: {r}:{ln}: {s[:120]}")
     print(f"UI text: no new parenthesis asides ({len(base)} older ones and {len(built_base)} built ones in the "
           "baselines to rewrite)")
     return 0
