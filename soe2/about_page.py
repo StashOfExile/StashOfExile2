@@ -14,9 +14,9 @@ from .features_page import GAME_LOG_LINE
 
 GITHUB_URL = f"https://github.com/{REPO}"
 DISCORD_URL = "https://discord.gg/8dwn9kaGNr"
-# Owner, 14 Dec: each report button opens its own forum on the Discord: bug-reports, feature-or-improvement.
-BUGS_INVITE = "https://discord.gg/dvHbYdkAhy"
-IDEAS_INVITE = "https://discord.gg/JVgMCrRCgw"
+# Owner, 15 Dec: both report buttons open the permanent SoE2 invite; the copied text names the forum to post in.
+BUGS_INVITE = "https://discord.gg/VjghC8qVjJ"
+IDEAS_INVITE = "https://discord.gg/VjghC8qVjJ"
 SECURITY_EMAIL = "stashofexile@gmail.com"
 DISCORD = "#5865F2"
 DISCORD_HOVER = "#4752c4"
