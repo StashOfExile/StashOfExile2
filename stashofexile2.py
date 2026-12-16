@@ -2,7 +2,7 @@ r"""
 StashOfExile2 - a Path of Exile 2 price checker for tablets and jewels, with a window instead of a text dump.
 Free software under the GNU AGPL v3.0 (see LICENSE; up to 2.129.4: GNU GPL v3.0). Written by an AI (Claude, by Anthropic) under a human's direction.
 
-VERSION 3.4.8
+VERSION 3.4.9
   How versions are numbered (from 2.0.0 on):
     MAJOR.MINOR.PATCH.  The 22 betas ended here: this build is 2.0.0. From now on every build gets a plain number:
       2.0.1, 2.0.2 ...  fixes (nothing new to learn)
@@ -19,6 +19,10 @@ VERSION 3.4.8
   version (settings.json, session.json, modbook.json, mod_rules.json, wealth.json, tabs.txt ...).
 
 VERSION HISTORY
+  3.4.9
+       - Game Search Compare: the Changes view
+       - Report a Bug and Suggest open our Discord; Save logs; Usage Statistics, off until you turn it on
+       - The app should no longer keep running after you quit it
   3.4.8
        - Potential fix for Overlay windows losing their place on a screen left of or above your main screen
        - The Dashboard should no longer ask you to turn on a new page that's already on
@@ -4031,7 +4035,7 @@ THE "LEARNING" PART
 import os
 import sys
 
-APP_VERSION = "3.4.8"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
+APP_VERSION = "3.4.9"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
