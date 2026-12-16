@@ -1110,13 +1110,19 @@ class TrackerPage:
             s.pause(g["gone"] if g["seen"] else now)          # the time after the game went doesn't count
             g["paused"] = True
             self.tk_pause_btn.config(text="Resume")
-        self.tracker_game_ask()
+        self.tracker_game_ask(seen=g["seen"])
         return "ask"
 
-    def tracker_game_ask(self):
-        msg = "Path of Exile 2 closed or crashed. End this session?"
+    def tracker_game_ask(self, seen=True):
+        """seen: the game was seen during this app run and then went. Not seen: a session kept from the last time
+        the app ran and the game never showed up, so nothing closed or crashed. Owner's words, 16 Dec 2026."""
+        if seen:
+            msg = "Path of Exile 2 closed or crashed. End this session?"
+            toast = msg + " The time since it closed isn't counted."
+        else:
+            msg = toast = "Your last session is still open. End it?"
         self._tk_strip(msg, [("End session", self.tracker_game_end), ("Keep it going", self.tracker_game_keep)])
-        self.tk_game_toast = self.app_toast(msg + " The time since it closed isn't counted.", "Session",
+        self.tk_game_toast = self.app_toast(toast, "Session",
                                             actions=[("End session", self.tracker_game_end),
                                                      ("Keep it going", self.tracker_game_keep)], secs=600)
 
