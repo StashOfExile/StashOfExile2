@@ -45,6 +45,20 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.9": {
+        "lead": [
+            ("✦", "New", [
+                ("★", "Game Search Compare: pick any two patches and see what changed, card by card, in the new Changes view."),
+                ("•", "Report a Bug and Suggest a Feature or Improvement now open our Discord forums, bug-reports and feature-or-improvement."),
+                ("•", "Save logs on the Report a Bug form saves one file of the app's logs to attach to your post, with character and account names, chat and whispers taken out."),
+                ("•", "Usage Statistics, a new switch in Settings › Privacy & community, is off until you turn it on. Once a week it sends which pages you opened and which tools you used, and how often. No ID."),
+            ]),
+            ("✓", "Fixed", [
+                ("•", "The app should no longer keep running after you quit it."),
+                ("•", "Potential fix for the Campaign Helper's act times leaving out a long stay in one zone."),
+            ]),
+        ],
+    },
     "3.4.8": {
         "lead": [
             ("✦", "New", [
