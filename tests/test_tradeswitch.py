@@ -56,7 +56,7 @@ class Switch(unittest.TestCase):
         self.assertTrue(TS.off())
         direct = mock.Mock(status_code=200, headers={"X-SOE2-Trade": "on"})
         ninja.forget()
-        with mock.patch.object(ninja, "bases", lambda: [ninja.DIRECT]), \
+        with mock.patch.object(ninja, "bases", lambda: ["https://elsewhere.example"]), \
                 mock.patch.object(ninja.requests, "get", return_value=direct):
             ninja.get("/poe2/api/economy/leagues")
         self.assertTrue(TS.off(), "only the board's own answer counts, never another site's")

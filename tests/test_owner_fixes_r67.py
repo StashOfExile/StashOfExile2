@@ -278,16 +278,28 @@ class ViewsEveryWidth(unittest.TestCase):
 
 
 class NinjaThroughTheBoard(unittest.TestCase):
-    """3.3.0 owner: poe.ninja asks desktop apps to come through their own server - the board first, then poe.ninja."""
-    def test_order(self):
+    """Owner, 16 Dec 2026: poe.ninja only through the board. Its API page asks desktop apps to use their own server."""
+    def test_board_only(self):
         from unittest import mock
         from soe2 import ninja, board
         with mock.patch.dict(os.environ, {"SOE2_NINJA": ""}), \
                 mock.patch.object(board, "configured", return_value=True), \
                 mock.patch.object(board, "url", return_value="https://b.example"):
-            self.assertEqual(ninja.bases(), ["https://b.example/ninja", "https://poe.ninja"])
+            self.assertEqual(ninja.bases(), ["https://b.example/ninja"])
 
-    def test_board_down_falls_back(self):
+    def test_no_board_no_request(self):
+        from unittest import mock
+        from soe2 import ninja, board
+        ninja.forget()
+        self.addCleanup(ninja.forget)
+        with mock.patch.dict(os.environ, {"SOE2_NINJA": ""}), \
+                mock.patch.object(board, "configured", return_value=False), \
+                mock.patch.object(ninja.requests, "get") as get:
+            with self.assertRaises(ninja.NinjaDown):
+                ninja.get("/poe2/api/economy/leagues")
+        get.assert_not_called()
+
+    def test_board_down_asks_nobody_else(self):
         from unittest import mock
         import requests
         from soe2 import ninja
@@ -295,13 +307,19 @@ class NinjaThroughTheBoard(unittest.TestCase):
 
         def fake(url, **k):
             seen.append(url)
-            if url.startswith("https://b.example"):
-                raise requests.ConnectionError("down")
-            return mock.Mock(status_code=200)
-        with mock.patch.object(ninja, "bases", return_value=["https://b.example/ninja", "https://poe.ninja"]), \
+            raise requests.ConnectionError("down")
+        ninja.forget()
+        self.addCleanup(ninja.forget)
+        with mock.patch.object(ninja, "bases", return_value=["https://b.example/ninja"]), \
                 mock.patch.object(requests, "get", side_effect=fake):
-            self.assertEqual(ninja.get("/poe2/api/economy/leagues").status_code, 200)
-        self.assertEqual(seen[-1], "https://poe.ninja/poe2/api/economy/leagues")
+            with self.assertRaises(requests.ConnectionError):
+                ninja.get("/poe2/api/economy/leagues")
+        self.assertEqual(seen, ["https://b.example/ninja/poe2/api/economy/leagues"])
+
+    def test_no_poe_ninja_address_in_the_code(self):
+        src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "soe2", "ninja.py"),
+                   encoding="utf-8").read()
+        self.assertNotIn("https://poe.ninja", src)
 
 
 class ListingHybridsAndPassives(unittest.TestCase):
@@ -321,16 +339,16 @@ class ListingHybridsAndPassives(unittest.TestCase):
 
 
 class NinjaBoardRefuses(unittest.TestCase):
-    def test_401_falls_back(self):
+    def test_refused_answer_is_returned_not_sent_elsewhere(self):
         from unittest import mock
         import requests
         from soe2 import ninja
-
-        def fake(url, **k):
-            return mock.Mock(status_code=401 if url.startswith("https://b.example") else 200)
-        with mock.patch.object(ninja, "bases", return_value=["https://b.example/ninja", "https://poe.ninja"]), \
-                mock.patch.object(requests, "get", side_effect=fake):
-            self.assertEqual(ninja.get("/poe2/api/economy/leagues").status_code, 200)
+        ninja.forget()
+        self.addCleanup(ninja.forget)
+        with mock.patch.object(ninja, "bases", return_value=["https://b.example/ninja"]), \
+                mock.patch.object(requests, "get", return_value=mock.Mock(status_code=401)) as get:
+            self.assertEqual(ninja.get("/poe2/api/economy/leagues").status_code, 401)
+        self.assertEqual(get.call_count, 1)
 
 
 class AddModSides(unittest.TestCase):
