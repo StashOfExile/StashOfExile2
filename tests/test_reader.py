@@ -206,7 +206,7 @@ class Memory(Mem):
         self.assertFalse(mem.teach(line_pic("least..."), "It's dry at least...", R.Hit("Sloughed Gully", 0, 0, "part")))
         self.assertEqual(mem._load(), {})
 
-    def test_a_picture_like_another_entrys_is_kept_by_neither(self):
+    def test_a_picture_like_another_entry_is_kept_by_neither(self):
         mem = R.memory("rumor-row")
         mem.teach(line_pic("Cold as ice..."), "Cold as ice...")
         self.assertFalse(mem.teach(elsewhere(line_pic("Cold as ice..."), 1.0), "Sulphite!"))

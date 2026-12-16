@@ -1,0 +1,14 @@
+extends: existence
+message: "Filler: cut '%s' or say the fact."
+level: error
+ignorecase: true
+tokens:
+  - seamless(?:ly)?
+  - robust
+  - powerful
+  - simply
+  - easily
+  - please note
+  - it is important to note
+  - click to
+  - "one click:"

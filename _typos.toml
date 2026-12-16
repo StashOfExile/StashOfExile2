@@ -1,0 +1,36 @@
+# Spelling check for code, docs and text players read. Game data comes from the game and its data sources:
+# their spelling stays as written, so those files are skipped and game words are allowed.
+[files]
+extend-exclude = [
+  "*.json", "snapshots/", "data/", "board/node_modules/", "tests/fixtures/", "tests/data/",
+  "soe2/cleanwords.json", "themes/", "*.svg", "*.lock", "package-lock.json",
+  "tools/check_spelling.py", "tools/build_cleanwords.mjs", "board/test/bugs.test.mjs",
+]
+
+[default]
+# Words the game, its players or our own code use on purpose.
+extend-ignore-re = [
+  "(?i)\\bsomethin'|\\bnothin'|\\bmornin'|\\bmappin'",
+  "[A-Za-z0-9+/]{40,}={0,2}",
+  "\"Div-ine to see you",
+]
+
+extend-ignore-identifiers-re = [
+  # Short local names in our code, not words.
+  "^_?(anc|tabl|fo|ot|setp|hsa|iy|ix|cmo|nwe|allk|thn|ands|recard|EDE|OME)$",
+]
+
+[default.extend-words]
+strat = "strat"
+strats = "strats"
+implicits = "implicits"
+implicit = "implicit"
+alikes = "alikes"
+nd = "nd"
+pn = "pn"
+ba = "ba"
+prosperos = "prosperos"
+classe = "classe"
+ome = "ome"
+# A word from the board's own block list.
+sandnig = "sandnig"

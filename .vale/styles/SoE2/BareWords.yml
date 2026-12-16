@@ -1,0 +1,8 @@
+extends: existence
+message: "Who, what, when: say which '%s'."
+level: suggestion
+ignorecase: true
+tokens:
+  - info
+  - some
+  - may

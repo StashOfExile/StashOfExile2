@@ -1,0 +1,10 @@
+extends: existence
+message: "No reassurance: say what the thing is or does, then stop. Cut '%s'."
+level: error
+ignorecase: true
+tokens:
+  - change (?:it|them|this|that) later
+  - can be changed later
+  - you can always
+  - don'?t worry
+  - get started
