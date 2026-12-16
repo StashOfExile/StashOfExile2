@@ -1083,6 +1083,10 @@ class Page(unittest.TestCase):
                 return {"lines": []}
         orig_get = W.requests.get
         W.requests.get = lambda *a_, **k: (sent.append(k.get("headers") or {}), R())[1]
+        from soe2 import ninja
+        orig_bases = ninja.bases
+        ninja.bases = lambda: ["https://board.test/ninja"]         # A86: prices come only through the board
+        ninja.forget()
         try:
             wp2 = W.WealthPrices()
             wp2.src, wp2.etags, wp2.parts = "Standard", {"UniqueTablets": "e1", "UniqueRelics": "e1"}, {
@@ -1091,6 +1095,8 @@ class Page(unittest.TestCase):
             wp2._get("UniqueRelics", "Standard")
         finally:
             W.requests.get = orig_get
+            ninja.bases = orig_bases
+            ninja.forget()
         self.assertNotIn("If-None-Match", sent[0], "no pictures yet: asked in full")
         self.assertEqual(sent[1].get("If-None-Match"), "e1", "with pictures: the ETag as before")
 
