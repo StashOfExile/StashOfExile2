@@ -91,6 +91,29 @@ class UniqueCard(unittest.TestCase):
         self.assertEqual(sent, [])
         self.assertIsNone(p.age())
 
+    # A86: a ★ unique in the Ritual favours window gets its poe.ninja price; none when the list is old.
+    def rows(self, prices):
+        from soe2 import wealth
+        got = []
+        row = {"name": "Headhunter", "score": 0.9, "box": (0, 0, 40, 40), "belt": True}
+        with mock.patch.object(wealth, "WPRICES", prices), \
+                mock.patch.object(self.app, "favours_show", lambda g, rows, best=None: got.append((rows, best))):
+            self.app.ev_favours((0, 0, 100, 100), [row])
+        return got[0]
+
+    def test_star_unique_priced(self):
+        prices = Prices()
+        prices.named = lambda n: None
+        rows, best = self.rows(prices)
+        self.assertEqual(rows[0]["each"], 120.0)
+        self.assertIs(best, rows[0])
+
+    def test_old_list_star_has_no_price(self):
+        prices = Prices(age=7 * 3600)
+        prices.named = lambda n: None
+        rows, _best = self.rows(prices)
+        self.assertIsNone(rows[0]["each"])
+
 
 if __name__ == "__main__":
     unittest.main()
