@@ -169,13 +169,14 @@ class Rates:
         if not self.error:
             return ""
         if self.unreachable():
-            return "poe.ninja can't be reached. Check your connection."
+            from .ninja import OFFLINE
+            return OFFLINE
         return "poe.ninja sent no prices. The app tries again later."
 
     def unreachable(self):
         """True when the last fetch failed to reach poe.ninja at all: no connection, a timeout, a name not found."""
-        low = (self.error or "").lower()
-        return any(w in low for w in ("connection", "timed out", "timeout", "max retries", "resolve", "unreachable"))
+        from .ninja import offline
+        return offline(self.error)
 
     def status_text(self):
         a = self.age()

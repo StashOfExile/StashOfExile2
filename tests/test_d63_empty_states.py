@@ -21,7 +21,7 @@ class Unreachable(unittest.TestCase):
             r.error = err
             self.assertIs(r.unreachable(), out, err)
         r.error = "Read timed out"
-        self.assertEqual(r.problem(), "poe.ninja can't be reached. Check your connection.")
+        self.assertEqual(r.problem(), "Unable to fetch prices: server offline.")             # A86, owner's words
 
 
 class History(unittest.TestCase):

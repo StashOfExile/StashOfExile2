@@ -114,6 +114,15 @@ class UniqueCard(unittest.TestCase):
         rows, _best = self.rows(prices)
         self.assertIsNone(rows[0]["each"])
 
+    def test_server_off_says_so_in_the_owners_words(self):
+        from soe2 import ninja
+        from soe2.rates import Rates
+        r = Rates.__new__(Rates)
+        r.error = str(ninja.NinjaDown("the community server is off"))
+        self.assertEqual(r.problem(), "Unable to fetch prices: server offline.")
+        self.assertTrue(ninja.offline("HTTPSConnectionPool: Max retries exceeded"))
+        self.assertFalse(ninja.offline("poe.ninja sent no currency prices"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,7 +14,7 @@ class Problem(unittest.TestCase):
     def test_connection_error_in_plain_words(self):
         r = Rates.__new__(Rates)
         r.error, r.table, r.fetched = "HTTPConnectionPool(host='127.0.0.1', port=9): Max retries exceeded with url: /x", {}, 0
-        self.assertEqual(r.problem(), "poe.ninja can't be reached. Check your connection.")
+        self.assertEqual(r.problem(), "Unable to fetch prices: server offline.")             # A86, owner's words
         self.assertNotIn("HTTPConnectionPool", r.status_text())
 
     def test_no_error_no_words(self):

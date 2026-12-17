@@ -23,6 +23,17 @@ def forget():
         _kept.clear()
 
 
+# Owner's words, 16 Dec 2026: what a player sees when the community server doesn't answer.
+OFFLINE = "Unable to fetch prices: server offline."
+_DOWN_WORDS = ("connection", "timed out", "timeout", "max retries", "resolve", "unreachable", "community server")
+
+
+def offline(err):
+    """Is this fetch error text the server not answering, rather than a bad answer?"""
+    low = str(err or "").lower()
+    return any(w in low for w in _DOWN_WORDS)
+
+
 class NinjaDown(requests.ConnectionError):
     """No way to poe.ninja's prices: the board is off or not answering. A ConnectionError, so every caller that
     already handles a failed download handles this one too."""
