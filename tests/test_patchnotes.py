@@ -91,6 +91,8 @@ class Rows(unittest.TestCase):
         n = {"title": "x", "url": "https://store.steampowered.com/news/app/2694490/view/1", "at": 1788393600}
         self.assertEqual(PN.source_of(n), "Steam")
         self.assertEqual(PN.source_of({"url": "https://www.pathofexile.com/forum/view-thread/1"}), "GGG Forum")
+        # A91: the SoE2 bot's posts from GGG's Discord link to pathofexile2.com
+        self.assertEqual(PN.source_of({"url": "https://www.pathofexile2.com/forum/view-thread/2"}), "GGG Forum")
         self.assertRegex(PN.day_of(n), r"^[A-Z][a-z]{2}, [A-Z][a-z]+ \d{1,2}, 20\d\d$")
 
     def test_new_after_the_first_list_until_opened(self):
