@@ -3,7 +3,7 @@ message: "No vague time words: say the real time, or nothing. Cut '%s'."
 level: error
 ignorecase: true
 tokens:
-  - at once
+  - at\sonce
   - right away
   - soon
 exceptions:
