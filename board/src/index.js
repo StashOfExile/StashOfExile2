@@ -1745,8 +1745,8 @@ async function eventCheckNow(env, me) {
 // events: end
 
 // ------------------------------------------------------------------ 3.3.0 owner: patch notes, from Steam
-// 3.4.1 owner (outside audits): the patch notes come from the game's Steam news feed only (steamCheck), never from
-// GGG's forum pages, so neither the board nor any app reads the game's website. A notes list is only ever added to.
+// 3.4.1 owner (outside audits): neither the board nor any app reads the game's website. Notes come from the game's
+// Steam news feed, steamCheck, and since A91 from the SoE2 bot's posts, patchBotSend. A notes list is only ever added to.
 // A post naming a 3.x version is Path of Exile 1 and is left out. GET /patchnotes: the list, for everyone.
 // patch notes: start
 const PATCH_KEEP = 60, PATCH_QUIET = 7 * 86400;
@@ -1796,7 +1796,38 @@ function patchMerge(kept, found, nowSecs) {
   const list = [...by.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, PATCH_KEEP);
   return { list, added };
 }
+// A91, owner 17 Dec 2026: GGG's own forum posts, hotfixes included, reach the board from the SoE2 bot, which reads
+// them from GGG's Discord announcements. The board still never asks GGG's website: it keeps the bot's title and link.
+// Only pathofexile2.com links with a patch notes, hotfix or restart title get in; Path of Exile 1 never does.
+const PATCH_BOT_TITLE = /\b(patch notes?|hotfix(es)?|restart)\b/i;
+function patchBotPost(d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return { why: "bad post" };
+  const title = patchText(d.title).slice(0, 160), url = patchText(d.url);
+  if (!title || !PATCH_BOT_TITLE.test(title) || !patchIsPoe2(title)) return { why: "not a Path of Exile 2 patch post" };
+  if (!/^https:\/\/(www\.)?pathofexile2\.com\//i.test(url) || !linkOk(url, "news")) return { why: "not a pathofexile2.com link" };
+  const at = Math.floor(Number(d.at) || 0);
+  return { note: { title, url, at: at > 0 ? at : 0 } };
+}
 // patch notes: end
+async function patchBotSend(req, env) {
+  const key = env.PATCH_BOT_KEY;
+  if (!key || String(key).length < 32) return fail(503, "Patch posts aren't set up on the board yet.");
+  const t = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") || "");
+  if (!t || !sameText(t[1], key)) return fail(403, "not allowed");
+  if (!(await allowance(env, "patch_bot", "bot", 200))) return fail(429, "too many patch posts today");
+  let d;
+  try { d = await readBody(req); } catch (_e) { return fail(400, "bad post"); }
+  const { note, why } = patchBotPost(d);
+  if (!note) return json({ added: 0, skipped: why });
+  const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
+  const m = patchMerge(kept, [note], now());
+  if (m.added) {
+    await metaSet(env, "patch_notes", JSON.stringify(m.list));
+    await metaSet(env, "patch_new_at", now());
+    await patchUnsnap(env);
+  }
+  return json({ added: m.added });
+}
 async function patchList(env, me) {
   const notes = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
   const out = { notes };
@@ -2195,6 +2226,7 @@ export default {
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);
       if (path === "/bugs" && req.method === "POST") return bugReport(req, env);
+      if (path === "/patchnotes/bot" && req.method === "POST") return patchBotSend(req, env);   // A91: the SoE2 bot only
       if (path === "/errors" && req.method === "POST") return errorBatch(req, env);       // 2.137.0
 
       const me = await who(req, env);

@@ -21,7 +21,7 @@ def source_of(n):
     u = str(n.get("url") or "")
     if "steam" in u.lower():                         # Steam's feed links through its own CDN, not steampowered.com
         return "Steam"
-    if "pathofexile.com" in u:
+    if "pathofexile.com" in u or "pathofexile2.com" in u:     # A91: GGG's forum posts reach the board through our bot
         return "GGG Forum"
     return ""
 

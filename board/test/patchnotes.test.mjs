@@ -9,7 +9,7 @@ import { linkOk } from "../src/links.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
 const code = src.slice(src.indexOf("// patch notes: start"), src.indexOf("// patch notes: end"));
-const { patchMerge, patchIsPoe2 } = new Function("linkOk", code + "; return { patchMerge, patchIsPoe2 };")(linkOk);
+const { patchMerge, patchIsPoe2, patchBotPost } = new Function("linkOk", code + "; return { patchMerge, patchIsPoe2, patchBotPost };")(linkOk);
 assert.ok(readFileSync(join(here, "../wrangler.toml"), "utf8").includes("crons"), "the board runs once an hour");
 
 const S = "https://store.steampowered.com/news/app/2694490/view/";
@@ -36,4 +36,29 @@ assert.equal(list.length, 3, "a hotfix is its own entry");
 ({ list, added } = patchMerge(list, [{ title: "0.6.0 Patch Notes", url: "https://example.com/0.6.0", at: 20 }], 4000));
 assert.equal(added, 0, "a link from another site is left out");
 assert.ok(!/pathofexile\.com\/forum|patchCheck|patchfeed/.test(src), "the board never reads GGG's forum");
+
+// A91: GGG's forum posts from the SoE2 bot, title and link only
+const F = "https://www.pathofexile2.com/forum/view-thread/";
+assert.ok(patchBotPost({ title: "1.0.0c Hotfix", url: F + "100", at: 50 }).note, "a hotfix gets in");
+assert.ok(patchBotPost({ title: "Path of Exile 2: 1.0.1 Patch Notes", url: "https://pathofexile2.com/forum/view-thread/101" }).note);
+assert.ok(patchBotPost({ title: "Realm restart at 4pm", url: F + "102" }).note, "a restart gets in");
+assert.ok(!patchBotPost({ title: "3.28.0d Hotfix", url: F + "103" }).note, "Path of Exile 1 never gets in");
+assert.ok(!patchBotPost({ title: "Hotfix 1.0.0c", url: "https://www.pathofexile.com/forum/view-thread/104" }).note,
+  "only pathofexile2.com links");
+assert.ok(!patchBotPost({ title: "Community Spotlight", url: F + "105" }).note, "not a patch post");
+assert.ok(!patchBotPost({ title: "1.0.0c Hotfix", url: "http://www.pathofexile2.com/forum/view-thread/106" }).note, "https only");
+assert.ok(!patchBotPost({ title: "1.0.0c Hotfix", url: "https://evil.example/?u=https://www.pathofexile2.com/" }).note);
+assert.ok(!patchBotPost(null).note && !patchBotPost([]).note);
+assert.equal(patchBotPost({ title: "<b>1.0.0c</b> Hotfix", url: F + "107" }).note.title, "1.0.0c Hotfix", "plain text only");
+// the same patch from Steam and from the bot is one entry
+let both = patchMerge([], [{ title: "1.0.0c Hotfix", url: S + "200", at: 40 }], 5000).list;
+both = patchMerge(both, [patchBotPost({ title: "1.0.0c Hotfix", url: F + "201", at: 41 }).note], 5001);
+assert.equal(both.list.length, 1, "deduped by version against the Steam feed");
+assert.equal(both.added, 0);
+both = patchMerge(both.list, [patchBotPost({ title: "1.0.0d Hotfix", url: F + "202", at: 42 }).note], 5002);
+assert.equal(both.added, 1, "a hotfix Steam never posted gets in");
+assert.ok(/path === "\/patchnotes\/bot" && req\.method === "POST"/.test(src), "the bot's endpoint");
+const send = src.slice(src.indexOf("async function patchBotSend"), src.indexOf("async function patchList"));
+assert.ok(send.includes("sameText(t[1], key)") && send.includes("String(key).length < 32"), "a 32+ character shared key");
+assert.ok(!/fetch\(/.test(send), "the board fetches nothing for a bot post");
 console.log("patchnotes: ok");
