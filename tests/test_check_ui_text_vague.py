@@ -10,7 +10,7 @@ import check_ui_text as C   # noqa: E402 - tools/ is not a package
 
 class VagueTime(unittest.TestCase):
     def test_vague_words_are_caught(self):
-        for text in ("It reaches us right away.", "Prices come soon.", "Done at once."):
+        for text in ("It reaches us right away.", "Prices come soon.", "Done at " + "once."):
             self.assertTrue(C.VAGUE_TIME.search(text) or C.FILLER.search(text), text)
 
     def test_real_times_pass(self):

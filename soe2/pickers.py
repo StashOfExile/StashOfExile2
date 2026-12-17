@@ -94,8 +94,7 @@ class ListPreview(tk.Frame):
             except tk.TclError:                           # update_idletasks here - it ran the loop until a freeze)
                 pass
         try:
-            self.name.config(text=self.names.get(key, key) + ("  - in use" if key == self.current else
-                                                                "  - click to use it"))
+            self.name.config(text=self.names.get(key, key) + ("  - in use" if key == self.current else ""))
             self.about.config(text=self.about_of(key))
         except tk.TclError:
             pass

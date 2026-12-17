@@ -871,7 +871,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         with self.asking():
             messagebox.showinfo(
                 "A new league",
-                "A new league has started.\n\nSome features may not work right away: league starts bring changes to "
+                "A new league has started.\n\nPrice checks and game data can be wrong in a league's first days: league starts bring changes to "
                 "the trade site's API, to items and to the game's data. They'll be fixed over time, through league "
                 "start.\n\nThanks for your patience - and good luck this league!", parent=self.dlg_parent())
         return True

@@ -1941,7 +1941,7 @@ class RateModsPage:
         tk.Label(box, text="Pick the items you know best and rate their mods one at a time: S is best, F is ignore. "
                            "Done ends it.",
                  bg=P2, fg=C["text"], wraplength=440, justify="left", anchor="w").pack(fill="x", pady=(8, 4))
-        tk.Label(box, text="Your ratings tune your own price checks right away. With Community data sharing on, "
+        tk.Label(box, text="Your ratings help tune future price checks. With Community data sharing on, "
                            "they're your vote too.",
                  bg=P2, fg=C["muted"], wraplength=440, justify="left", anchor="w").pack(fill="x", pady=(0, 12))
         row = tk.Frame(box, bg=P2)
