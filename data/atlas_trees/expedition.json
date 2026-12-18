@@ -4,7 +4,7 @@
  "name": "Expedition",
  "game_tree": "Expedition",
  "root": "25844",
- "game_version": "1.0.0.2.8",
+ "game_version": "1.0.0.5.3",
  "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
  "nodes": [
   {
