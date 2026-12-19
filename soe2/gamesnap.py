@@ -184,16 +184,17 @@ def short(version):
 
 def label(version):
     """r75 owner (Old vs New by league and patch): "0.5.5.10" -> "Forbidden Rites · 0.5.5.10" - the league whose
-    game version is the longest match (moneymakers.LEAGUE_HISTORY); the bare version when none matches. Owner,
-    14 Dec 2026: Standard's patches, 0.1.x, are named for their update, Early Access."""
+    game version is the longest match (moneymakers.league_history(), A95: with poe.ninja's new leagues); the bare
+    version when none matches. Owner, 14 Dec 2026: Standard's patches, 0.1.x, are named for their update, Early Access."""
     v = str(version or "")
     try:
-        from .moneymakers import LEAGUE_HISTORY
+        from .moneymakers import league_history
+        hist = league_history()
     except Exception:
         return v
     best = ""
     name = ""
-    for lg, gv, update, *_rest in LEAGUE_HISTORY:
+    for lg, gv, update, *_rest in hist:
         if lg == "Standard":
             lg = update
         base = gv[:-2] if gv.endswith(".0") else gv          # ("0.5.0" covers every 0.5.x but 0.5.5)
@@ -320,8 +321,8 @@ def patch_list(path=None):
     if not vs:
         return []
     try:
-        from .moneymakers import LEAGUE_HISTORY
-        leagues = [gv for _lg, gv, *_r in LEAGUE_HISTORY]
+        from .moneymakers import league_history
+        leagues = [gv for _lg, gv, *_r in league_history()]
     except ImportError:
         leagues = []
     return patchdiff.patches(vs, load(vs[-1], path), leagues)

@@ -11,7 +11,7 @@ name: Game data
 
 on:
   schedule:
-    - cron: "23 6 * * *"       # owner, 13 Dec: once a day through Fri 18 Dec, then once a week, on Mondays
+    - cron: "23 6 * * *"       # Worm, 19 Dec: once a day again; it merges only when something changed
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,13 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with: {python-version: "3.14.11"}
 
+      - name: League list, Worm hears in Discord when the app can't learn a league
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          pip install -q "$(grep -i '^requests==' requirements-build.txt || echo requests)"
+          python tools/league_watch.py || true
+
       - name: Get the sources
         run: |
           git clone --depth 1 https://github.com/repoe-fork/poe2.git ../repoe
@@ -46,10 +53,6 @@ jobs:
       - name: Anything new?
         id: new
         run: |
-          # owner, 13 Dec: daily through Fri 18 Dec; after it, a scheduled run goes on only on Mondays
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y%m%d)" -gt 20261218 ] && [ "$(date -u +%u)" != "1" ]; then
-            echo "Weekly now: only Monday's run checks."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
-          fi
           seen=$(python -c "import json;d=json.load(open('data_sources.json'));print(d.get('repoe',''),d.get('pob',''))" 2>/dev/null || echo "")
           if [ "$seen" = "$REPOE $POB" ]; then echo "Nothing new."; echo "go=no" >> "$GITHUB_OUTPUT"; else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
 

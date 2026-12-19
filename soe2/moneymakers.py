@@ -597,6 +597,19 @@ LEAGUE_HISTORY = (
     ("Conquerors of Wraeclast", "1.0.0", "1.0 Release", "2026-12-11", ""),
 )
 
+
+
+def league_history():
+    """A95: LEAGUE_HISTORY and the leagues learned since from poe.ninja's list (soe2/online/leaguefetch.py), newest last."""
+    try:
+        from .core import leaguelist
+        from .online import leaguefetch
+        return leaguelist.history(LEAGUE_HISTORY, leaguefetch.saved())
+    except Exception:
+        from . import buglog
+        buglog.caught()
+        return LEAGUE_HISTORY
+
 # A league's launch, unix seconds UTC, from GGG's announced start: Leaderboards counts nothing dated before it.
 LEAGUE_STARTS = (
     ("Conquerors of Wraeclast", 1797015600),

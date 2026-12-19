@@ -338,7 +338,7 @@ class MoneyMakersPage(StratViews, StratNewPage):
             m.add_radiobutton(label=f"{MM.ALL_LEAGUES}  ({len(rows)})", variable=self.mm_league,
                               value=MM.ALL_LEAGUES, command=lambda: self.mm_league_set(MM.ALL_LEAGUES))
             m.add_separator()
-            live = [lg[0] for lg in MM.LEAGUE_HISTORY if not lg[4]]  # 3.3.0 owner: today's leagues, strats or not
+            live = [lg[0] for lg in MM.league_history() if not lg[4]]  # 3.3.0 owner: today's leagues, strats or not
             names = ([mine] if mine != MM.ALL_LEAGUES else []) + sorted(x for x in set(have) | set(live) if x != mine)
             for lg in names:
                 label = MM.league_text(lg) + ("  (yours)" if lg == mine else "") + f"  ({have.get(lg, 0)})"
