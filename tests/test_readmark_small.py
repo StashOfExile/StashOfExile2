@@ -47,6 +47,28 @@ class ReadMarkSmall(unittest.TestCase):
         self.assertEqual(len(A.card(self.root).rows), 2)
         A.card(self.root).end()
 
+    def test_same_small_box_on_windows_and_linux(self):
+        from unittest import mock
+        got = {}
+        for plat in ("win32", "linux"):
+            with mock.patch.object(sys, "platform", plat):
+                got[plat] = self.size("Reading the item", "Read Key")
+        self.assertEqual(got["win32"], got["linux"])
+
+    def test_reading_the_item_stays_one_second(self):
+        from unittest import mock
+        from soe2 import readmark as RM
+        seen = []
+
+        class Page(RM.ReadMarkPage):
+            root = self.root
+            read_mark = mock.Mock(show=lambda text, rect, secs: seen.append((text, secs)))
+        with mock.patch("soe2.alerts_page.game_rect", return_value=GAME), \
+                mock.patch("soe2.overlay.game_open", return_value=True):
+            Page().ev_read_mark("clipboard", "Ctrl+D", ["Price Checks"])
+            Page().ev_read_mark("screen", "Ctrl+Shift+R", ["Ritual"])
+        self.assertEqual(seen, [("Reading the item", 1.0), ("Reading the screen", 2.0)])
+
 
 if __name__ == "__main__":
     unittest.main()

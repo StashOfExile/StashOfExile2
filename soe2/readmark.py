@@ -15,6 +15,7 @@ import tkinter as tk
 from . import buglog
 
 SECS = 2.0                         # how long the card stays up
+SECS_ITEM = 1.0                    # owner, 19 Dec 2026: "Reading the item" stays 1 second, Windows and Linux alike
 SECS_MISSED = 3.0                  # a copy that didn't land says so a little longer
 EYE = "👁"
 SHOWN = []                         # (tests) every mark's text, in order
@@ -123,7 +124,9 @@ class ReadMarkPage:
         mark = getattr(self, "read_mark", None)
         if mark is None:
             mark = self.read_mark = ReadMark(self.root)
-        return mark.show(card_text(source, what), rect, SECS_MISSED if missed else SECS)
+        title = card_text(source, what)
+        secs = SECS_MISSED if missed else SECS_ITEM if title == "Reading the item" else SECS
+        return mark.show(title, rect, secs)
 
     # Round 18 (feedback): Esc in the game clears what the Read Key drew over it. The game still gets Esc.
     LOOK_DRAWN = ("remnant_hide", "favours_hide", "ru_hide", "ws_hide", "temple_pad_close", "sek_hide")
