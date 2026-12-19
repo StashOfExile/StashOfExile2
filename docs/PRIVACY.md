@@ -9,7 +9,7 @@ Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when
 
 ## What the app contacts
 - **GGG's trade site** (pathofexile.com), when you price an item: one search per press, made of the item's mods, base and league. No account, no login.
-- **poe.ninja**, for prices on Exchange Rates, Wealth and the overlay: through the StashOfExile2 community server's copy, or directly when that copy doesn't answer.
+- **poe.ninja**, for prices on Exchange Rates, Wealth, price checks and the overlay: through the StashOfExile2 community server's copy only, never from your PC.
 - **GitHub**, once a day for game data, at start-up for the update check, and when you install an update.
 - **Item pictures**, from GGG's image server and RePoE's game art on GitHub, the first time a picture is shown.
 - **Link safety check**: before a link you type or open in the app can be opened or posted, the app sends the link's site name, such as maxroll.gg, to Cloudflare's malware-blocking DNS at security.cloudflare-dns.com. Never the full link, your name, character or account. The answer is kept on your PC for a day. The community board checks links posted to it the same way.

@@ -95,8 +95,9 @@ class WealthPage:
         self.w_msg.bind("<Configure>", lambda e: self.w_msg.config(wraplength=max(300, e.width - 30)))
         # d63 owner: a poe.ninja category failed -> one line and Retry, under the message; packed only then
         self.w_err = tk.Frame(tab, bg=P1, padx=12)
-        tk.Label(self.w_err, text="Some poe.ninja prices didn't load.", bg=P1, fg=C["good"],
-                 font=("Segoe UI", 10)).pack(side="left")
+        self.w_err_lbl = tk.Label(self.w_err, text="Some poe.ninja prices didn't load.", bg=P1, fg=C["good"],
+                                  font=("Segoe UI", 10))
+        self.w_err_lbl.pack(side="left")
         self.w_retry_btn = ttk.Button(self.w_err, text="Retry", style="Quiet.TButton",
                                       command=self.wealth_update_prices)
         self.w_retry_btn.pack(side="left", padx=(8, 0))
@@ -880,6 +881,10 @@ class WealthPage:
         err = getattr(self, "w_err", None)
         if err is None:
             return
+        if on:                                               # A86: the server down says so, in the owner's words
+            from .ninja import OFFLINE, offline
+            down = any(offline(e) for e in (WPRICES.errors or ()))
+            self.w_err_lbl.config(text=OFFLINE if down else "Some poe.ninja prices didn't load.")
         if on and not err.winfo_manager():
             err.pack(fill="x", pady=(4, 0), after=self.w_msg)
         elif not on and err.winfo_manager():

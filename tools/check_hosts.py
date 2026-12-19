@@ -16,7 +16,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 ALLOWED = {
     "www.pathofexile.com": "reach: the trade site and its league list; browser: trade links",
     "soe2-board.stashofexile2.workers.dev": "reach: the community server",
-    "poe.ninja": "reach: prices when the community server's copy doesn't answer; browser: its pages",
+    "poe.ninja": "browser: its pages; prices come only through the community server",
     "raw.githubusercontent.com": "reach: game data, guide files and item pictures from the project's and RePoE's GitHub",
     "web.poecdn.com": "reach: item pictures from the game's image server",
     "api.github.com": "reach: the update check",

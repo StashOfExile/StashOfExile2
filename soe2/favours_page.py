@@ -233,6 +233,7 @@ class FavoursPage:
     def ev_favours(self, g, rows):
         if not rows:
             return self.favours_hide()
+        from .config import SETTINGS
         from .wealth import WPRICES
         priced = []
         for row in rows:
@@ -241,7 +242,14 @@ class FavoursPage:
                 if ps:
                     priced.append(dict(row, each=None, upto=max(ps)))
                 continue
-            each = None if row.get("belt") else WPRICES.named(row["name"])     # (a belt: a ★ and its name only)
+            if row.get("belt"):                           # A86, BETA: a ★ unique's poe.ninja price, when current
+                each = None
+                if SETTINGS.get("ninja_uniques", True):
+                    from .core import uniqueprice as UP
+                    res = UP.lookup(WPRICES, row["name"])
+                    each = res["div"] if res else None
+            else:
+                each = WPRICES.named(row["name"])
             priced.append(dict(row, each=each))
         best = max((x for x in priced if x["each"] is not None), key=lambda x: x["each"], default=None)
         self.favours_show(g, priced, best)
@@ -261,7 +269,9 @@ class FavoursPage:
         wins = []
         for row in rows:
             x, y, w, h = row["box"]
-            if row.get("belt"):                           # 2.129.0: Mageblood / Headhunter - worth a look, no price
+            if row.get("belt") and row.get("each") is not None:   # A86: a ★ unique with its poe.ninja price
+                txt, fg, edge = "★ " + fmt_short(row["each"]), WARM, WARM
+            elif row.get("belt"):                         # 2.129.0: Mageblood / Headhunter - worth a look, no price
                 txt, fg, edge = "★ " + row["name"], WARM, WARM
             elif row.get("upto") is not None:             # 3.0.6: a look-alike - check it before you defer it
                 txt, fg, edge = "? check · up to " + fmt_short(row["upto"]), WARM, WARM
@@ -269,7 +279,7 @@ class FavoursPage:
                 txt, fg, edge = "no price", MUT, EDGE
             else:
                 txt, fg, edge = fmt_short(row["each"]), TXT, EDGE
-            if row is best:
+            if row is best and not row.get("belt"):
                 txt, fg, edge = "★ " + txt, WARM, WARM
             t = tk.Toplevel(self.root)
             t.withdraw()

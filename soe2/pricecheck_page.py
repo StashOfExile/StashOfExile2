@@ -1225,6 +1225,43 @@ class PriceCheckPage:
         except tk.TclError:
             pass
 
+    def _pc_ninja(self, rec):
+        """A86, BETA: a unique's poe.ninja price line, shown before the trade site's price. "" when there is none.
+        A missing or old list is asked for once, through Wealth's own refresh and the community server only."""
+        from .core import uniqueprice as UP
+        it = (rec or {}).get("item") or {}
+        if not UP.wanted(it) or not SETTINGS.get("ninja_uniques", True):
+            return ""
+        from .pricefmt import fmt_div
+        from .wealth import WPRICES
+        res = UP.lookup(WPRICES, it.get("name"), it.get("base"), it.get("corrupted"))
+        if res is None:
+            self._pc_ninja_fetch()
+        return UP.line(res, fmt_div)
+
+    def _pc_ninja_fetch(self):
+        """Wealth's unique lists, at most once every 10 minutes; the price card is painted again when they arrive."""
+        now = time.time()
+        lg = SETTINGS.get("league") or ""
+        if not lg or getattr(self, "_pc_ninja_busy", False) or now - getattr(self, "_pc_ninja_at", 0) < 600:
+            return
+        self._pc_ninja_busy, self._pc_ninja_at = True, now
+        from .wealth import WPRICES
+
+        def done(_r):
+            self._pc_ninja_busy = False
+            cur = self._pc_cur() if hasattr(self, "_pc_cur") else None
+            if cur:
+                try:
+                    self.pc_verdict_paint(cur)
+                except tk.TclError:
+                    pass
+        try:
+            self.run_bg(lambda: WPRICES.ensure(lg), done)
+        except Exception:
+            self._pc_ninja_busy = False
+            buglog.caught()
+
     def price_card_paint(self, ns, rec):
         """The price card's words for this item (a mark and a word, never color alone). In place: only its words
         change. -> True when Broaden Search should be offered (too many filters for one search)."""
@@ -1287,6 +1324,9 @@ class PriceCheckPage:
                           fg=C["muted"])
             if rec.get("est") is not None and rec.get("priced_at") and not rec.get("nomatch"):
                 why = f"Last price: ≈ {fmt_div(rec['est'])}, {ago(rec['priced_at'])}"
+        ninja = self._pc_ninja(rec)                      # A86: the unique's poe.ninja price first, BETA
+        if ninja:
+            why = f"BETA · {ninja}" + (f" · {why}" if why and st == "done" else "")
         try:
             if chip:
                 set_cfg(ns.how, text=chip[0], fg=chip[1])
