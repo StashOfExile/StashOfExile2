@@ -294,7 +294,9 @@ class CardList(tk.Frame):
         self.layouts[key] = lay
         return lay
 
-    MARK = {"added": ("+ added", "green"), "removed": ("− removed", "red"), "changed": ("~ changed", "accent")}
+    MARK = {"added": ("+", "green"), "removed": ("−", "red"), "changed": ("~", "accent")}
+    # pm-1215-121, Worm: one legend over Compare instead of a word on every line; each line keeps its symbol and color
+    LEGEND = (("+ added", "green"), ("− removed", "red"), ("~ changed", "accent"))
     # A95, Worm, 19 Dec: what a row's two sides look like. Added: the new line green. Removed: the old line red and
     # struck. Changed: the old numbers that moved struck, the new ones on a filled box. The word beside it says which.
     SIDE = {"added": (None, "green"), "removed": ("red", None)}
@@ -337,6 +339,12 @@ class CardList(tk.Frame):
         Narrow, as in the Drawer: A's lines under its heading, then B's under "vs <Patch B>". -> the y under it."""
         F = self.fonts
         ha, hb = pv["heads"]
+        if any(r[0] in self.MARK for r in pv["rows"]):
+            lx = x0
+            for word, colour in self.LEGEND:
+                ops.append(("text", lx, y, word, F["mark"], colour, "nw", {}))
+                lx += F["mark"].measure(word) + 18
+            y += F["mark"].metrics("linespace") + 6
         gut = max(F["mark"].measure(w) for w, _c in self.MARK.values()) + 12
         colw = (right - x0 - gut - 12) // 2
         lh = F["kind"].metrics("linespace") + 3

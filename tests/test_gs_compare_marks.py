@@ -1,4 +1,5 @@
 """A95, Worm, 19 Dec 2026: Compare marks every line the newer patch added, removed or changed, for every item.
+pm-1215-121: one legend on top says + added, − removed, ~ changed; each line keeps its symbol and color.
 Added: the new line green with + added. Removed: the old line red and struck with - removed. Changed: the old
 numbers that moved struck, the new ones on a filled box, with ~ changed. Radiant Grief, 0.5.5.10 vs 1.0, is the
 owner's example; the general test runs every line kind on an item made up for it."""
@@ -45,10 +46,12 @@ class Marks(unittest.TestCase):
 
     def check(self, ops, changed=1):
         words = [op[3] for op in texts(ops)]
-        self.assertEqual(words.count("+ added"), 3, "a word beside each added line")
-        self.assertEqual(words.count("− removed"), 1)
-        self.assertEqual(words.count("~ changed"), changed, "narrow: on both of its lines")
-        green = " ".join(op[3] for op in texts(ops) if op[5] == "green" and op[3] != "+ added")
+        self.assertEqual(words[:3], ["+ added", "− removed", "~ changed"], "the legend comes first")
+        self.assertEqual(words.count("+ added") + words.count("− removed") + words.count("~ changed"), 3, "once")
+        self.assertEqual(words.count("+"), 3, "a symbol beside each added line")
+        self.assertEqual(words.count("−"), 1)
+        self.assertEqual(words.count("~"), changed, "narrow: on both of its lines")
+        green = " ".join(op[3] for op in texts(ops) if op[5] == "green" and op[3] not in ("+ added", "+"))
         for line in ("Grants Skill: Level 5 Radiance", "+(30-50) to maximum Life", "Ignite Magnitude"):
             for w in line.split():
                 self.assertIn(w, green, f"{line}: shown green")
@@ -69,6 +72,10 @@ class Marks(unittest.TestCase):
 
     def test_radiant_grief_narrow(self):
         self.check(self.draw(OLD, NEW, 420), changed=2)
+
+    def test_no_change_no_legend(self):
+        words = [op[3] for op in texts(self.draw(["same"], ["same"], 900))]
+        self.assertNotIn("+ added", words)
 
     def test_any_item(self):
         ops = self.draw(["Adds 5 to 10 Fire Damage", "gone line", "kept"], ["Adds 5 to 12 Fire Damage", "kept", "fresh"], 900)
