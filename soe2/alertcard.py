@@ -19,6 +19,10 @@ DEFAULTS = {"where": "top", "size": "medium"}
 FADE = (0.2, 0.4, 0.6, 0.75, 0.85)
 # 3.4.1 owner (r120: "it sits in the middle of my screen"): Top center is the top edge of the game, in the middle
 TOP_GAP = 0.03
+# Owner, 19 Dec 2026: the read mark is "supposed to be a tiny transparent box". Alone on the card, the Read Key's row
+# is drawn small: a smaller title, less padding, no line of detail. COMPACT_K shrinks it against a normal alert.
+COMPACT_TAG = "Read Key"
+COMPACT_K = 0.62
 
 
 def cfg():
@@ -282,6 +286,9 @@ class Card:
             ch.destroy()
         top = self.rows[0]
         many = len(self.rows) > 1
+        compact = not many and top.tag == COMPACT_TAG
+        if compact:
+            ui *= COMPACT_K
         # the style's own frame round the card (its edge, width and inner line), as the overlay's windows have
         from .overlaywin import skin_inner
         try:
@@ -292,7 +299,7 @@ class Card:
         box = tk.Frame(host, bg=BG)
         box.pack(fill="both", expand=True)
         tk.Frame(box, bg=top.color, width=max(3, int(4 * ui))).pack(side="left", fill="y")
-        body = tk.Frame(box, bg=BG, padx=int(12 * ui), pady=int(9 * ui))
+        body = tk.Frame(box, bg=BG, padx=int((8 if compact else 12) * ui), pady=int((5 if compact else 9) * ui))
         body.pack(side="left", fill="both", expand=True)
 
         def xbutton(parent, tip, act, size=16):
@@ -350,8 +357,9 @@ class Card:
         if more:
             tk.Label(body, text=f"+{more} more - close one to see it", bg=BG, fg=MUT, anchor="w",
                      font=(font, -int(12 * ui))).pack(fill="x", pady=(int(2 * ui), 0))
-        self.bar = tk.Canvas(body, height=2, bg=BG, highlightthickness=0)
-        self.bar.pack(fill="x", pady=(int(8 * ui), 0))
+        # a Canvas asks for about 10 cm by default: the small read mark's countdown asks for no width of its own
+        self.bar = tk.Canvas(body, height=2, bg=BG, highlightthickness=0, **({"width": 1} if compact else {}))
+        self.bar.pack(fill="x", pady=(int((4 if compact else 8) * ui), 0))
         if not many:                                        # one alert: the whole card closes it
             clickable(box, top.card_close)
         else:                                               # the edges and the countdown close them all
