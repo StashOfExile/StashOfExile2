@@ -1,0 +1,37 @@
+name: Text checks
+# Wording rules for docs, spelling everywhere, and links in docs. The app's own player text is checked by
+# tools/check_ui_text.py in Checks. Links run on main only, 2 at a time, so outside sites are asked rarely.
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  wording:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.12"
+      - name: Vale
+        run: |
+          pip install vale==3.31.0.0
+          vale --config .vale.ini README.md CREDITS.md SECURITY.md docs
+      - name: Each wording rule catches its example
+        run: python -m unittest tests.test_vale_rules -v
+  spelling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba  # v1.53.0
+  links:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          args: --config lychee.toml README.md CREDITS.md SECURITY.md docs
+          fail: true

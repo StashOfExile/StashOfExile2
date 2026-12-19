@@ -1,0 +1,17 @@
+# Link check for README and docs. Run only as a GitHub check. Hosts with rate limits are never asked:
+# the trade site and GGG's pages are skipped, and every run is slow and small on purpose.
+max_concurrency = 2
+max_retries = 1
+retry_wait_time = 10
+timeout = 20
+accept = ["200..=299", "429"]
+user_agent = "StashOfExile2 link check, stashofexile@gmail.com"
+exclude = [
+  "^https?://(www\\.)?pathofexile\\.com",
+  "^https?://(www\\.)?poe\\.ninja",
+  "^https?://localhost",
+  "^https?://127\\.0\\.0\\.1",
+  "^https?://discord\\.gg",
+  "^mailto:",
+]
+exclude_path = ["tests", "board/node_modules"]

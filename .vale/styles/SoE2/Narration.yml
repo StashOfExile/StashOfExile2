@@ -1,0 +1,8 @@
+extends: existence
+message: "Say the fact, not how the screen works. Cut '%s'."
+level: error
+ignorecase: true
+tokens:
+  - will appear here
+  - shows? (?:up )?here
+  - once [a-z ]{1,20} has

@@ -1,0 +1,11 @@
+extends: existence
+message: "No vague time words: say the real time, or nothing. Cut '%s'."
+level: error
+ignorecase: true
+tokens:
+  - at\sonce
+  - right away
+  - soon
+exceptions:
+  - as soon as
+  - too soon
