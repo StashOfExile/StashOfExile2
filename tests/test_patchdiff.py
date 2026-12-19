@@ -74,5 +74,18 @@ class Align(unittest.TestCase):
         self.assertEqual(PD.view_rows(["10 b"], ["20 b"], a_newer=True), [("changed", "10 b", "20 b")])
 
 
+class NumbersThatMoved(unittest.TestCase):
+    """A95, Worm, 19 Dec: on a changed line the numbers that moved are marked, old and new."""
+    def test_radiant_grief_fire_resistance(self):
+        self.assertEqual(PD.moved_numbers("+(15-25)% to Fire Resistance", "+(25-35)% to Fire Resistance"), ({0}, {0}))
+
+    def test_only_the_number_that_moved(self):
+        self.assertEqual(PD.moved_numbers("Adds 5 to 10 Fire Damage", "Adds 5 to 12 Fire Damage"), ({1}, {1}))
+        self.assertEqual(PD.moved_numbers("same 10", "same 10"), (set(), set()))
+
+    def test_count_differs_marks_the_extra(self):
+        self.assertEqual(PD.moved_numbers("10 a", "10 a 5"), (set(), {1}))
+
+
 if __name__ == "__main__":
     unittest.main()

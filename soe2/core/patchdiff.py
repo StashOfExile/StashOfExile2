@@ -5,6 +5,7 @@ patch, and two patches' lines placed in line with a word per line that differs.
   unique_lines_at(unique, patch, newest)  -> the lines it had at that patch, or None: no history to tell
   align(old_lines, new_lines)             -> [("same" | "changed" | "added" | "removed", old_line, new_line)]
   view_rows(a_lines, b_lines, a_newer)    -> the same, with the two columns in the order they are shown
+  moved_numbers(old_line, new_line)       -> which numbers of each line differ, counted in order
 
 A unique's history is the one Path of Building keeps in the snapshot: "Pre 0.2.0" holds its lines before 0.2.0."""
 import difflib
@@ -105,3 +106,12 @@ def view_rows(a_lines, b_lines, a_newer):
     if not a_newer:
         return align(a_lines, b_lines)
     return [(kind, new, old) for kind, old, new in align(b_lines, a_lines)]
+
+
+def moved_numbers(old, new):
+    """The numbers of a changed line that moved: ({index in old}, {index in new}), counting only number pieces."""
+    from ..gamecards import segments
+    a = [p for p, isnum in segments(str(old or "")) if isnum]
+    b = [p for p, isnum in segments(str(new or "")) if isnum]
+    diff = {i for i in range(min(len(a), len(b))) if a[i] != b[i]}
+    return diff | set(range(len(b), len(a))), diff | set(range(len(a), len(b)))
