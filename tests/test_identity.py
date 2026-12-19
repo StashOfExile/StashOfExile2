@@ -243,7 +243,7 @@ class Features(Fresh):
         h = CampaignUI.__new__(CampaignUI)
         self.assertEqual(h.camp_you_text(), "–")
         self.assertEqual(h.camp_got_text(), "–")
-        self.assertIn("Click to pick", h.camp_you_tip())
+        self.assertIn("Pick it here", h.camp_you_tip())                # owner wording, 17 Dec
         for t in (h.camp_you_tip(), h.camp_got_tip()):
             self.assertNotIn("(", t)
 

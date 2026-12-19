@@ -257,7 +257,7 @@ def exchange_offers(have, want, rates, spread=0.02):
         return None
     r = vh / vw                                          # how many `want` one `have` is worth
     out = []
-    for label, k, note in (("Quick sale", 1 - spread, "a little under the market: someone takes it soon"),
+    for label, k, note in (("Quick sale", 1 - spread, "a little under the market: sells fastest"),
                            ("Fair", 1.0, "the market rate"),
                            ("Patient", 1 + spread, "a little over the market: wait for a buyer")):
         a, b = whole_ratio(r * k)

@@ -531,11 +531,11 @@ class CampaignUI:
     def camp_you_tip():
         from . import identity as ID
         if not ID.known():
-            return "The game's log hasn't named your character yet. Click to pick it."
+            return "The game's log hasn't named your character yet. Pick it here."
         d = CP.line() or {}
         you, zl = d.get("level") or (CP.char_level(), 0)
-        return (CP.level_how(you, zl) + f"\n{ID.current()}: from the game's log ('is now level ...'). Click to "
-                "change character.")
+        return (CP.level_how(you, zl) + f"\n{ID.current()}: from the game's log ('is now level ...'). Pick another "
+                "character here.")
 
     def camp_got_text(self, mode=None):
         from . import identity as ID

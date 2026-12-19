@@ -534,7 +534,7 @@ def stock_status(row, have=None, each=None, rate=None):
     return "cheap" if under is not None and each <= under else "ok"
 
 
-NO_GOAL = "No goal yet - click to set one in League Plan"
+NO_GOAL = "No goal yet. Set one in League Plan."
 
 
 def line_text(worth=None):

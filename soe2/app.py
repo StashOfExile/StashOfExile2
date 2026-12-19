@@ -871,7 +871,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         with self.asking():
             messagebox.showinfo(
                 "A new league",
-                "A new league has started.\n\nSome features may not work right away: league starts bring changes to "
+                "A new league has started.\n\nPrice checks and game data can be wrong in a league's first days: league starts bring changes to "
                 "the trade site's API, to items and to the game's data. They'll be fixed over time, through league "
                 "start.\n\nThanks for your patience - and good luck this league!", parent=self.dlg_parent())
         return True
@@ -1781,8 +1781,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         ent.bind("<Return>", lambda _e: join())
         ttk.Button(row, text="No thanks", command=lambda: (w.destroy(), setattr(self, "cm_name_win", None))).pack(
             side="right", padx=(0, 8))
-        tk.Label(box, text="Change it later: Settings › Privacy & community.", bg=P2, fg=C["muted"],
-                 font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(8, 0))
         w.protocol("WM_DELETE_WINDOW", lambda: (w.destroy(), setattr(self, "cm_name_win", None)))
         try:
             from .style import center_over

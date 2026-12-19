@@ -426,9 +426,9 @@ class OverlayParts:
         if "calendar" in rows:                                # 3.3.0 owner: the Calendar's next event, one line
             from .campaign_ui import FitText as _Fit
             cmid = mids[rows.index("calendar")]
-            cv.create_text(lft, cmid, text="▸ SOON", anchor="w", fill=P["head"], font=(P["hfont"], self._hf(9), "bold"),
+            cv.create_text(lft, cmid, text="▸ UP NEXT", anchor="w", fill=P["head"], font=(P["hfont"], self._hf(9), "bold"),
                            tags=("mg",))
-            cx = lft + fm.measure("▸ SOON ") + 8
+            cx = lft + fm.measure("▸ UP NEXT ") + 8
             ct = self._mg_text(cv, P, cx, cmid, "calendar", f, cls=_Fit)
             ct.fnt, ct.px = fm, max(40, rgt - cx - 12)
             ct.config(text=self.cal_overlay_text())
