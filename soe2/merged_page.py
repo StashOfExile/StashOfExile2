@@ -451,6 +451,7 @@ class MergedOverlay:
                 pass
         w, self.mg_win = getattr(self, "mg_win", None), None
         if w is None:
+            MergedOverlay.merged_strays(self)
             return
         if getattr(self, "mg_notes_in", False):
             self.overlay._keep_text()
@@ -467,12 +468,31 @@ class MergedOverlay:
                     cfg.update(mx=w.winfo_x(), my=w.winfo_y() + lines_h)
                 if w.winfo_height() > 1 and getattr(self, "mg_built", {}).get("notes"):
                     cfg.update(mw=w.winfo_width(), mh=w.winfo_height())
-            w.destroy()
         except tk.TclError:
             pass
+        finally:                                             # B-1, 19 Dec 2026: the window goes even when its
+            try:                                             # place can't be read, so no copy stays behind
+                w.destroy()
+            except tk.TclError:
+                pass
+            MergedOverlay.merged_strays(self)
         if getattr(self, "tk_overlay", None) is w:
             self.tk_overlay = None
         self.tk_ov_lbls, self.tk_ov_alerts, self.tk_ov_clock, self.tk_ov_cv = {}, {}, None, None
+
+    def merged_strays(self):
+        """B-1, 19 Dec 2026: a player saw a second overlay after Unlock and a drag, one he couldn't close. Every
+        rebuild and every × clears any Session or SESSION window with the overlay's lock that the app no longer holds, so
+        a copy can never outlive the one overlay. The end-of-session ask window has no lock of its own and stays."""
+        from .overlaywin import _ALL
+        keep = {id(getattr(self, k, None)) for k in ("mg_win", "mg_win2", "ses_win")}
+        for w in list(_ALL):
+            try:
+                if (getattr(w, "_title", "") in ("Session", "SESSION") and getattr(w, "on_lock", None) is not None
+                        and id(w) not in keep and w.winfo_exists()):
+                    w.destroy()
+            except tk.TclError:
+                pass
 
     def merged_build(self):
         """(Re)build the one window from what's on. -> the window, or None when nothing is on. 2.74.0: then
