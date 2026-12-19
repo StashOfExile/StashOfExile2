@@ -6,7 +6,9 @@ a patch can be shown before and after: uniques, gems and item mods.
   history(name)         -> what a unique was before its last change, from the versions Path of Building keeps:
                            ("0.4.0", ["20% increased Block chance", ...]) or None
   compare(old, new)     -> what changed between two snapshots, per unique and per gem
-Nothing is looked up while the app runs."""
+Nothing is looked up while the app runs. A95: the newest snapshot's uniques take the mods poe.ninja's unique lists
+show for that league, the lists Wealth already keeps (core/ninjamods.py), so a hand-written source a patch behind
+can't hide a change."""
 import gzip
 import json
 import os
@@ -68,7 +70,35 @@ def load(version=None, path=None):
                     _cache[key] = json.load(f)
             except (OSError, ValueError):
                 _cache[key] = {}
+            if v == vs[-1] and path is None and _cache[key].get("uniques"):
+                league_mods(_cache[key], v)
         return _cache[key]
+
+
+def _base_league(name):
+    n = str(name or "")
+    return n[3:] if n.startswith("HC ") else n
+
+
+def league_mods(snap, version, prices=None):
+    """A95: the snapshot's uniques take the mods of poe.ninja's unique lists when those lists are for this
+    version's league. prices: Wealth's saved lists, read from wealth_prices.json when not given. -> how many."""
+    from .core import ninjamods
+    try:
+        if prices is None:
+            from .config import load_json
+            prices = load_json("wealth_prices.json", {})
+        league = label(version).split(" · ")[0]
+        if not prices or " · " not in label(version) or _base_league(prices.get("league")) != league:
+            return 0
+        mods = {}
+        for part in (prices.get("parts") or {}).values():
+            mods.update((part or {}).get("mods") or {}) if isinstance(part, dict) else None
+        return ninjamods.overlay(snap.get("uniques"), mods, snap.get("mods"))
+    except Exception:
+        from . import buglog
+        buglog.caught()
+        return 0
 
 
 def reset():
