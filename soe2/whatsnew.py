@@ -45,6 +45,21 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.10": {
+        "lead": [
+            ("✦", "New", [
+                ("★", "Price checks show a unique's poe.ninja price first, with how old it is. BETA"),
+                ("•", "Ritual favours: a starred unique shows its poe.ninja price. BETA"),
+                ("•", "poe.ninja prices come through our community server only. Your PC no longer contacts poe.ninja."),
+            ]),
+            ("✓", "Fixed", [
+                ("•", "Potential fix for the Reading the item box showing large on Linux. It shows for 1 second."),
+                ("•", "Potential fix for a second Overlay that couldn't be closed after Unlock and a drag."),
+                ("•", "A session kept from your last run asks whether to end it, without saying the game crashed."),
+                ("•", "When our server is down, prices say Unable to fetch prices: server offline."),
+            ]),
+        ],
+    },
     "3.4.9": {
         "lead": [
             ("✦", "New", [
