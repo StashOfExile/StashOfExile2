@@ -451,7 +451,7 @@ class MergedOverlay:
                 pass
         w, self.mg_win = getattr(self, "mg_win", None), None
         if w is None:
-            self.merged_strays()
+            MergedOverlay.merged_strays(self)
             return
         if getattr(self, "mg_notes_in", False):
             self.overlay._keep_text()
@@ -475,7 +475,10 @@ class MergedOverlay:
                 w.destroy()
             except tk.TclError:
                 pass
-            self.merged_strays()
+            MergedOverlay.merged_strays(self)
+        if getattr(self, "tk_overlay", None) is w:
+            self.tk_overlay = None
+        self.tk_ov_lbls, self.tk_ov_alerts, self.tk_ov_clock, self.tk_ov_cv = {}, {}, None, None
 
     def merged_strays(self):
         """B-1, 19 Dec 2026: a player saw a second overlay after Unlock and a drag, one he couldn't close. Every
@@ -490,9 +493,6 @@ class MergedOverlay:
                     w.destroy()
             except tk.TclError:
                 pass
-        if getattr(self, "tk_overlay", None) is w:
-            self.tk_overlay = None
-        self.tk_ov_lbls, self.tk_ov_alerts, self.tk_ov_clock, self.tk_ov_cv = {}, {}, None, None
 
     def merged_build(self):
         """(Re)build the one window from what's on. -> the window, or None when nothing is on. 2.74.0: then
