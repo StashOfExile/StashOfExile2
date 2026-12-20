@@ -45,6 +45,15 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.11": {
+        "lead": [
+            ("✓", "Fixed", [
+                ("•", "Setup should no longer ask for your community name twice."),
+                ("•", "Updates check for free disk space before they download."),
+                ("•", "Potential fix for a price check showing a web page's code instead of a message."),
+            ]),
+        ],
+    },
     "3.4.10": {
         "lead": [
             ("✦", "New", [
