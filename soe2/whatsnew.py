@@ -45,6 +45,23 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.10": {
+        "lead": [
+            ("✦", "New", [
+                ("★", "Price checks show a unique's poe.ninja price first, and how long ago that price was updated. BETA"),
+                ("•", "Added support for unique pricing in the Ritual window: uniques worth 5 div or more should show their price. BETA, not yet tested in game."),
+                ("•", "Changes to how poe.ninja prices load."),
+                ("•", "Compare two patches in Game Search to see what changed: + added, − removed, ~ changed."),
+                ("•", "Game Search shows each unique with this league's mods."),
+            ]),
+            ("✓", "Fixed", [
+                ("•", "Potential fix for the Reading the item box showing large on Linux."),
+                ("•", "Potential fix for a second Overlay that couldn't be closed after Unlock and a drag."),
+                ("•", "Reopening the app should no longer say the game crashed."),
+                ("•", "A clearer message when prices can't load."),
+            ]),
+        ],
+    },
     "3.4.9": {
         "lead": [
             ("✦", "New", [
