@@ -48,16 +48,16 @@ NOTES = {
     "3.4.10": {
         "lead": [
             ("✦", "New", [
-                ("★", "Price checks show a unique's poe.ninja price first, with how old it is. BETA"),
-                ("•", "Ritual favours: a starred unique shows its poe.ninja price. BETA"),
+                ("★", "Price checks show a unique's poe.ninja price first, and how long ago that price was updated. BETA"),
+                ("•", "In Ritual favours, Mageblood, Headhunter and Rite of Passage show their poe.ninja price. BETA"),
                 ("•", "Changes to how poe.ninja prices load."),
-                ("•", "Game Search Compare marks every line: added in green, removed in red and struck, changed numbers boxed."),
-                ("•", "Game Search shows each unique's mods as they are this league, for every unique on poe.ninja."),
+                ("•", "Compare two patches in Game Search to see what changed: + added, − removed, ~ changed."),
+                ("•", "Game Search shows each unique with this league's mods."),
             ]),
             ("✓", "Fixed", [
-                ("•", "Potential fix for the Reading the item box showing large on Linux. It shows for 1 second."),
+                ("•", "Potential fix for the Reading the item box showing large on Linux."),
                 ("•", "Potential fix for a second Overlay that couldn't be closed after Unlock and a drag."),
-                ("•", "A session kept from your last run asks whether to end it, without saying the game crashed."),
+                ("•", "Reopening the app should no longer say the game crashed."),
                 ("•", "A clearer message when prices can't load."),
             ]),
         ],
