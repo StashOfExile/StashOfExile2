@@ -395,6 +395,10 @@ NEW_LEAGUE = "New league: {league}. Switch?"
 UPDATE_LATER = "Can't check for updates right now. Try again later."
 
 
+
+# A99, Worm, 20 Dec 2026: what a price check says when the trade site sends a web page instead of results.
+TRADE_NO_ANSWER = "The trade site didn't answer the search. Try again in a minute."
+
 class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, StopwatchOverlay, SessionAsk, OverlayGate, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
     COLS = [("added", "#", 36, "e"), ("name", "Item", 170, "w"), ("type", "Type", 110, "w"), ("mark", "Status", 104, "w"),
             ("est", "Price", 104, "e"), ("conf", "Confidence", 120, "w"), ("listings", "Listings", 70, "e"), ("priced", "Priced at", 130, "w"),
@@ -3589,9 +3593,11 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 try:
                     err = json.loads(said.group(1)).get("error", {})
                     said_txt, code = err.get("message") or said.group(1), err.get("code")
+                    msg = f"the trade site refused the search: {said_txt}"
                 except Exception:
-                    said_txt = said.group(1)
-                msg = f"the trade site refused the search: {said_txt}"
+                    # A99, Worm, 20 Dec 2026: a web page came back, not JSON, such as the site's block or
+                    # maintenance page. Never its code on the card: one plain line.
+                    msg = TRADE_NO_ANSWER
                 # 3.4.1 (GGG developer guidelines: "use the code rather than the message"): code 2 is an invalid
                 # query - too many filters, most often (3.3.1); the message is only shown, never read
                 if code == 2:
@@ -3603,6 +3609,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.update_row(rid)
             self.refresh_detail_if_selected(rid)
         else:
+            said = re.search(r"server said: '(.*)'", msg)
+            if said and not said.group(1).lstrip().startswith("{"):   # A99: never a page's code in the status bar
+                msg = TRADE_NO_ANSWER
             self.status_text, self.status_until = f"Problem ({kind}): {msg[:140]}", time.time() + 20
 
     def pops_for(self, rec):
