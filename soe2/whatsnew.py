@@ -49,7 +49,7 @@ NOTES = {
         "lead": [
             ("✦", "New", [
                 ("★", "Price checks show a unique's poe.ninja price first, and how long ago that price was updated. BETA"),
-                ("•", "In Ritual favours, every unique worth 5 divines or more shows its poe.ninja price. BETA"),
+                ("•", "Added support for unique pricing in the Ritual window: uniques worth 5 div or more should show their price. BETA, not yet tested in game."),
                 ("•", "Changes to how poe.ninja prices load."),
                 ("•", "Compare two patches in Game Search to see what changed: + added, − removed, ~ changed."),
                 ("•", "Game Search shows each unique with this league's mods."),
