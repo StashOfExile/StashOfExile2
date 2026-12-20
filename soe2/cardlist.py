@@ -10,6 +10,7 @@ from tkinter import ttk
 from . import gamecards
 from .core import patchdiff
 from .style import C
+from .themes import mix
 
 PAD = 14
 ICON = 44
@@ -301,13 +302,23 @@ class CardList(tk.Frame):
     # struck. Changed: the old numbers that moved struck, the new ones on a filled box. The word beside it says which.
     SIDE = {"added": (None, "green"), "removed": ("red", None)}
     STACK_BELOW = 260                                        # a column narrower than this: A over B
+    # A97, Worm, 20 Dec ("Option A for sure, way better", from his UI references): each patch in its own panel with
+    # its name on a strip, rows lined up across, a band of the row's color behind each added, removed or changed
+    # line, the symbol in the gap between the panels. Narrow: the two panels stacked, the symbol at each line's left.
+    BAND = {"added": "green_band", "removed": "red_band", "changed": "accent_band"}
+    GAP = 34                                                 # px between the two panels, the symbols' column
 
-    def _put_lines(self, ops, text, x, y, width, colour="text", strike=False, moved=None, boxed=False):
+    def _put_lines(self, ops, text, x, y, width, colour="text", strike=False, moved=None, boxed=False, band=None):
         """One line of a column, wrapped, its numbers bold -> the y under it. strike: the whole line struck. moved:
-        the numbers, counted in order, that changed: struck when not boxed, else on a filled box."""
+        the numbers, counted in order, that changed: struck when not boxed, else on a filled box. band: a color key
+        filled behind each wrapped piece of the line (A97)."""
         F = self.fonts
         lh = F["line"].metrics("linespace")
         for row in self._wrap(text, F["line"], max(80, width), numbers=True, index=True) or [[]]:
+            if band and row:
+                wd, isnum, px, _n = row[-1]
+                end = px + (F["num"] if isnum else F["line"]).measure(wd)
+                ops.append(("box", x - 4, y - 1, x + end + 4, y + lh + 1, band))
             for wd, isnum, px, num in row:
                 hot = moved is not None and num in moved
                 f = (F["num_x"] if strike or (hot and not boxed) else F["num"]) if isnum else (F["line_x"] if strike else F["line"])
@@ -327,16 +338,17 @@ class CardList(tk.Frame):
         """One side of a Compare row, marked by what the newer patch did to it -> the y under it."""
         if not text:
             return self._put_lines(ops, "—", x, y, width, "muted")
+        band = self.BAND.get(kind)
         if kind == "changed":
             mo, mn = patchdiff.moved_numbers(other if new_side else text, text if new_side else other)
-            return self._put_lines(ops, text, x, y, width, moved=mn if new_side else mo, boxed=new_side)
+            return self._put_lines(ops, text, x, y, width, moved=mn if new_side else mo, boxed=new_side, band=band)
         old_c, new_c = self.SIDE.get(kind, (None, None))
         c = new_c if new_side else old_c
-        return self._put_lines(ops, text, x, y, width, c or "text", strike=kind == "removed")
+        return self._put_lines(ops, text, x, y, width, c or "text", strike=kind == "removed", band=band)
 
     def _compare(self, ops, pv, x0, right, y):
-        """a37 Compare: "<Patch A> vs <Patch B>", each line beside its match with a word and a color when it differs.
-        Narrow, as in the Drawer: A's lines under its heading, then B's under "vs <Patch B>". -> the y under it."""
+        """a37 Compare, A97 look: the legend, then "<Patch A>" and "<Patch B>" each in its own panel, rows lined up.
+        Narrow, as in the Drawer: A's panel over B's. -> the y under it."""
         F = self.fonts
         ha, hb = pv["heads"]
         if any(r[0] in self.MARK for r in pv["rows"]):
@@ -344,36 +356,57 @@ class CardList(tk.Frame):
             for word, colour in self.LEGEND:
                 ops.append(("text", lx, y, word, F["mark"], colour, "nw", {}))
                 lx += F["mark"].measure(word) + 18
-            y += F["mark"].metrics("linespace") + 6
-        gut = max(F["mark"].measure(w) for w, _c in self.MARK.values()) + 12
-        colw = (right - x0 - gut - 12) // 2
-        lh = F["kind"].metrics("linespace") + 3
-        if colw < self.STACK_BELOW:
+            y += F["mark"].metrics("linespace") + 8
+        colw = (right - x0 - self.GAP) // 2
+        if colw - 16 < self.STACK_BELOW:
+            gut = max(F["mark"].measure(w) for w, _c in self.MARK.values()) + 10
             for head, side in ((ha, 1), ("vs " + hb, 2)):
-                ops.append(("text", x0, y, head, F["kind"], "accent", "nw", {}))
-                y += lh
-                for row in pv["rows"]:
-                    if not row[side]:
-                        continue
-                    word, colour = self.MARK.get(row[0], ("", "muted"))
-                    if word:
-                        ops.append(("text", x0, y, word, F["mark"], colour, "nw", {}))
-                    y = self._side(ops, row[0], row[side], row[3 - side], x0 + gut, y, right - x0 - gut, side == 2) + 2
-                y += 4
+                y = self._panel(ops, head, x0, right, y, side == 2, [
+                    (row[0], row[side], row[3 - side]) for row in pv["rows"] if row[side]], gut) + 8
             return y
-        xa, xb = x0 + gut, x0 + gut + colw + 12
-        ops.append(("text", xa, y, ha, F["kind"], "accent", "nw", {}))
-        vx = xb - 6 - F["kind"].measure("vs")
-        ops.append(("text", vx, y, "vs", F["kind"], "muted", "nw", {}))
-        ops.append(("text", xb, y, hb, F["kind"], "accent", "nw", {}))
-        y += lh
+        xa, xb = x0, x0 + colw + self.GAP
+        at = len(ops)
+        ops.append(None)                                     # the panels' fills, sized once the rows are laid out
+        ops.append(None)
+        ys = self._strip(ops, ha, xa, xa + colw, y, False)
+        self._strip(ops, hb, xb, xb + colw, y, True)
+        y0, y = y, ys
         for kind, a, b in pv["rows"]:
-            word, colour = self.MARK.get(kind, ("", "muted"))
-            if word:
-                ops.append(("text", x0, y, word, F["mark"], colour, "nw", {}))
-            ya = self._side(ops, kind, a, b, xa, y, colw, False)
-            yb = self._side(ops, kind, b, a, xb, y, colw, True)
-            y = max(ya, yb) + 3
+            ya = self._side(ops, kind, a, b, xa + 10, y + 4, colw - 20, False)
+            yb = self._side(ops, kind, b, a, xb + 10, y + 4, colw - 20, True)
+            sym, colour = self.MARK.get(kind, ("", "muted"))
+            if sym:
+                ops.append(("text", xa + colw + self.GAP // 2, y + 4, sym, F["mark"], colour, "n", {}))
+            y = max(ya, yb) + 4
+            ops.append(("rule", xa, y, xa + colw, y))
+            ops.append(("rule", xb, y, xb + colw, y))
+        ops[at] = ("frame", xa, y0, xa + colw, y, "panel_fill")
+        ops[at + 1] = ("frame", xb, y0, xb + colw, y, "panel_fill")
+        return y + 4
+
+    def _strip(self, ops, head, x1, x2, y, newer):
+        """A panel's name strip -> the y under it."""
+        F = self.fonts
+        h = F["kind"].metrics("linespace") + 10
+        ops.append(("box", x1 + 1, y + 1, x2, y + h, "strip"))
+        ops.append(("text", x1 + 10, y + 5, head, F["kind"], "accent" if newer else "text", "nw", {}))
+        return y + h
+
+    def _panel(self, ops, head, x1, x2, y, newer, rows, gut):
+        """One stacked panel: its strip, then its lines, each with its symbol at the left -> the y under it."""
+        F = self.fonts
+        at = len(ops)
+        ops.append(None)
+        y0, y = y, self._strip(ops, head, x1, x2, y, newer)
+        for kind, text, other in rows:
+            sym, colour = self.MARK.get(kind, ("", "muted"))
+            if (kind == "added" and not newer) or (kind == "removed" and newer):
+                sym = ""
+            if sym:
+                ops.append(("text", x1 + 8, y + 4, sym, F["mark"], colour, "nw", {}))
+            y = self._side(ops, kind, text, other, x1 + 8 + gut, y + 4, x2 - x1 - 16 - gut, newer) + 4
+            ops.append(("rule", x1, y, x2, y))
+        ops[at] = ("frame", x1, y0, x2, y, "panel_fill")
         return y
 
     # ---------------------------------------------------------------- drawing
@@ -388,6 +421,10 @@ class CardList(tk.Frame):
         i = max(0, bisect.bisect_right(self.tops, top) - 1)
         col = {"text": C["text"], "muted": C["muted"], "accent": C["accent"], "steel": C["steel"], "green": C["green"],
                "red": C["red"], "bg": C["bg"]}
+        ground = str(cv.cget("bg") or C["bg"])                # A97: Compare's panels, strips and bands, from the roles
+        col.update({"panel_fill": mix(ground, C["text"], 0.04), "strip": mix(ground, C["text"], 0.10),
+                    "green_band": mix(ground, C["green"], 0.20), "red_band": mix(ground, C["red"], 0.20),
+                    "accent_band": mix(ground, C["accent"], 0.18)})
         self._imgs = []
         while i < len(self.rows) and self.tops[i] <= bottom:
             r, ty = self.rows[i], self.tops[i]
@@ -408,6 +445,9 @@ class CardList(tk.Frame):
                 elif k == "box":
                     _k, x1, y1, x2, y2, c = op
                     cv.create_rectangle(x1, ty + y1, x2, ty + y2, fill=col[c], outline="")
+                elif k == "frame":                           # A97: a Compare panel, its fill and a thin line round it
+                    _k, x1, y1, x2, y2, c = op
+                    cv.create_rectangle(x1, ty + y1, x2, ty + y2, fill=col[c], outline=C["line"])
                 elif k == "rule":
                     _k, x1, y1, x2, y2 = op
                     cv.create_line(x1, ty + y1, x2, ty + y2, fill=C["line"])
