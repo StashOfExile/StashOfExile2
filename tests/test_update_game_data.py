@@ -184,11 +184,14 @@ class HotfixValues(unittest.TestCase):
                            "mods": {"m": {"min": n}}}, f)
         self.assertEqual(U.snapshot_changes(d), ("1.0.0.2.4", "1.0.0.2.8", 1, 0, 1))
 
-    def test_schedule_daily_then_weekly(self):
+    def test_schedule_daily(self):
+        """Worm, 19 Dec 2026: daily again, no weekly gate; the league list check runs every day too."""
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         text = open(os.path.join(root, ".github", "workflows", "game-data.yml"), encoding="utf-8").read()
         self.assertIn('cron: "23 6 * * *"', text)
-        self.assertIn('-gt 20261218 ] && [ "$(date -u +%u)" != "1" ]', text)
+        self.assertNotIn("date -u +%u", text)
+        self.assertIn("python tools/league_watch.py", text)
+        self.assertIn("DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}", text)
 
 
 if __name__ == "__main__":

@@ -105,6 +105,8 @@ def refresh(force=False):
         try:
             run_once()
             SETTINGS["data_sync_at"] = time.time()
+            from .online import leaguefetch                # A95: a new league's name, from poe.ninja's list
+            leaguefetch.refresh()
         except Exception:
             buglog.caught()
         finally:

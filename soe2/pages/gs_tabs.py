@@ -300,6 +300,8 @@ class GameSearchTabs(GameSearchNotes):
         a, b, on = self.gs_patch_state()
         if not a:
             return None
+        if on:
+            self.gs_mods_wanted()
         key = (row.get("n"), row.get("g"), a, b, on)
         if key not in self.gs_pv_cache:
             try:
@@ -308,6 +310,32 @@ class GameSearchTabs(GameSearchNotes):
                 buglog.caught()
                 self.gs_pv_cache[key] = None
         return self.gs_pv_cache[key]
+
+    def gs_mods_wanted(self):
+        """A95: Compare's newest patch reads each unique's mods from poe.ninja's unique lists, through our server:
+        fetched in the background the first time Compare is on, again when over an hour old."""
+        import threading
+        import time
+        lg = self.gs_league()
+        if not lg or getattr(self, "gs_mods_busy", False) or (
+                lg == getattr(self, "gs_mods_league", None) and time.time() - getattr(self, "gs_mods_ts", 0) < 3600):
+            return
+        self.gs_mods_busy, self.gs_mods_league, self.gs_mods_ts = True, lg, time.time()
+
+        def work():
+            from ..wealth import WPRICES, NINJA_ITEM_TYPES
+            try:
+                WPRICES.ensure_types(lg, tuple(NINJA_ITEM_TYPES))
+            except Exception:
+                buglog.caught()
+            self.ui_q.put(("search_mods",))
+        threading.Thread(target=work, daemon=True).start()
+
+    def ev_search_mods(self):
+        self.gs_mods_busy = False
+        self.gs_pv_cache = {}
+        if getattr(self, "gs_text", None) is not None and self.gs_text.winfo_exists():
+            self.gs_render(keep_scroll=True)
 
     def _gs_pv_make(self, row, a, b, on):
         from .. import gamesnap

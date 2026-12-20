@@ -254,7 +254,7 @@ class WealthPrices:
         path = "exchange/current/overview" if typ in NINJA_EXCHANGE_TYPES else "stash/current/item/overview"
         hdr = {"User-Agent": WEALTH_UA, "Accept": "application/json"}
         if self.src == league and self.etags.get(typ) and typ in self.parts and \
-                (typ not in NINJA_ITEM_TYPES or "icons" in self.parts[typ]):   # (3.0.6: a part from before icons)
+                (typ not in NINJA_ITEM_TYPES or {"icons", "mods"} <= set(self.parts[typ])):   # a part from before icons or A95's mods
             hdr["If-None-Match"] = self.etags[typ]
         from . import ninja
         r = ninja.get(f"{NINJA_ECON}/{path}", params={"league": league, "type": typ}, headers=hdr, timeout=20)
@@ -305,6 +305,8 @@ class WealthPrices:
             self._index()
             from . import movers                                # 3.3.0: this read is kept for the Dashboard's Hourly
             movers.note(self)
+            from . import gamesnap                              # A95: Game Search reads the new mods next time
+            gamesnap.reset()
 
     def ensure_types(self, league, types=("Delirium",)):
         """2.17.0: just these categories (plus Currency, for the divine rate) when they're over an hour old - Game
@@ -338,6 +340,8 @@ class WealthPrices:
             save_json("wealth_prices.json", {"v": PRICES_VERSION, "league": self.league, "src": self.src, "ts": self.ts,
                                              "parts": self.parts, "etags": self.etags})
             self._index()
+            from . import gamesnap                              # A95: Game Search reads the new mods next time
+            gamesnap.reset()
 
     def for_league(self, league=None):
         """2.73.4: are these prices for your league (Settings' league, or `league`)? Prices from another league are
@@ -396,7 +400,8 @@ class WealthPrices:
             k = ln["name"].lower()
             if sp and (k not in spark or lines[-1][3] > spark[k][2]):
                 spark[k] = [sp[0], sp[1], lines[-1][3]]
-        return {"lines": lines, "spark": spark, "icons": icons}
+        from .core import ninjamods                            # A95: each unique's mods this league, for Game Search
+        return {"lines": lines, "spark": spark, "icons": icons, "mods": ninjamods.from_overview(body)}
 
     def _index(self):
         """Build the lookup tables in divines."""
