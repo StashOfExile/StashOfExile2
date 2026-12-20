@@ -65,7 +65,9 @@ class FavoursPage:
         from .wealth import WPRICES
         items = FV.ninja_items(getattr(WPRICES, "parts", None))
         self.fv_refs = FV.build_refs(items)
-        self.fv_stars = FV.star_refs()
+        wanted = FV.expensive()                          # A96: every expensive unique, this league
+        self.fv_stars = FV.star_refs(wanted=wanted)
+        self.fv_belts = FV.belt_refs(wanted=wanted)
         return self.fv_refs
 
     # ---------------------------------------------------------------- a Read Key press (GGG policy, Nov 2026)
@@ -149,10 +151,13 @@ class FavoursPage:
                 if maybe:                                    # gear and a big item's pieces show no stack number)
                     maybes.append({"r": r, "c": c, "name": None, "maybe": maybe, "score": top[0][0],
                                    "box": FV.cell_rect(grid, r, c)})
-            for name, sc, box in FV.find_belts(img, grid, occ, FV.belt_refs()):   # ★ Mageblood / Headhunter
+            belts = getattr(self, "fv_belts", None)
+            for name, sc, box in FV.find_belts(img, grid, occ, FV.belt_refs() if belts is None else belts):   # ★, bigger
                 rows.append({"name": name, "score": sc, "box": box, "belt": True})
+            big = [x["box"] for x in rows if x.get("belt")]
             for name, sc, box in FV.find_stars(img, grid, left, getattr(self, "fv_stars", None) or FV.star_refs()):
-                rows.append({"name": name, "score": sc, "box": box, "belt": True})
+                if not any(FV._overlap(box, b) for b in big):     # A96: a cell of a bigger ★ unique is not one
+                    rows.append({"name": name, "score": sc, "box": box, "belt": True})
             starred = {tuple(x["box"]) for x in rows if x.get("belt")}
             rows += [m for m in maybes if tuple(m["box"]) not in starred]
             fv_log(f"window read: {len(occ)} cells hold items, {len(rows)} known ({len(tw)} as a copy of another) - "
@@ -321,7 +326,7 @@ class FavoursPage:
     def favours_copy_learn(self, text):
         """2.129.3 (feedback: omens, idols and Sacred Bloom went unpriced): any copy of a reward's text (Ctrl+C or
         your price check key) while the Favours window is open teaches its picture - exchange items (priced), and the
-        uniques that get a ★ (FV.STARS). -> True if learned."""
+        uniques that get a ★ (A96: FV.expensive()). -> True if learned."""
         last = getattr(self, "fv_last", None)
         if not last:
             return False
@@ -330,7 +335,7 @@ class FavoursPage:
         if i is None or i + 1 >= len(lines):
             return False
         rarity, name = lines[i][7:].strip(), lines[i + 1]
-        if rarity == "Unique" and name not in FV.STARS:
+        if rarity == "Unique" and name not in FV.expensive():
             return False
         if rarity not in ("Currency", "Unique", "Gem"):
             return False
