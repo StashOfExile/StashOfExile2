@@ -846,15 +846,17 @@ def expensive(prices=None, parts=None, min_div=RITUAL_MIN_DIV, min_listings=RITU
         except Exception:
             prices = None
     icons = unique_icons(parts if parts is not None else getattr(prices, "parts", None))
+    uniques = getattr(prices, "uniques", None)
+    uniques = uniques if isinstance(uniques, dict) else {}
     out = {}
-    for low, cands in (getattr(prices, "uniques", None) or {}).items():
+    for low, cands in uniques.items():
         plain = [c for c in cands if not c[3]] or cands
         if not any(c[1] >= min_div and c[2] >= min_listings for c in plain):
             continue
         name = next((n for n in icons if n.lower() == low), None)
         if name:
             out[name] = icon_size(icons[name])
-    if not out and not getattr(prices, "uniques", None):
+    if not out and not uniques:
         out = {n: icon_size(icons[n]) for n in FALLBACK if n in icons}
     return out
 
