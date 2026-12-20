@@ -163,7 +163,7 @@ class BannedNames(Repo):
             return PC.main(list(text)), err.getvalue()
 
     def test_post_check(self):
-        self.assertEqual(self.post(self.list, "Hygiene", "A plain body.")[0], 0)
+        self.assertEqual(self.post(self.list, "Hygiene", "The body says what changed.")[0], 0)
         code, err = self.post(self.list, "Hygiene", f"Thanks {self.NAME.title()}")
         self.assertEqual(code, 1)
         self.assertIn("#1", err)
