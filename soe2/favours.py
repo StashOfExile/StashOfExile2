@@ -15,8 +15,8 @@ How it reads (pure functions here; the watcher and the tags are in favours_page.
      it's sure and clearly better than the next. Each picture is compared two ways: the cell's top part as it is,
      and cropped to the item's art (so a stash slot and a Favours cell, which draw it at different sizes, line up).
      3.1 (GGG ToS 7a - no game art ships): then poe.ninja's own picture of every exchange item, from the art cache
-     on this PC, drawn the way the game draws a cell (gameart.Looks; the price tag's part left out). Mageblood,
-     Headhunter and Rite of Passage get a ★ by poe.ninja's pictures of them (its unique lists).
+     on this PC, drawn the way the game draws a cell (gameart.Looks; the price tag's part left out). A96: every
+     unique poe.ninja's lists put at RITUAL_MIN_DIV or more gets a ★ by poe.ninja's picture of it, any size.
 Only looks at the screen: no keys, no clicks, nothing sent to the game. Nothing about you is saved: the pictures are
 of items, and the log (ritual/favours_log.txt) says which item was found where and how sure."""
 import base64
@@ -71,10 +71,14 @@ CLEAR_ITEMS = 10                           # (only among many items - with two, 
 #                                            stash): the right omen 0.74-0.88 (by 0.14-0.34), items it doesn't know up
 #                                            to 0.70 (by 0.06); official art reached 0.64 for the wrong item
 PER_NAME = 6                               # pictures kept per item (a stash slot gives 3: its size varies a little)
-BELTS = ("Mageblood", "Headhunter")       # 2.129.0: a ★, no price (3.1: poe.ninja's pictures of them, 2 x 1 belts)
-BELT_MIN = 0.70
-STARS = ("Rite of Passage",)              # 2.129.3 (feedback): one-cell uniques worth a ★ (poe.ninja's picture; your
-STAR_MIN = 0.70                            # Ctrl+C on one in the window teaches it too)
+# A96, Worm, 20 Dec 2026: "Ritual uniques is global unique drop pool, so if any other expensive uniques show up in
+# ritual window, it needs to identify them." Every unique poe.ninja's lists put at RITUAL_MIN_DIV or more, with
+# RITUAL_MIN_LISTINGS listings or more, gets a ★, each league, from the lists Wealth keeps: no list by hand.
+RITUAL_MIN_DIV = 5.0                       # divines
+RITUAL_MIN_LISTINGS = 5                    # fewer: one seller's price, not the market's
+FALLBACK = ("Mageblood", "Headhunter", "Rite of Passage")   # no lists saved on this PC yet: the old three
+BELT_MIN = 0.70                            # a unique bigger than one cell, compared over all its cells
+STAR_MIN = 0.70                            # a one-cell unique (your Ctrl+C on one in the window teaches it too)
 LEARN_FILE = "favour_icons_v2.json"
 BOX_FILE = "favour_boxes.json"             # 2.129.0: the same items cropped to their art (art_box)
 ART_DIFF = 40                              # a pixel this far from the cell's own backing color is the item's art           # (2.128.1: the cell's top part - v1 held whole cells)
@@ -817,31 +821,75 @@ def unique_icons(parts=None):
     return out
 
 
-def belt_refs(parts=None, pic=None):
-    """{name: feats} of Mageblood and Headhunter (2 x 1 belts): poe.ninja's pictures from the art cache, drawn on two
-    cells as the game draws them (3.1: none ship). Not downloaded yet: not looked for."""
+def icon_size(url):
+    """poe.ninja's picture address carries the item's size: ".../image/<base64 JSON with "w" and "h">/..." -> (w, h),
+    (1, 1) when it can't be read."""
+    import base64
+    import json
+    try:
+        part = str(url).split("/image/")[1].split("/")[0]
+        d = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)).decode("utf-8"))
+        d = d[2] if isinstance(d, list) and len(d) > 2 and isinstance(d[2], dict) else d
+        w, h = int(d.get("w", 1)), int(d.get("h", 1))
+        return (w, h) if 1 <= w <= 4 and 1 <= h <= 4 else (1, 1)
+    except Exception:
+        return (1, 1)
+
+
+def expensive(prices=None, parts=None, min_div=RITUAL_MIN_DIV, min_listings=RITUAL_MIN_LISTINGS):
+    """A96: {name: (w, h)} of every unique worth a ★ in the Favours window, from the lists saved on this PC: its
+    plain line at min_div or more with min_listings or more. A list older than uniqueprice.STALE still picks them, so
+    they keep their ★; only a current list prices them. No lists yet: FALLBACK, where their pictures are known."""
+    if prices is None:
+        try:
+            from .wealth import WPRICES as prices
+        except Exception:
+            prices = None
+    icons = unique_icons(parts if parts is not None else getattr(prices, "parts", None))
+    out = {}
+    for low, cands in (getattr(prices, "uniques", None) or {}).items():
+        plain = [c for c in cands if not c[3]] or cands
+        if not any(c[1] >= min_div and c[2] >= min_listings for c in plain):
+            continue
+        name = next((n for n in icons if n.lower() == low), None)
+        if name:
+            out[name] = icon_size(icons[name])
+    if not out and not getattr(prices, "uniques", None):
+        out = {n: icon_size(icons[n]) for n in FALLBACK if n in icons}
+    return out
+
+
+def belt_refs(parts=None, pic=None, wanted=None):
+    """{name: ((w, h), feats)} of the ★ uniques bigger than one cell (A96: any size, was the two 2 x 1 belts):
+    poe.ninja's pictures from the art cache, drawn over their cells as the game draws them (3.1: none ship). Not
+    downloaded yet: not looked for."""
     from . import gameart as GA
     icons = unique_icons(parts)
+    wanted = expensive(parts=parts) if wanted is None else wanted
     out = {}
-    for name in BELTS:
+    for name, (w, h) in wanted.items():
+        if (w, h) == (1, 1):
+            continue
         u = GA.url(icons.get(name))
         src = (pic(u) if pic else GA.cache_file(u)) if u else None
         if src is None:
             continue
-        im = GA.drawn(src, 2 * CELL, CELL)
+        im = GA.drawn(src, w * CELL, h * CELL)
         if im is not None:
             e = EDGE
-            out[name] = feats(im[e:int(CELL * TOP), e:2 * CELL - e])
+            out[name] = ((w, h), feats(im[e:int(h * CELL * TOP), e:w * CELL - e]))
     return out
 
 
-def star_refs(parts=None, pic=None):
-    """Refs of the one-cell uniques that get a ★ (STARS): poe.ninja's picture of each (art cache), and pictures
-    learned on this PC."""
+def star_refs(parts=None, pic=None, wanted=None):
+    """Refs of the one-cell uniques that get a ★ (A96: every one expensive() picks): poe.ninja's picture of each (art
+    cache), and pictures learned on this PC."""
     from . import gameart as GA
     refs = Refs()
     icons = unique_icons(parts)
-    for name in STARS:
+    wanted = expensive(parts=parts) if wanted is None else wanted
+    stars = [n for n, size in wanted.items() if size == (1, 1)]
+    for name in stars:
         u = GA.url(icons.get(name))
         src = (pic(u) if pic else GA.cache_file(u)) if u else None
         im = GA.drawn(src) if src is not None else None
@@ -851,11 +899,11 @@ def star_refs(parts=None, pic=None):
         refs.add(name, im[e:int(CELL * TOP), e:CELL - e], "star", "top")
         refs.add(name, art_box(im[e:CELL - e, e:CELL - e]), "star", "box")
     for name, pics in learned().items():
-        if name in STARS:
+        if name in stars:
             for p in pics:
                 refs.add(name, p, "star", "top")
     for name, pics in learned(BOX_FILE).items():
-        if name in STARS:
+        if name in stars:
             for p in pics:
                 refs.add(name, p, "star", "box")
     return refs
@@ -873,7 +921,7 @@ def art_urls(parts=None):
             parts = None
     icons = unique_icons(parts)
     urls = set(GA.missing(ninja_items(parts)))
-    for n in BELTS + STARS:
+    for n in expensive(parts=parts):
         u = GA.url(icons.get(n))
         if u and GA.cache_file(u) is None:
             urls.add(u)
@@ -896,27 +944,32 @@ def find_stars(img, grid, cells, refs):
 
 
 def find_belts(img, grid, occ, refs):
-    """2.129.0 (feedback: a star over a Headhunter or Mageblood that appears in the favour window):
-    every two side-by-side cells that hold an item, compared with the belts -> [(name, score, (x, y, w, h))]."""
+    """2.129.0 (feedback: a star over a Headhunter or Mageblood that appears in the favour window); A96: every ★
+    unique bigger than one cell: each block of cells of its size that all hold an item, compared with it
+    -> [(name, score, (x, y, w, h))]."""
     out = []
-    for r, c in sorted(occ):
-        if (r, c + 1) not in occ:
-            continue
-        x, y, w, h = cell_rect(grid, r, c)
-        x2, _y, w2, _h = cell_rect(grid, r, c + 1)
-        e = max(1, int(round(EDGE * w / CELL)))
-        cut = img[y + e:y + int(h * TOP), x + e:x2 + w2 - e]
-        if not cut.size:
-            continue
-        f = feats(cut)
-        for name, rf in refs.items():
-            sc = score(f, rf)
+    for name, ((iw, ih), rf) in refs.items():
+        for r, c in sorted(occ):
+            if any((r + dr, c + dc) not in occ for dr in range(ih) for dc in range(iw)):
+                continue
+            x, y, w, h = cell_rect(grid, r, c)
+            x2, y2, w2, h2 = cell_rect(grid, r + ih - 1, c + iw - 1)
+            bw, bh = x2 + w2 - x, y2 + h2 - y
+            e = max(1, int(round(EDGE * w / CELL)))
+            cut = img[y + e:y + int(bh * TOP), x + e:x + bw - e]
+            if not cut.size:
+                continue
+            sc = score(feats(cut), rf)
             if sc >= BELT_MIN:
-                out.append((name, sc, (x, y, x2 + w2 - x, h)))
+                out.append((name, sc, (x, y, bw, bh)))
     out.sort(key=lambda t: -t[1])
     seen, keep = set(), []
     for name, sc, box in out:
-        if name not in seen:
+        if name not in seen and not any(_overlap(box, k[2]) for k in keep):   # A96: one ★ per block of cells
             seen.add(name)
             keep.append((name, sc, box))
     return keep
+
+
+def _overlap(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
