@@ -59,7 +59,7 @@ class Marks(unittest.TestCase):
         self.assertTrue({"Enemies", "200", "Damage"} <= {op[3] for op in struck}, "the removed line is struck")
         self.assertTrue(all(op[5] == "red" for op in struck if op[3] in ("Enemies", "200")))
         self.assertIn("+(15-25)%", [op[3] for op in struck], "the old number that moved is struck")
-        boxes = [op for op in ops if op[0] == "box"]
+        boxes = [op for op in ops if op[0] == "box" and op[5] == "accent"]
         self.assertEqual(len(boxes), 1, "one moved number: one box")
         on_box = [op for op in texts(ops) if op[5] == "bg"]
         self.assertEqual([op[3] for op in on_box], ["+(25-35)%"])
@@ -72,6 +72,27 @@ class Marks(unittest.TestCase):
 
     def test_radiant_grief_narrow(self):
         self.check(self.draw(OLD, NEW, 420), changed=2)
+
+    def test_panels_strips_and_bands(self):
+        """A97, Worm: "Option A for sure, way better": each patch in its own panel with a name strip, rows lined up,
+        a band behind each added, removed or changed line, the symbol between the panels."""
+        ops = self.draw(OLD, NEW, 1000)
+        self.assertNotIn(None, ops)
+        frames = [op for op in ops if op[0] == "frame"]
+        self.assertEqual(len(frames), 2, "two panels")
+        self.assertEqual(frames[0][2], frames[1][2], "side by side, same top")
+        self.assertEqual(frames[0][4], frames[1][4], "same bottom: rows lined up")
+        self.assertLess(frames[0][3], frames[1][1], "a gap between them")
+        strips = [op for op in ops if op[0] == "box" and op[5] == "strip"]
+        self.assertEqual(len(strips), 2)
+        bands = {op[5] for op in ops if op[0] == "box"}
+        self.assertTrue({"green_band", "red_band", "accent_band"} <= bands)
+        plus = [op for op in texts(ops) if op[3] == "+"]
+        self.assertTrue(all(frames[0][3] < op[1] < frames[1][1] for op in plus), "symbols in the gap")
+        narrow = self.draw(OLD, NEW, 420)
+        nf = [op for op in narrow if op[0] == "frame"]
+        self.assertEqual(len(nf), 2)
+        self.assertLess(nf[0][4], nf[1][2], "narrow: stacked")
 
     def test_no_change_no_legend(self):
         words = [op[3] for op in texts(self.draw(["same"], ["same"], 900))]
