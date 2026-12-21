@@ -5,7 +5,7 @@ nothing. Only the data files the app ships (BUNDLED_DATA) and patch snapshots ar
 is how the app stays current with the game. New data is used from the next start.
 
 A118: the manifest and the files are read from data/ on main, at the path the manifest gives each file. The same
-manifest and files stay in main's top folder for two releases, where 3.4.11 and older read them."""
+manifest and files stay in main's top folder for two releases, where 3.4.12 and older read them."""
 import gzip
 import hashlib
 import json

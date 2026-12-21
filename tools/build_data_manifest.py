@@ -1,7 +1,7 @@
 """data_manifest.json: what the app may download from main (soe2/datasync.py) - each shipped data file with its
 BUNDLED_DATA number, SHA-256 and path on main, and each snapshot. Run by .github/workflows/game-data.yml after an
 update. A118: it reads the files in data/, writes data/data_manifest.json, then copies every shipped file in data/ to
-the top folder, where 3.4.11 and older read them.
+the top folder, where 3.4.12 and older read them.
 
     py tools/build_data_manifest.py"""
 import ast

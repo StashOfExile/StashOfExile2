@@ -120,7 +120,7 @@ def main(argv):
             with open(FILE, "w", encoding="utf-8", newline="\n") as f:
                 json.dump(d, f, indent=1, ensure_ascii=False)
                 f.write("\n")
-            import check_root_copies                     # A118: the top folder copy for 3.4.11 and older
+            import check_root_copies                     # A118: the top folder copy for 3.4.12 and older
             check_root_copies.fix()
         print(f"campaign.json: {n} zones added, revision {d.get('revision')}")
         return 0

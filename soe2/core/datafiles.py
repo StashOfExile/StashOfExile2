@@ -12,7 +12,7 @@ found, read, checked and cached here, and one call says which version of each a 
     repo_file(root, name) -> where a shipped file sits in the project: data/<name>
 
 A118, owner's OK 21 Dec 2026: the shipped data files live in data/. The copies in the project's top folder stay, the
-same bytes, for two releases, so 3.4.11 and older keep taking the daily data from where they look for it.
+same bytes, for two releases, so 3.4.12 and older keep taking the daily data from where they look for it.
 tools/check_root_copies.py fails when one differs.
 
 Modules move here one at a time (tools/check_datafiles.py; its baseline only shrinks). No tkinter, no network:

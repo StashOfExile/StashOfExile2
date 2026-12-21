@@ -1,5 +1,5 @@
 """A118, owner's OK 21 Dec 2026: the shipped data files live in data/, with the same copies in the top folder for two
-releases. Every file loads from data/; a 3.4.11 install still gets the daily data from the top folder copies; every
+releases. Every file loads from data/; a 3.4.12 install still gets the daily data from the top folder copies; every
 packed file is in the build lists."""
 import ast
 import json
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from soe2 import datasync as DS  # noqa: E402 - after the path setup above
 from soe2.core import datafiles as DF  # noqa: E402 - after the path setup above
 
-OLD = "v3.4.11"
+OLD = "v3.4.12"
 
 
 class Response:
@@ -100,7 +100,7 @@ class EveryFileLoadsFromData(unittest.TestCase):
 
 
 class OldInstallStillGetsData(unittest.TestCase):
-    """3.4.11's own datasync and pack addresses, read from git, against this checkout as main."""
+    """3.4.12's own datasync and pack addresses, read from git, against this checkout as main."""
 
     def old(self, path):
         r = subprocess.run(["git", "show", f"{OLD}:{path}"], cwd=ROOT, capture_output=True)
@@ -113,7 +113,7 @@ class OldInstallStillGetsData(unittest.TestCase):
         for node in tree.body:
             if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "BUNDLED_DATA" for t in node.targets):
                 return ast.literal_eval(node.value)
-        self.fail("BUNDLED_DATA not found in 3.4.11")
+        self.fail("BUNDLED_DATA not found in 3.4.12")
 
     def test_3_4_11_datasync_takes_every_file_from_the_top_folder(self):
         mod = types.ModuleType("soe2._datasync_3411")
@@ -129,11 +129,11 @@ class OldInstallStillGetsData(unittest.TestCase):
         with mock.patch("requests.get", serve(asked)):
             mod.run_once()
         self.assertEqual(asked[0], "data_manifest.json")
-        self.assertFalse([a for a in asked if a.startswith("data/")], "3.4.11 reads the top folder only")
+        self.assertFalse([a for a in asked if a.startswith("data/")], "3.4.12 reads the top folder only")
         taken = saved["data_versions.json"]
         for name in mod.BUNDLED_DATA:
             with self.subTest(name=name):
-                self.assertIn(name, taken, f"{name}: 3.4.11 got no daily copy")
+                self.assertIn(name, taken, f"{name}: 3.4.12 got no daily copy")
                 self.assertTrue(same(os.path.join(tmp, name), DF.repo_file(ROOT, name)))
 
     def test_3_4_11_pack_addresses_still_answer(self):
