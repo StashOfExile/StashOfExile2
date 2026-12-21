@@ -27,6 +27,10 @@ class MapSidePanel:
         w["name"].pack(fill="x")
         w["sub"] = tk.Label(side, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w")
         w["sub"].pack(fill="x", pady=(0, 8))
+        self._ml_cap(side, "Boss")
+        w["boss_box"] = tk.Frame(side, bg=P2)
+        w["boss_box"].pack(fill="x")
+        w["boss_rows"] = []
         self._ml_cap(side, "Ranks")
         w["you"] = self._ml_kv(side, "You")
         w["com"] = self._ml_kv(side, "Players")
@@ -114,11 +118,37 @@ class MapSidePanel:
             if share:
                 cv.create_rectangle(0, 0, max(2, int(width * share)), 8, fill=C["muted"], outline="")
             n.config(text=str(votes))
+        self._ml_side_boss(name)
         self._ml_side_runs(name)
         for rr, b in w["keys"].items():
             mark = MR.letter(rr) + (" Avoid" if rr == "Avoid" else "")
             b.config(text=mark + (" ✓" if rr == r else ""),
                      highlightbackground=C["accent"] if rr == r else C["gold_dim"])
+
+    def _ml_side_boss(self, name):
+        """One line per boss, with its poe2db link where the boss list has one; "–" when it has no boss.
+        Rows are made once and reused; spare rows hide."""
+        from ..bosses import boss_page, bosses_for
+        from ..ui.outlink import OutLink
+        w = self.ml_w
+        names = (bosses_for(name) if name else []) or ["–"]
+        rows = w["boss_rows"]
+        P2 = C["panel2"]
+        while len(rows) < len(names):
+            row = tk.Frame(w["boss_box"], bg=P2)
+            link = OutLink(row, "poe2db", bg=P2, font=("Segoe UI", 9))
+            lab = tk.Label(row, bg=P2, fg=C["text"], font=("Segoe UI", 10), anchor="w")
+            lab.pack(side="left", fill="x", expand=True)
+            rows.append((row, lab, link))
+        for i, (row, lab, link) in enumerate(rows):
+            if i >= len(names):
+                row.pack_forget()
+                continue
+            lab.config(text=names[i])
+            link.set_url(boss_page([names[i]]) if names[i] != "–" else "")
+            link.pack(side="right", before=lab) if link.url else link.pack_forget()
+            if not row.winfo_manager():
+                row.pack(fill="x", pady=1)
 
     def _ml_side_runs(self, name):
         from ..tracker import fmt_time

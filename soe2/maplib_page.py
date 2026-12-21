@@ -18,6 +18,12 @@ from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across t
 from .listkit import fit_columns
 from .ui import fieldmark
 
+def boss_text(name):
+    """The map's boss or bosses, comma separated, or "" when the boss list has none."""
+    from . import bosses as BS
+    return ", ".join(BS.bosses_for(name))
+
+
 NARROW = 720                     # below this page width, the Drawer: the side panel hides
 
 
@@ -101,7 +107,8 @@ class MapLibraryPage(MapSidePanel, MapRankView):
         bvp = Viewport(box_parent)
         bvp.pack(fill="both", expand=True)
         box = bvp.body
-        cols = (("map", "Map", 220, "w"), ("kind", "Kind", 90, "w"), ("level", "Level", 60, "e"),
+        cols = (("map", "Map", 220, "w"), ("kind", "Kind", 90, "w"), ("boss", "Boss", 200, "w"),
+                ("level", "Level", 60, "e"),
                 ("rank", "Your rank", 110, "w"), ("com", "Players", 120, "w"), ("runs", "Your runs", 84, "e"),
                 ("avg", "Avg time", 80, "e"), ("best", "Best", 70, "e"))
         tv = ttk.Treeview(box, columns=[c[0] for c in cols], show="headings", selectmode="extended", height=8)
@@ -109,8 +116,9 @@ class MapLibraryPage(MapSidePanel, MapRankView):
         self.ml_titles = {c[0]: c[1] for c in cols}
         for cid, title, w, anchor in cols:
             tv.heading(cid, text=title, command=lambda c=cid: self.ml_sort_by(c))
-            tv.column(cid, width=w, minwidth=50, anchor=anchor, stretch=cid == "map")
-        fit_columns(tv, lambda cid: {"map": 120, "kind": 60, "rank": 80, "com": 80, "runs": 72, "avg": 66}.get(cid, 50))
+            tv.column(cid, width=w, minwidth=50, anchor=anchor, stretch=cid in ("map", "boss"))
+        floors = {"map": 120, "kind": 60, "boss": 90, "rank": 80, "com": 80, "runs": 72, "avg": 66}
+        fit_columns(tv, lambda cid: floors.get(cid, 50))
         tv.tag_configure("grp", foreground=C["blue"], font=("Segoe UI", 9, "bold"))
         tv.tag_configure("learned", font=("Segoe UI", 10, "italic"))
         sb = ttk.Scrollbar(box, orient="vertical", command=tv.yview)
@@ -174,7 +182,6 @@ class MapLibraryPage(MapSidePanel, MapRankView):
                  com.get(n), st.get(n)) for n in set(lib) | set(st) | set(mine)]
 
     def ml_rows(self, rows=None):
-        from . import bosses as BS
         q = self.ml_q.get().strip().lower()
         chips = getattr(self, "ml_chiprow", None)
         new_only = bool(chips and chips.on("show:new"))
@@ -182,8 +189,8 @@ class MapLibraryPage(MapSidePanel, MapRankView):
         kind, words = getattr(self, "ml_kind", "All"), getattr(self, "ml_words", set())
         out = []
         for name, e, r, c, s in self.ml_all() if rows is None else rows:
-            if q and q not in name.lower() and q not in ", ".join(BS.bosses_for(name)).lower():   # a boss finds
-                continue                                                                          # its maps too
+            if q and q not in name.lower() and q not in boss_text(name).lower():   # a boss finds its maps too
+                continue
             if kind != "All" and e["kind"] != kind or not MR.word_fits(r, words):
                 continue
             if new_only and r or run_only and not s:
@@ -193,6 +200,7 @@ class MapLibraryPage(MapSidePanel, MapRankView):
         order = {r: i for i, r in enumerate(ML.RANKS)}
         keyf = {"map": lambda x: x[0].lower(), "level": lambda x: (-(x[1].get("level") or 0), x[0]),
                 "kind": lambda x: (ML.KINDS.index(x[1]["kind"]) if x[1]["kind"] in ML.KINDS else 9, x[0]),
+                "boss": lambda x: (not boss_text(x[0]), boss_text(x[0]).lower(), x[0].lower()),
                 "rank": lambda x: (order.get(x[2], 9), x[0]), "com": lambda x: (-(x[3] or {}).get("score", 0), x[0]),
                 "runs": lambda x: (-(x[4] or {}).get("runs", 0), x[0]),
                 "avg": lambda x: ((x[4] or {}).get("avg", 1e9), x[0]),
@@ -220,7 +228,8 @@ class MapLibraryPage(MapSidePanel, MapRankView):
                 f"{title.upper()}   {len(areas)} areas · {sum(1 for x in areas if x[2])} ranked by you",))
             for name, e, r, c, s in part:
                 tv.insert(gid, "end", iid=name, tags=("learned",) if e.get("learned") else (), values=(
-                    name, e["kind"], e.get("level") or "", MR.rank_text(r), MR.players_text(c),
+                    name, e["kind"], boss_text(name) or "–", e.get("level") or "", MR.rank_text(r),
+                    MR.players_text(c),
                     s["runs"] if s else "–", fmt_time(s["avg"]) if s else "–", fmt_time(s["best"]) if s else "–"))
         sel = [n for n in keep if tv.exists(n)]
         if not sel:                                     # the first row shown, so the side panel is never blank
@@ -236,7 +245,7 @@ class MapLibraryPage(MapSidePanel, MapRankView):
     def ml_sorted_text(self):
         col, rev = self.ml_sort
         down = (col in self.ML_DOWN) != rev
-        order = ("Z to A" if rev else "A to Z") if col in ("map", "kind") else \
+        order = ("Z to A" if rev else "A to Z") if col in ("map", "kind", "boss") else \
             ("high to low" if down else "low to high")
         if getattr(self, "ml_sorted", None) is not None:
             self.ml_sorted.config(text=f"Sorted by {self.ml_titles[col]}, {order}")
