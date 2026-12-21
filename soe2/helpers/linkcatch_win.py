@@ -6,13 +6,15 @@ row in the box on the Overlay, linkcatch_box.py. No safety marks or checks: the 
 
 GGG ToS: reads only the Client.txt lines the helpers already follow; never touches the game, never sends anything to
 it, never opens anything by itself."""
+import json
+import os
 import time
 import tkinter as tk
 import webbrowser
 from tkinter import ttk
 
 from .. import buglog
-from ..config import SETTINGS, save_json
+from ..config import P, SETTINGS, save_json
 from ..core import linkcatch as LC
 
 W = LC.WORDS
@@ -21,10 +23,49 @@ COLS = ("time", "channel", "site", "link")
 
 # ---------------------------------------------------------------- the switch and the reader
 def caught(app):
+    """The one list, read from the saved history the first time. Loading never shows the box on the Overlay."""
     c = getattr(app, "_lc_caught", None)
     if c is None:
         c = app._lc_caught = LC.Caught()
+        try:
+            if c.load(_read_history()):
+                buglog.record("caught", "Link Catcher history rows skipped")
+        except Exception:
+            buglog.caught()
     return c
+
+
+def _read_history():
+    """HISTORY_FILE's data, or None. A file that doesn't read as JSON is kept beside it as .bad and the list starts
+    empty."""
+    path = P(LC.HISTORY_FILE)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        buglog.caught()
+        try:
+            os.replace(path, path + ".bad")
+        except OSError:
+            buglog.caught()
+        return None
+
+
+def save_history(app):
+    return save_json(LC.HISTORY_FILE, caught(app).saved())
+
+
+def clear_history(app):
+    """Clear history: the list, the window and the box empty in place, and the saved file too."""
+    caught(app).clear()
+    save_history(app)
+    win = getattr(app, "_lc_win", None)
+    if win is not None:
+        win.sync()
+    from . import linkcatch_box
+    linkcatch_box.refresh(app)
 
 
 def set_on(app, want):
@@ -49,15 +90,19 @@ def catch(app, data):
     """A chat_link event from the log, while Link Catcher is on: the links go in the list, the window updates."""
     if not LC.active():
         return []
-    rows = caught(app).add_event(data)
+    rows, new = caught(app).add_links(data)
     if rows:
         app._lc_last = time.strftime("%H:%M")
+        save_history(app)
         win = getattr(app, "_lc_win", None)
         if win is not None:
             win.sync()
         try:
             from . import linkcatch_box
-            linkcatch_box.new_links(app)
+            if new:                                  # only a link not in the history yet shows the box
+                linkcatch_box.new_links(app)
+            else:
+                linkcatch_box.refresh(app)
         except Exception:
             buglog.caught()
     return rows
@@ -94,6 +139,14 @@ def _open(row, say):
 
 
 # ---------------------------------------------------------------- the window
+def when(ts, now=None):
+    """A row's time: 14:05 for today, Dec 20 14:05 for another day."""
+    t, today = time.localtime(ts), time.localtime(now)
+    if t[:3] == today[:3]:
+        return time.strftime("%H:%M", t)
+    return time.strftime("%b %d %H:%M", t)
+
+
 class LinkWindow:
     """Built hidden and shown once, ready. Closing hides it; new links go in place, the list is never rebuilt."""
 
@@ -130,7 +183,9 @@ class LinkWindow:
                              ("link", None, 320)):
             tv.heading(col, text=W[key] if key else "")
             tv.column(col, width=wd, stretch=col in ("site", "link"), anchor="w")
-        sortable(tv, {"time": "time", "channel": "word", "site": "word", "link": "word"}, first="time", desc=True)
+        sortable(tv, {"time": "time", "channel": "word", "site": "word", "link": "word"}, first="time", desc=True,
+                 values={"time": self._ts})
+        tv.menu_actions = self.menu_actions
         tv.bind("<<TreeviewSelect>>", lambda _e: self.picked())
         tv.bind("<Double-1>", lambda _e: self.open_pick())
         tv.bind("<Return>", lambda _e: self.open_pick())
@@ -159,7 +214,24 @@ class LinkWindow:
             pass
 
     def values(self, r):
-        return (time.strftime("%H:%M", time.localtime(r["ts"])), r["channel"], r["site"], r["url"])
+        return (when(r["ts"]), r["channel"], r["site"], r["url"])
+
+    def _ts(self, iid):
+        r = caught(self.app).get(iid)
+        return str(r["ts"]) if r else ""
+
+    def menu_actions(self, _sel):
+        """The right-click menu, through listkit.list_menu: Open first, Clear history with the remove lines."""
+        n = len(caught(self.app).rows)
+        return [(W["open"], self.open_pick, self.pick() is not None), (W["clear"], self.ask_clear, bool(n))]
+
+    def ask_clear(self):
+        n = len(caught(self.app).rows)
+        if not n:
+            return None
+        from ..ui.askbox import ask
+        return ask(self.w, W["clear_ask"].format(n=n), [(W["clear_yes"], lambda: clear_history(self.app)),
+                                                         (W["clear_no"], lambda: None)], title=W["name"])
 
     def sync(self):
         """Only what changed: a new link is added, a changed mark is set in place, a link past the limit goes."""

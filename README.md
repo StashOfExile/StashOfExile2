@@ -41,6 +41,7 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 **Overlay**
 - A session timer, notes, a calculator, price checks, exchange rates and helpers, on the Overlay.
+- **Link Catcher**: Web links players post in game chat, saved in one list on your PC, with the newest on the Overlay. <!-- linkcatch-readme -->
 
 **Contents:** [Features](#features) · [Download](#download) · [Built to follow the game's rules](#built-to-follow-the-games-rules) · [Keyboard shortcuts](#keyboard-shortcuts) · [Install](#install) · [About this project](#about-this-project) · [Community](#community)
 
