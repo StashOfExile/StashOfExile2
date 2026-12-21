@@ -13,6 +13,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 from soe2 import mods  # noqa: E402
 from soe2.core import tablet_ratings as TR  # noqa: E402
 
@@ -39,7 +40,7 @@ def shipped(key):
 
 
 def make():
-    with open(os.path.join(ROOT, "modlists.json"), encoding="utf-8") as f:
+    with open(repo_file(ROOT, "modlists.json"), encoding="utf-8") as f:
         game = json.load(f)["tablets"]
     return {"about": "Made by tools/build_tablet_ratings.py. Do not edit by hand.", "version": 1,
             "types": TR.build(game, shipped, owner=OWNER, market=MARKET)}

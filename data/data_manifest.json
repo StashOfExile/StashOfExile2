@@ -1,0 +1,78 @@
+{
+ "files": {
+  "anointdata.json": {
+   "path": "data/anointdata.json",
+   "sha256": "8f249c0cb277e6c63794cf9c4c68460276827c00fab9027b53204bea1e67623c",
+   "version": 3
+  },
+  "atlasmasters.json": {
+   "path": "data/atlasmasters.json",
+   "sha256": "d2b6aa5add4aecf11aaa0eb48ae50058747c3c610a97358694811bf217f5a306",
+   "version": 2
+  },
+  "bossdata.json": {
+   "path": "data/bossdata.json",
+   "sha256": "9013fe1cb14d88e1fc9fa771d668052ed0e4354da4ea928697bb16db6431a0f7",
+   "version": 14
+  },
+  "cxnames.json": {
+   "path": "data/cxnames.json",
+   "sha256": "da541b0013444678388f735fa37b37a74ff1bb306440adeab66dc15d6be37e21",
+   "version": 2
+  },
+  "default_rules.json": {
+   "path": "data/default_rules.json",
+   "sha256": "41a283d1819853016140f3525578f702ada2b67a88916794842507453c5957d0",
+   "version": 5
+  },
+  "gamedata.json": {
+   "path": "data/gamedata.json",
+   "sha256": "bed13601523cbd8de0283599e9ac51344e50dbca2124840d97eda7205ea747d5",
+   "version": 2
+  },
+  "gamedb.json": {
+   "path": "data/gamedb.json",
+   "sha256": "21be49e5ac61717cdc920fa793b799670f41dae2dac5854f958c9f174f0b195e",
+   "version": 14
+  },
+  "gamedb_hide.json": {
+   "path": "data/gamedb_hide.json",
+   "sha256": "6574681fcee109a349df7a536db0f8dac61d10e72f6dc79ce85b010352060e64",
+   "version": 2
+  },
+  "learnedmods.json": {
+   "path": "data/learnedmods.json",
+   "sha256": "ccd7cd738ab5660edbc18a73057a73ac49c7fa10abcbb30dd46b0d526dfbd559",
+   "version": 1
+  },
+  "modlists.json": {
+   "path": "data/modlists.json",
+   "sha256": "009b59bdd45692b137b70e38ca7ac876168b63f231963515fbc40436dd2c5fe0",
+   "version": 3
+  },
+  "regexdata.json": {
+   "path": "data/regexdata.json",
+   "sha256": "95075e4a17d410265497c01cee93af3e421d4224ef520b111905136916cb815f",
+   "version": 10
+  },
+  "searchdata.json": {
+   "path": "data/searchdata.json",
+   "sha256": "04e7f0019b463c87a4f09849b0602458820dced5f1e91ee0e030768f25bcf38a",
+   "version": 4
+  },
+  "uniquedata.json": {
+   "path": "data/uniquedata.json",
+   "sha256": "e4084e6fe183943af50fc6bd25f26bd47c28f676136ac4815d3bfff6005d7b32",
+   "version": 5
+  },
+  "weightdata.json": {
+   "path": "data/weightdata.json",
+   "sha256": "2e7e22762717488b4b7b8eecc04374ee10222e68bcf487b10209a8987576e59c",
+   "version": 1
+  }
+ },
+ "snapshots": {
+  "poe2-0.5.5.10.json.gz": "ab6fc9bf06bc085dc5c573366b6ec251a696181ac3d959397b13969b1277a9c9",
+  "poe2-1.0.0.2.4.json.gz": "d351e04c5c33473a9bb0c1e9ae87d8cde9672dd68a74efa0a93b5b09ed19a3c2"
+ }
+}

@@ -10,7 +10,7 @@ from soe2.core import unique_map_tips as UT  # noqa: E402
 
 
 def map_names():
-    with open(os.path.join(ROOT, "mapdata.json"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "data", "mapdata.json"), encoding="utf-8") as f:
         d = json.load(f)
     out = set()
 

@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class LeagueRows(unittest.TestCase):
     def test_every_league_with_its_version(self):
-        with open(os.path.join(ROOT, "gamedb.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "gamedb.json"), encoding="utf-8") as f:
             rows = json.load(f)["rows"]
         got = {r["name"]: r["text"] for r in rows if r["group"] == "Leagues"}
         for name, ver in (("Dawn of the Hunt", "0.2.0"), ("Rise of the Abyssal", "0.3.0"),

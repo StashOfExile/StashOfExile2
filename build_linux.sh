@@ -36,10 +36,10 @@ EOF
 for t in tesseract grim socat xdotool; do command -v "$t" >/dev/null || echo "note: $t not found - needed at run time on Hyprland (linux/README.md)"; done
 
 PYI_ARGS=(--noconfirm --clean --name StashOfExile2 --collect-submodules soe2
-  --add-data "modlists.json:." --add-data "gamedata.json:." --add-data "uniquedata.json:." --add-data "snapshots:snapshots" --add-data "regexdata.json:."
-  --add-data "default_rules.json:." --add-data "searchdata.json:." --add-data "anointdata.json:."
-  --add-data "cxnames.json:." --add-data "gamedb.json:." --add-data "gamedb_hide.json:." --add-data "atlasmasters.json:." --add-data "moneymakers.json:." --add-data "mapdata.json:." --add-data "bossdata.json:." --add-data "weightdata.json:." --add-data "campaign.json:."
-  --add-data "crafthelper.json:." --add-data "tierdata.json:." --add-data "themes:themes" --add-data "data/atlas_trees:data/atlas_trees" --add-data "data/unique_map_tips.json:data"
+  --add-data "data/modlists.json:data" --add-data "data/gamedata.json:data" --add-data "data/uniquedata.json:data" --add-data "snapshots:snapshots" --add-data "data/regexdata.json:data"
+  --add-data "data/default_rules.json:data" --add-data "data/searchdata.json:data" --add-data "data/anointdata.json:data"
+  --add-data "data/cxnames.json:data" --add-data "data/gamedb.json:data" --add-data "data/gamedb_hide.json:data" --add-data "data/atlasmasters.json:data" --add-data "data/moneymakers.json:data" --add-data "data/mapdata.json:data" --add-data "data/bossdata.json:data" --add-data "data/weightdata.json:data" --add-data "data/campaign.json:data"
+  --add-data "data/crafthelper.json:data" --add-data "data/tierdata.json:data" --add-data "themes:themes" --add-data "data/atlas_trees:data/atlas_trees" --add-data "data/unique_map_tips.json:data"
   --add-data "stashofexile2.ico:."
   --add-data "soe2/sekhemas.json:soe2" --add-data "soe2/cleanwords.json:soe2" --add-data "soe2/fonts:soe2/fonts" --add-data "soe2/sounds:soe2/sounds" --add-data "linux/fonts.conf:linux"
   --hidden-import PIL._tkinter_finder --hidden-import cv2 --hidden-import mss --hidden-import numpy

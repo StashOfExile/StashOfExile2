@@ -23,6 +23,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 SRC = os.path.join(ROOT, "tools", "bossdata_src.json")
 
 # A death line's id: Boss_Death_2, SirenBoss_Death_01, ForsakenSonDeathLine, YamaBoss_CombatDefeat_1.
@@ -137,7 +139,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("repoe", help="RePoE's poe2/data folder")
     ap.add_argument("--log", help="a Client.txt, to find the speakers of bosses heard in it")
-    ap.add_argument("--out", default=os.path.join(ROOT, "bossdata.json"))
+    ap.add_argument("--out", default=repo_file(ROOT, "bossdata.json"))
     a = ap.parse_args(argv)
     src = read(SRC)
     audio = read(os.path.join(a.repoe, "audio.json"))

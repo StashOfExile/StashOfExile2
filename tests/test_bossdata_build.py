@@ -69,7 +69,7 @@ class Build(unittest.TestCase):
 
 class ShippedData(unittest.TestCase):
     def setUp(self):
-        with open(os.path.join(ROOT, "bossdata.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "bossdata.json"), encoding="utf-8") as f:
             self.d = json.load(f)
 
     def test_every_voiced_boss_is_on_the_list(self):

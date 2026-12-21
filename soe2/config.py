@@ -147,10 +147,10 @@ def import_old_data():
         os.makedirs(DATA_DIR, exist_ok=True)
     except Exception:
         return
+    from .core.datafiles import packed_in                 # A118: a shipped file sits in data/ first
     for name in DATA_FILES:
         dst = os.path.join(DATA_DIR, name)
-        for folder in (APP_DIR, RESOURCE_DIR):                # next to the app first, then the files packed inside the .exe
-            src = os.path.join(folder, name)
+        for src in packed_in((APP_DIR, RESOURCE_DIR), name):  # next to the app first, then the files packed inside the .exe
             try:
                 if os.path.isfile(src) and not os.path.exists(dst) and os.path.abspath(src) != os.path.abspath(dst):
                     shutil.copyfile(src, dst)
@@ -179,8 +179,8 @@ def refresh_bundled_data():
     for name, ver in BUNDLED_DATA.items():
         if seen.get(name, 0) >= ver:
             continue
-        src = next((os.path.join(d, name) for d in (RESOURCE_DIR, APP_DIR)
-                    if os.path.isfile(os.path.join(d, name)) and os.path.abspath(os.path.join(d, name)) != os.path.abspath(P(name))), None)
+        from .core.datafiles import packed_file          # A118: data/ first, then the app's top folder
+        src = packed_file(name, skip=P(name))
         if not src:
             continue
         try:

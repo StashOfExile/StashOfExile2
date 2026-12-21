@@ -13,6 +13,10 @@ import os
 import re
 import sys
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
+
 MARKUP = re.compile(r"\[([^\]|]*\|)?([^\]]*)\]")
 
 
@@ -109,4 +113,4 @@ def main(folder, out_dir="."):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "repoe2/data", sys.argv[2] if len(sys.argv) > 2 else ".")
+    main(sys.argv[1] if len(sys.argv) > 1 else "repoe2/data", sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(repo_file(ROOT, "modlists.json")))

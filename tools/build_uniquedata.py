@@ -21,6 +21,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 
 VERSION = 2                     # 2: "corruption", the enchantments a Vaal Orb can give its base
 MARKUP = re.compile(r"\[([^\]|]+)\|([^\]]+)\]|\[([^\]]+)\]")
@@ -79,7 +80,7 @@ BLOCK = re.compile(r"\[\[(.*?)\]\]", re.S)
 
 def _base_names():
     try:
-        with open(os.path.join(ROOT, "gamedata.json"), encoding="utf-8") as f:
+        with open(repo_file(ROOT, "gamedata.json"), encoding="utf-8") as f:
             return set((json.load(f).get("bases") or {}).keys())
     except (OSError, ValueError):
         return set()
@@ -179,7 +180,7 @@ def read(pob):
 
 
 def known_names():
-    path = os.path.join(ROOT, "gamedata.json")
+    path = repo_file(ROOT, "gamedata.json")
     try:
         with open(path, encoding="utf-8") as f:
             return set((json.load(f).get("uniques") or {}).keys())
@@ -257,7 +258,7 @@ def main(argv):
         i = args.index("--repoe")
         repoe = args[i + 1]
         del args[i:i + 2]
-    out_path = args[1] if len(args) > 1 else os.path.join(ROOT, "uniquedata.json")
+    out_path = args[1] if len(args) > 1 else repo_file(ROOT, "uniquedata.json")
     got = read(args[0])
     for u in got.values():
         u["src"] = "pob"

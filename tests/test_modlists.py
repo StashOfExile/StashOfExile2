@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class ModlistsTest(unittest.TestCase):
     def test_file_shape(self):
-        d = json.load(open(os.path.join(ROOT, "modlists.json"), encoding="utf-8"))
+        d = json.load(open(os.path.join(ROOT, "data", "modlists.json"), encoding="utf-8"))
         self.assertEqual(d["version"], 3)
         self.assertIn("RePoE", d["source"])
         self.assertGreaterEqual(len(d["tablets"]), 8)

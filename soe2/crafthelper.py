@@ -36,12 +36,13 @@ import time
 
 from . import buglog
 from . import mods as M
+from .core import datafiles
 from .config import APP_UA, APP_DIR, RESOURCE_DIR, P, SETTINGS, save_json
 
 FILE = "crafthelper.json"
 SCHEMA = 1
 REPO = "StashOfExile/StashOfExile2"
-LIVE_URL = f"https://raw.githubusercontent.com/{REPO}/main/{FILE}"
+LIVE_URL = f"https://raw.githubusercontent.com/{REPO}/main/{datafiles.repo_path(FILE)}"
 LIVE_EVERY = 24 * 3600                                    # (soe2/packcheck.py: once a day, on its own)
 
 KINDS = {
@@ -106,7 +107,7 @@ def _newness(d):
 
 def pack():
     """-> the newest data pack (fetched, or shipped with the app)."""
-    paths = (P(FILE), os.path.join(RESOURCE_DIR, FILE), os.path.join(APP_DIR, FILE))
+    paths = tuple(datafiles.candidates(FILE))
     key = tuple((p, os.path.getmtime(p)) for p in paths if os.path.isfile(p))
     if _PACK["key"] == key and _PACK["data"] is not None:
         return _PACK["data"]

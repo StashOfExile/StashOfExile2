@@ -40,7 +40,7 @@ class Fits(unittest.TestCase):
                          ["16% increased Armour, Evasion and Energy Shield"])
 
     def test_bundled_data(self):
-        with open(os.path.join(ROOT, "searchdata.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "searchdata.json"), encoding="utf-8") as f:
             tab = S.table(json.load(f)["rows"])
         self.assertGreater(len(S.choices(tab, "body_armour", "armour")), 20)
         self.assertGreater(len(S.choices(tab, "crossbow", "weapon")), 20)

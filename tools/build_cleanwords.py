@@ -12,6 +12,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 GAME = ("regexdata.json", "searchdata.json", "tierdata.json", "anointdata.json", "gamedata.json", "gamedb.json",
         "cxnames.json", "modlists.json")
 # everyday words of the same families, which players type about the game
@@ -34,7 +35,7 @@ def game_words():
                 walk(v)
     for f in GAME:
         try:
-            with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
+            with open(repo_file(ROOT, f), encoding="utf-8") as fh:
                 walk(json.load(fh))
         except (OSError, ValueError):
             print("skipped", f)

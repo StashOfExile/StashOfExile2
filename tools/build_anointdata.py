@@ -17,7 +17,12 @@ lines: both are read into the same rows.
 Writes anointdata.json next to the app; bump "anointdata.json" in BUNDLED_DATA (soe2/config.py) after a rebuild."""
 import json
 import re
+import os
 import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_path  # noqa: E402 - after the path setup above
 
 args, ver = list(sys.argv[1:]), None
 if "--version" in args:                             # the tree's own game version, when it is newer than RePoE's
@@ -72,6 +77,7 @@ data = {"version": ver, "source": "Liquid Emotion names: RePoE export of Path of
         ("GGG's passive tree export, github.com/grindinggear/poe2-skilltree-export." if GGG else
          "the passive tree Path of Building extracts from the game files."),
         "emotions": emotions, "rows": out}
-with open("anointdata.json", "w", encoding="utf-8") as f:
+os.makedirs(os.path.dirname(repo_path("anointdata.json")), exist_ok=True)
+with open(repo_path("anointdata.json"), "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 print(f"anointdata.json: {len(out)} anoints, {len(emotions)} emotions, game version {ver}")

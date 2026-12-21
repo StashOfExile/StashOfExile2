@@ -17,6 +17,7 @@ import time
 import urllib.parse
 from datetime import date
 
+from .core import datafiles
 from .config import APP_UA, APP_DIR, RESOURCE_DIR, P, load_json, save_json
 
 SCHEMA = 2          # 2.29.0: category + type, tag groups, effort words (2.28.0 wrote 1 - migrate() converts it)
@@ -24,7 +25,7 @@ FILE = "moneymakers.json"
 MINE = "my_strats.json"
 RUNS = "money_runs.json"
 REPO = "StashOfExile/StashOfExile2"
-LIVE_URL = f"https://raw.githubusercontent.com/{REPO}/main/{FILE}"
+LIVE_URL = f"https://raw.githubusercontent.com/{REPO}/main/{datafiles.repo_path(FILE)}"
 LIVE_EVERY = 12 * 3600
 
 # ---- what a strat IS: one category and one type inside it (2.28.0: "Mapping > Breach" - the strat is Breach farming,
@@ -71,7 +72,7 @@ _CONTENT = {"key": None, "groups": None}
 
 def content_groups():
     """-> {group: (tags)} - the shared file's (newest), else CONTENT."""
-    paths = (P(FILE), os.path.join(RESOURCE_DIR, FILE), os.path.join(APP_DIR, FILE))
+    paths = tuple(datafiles.candidates(FILE))
     key = tuple((p, os.path.getmtime(p)) for p in paths if os.path.isfile(p))
     if _CONTENT["key"] != key or _CONTENT["groups"] is None:
         c = shared().get("content")
@@ -267,7 +268,7 @@ def shared():
     """-> the newest copy of the community file (bundled or fetched), or an empty one. Strats in an older layout
     are converted (migrate)."""
     best = None
-    for path in (P(FILE), os.path.join(RESOURCE_DIR, FILE), os.path.join(APP_DIR, FILE)):
+    for path in tuple(datafiles.candidates(FILE)):
         d = _read(path)
         if d and d.get("schema", 1) <= SCHEMA and (best is None or _newness(d) > _newness(best)):
             best = d
@@ -695,8 +696,8 @@ def master_text(master, choice):
     {choice: {"text", "source"}}}}), or None when the file or the choice isn't there. Read once (again when the file
     changes)."""
     from .config import APP_DIR, RESOURCE_DIR, P
-    path = next((p for p in (P("atlasmasters.json"), os.path.join(RESOURCE_DIR, "atlasmasters.json"),
-                             os.path.join(APP_DIR, "atlasmasters.json")) if os.path.isfile(p)), None)
+    from .core import datafiles                          # A118: data/ first, one list of places
+    path = datafiles.path("atlasmasters.json")
     try:
         key = (path, os.path.getmtime(path)) if path else None
     except OSError:

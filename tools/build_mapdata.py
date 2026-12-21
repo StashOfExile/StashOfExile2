@@ -12,8 +12,10 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(ROOT), "repoe2", "data", "world_areas.json")
-OUT = os.path.join(ROOT, "mapdata.json")
+OUT = repo_file(ROOT, "mapdata.json")
 BOSS_SRC = os.path.join(ROOT, "tools", "bossdata_src.json")
 KINDS = ("Map", "Tower", "Unique map", "Citadel", "Pinnacle", "League area")
 

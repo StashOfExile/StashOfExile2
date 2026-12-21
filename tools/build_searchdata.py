@@ -23,6 +23,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 ITEM_GROUPS = ("Endgame Items", "Currency & Omens", "Other Items")
 # RePoE classes that only exist for Path of Exile 1 leftovers here. (Omen, VaultKey, FishingRod, SentinelDrone, Incubator
 # kinds that gamedata.json names ... are real or unsure: never dropped on a name alone.)
@@ -80,7 +82,7 @@ def main(argv):
     if trade:
         args = [a for a in args if a != trade]
     repoe = argv[argv.index("--repoe") + 1] if "--repoe" in argv else None
-    path = os.path.join(ROOT, "searchdata.json")
+    path = repo_file(ROOT, "searchdata.json")
     if repoe:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import searchdata_repoe
@@ -105,7 +107,7 @@ def main(argv):
         out = {"version": ver, "source": "RePoE export of Path of Exile 2's game files", "order": order,
                "nolink": ["Modifiers", "Keywords & Mechanics"]}
         rows = [[d["n"], d["g"], d["c"], d["k"], d["t"]] for d in data]
-    with open(os.path.join(ROOT, "gamedata.json"), encoding="utf-8") as f:
+    with open(repo_file(ROOT, "gamedata.json"), encoding="utf-8") as f:
         gd = json.load(f)
     kept, dropped = drop_poe1(rows, gd, trade_names(trade))
     sys.path.insert(0, ROOT)

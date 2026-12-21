@@ -12,6 +12,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 from soe2.wellsouls import clean, fingerprint, fp_pack, NUM, template  # noqa: E402
 
 # RePoE 1.0 splits Shield into TowerShield, CrestShield and Targe. The app keeps one Shield class, as all three are
@@ -56,7 +57,10 @@ def heart_mods(mods, table):
     return n
 
 
-def add_heart(src, out="tierdata.json"):
+OUT = repo_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."), "tierdata.json")
+
+
+def add_heart(src, out=OUT):
     """py tools/build_tierdata.py --heart [repoe2/data]: add the Heart of the Well's mods to the tierdata.json there
     is (nothing else in it changes)."""
     mods = json.load(open(os.path.join(src, "mods.json"), encoding="utf-8"))
@@ -70,7 +74,7 @@ def add_heart(src, out="tierdata.json"):
     print(f"{n} Heart of the Well mods added -> {out}")
 
 
-def main(src, out="tierdata.json"):
+def main(src, out=OUT):
     from PIL import Image
     mods = json.load(open(os.path.join(src, "mods.json"), encoding="utf-8"))
     bases = json.load(open(os.path.join(src, "base_items.json"), encoding="utf-8"))

@@ -33,14 +33,14 @@ class Rule(unittest.TestCase):
 
 class Data(unittest.TestCase):
     def test_built_file_agrees(self):
-        with open(os.path.join(ROOT, "mapdata.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "mapdata.json"), encoding="utf-8") as f:
             areas = json.load(f)["areas"]
         self.assertEqual(areas["MapUberBoss_JadeCitadel"]["kind"], "Unique map")
         cit = sorted({v["name"] for v in areas.values() if v["kind"] == "Citadel"})   # 1.0 adds a quest Copper Citadel
         self.assertEqual(cit, ["The Copper Citadel", "The Iron Citadel", "The Stone Citadel"])
 
     def test_game_search_keeps_the_jade_isles(self):
-        with open(os.path.join(ROOT, "gamedb.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "gamedb.json"), encoding="utf-8") as f:
             rows = json.load(f)["rows"]
         jade = [r for r in rows if r["name"] == "The Jade Isles"]
         self.assertEqual([(r["class"], r["group"]) for r in jade], [("Unique map", "Pinnacles & Areas")])

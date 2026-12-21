@@ -21,12 +21,13 @@ import os
 import re
 import time
 
+from .core import datafiles
 from .config import APP_UA, APP_DIR, RESOURCE_DIR, P, SETTINGS, save_json
 
 FILE = "campaign.json"
 SCHEMA = 2                        # 2: interlude keys follow the area ids (P1 = i1), style 2 lines, cues
 REPO = "StashOfExile/StashOfExile2"
-LIVE_URL = f"https://raw.githubusercontent.com/{REPO}/main/{FILE}"
+LIVE_URL = f"https://raw.githubusercontent.com/{REPO}/main/{datafiles.repo_path(FILE)}"
 GAP = 15 * 60                     # a longer gap between two log lines isn't counted in a split (away, or closed)
 ROUTES = (("full", "Full"), ("speed", "Speedrun"), ("rush", "Rush, carry"))   # (2.125.3 names; 2.131.0: no 4th)
 # 2.125.0 (feedback: a rush / carry helper from the point of view of the person giving the carry): each route in one
@@ -151,7 +152,7 @@ def _newness(d):
 
 def pack():
     """-> the newest guide pack (fetched or bundled)."""
-    paths = (P(FILE), os.path.join(RESOURCE_DIR, FILE), os.path.join(APP_DIR, FILE))
+    paths = tuple(datafiles.candidates(FILE))
     key = tuple((p, os.path.getmtime(p)) for p in paths if os.path.isfile(p))
     if _PACK["key"] == key and _PACK["data"] is not None:
         return _PACK["data"]

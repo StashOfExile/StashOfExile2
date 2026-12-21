@@ -27,7 +27,7 @@ class GggTree(unittest.TestCase):
                 json.dump(items, f)
             subprocess.run([sys.executable, BUILDER, "data.json", "base_items.json", "--version", "1.0.0"], cwd=d,
                            check=True, capture_output=True)
-            with open(os.path.join(d, "anointdata.json"), encoding="utf-8") as f:
+            with open(os.path.join(d, "data", "anointdata.json"), encoding="utf-8") as f:
                 out = json.load(f)
         self.assertEqual(out["version"], "1.0.0")
         self.assertEqual(out["rows"], [["Cataclysm", ["Envy", "Suffering", "Contempt"],

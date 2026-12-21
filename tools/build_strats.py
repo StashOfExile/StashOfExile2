@@ -11,10 +11,12 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 import soe2.moneymakers as MM  # noqa: E402
 from soe2.moneymakers import SCHEMA, tidy, tidy_one, validate, validate_one  # noqa: E402
 
-FOLDER, OUT = os.path.join(ROOT, "strats"), os.path.join(ROOT, "moneymakers.json")
+FOLDER, OUT = os.path.join(ROOT, "strats"), repo_file(ROOT, "moneymakers.json")
 BOARD_SCHEMA = os.path.join(ROOT, "board", "src", "schema.json")
 CONTENT = os.path.join(FOLDER, "content.json")
 
@@ -114,6 +116,8 @@ def main():
             out["board_url"] = board_url                     # 2.30.0: where the Community board lives
         json.dump(out, f, indent=1, ensure_ascii=False)
         f.write("\n")
+    import check_root_copies                             # A118: the top folder copy for 3.4.11 and older
+    check_root_copies.fix()
     print(f"moneymakers.json: {len(strats)} strats, {len(ones)} one-liners, revision {rev}")
     return 0
 

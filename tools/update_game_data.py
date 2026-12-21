@@ -13,7 +13,8 @@ Rules, decided with the owner on 25 Nov 2026:
      source, not a real change. --force runs it anyway.
 
 Each data file that changed gets its number in BUNDLED_DATA (soe2/config.py) raised, so every PC picks it up.
-A report is written to _update_report.md. Only steps whose sources were given run."""
+A report is written to _update_report.md. Only steps whose sources were given run.
+A118: the data files are built in data/, then copied to the top folder, where 3.4.11 and older read them."""
 import argparse
 import datetime
 import glob
@@ -26,6 +27,10 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from soe2.core.datafiles import repo_path, repo_file  # noqa: E402 - after the path setup above
+import check_root_copies  # noqa: E402 - after the path setup above
 PY = sys.executable
 DROP_LIMIT = 0.10
 
@@ -41,13 +46,13 @@ def _nums(text):
     return [int(x) for x in re.findall(r"\d+", text or "")][:2]
 
 
-def tree_older_than_kept(tree, here="."):
+def tree_older_than_kept(tree, here=ROOT):
     """True when PoB's newest tree is an older game version than the anoints the app ships.
 
     The anoints can come from GGG's own tree export ahead of PoB: a PoB tree from an older version
     must not replace them. Compares major and minor only, tree folder 0_5 against version 1.0.0."""
     try:
-        kept = json.load(open(os.path.join(here, "anointdata.json"), encoding="utf-8")).get("version", "")
+        kept = json.load(open(repo_file(here, "anointdata.json"), encoding="utf-8")).get("version", "")
     except (OSError, ValueError):
         return False
     have, new = _nums(kept), _nums(os.path.basename(os.path.dirname(tree)))
@@ -59,20 +64,20 @@ def steps(a):
     r, p, e = a.repoe, a.pob, a.ee2
     out = []
     if r:
-        out += [("modlists.json", ["tools/build_modlists.py", r, "."], "repoe"),
-                ("regexdata.json", ["tools/build_regexdata.py", os.path.join(r, "mods.json"), "regexdata.json",
+        out += [("modlists.json", ["tools/build_modlists.py", r, os.path.dirname(repo_path("modlists.json")) or "."], "repoe"),
+                ("regexdata.json", ["tools/build_regexdata.py", os.path.join(r, "mods.json"), repo_path("regexdata.json"),
                                     os.path.join(r, "base_items.json")], "repoe"),
                 ("tierdata.json", ["tools/build_tierdata.py", r], "repoe"),
-                ("trialdata.json", ["tools/build_trialdata.py", r, "trialdata.json"], "repoe"),
+                ("trialdata.json", ["tools/build_trialdata.py", r, repo_path("trialdata.json")], "repoe"),
                 ("mapdata.json", ["tools/build_mapdata.py", os.path.join(r, "world_areas.json")], "repoe"),
                 ("bossdata.json", ["tools/build_bossdata.py", r], "repoe")]
     if r:                                            # owner, 12 Dec: the game's bases from RePoE, every run
-        out.append(("gamedata.json", ["tools/build_gamebases.py", r, "gamedata.json"] + (["--pob", p] if p else []) +
+        out.append(("gamedata.json", ["tools/build_gamebases.py", r, repo_path("gamedata.json")] + (["--pob", p] if p else []) +
                     (["--ee2", e] if e else []), "ee2 stats, then repoe and pob bases" if e else "repoe, then pob"))
     elif e:
-        out.append(("gamedata.json", ["tools/build_gamedata.py", e, "gamedata.json"], "ee2"))
+        out.append(("gamedata.json", ["tools/build_gamedata.py", e, repo_path("gamedata.json")], "ee2"))
     if p:
-        out.append(("uniquedata.json", ["tools/build_uniquedata.py", p, "uniquedata.json"] +
+        out.append(("uniquedata.json", ["tools/build_uniquedata.py", p, repo_path("uniquedata.json")] +
                     (["--repoe", r] if r else []), "pob"))
         tree = newest_tree(p)
         if tree and tree_older_than_kept(tree):
@@ -320,7 +325,7 @@ def main(argv=None):
     os.makedirs(backup, exist_ok=True)
     report, changed, stopped = [f"# Game data update {stamp}", "", f"Game version: {ver}", ""], [], False
     for name, cmd, _need in plan:
-        path = os.path.join(ROOT, name)
+        path = repo_file(ROOT, name)
         old = read(path)
         if os.path.exists(path):
             copy_any(path, os.path.join(backup, name))
@@ -353,7 +358,7 @@ def main(argv=None):
         for name, _c, _n in plan:                         # put every file back: a half update is worse
             b = os.path.join(backup, name)
             if os.path.exists(b):
-                copy_any(b, os.path.join(ROOT, name))
+                copy_any(b, repo_file(ROOT, name))
         report += ["", "Stopped: every file is back as it was. Check the sources, or run again with --force."]
         changed = []
     elif a.repoe and a.pob:
@@ -366,6 +371,7 @@ def main(argv=None):
             sc, report = None, report + [f"- snapshot compare failed: {type(e).__name__}"]
         if sc:
             report.append(f"- changed values, {sc[0]} → {sc[1]}: {sc[2]} uniques, {sc[3]} gems, {sc[4]} mods")
+    check_root_copies.fix(ROOT)
     if changed:
         bump(changed)
         report += ["", "Shipped again: " + ", ".join(changed)]

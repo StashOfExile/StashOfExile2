@@ -41,6 +41,7 @@ if not os.environ.get("SOE2_GAMEDB_KEEP_HOME"):                      # (importin
     os.environ["HOME"] = os.environ["APPDATA"] = _tmp
 sys.path.insert(0, ROOT)
 from soe2 import gamedata, mods, names                                # noqa: E402
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 
 SCHEMA = 1
 GROUPS = names.GAME_SEARCH_GROUPS                                     # (one name per feature: soe2/names.py)
@@ -63,7 +64,7 @@ KNOWN_UNRESOLVED = {
 
 # ---------------------------------------------------------------- reading
 def read_json(root, name):
-    with open(os.path.join(root, name), encoding="utf-8-sig") as f:
+    with open(repo_file(root, name), encoding="utf-8-sig") as f:
         return json.load(f)
 
 
@@ -118,7 +119,7 @@ class Build:
 
     # ---- helpers
     def _read_hide(self):
-        p = os.path.join(self.root, "gamedb_hide.json")
+        p = repo_file(self.root, "gamedb_hide.json")
         if not os.path.isfile(p):
             return {}
         data = read_json(self.root, "gamedb_hide.json")
@@ -668,7 +669,7 @@ def main(argv=None):
     if a.refresh_samples:
         n = refresh_samples(a.refresh_samples, a.samples or os.path.join(a.root, SAMPLES))
         print(f"{n} tablet / waystone copies saved to {a.samples or SAMPLES}")
-    a.out = a.out or os.path.join(a.root, "gamedb.json")
+    a.out = a.out or repo_file(a.root, "gamedb.json")
     b = Build(root=a.root, samples=a.samples, trade_dir=a.trade_dir).run()
     for w in b.warn:
         print("warning:", w)

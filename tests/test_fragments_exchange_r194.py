@@ -29,7 +29,7 @@ MECHANIC = {"Simulacrum": "Delirium", "Raven's Reflection": "Delirium", "Breachs
 
 
 def cx_paths():
-    with open(os.path.join(ROOT, "cxnames.json"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "data", "cxnames.json"), encoding="utf-8") as f:
         cx = json.load(f)
     out = {}
     for path, name in cx.items():
