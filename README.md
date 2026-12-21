@@ -16,7 +16,33 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 </div>
 
-**Contents:** [Download](#download) · [Built to follow the game's rules](#built-to-follow-the-games-rules) · [Features](#features) · [Keyboard shortcuts](#keyboard-shortcuts) · [Install](#install) · [About this project](#about-this-project) · [Community](#community)
+<a id="features"></a>
+## Features
+
+**Trade**
+- **Price Checks** (Ctrl+D): Regular price checker for single items.
+- **Bulk Pricing** (Ctrl+Alt+C): Slow paced bulk price checks for Coins, Tablets, Jewels, and more. Set and forget, let it work in the background while you go on with your life. Come back to full tabs of price checks.
+- **Exchange Rates**: Current exchange rates between currencies.
+- **Market Insights**: Your most valuable price checks, and the most expensive listings seen while using the app's price checkers.
+
+**Stash**
+- **Wealth**: Manually scan your stash daily, or multiple times a day, to track your net worth over time.
+- **Regex**: Stash search text, ready to paste.
+
+**League**
+- **Map Profit** (CTRL+SHIFT+R): Track your profits per map, based on what's in your inventory.
+- **Farming Strategies**: Community built farming strats and their estimated profits.
+- **Leaderboards**: Everyone's run times, ranked.
+- **Calendar**: Upcoming GGG events, such as Twitch Drops, Races, and more.
+
+**Codex**
+- **Game Search**: No more alt-tabbing between website tabs. All the game's data in one place, every patch, compared side by side.
+- **Map Library**: Rank every map you run, from S for a great layout for any content down to Avoid for a bad layout. Your ranks feed the community ratings.
+
+**Overlay**
+- A session timer, notes, a calculator, price checks, exchange rates and helpers, on the Overlay.
+
+**Contents:** [Features](#features) · [Download](#download) · [Built to follow the game's rules](#built-to-follow-the-games-rules) · [Keyboard shortcuts](#keyboard-shortcuts) · [Install](#install) · [About this project](#about-this-project) · [Community](#community)
 
 <a id="download"></a>
 ## ⬇️ Download
@@ -33,12 +59,12 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 **Open source, always free.**
 
 - No logins, no passwords, no bullshit.
-- No tiers, subscriptions, paywalls, no nonsense. Just a free app packed with features.
-- You're in control: most features, and all optional data sharing, can be turned on or off. Helpers rely on the Overlay.
-- You can read every line before you run it.
+- There are no tiers, subscriptions or paywalls.
+- Turn most features and all data sharing on or off. Helpers show on the Overlay.
+- Every line of code is here to read.
 
 <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/dashboard.png" width="860" alt="The Dashboard"></a><br>
-<sub>The Dashboard: prices, your league and what's new, at a glance. Click any picture for full size.</sub>
+<sub>The Dashboard: prices, your league and what's new. Click a picture for full size.</sub>
 
 <details>
 <summary>More screenshots</summary>
@@ -54,7 +80,7 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 ## Built to follow the game's rules
 
-We do everything we can to stay within Grinding Gear Games' rules for third-party tools. We can't guarantee how GGG treats any third-party tool, so use it at your own risk.
+We build the app to follow Grinding Gear Games' rules for third-party tools. We can't promise how GGG treats any tool, so use it at your own risk.
 
 - One key press is one action. Nothing plays the game for you.
 - The app reads your screen or clipboard once per key press, and never by itself.
@@ -64,39 +90,9 @@ We do everything we can to stay within Grinding Gear Games' rules for third-part
 
 Every read and its trigger: [docs/THIRD_PARTY_POLICY.md](docs/THIRD_PARTY_POLICY.md) and [TOS.md](TOS.md).
 
-## Features
-
-**Trade**
-- Price Checks (**Ctrl+D**)
-- Bulk Pricing
-- Exchange Rates
-
-**Mods**
-- Mod Lab
-- Market Insights
-- The Forge
-
-**Stash**
-- Wealth
-- Regex
-
-**League**
-- League Plan
-- Map Profit
-- Farming Strategies
-- Leaderboards
-- Calendar
-
-**Codex**
-- Game Search
-- Map Library
-
-**Overlay**
-- Price Checks, rates, notes and helpers on the Overlay
-
 ## Keyboard shortcuts
 
-Every key can be changed in Settings › Keybinds.
+Change any key in Settings › Keybinds.
 
 <!-- keys:start -->
 | Key | Action | Group |
@@ -138,11 +134,11 @@ Credits: [CREDITS.md](CREDITS.md). The code is under the [GNU AGPL v3.0](LICENSE
 
 ## About this project
 
-I'm not a programmer. I've been building and fixing computers since I was a teen, and playing games since the 90s. I'm an ideas person, and AI (Claude) turned every one of those ideas into code. I won't pretend otherwise.
+I'm not a programmer. I've been building and fixing computers since I was a teen, and playing games since the 90s. I'm an ideas person, and Claude, an AI, turned every one of those ideas into code. I won't pretend otherwise.
 
-It started as a proof of concept for bulk price-checking tablets. It worked, so it kept growing (thanks, ADHD). Hundreds of hours of testing and tweaking went into making it feel like a real tool and not one more pile of AI slop.
+It started as a proof of concept for bulk price-checking tablets. It worked, and thanks to ADHD it kept growing. Hundreds of hours of testing and tweaking went into making it feel like a real tool and not one more pile of AI slop.
 
-Ideas come from me, from friends, and some from existing projects. Borrowed ideas are credited in [CREDITS.md](CREDITS.md) wherever I have a source. No credit means it was a friend's idea, my own, or I couldn't find where it came from.
+Ideas come from me, from friends and from other projects. Borrowed ideas are credited in [CREDITS.md](CREDITS.md) wherever I have a source. No credit means it was a friend's idea, my own, or I couldn't find where it came from.
 
 
 This was nothing more than a fun project to make the game easier for myself and my friends. It won't be perfect. Feedback and suggestions are welcome on [Discord](https://discord.gg/8dwn9kaGNr).

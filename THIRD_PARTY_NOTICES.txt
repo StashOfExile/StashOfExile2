@@ -64,7 +64,7 @@ the same license, CC BY-NC-SA 3.0.
 The game data belongs to Grinding Gear Games.
 
 ------------------------------------------------------------------------------
-cxnames.json (Exchange Helper's flip check, 2.26.0, tools/build_cxnames.py): the names of the items traded on the Currency
+cxnames.json (Exchange Helper's Compare a currency, 2.26.0, tools/build_cxnames.py): the names of the items traded on the Currency
 Exchange, by their game id, from RePoE's export (above).
 
 ------------------------------------------------------------------------------
@@ -89,6 +89,14 @@ The built-in screen helpers (Ritual, Temple, Favours prices ...; 2.0 beta 7) bun
   NumPy - BSD 3-Clause License - https://numpy.org/doc/stable/license.html
   python-mss - MIT License - https://github.com/BoboTiG/python-mss
   Pillow - MIT-CMU (HPND) License - https://github.com/python-pillow/Pillow
+Their full licence texts are at those addresses and inside the installed packages.
+
+------------------------------------------------------------------------------
+App notices, 3.4.12, soe2/core/notices.py: the signature check on the notices file bundles, in StashOfExile2.exe
+and the Linux build:
+  PyNaCl, with libsodium inside it - Apache License 2.0; libsodium ISC License - https://github.com/pyca/pynacl
+  cffi - MIT License - https://github.com/python-cffi/cffi
+  pycparser - BSD 3-Clause License - https://github.com/eliben/pycparser
 Their full licence texts are at those addresses and inside the installed packages.
 
 ------------------------------------------------------------------------------
@@ -292,3 +300,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------------------
+Link Catcher's list of top level domains (soe2/core/tlds.py, built by tools/build_tlds.py) comes from IANA's public
+list, https://data.iana.org/TLD/tlds-alpha-by-domain.txt, Version 2026121901. The app never downloads it; a new copy
+is made by hand.
+
+------------------------------------------------------------------------------
+The community board (board/, 3.4.12) adds Path of Exile 2 patch notes from the public RSS feed of GGG Tracker
+(https://gggtracker.com, source https://github.com/ccbrown/gggtracker) by ccbrown, under the MIT License. Only the
+board reads the feed, once an hour; the app only shows the titles and opens the links on GGG's own sites. GGG Tracker
+is not affiliated with Grinding Gear Games.

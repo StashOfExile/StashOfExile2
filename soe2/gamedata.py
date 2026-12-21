@@ -74,6 +74,26 @@ def _find_file():
     return None
 
 
+_BUNDLED = {}
+
+
+def bundled_base(name):
+    """A base as the app's own bundled gamedata.json has it. A downloaded copy made before a field was added, such
+    as a weapon's damage for The Forge, lacks it until the next game data refresh; the bundled copy has it."""
+    if "bases" not in _BUNDLED:
+        _BUNDLED["bases"] = {}
+        for p in (os.path.join(RESOURCE_DIR, "gamedata.json"), os.path.join(APP_DIR, "gamedata.json")):
+            if os.path.isfile(p):
+                try:
+                    with open(p, encoding="utf-8") as f:
+                        _BUNDLED["bases"] = json.load(f).get("bases") or {}
+                except (OSError, ValueError):
+                    from . import buglog
+                    buglog.caught()
+                break
+    return _BUNDLED["bases"].get(name) or {}
+
+
 def load():
     """The library, loaded once. Missing / broken file -> an empty library (callers check available())."""
     global _data
@@ -531,4 +551,49 @@ def read_item(text):
             item["mods"].append(m)
             if not stat:
                 item["unknown"].append(l)
+    apply_magnitudes(item)
     return item
+
+
+MAGNITUDES = re.compile(r"^(\d+(?:\.\d+)?)% increased Explicit (.+?) Modifier magnitudes$", re.I)
+
+
+def apply_magnitudes(item):
+    """Any item with "#% increased Explicit <kind> Modifier magnitudes": the copy gives the other <kind> mods' rolls
+    before that boost, the game and the trade site show them after it. Each such mod whose value still sits inside
+    its tier's range takes the boost, rounded down, in its numbers and its text; one already past its range was
+    copied with the boost and stays."""
+    boosts = []
+    for m in item.get("mods") or ():
+        h = MAGNITUDES.match(m.get("text") or "")
+        if h:
+            boosts.append((float(h.group(1)), h.group(2).lower(), m))
+    for pct, word, src in boosts:
+        for m in item["mods"]:
+            if m is src or m.get("kind") not in ("prefix", "suffix", "explicit") or word not in (m.get("text") or "").lower():
+                continue
+            rng, vals = m.get("range"), m.get("values") or []
+            if not rng or not vals or MAGNITUDES.match(m.get("text") or ""):
+                continue
+            if any(abs(v) > max(abs(rng[0]), abs(rng[1])) + 1e-9 for v in vals):
+                continue
+            new = [float(int(v * (1 + pct / 100.0) + (1e-9 if v >= 0 else -1e-9))) for v in vals]
+            it = iter(new)
+
+            def swap(seg):
+                return _NUM.sub(lambda x: (("+" if x.group(0).startswith("+") else "") +
+                                           _fmt_num(next(it, None), x.group(0))), seg)
+            parts, last, text = [], 0, m["text"]
+            for r in _RANGE.finditer(text):
+                parts.append(swap(text[last:r.start()]))
+                parts.append(r.group(0))
+                last = r.end()
+            parts.append(swap(text[last:]))
+            m["text"], m["values"], m["boosted"] = "".join(parts), new, pct
+    return item
+
+
+def _fmt_num(v, old):
+    if v is None:
+        return old
+    return str(int(v)) if float(v).is_integer() else str(v)

@@ -77,15 +77,46 @@ TAG = re.compile(r"\{[^}]*\}")
 BLOCK = re.compile(r"\[\[(.*?)\]\]", re.S)
 
 
+def _base_names():
+    try:
+        with open(os.path.join(ROOT, "gamedata.json"), encoding="utf-8") as f:
+            return set((json.load(f).get("bases") or {}).keys())
+    except (OSError, ValueError):
+        return set()
+
+
+BASE_NAMES = _base_names()      # a variant-tagged base line further down the block is the base, not a mod
+
+
 def parse_block(text):
     """One unique's text -> {"name", "base", "implicit": [...], "explicit": [...]} with only its current lines."""
     lines = [ln.strip() for ln in text.strip().splitlines() if ln.strip()]
     if len(lines) < 2:
         return None
-    name, base = lines[0], lines[1]
+    name = lines[0]
+    # 21 Dec 2026: PoB marks game versions with "Version: Pre 1.0.0 / Current" and {version:N} on a line, the base
+    # line included. Only the current version's base and lines are kept.
+    versions_ = [ln.split(":", 1)[1].strip() for ln in lines if ln.startswith("Version:")]
+    cur_v = next((i + 1 for i, v in reversed(list(enumerate(versions_))) if v.lower().startswith("current")),
+                 len(versions_))
+
+    def this_version(ln):
+        m = re.search(r"\{version:([\d,]+)\}", ln)
+        return not (m and versions_ and cur_v not in [int(x) for x in m.group(1).split(",") if x])
+    k = 1
+    bases = []
+    while k < len(lines) and not HEADER.match(TAG.sub("", lines[k]).strip()) and \
+            (k == 1 or lines[k].startswith("{version:")):
+        bases.append(lines[k])
+        k += 1
     variants, implicits, mods = [], 0, []
-    for ln in lines[2:]:
+    for ln in lines[k:]:
         bare = TAG.sub("", ln).strip()
+        if re.match(r"^Requires\b", bare):
+            continue
+        if bare in BASE_NAMES and bare != name:
+            bases.append(ln)
+            continue
         if ln.startswith("Variant:"):
             variants.append(ln.split(":", 1)[1].strip())
             continue
@@ -102,6 +133,12 @@ def parse_block(text):
         mods.append(ln)
     current = next((i + 1 for i, v in reversed(list(enumerate(variants))) if v.lower().startswith("current")),
                    len(variants))
+
+    def this_variant(ln):
+        m = re.search(r"\{variant:([\d,]+)\}", ln)
+        return not (m and variants and current not in [int(x) for x in m.group(1).split(",") if x])
+    base = next((TAG.sub("", b).strip() for b in bases if this_version(b) and this_variant(b)),
+                TAG.sub("", lines[1]).strip())
     # variants that are game versions ("Pre 0.2.0", "Current"): only the current one. Variants that are a choice the
     # item rolls, like Mageblood's Legacies: every one, since each is a line that can be on the item
     versions = any(v.lower().startswith(("pre ", "current")) for v in variants)
@@ -110,10 +147,15 @@ def parse_block(text):
         m = re.search(r"\{variant:([\d,]+)\}", ln)
         if m and variants and versions and current not in [int(x) for x in m.group(1).split(",") if x]:
             continue
+        if not this_version(ln):
+            continue
         bare = " ".join(TAG.sub("", ln).split())
         if not bare:
             continue
         into = imp if i < implicits else exp
+        if bare[:1].islower() and into:           # the second line of a mod the game shows on two lines
+            into[-1] += " " + bare
+            continue
         if bare not in into:
             into.append(bare)
     return {"name": name, "base": base, "implicit": imp, "explicit": exp}
@@ -254,6 +296,17 @@ def main(argv):
         print(f"From RePoE, name only, as Path of Building lacks them: {len(from_repoe)}")
         for n in from_repoe:
             print(f"NEW unique from RePoE, no mod lines yet: {n}")
+    # updates never remove: a unique the last file had and the sources no longer list keeps its old entry
+    try:
+        with open(out_path, encoding="utf-8") as f:
+            before = json.load(f).get("uniques") or {}
+    except (OSError, ValueError):
+        before = {}
+    kept = sorted(n for n in before if n not in got)
+    for n in kept:
+        got[n] = dict(before[n])
+    if kept:
+        print(f"Kept from the last file, no longer in the sources: {len(kept)}: " + ", ".join(kept))
     data = {"version": VERSION, "source": "Path of Building Community PoE2, MIT license; RePoE for uniques it lacks",
             "uniques": {n: {k: got[n].get(k) or [] if k == "corruption" else got[n].get(k, "pob") if k == "src"
                             else got[n][k]

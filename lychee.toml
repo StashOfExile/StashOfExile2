@@ -12,6 +12,7 @@ exclude = [
   "^https?://localhost",
   "^https?://127\\.0\\.0\\.1",
   "^https?://discord\\.gg",
+  "^https?://(www\\.)?poe2wiki\\.net",
   "^mailto:",
 ]
 exclude_path = ["tests", "board/node_modules"]

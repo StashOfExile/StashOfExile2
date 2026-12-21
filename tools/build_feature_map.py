@@ -108,7 +108,7 @@ ALIASES = {"overlay": "tracker", "helpers": "tracker.helpers", "price_checks": "
 # sections get their tab from the code; these are the parts the code builds inside one tab's view.
 PARENTS = {
     "tracker.helpers": ["topup", "breaks", "tracker.mapprofit", "tracker.temple", "music", "tracker.sekhemas", "mapboss",
-                        "read", "alerts", "remnant", "camp"],
+                        "read", "alerts", "remnant", "camp", "tracker.linkcatch"],
     "tracker.on-the-overlay": ["tracker.numbers", "tracker.tools", "calc", "notes", "ovrates", "chat"],
     "tracker.sessions": ["session", "tracker.session", "tracker.leaderboard", "tracker.maps-per-day-last-14-days"],
     "settings.features": ["setup", "labs"],

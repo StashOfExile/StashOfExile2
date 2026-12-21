@@ -9,6 +9,18 @@ from ..style import C
 MARK = " ↗"
 
 
+def open_url(url):
+    """Open url in the player's browser. -> True when it opened. Pages that draw a link on a canvas call this."""
+    if not url:
+        return False
+    try:
+        webbrowser.open(url)
+        return True
+    except Exception:
+        buglog.caught()
+        return False
+
+
 class OutLink(tk.Label):
     def __init__(self, master, text, url="", bg=None, **kw):
         super().__init__(master, text=text + MARK, bg=bg or C["panel"], fg=C["accent"], cursor="hand2",
@@ -21,11 +33,4 @@ class OutLink(tk.Label):
         self.url = url or ""
 
     def open(self, _e=None):
-        if not self.url:
-            return False
-        try:
-            webbrowser.open(self.url)
-            return True
-        except Exception:
-            buglog.caught()
-            return False
+        return open_url(self.url)

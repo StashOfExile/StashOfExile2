@@ -2,7 +2,7 @@ r"""
 StashOfExile2 - a Path of Exile 2 price checker for tablets and jewels, with a window instead of a text dump.
 Free software under the GNU AGPL v3.0 (see LICENSE; up to 2.129.4: GNU GPL v3.0). Written by an AI (Claude, by Anthropic) under a human's direction.
 
-VERSION 3.4.11
+VERSION 3.4.12
   How versions are numbered (from 2.0.0 on):
     MAJOR.MINOR.PATCH.  The 22 betas ended here: this build is 2.0.0. From now on every build gets a plain number:
       2.0.1, 2.0.2 ...  fixes (nothing new to learn)
@@ -19,6 +19,8 @@ VERSION 3.4.11
   version (settings.json, session.json, modbook.json, mod_rules.json, wealth.json, tabs.txt ...).
 
 VERSION HISTORY
+  3.4.12
+       - The Forge's weapon numbers; dropdowns narrow by base type; Ritual prices every unique; League Plan and the whisper watcher off; Map Profit drops waystones; rare belts and coins search wider; more item pictures
   3.4.11
        - Setup should no longer ask the community name twice; updates check disk space; potential fix for a price check showing a web page's code
   3.4.10
@@ -4040,7 +4042,7 @@ THE "LEARNING" PART
 import os
 import sys
 
-APP_VERSION = "3.4.11"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
+APP_VERSION = "3.4.12"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -4108,6 +4110,8 @@ def _selftest_hook(secs=12):
                 if sys.platform.startswith("linux"):
                     from soe2 import linkeys, ocrengine
                     print(f"selftest: key watchers {linkeys.STATE}, OCR engine '{ocrengine.engine()}'", flush=True)
+                    from soe2.updates import selftest_line
+                    print(selftest_line(), flush=True)
             except Exception as e:
                 print(f"selftest: window check failed ({e})", flush=True)
             try:                                                 # the app's own close (saves, then goes)

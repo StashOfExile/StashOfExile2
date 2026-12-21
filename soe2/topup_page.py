@@ -306,11 +306,8 @@ class TopUpPage:
         if not (tu or mp) or not key:
             return None
         title = f"Back from {map_name}" if map_name else "Back from your map"
-        if not mp:
-            return title, f"Open inventory, press {key}"
-        # 3.0.6 (after each map, encourage reading the inventory and emptying it of everything but mapping supplies)
-        # - then the next map counts from an empty inventory
-        return title, f"Open inventory, press {key}, then stash all but map supplies"
+        # Owner, 21 Dec: the next map counts what is new since this read, so no stashing step
+        return title, f"Open inventory, press {key}"
 
     def back_card(self, map_name=""):
         """Back in your hideout or a town after a map (alerts_page.breach_area): the one card. It closes when that

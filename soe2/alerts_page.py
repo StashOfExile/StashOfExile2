@@ -28,6 +28,7 @@ from .ui.sortable import sortable
 from . import cleanguard as _cleanguard
 from . import temple as _TMl
 from .ui import fieldmark
+from .helpers import linkcatch_win as _LCW
 
 REPEAT_SECS = 45          # the game repeats a warning (twice in 2 s, then every ~15 s when full): one banner per level
 RETRY_TICKS = 15          # Client.txt not found: look again every this many seconds
@@ -138,6 +139,7 @@ LENS_LOCKED_LINE = "Not available yet."     # 3.4.0 owner: beside the grayed Vaa
 # 3.3.0 owner: each line was long and said "Press your Read Key" again and again. A helper's line now says only
 # what it does, in his words. Where to press is said once, in its status line on Helpers, and in HELPER_HOW for
 # the tooltips that have no status line.
+from .core.linkcatch import WORDS as _LC_WORDS  # noqa: E402  the words of Link Catcher live in one place
 HELPER_BLURBS = {"breach": "Better alerts for full Hiveblood.",
                  "ritual": "Ritual price checker for the Favours window.",
                  "remnant": "Remnant price checker, Runeshape tooltips and rumor help.",
@@ -151,7 +153,8 @@ HELPER_BLURBS = {"breach": "Better alerts for full Hiveblood.",
                  "temple": "Reads your crystal count from the Temple Console.",
                  "music": "Previous, play, pause and next for any music player.",   # 2.134.0
                  "sekhemas": "Room, affliction and boon legend.",
-                 "mapboss": "Names the boss of the map you're in."}
+                 "mapboss": "Names the boss of the map you're in.",
+                 "linkcatch": _LC_WORDS["blurb"]}                                  # BETA, core/linkcatch.py
 HELPER_HOW = {"ritual": f"Press {LOOK} with a Ritual altar's Favours window open.",
               "remnant": f"Press {LOOK} with an Expedition remnant's book open.",
               "desecrate": f"Press {LOOK} at The Well of Souls.",
@@ -218,7 +221,8 @@ class AlertsPage:
                     or bool(SETTINGS.get("map_profit", {}).get("on"))             # 2.132.0: Map profit (maps)
                     or self.temple_on()                                           # 2.132.1: the Temple Helper (areas)
                     or bool(SETTINGS.get("sekhemas", {}).get("on"))               # Trial of the Sekhemas (the trial)
-                    or bool(SETTINGS.get("map_boss", {}).get("on")))              # 3.3.0 Map Boss (which map)
+                    or bool(SETTINGS.get("map_boss", {}).get("on"))               # 3.3.0 Map Boss (which map)
+                    or _LCW.LC.active())                                          # Link Catcher BETA: chat links
 
     def alerts_init(self):
         """At start-up (start_utilities): the Breach watcher runs whether or not the tracker window was opened."""
@@ -239,14 +243,14 @@ class AlertsPage:
     # (owner: Map profit is Play; Music is in a last group, Misc. Quick settings and Setup use these groups too.)
     HELPER_GROUPS = (("In maps", ("breach", "ritual", "remnant", "temple", "sekhemas", "mapboss")),
                      ("Play", ("desecrate", "campaign", "focus", "topup", "breaks", "mapprofit")),
-                     ("Trading", ("whispers",)),
+                     ("Trading", ("whispers", "linkcatch")),
                      ("Misc", ("music",)))
     # 3.0.6 audit (one name per feature): the names.py names - the table, Quick settings' chips and Setup use these
     HELPER_NAMES = {"breach": "Breach", "ritual": "Ritual", "remnant": "Expedition",
                     "focus": "League Plan", "campaign": "Campaign Helper", "whispers": "Trade Whisper Watcher",
                     "desecrate": "Desecration Helper", "temple": "Temple Helper", "music": "Music Controls",
                     "topup": "Top Up Reminders", "breaks": "Break reminders", "mapprofit": "Map profit",
-                    "sekhemas": "Trial of the Sekhemas", "mapboss": "Map Boss"}
+                    "sekhemas": "Trial of the Sekhemas", "mapboss": "Map Boss", "linkcatch": "Link Catcher"}
 
     def build_alerts_panel(self, parent, sections=None):
         """2.112.0 (rework): one row per helper, the same columns for all - on / off, the name with what it does and
@@ -394,7 +398,8 @@ class AlertsPage:
                  "whispers": lambda: self.ww_show_test(), "desecrate": self.alerts_test_desecrate,
                  "temple": self.temple_pad_test, "music": self.music_open,
                  "breaks": lambda: self.break_check(force=True), "topup": lambda: self.topup_remind(force=True),
-                 "mapprofit": self.mp_list_open, "sekhemas": self.sek_test, "mapboss": self.mb_test}
+                 "mapprofit": self.mp_list_open, "sekhemas": self.sek_test, "mapboss": self.mb_test,
+                 "linkcatch": lambda: _LCW.open_window(self)}
         if _TMl.TEMPLE_LOCKED:                                  # 3.4.8 owner: nothing to test while it's off
             tests.pop("temple")
         test_tips = {"breaks": "Shows the next reminder now.", "topup": "Shows the reminder now, with what it last saw.",
@@ -510,7 +515,8 @@ class AlertsPage:
                 words += more_opts(key, oc)
                 if key in tests:                        # (a helper with nothing to test - Ritual - has no button)
                     # owner, 8 Dec 2026: on the name's own row, so a helper is two lines, not three
-                    tbt = tk.Label(cell, text="Open" if key in ("focus", "campaign", "music", "mapprofit") else "Test",
+                    tbt = tk.Label(cell, text="Open" if key in ("focus", "campaign", "music", "mapprofit", "linkcatch")
+                                   else "Test",
                                    bg=BG, fg=C["accent"], font=("Segoe UI", 9, "underline"), cursor="hand2")
                     tbt.bind("<Button-1>", lambda _e, fn=tests[key]: fn())
                     tbt.configure(takefocus=1, highlightthickness=1, highlightbackground=BG,
@@ -577,6 +583,7 @@ class AlertsPage:
         self.al_sek = self.al_rows["sekhemas"]["on"]
         self.al_rows["mapboss"]["on"].set(bool(self.mb_on()))                         # 3.3.0 Map Boss
         self.al_mb = self.al_rows["mapboss"]["on"]
+        self.al_rows["linkcatch"]["on"].set(_LCW.LC.active())                         # Link Catcher BETA
         self.al_rows["music"]["on"].set(bool(self.music_wanted()))                     # 2.134.0
         self.al_music = self.al_rows["music"]["on"]
         self.al_rows["desecrate"]["on"].set(bool(self.ws_cfg().get("on")))            # 2.81.0
@@ -713,6 +720,8 @@ class AlertsPage:
             v = getattr(self, "al_mb", None)
             if v is not None and bool(v.get()) != bool(want):
                 v.set(bool(want))
+        elif key == "linkcatch":                              # Link Catcher BETA
+            _LCW.set_on(self, bool(want))
         elif key == "breaks":
             self.break_set("on", bool(want))
             v = getattr(self, "al_break", None)
@@ -728,6 +737,7 @@ class AlertsPage:
                 self.br_reader = None                         # card on screen stays (breach_stop closed it)
                 self.alerts_refresh()
         # 3.4.0 owner: the Overlay is on whenever any helper is - switching one on turns it on too
+        # Link Catcher shows its card over the game too, so it turns the Overlay on like the others
         self._helper_needs_overlay(want, self.HELPER_NAMES.get(key, "This helper") if key != "whispers"
                                    else "The Trade Whisper Watcher")
         if rows:
@@ -944,7 +954,8 @@ class AlertsPage:
                 "breaks": "on" if _BR.cfg().get("on") else "off",
                 "mapprofit": "on" if _MP.cfg().get("on") else "off", "temple": "on" if self.temple_on() else "off",
                 "music": "on" if self.music_wanted() else "off",
-                "sekhemas": "on" if self.sek_on() else "off", "mapboss": "on" if self.mb_on() else "off"}
+                "sekhemas": "on" if self.sek_on() else "off", "mapboss": "on" if self.mb_on() else "off",
+                "linkcatch": _LCW.state(self)}
 
     def alerts_refresh(self):
         """Every 2 s (util_refresh) and after a change: dots, checkboxes and status lines."""
@@ -1001,6 +1012,8 @@ class AlertsPage:
         stxt = self.sek_status() if self.sek_on() else rows["sekhemas"]["what"]
         rows["mapboss"]["on"].set(bool(self.mb_on()))                                   # 3.3.0 Map Boss
         mbtxt = self.mb_status() if self.mb_on() else rows["mapboss"]["what"]
+        rows["linkcatch"]["on"].set(_LCW.LC.active())                                   # Link Catcher BETA
+        lctxt = _LCW.status(self) if _LCW.LC.active() else rows["linkcatch"]["what"]
         self.music_sync()                                                               # 2.134.0
         rows["music"]["on"].set(bool(self.music_wanted()))
         utxt = (("On - drag it where you want it." if self.music_on() else "On - shows while the overlay is on.")
@@ -1019,7 +1032,7 @@ class AlertsPage:
                 more.append((k, txt if on else rows[k]["what"]))
         for k, txt in [("breach", btxt), ("ritual", rtxt), ("remnant", mtxt), ("desecrate", wtxt),
                        ("focus", ftxt), ("campaign", ctxt), ("whispers", vtxt), ("temple", ttxt),
-                       ("music", utxt), ("sekhemas", stxt), ("mapboss", mbtxt)] + more:
+                       ("music", utxt), ("sekhemas", stxt), ("mapboss", mbtxt), ("linkcatch", lctxt)] + more:
             st = states[k]
             if st == "on" and txt == UNSET_STATUS:  # GGG policy: on, but nothing reads without a Read Key
                 st = "warn"
@@ -1162,6 +1175,8 @@ class AlertsPage:
                             self.breach_alert(text=data["text"])
                         elif kind == "whisper":
                             self.ww_whisper(data)                  # 2.98.1: Trade Whisper Watcher
+                        elif kind == "chat_link":
+                            _LCW.catch(self, data)                 # Link Catcher BETA
                         elif kind == "brequel_tree":
                             self.breach_set_pending(None)          # spent (the tree was opened)
                             self.breach_dismiss()

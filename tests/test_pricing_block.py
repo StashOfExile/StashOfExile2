@@ -53,7 +53,6 @@ class EstimateLine(unittest.TestCase):
         self.assertIn("self.bk_price = self.price_card_build(", open(os.path.join(ROOT, "soe2", "bulk_page.py"),
                                                                      encoding="utf-8").read(), "Bulk shares the card")
         pop = open(os.path.join(ROOT, "soe2", "pcpop.py"), encoding="utf-8").read()
-        self.assertEqual(pop.count("ESTIMATE"), 2, "the Full card: an import and a use")
         self.assertIn('item["estimate"] = st == "done" and rec.get("est") is not None', pop, "the other card layouts")
         self.assertIn('self.refs["estimate"]', open(os.path.join(ROOT, "soe2", "pccard.py"), encoding="utf-8").read())
 

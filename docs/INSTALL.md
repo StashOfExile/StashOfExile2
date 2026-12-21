@@ -8,7 +8,7 @@ Download `Setup-StashOfExile2-<version>.exe` from the [latest release](https://g
 
 Both install for you only, so there's no admin prompt. Both can update themselves; this is off until you turn it on. Game data updates on its own once a day.
 
-The project moved to [github.com/StashOfExile/StashOfExile2](https://github.com/StashOfExile/StashOfExile2). If your 2.x app doesn't offer 3.0 by itself, download it once from Releases - it updates itself from then on, and your settings are kept.
+The project moved to [github.com/StashOfExile/StashOfExile2](https://github.com/StashOfExile/StashOfExile2). If your 2.x app doesn't offer 3.0, download it once from Releases. Your settings are kept, and the app can update itself from then on.
 
 Each release lists the SHA-256 of every download and a VirusTotal scan of the exe: open the [latest release](https://github.com/StashOfExile/StashOfExile2/releases/latest), then the VirusTotal link under **Check your download**.
 
@@ -34,10 +34,10 @@ From source (Python 3.12): `py -m pip install requests pystray pillow mss numpy 
 
 ## Linux
 
-Every release has a Linux download on the same page: `StashOfExile2-<version>-linux.tar.gz` (and its checksum, `SHA256SUMS-linux.txt`). Same code and same version as the Windows app, built at the same time.
+Every release has a Linux download on the same page: `StashOfExile2-<version>-linux.tar.gz`, with its checksum file `SHA256SUMS-linux.txt`. Same code and same version as the Windows app, built at the same time.
 
 - Tested on Arch + Hyprland. X11 desktops and other Wayland compositors should work too, with limits.
 - `tar xzf StashOfExile2-*-linux.tar.gz`, then `./StashOfExile2 --check-linux`: it lists what works on your setup, each with its fix.
 - The same third-party rules hold: the screen and clipboard are read only once per key press.
-- It updates itself from the same releases. Packages, window rules and known issues: [linux/README.md](linux/README.md).
+- It updates itself from the same releases. Packages, window rules and known issues: [linux/README.md](../linux/README.md).
 

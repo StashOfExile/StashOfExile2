@@ -29,6 +29,7 @@ class Fresh(unittest.TestCase):
         self.old = {k: SETTINGS.get(k) for k in KEYS}
         for k in KEYS:
             SETTINGS.pop(k, None)
+        SETTINGS["focus"] = {"on": True}         # A100: League Plan is off by default; these tests cover it switched on
         ID.OTHERS.clear()
         self.ps = [mock.patch.object(ID, "save", lambda: None), mock.patch.object(F, "save", lambda: None),
                    mock.patch.object(CP, "save", lambda: None),

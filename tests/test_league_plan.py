@@ -22,7 +22,7 @@ from soe2.config import SETTINGS                  # noqa: E402
 class Fresh(unittest.TestCase):
     def setUp(self):
         self._old = SETTINGS.get("focus")
-        SETTINGS["focus"] = {}
+        SETTINGS["focus"] = {"on": True}     # A100: off by default; these tests cover it switched on
         self.p = mock.patch.object(F, "save", lambda: None)
         self.p.start()
 

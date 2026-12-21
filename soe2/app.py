@@ -45,6 +45,7 @@ from .mods import (
     scoped, tier_key, TIER_ORDER, TIERS, SHOWN_TIERS, TIER_F, F_TIP,
 )
 from .mods import DUPS, find_stat, current_key
+from .mods import strip_markup as _strip_markup
 from .trade import ago, mod_impact, CURRENCY_CHOICES, STATUS_CHOICES
 from .market import MARKET
 from .pricefmt import fmt_div, fmt_price, parse_price
@@ -845,6 +846,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.root.after(1500, self.show_whatsnew)              # 2.0 beta 12: once per new version
         self.root.after(4000, self.league_notice)              # 2.130.0: the new league's heads-up, once
         self.root.after(2500, self.features_maybe)             # 2.131.0: Setup, asked once (new installs)
+        from .helpers import linkcatch_win as _LCW             # A113: Link Catcher BETA, asked once of players who
+        self.root.after(8000, lambda: _LCW.maybe_ask(self))    # had the app before, after What's new and Setup
         self.root.after(4000, self.board_name_check)           # 2.85.0: your community name, asked once (2.86.1: or again if reset)
         if SPLASH[0] is not None:                              # 2.0.0: the start-up screen waits for the mod list,
             _splash_step(i=3)                                  # but never more than 3 seconds
@@ -1372,8 +1375,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         import subprocess
         self.save_window_place()                     # (saves settings.json too)
         try:
+            from .updates import appimage
             if FROZEN:
-                cmd = [sys.executable, "--restarted"]
+                cmd = [appimage() or sys.executable, "--restarted"]
             else:
                 cmd = [sys.executable, os.path.join(APP_DIR, "stashofexile2.py"), "--restarted"]
             flags = 0x00000008 | 0x00000200 if sys.platform == "win32" else 0     # detached, own process group
@@ -1451,7 +1455,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 kb.tag_bind(t, "<Button-1>", lambda e, f=act: f())
         self.upd_btn = ttk.Button(kb, text="Check for updates", command=self.check_updates)   # (Settings > General now)
         # 2.0 beta 21: what Bulk Pricing prices, where the update button used to be (muted, ⓘ: more on a click)
-        self.key_upd = kb.create_text(1000, 18, text="Tablets, jewels, waystones & gear  ⓘ", anchor="e",
+        self.key_upd = kb.create_text(1000, 18, text="Tablets, jewels, waystones & coins  ⓘ", anchor="e",
                                       fill=C["muted"], font=("Segoe UI", 9))
         kb.tag_bind(self.key_upd, "<Button-1>", lambda e: self.explain_scope())
         kb.tag_bind(self.key_upd, "<Enter>", lambda e: kb.config(cursor="hand2"))
@@ -1475,11 +1479,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         """The hint for an empty list."""
         return self.EMPTY_TEXT
 
-    SCOPE_TEXT = ("Bulk Pricing prices tablets, jewels, waystones and gear. Gear (2.72.0) is searched on the mods "
-                  "buyers pay for - filler mods and low tiers are left out - by its totals (defenses, DPS, total "
-                  "resistances), uniques by name and their well-rolled mods, crafting bases by item level. When the "
-                  "listings found don't back a price up, it says Price manually: then check it on the trade site "
-                  "(press O on the item).")
+    SCOPE_TEXT = ("Bulk Pricing prices tablets, jewels, waystones and coins. When the listings found don't back a "
+                  "price up, it says Price manually: then press O on the item to check it on the trade site.")
 
     def explain_scope(self):
         self.info_card(self.SCOPE_TEXT, secs=40)
@@ -1626,8 +1627,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.no_checksum_note(tag)
             return
         verify = "GitHub's checksum will be checked."
+        from .updates import APPIMAGE_HOW, appimage
         how = ("The app will close, swap in the new version and start again. Your settings and data are kept."
-               if FROZEN and sys.platform == "win32" else "The file will be saved next to the app; you start it yourself.")
+               if FROZEN and sys.platform == "win32" else APPIMAGE_HOW if appimage()
+               else "The file will be saved next to the app; you start it yourself.")
         if not messagebox.askyesno("Update available", f"Version {pretty_version(tag)} is available (you have {pretty_version()}).\n\n"
                                    + (f"What's new:\n{notes}\n\n" if notes else "") +
                                    f"Download {asset['name']} ({mb:.1f} MB) now?\n{verify}\n{how}"):
@@ -1665,7 +1668,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                         use, use_tag = newer, data.get("tag_name", "")
             except Exception:
                 buglog.caught()
-            dest = os.path.join(base, ("StashOfExile2_update.exe" if FROZEN and sys.platform == "win32" else use["name"]))
+            from .updates import appimage_dest
+            dest = appimage_dest() or os.path.join(base, ("StashOfExile2_update.exe" if FROZEN and sys.platform == "win32"
+                                                          else use["name"]))
 
             last = [-1]
 
@@ -2123,11 +2128,29 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             messagebox.showerror("Update", msg)
             self._say("Update failed - nothing was changed.")
             return
+        from .updates import appimage
+        if appimage():
+            self._upd_swap_appimage(dest, appimage())
+            return
         if not (FROZEN and sys.platform == "win32"):
             messagebox.showinfo("Update", f"Downloaded to:\n{dest}\n\nClose this program and start that file to use the new version.")
             return
         self.save_window_place()
         self._upd_start_new(dest, sys.executable, 0)
+
+    def _upd_swap_appimage(self, new, image):
+        """A117: the AppImage update renames the checked download over the .AppImage file, then asks to restart.
+        The running copy keeps working from its own mount until it closes."""
+        from .core.appimage import install
+        from .updates import APPIMAGE_DONE, APPIMAGE_FAILED
+        why = install(new, image)
+        name = os.path.basename(image)
+        if why:
+            messagebox.showerror("Update", APPIMAGE_FAILED.format(new=new, file=name, why=why))
+            self._say("Update failed - nothing was changed.")
+            return
+        if messagebox.askyesno("Update", APPIMAGE_DONE.format(file=name)):
+            self.restart_app()
 
     UPD_TRIES = 40                                   # x 0.5 s
 
@@ -3032,16 +3055,21 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.status_text = self.status_line_unpriced(text)
             self.status_until = time.time() + 8
             return "nothing - " + self.status_text
-        same = [r for r in self.records.values() if self.item_sig(r["item"]) == self.item_sig(item)
-                and r.get("src", "manual") == self.list_src()]    # the tab shown (3.0.7: each tab is a list)
-        if same:                                                 # exact same name + exact same mods: ask
+        from .core import bulksame
+        asked = self.dup_pending[0][:2] if self.dup_pending else None
+        same = [] if asked else self.same_records(text, item)
+        way = bulksame.route(text, item, asked, bool(same), self.item_sig)
+        if way == "answer":                                      # r212: the asked item copied again adds it
+            self.dup_answer(True)
+            return bulksame.ANSWERED_LOG
+        if way == "ask":                                         # the whole copy again, item level included: ask
             self.dup_pending.append((text, item, same[-1], len(same)))
             if not self.dup_win:
                 self.show_dup()
             self.dup_notice(item)
             return "Bulk Pricing - waiting on 'Same item again?'"
-        self.add_clean(text)
-        return "Bulk Pricing"
+        self.add_clean(text)                                     # r212: never held back by a question about
+        return "Bulk Pricing"                                    # another item
 
     @staticmethod
     def copy_currency(text):
@@ -3070,9 +3098,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         try:
             from . import alertcard
             from .alerts_page import game_rect
-            n = len(self.dup_pending)
-            alertcard.show(self.root, "Same item again?",
-                           f"{item['name']}: answer in Bulk Pricing" + (f" - {n} waiting" if n > 1 else ""),
+            from .core.bulksame import ASK_IN_GAME
+            alertcard.show(self.root, "Same item again?", ASK_IN_GAME.format(name=item["name"]),
                            color=C["accent"], mark="?", secs=6, game=game_rect(), tag="Bulk Pricing")
         except Exception:
             buglog.caught()
@@ -3197,6 +3224,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         mods = sorted((m["kind"], re.sub(r"\s+", " ", m["text"]).strip().lower()) for m in item["mods"])
         return (item["name"].strip().lower(), item["base"].strip().lower(), tuple(mods))
 
+    def same_records(self, text, item):
+        """Rows in the tab shown that are this copy again: the whole copy matches, item level included."""
+        from .core.bulksame import same_item
+        return [r for r in self.records.values() if r.get("src", "manual") == self.list_src()    # 3.0.7: each tab
+                and same_item(text, item, r.get("raw"), r["item"], self.item_sig)]               # is a list
+
     def add_clean(self, text):
         new = self.add_item_text(text)
         if new:
@@ -3226,9 +3259,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             tk.Label(top, text=f"   (+{more} more waiting)", bg=C["panel"], fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
         ttk.Button(top, text=f"Different {kind} - add it", command=lambda: self.dup_answer(True)).pack(side="right")
         ttk.Button(top, text="Same item - skip it", style="Primary.TButton", command=lambda: self.dup_answer(False)).pack(side="right", padx=(0, 8))
-        tk.Label(card, text=f"{item['name']}  -  {item['base']}", bg=C["panel"], fg=C["rare"] if item["rarity"] == "Rare" else C["magic"],
+        lvl = f"  -  Item Level: {item['ilvl']}" if item.get("ilvl") else ""   # r211: the rolls and item level
+        tk.Label(card, text=f"{item['name']}  -  {item['base']}{lvl}", bg=C["panel"], fg=C["rare"] if item["rarity"] == "Rare" else C["magic"],
                  font=("Segoe UI", 12, "bold"), anchor="w").pack(fill="x", pady=(4, 2))
-        tk.Label(card, text="   ·   ".join(pretty(m["text"]) for m in item["mods"]), bg=C["panel"], fg=C["text"], font=("Segoe UI", 9),
+        tk.Label(card, text="   ·   ".join(_strip_markup(m.get("shown") or m["text"]) for m in item["mods"]), bg=C["panel"], fg=C["text"], font=("Segoe UI", 9),
                  anchor="w", justify="left", wraplength=1100).pack(fill="x")
         here = "already in your list" + (f" ({n} times)" if n > 1 else "") + (f" - priced {fmt_div(rec['est'])}" if rec.get("est") is not None else "")
         tk.Label(card, text=f"An item with the exact same name and mods is {here}.", bg=C["panel"], fg=C["muted"], anchor="w",
@@ -5130,7 +5164,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         mine = [rid for rid, r in self.records.items() if self.in_list(r)]
         t = self.pctab_current() if self.pctab_many() else None
         what = f"{t['name']}'s list" if t else "your list"
-        if mine and not messagebox.askyesno("Clear All", f"Remove all items from {what}?\nThe Mod Book is kept."):
+        if mine and not messagebox.askyesno("Clear All", f"Remove all items from {what}?"):
             return
         for rid in mine:
             del self.records[rid]

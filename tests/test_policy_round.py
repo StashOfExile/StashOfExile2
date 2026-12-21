@@ -95,15 +95,15 @@ class BackFromAMap(unittest.TestCase):
     def test_owner_words(self):
         title, line = self.app().back_card_text("Sun Temple")       # Round 18: short - the title and one line
         self.assertEqual(f"{title}: {line}",
-                         "Back from Sun Temple: Open inventory, press Ctrl+Shift+R, then stash all but map supplies")
+                         "Back from Sun Temple: Open inventory, press Ctrl+Shift+R")
 
     def test_key_from_the_setting(self):
-        self.assertTrue(self.app(key="F9").back_card_text("X")[1].startswith("Open inventory, press F9,"))
+        self.assertTrue(self.app(key="F9").back_card_text("X")[1].startswith("Open inventory, press F9"))
 
     def test_one_helper_on(self):
         self.assertEqual(self.app(mp=False).back_card_text("X")[1], "Open inventory, press Ctrl+Shift+R")
         for a in (self.app(tu=False), self.app(counted=False)):
-            self.assertIn("stash all but map supplies", a.back_card_text("X")[1], "Map Profit on: read, then stash")
+            self.assertEqual(a.back_card_text("X")[1], "Open inventory, press Ctrl+Shift+R", "Map Profit on: no stash step")
 
     def test_no_card(self):
         self.assertIsNone(self.app(tu=False, mp=False).back_card_text("X"))

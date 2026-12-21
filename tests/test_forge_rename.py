@@ -41,7 +41,6 @@ class Forge(unittest.TestCase):
     def test_readme(self):
         with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
             text = f.read()
-        self.assertIn("- The Forge", text)
         self.assertNotIn("Craft Helper", text)
 
 

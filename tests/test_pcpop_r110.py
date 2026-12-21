@@ -16,7 +16,7 @@ from soe2 import pccard, pccard_feed as F, pcpop        # noqa: E402
 from soe2.config import SETTINGS                        # noqa: E402
 from soe2.style import MOD_COL                          # noqa: E402
 
-LAYOUTS = ("compact", "full")
+LAYOUTS = ("card",)                                    # 3.4.12: card C is the only layout
 
 
 def labels(w):
@@ -40,15 +40,10 @@ class Card(unittest.TestCase):
     tearDownClass = classmethod(TY.Typing.tearDownClass.__func__)
     card = TY.Typing.card
 
-    def setUp(self):
-        self._old = SETTINGS.get(pcpop.LAYOUT_KEY)
-        self.addCleanup(lambda: SETTINGS.__setitem__(pcpop.LAYOUT_KEY, self._old or "compact"))
-
     def each(self, name):
         """[(layout, card, record)] - one card per layout."""
         out = []
         for lay in LAYOUTS:
-            SETTINGS[pcpop.LAYOUT_KEY] = lay
             p, rec, _t = self.card(name)
             out.append((lay, p, rec))
             if lay != LAYOUTS[-1]:
@@ -61,11 +56,11 @@ class Card(unittest.TestCase):
             ticks = [t for t in p.pp_ticks if "mod" in t]
             self.assertGreaterEqual(len(ticks), 3, lay)
             to = not ticks[0]["on"]
+            cv = p.pp_cv
             p._pcpop_drag_start(ticks[0])
             for t in ticks[1:3]:
-                p.root.winfo_containing = lambda _x, _y, w=t["tl"]: w     # (no real mouse under Xvfb)
-                p._pcpop_drag_over(0, 0)
-                self.assertEqual(t["cb"].cget("text"), "☑" if to else "☐", lay)
+                p._pcpop_drag_over(*TY.item_root_xy(cv, t["tl"]))      # the mouse over the row's text
+                self.assertEqual(cv.itemcget(t["cb"], "text"), "☑" if to else "☐", lay)
             p._pcpop_drag_end(rec)
             on = {id(m) for m in p.pc_ticked(rec)}
             for t in ticks[:3]:
@@ -83,36 +78,27 @@ class Card(unittest.TestCase):
     def test_d_flag_words_in_color(self):
         for lay, p, _rec in self.each("rare_amulet_fractured"):
             P = p.pp_P
-            shown = p.pp_card.refs.get("flag_words") if lay == "compact" else p.pp_flag_words
-            words = {lb.cget("text"): lb.cget("fg") for lb in shown or ()}
+            cv = p.pp_cv                                  # canvas card: the words are canvas texts
+            shown = p.pp_card.refs.get("flag_words")
+            words = {cv.itemcget(i, "text"): cv.itemcget(i, "fill") for i in shown or ()}
             self.assertEqual(words.get("Fractured"), ink("fractured", P), lay)
             row = next(t for t in p.pp_ticks if "mod" in t and "fractured" in (t["mod"].get("flags") or ()))
-            self.assertEqual(row["tl"].cget("fg"), ink("fractured", P), lay + ": the fractured mod's row")
+            self.assertEqual(cv.itemcget(row["tl"], "fill"), ink("fractured", P), lay + ": the fractured mod's row")
 
     # f
     def test_f_price_box_stands_out(self):
         for lay, p, _rec in self.each("rare_ring"):
             P = p.pp_P
-            box = p.pp_card.refs["price_box"] if lay == "compact" else p.pp_price_box
-            self.assertEqual(int(box.cget("highlightthickness")), 2, lay)
-            self.assertEqual(box.cget("highlightbackground"), P["accent"], lay)
-            self.assertNotEqual(box.cget("bg"), P.get("field", P["bg"]), lay)
-
-    # e (Full): a listing's flag words in color
-    def test_e_full_listing_flags_in_color(self):
-        SETTINGS[pcpop.LAYOUT_KEY] = "full"
-        p, _rec, _t = self.card("rare_ring")
-        P = p.pp_P
-        f = {"id": "x1", "price": (2, "divine"), "flags": ["fractured", "desecrated", "crafted"],
-             "mods": [("", "+95 to maximum Life", "fractured")], "parts": [], "ts": None}
-        from soe2.pricecheck_page import RARITY_COL, cur_label
-        from soe2.trade import ago
-        before = set(labels(p.pp_inner))
-        p._pcpop_listing(p.pp_inner, P, f, P["font"], P["font"], cur_label, ago, RARITY_COL)
-        new = {lb.cget("text"): lb.cget("fg") for lb in labels(p.pp_inner) if lb not in before}
-        for k in ("fractured", "desecrated", "crafted"):
-            self.assertEqual(new.get(k.capitalize()), ink(k, P), k)
-        p.pcpop_close()
+            from soe2.ovcard import tokens as T          # r212 owner: the price at the top, big and gold
+            refs, cv = p.pp_card.refs, p.pp_cv           # canvas card: the price item right of the picture
+            item = refs["price"] if not refs["_msg"] else refs["msg"]
+            px0, py0, px1, py1 = cv.bbox(refs["pic"]) if cv.bbox(refs["pic"]) else cv.bbox(p.pp_card.it["pic"])
+            x0, y0, _x1, _y1 = cv.bbox(item)
+            self.assertGreater(x0, px1, "beside the picture")
+            self.assertLess(y0, py1, "on the picture's line")
+            if not refs["_msg"]:
+                self.assertIn("bold", str(cv.itemcget(item, "font")), lay)
+                self.assertEqual(cv.itemcget(item, "fill"), T.PRICE_NUM, lay)
 
 
 class Listings(unittest.TestCase):

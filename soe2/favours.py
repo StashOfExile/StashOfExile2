@@ -861,6 +861,17 @@ def expensive(prices=None, parts=None, min_div=RITUAL_MIN_DIV, min_listings=RITU
     return out
 
 
+def priced_uniques(prices=None, parts=None):
+    """Worm, 20 Dec 2026: every unique with a poe.ninja price is looked for in the Favours window and shows its
+    price -> {name: (w, h)}."""
+    return expensive(prices, parts, min_div=0.0, min_listings=1)
+
+
+def starred(div):
+    """Only a unique worth RITUAL_MIN_DIV or more gets the warm star; a cheaper one shows its price plain."""
+    return div is not None and div >= RITUAL_MIN_DIV
+
+
 def belt_refs(parts=None, pic=None, wanted=None):
     """{name: ((w, h), feats)} of the ★ uniques bigger than one cell (A96: any size, was the two 2 x 1 belts):
     poe.ninja's pictures from the art cache, drawn over their cells as the game draws them (3.1: none ship). Not
@@ -923,7 +934,7 @@ def art_urls(parts=None):
             parts = None
     icons = unique_icons(parts)
     urls = set(GA.missing(ninja_items(parts)))
-    for n in expensive(parts=parts):
+    for n in priced_uniques(parts=parts):
         u = GA.url(icons.get(n))
         if u and GA.cache_file(u) is None:
             urls.add(u)

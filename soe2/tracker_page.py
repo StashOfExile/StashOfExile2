@@ -520,11 +520,14 @@ class TrackerPage:
         self.build_overlay_look(self.ovh_areas["Layout and Style"].inner)
         self.tracker_campaign_card(self.ovh_areas["Options"].inner)        # 2.96.1: its own card, full width
 
-    def _ov_rows(self, parent, items, prefix="", min_w=330, strong=False, most=3, band=False, start=2):
+    def _ov_rows(self, parent, items, prefix="", min_w=330, strong=False, most=3, band=False, start=2, info=False,
+                 pad=8):
         """Switches with what each does in one gray line under it, in as many columns as fit (2.98.0: fewer when the
         page is narrow, so nothing is cut off). items: (label, var, command, line[, tip[, extra]]); extra(cell) adds
         what else that switch has, under its line. start: the columns before the page has a width, for a window
-        that is measured before it shows. -> the grid frame."""
+        that is measured before it shows. info: a tip shows on an ⓘ beside the name, not on the switch. pad: a
+        band's padding and the gap under it, smaller on a short screen.
+        -> the grid frame."""
         from .style import Tooltip
         P2 = C["panel2"]
         # band (owner, 8 Dec 2026, from his UI references): each switch is its own row band - a darker strip the
@@ -535,15 +538,27 @@ class TrackerPage:
         cells = []
         for it in items:
             label, v, fn, line = it[:4]
-            cell = tk.Frame(g, bg=CB, padx=8 if band else 0, pady=8 if band else 0)
-            cb = ttk.Checkbutton(cell, text=label, variable=v, command=fn,
+            cell = tk.Frame(g, bg=CB, padx=pad if band else 0, pady=pad if band else 0)
+            tip = it[4] if len(it) > 4 else ""
+            head = tk.Frame(cell, bg=CB) if info and tip else cell
+            if head is not cell:
+                head.pack(anchor="w")
+            cb = ttk.Checkbutton(head, text=label, variable=v, command=fn,
                                  style="Row.Strong.Card.TCheckbutton" if band else
                                  "Strong.Card.TCheckbutton" if strong else "Card.TCheckbutton")
-            cb.pack(anchor="w")
+            if head is not cell:
+                cb.pack(side="left")
+            else:
+                cb.pack(anchor="w")
             tk.Label(cell, text=line, bg=CB, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
                      wraplength=min_w - 36).pack(anchor="w", padx=(2, 0))
-            if len(it) > 4 and it[4]:
-                Tooltip(cb, it[4])
+            if head is not cell:
+                ti = tk.Label(head, text="ⓘ", bg=CB, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
+                ti.pack(side="left", padx=(4, 0))
+                Tooltip(ti, tip)
+                cell.info_mark = ti
+            elif tip:
+                Tooltip(cb, tip)
             if len(it) > 5 and it[5]:
                 it[5](cell)
             self.tk_ov_switches[prefix + label] = cb
@@ -563,7 +578,7 @@ class TrackerPage:
             for i, cell in enumerate(c for c in cells if c not in g.hidden):
                 if band:
                     cell.grid(row=i // n, column=i % n, sticky="nsew", padx=(0, 0 if i % n == n - 1 else 8),
-                              pady=(0, 8))
+                              pady=(0, pad))
                 else:
                     cell.grid(row=i // n, column=i % n, sticky="nw", padx=(0, 24), pady=(2, 8))
             for c in range(n):

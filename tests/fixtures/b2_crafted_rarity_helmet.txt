@@ -1,0 +1,19 @@
+Item Class: Helmets
+Rarity: Rare
+Doom Visage
+Rusted Greathelm
+--------
+Armour: 120 (augmented)
+--------
+Requires: Level 45, 40 Str
+--------
+Item Level: 75
+--------
+{ Prefix Modifier "Magpie's" (Tier: 2) }
+18(15-20)% increased Rarity of Items found
+{ Prefix Modifier "Virile" (Tier: 4) — Life }
++60(55-69) to maximum Life
+{ Crafted Suffix Modifier — Drop }
+10(8-12)% increased Rarity of Items found
+{ Suffix Modifier "of the Kiln" (Tier: 2) — Elemental, Fire, Resistance }
++33(31-35)% to Fire Resistance

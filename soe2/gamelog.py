@@ -228,6 +228,10 @@ def parse(line):
         return "breach", ts, {"text": b.group(1).strip()}
     if BREQUEL_TREE.search(text):
         return "brequel_tree", ts, {}
+    from .core.linkcatch import chat_links              # Link Catcher BETA: a chat line with a web link in it
+    cl = chat_links(text, m.group(2))
+    if cl and not (text.startswith("@From ") and "like to buy your" in text):     # a trade whisper stays a whisper
+        return "chat_link", ts, cl
     if text.startswith("@From "):                       # 2.98.1: a whisper TO you (Trade Whisper Watcher)
         from .whispers import parse_from
         w = parse_from(text)

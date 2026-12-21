@@ -37,8 +37,20 @@ UI_OVERHAUL = False       # True only in a local test build: no error reports (3
 TEST_BUILD = "-test" in os.path.basename(sys.executable).lower()
 
 
-APP_DIR = os.path.dirname(sys.executable if getattr(sys, "frozen", False)     # the folder with the exe / launcher:
-                          else os.path.dirname(os.path.abspath(__file__)))        # the one above soe2/
+def find_app_dir(frozen=None, exe=None, env=None):
+    """The folder with the exe or launcher. From an AppImage, the folder its .AppImage file sits in: the mount is
+    read-only and new at each start, and the update swap must rename on the same disk as that file."""
+    from .core.appimage import running_file
+    frozen = getattr(sys, "frozen", False) if frozen is None else frozen
+    image = running_file(frozen, exe, env)
+    if image:
+        return os.path.dirname(image)
+    if frozen:
+        return os.path.dirname(exe or sys.executable)
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+APP_DIR = find_app_dir()
 
 
 RESOURCE_DIR = getattr(sys, "_MEIPASS", APP_DIR)      # inside the .exe: where PyInstaller unpacks the bundled files
@@ -155,7 +167,7 @@ import_old_data()
 # replaces the one in the data folder (the old one is kept as a .bak); your own files (settings, rules, lists) are
 # never touched. Bump a number here when you ship a changed file.
 BUNDLED_DATA = {"modlists.json": 3, "gamedata.json": 2, "regexdata.json": 10, "default_rules.json": 5, "searchdata.json": 4, "anointdata.json": 3, "learnedmods.json": 1, "cxnames.json": 2,
-                "gamedb.json": 14, "gamedb_hide.json": 2, "atlasmasters.json": 2, "uniquedata.json": 4, "bossdata.json": 14, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
+                "gamedb.json": 14, "gamedb_hide.json": 2, "atlasmasters.json": 2, "uniquedata.json": 5, "bossdata.json": 14, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
 DATA_UPDATED = []
 
 
@@ -210,7 +222,6 @@ DEFAULTS = {
     "pc_key": "Ctrl+D",    # 2.83.1 (feedback): the price check key (was the game's plain Ctrl+C)
     "pc_front": True,      # ...and brings the app to the front
     "pc_popup": True,      # 12 Dec 2026 owner: on for new installs. 2.113.0: ...or shows it in a card over the game instead (pcpop.py)
-    "pc_card_layout": "compact",   # 3.4.1: the Price check overlay's layout, "compact" or "full" (pcpop.card_layout)
     "pc_both": True,       # 12 Dec 2026 owner: on for new installs. 2.123.2: ...and the app shows it too (Here | Overlay | Both)
     "pc_close_key": "Esc",  # 2.121.1: closes that card (only while it's open and the game is in front)
     "drawer_key": "Ctrl+Shift+Space",   # drawer build: shows the app and puts it away (SETTINGS["drawer"]: drawer.py)

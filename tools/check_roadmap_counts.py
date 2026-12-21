@@ -6,14 +6,19 @@ Fails when:
   * a feature key Roadmap items carry, tools/build_feature_map.py ROADMAP_KEYS, is not on the map exactly once
   * with --items FILE, a Roadmap snapshot: an item's feature key is not on the map, or the status branches don't add
     up to the whole list. It prints each branch's count, the numbers the top bar and the Map both show.
-  * with --page DIR, the Roadmap artifact's files: index.html or tree.html doesn't count with counts.js, or the Map
-    still has a catch-all branch
+  * with --page DIR, the Roadmap artifact's files: index.html or tree.html doesn't count with counts.js, the Map
+    still has a catch-all branch, the Map isn't grouped by the app's sidebar groups and pages, or the artifact's
+    feature_map.json differs from tools/feature_map.json
+  * with --items and --page, A63: an item counts.js doesn't place, or a group that isn't one of the app's sidebar
+    groups. It prints each group's count, the numbers the Map shows. Needs node.
 The same rules run inside the page on every change: counts.js selfTest, shown beside the item count.
 Run: python tools/check_roadmap_counts.py [--items roadmap.json] [--page DIR]"""
 import argparse
 import collections
 import json
 import os
+import shutil
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -74,18 +79,50 @@ def page_problems(folder):
     out = []
     read = lambda n: open(os.path.join(folder, n), encoding="utf-8").read() if os.path.exists(os.path.join(folder, n)) else ""
     counts, index, tree = read("counts.js"), read("index.html"), read("tree.html")
-    if "function branches(" not in counts or "function selfTest(" not in counts:
-        out.append("counts.js: no branches or selfTest")
+    if not all(f"function {f}(" in counts for f in ("places", "placer", "branches", "selfTest")):
+        out.append("counts.js: no places, branches or selfTest")
+    if 'src="counts.js"' not in index or "SOE2C.branches(" not in index or "SOE2C.placer(" not in index:
+        out.append("index.html: doesn't count with counts.js")
+    if 'src="counts.js"' not in tree:
+        out.append("tree.html: doesn't count with counts.js")
+    if "SOE2C.places(" not in tree or "SOE2C.branches(" in tree:
+        out.append("tree.html: the Map isn't grouped by the app's pages")
     for name, src in (("index.html", index), ("tree.html", tree)):
-        if 'src="counts.js"' not in src or "SOE2C.branches(" not in src:
-            out.append(f"{name}: doesn't count with counts.js")
         if 'fetch("feature_map.json")' not in src:
             out.append(f"{name}: doesn't load feature_map.json")
     if "Unsorted" in tree or "rm-unsorted" in tree:
         out.append("tree.html: a catch-all branch")
     if "SOE2C.subscribe(" not in index:
         out.append("index.html: no live subscription")
+    copy = os.path.join(folder, "feature_map.json")
+    try:
+        same = json.load(open(copy, encoding="utf-8")) == json.load(open(B.OUT, encoding="utf-8"))
+    except (OSError, ValueError):
+        same = False
+    if not same:
+        out.append("feature_map.json: the artifact's copy differs from tools/feature_map.json")
     return out
+
+
+PLACE_JS = """global.window = {};
+require(process.argv[1]);
+const fs = require("fs"), C = window.SOE2C;
+const fm = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), items = JSON.parse(fs.readFileSync(0, "utf8"));
+console.log(JSON.stringify({bad: C.selfTest(items, fm, null), counts: C.placeCounts(items, fm)}));"""
+
+
+def place_items(items, folder):
+    """A63: counts.js places every item, as the Map does. -> (problems, {group: count})."""
+    node = shutil.which("node")
+    if not node:
+        return ["node not found: can't run counts.js"], {}
+    r = subprocess.run([node, "-e", PLACE_JS, os.path.join(os.path.abspath(folder), "counts.js"),
+                        os.path.join(os.path.abspath(folder), "feature_map.json")],
+                       input=json.dumps(items), capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return [f"counts.js failed: {r.stderr.strip()[-300:]}"], {}
+    got = json.loads(r.stdout)
+    return [b for b in got["bad"] if b.startswith(("group not in the app", "placed"))], got["counts"]
 
 
 def main(argv=None):
@@ -110,6 +147,11 @@ def main(argv=None):
         print(f"All: {len(items)}")
     if a.page:
         bad += page_problems(a.page)
+    if a.items and a.page:
+        probs, groups = place_items(load_items(a.items), a.page)
+        bad += probs
+        for g, n in groups.items():
+            print(f"{g}: {n}")
     for b in bad:
         print("check_roadmap_counts:", b)
     return 1 if bad else 0

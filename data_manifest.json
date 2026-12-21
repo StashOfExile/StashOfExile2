@@ -21,7 +21,7 @@
    "version": 5
   },
   "gamedata.json": {
-   "sha256": "905bf7ed40709586a5e33dfa3586a3189149dd60a8a4266073d8bb11ac7c7a55",
+   "sha256": "bed13601523cbd8de0283599e9ac51344e50dbca2124840d97eda7205ea747d5",
    "version": 2
   },
   "gamedb.json": {
@@ -49,8 +49,8 @@
    "version": 4
   },
   "uniquedata.json": {
-   "sha256": "67b70b6b8ba8f0163445313b3ac2247a06697ad64ef5f2b4da3254dccadca5c6",
-   "version": 4
+   "sha256": "e4084e6fe183943af50fc6bd25f26bd47c28f676136ac4815d3bfff6005d7b32",
+   "version": 5
   },
   "weightdata.json": {
    "sha256": "2e7e22762717488b4b7b8eecc04374ee10222e68bcf487b10209a8987576e59c",

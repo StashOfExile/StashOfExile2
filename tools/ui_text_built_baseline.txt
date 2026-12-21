@@ -3,12 +3,10 @@ soe2/alerts_page.py	(
 soe2/alerts_page.py	(last trade whisper {…})
 soe2/app.py	(about {…} at the trade site's pace)
 soe2/app.py	(old copies kept as .bak).
-soe2/app.py	(press O on the item).
 soe2/app.py	(some are hidden by the Show filter)
 soe2/app.py	({…} times)
 soe2/app.py	({…})
 soe2/app.py	; {…} item(s) marked Rating changed.
-soe2/app.py	Bulk Pricing prices tablets, jewels, waystones and gear. Gear (2.72.0) is searched on the mods
 soe2/app.py	Couldn't restart by itself ({…}); close and open the app to see the change.
 soe2/app.py	Download {…} ({…} MB) now?\n{…}\n{…}
 soe2/app.py	Exported {…} {…} rules ({…} high, {…} normal, {…} ignored)
@@ -158,7 +156,6 @@ soe2/makeitem.py	({…}–{…})
 soe2/makeitem.py	{…} ({…})
 soe2/mapprofit.py	Waystone (Tier {…})
 soe2/mapprofit.py	{…} (Level {…})
-soe2/mapprofit_page.py	(no price)
 soe2/mapprofit_page.py	({…} item{…} × poe.ninja's price)
 soe2/mapprofit_page.py	Couldn't save the CSV ({…}).
 soe2/mapprofit_page.py	Session: {…} ({…})
@@ -193,7 +190,6 @@ soe2/ocrengine.py	{…} - install tesseract ({…})
 soe2/ovparts.py	(
 soe2/ovstylepick.py	(
 soe2/packcheck.py	{…} It looks for a newer copy on its own, once a day ({…}).
-soe2/pcpop.py	(no mods)
 soe2/pcpop.py	({…})
 soe2/pricecheck_page.py	Range, lowest to highest: {…} (no exchange rate to compare them)
 soe2/pricefmt.py	{…} listing(s) dropped: they lacked a searched mod

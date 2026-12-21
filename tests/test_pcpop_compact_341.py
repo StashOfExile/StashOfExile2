@@ -72,19 +72,10 @@ class Feed(unittest.TestCase):
     def test_tier_word(self):
         self.assertEqual((F.tier(3), F.tier("C"), F.tier(None)), ("T3", "C", ""))
 
-    def test_default_is_card(self):
-        """Owner, 4 Dec: card frame v3 is the default; Compact and Full stay to pick."""
-        old = SETTINGS.pop("pc_card_layout", None)
-        try:
-            self.assertEqual(pcpop.card_layout(), "card")
-            SETTINGS["pc_card_layout"] = "nonsense"
-            self.assertEqual(pcpop.card_layout(), "card")
-            SETTINGS["pc_card_layout"] = "compact"
-            self.assertEqual(pcpop.card_layout(), "compact")
-        finally:
-            SETTINGS.pop("pc_card_layout", None)
-            if old is not None:
-                SETTINGS["pc_card_layout"] = old
+    def test_card_c_is_the_only_layout(self):
+        """3.4.12 owner, A106: card C is the only layout; no saved choice changes it."""
+        self.assertEqual(pcpop.card_layout(), "card")
+        self.assertFalse(hasattr(pcpop, "LAYOUT_NAMES"), "the Layout choice is gone")
 
 
 class Card(TY.Typing):
@@ -93,61 +84,45 @@ class Card(TY.Typing):
     for _n in [n for n in dir(TY.Typing) if n.startswith("test_")]:
         locals()[_n] = None
 
-    def setUp(self):
-        self._old = SETTINGS.get("pc_card_layout")
-        SETTINGS["pc_card_layout"] = "compact"
-        self.addCleanup(lambda: SETTINGS.__setitem__("pc_card_layout", self._old or "full"))
-
     def test_compact_card_and_a_tick_in_place(self):
+        """Canvas card: a tick keeps every canvas item."""
         p, rec, _t = self.card("rare_ring")
         cv = p.pp_card
         self.assertIsNotNone(cv)
-        frame = cv.frame
+        frame = cv.items()
         t = next(t for t in p.pp_ticks if "mod" in t)
         before = t["on"]
         p._pcpop_drag_start(t)
         p._pcpop_drag_end(rec)
         self.root.update()
-        self.assertIs(p.pp_card.frame, frame, "a tick keeps the card: no rebuild")
+        self.assertEqual(p.pp_card.items(), frame, "a tick keeps the card: no rebuild")
         self.assertEqual(id(t["mod"]) in {id(m) for m in p.pc_ticked(rec)}, not before)
         self.assertTrue(p.pp_foot.winfo_children(), "Search, Trade Site and Open in app stay")
-
-    def test_switch_to_full_and_back(self):
-        p, rec, _t = self.card("rare_ring")
-        p._pcpop_layout_pick("full")
-        self.root.update()
-        self.assertIsNone(p.pp_card)
-        self.assertTrue(p.pp_boxes, "Full has the Min / Max boxes")
-        p._pcpop_layout_pick("compact")
-        self.root.update()
-        self.assertIsNotNone(p.pp_card)
 
 
 class CardFrame(Card):
     """Owner, 4 Dec: the Card layout, frame v3 - plates in one frame, a small price, the listings beneath."""
     test_compact_card_and_a_tick_in_place = None
-    test_switch_to_full_and_back = None
-
-    def setUp(self):
-        self._old = SETTINGS.get("pc_card_layout")
-        SETTINGS["pc_card_layout"] = "card"
-        self.addCleanup(lambda: SETTINGS.__setitem__("pc_card_layout", self._old or "full"))
 
     def test_card_plates_and_a_tick_in_place(self):
         p, rec, _t = self.card("rare_ring")
         cv = p.pp_card
         self.assertIsNotNone(cv)
-        for k in ("pic", "price", "basis", "mods_slot"):
+        for k in ("pic", "price", "basis"):
             self.assertIn(k, cv.refs, k)
+        self.assertIn("mods", cv.it, "the mods' box")
         self.assertNotIn("searched", cv.refs, "r138 owner: the name plate holds the name alone")
-        self.assertTrue(all(getattr(t["tl"], "_keep_fg", False) for t in p.pp_ticks if t.get("tl") is not None),
-                        "r138 owner: a mod keeps its color under the mouse")
-        frame = cv.frame
-        t = next(t for t in p.pp_ticks if "mod" in t)
+        t = next(t for t in p.pp_ticks if "mod" in t)            # r138 owner: a mod keeps its color under the mouse
+        fill = p.pp_cv.itemcget(t["tl"], "fill")
+        x, y = TY.item_xy(p.pp_cv, t["tl"])
+        p.pp_cv.event_generate("<Motion>", x=x, y=y)
+        self.root.update()
+        self.assertEqual(p.pp_cv.itemcget(t["tl"], "fill"), fill)
+        frame = cv.items()
         p._pcpop_drag_start(t)
         p._pcpop_drag_end(rec)
         self.root.update()
-        self.assertIs(p.pp_card.frame, frame, "a tick keeps the card: no rebuild")
+        self.assertEqual(p.pp_card.items(), frame, "a tick keeps the card: no rebuild")
 
     def test_base_has_rarity_and_item_level(self):
         """r134 owner: a white or blue base on the overlay had no Item rarity and no Item level to change."""
@@ -181,18 +156,15 @@ class CardFrame(Card):
         rec.pop("opts")
 
     def test_r140_price_in_the_header_and_first_listing_open(self):
-        import tkinter as tk
-        from soe2 import pccard
-        f = tk.Frame(self.root)
-        cv = pccard.CardView(f, self._P())
         item = {"id": 41, "name": "Gale Grip", "price": "≈ 1 div", "basis": "", "type_line": "", "type_meta": "",
                 "mods": [], "flags": ()}
         row = {"amt": "2", "cur": "Divine Orb", "price": "2 Divine Orb", "when": "1 h ago", "match": 0, "of": 0,
                "stats": "", "flags": (), "name": "A", "base": "Gloves", "rarity": "Rare", "props": ["Quality: +1%"],
                "mods": [("+1 to Strength", False, "explicit", "S9")]}
-        cv.show(item, [row, dict(row, name="B", props=["Quality: +2%"])], "card")
-        texts = [w.cget("text") for w in self._labels(cv.frame)]
-        self.assertLess(texts.index("≈ 1"), texts.index("Gale Grip"), "the price is on the name's line")
+        card, cv = TY.bare_card(self.root, self._P(), item, [row, dict(row, name="B", props=["Quality: +2%"])])
+        self.addCleanup(cv.destroy)
+        texts = [t for _i, t in TY.canvas_texts(cv)]
+        self.assertLess(texts.index("≈ 1"), texts.index("Quality: +1%"), "r212 owner: the price at the top")
         self.assertIn("div", texts, "owner, 5 Dec: the currency word drawn apart")
         self.assertIn("Quality: +1%", texts)
         self.assertNotIn("Quality: +2%", texts, "only the first listing is open")
@@ -217,29 +189,23 @@ class CardFrame(Card):
         rec = {"item": {"rarity": "Unique", "gear": True, "mods": mods}, "ov": {}}
         self.assertEqual([T.mod_impact(rec, m) for m in mods], ["normal", "normal", "ignore"])
 
-    def test_saved_compact_moves_to_card_once(self):
+    def test_saved_layout_choice_goes(self):
         from soe2 import migrations as MG
-        S = {"pc_card_layout": "compact"}
-        MG._card_layout_341(S)
-        self.assertEqual(S["pc_card_layout"], "card")
-        S = {"pc_card_layout": "full"}
-        MG._card_layout_341(S)
-        self.assertEqual(S["pc_card_layout"], "full")
+        S = {"pc_card_layout": "full", "other": 1}              # removed in 3.4.12: the old saved choice
+        MG._card_c_only_3412(S)
+        self.assertEqual(S, {"other": 1})
 
     def test_listings_below_as_trade_site_items(self):
         """r137 owner: the listings stay below your item, each drawn as the trade site draws it - its name, base,
         lines, then its mods in the game's order with their tiers."""
-        import tkinter as tk
-        from soe2 import pccard
-        f = tk.Frame(self.root)
-        cv = pccard.CardView(f, self._P())
         item = {"id": 9, "name": "Bramble Hand", "price": "≈ 1 div", "basis": "", "type_line": "Rare", "type_meta": "",
                 "mods": [{"text": "+1 to Strength", "kind": "explicit", "on": True, "tier": "T1"}], "flags": ()}
         lst = [{"price": "2 Divine Orb", "when": "1 h ago", "match": 1, "of": 1, "stats": "", "flags": (),
                 "name": "Gale Grip", "base": "Sirenscale Gloves", "rarity": "Rare", "props": ["Quality: +20%"],
                 "mods": [("+1 to Strength", True, "explicit", "S9"), ("+9 to maximum Mana", False, "explicit", "P5")]}]
-        cv.show(item, lst, "card")
-        texts = [w.cget("text") for w in self._labels(cv.frame)]
+        card, cv = TY.bare_card(self.root, self._P(), item, lst)
+        self.addCleanup(cv.destroy)
+        texts = [t for _i, t in TY.canvas_texts(cv)]
         from soe2.ovcard.tokens import tracked
         self.assertLess(texts.index("MODS SEARCHED") if "MODS SEARCHED" in texts else 0,
                         texts.index(tracked("Similar Listings")))
@@ -251,18 +217,15 @@ class CardFrame(Card):
     def test_r141_listing_table_and_game_sections(self):
         """r141 owner: listings as rows in columns - price, item level, quality, when - and an open one drawn with a line
         between each of the game's sections: lines, requirements, enchant, implicits, mods."""
-        import tkinter as tk
-        from soe2 import pccard
-        f = tk.Frame(self.root)
-        cv = pccard.CardView(f, self._P())
         item = {"id": 9, "name": "X", "price": "1", "basis": "", "type_line": "", "type_meta": "", "mods": [],
                 "flags": ()}
         row = {"price": "3 Divine Orb", "when": "2 h ago", "flags": (), "base": "Absent Amulet", "rarity": "Unique",
                "props": ["Amulet"], "req": "Requires: Level 60", "ilvl": 82, "quality": "+20%",
                "mods": [("-1 Prefix Modifier allowed", False, "implicit", ""), ("Allocates Paragon", False,
                         "enchant", ""), ("+50 to Spirit", True, "explicit", "P1")]}
-        cv.show(item, [row, dict(row, price="4 Divine Orb", ilvl=79)], "card")
-        texts = [w.cget("text") for w in self._labels(cv.frame)]
+        card, cv = TY.bare_card(self.root, self._P(), item, [row, dict(row, price="4 Divine Orb", ilvl=79)])
+        self.addCleanup(cv.destroy)
+        texts = [t for _i, t in TY.canvas_texts(cv)]
         for want in ("iLvl 82", "iLvl 79", "Q 20%", "Requires: Level 60"):
             self.assertIn(want, texts)
         order = [texts.index(t) for t in ("Amulet", "Requires: Level 60", "Allocates Paragon",
@@ -283,6 +246,9 @@ class CardFrame(Card):
     def test_rare_properties_folded(self):
         """r136 owner: A rare's Properties start folded."""
         p, rec, _t = self.card("rare_ring")
+        p.pp_props_open = None                           # (the fixture opened it: a fresh card starts folded)
+        p.pcpop_fill(rec)
+        self.root.update()
         self.assertEqual(p.pp_props, {}, "folded: no rows")
         p.pp_props_open = rec["id"]
         p.pcpop_fill(rec)
@@ -297,8 +263,9 @@ class CardFrame(Card):
 
     def test_price_is_small(self):
         p, _rec, _t = self.card("rare_ring")
-        size = abs(int(str(p.pp_card.refs["price"].cget("font")).split()[-2 if "bold" in str(
-            p.pp_card.refs["price"].cget("font")) else -1]))
+        refs = p.pp_card.refs                               # canvas card: the price's own canvas text
+        font = str(p.pp_cv.itemcget(refs["msg"] if refs["_msg"] else refs["price"], "font"))
+        size = abs(int(font.split()[-2 if "bold" in font else -1]))
         self.assertIn(size, (14, 18), "owner, 5 Dec: 18 px price, 14 px when it says searching")
 
 
@@ -360,13 +327,14 @@ class CraftedAndGroups(unittest.TestCase):
 
     def test_crafted_keeps_its_color(self):
         import inspect
-        self.assertIn('"crafted"} and m.get("kind") != "Enchant"', inspect.getsource(pcpop))
+        from soe2.ovcard import cardrows                    # the rows' colors moved out of pcpop's drawing
+        self.assertIn('"crafted"} and m.get("kind") != "Enchant"', inspect.getsource(cardrows))
 
 
 class WeaponListing(unittest.TestCase):
     def test_weapon_lines(self):
         """Owner, 6 Dec: a weapon's open listing - quality, DPS, crit, attack speed; no ranges, class or requirements."""
-        from soe2.ovcard.cardlook import weapon_lines
+        from soe2.ovcard.cardlist import weapon_lines
         props = ["Quarterstaff", "Quality: +30%", "Physical Damage: 72-118", "Elemental Damage: 146-222, 12-339",
                  "Chaos Damage: 10-25", "Critical Hit Chance: 17.00%", "Attacks per Second: 1.80"]
         self.assertEqual(weapon_lines(props), ["Quality: +30%", "Physical DPS: 171", "Elemental DPS: 647",

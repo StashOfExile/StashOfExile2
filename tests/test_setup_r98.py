@@ -243,6 +243,8 @@ class SetupPage(unittest.TestCase):
         w.setup_go(4)
         self.root.update()
         setup = [str(b.cget("text")) for b in self.boxes(w)]
+        self.assertEqual(setup[0], "Share info", "A115: one switch over the 5")
+        setup = setup[1:]
         self.assertEqual(setup, settings)
         self.assertEqual(setup, [r[1] for r in share_rows()])
         texts = []

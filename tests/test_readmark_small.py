@@ -1,5 +1,6 @@
 """Owner, 19 Dec 2026: the read mark is "supposed to be a tiny transparent box". Alone on the alert card, the Read
-Key's row is drawn small; any other alert keeps its size, and a read mark that joins other alerts is a normal row."""
+Key's row is drawn small on Linux; any other alert keeps its size, and a read mark that joins other alerts is a normal
+row. Owner, r211: on Windows the small box was too small, so Windows draws it at the normal alert size."""
 import os
 import sys
 import tkinter as tk
@@ -32,9 +33,11 @@ class ReadMarkSmall(unittest.TestCase):
         cd.end()
         return w, h
 
-    def test_read_mark_is_small(self):
-        rw, rh = self.size("Reading the item", "Read Key")
-        aw, ah = self.size("Reading the item", "Map Profit")
+    def test_read_mark_is_small_on_linux(self):
+        from unittest import mock
+        with mock.patch.object(sys, "platform", "linux"):
+            rw, rh = self.size("Reading the item", "Read Key")
+            aw, ah = self.size("Reading the item", "Map Profit")
         self.assertLess(rw * rh, 0.6 * aw * ah, (rw, rh, aw, ah))
         self.assertLess(rh, 70, "one short line, not a big box")
         self.assertLess(rw, 250, "only as wide as its words")
@@ -47,13 +50,16 @@ class ReadMarkSmall(unittest.TestCase):
         self.assertEqual(len(A.card(self.root).rows), 2)
         A.card(self.root).end()
 
-    def test_same_small_box_on_windows_and_linux(self):
+    def test_windows_keeps_the_normal_alert_size(self):
+        """Owner, r211: the small box was too small on Windows; there it is the size every other alert is."""
         from unittest import mock
-        got = {}
-        for plat in ("win32", "linux"):
-            with mock.patch.object(sys, "platform", plat):
-                got[plat] = self.size("Reading the item", "Read Key")
-        self.assertEqual(got["win32"], got["linux"])
+        with mock.patch.object(sys, "platform", "win32"):
+            win = self.size("Reading the item", "Read Key")
+            normal = self.size("Reading the item", "Map Profit")
+        with mock.patch.object(sys, "platform", "linux"):
+            small = self.size("Reading the item", "Read Key")
+        self.assertEqual(win, normal)
+        self.assertLess(small[0] * small[1], win[0] * win[1])
 
     def test_reading_the_item_stays_one_second(self):
         from unittest import mock

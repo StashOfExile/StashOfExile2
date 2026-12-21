@@ -16,8 +16,9 @@ H, GAP, R = 112, 16, 12
 
 
 class StatTiles(tk.Canvas):
-    def __init__(self, parent, bg_role="surface", pad=(16, 16), h=H, title="At a Glance"):
-        self.title = title                              # 3.3.0 look pass: one titled panel, a column for each number
+    def __init__(self, parent, bg_role="surface", pad=(16, 16), h=H, title="At a Glance", on_fold=None):
+        # 3.3.0 look pass: one titled panel, a column for each number. on_fold: the strip's arrow folds the panel
+        self.title, self.on_fold, self.folded = title, on_fold, False
         super().__init__(parent, height=h + pad[1] * 2 - 8 + self._top(), highlightthickness=0, bd=0)
         self.tiles, self.bg_role, self.pad, self.hover, self.h = [], bg_role, pad, None, h
         TH.self_painted(self)
@@ -26,6 +27,22 @@ class StatTiles(tk.Canvas):
         fit(self, self.redraw, min_delta=1, delay=40, both=True, draw_first=True)
         self.bind("<Motion>", self._motion)
         self.bind("<Leave>", lambda e: self._tip(None))
+        if on_fold is not None:
+            self.bind("<Button-1>", self._click, add="+")
+
+    def _click(self, e):
+        if e.y <= self.pad[1] - 4 + self._top():          # (on the strip: the arrow and the title)
+            self.on_fold()
+
+    def set_folded(self, folded):
+        if bool(folded) != self.folded:
+            self.folded = bool(folded)
+            self.redraw()
+
+    def _head(self):
+        if self.on_fold is None:
+            return self.title
+        return ("▸ " if self.folded else "▾ ") + self.title
 
     def _top(self):
         """How far the numbers start under the panel's top edge: under its title."""
@@ -73,6 +90,14 @@ class StatTiles(tk.Canvas):
         self.delete("all")
         self._info, self.hover = [], None
         n = len(self.tiles)
+        if self.folded and self.title:                    # folded: the strip alone
+            W = max(self.winfo_width(), 200)
+            px, py = self.pad
+            with TH.raw():
+                self.configure(bg=t.c(self.bg_role), height=py * 2 - 8 + self._top())
+                TH.box(self, t, px, py - 4, W - px, py - 4 + self._top(), R)
+                TH.box_head(self, t, px, py - 4, W - px, R, self._head())
+            return
         if not n:
             return
         W = max(self.winfo_width(), 200)
@@ -94,7 +119,7 @@ class StatTiles(tk.Canvas):
             x0, y0 = px, py - 4
             TH.box(self, t, x0, y0, W - px, y0 + top + h, R)
             if self.title:
-                TH.box_head(self, t, x0, y0, W - px, R, self.title)
+                TH.box_head(self, t, x0, y0, W - px, R, self._head())
             y0 += top
             for i, tl in enumerate(self.tiles):
                 x0 = px + i * cw

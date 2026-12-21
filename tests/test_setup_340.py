@@ -169,7 +169,7 @@ class OneWindow(unittest.TestCase):
         self.assertTrue(self.w.winfo_exists(), "picking doesn't close Setup")
 
     def test_the_last_page_is_sharing_with_nothing_ticked(self):
-        """A new install: nothing ticked but Leaderboard times, which is on unless you untick it (r98)."""
+        """A new install: nothing ticked. A115: one Share info switch first, today's 5 rows folded under it."""
         self.w.setup_go(4)
         self.root.update()
         boxes = []
@@ -181,7 +181,7 @@ class OneWindow(unittest.TestCase):
                 walk(c)
         walk(self.w)
         self.assertEqual([str(b.cget("text")) for b in boxes],
-                         ["Count me as a user", "Usage Statistics", "Community data sharing", "Leaderboard times",
+                         ["Share info", "Count me as a user", "Usage Statistics", "Community data sharing", "Leaderboard times",
                           "Help improve Stash of Exile"])
         self.assertEqual({k: v.get() for k, v in self.w.setup_state["share"].items()},
                          {"usage": False, "stats": False, "share": False, "lb": False, "errors": False},

@@ -330,5 +330,5 @@ def label(r):
         lo, hi = r["range"]
         fmt = (lambda v: f"{v:g}")
         what = "Heart" if r.get("heart") else "Abyss"            # 2.130.3: a Heart of the Well's own mod
-        return f"{what}  {fmt(lo)}–{fmt(hi)}" + (f"  ·  {round(r['roll'] * 100)}%" if r.get("roll") is not None else "")
+        return f"{what}  {fmt(lo)}–{fmt(hi)}"                   # A105, Worm 20 Dec, option A: the range only
     return f"T{r['tier']}" if r["tier"] == r["tier_hi"] else f"T{r['tier']}–{r['tier_hi']}"   # 2.81.1: no "of N"

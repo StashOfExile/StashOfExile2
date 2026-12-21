@@ -171,6 +171,27 @@ def broaden_step(rec, ticked):
     return loosen_offer(rec, ticked) or fewer_offer(rec, ticked)
 
 
+def listed_offer(rec):
+    """A109: Broaden Search's last step - listings from further back, the trade site's next Listed choice. None at
+    its longest window, or on Any Time."""
+    from .trade import LISTED_CHOICES, LISTED_HOURS, listed_default
+    now = (rec.get("opts") or {}).get("listed") or listed_default()
+    h = LISTED_HOURS.get(now)
+    if h is None:
+        return None
+    nxt = min(((v, LISTED_HOURS[v]) for _w, v in LISTED_CHOICES if LISTED_HOURS.get(v) and LISTED_HOURS[v] > h),
+              key=lambda x: x[1], default=None)
+    if nxt is None:
+        return None
+    word = next(w for w, v in LISTED_CHOICES if v == nxt[0])
+    return {"next": f"listings {word.lower()}", "listed": nxt[0]}
+
+
+def broaden_any(rec, ticked):
+    """Every price check's next Broaden Search step: looser values, one mod fewer, then further back in time."""
+    return broaden_step(rec, ticked) or listed_offer(rec)
+
+
 class Superseded(Exception):
     """(2.87.0) A Price Checks item's Search was pressed again: this pricing stops; the newer one runs."""
 
@@ -964,7 +985,8 @@ class Engine(threading.Thread):
         widened, broaden = gear.widen_state(item, base_o, default_opts(item), hours, not enough)   # owner: the card's
         # Widened line, and its Broaden Search (the ladder's next step - one search a click) while too few are found
         if broaden is None and not enough and not base_steps:
-            broaden = broaden_step(rec, must + opt)           # 3.0.6 (owner): every item - values looser, then a mod out
+            broaden = broaden_any(rec, must + opt)            # 3.0.6 (owner): every item - values looser, a mod out,
+            # then A109: further back in time, so a rare unique with nothing ticked can still find a price
         if not widened and rec.get("loosen") and not base_steps:   # (the card says how far the values were loosened)
             widened = f"values {int(rec['loosen'])}% looser than your item's"
         if not some:

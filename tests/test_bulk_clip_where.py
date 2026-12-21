@@ -24,6 +24,7 @@ def fake(**over):
     f.favours_copy_learn = lambda t: False
     f.read_any = A.App.read_any
     f.item_sig = A.App.item_sig
+    f.same_records = lambda text, item: A.App.same_records(f, text, item)
     f.show_dup = lambda: setattr(f, "dup_win", object())
     f.dup_notice = lambda it: f.notices.append(it["name"])
     f.add_clean = lambda t: f.added.append(t)
@@ -81,6 +82,13 @@ class BulkClipWhere(unittest.TestCase):
         self.assertEqual(A.App.accept_clip(f, text), "Bulk Pricing")
         it = A.App.read_any(text)
         self.assertTrue(it and any("Paragon" in m["text"] for m in it["mods"]))
+
+
+    def test_clear_all_asks_only_the_question(self):
+        """r211, owner: Clear all's old line about the Mod Book is gone; the question stays."""
+        src = open(os.path.join(ROOT, "soe2", "app.py"), encoding="utf-8").read()
+        self.assertNotIn("Mod Book is kept", src)
+        self.assertIn('askyesno("Clear All", f"Remove all items from {what}?")', src)
 
 
 if __name__ == "__main__":

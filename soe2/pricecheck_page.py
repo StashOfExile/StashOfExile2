@@ -638,6 +638,10 @@ class PriceCheckPage:
                 self.toggle_mod(rec, m, False)
                 self.status_text, self.status_until = f"Searched without: {str(b.get('text') or '')[:60]}", \
                     time.time() + 6
+        elif b and b.get("listed"):                        # A109: listings from further back
+            rec["broaden"] = None
+            self.search_opt_set(rec, "listed", b["listed"], redraw=False)
+            self.status_text, self.status_until = f"Searched {b['next']}", time.time() + 6
         elif b:
             from .gear import broadened_opts
             rec["opts"] = broadened_opts(rec.get("opts"), b)

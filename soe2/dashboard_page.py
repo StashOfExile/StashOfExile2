@@ -244,8 +244,8 @@ def worth_items():
     if FEAT.on("overlay"):
         for key, (_d, _k, name) in FEAT.HELPER_SWITCHES.items():
             try:
-                if key == "temple" and _temple_locked():
-                    continue
+                if (key == "temple" and _temple_locked()) or key in FEAT.OPT_IN_HELPERS:
+                    continue                             # Link Catcher BETA: its own one prompt asks
                 if not FEAT.helper_on(key):
                     out.append({"page": "tracker", "tab": "Helpers", "icon": "layers", "name": name,
                                 "head": f"{name} is switched off.", "body": "A helper on the Overlay.",
@@ -294,6 +294,7 @@ class Dashboard(tk.Canvas):
         self._hooked = top
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             top.bind(ev, self._wheel, add="+")
+        top.bind("<Escape>", self._esc, add="+")              # A116: Esc closes the top notice while Home shows
 
     def _wheel(self, e):
         try:
@@ -501,6 +502,26 @@ class Dashboard(tk.Canvas):
         if tip:
             self.tips[tag] = tip
         return x0
+
+    # ---- A116: app notices from the signed file, and the Update needed box
+    def _notices(self, x0, x1):
+        """-> the y under the boxes, and True when the Update box and its orange button show."""
+        try:
+            from .ui import noticebox
+            return noticebox.draw_home(self, x0, PAD, x1, GAP)
+        except Exception:
+            buglog.caught()
+            return PAD, False
+
+    def _esc(self, _e=None):
+        try:
+            if not self.winfo_viewable():
+                return None
+            from .ui import noticebox
+            return "break" if noticebox.close_top(self) else None
+        except (tk.TclError, ImportError):
+            buglog.caught()
+            return None
 
     # ---- owner, 8 Dec 2026: one line, once per new feature (mockup B)
     NEW_NEVER_TIP = "Never ask about new features again"
@@ -1020,7 +1041,8 @@ class Dashboard(tk.Canvas):
             buglog.caught()
             new_due = False
         ask = first_ask(er_open, share_prompt_due(), usage_prompt_due(), new_due)
-        y = self._new_feature(PAD, PAD, W - PAD) if ask == "new" else PAD   # owner, 8 Dec 2026: once per new feature
+        y, update_due = self._notices(PAD, W - PAD)            # A116: app notices and Update needed, first
+        y = self._new_feature(PAD, y, W - PAD) if ask == "new" else y   # owner, 8 Dec 2026: once per new feature
         try:                                                 # your community name, if you gave one
             from . import board as B
             who = ((B.session().get("user") or {}).get("name") or "").strip()
@@ -1063,7 +1085,7 @@ class Dashboard(tk.Canvas):
         pc_key = SETTINGS.get("pc_key") or "Ctrl+D"
         x = W - PAD
         if vis["price"]:
-            x = self._button(x, y + 6, "Price Checks", "b_pc", go("pricecheck"), primary=True,
+            x = self._button(x, y + 6, "Price Checks", "b_pc", go("pricecheck"), primary=not update_due,
                              tip=f"In game, hover an item and press {pc_key} to see its price here.") - 12
         if vis["overlay"]:
             self._button(x, y + 6, "Overlay", "b_ov", go("tracker"), tip="On the Overlay: the session timer and the helpers.")

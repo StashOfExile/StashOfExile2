@@ -149,6 +149,47 @@ def add_bases(gd, base_items, item_classes, src="repoe"):
     return sorted(added)
 
 
+SPLIT_STAT = re.compile(r"^local_weapon_implicit_hidden_%_base_damage_is_(fire|cold|lightning|chaos)$")
+ADDED_STAT = re.compile(r"^local_weapon_implicit_hidden_added_(minimum|maximum)_(fire|cold|lightning|chaos)_damage$")
+
+
+def add_weapon_stats(gd, base_items, mods=None):
+    """Every weapon base's own numbers, for The Forge's finished-item stats: physical damage, attacks per second and
+    critical hit chance, as the game shows them on a white base. -> how many bases got them."""
+    by_name = {}
+    for it in base_items.values():
+        p = it.get("properties") or {}
+        if it.get("name") and p.get("physical_damage_max") and p.get("attack_time"):
+            by_name.setdefault(it["name"], (p, it.get("implicits") or []))
+    n = 0
+    for name, b in gd["bases"].items():
+        got = by_name.get(name)
+        if not got:
+            continue
+        p, implicits = got
+        w = {"phys": [int(p.get("physical_damage_min") or 0), int(p["physical_damage_max"])],
+             "aps": round(1000.0 / p["attack_time"], 4),
+             "crit": round((p.get("critical_strike_chance") or 0) / 100.0, 2)}
+        split, ele = {}, {}                          # a base whose implicit makes part of its damage an element,
+        for imp in implicits:                        # or adds an element's damage of its own
+            for st in ((mods or {}).get(imp) or {}).get("stats") or []:
+                m = SPLIT_STAT.match(st.get("id") or "")
+                if m and st.get("max"):
+                    split[m.group(1).title()] = int(st["max"])
+                m = ADDED_STAT.match(st.get("id") or "")
+                if m:
+                    pair = ele.setdefault(m.group(2).title(), [0, 0])
+                    pair[0 if m.group(1) == "minimum" else 1] = int(st.get("max") or 0)
+        if split:
+            w["split"] = split
+        ele = {k: v for k, v in ele.items() if v[1]}
+        if ele:
+            w["ele"] = ele
+        b["weapon"] = w
+        n += 1
+    return n
+
+
 def main(repoe, out, pob=None, ee2=None):
     with open(os.path.join(repoe, "base_items.json"), encoding="utf-8") as f:
         base_items = json.load(f)
@@ -160,6 +201,9 @@ def main(repoe, out, pob=None, ee2=None):
         gd = json.load(f)
     added = add_bases(gd, base_items, item_classes, "repoe")
     from_pob = add_bases(gd, read_pob(pob), item_classes, "pob") if pob else []
+    mods_file = os.path.join(repoe, "mods.json")
+    mods = json.load(open(mods_file, encoding="utf-8")) if os.path.exists(mods_file) else {}
+    n_weapons = add_weapon_stats(gd, base_items, mods)
     gd.setdefault("source", {})["bases"] = ("RePoE base_items.json, then Path of Building's bases, where the hand-built "
                                             "Exiled Exchange 2 list lacks a base")
     n_repoe = len(added)
@@ -167,7 +211,7 @@ def main(repoe, out, pob=None, ee2=None):
     with open(out, "w", encoding="utf-8") as f:
         json.dump(gd, f, ensure_ascii=False, separators=(",", ":"))
     print(f"{out}: {n_repoe} bases added from RePoE and {len(from_pob)} from Path of Building, "
-          f"{len(gd['bases'])} in all")
+          f"{len(gd['bases'])} in all, {n_weapons} with weapon or defence stats")
     for name in added:
         print(f"  new base: {name} ({gd['bases'][name]['class']})")
 

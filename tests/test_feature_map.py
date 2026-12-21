@@ -148,9 +148,53 @@ class Check(unittest.TestCase):
             open(os.path.join(tmp, "tree.html"), "w").write('<div>Unsorted</div>')
             got = C.page_problems(tmp)
             self.assertIn("tree.html: a catch-all branch", got)
-            self.assertIn("counts.js: no branches or selfTest", got)
+            self.assertIn("counts.js: no places, branches or selfTest", got)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class PlacedByTheApp(unittest.TestCase):
+    """A63, owner 13 Dec: the Roadmap Map groups items by the app's sidebar groups and pages, never by hand."""
+    PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "roadmap_page")
+
+    def page(self, **change):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for n in ("counts.js", "index.html", "tree.html"):
+            shutil.copy(os.path.join(self.PAGE, n), os.path.join(tmp, n))
+        shutil.copy(B.OUT, os.path.join(tmp, "feature_map.json"))     # the copy the artifact must carry
+        for n, (old, new) in change.items():
+            f = os.path.join(tmp, {"tree_html": "tree.html", "index_html": "index.html",
+                                   "feature_map_json": "feature_map.json"}[n])
+            open(f, "w", encoding="utf-8").write(open(f, encoding="utf-8").read().replace(old, new))
+        return tmp
+
+    def test_the_page_as_published_passes(self):
+        self.assertEqual(C.page_problems(self.page()), [])
+
+    def test_a_stale_feature_map_copy_fails(self):
+        tmp = self.page()
+        m = json.load(open(os.path.join(tmp, "feature_map.json"), encoding="utf-8"))
+        m["pages"] = m["pages"][:-1]
+        json.dump(m, open(os.path.join(tmp, "feature_map.json"), "w", encoding="utf-8"))
+        self.assertIn("feature_map.json: the artifact's copy differs from tools/feature_map.json", C.page_problems(tmp))
+
+    def test_a_map_by_status_fails(self):
+        got = C.page_problems(self.page(tree_html=("SOE2C.places(DOCS,FM).order", "SOE2C.branches(DOCS).order")))
+        self.assertIn("tree.html: the Map isn't grouped by the app's pages", got)
+
+    def test_items_are_all_placed(self):
+        items = [{"id": "a", "status": "Backlog", "feature": "ledger", "text": "x"},
+                 {"id": "b", "status": "New", "feature": "", "text": "Game Search: a filter"},
+                 {"id": "c", "status": "New", "feature": "", "text": "CI on every PR"}]
+        got, counts = C.place_items(items, self.page())
+        self.assertEqual(got, [])
+        self.assertEqual(counts["Project"], 1)
+        self.assertEqual(sum(counts.values()), 3)
+
+    def test_a_renamed_group_in_the_copy_fails(self):
+        got = C.page_problems(self.page(feature_map_json=('"g": "Trade"', '"g": "Made Up"')))
+        self.assertIn("feature_map.json: the artifact's copy differs from tools/feature_map.json", got)
 
 
 if __name__ == "__main__":

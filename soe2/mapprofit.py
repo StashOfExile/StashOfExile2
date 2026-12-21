@@ -538,15 +538,17 @@ def is_waystone(name):
     return str(name).startswith("Waystone")
 
 
-def identify(cells, taught, refs=None, price=None, info=None):
+def identify(cells, taught, refs=None, price=None, info=None, waystones=True):
     """Top Up's cells -> ({name: count}, how many cells it couldn't name). Taught pictures first, then Scan stash's.
 
     3.0.6 (things already learned for Scan stash were missing): a cell with no stack number (gear, a jewel,
     a waystone) is never currency - skipped, not "not known" (a sword's corner was counted as an Idol). Look-alikes
     it can't tell apart (two Perfect Essences in one white) are not known - never a guess. price: unused (kept for
-    callers). info: a dict that gets "skipped" (no stack number) and "alike" {key: [the look-alikes]}."""
+    callers). info: a dict that gets "skipped" (no stack number), "alike" {key: [the look-alikes]} and "unsure"
+    {name: cells whose stack number wasn't read - each counted as 1}. waystones=False, Map Profit, A101: a waystone
+    is skipped like gear, never named."""
     from . import topup as TU
-    out, unknown, skipped, alike, unknown_cells = {}, 0, 0, {}, []
+    out, unknown, skipped, alike, unknown_cells, unsure = {}, 0, 0, {}, [], {}
     for c in cells or []:
         name = TU.which(c["sig"], taught) if taught else None
         if name is None and c.get("shown") is False:
@@ -560,6 +562,9 @@ def identify(cells, taught, refs=None, price=None, info=None):
                     continue
                 out[gem] = out.get(gem, 0) + 1
                 continue
+            if not waystones:
+                skipped += 1
+                continue
             name = waystone_name(t)
         if name is None and refs is not None and c.get("img") is not None:
             names = fv_match(c["img"], refs, alike=True)
@@ -572,9 +577,11 @@ def identify(cells, taught, refs=None, price=None, info=None):
             if c.get("img") is not None:
                 unknown_cells.append((c["img"], c.get("count")))
             continue
+        if c.get("count") is None:                       # A101: a stack of 4 counted as 1 - said in the log
+            unsure[name] = unsure.get(name, 0) + 1
         out[name] = out.get(name, 0) + (c["count"] if c.get("count") is not None else 1)
     if info is not None:
-        info.update(skipped=skipped, alike=alike, unknown_cells=unknown_cells)
+        info.update(skipped=skipped, alike=alike, unknown_cells=unknown_cells, unsure=unsure)
     return out, unknown
 
 

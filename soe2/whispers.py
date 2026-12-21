@@ -12,7 +12,7 @@ import re
 
 from .config import SETTINGS, save_json
 
-DEFAULTS = {"on": True, "sound": True, "secs": 20}
+DEFAULTS = {"on": False, "sound": True, "secs": 20}        # A100, Worm, 20 Dec 2026: off by default
 
 # The trade site's whisper (PoE 2, as copied from "Whisper"), sent to you and logged as:
 #   @From <GUILD> Name: Hi, I would like to buy your Havoc Visage Ancestral Tiara listed for 90 divine in Rise of the

@@ -40,6 +40,9 @@ EXCEPTIONAL_SOCKETS = {"gloves": 2, "boots": 2, "helmet": 2, "body_armour": 3,  
                        "shield": 2, "focus": 2, "wand": 2, "spear": 2,             # (not from a corruption)
                        "staff": 3, "quarterstaff": 3, "crossbow": 3, "bow": 3, "talisman": 3,  # is exceptional
                        "sceptre": 2, "one_hand_mace": 2, "two_hand_mace": 2}
+NO_ILVL_CLASSES = {"coin"}                             # A103, Worm 20 Dec: searched at any item level
+IMPLICIT_OUT = {"ring", "amulet"}                       # Worm, 21 Dec: their implicit stays out of the first search
+RARE_ANY_BASE = {"belt"}                                # Worm, 20 Dec: rare ones search any base of their class
 NOT_GEAR = {"tablet", "waystone", "jewel"}             # priced by the tablet / jewel checker (or not at all)
 
 DEFENCES = {        # trade-site filter -> (item property, name, the stat wordings that feed it)
@@ -505,7 +508,10 @@ def _parse_gear(text):
             m["note"] = "which one it has decides the price - searched"
         elif unique and not m["covered"]:                    # 2.72.0: uniques by roll
             r = m["roll"]
-            if r is not None and r >= GOOD_ROLL and m["sid"] and kind in AFFIX_KINDS:
+            both = m["lo"] is not None and m["hi"] is not None and m["lo"] < 0 < m["hi"]
+            # A109: a range from minus to plus, -13 to 13% Skill Effect Duration, has no better end, so it isn't
+            # searched as well rolled; it only hid every Palm of the Dreamer listing
+            if r is not None and r >= GOOD_ROLL and m["sid"] and kind in AFFIX_KINDS and not both:
                 m["note"] = f"well rolled ({r:.0%} of its range): searched at least this high"
             else:
                 m["covered"] = ("uniques are searched by name" + (f" - this roll is {r:.0%} of its range" if r is not None
@@ -616,7 +622,7 @@ def _parse_gear(text):
                 continue
             weights = {s["ref"]: s.get("x", 1) for s in rule["stats"]}
             feeding = [m for m in mods if m.get("ref") in weights and m["value"] is not None and not m["covered"]
-                       and m["kind"] in AFFIX_KINDS + ("Implicit",)]
+                       and m["kind"] in AFFIX_KINDS + (() if cls in IMPLICIT_OUT else ("Implicit",))]
             pid = _pseudo_id(rule["pseudo"])
             # 3.3.0 owner: resistances sell by their total, not their element - one elemental resistance mod is
             # searched as the total too (other totals still need two mods)
@@ -664,11 +670,15 @@ def _parse_gear(text):
             avg = sum(rolls) / len(rolls)
             notes.append(f"rolls: {avg:.0%} of their ranges" + (" - well rolled" if avg >= GOOD_ROLL else
                                                                  " - low, most listings roll better" if avg < 0.3 else ""))
+    elif cls in RARE_ANY_BASE and g["rarity"] == "Rare" and cinfo.get("trade"):
+        pass                                                 # Worm, 20 Dec: a rare belt searches every belt base
     elif cls in PER_BASE_CLASSES or not totals:
         search.update(type=g["base"], category=None)        # its own market (and anything without totals to compare on)
     if g["rarity"] in ("Normal", "Magic"):              # 2.79.0 (feedback): white and blue bases - the exact item
         white = g["rarity"] == "Normal"                 # level, Normal / Magic, not corrupted, fractured or
         lv = g.get("ilvl")                              # sanctified; its quality and sockets (at least) when it has
+        if cls in NO_ILVL_CLASSES:                      # A103, Worm 20 Dec: a coin's item level skewed its price
+            lv = None
         top = bool(lv and lv >= ILVL_TOP)               # them. 2.131.4: 82 and up all roll the same - 82+
         socks = g.get("sockets") or None
         need_s = EXCEPTIONAL_SOCKETS.get(cls)                  # owner: a base's sockets are searched only when
@@ -838,6 +848,19 @@ def _stat_filter(m, value):
     return f
 
 
+def _dup_ids(ids):
+    """r211 owner, a Charged Dirk's crit: the trade site lists "#% increased Critical Hit Chance" twice, the local
+    and the global stat, under one wording. Each id's twins from stats_dups.json join it, so the mod is searched as
+    a count of 1 over both, as the owner's own search on the site does."""
+    from .mods import DUPS
+    out = []
+    for i in ids:
+        for j in [i] + [d for d in DUPS.get(i, ()) if d.split(".")[0] == i.split(".")[0]]:
+            if j not in out:
+                out.append(j)
+    return out
+
+
 def _ids(m, plain):
     ids = m.get("search_ids") or m.get("ids") or [m["sid"]]
     if plain:                                   # r131 owner: the plain explicit id only, the form that priced a
@@ -873,6 +896,8 @@ def build_query(item, must, optional, count_min, values, plain=False):
         mp["map_tier"] = {"min": item["tier"], "max": item["tier"]}     # 2.10.0: same tier only
     if optional and count_min >= len(optional):         # 2.105.0 (feedback: an amulet's exact search found listings
         must, optional = list(must) + list(optional), []   # without its +186 Mana): every mod must match, like ★ mods -
+    plain_ids = {i for m in must if "crafted" not in (m.get("flags") or ()) and not str(m["sid"]).startswith(
+        ("equip:", "map:")) for i in _ids(m, True)}
     and_f = []                                          # a count over each mod's several ids (fractured, desecrated
     for m in must:                                      # ...) let one mod count two or three times
         v = values.get(id(m))
@@ -884,7 +909,10 @@ def build_query(item, must, optional, count_min, values, plain=False):
             if v:
                 mp[m["sid"][4:]] = v
             continue
-        ids = _ids(m, True)                                  # r128 owner, option A: each mod by its main id only - a
+        ids = _dup_ids(_ids(m, True))                        # r128 owner, option A: each mod by its main id only - a
+        if "crafted" in (m.get("flags") or ()) and set(ids) & plain_ids:
+            continue                                         # B-2: a crafted mod on an id another mod searches is left
+            # out - added into that mod's Min it asked for more than any listing has; r131: still one id per mod
         if len(ids) > 1:                                     # 5-mod rare with every id was "Query is too complex" and
             # nothing retries it now.
             query["stats"].append({"type": "count", "value": {"min": 1}, "filters": [_stat_filter({"sid": i}, v) for i in ids]})
@@ -894,7 +922,10 @@ def build_query(item, must, optional, count_min, values, plain=False):
     if and_f or not query["stats"]:
         query["stats"].insert(0, {"type": "and", "filters": and_f})
     if optional:                                      # "all but N": one id per mod, so each counts once
-        opt = merge_dups([_stat_filter({"sid": _ids(m, plain)[0]}, values.get(id(m))) for m in optional])
+        # r212 owner: every wording the trade site lists twice is searched under each id. An item carries only
+        # one of the twins, so the count still counts each mod once.
+        opt = merge_dups([_stat_filter({"sid": i}, values.get(id(m))) for m in optional
+                          for i in _dup_ids(_ids(m, plain)[:1])])
         query["stats"].append({"type": "count", "value": {"min": count_min}, "filters": opt})
     if s.get("sockets_min") and not plain:
         eq["rune_sockets"] = {"min": s["sockets_min"]}

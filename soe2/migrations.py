@@ -340,6 +340,11 @@ def _card_layout_341(S):
         S["pc_card_layout"] = "card"
 
 
+def _card_c_only_3412(S):
+    """3.4.12 owner, A106: card C is the price check card's only layout. The saved layout choice goes."""
+    S.pop("pc_card_layout", None)
+
+
 def _pc_height_341(S):
     """3.4.1 owner, 5 Dec: the price check card's first height is 80% of the monitor's. A saved height goes once,
     so the card opens at that; its place and width stay, and a height you set after this is kept."""
@@ -489,6 +494,49 @@ def _drawer_handle_off_r193(S):
         d["handle"] = False
 
 
+def _plan_whispers_off_a100(S):
+    """A100, Worm, 20 Dec 2026: "League plan ... needs to be disabled by default, the general consensus is that people
+    hate it and don't use it, same with the trade whisper watcher." Owner, 21 Dec: "off by default, not turn off if
+    people are using it. Do not force it off for people." So only a new install starts with the League Plan page, its
+    Overlay helper and the Trade Whisper Watcher off; an install from before keeps what it had."""
+    from .config import SETTINGS_NEW
+    if not SETTINGS_NEW:
+        return
+    S.setdefault("focus", {})["on"] = False
+    S.setdefault("whispers", {})["on"] = False
+    off = S.get("pages_off")
+    if not isinstance(off, list):
+        off = S["pages_off"] = []
+    if "plan" not in off:
+        off.append("plan")
+
+
+def uses_mod_lab(S, tiers, roll_by):
+    """Has this player rated mods: a rating, a Doesn't affect price mark or a roll group they set?"""
+    return bool(S.get("rated_n") or S.get("rm_not_price") or tiers or roll_by)
+
+
+def _mod_lab_opt_in_a103(S):
+    """A103, Worm: "taking mod lab off the sidebar and having an opt-in setup on the setup cards". Once, for new and
+    existing installs: Mod Lab leaves the sidebar unless the player has rated mods. Setup's first step and
+    Settings › Features tick it back on."""
+    from .config import load_json
+    if uses_mod_lab(S, load_json("mod_tiers.json", {}), load_json("roll_groups.json", {})):
+        return
+    off = S.get("pages_off")
+    if not isinstance(off, list):
+        off = S["pages_off"] = []
+    if "ratemods" not in off:
+        off.append("ratemods")
+
+
+def _link_catcher_ask_a113(S):
+    """A113: Link Catcher comes as a BETA helper, off. A player who had the app before gets one prompt to turn it on;
+    a new install sees it in Setup."""
+    from .core import linkcatch
+    linkcatch.migrate(S)
+
+
 STEPS = (
     ("modbook_import", "1.x", "app", _modbook_import, "modbook_imported"),
     ("rules_scoped", "2.6.0", "app", _rules_scoped, "rules_scoped_26"),
@@ -538,6 +586,10 @@ STEPS = (
     ("themes_removed_346", "3.4.6", "settings", _themes_removed_346, None),
     ("rank_card_seen_gone_346", "3.4.6", "settings", _rank_card_seen_gone_346, None),
     ("drawer_handle_off_r193", "r193", "settings", _drawer_handle_off_r193, None),
+    ("plan_whispers_off_a100", "A100", "settings", _plan_whispers_off_a100, None),
+    ("card_c_only_3412", "3.4.12", "settings", _card_c_only_3412, None),
+    ("mod_lab_opt_in_a103", "A103", "settings", _mod_lab_opt_in_a103, None),
+    ("link_catcher_ask_a113", "A113", "settings", _link_catcher_ask_a113, None),
 )
 
 

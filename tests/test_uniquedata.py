@@ -154,5 +154,71 @@ class RepoeFallback(unittest.TestCase):
             self.assertEqual(BU.repoe_uniques(d), {"Good Name": "Ring"})
 
 
+class PobVersions(unittest.TestCase):
+    """r212 owner: new uniques showed no mods in Game Search. Path of Building now marks game versions with
+    Version: lines and {version:N}; only the current version's base and lines are kept."""
+
+    def test_fellflight_current_lines_and_implicits(self):
+        u = BU.parse_block("""
+Fellflight
+Stellar Amulet
+League: Conquerors of Wraeclast
+Requires Level 42
+Implicits: 2
+Grants Skill: Level (1-20) Rend
+{tags:attribute}+(5-7) to all Attributes
+Adds (5-8) to (11-15) Fire damage to Attacks
+Feral
+""")
+        self.assertEqual(u["base"], "Stellar Amulet")
+        self.assertEqual(u["implicit"], ["Grants Skill: Level (1-20) Rend", "+(5-7) to all Attributes"])
+        self.assertEqual(u["explicit"], ["Adds (5-8) to (11-15) Fire damage to Attacks", "Feral"])
+
+    def test_version_tags_keep_only_the_current_version(self):
+        u = BU.parse_block("""
+Beetlebite
+{version:1}Velour Shoes
+{version:2}Threaded Shoes
+Version: Pre 1.0.0
+Version: Current
+Implicits: 1
+{version:2}Grants Skill: Level (1-20) Beetle Swarm
+{version:1}(20-30)% increased Movement Speed
+{version:2}{tags:speed}(15-20)% increased Movement Speed
+{version:1}{tags:damage}100% increased Thorns damage
+""")
+        self.assertEqual(u["base"], "Threaded Shoes")
+        self.assertEqual(u["implicit"], ["Grants Skill: Level (1-20) Beetle Swarm"])
+        self.assertEqual(u["explicit"], ["(15-20)% increased Movement Speed"])
+
+    def test_a_variant_base_line_lower_down_is_the_base(self):
+        with mock.patch.object(BU, "BASE_NAMES", {"Furtive Wraps", "Spiral Wraps"}):
+            u = BU.parse_block("""
+Hand of Wisdom and Action
+Variant: Pre 0.2.0
+Variant: Current
+{variant:1}Furtive Wraps
+{variant:2}Spiral Wraps
++(15-25) to Dexterity
+""")
+        self.assertEqual(u["base"], "Spiral Wraps")
+        self.assertEqual(u["explicit"], ["+(15-25) to Dexterity"])
+
+    def test_a_mod_on_two_lines_is_one_line(self):
+        u = BU.parse_block("""
+Powertread
+Sandsworn Sandals
+20% chance when you spawn a Remnant for it to
+be a Power Charge Remnant instead
+""")
+        self.assertEqual(u["explicit"], ["20% chance when you spawn a Remnant for it to be a Power Charge Remnant instead"])
+
+    def test_bundled_new_uniques_have_lines(self):
+        U = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                        "uniquedata.json"), encoding="utf-8"))["uniques"]
+        for n in ("Fellflight", "Dreadroar", "Hinekora's Will", "Nighthowl", "Bonemeld"):
+            self.assertTrue(U[n]["explicit"], n)
+
+
 if __name__ == "__main__":
     unittest.main()
