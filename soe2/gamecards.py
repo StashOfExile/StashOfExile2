@@ -179,6 +179,10 @@ def _db_card(it, cls):
     # a line that only repeats the properties ("Dynamo → Shrine → ..." under Tier 1..4) is noise
     tiers = [str(v) for l, v in props if l.startswith("Tier ")]
     lines = [x for x in lines if not (tiers and "→" in x and all(v in x for v in tiers))]
+    if it.get("also_t"):                                   # r221 owner: the same item's words from Game Search's own data
+        _p, _r, more, quiet = parse_text(it["also_t"])
+        have = (it.get("t") or "").lower()
+        lines += [x for x in more + quiet if x.lower() not in have and x not in lines]
     chips = []
     for w in dict.fromkeys(x.strip() for x in (it.get("k") or "").split(",")):
         if not w or _HIDDEN.search(w) or w.lower() in (cls.lower(),) + tuple(cls.lower().split()):

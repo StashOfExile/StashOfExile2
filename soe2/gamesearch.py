@@ -6,6 +6,7 @@ phrases. Ranking: exact name, then name starts with it, then name contains it, t
 import re
 
 from . import buglog, gamesearch_clean
+from .core import gs_merge
 from .config import APP_DIR
 
 try:
@@ -79,10 +80,11 @@ def load():
                 order.insert(order.index("Endgame Items") + 1 if "Endgame Items" in order else len(order), g)
         if any(r["g"] == ANOINTS for r in rows) and ANOINTS not in order:
             order.insert(order.index("Modifiers") if "Modifiers" in order else len(order), ANOINTS)
-        _DATA.update(rows=rows, order=order, nolink=set(d.get("nolink") or []) | set(db_order),
+        rows, changes = gs_merge.merge(rows)            # r221 owner: one game thing, one row
+        _DATA.update(rows=rows, changes=changes, order=order, nolink=set(d.get("nolink") or []) | set(db_order),
                      version=d.get("version", "?"), error=None)
     except Exception as e:
-        _DATA.update(rows=[], order=[], nolink=set(), version="?",
+        _DATA.update(rows=[], changes=[], order=[], nolink=set(), version="?",
                      error=f"searchdata.json {'not found' if not path else 'could not be read'} ({e})")
     return _DATA
 

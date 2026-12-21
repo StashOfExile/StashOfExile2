@@ -183,7 +183,7 @@ class CardList(tk.Frame):
         ops.append(("text", x0, y, r["n"], F["name"], "text", "nw", {"hl": True}))
         # right side: the group, and the wiki link
         rx = right
-        if not r.get("db") and r.get("n"):
+        if (not r.get("db") or r.get("wiki")) and r.get("n"):
             ww = F["link"].measure("wiki ›")
             ops.append(("text", rx, y + 3, "wiki ›", F["link"], "accent", "ne", {}))
             hits.append((rx - ww, y, rx, y + 20, ("wiki", r["n"])))
@@ -243,6 +243,8 @@ class CardList(tk.Frame):
             shown_lines, cut = 0, False
             lines = pv["lines"] if pv and pv.get("lines") is not None else c["lines"]
             all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in c["muted"]]
+            if pv and pv.get("note"):                     # Compare: no data for it at a picked version
+                all_lines.append((pv["note"], "muted"))
             for t, col in all_lines:
                 for ln in self._wrap(t, F["line"], right - x0, numbers=True):
                     if not opened and shown_lines >= CLOSED_LINES:
