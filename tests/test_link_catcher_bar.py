@@ -81,7 +81,8 @@ class LinkCatcherOnTheBar(unittest.TestCase):
         self.app = App(self.root)
         self.patches = [mock.patch("soe2.alerts_page.game_rect", return_value=(0, 0, 1920, 1080)),
                         mock.patch("soe2.overlaywin.foreground_ok", return_value=True),
-                        mock.patch.object(LB, "save_json"), mock.patch.object(LCW, "save_json")]
+                        mock.patch.object(LB, "save_json"), mock.patch.object(LCW, "save_json"),
+                        mock.patch.object(LCW, "_read_history", return_value=None)]
         for p in self.patches:
             p.start()
 
