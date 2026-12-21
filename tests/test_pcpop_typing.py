@@ -43,19 +43,54 @@ def rec_of(name):
     return rec
 
 
-def setUpModule():                       # 3.4.1: Compact is the default; these test the Full layout
-    from soe2.config import SETTINGS
-    global _LAYOUT
-    _LAYOUT = SETTINGS.get("pc_card_layout")
-    SETTINGS["pc_card_layout"] = "full"
+def canvas_texts(p):
+    """[(item, text)] of every text shown on the card's canvas, top to bottom, then left to right. p: the overlay,
+    or the canvas itself."""
+    cv = getattr(p, "pp_cv", p)
+    out = []
+    for i in cv.find_withtag("card"):
+        if cv.type(i) == "text" and cv.itemcget(i, "state") != "hidden":
+            x0, y0, _x1, _y1 = cv.bbox(i)
+            out.append((y0, x0, i, cv.itemcget(i, "text")))
+    return [(i, t) for _y, _x, i, t in sorted(out)]
 
 
-def tearDownModule():
-    from soe2.config import SETTINGS
-    if _LAYOUT is None:
-        SETTINGS.pop("pc_card_layout", None)
-    else:
-        SETTINGS["pc_card_layout"] = _LAYOUT
+def bare_card(root, P, item, listings=()):
+    """A canvas card with no overlay around it: no rows, no callbacks. -> (card, canvas)."""
+    from soe2.ovcard.canvascard import CanvasCard
+    cv = tk.Canvas(root, width=440, height=900)
+    cv.pack()
+    card = CanvasCard(cv, P)
+    card.show(item, list(listings), bare_rows())
+    card.relayout(440)
+    return card, cv
+
+
+def bare_rows():
+    return {"props": None, "mods": [], "vals": False, "opened": False, "drag": (None, None, None)}
+
+
+def item_xy(cv, item):
+    """(x, y) of an item's middle in the canvas window's own pixels."""
+    x0, y0, x1, y1 = cv.bbox(item)
+    return int(cv.canvasx(0) * -1 + (x0 + x1) / 2), int(cv.canvasy(0) * -1 + (y0 + y1) / 2)
+
+
+def item_root_xy(cv, item):
+    x, y = item_xy(cv, item)
+    return cv.winfo_rootx() + x, cv.winfo_rooty() + y
+
+
+def click_item(cv, item):
+    """A real click on a canvas item: the mouse moves there, presses and lets go."""
+    x, y = item_xy(cv, item)
+    cv.event_generate("<Motion>", x=x, y=y)
+    cv.event_generate("<ButtonPress-1>", x=x, y=y)
+    cv.event_generate("<ButtonRelease-1>", x=x, y=y)
+    cv.update()
+
+
+# 3.4.12: card C is the only layout; these run on it
 
 
 class Pop(PricePopup, SearchOptsPage):
@@ -142,6 +177,7 @@ class Typing(unittest.TestCase):
     def card(self, name):
         rec = rec_of(name)
         p = Pop(self.root, rec)
+        p.pp_props_open = rec.get("id")                  # card C: Base and Properties opened, as a player would
         p.pcpop_show(rec)
         self.root.update()
         took = []
@@ -233,8 +269,7 @@ class Typing(unittest.TestCase):
         self.root.after(500)
         self.root.update()
         self.assertTrue(fills, "after Enter the waiting redraw ran")
-        new = p.pp_boxes[box_id]
-        self.assertIsNot(new, e, "(drawn again)")
+        new = p.pp_boxes[box_id]                              # card C: the rows may stay as they are
         self.assertIs(p.root.focus_get(), new, "the same box has the keyboard after the redraw")
         self.assertEqual(new.get(), typed, "with what you typed")
         fills.clear()
@@ -285,16 +320,14 @@ class NoRedraw(unittest.TestCase):
     tearDownClass = classmethod(Typing.tearDownClass.__func__)
     card = Typing.card
 
-    def test_a_refill_swaps_one_page(self):
+    def test_a_refill_keeps_the_card(self):
+        """Canvas card: a refill changes the card's items in place; no item is made or deleted."""
         p, rec, _t = self.card("normal_body_armour_base")
-        win, first = p.pp_win, p.pp_inner.winfo_children()
-        self.assertEqual(len(first), 1, "the card's body is one page")
+        win, first = p.pp_win, p.pp_card.items()
         rec["state"] = "pricing"
         p.pcpop_fill(rec)
         self.root.update()
-        now = p.pp_inner.winfo_children()
-        self.assertEqual(len(now), 1, "the old page is gone once the new one is in")
-        self.assertIsNot(now[0], first[0])
+        self.assertEqual(p.pp_card.items(), first, "the same items")
         self.assertIs(p.pp_win, win, "the same window")
 
     def test_rebuild_with_the_same_colors_keeps_the_card(self):

@@ -45,6 +45,38 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.12": {
+        "lead": [
+            ("↻", "Changed", [
+                ("•", "League Plan and the Trade Whisper Watcher are off by default. If you already use them, they stay on. Turn League Plan on in Settings › Features, the watcher in Overlay › Helpers."),
+                ("★", "The Forge shows a finished weapon's damage, attacks per second, critical hit chance and damage per second."),
+                ("•", "The Ritual window shows a price on every unique it knows; uniques worth 5 divines or more get a ★. BETA"),
+                ("•", "Rings and amulets leave their implicit out of the first price check search."),
+                ("•", "The Forge shows a finished armour piece's armour, evasion and energy shield."),
+                ("•", "The Forge lets you pick a rune, soul core or idol for each socket and counts it in the finished numbers."),
+                ("•", "When a price check finds no listings, Broaden Search can look at older listings."),
+                ("•", "Wealth: each section folds, and you can drag the cards taller or shorter so Items gets more room."),
+                ("★", "New price check card: mods sit under Implicit, Prefixes and Suffixes with each mod's range, the mod count, and whether the item can be modified."),
+                ("•", "Mod Lab is off the sidebar unless you've rated mods. Turn it on in Setup or Settings › Features."),
+                ("•", "Link Catcher, BETA: lists web links players post in chat. Off until you turn it on in Overlay › Helpers."),
+            ]),
+            ("✓", "Fixed", [
+                ("•", "Setup should no longer show League Plan twice."),
+                ("•", "Item bases should show their correct base pictures."),
+                ("•", "Map Profit no longer lists waystones."),
+                ("•", "Desecration Helper: Removed confusing % from Abyssal modifiers."),
+                ("•", "Improved price checks for rare belts."),
+                ("•", "Improved support for price checking Coins."),
+                ("•", "Searchable dropdowns narrow as you type: typing a base type like Dagger lists all its bases."),
+                ("•", "Potential fix for price checks on items with a magnitudes mod: they search the values the item shows."),
+                ("•", "Potential fix for the price check card flickering when a search finishes, listings load or a listing opens."),
+                ("•", "Potential fix for price checks on items with a crafted mod that shares a stat with another mod."),
+                ("•", "Potential fix for uniques such as Palm of the Dreamer that found no listings."),
+                ("•", "Potential fix for Map Profit counting a stack of several items as one."),
+                ("•", "The Forge should no longer leave out a weapon's or armour piece's numbers."),
+            ]),
+        ],
+    },
     "3.4.11": {
         "lead": [
             ("✓", "Fixed", [

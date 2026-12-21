@@ -1,4 +1,5 @@
-// Patch notes, 3.3.0: PoE2 only, never dropping one. 3.4.1 owner: from the Steam news feed only, never GGG's forum.
+// Patch notes, 3.3.0: PoE2 only, never dropping one. 3.4.1 owner: from the Steam news feed, never GGG's forum pages;
+// since the owner's OK of 21 Dec 2026 also from GGG Tracker's feed, tested in ggg_tracker.test.mjs.
 //      node board/test/patchnotes.test.mjs
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";

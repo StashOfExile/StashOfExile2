@@ -5,7 +5,6 @@ ticks the mod too.
     python3.12 -m unittest tests.test_pcpop_only          (or tests/runall.sh)"""
 import os
 import sys
-import tkinter as tk
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,19 +12,7 @@ import test_pcpop_typing as TY                            # noqa: E402  (sets HO
 from soe2.mods import norm                                 # noqa: E402
 
 
-def setUpModule():                       # 3.4.1: Compact is the default; these test the Full layout
-    from soe2.config import SETTINGS
-    global _LAYOUT
-    _LAYOUT = SETTINGS.get("pc_card_layout")
-    SETTINGS["pc_card_layout"] = "full"
-
-
-def tearDownModule():
-    from soe2.config import SETTINGS
-    if _LAYOUT is None:
-        SETTINGS.pop("pc_card_layout", None)
-    else:
-        SETTINGS["pc_card_layout"] = _LAYOUT
+# 3.4.12: card C is the only layout; these run on it
 
 
 class Only(unittest.TestCase):
@@ -33,37 +20,29 @@ class Only(unittest.TestCase):
     tearDownClass = classmethod(TY.Typing.tearDownClass.__func__)
     card = TY.Typing.card
 
-    def labels(self, p):
-        out = []
-
-        def walk(w):
-            for c in w.winfo_children():
-                if isinstance(c, tk.Label):
-                    out.append(c)
-                walk(c)
-        walk(p.pp_win)
-        return out
+    def texts(self, p):
+        return TY.canvas_texts(p)
 
     def test_box_under_fractured_and_desecrated_mods(self):
+        """Canvas card: the word is a canvas text; a real click on it ticks it."""
         for name, word in (("rare_amulet_fractured", "Fractured only"), ("rare_belt_desecrated", "Desecrated only")):
             p, rec, _took = self.card(name)
-            got = [w for w in self.labels(p) if w.cget("text") == word]
+            got = [i for i, t in self.texts(p) if t == word]
             self.assertEqual(len(got), 1, name)
             calls = []
             p.card_only = lambda r, m, on: (calls.append((norm(m["text"]), on)),
                                             r.setdefault("only", {}).__setitem__(norm(m["text"]), True))
-            got[0].event_generate("<ButtonPress-1>", x=2, y=2)
-            got[0].event_generate("<ButtonRelease-1>", x=2, y=2)
+            TY.click_item(p.pp_cv, got[0])
             self.root.update()
             self.assertEqual(len(calls), 1, name)
             self.assertTrue(calls[0][1])
-            box = [w for w in self.labels(p) if w.cget("text") == "☑"]
-            self.assertTrue(box, f"{name}: the box shows ticked after the click")
+            t = next(t for t in p.pp_ticks if t["tl"] == got[0])
+            self.assertEqual(p.pp_cv.itemcget(t["cb"], "text"), "☑", f"{name}: the box shows ticked after the click")
             p.pcpop_close()
 
     def test_no_box_on_plain_mods(self):
         p, _rec, _took = self.card("rare_ring")
-        self.assertFalse([w for w in self.labels(p) if str(w.cget("text")).endswith(" only")])
+        self.assertFalse([t for _i, t in self.texts(p) if str(t).endswith(" only")])
         p.pcpop_close()
 
     def test_drag_across_mods(self):
@@ -79,12 +58,11 @@ class Only(unittest.TestCase):
         first = ticks[0]
         to = not first["on"]
         p._pcpop_drag_start(first)
+        cv = p.pp_cv
         for t in ticks[1:3]:
             self.root.update()
-            x, y = t["tl"].winfo_rootx() + 3, t["tl"].winfo_rooty() + 3
-            p.root.winfo_containing = lambda _x, _y, w=t["tl"]: w   # (no real mouse under Xvfb)
-            p._pcpop_drag_over(x, y)
-            self.assertEqual(t["cb"].cget("text"), "☑" if to else "☐")
+            p._pcpop_drag_over(*TY.item_root_xy(cv, t["tl"]))     # the mouse over the row's text
+            self.assertEqual(cv.itemcget(t["cb"], "text"), "☑" if to else "☐")
         self.assertEqual(fills, [])                                 # nothing searched while dragging
         p._pcpop_drag_end(rec)
         self.assertEqual(fills, [])                                 # no redraw on release: painted in place
@@ -107,12 +85,12 @@ class Only(unittest.TestCase):
         first = ticks[0]
         to = not first["on"]
         p._pcpop_drag_start(first)
+        cv = p.pp_cv
         for t in ticks[1:]:
-            p.root.winfo_containing = lambda _x, _y, w=t["cb"]: w
-            p._pcpop_drag_over(0, 0)
+            p._pcpop_drag_over(*TY.item_root_xy(cv, t["cb"]))     # the mouse over the row's box
         crossed = [t for t in ticks if t["on"] != to]
         for t in crossed:
-            self.assertEqual(t["cb"].cget("text"), "☑" if to else "☐")
+            self.assertEqual(cv.itemcget(t["cb"], "text"), "☑" if to else "☐")
         seen = []
         for t in crossed:
             t["apply"] = (lambda tt: (lambda v: seen.append((id(tt), v))))(t)

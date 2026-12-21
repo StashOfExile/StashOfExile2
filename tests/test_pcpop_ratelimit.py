@@ -26,7 +26,7 @@ class RateLimited(unittest.TestCase):
                     out.append(str(c.cget("text")))
                 walk(c)
         walk(p.pp_win)
-        return out
+        return out + [t for _i, t in TY.canvas_texts(p)]      # the card's own words are canvas texts
 
     def test_the_old_sentence_is_gone(self):
         p, rec, _took = self.card("rare_ring")

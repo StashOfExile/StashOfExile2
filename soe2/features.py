@@ -62,10 +62,13 @@ HELPER_SWITCHES = {       # Helpers-table key -> (its settings dict, its on key,
     "music": ("music", "on", "Music Controls"),                    # 2.134.0
     "sekhemas": ("sekhemas", "on", "Trial of the Sekhemas"),       # the trial map's legend (BETA)
     "mapboss": ("map_boss", "on", "Map Boss"),                     # 3.3.0 the map's boss on a Read Key press (BETA)
+    "linkcatch": ("link_catcher", "on", "Link Catcher"),           # BETA: web links from chat, core/linkcatch.py
 }
 # the BETA helpers (Overlay › Helpers and Setup say "Beta · " in their gray line). (Owner: Break reminders, Top Up
 # Reminders and Music Controls are out of beta.)
-BETA_HELPERS = ("temple", "mapprofit", "sekhemas", "mapboss")
+BETA_HELPERS = ("temple", "mapprofit", "sekhemas", "mapboss", "linkcatch")
+# helpers Setup's Skip leaves as they are: off by default, turned on only by the player
+OPT_IN_HELPERS = ("linkcatch", "whispers", "focus")   # A100: League Plan and the whisper watcher start off
 ALL = GROUPS + BETA
 # the Overlay page (its tabs: Helpers, On the Overlay, Look, Options, Sessions): shown while the overlay feature is on
 SHARED = {"tracker": ("overlay",)}          # (UI overhaul: the planning pages are their own now)
@@ -114,6 +117,9 @@ def helper_on(key):
         from . import temple
         if temple.TEMPLE_LOCKED:
             return False
+    if key == "linkcatch":                               # its logic lives in soe2/core
+        from .core import linkcatch
+        return linkcatch.active()
     try:
         return bool(importlib.import_module("." + key, __package__).cfg().get(k))
     except Exception:
@@ -176,6 +182,8 @@ PAGE_ROWS = (
                ("maps", "Rank every map"))),
 )
 ALWAYS_ON = ("dashboard",)
+# A103: pages a player ticks on. Setup's Skip leaves them as they are; migrations._mod_lab_opt_in_a103 starts them off
+OPT_IN = ("ratemods", "plan")                 # A100: League Plan starts off
 # a feature with a key of its own listens only while this page is on
 PRIMARY = {"price": "pricecheck", "bulk": "checks", "rates": "rates", "wealth": "wealth", "insights": "insights",
            "search": "search", "money": "money", "crafthelper": "crafthelper"}

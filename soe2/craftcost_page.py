@@ -127,13 +127,12 @@ class CraftCostView:
             cell.pack(side="left", padx=(0 if col == 0 else S_, 0))
             tk.Label(cell, text=label, bg=C["panel2"], fg=C["muted"], font=("Segoe UI", SMALL), anchor="w").pack(
                 anchor="w")
-            e = dropdown(cell, var, values, on_pick=lambda _v: self._save_start(), width=w, free=True) if values \
+            e = dropdown(cell, var, values, on_pick=lambda _v: self._save_start(), width=w, free=True,
+                         groups=MI.base_groups()) if values \
                 else fieldmark.nolinks(ttk.Entry(cell, textvariable=var, width=w))
             e.pack(anchor="w")
             e.bind("<FocusOut>", lambda ev: self._save_start())
             e.bind("<Return>", lambda ev: self._save_start())
-            if values:
-                e.bind("<KeyRelease>", lambda ev, cb=e, allv=values: self._filter_bases(ev, cb, allv))
         flowify(start)
 
         self.paste = PasteBox(left, self._fill_from).pack(fill="x", padx=S_, pady=(0, S_))   # r188 owner
@@ -333,13 +332,6 @@ class CraftCostView:
         return True, line + (f" · ✕ {len(missed)} not found" if missed else "")
 
     # ---- edit
-    def _filter_bases(self, ev, cb, allv):
-        """r74 owner: type part of a base ("mnemonic") and the list shows only the bases with it."""
-        if ev.keysym in ("Return", "Up", "Down", "Escape", "Tab"):
-            return
-        q = cb.get().strip().lower()
-        cb.configure(values=[v for v in allv if q in v.lower()] if q else allv)
-
     def _save_start(self):
         c = self.craft
         c["name"] = self.name.get().strip()

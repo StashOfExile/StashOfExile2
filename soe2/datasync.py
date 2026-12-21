@@ -21,10 +21,10 @@ _busy = {"on": False}
 UPDATED = []                                             # names taken this run, for the status line
 
 
-def _get(name):
+def _get(name, limit=MAX_BYTES):
     import requests
     r = requests.get(RAW + name, headers={"User-Agent": APP_UA}, timeout=20)
-    if r.status_code != 200 or len(r.content) > MAX_BYTES:
+    if r.status_code != 200 or len(r.content) > limit:
         return None
     return r.content
 
@@ -63,7 +63,22 @@ def plan(manifest, seen, have_snaps):
     return files, snaps
 
 
+def take_notices():
+    """App notices ride this same daily run: the signed file and its signature, kept only when they verify."""
+    from .core import notices as N
+    if not any(N.PUBLIC_KEYS):                           # no key built in yet: nothing could verify, so no fetch
+        return
+    try:
+        blob = _get(N.REMOTE, N.MAX_BYTES)
+        sig = _get(N.REMOTE + ".sig", 200) if blob else None
+        if blob and sig:
+            N.take(blob, sig)
+    except Exception:
+        buglog.caught()
+
+
 def run_once():
+    take_notices()
     blob = _get(MANIFEST)
     if not blob:
         return

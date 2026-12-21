@@ -1,0 +1,182 @@
+"""r213 owner: Link Catcher's button on the Overlay bar, beside Notes and Calc. It sits there only while Link Catcher
+is on; a click shows the box with the caught links and the next click hides it, the same box and rows each time; a
+click on a link keeps the box up.
+
+    DISPLAY=:88 python3.12 -m unittest tests.test_link_catcher_bar"""
+import os
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import tkinter as tk  # noqa: E402
+
+import test_split_layout as T  # noqa: E402  its FakeApp: the overlay's drawing parts with the rest stubbed
+from soe2.config import SETTINGS  # noqa: E402
+from soe2.core import linkcatch as LC  # noqa: E402
+from soe2.helpers import linkcatch_box as LB  # noqa: E402
+from soe2.helpers import linkcatch_win as LCW  # noqa: E402
+from soe2.merged_page import MergedOverlay  # noqa: E402
+
+
+class App(T.FakeApp):
+    """The real bar_buttons, with every other tool switched off."""
+
+    def __init__(self, root):
+        super().__init__(root, "slate", layout="xpbar")
+        self.mg_win = None
+        self.br_reader = object()
+
+    def bar_buttons(self):
+        return MergedOverlay.bar_buttons(self)
+
+    def bar_cfg(self):
+        return {"app": False}
+
+    def ovr_cfg(self):
+        return {"on": False}
+
+    def notes_on_bar(self):
+        return False
+
+    def calc_on_bar(self):
+        return False
+
+    def stopwatch_on_bar(self):
+        return False
+
+    def regex_on_bar(self):
+        return False
+
+    def vendor_on_bar(self):
+        return False
+
+    def ov_enabled(self):
+        return True
+
+    def ov_tip_hide(self, _e=None):
+        pass
+
+
+class LinkCatcherOnTheBar(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        T._fresh_caches()
+        try:
+            cls.root = tk.Tk()
+        except tk.TclError:
+            raise unittest.SkipTest("no display")
+        cls.root.withdraw()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.root.destroy()
+        T._fresh_caches()
+
+    def setUp(self):
+        SETTINGS.pop(LC.SETTING, None)
+        LC.cfg()["on"] = True
+        self.app = App(self.root)
+        self.patches = [mock.patch("soe2.alerts_page.game_rect", return_value=(0, 0, 1920, 1080)),
+                        mock.patch("soe2.overlaywin.foreground_ok", return_value=True),
+                        mock.patch.object(LB, "save_json"), mock.patch.object(LCW, "save_json")]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        b = getattr(self.app, "_lc_box", None)
+        if b is not None:
+            b.w.destroy()
+        if self.app.mg_win is not None:
+            self.app.mg_win.destroy()
+        for p in self.patches:
+            p.stop()
+        SETTINGS.pop(LC.SETTING, None)
+
+    def draw(self):
+        """The tools on a small canvas, as the Bar draws them. -> the canvas."""
+        from soe2.overlaywin import OverlayFrame, _seed, pal
+        from soe2 import themes as TH
+        P = pal()
+        _seed(TH, P)
+        f = OverlayFrame(self.root, P)
+        cv = f.canvas_body()
+        cv.configure(width=300, height=40)
+        self.app._mg_bar_buttons(f, cv, P, 280, 20)
+        self.app.mg_win = f
+        f.pack()
+        self.root.deiconify()
+        self.root.update()
+        return cv
+
+    def click(self, cv):
+        bb = cv.bbox("mg_linkcatch")
+        x, y = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
+        cv.event_generate("<Motion>", x=x, y=y)
+        cv.event_generate("<Button-1>", x=x, y=y)
+        self.root.update()
+
+    def test_the_button_shows_only_while_link_catcher_is_on(self):
+        self.assertIn("linkcatch", self.app.bar_buttons())
+        LC.cfg()["on"] = False
+        self.assertNotIn("linkcatch", self.app.bar_buttons())
+
+    def test_its_tooltip_is_its_name(self):
+        self.assertEqual(MergedOverlay.TOOL_TIPS["linkcatch"], LC.WORDS["name"])
+        cv = self.draw()
+        self.assertTrue(cv.find_withtag("mg_linkcatch"))
+        self.assertIn("mg_linkcatch", cv._ov_zones)
+
+    def test_a_click_shows_the_box_and_the_next_hides_it_in_place(self):
+        cv = self.draw()
+        self.click(cv)
+        box = self.app._lc_box
+        self.assertTrue(box.shown())
+        self.assertNotEqual(box.w.state(), "withdrawn")
+        self.assertEqual(box.note.cget("text"), LC.WORDS["empty"], "no links yet: the empty line")
+        win, frames, note = box.w, [s["frame"] for s in box.slots], box.note
+        lit = cv.itemcget(cv.find_withtag("mg_linkcatch")[0], "fill")
+        self.click(cv)
+        self.assertFalse(box.shown())
+        self.assertEqual(box.w.state(), "withdrawn")
+        self.assertNotEqual(cv.itemcget(cv.find_withtag("mg_linkcatch")[0], "fill"), lit, "the icon is no longer lit")
+        self.click(cv)
+        self.assertTrue(box.shown())
+        self.assertIs(self.app._lc_box, box)
+        self.assertIs(box.w, win, "the same window, not rebuilt")
+        self.assertIs(box.note, note)
+        self.assertEqual([s["frame"] for s in box.slots], frames, "the same rows")
+        self.assertTrue(all(f.winfo_exists() for f in frames))
+
+    def test_the_box_lists_the_caught_links_and_the_empty_line_goes(self):
+        LCW.catch(self.app, {"channel": "Local", "links": LC.find("claude.ai")})
+        box = self.app._lc_box
+        box.close()
+        cv = self.draw()
+        self.click(cv)
+        self.assertTrue(box.shown())
+        self.assertEqual(box.slots[0]["site"].cget("text"), "claude.ai ↗")
+        self.assertNotEqual(box.note.cget("text"), LC.WORDS["empty"])
+
+    def test_a_click_on_a_row_keeps_the_box_up(self):
+        LCW.catch(self.app, {"channel": "Local", "links": LC.find("claude.ai")})
+        box = self.app._lc_box
+        slot = box.slots[0]
+        with mock.patch("webbrowser.open") as op:
+            box._press(slot, mock.Mock(x_root=10, y_root=10))
+            self.assertTrue(box._release(slot, mock.Mock(x_root=10, y_root=10)))
+        op.assert_called_once_with("https://claude.ai")
+        self.assertTrue(box.shown())
+        self.assertNotEqual(box.w.state(), "withdrawn")
+        self.assertIs(box.slots[0], slot)
+
+    def test_with_link_catcher_off_a_click_shows_nothing(self):
+        LC.cfg()["on"] = False
+        self.assertFalse(LB.toggle(self.app))
+        self.assertIsNone(getattr(self.app, "_lc_box", None))
+
+
+if __name__ == "__main__":
+    unittest.main()

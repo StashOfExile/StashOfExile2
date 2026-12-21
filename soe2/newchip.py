@@ -27,6 +27,7 @@ FEATURES = {
     "Drawer": ("settings", "General"),                 # Settings › General › Window: Drawer or Full window
     "Trial of the Sekhemas": ("tracker", "Helpers"),   # Overlay › Helpers: the trial map's legend (BETA)
     "Boss Ledger": ("bossledger", None),               # Codex › Boss Ledger (BETA): a page of its own
+    "Link Catcher": ("tracker", "Helpers"),            # Overlay › Helpers: web links from game chat, BETA
 }
 
 _rows = {}                             # feature -> [chip widgets]

@@ -110,7 +110,7 @@ class WealthPage:
             self.shell.register_tabs("wealth", self.w_side_mode)
         from .style import ScrollArea
         self.w_pages = {n: tk.Frame(tab, bg=P1) for n in self.W_PAGES}
-        self.w_ov_area = ScrollArea(tab, bg=P1, min_height=640)    # a short window scrolls the page (the thin bar)
+        self.w_ov_area = ScrollArea(tab, bg=P1, min_height=640)    # A110: wealth_min_height sets it from what shows
         self.w_pages["Overview"] = self.w_ov_area
         ov = self.w_ov_area.inner
 
@@ -127,21 +127,31 @@ class WealthPage:
                                pad=(8, 2))
         self.w_period.pack(side="right")
         tk.Label(prow, text="Change over", bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="right", padx=(0, 8))
-        self.w_tiles = StatTiles(ov, bg_role="surface", pad=(8, 12), h=92)
+        self.w_tiles = StatTiles(ov, bg_role="surface", pad=(8, 12), h=92,
+                                 on_fold=lambda: self.wealth_fold("glance"))     # A110: each section folds
         self.w_tiles.pack(fill="x")
 
         cards = tk.Frame(ov, bg=P1)
         cards.pack(fill="x", padx=8, pady=(8, 8))
         cards.columnconfigure(0, weight=3, uniform="c")
         cards.columnconfigure(1, weight=2, uniform="c")
+        cards.rowconfigure(0, weight=1)                     # A110: both cards fill the row's dragged height
+        self.w_cards = cards
+
+        self.w_card_parts = []                              # A110: (strip, title, sunken frame) of each card
 
         def card(col, title):                               # 2.69.0: header strip + sunken frame, like Price checks
             outer, f = chrome_section(cards, title, padx=12, pady=8)
             outer.grid(row=0, column=col, sticky="nsew", padx=(0, 4) if col == 0 else (4, 0))
+            bar = outer.section_bar
+            self.w_card_parts.append((bar, title, [w for w in outer.pack_slaves() if w is not bar][0]))
+            bar.configure(cursor="hand2")
+            bar.bind("<Button-1>", lambda e: self.wealth_fold("cards"), add="+")
             return f
         c1 = card(0, "Wealth")
         head = tk.Frame(c1, bg=P2)
         head.pack(fill="x")
+        self.w_card_heads = [head]                          # A110: the first line of each card, its shortest height
         self.w_mode = SegBar(head, ["Total", "Daily"], command=lambda v: self.wealth_draw_chart(), size=9, pad=(8, 4))
         self.w_mode.pack(side="left", padx=(0, 8))
         self.w_range = tk.StringVar(value=SETTINGS.get("wealth_range", "7 days"))
@@ -155,11 +165,11 @@ class WealthPage:
         self.w_total = tk.Label(head, text="-", bg=P2, fg=C["good"], font=("Segoe UI", 22, "bold"))
         self.w_delta = tk.Label(head, text="", bg=P2, fg=C["green"], font=("Segoe UI", 12, "bold"))
         self.w_equiv = tk.Label(c1, text="", bg=P2, fg=C["steel"], anchor="e")
-        self.w_chart = tk.Canvas(c1, height=120, bg=P2, highlightthickness=0)
-        self.w_chart.pack(fill="both", expand=True, pady=(2, 0))
-        self.w_chart.bind("<Configure>", lambda e: self.wealth_draw_chart())
+        self.w_chart = tk.Canvas(c1, height=self.CHART_H, bg=P2, highlightthickness=0)
         self.w_facts = tk.Label(c1, text="", bg=P2, fg=C["muted"], anchor="w", justify="left", font=("Segoe UI", 9))
-        self.w_facts.pack(fill="x")
+        self.w_facts.pack(fill="x", side="bottom")         # A110: packed before the chart, so a short card trims the
+        self.w_chart.pack(fill="both", expand=True, pady=(2, 0))    # chart first and keeps the facts line
+        self.w_chart.bind("<Configure>", lambda e: self.wealth_draw_chart())
         autowrap(self.w_facts)                              # D3: wraps at Drawer width
 
         # 3.0.4 (the "Where it is" card told nothing): What moved it - the week's change split into prices and
@@ -167,6 +177,7 @@ class WealthPage:
         c2 = card(1, "What moved it")
         head2 = tk.Frame(c2, bg=P2)
         head2.pack(fill="x")
+        self.w_card_heads.append(head2)
         tk.Label(head2, text="Last 7 days", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
         mi = tk.Label(head2, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 10))
         mi.pack(side="right")
@@ -174,9 +185,13 @@ class WealthPage:
         self.w_mv = tk.Frame(c2, bg=P2)
         self.w_mv.pack(fill="both", expand=True, pady=(4, 0))
 
+        from .ui.grip import Grip                           # A110: drag the cards row taller or shorter
+        self.w_grip = Grip(ov, self.wealth_cards_drop, self.wealth_cards_reset)
+        self.w_grip.pack(fill="x", padx=8, pady=(0, 8))
         right = tk.Frame(ov, bg=P1)
         right.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         self.w_right = right
+        self.root.after_idle(self.wealth_layout_apply)        # A110: this screen's saved folds and height
         ibar = tk.Frame(right, bg=P1)
         ibar.pack(fill="x", pady=(0, 8))
         # P3 (2.105.1): where a stack came from - Counted / Scanned / Added by hand (was the stash tab picker)
@@ -224,6 +239,7 @@ class WealthPage:
         self.w_items_head.pack(fill="x")
         ivp = Viewport(right, bg_key="panel")
         ivp.pack(fill="both", expand=True)
+        self.w_items_vp = ivp
         itf = ivp.body
         self.w_itf = itf
         # UI overhaul: each item with its picture (poe.ninja's, when it has one), in taller rows
@@ -308,6 +324,104 @@ class WealthPage:
     SNAP_WHY = {"counted": "Counted currency", "scanned": "Scanned stash", "prices updated": "Prices updated",
                 "synced": "Old synced tabs", "rares priced": "Old rares priced", "session start": "Session start",
                 "session end": "Session end"}
+
+    CHART_H = 120                                         # the Wealth chart's height when the cards are not dragged
+    ITEMS_MIN_ROWS = 1                                    # Items always keeps room for this many rows
+
+    def _wealth_layout(self):
+        """A110: this screen size's saved layout, {"glance": folded, "cards": folded, "cards_h": px}."""
+        from .ui.grip import screen_key
+        lay = SETTINGS.setdefault("wealth_layout", {}).setdefault(screen_key(self.root), {})
+        lay.pop("chart", None)                            # r212's chart-only height, never in a release
+        return lay
+
+    def wealth_layout_apply(self):
+        lay = self._wealth_layout()
+        self.w_tiles.set_folded(lay.get("glance"))
+        folded = bool(lay.get("cards"))
+        for bar, title, body in self.w_card_parts:
+            bar.set_title(("▸ " if folded else "▾ ") + title)
+            if folded and body.winfo_manager():
+                body.pack_forget()
+            elif not folded and not body.winfo_manager():
+                body.pack(fill="both", expand=True)
+        h = None if folded else lay.get("cards_h")
+        cards = self.w_cards
+        if h:
+            # the drop checked the most; a page not shown yet has no height to check it against
+            h = max(self._wealth_cards_bounds()[0], int(h))
+            if cards.grid_propagate() or int(cards.cget("height")) != h:
+                cards.configure(height=h)
+                cards.grid_propagate(False)
+        elif not cards.grid_propagate():
+            cards.grid_propagate(True)
+        if folded and self.w_grip.winfo_manager():
+            self.w_grip.pack_forget()
+        elif not folded and not self.w_grip.winfo_manager():
+            self.w_grip.pack(fill="x", padx=8, pady=(0, 8), before=self.w_right)
+        self.wealth_min_height()
+
+    def _wealth_items_min(self):
+        """The least height Items keeps: its search row, strip, headings, one row and the line under it."""
+        from tkinter import ttk as _ttk
+        row = int(_ttk.Style().lookup("Items.Treeview", "rowheight") or 38)
+        parts = [w for w in self.w_right.pack_slaves() if w is not self.w_items_vp]
+        return self._w_packed_h(parts) + row * (self.ITEMS_MIN_ROWS + 1) + 8
+
+    @staticmethod
+    def _w_packed_h(widgets):
+        """The height packed widgets ask for, with their pady."""
+        total = 0
+        for w in widgets:
+            pady = w.pack_info().get("pady", 0)
+            pads = [int(p) for p in (pady if isinstance(pady, (tuple, list)) else str(pady).split())] or [0]
+            total += w.winfo_reqheight() + (pads[0] * 2 if len(pads) == 1 else sum(pads[:2]))
+        return total
+
+    def _w_above_cards(self):
+        slaves = self.w_ov_area.inner.pack_slaves()
+        return self._w_packed_h(slaves[:slaves.index(self.w_cards)]) + 8
+
+    def _wealth_cards_bounds(self):
+        """-> (least, most) height of the cards row: their strips and first line, up to what leaves Items its room."""
+        self.w_cards.update_idletasks()
+        strip = max(bar.winfo_reqheight() for bar, _t, _b in self.w_card_parts)
+        line = max(h.winfo_reqheight() for h in self.w_card_heads)
+        pad = max(int(str(h.master.cget("pady"))) for h in self.w_card_heads)
+        lo = strip + line + 2 * pad + 4
+        view = self.w_ov_area.canvas.winfo_height()
+        hi = view - self._w_above_cards() - 8 - self.w_grip.winfo_reqheight() - 16 - self._wealth_items_min()
+        return lo, max(lo, hi)
+
+    def wealth_min_height(self):
+        """A110: the Overview scrolls only when the window is shorter than what shows above Items plus Items' least
+        height, so shrinking the cards never makes the page scroll."""
+        area = self.w_ov_area
+        area.update_idletasks()
+        cards = self.w_cards
+        h = cards.winfo_reqheight() if cards.grid_propagate() else int(cards.cget("height"))
+        above = self._w_above_cards()
+        grip = self.w_grip.winfo_reqheight() + 8 if self.w_grip.winfo_manager() else 0
+        area.set_min_height(above + h + 8 + grip + 8 + self._wealth_items_min())
+
+    def wealth_fold(self, part):
+        lay = self._wealth_layout()
+        lay[part] = not lay.get(part)
+        save_json("settings.json", SETTINGS)
+        self.wealth_layout_apply()
+
+    def wealth_cards_drop(self, dy):
+        """The grip let go dy px from where the drag began: the cards row is that much taller, once."""
+        lay = self._wealth_layout()
+        lo, hi = self._wealth_cards_bounds()
+        lay["cards_h"] = max(lo, min(hi, self.w_cards.winfo_height() + int(dy)))
+        save_json("settings.json", SETTINGS)
+        self.wealth_layout_apply()
+
+    def wealth_cards_reset(self):
+        self._wealth_layout().pop("cards_h", None)
+        save_json("settings.json", SETTINGS)
+        self.wealth_layout_apply()
 
     def wealth_show_page(self, name=None):
         """One of Wealth's pages (the sidebar picks them too)."""
@@ -730,6 +844,10 @@ class WealthPage:
             self._wealth_steps(top)
         else:
             self._wealth_status(top)
+        if not top.winfo_children():
+            top.configure(height=1)                       # an emptied frame keeps its old height otherwise
+        if getattr(self, "w_cards", None) is not None:
+            self.wealth_min_height()                      # A110: the steps or the status line changed the page
 
     def _wealth_steps(self, top):
         """P3 (2.105.1): the first time - two ways to fill it, side by side (use either or both)."""

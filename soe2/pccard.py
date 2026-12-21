@@ -1,6 +1,7 @@
-"""3.4.1 test: the price check card in three layouts, in the app's theme.
+"""3.4.1 test: the price check card in three layouts, in the app's theme, for the card lab (tools/card_lab.py).
 
-The Price check overlay's Compact layout (pcpop.py, through pccard_feed.py) and the card lab (tools/card_lab.py).
+The Price check overlay draws card C on one canvas instead: ovcard/canvascard.py. flag_words and price_box_colors
+here are shared with it.
 
 Layouts:
 - "compact": one line of stats where the name was, a dense mod list, each listing a one-line row that opens.
@@ -18,10 +19,9 @@ Item and listing data are plain dicts (see SAMPLES in tools/card_lab.py), so the
 import tkinter as tk
 
 from .style import MOD_COL, C
-from .ovcard.cardlook import CardLook, split_price
 
-LAYOUTS = (("card", "Card"), ("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
-OPENS = ("compact", "card")      # layouts whose listings open one at a time
+LAYOUTS = (("compact", "Compact"), ("stats", "Stats"), ("game", "Game card"))
+OPENS = ("compact",)             # layouts whose listings open one at a time
 # A mod's kind as a word before its text - the words the overlay and the app's card use. Owner 1 Dec: Fractured,
 # Desecrated and Crafted mods show by their color alone; a Crafted mod has "C" where its tier would be.
 KIND_WORD = {"implicit": "Implicit", "enchant": "Enchant", "rune": "Augment"}
@@ -68,7 +68,6 @@ def first_size(widget, width=430):
     """(w, h) for a card nobody has sized yet: 80% of the screen's height."""
     return width, max(260, int(widget.winfo_screenheight() * SCREEN_PART))
 SETTLE_MS = 120
-PIC = 44                         # the item picture in the Card layout: owner, 5 Dec, 44 px
 
 
 def _ink(c, bg):
@@ -79,12 +78,11 @@ def _ink(c, bg):
         return c
 
 
-class CardView(CardLook):
+class CardView:
     """The card's content in a parent frame (the frame inside a scrolling canvas). P: the overlay palette."""
 
-    def __init__(self, parent, P, on_toggle=None, on_settled=None, mods_slot=None):
+    def __init__(self, parent, P, on_toggle=None, on_settled=None):
         self.parent, self.P = parent, P
-        self.mods_slot = mods_slot       # (frame) -> draws the mods itself: the overlay's own rows, Min / Max and drag
         self.body = P.get("font") or "Segoe UI"
         self.head = P.get("hfont") or self.body
         self.on_toggle, self.on_settled = on_toggle, on_settled
@@ -101,7 +99,7 @@ class CardView(CardLook):
     # ------------------------------------------------------------------ public
     def show(self, item, listings, layout):
         """Draw this item. Same item, layout and open rows as last time: texts change in place."""
-        if item.get("id") != self._item_id:            # (a new item: its cheapest listing starts open)
+        if item.get("id") != self._item_id:            # a new item: its cheapest listing starts open
             self._item_id, self.open = item.get("id"), {0}
         key = (item.get("id"), layout, tuple(sorted(self.open)) if layout in OPENS else ())
         if key != self.key:
@@ -179,13 +177,10 @@ class CardView(CardLook):
         self._wraps, self._flows, self.refs = [], [], {"mods": [], "rows": []}
         f = tk.Frame(self.parent, bg=P["bg"])
         self.frame = f
-        if layout == "card":
-            self._card(f, item, listings)
-        else:
-            getattr(self, "_head_" + layout)(f, item)
-            self._mods(f, item, layout)
-            self._price(f, item)
-            self._listings(f, listings, layout)
+        getattr(self, "_head_" + layout)(f, item)
+        self._mods(f, item, layout)
+        self._price(f, item)
+        self._listings(f, listings, layout)
         tk.Frame(f, bg=P["bg"], height=8).pack(fill="x")
         if self._width:                                # (the width it settled at: wrap before showing)
             for lbl, margin in self._wraps:
@@ -196,24 +191,15 @@ class CardView(CardLook):
 
     def update(self, item, listings):
         r = self.refs
-        if "price_unit" in r:                          # the Card look: the number and its currency apart
-            num, unit = split_price(item.get("price") or "")
-            r["price"].configure(text=num)
-            r["price_unit"].configure(text=unit)
-        else:
-            r["price"].configure(text=item.get("price") or "")
+        r["price"].configure(text=item.get("price") or "")
         r["basis"].configure(text=item.get("basis") or "")
         if "estimate" in r:
             from .pricefmt import ESTIMATE
             r["estimate"].configure(text=ESTIMATE if item.get("estimate") else "")
-        pic = r.get("pic")
-        if pic is not None and item.get("pic") is not None and str(pic.cget("image")) != str(item["pic"]):
-            pic.configure(image=item["pic"], width=PIC, height=PIC)    # (the picture arrived after the build)
-            pic.image = item["pic"]
         for (box, lbl), m in zip(r["mods"], item.get("mods") or []):
             self._paint_mod(box, lbl, m)
         if r.get("searched") is not None:
-            r["searched"].configure(text=r.get("searched_fmt", self._searched)(item))
+            r["searched"].configure(text=self._searched(item))
         for labels, l_ in zip(r["rows"], listings):
             for name, lbl in labels.items():
                 v = l_.get(name)
@@ -284,13 +270,6 @@ class CardView(CardLook):
 
     def _mods(self, f, item, layout):
         P = self.P
-        if self.mods_slot is not None:
-            slot = tk.Frame(f, bg=P["bg"])
-            slot.pack(fill="x")
-            self.refs["mods_slot"] = slot
-            self.mods_slot(slot)
-            self._flags(f, item, padx=12, pady=(4, 0), fill="x")
-            return
         centered = layout == "game"
         hd = tk.Frame(f, bg=P["bg"])
         hd.pack(fill="x", padx=12, pady=(12, 4))
@@ -330,7 +309,7 @@ class CardView(CardLook):
         if not flags:
             return
         pk.pop("justify", None)
-        font = pk.pop("font", None) or (self.body, 9)       # (the Card look's open listing: its sans)
+        font = (self.body, 9)
         row = tk.Frame(parent, bg=parent["bg"])
         row.pack(**pk)
         self.refs.setdefault("flag_words", [])
@@ -386,8 +365,7 @@ class CardView(CardLook):
             if layout in OPENS:
                 parts.append(self._lab(top, "▾" if opened else "▸", fg=P["muted"], size=9, side="left",
                                        padx=(0, 4)))
-            refs["price"] = self._lab(top, l_["price"], fg=P["big"], size=11 if layout == "card" else 10, bold=True,
-                                      side="left")
+            refs["price"] = self._lab(top, l_["price"], fg=P["big"], size=10, bold=True, side="left")
             refs["when"] = self._lab(top, l_["when"], fg=P["muted"], size=9, side="right")
             self._lab(top, f"✓ {l_['match']} of {l_['of']}", fg=self.col(C["green"]), size=9, side="right",
                       padx=(0, 8))
@@ -416,4 +394,4 @@ class CardView(CardLook):
     def _flip(self, i):
         (self.open.discard if i in self.open else self.open.add)(i)
         if self.on_toggle:
-            self.on_toggle(None)          # (the owner redraws: the open rows are part of the build key)
+            self.on_toggle(None)

@@ -20,9 +20,16 @@ FADE = (0.2, 0.4, 0.6, 0.75, 0.85)
 # 3.4.1 owner (r120: "it sits in the middle of my screen"): Top center is the top edge of the game, in the middle
 TOP_GAP = 0.03
 # Owner, 19 Dec 2026: the read mark is "supposed to be a tiny transparent box". Alone on the card, the Read Key's row
-# is drawn small: a smaller title, less padding, no line of detail. COMPACT_K shrinks it against a normal alert.
+# is drawn small on Linux, where it showed large: a smaller title, less padding. COMPACT_K shrinks it against a normal
+# alert. Owner, r211: on Windows it was too small, so Windows keeps the normal alert size.
 COMPACT_TAG = "Read Key"
 COMPACT_K = 0.62
+
+
+def compact_here():
+    """True where the read mark is drawn small: everywhere but Windows."""
+    import sys
+    return sys.platform != "win32"
 
 
 def cfg():
@@ -286,7 +293,7 @@ class Card:
             ch.destroy()
         top = self.rows[0]
         many = len(self.rows) > 1
-        compact = not many and top.tag == COMPACT_TAG
+        compact = not many and top.tag == COMPACT_TAG and compact_here()
         if compact:
             ui *= COMPACT_K
         # the style's own frame round the card (its edge, width and inner line), as the overlay's windows have

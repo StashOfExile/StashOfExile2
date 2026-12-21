@@ -1827,6 +1827,16 @@ class ScrollArea(tk.Frame):
             opts["height"] = max(e.height, self.min_height)
         self.canvas.itemconfigure(self._win, **opts)
 
+    def set_min_height(self, px):
+        """Change min_height in place, for a page whose content can fold or be dragged shorter."""
+        px = int(px)
+        if px == self.min_height:
+            return
+        self.min_height = px
+        h = self.canvas.winfo_height()
+        if h > 1:
+            self.canvas.itemconfigure(self._win, height=max(h, px))
+
     def _sb_set(self, a, b):
         """Show the scroll bar only when there is something to scroll (never flipping back and forth - SbGuard)."""
         shown = self.sb.winfo_ismapped()

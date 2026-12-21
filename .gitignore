@@ -38,6 +38,8 @@ _research/
 icon_refs/
 Client.txt
 *.credentials
+# App notices: the owner's private signing keys stay on his PC
+*.ed25519
 CLAUDE.md
 HANDOVER*.md
 NEW_CHAT_START_HERE.md

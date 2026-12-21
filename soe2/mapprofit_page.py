@@ -25,6 +25,10 @@ NOTE_NO_MAP = "No map to count"
 NOTE_NO_MAP_SUB = "Inventory read for your next map"
 NOTE_FAILED = "Couldn't count this map"
 NOTE_EDITED = "Check window kept your changes"
+# Words for OK, owner, 21 Dec: the check window's button to Top Up's items window, named by its window title
+SUPPLIES_BUTTON = "Top Up Reminders…"
+# Owner, 21 Dec: the check window's line when the map before was read
+FROM_READ_LINE = "Counted from your last read: only what went up since then is this map's loot."
 
 VIEWS = ("All Time", "Daily", "Hourly")    # 2.132.6 the page's views
 
@@ -184,13 +188,16 @@ class MapProfitPage:
             except Exception:
                 buglog.caught()
         info = {}
-        counts, unknown = MP.identify(res.get("cells") or [], TU.learned(), refs, price=self.mp_price, info=info)
+        counts, unknown = MP.identify(res.get("cells") or [], TU.learned(), refs, price=self.mp_price, info=info,
+                                      waystones=False)
         self._mp_unknown = info.get("unknown_cells") or []          # (pictures for the check window - not saved)
         buglog.debug("Map profit", "read: " + (", ".join(f"{n} {k}" for n, k in sorted(counts.items())) or "nothing")
                      + f" · {unknown} not known · {info.get('skipped', 0)} without a stack number"
-                     + "".join(f" · can't tell apart: {' / '.join(v)}" for v in (info.get("alike") or {}).values()))
-        ways = {k: n for k, n in counts.items() if MP.is_waystone(k)}    # 3.0.6: shown by tier, no price
-        counts = dict(MP.exchange_only(counts, self.mp_price), **ways)
+                     + "".join(f" · can't tell apart: {' / '.join(v)}" for v in (info.get("alike") or {}).values())
+                     + "".join(f" · stack number not read, counted as 1: {n} x{k}"
+                               for n, k in sorted((info.get("unsure") or {}).items())))
+        # A101, Worm 20 Dec: waystones are never Map Profit's loot - a tablet was read as one
+        counts = MP.exchange_only({k: v for k, v in counts.items() if not MP.is_waystone(k)}, self.mp_price)
         # 3.0.6 (exclude the persistent Top Up supplies): what you keep in your
         # inventory for Top Up Reminders isn't loot - topping it up from your stash would count as profit
         # 3.0.6 (picked-up supplies weren't counted): only what you keep is left out - a
@@ -206,8 +213,16 @@ class MapProfitPage:
                   if n - keep.get(str(k).lower(), 0) > 0}
         snap = {"t": time.time(), "counts": counts, "unknown": unknown}
         pend = getattr(self, "mp_pending", None)
+        start = pend is not None and bool(pend.get("est"))
+        if start:
+            # Player report, 21 Dec: with no read before the map, this read held what was already in the inventory
+            # and was counted as loot. It can't tell loot from what you had, so the map claims nothing and this
+            # read is the starting point the next map counts from.
+            buglog.debug("Map profit", "no read before this map: this read is the next map's start")
+            self.mp_pending = pend = None
+            self.mp_paint()
         if pend is not None:
-            snap["after_map"] = True          # (the read that counts a map - you stash after it: see mp_area)
+            snap["after_map"] = True          # the read that counts a map, and the next map's start
         if pend is not None:
             t0 = pend.setdefault("visit_t0", snap["t"])
             vis = pend.setdefault("visit", {})
@@ -226,7 +241,7 @@ class MapProfitPage:
                 self.mp_read_card(pend)
         else:
             self.mp_note(NOTE_NO_MAP, NOTE_NO_MAP_SUB)       # issue #313: no map waits for this read - said
-        if not res.get("covered") or pend is not None:
+        if not res.get("covered") or pend is not None or start:
             # (what you'd go into the next map with. 3.0.6: the read that counts a map is that too, covered or not -
             # the owner's reads are mostly with the mouse over the inventory, so no clear one came, and covered looks
             # from maps ago (a Scrap since stashed) were still counted as "went in with")
@@ -255,10 +270,6 @@ class MapProfitPage:
             parts = [f"{n} +{a - b}" for n, b, a, _each in rows[:4]]
             if len(rows) > 4:
                 parts.append(f"+{len(rows) - 4} more")
-            ways = sorted((k, n) for k, n in self._mp_gain(pend).items() if MP.is_waystone(k) and n > 0)
-            if ways:                                        # 3.0.6: read and understood - no price
-                parts.append("Waystones " + ", ".join((f"T{k.split()[-1].rstrip(')')}" if "Tier" in k else "?")
-                                                      + f" +{n}" for k, n in ways) + " (no price)")
             if e.get("unknown"):
                 parts.append(f"{e['unknown']} not known")
             title = ("≈ " if pend.get("est") else "") + f"Map counted: {MP.signed(e['div'], fmt_div)}"
@@ -323,7 +334,7 @@ class MapProfitPage:
         pics, cells = [], {}
 
         def each_of(name):
-            return None if MP.is_waystone(name) else self.mp_price(name)
+            return self.mp_price(name)
 
         def put(iid, name, n):
             ea = each_of(name)
@@ -357,12 +368,12 @@ class MapProfitPage:
             cells[iid] = img
         dlg.mp_pics = pics                                   # (Tk forgets a picture nobody holds)
         total()
-        if (pend.get("before") or {}).get("stashed") and not pend.get("est"):
-            tk.Label(dlg, text="Counted from your Top Up supplies: you stashed the rest after the last map's read.",
+        if FROM_READ_LINE and (pend.get("before") or {}).get("after_map") and not pend.get("est"):
+            tk.Label(dlg, text=FROM_READ_LINE,
                      bg=C["panel2"], fg=C["muted"], justify="left", anchor="w", wraplength=520).pack(fill="x",
                                                                                                     pady=(8, 0))
         if pend.get("est"):
-            tk.Label(dlg, text="≈ No read before this map: everything but your Top Up supplies counts as its loot.",
+            tk.Label(dlg, text="≈ No read before this map: it counts no loot, and this read is where your next map starts.",
                      bg=C["panel2"], fg=C["muted"], justify="left", anchor="w", wraplength=520).pack(fill="x",
                                                                                                     pady=(8, 0))
 
@@ -422,6 +433,10 @@ class MapProfitPage:
         btns.pack(fill="x", pady=(8, 0))
         ttk.Button(btns, text="Save", style="Primary.TButton", command=save).pack(side="right")
         ttk.Button(btns, text="Close", command=dlg.destroy).pack(side="right", padx=(0, 8))
+        # Owner, 21 Dec: supplies kept in the inventory are left out of the loot, so the window shows where to set them
+        sup = ttk.Button(btns, text=SUPPLIES_BUTTON, command=self.mp_open_supplies)
+        sup.pack(side="left")
+        dlg.mp_supplies = sup
         dlg.bind("<Escape>", lambda _e: dlg.destroy())
         try:
             dlg.attributes("-topmost", True)                 # (over the game; the keyboard stays with the game)
@@ -439,18 +454,27 @@ class MapProfitPage:
         self.mp_rev = dlg
         return dlg
 
-    def mp_home_base(self, stashed=False):
+    def mp_open_supplies(self):
+        """Top Up's own items window, over the check window, which stays over the game."""
+        try:
+            w = self.topup_items()
+            w.attributes("-topmost", True)
+            w.lift()
+            return w
+        except Exception:
+            buglog.caught()
+            return None
+
+    def mp_home_base(self):
         """What you went into the map with: the last clear look, plus anything a later covered look saw more of.
 
-        stashed (a new map): 3.0.6 (owner: yes - the next map counts from your Top Up supplies only - when the
-        last read was the one that counted the map before - the Back card says to stash all but supplies after it):
-        that read's items are taken as stashed, so a Scrap picked up again counts."""
+        Owner, 21 Dec, Map count new: yes. The next map starts from your last Read Key read, the one that counted
+        the map before included, so it counts only what went up since then: loot you kept is never counted twice.
+        Stashing or selling only lowers a count, and a lower count is never a loss."""
         home = getattr(self, "mp_home", None)
         cov = getattr(self, "mp_home_cov", None) or {}
         if home is None and not cov:
             return None
-        if stashed and home is not None and home.get("after_map"):
-            home = dict(home, counts={}, stashed=True)
         counts = dict((home or {}).get("counts") or {})
         for k, n in cov.items():
             counts[k] = max(counts.get(k, 0), n)
@@ -475,13 +499,14 @@ class MapProfitPage:
     def _mp_gain(run):
         """What the map gained so far: {name: how many more} - what you saved in the check window, if you did."""
         if isinstance(run.get("fix"), dict):
-            return dict(run["fix"])
-        gain = dict(run.get("gain") or {})
+            return {k: v for k, v in run["fix"].items() if not MP.is_waystone(k)}
+        gain = {k: v for k, v in (run.get("gain") or {}).items() if not MP.is_waystone(k)}   # A101: a map saved by 3.4.11 or older
         vis = run.get("visit")
         if vis is not None:                                 # (the visit you're on now, so far)
             went = run.get("seg_before") or {}
             for k in set(vis) | set(went):
-                gain[k] = gain.get(k, 0) + max(0, vis.get(k, 0) - went.get(k, 0))
+                if not MP.is_waystone(k):
+                    gain[k] = gain.get(k, 0) + max(0, vis.get(k, 0) - went.get(k, 0))
         return gain
 
     def _mp_entry(self, run):
@@ -608,7 +633,7 @@ class MapProfitPage:
                 self.mp_run, self.mp_pending = pend, None
                 return
             self.mp_done()                                  # (another map: the last one is done)
-            home = self.mp_home_base(stashed=True)
+            home = self.mp_home_base()
             self.mp_home_cov = {}                           # (used up: a later map starts from its own looks)
             if home is not None and now - home["t"] < MP.BEFORE_SECS:
                 self._mp_n = getattr(self, "_mp_n", 0) + 1
@@ -616,10 +641,8 @@ class MapProfitPage:
                                "secs": 0, "where": where, "map": self.mp_map_name(where),
                                "run": f"{now:.3f}-{self._mp_n}"}
             else:
-                # 3.0.6 (most players forget to read the inventory before a run, especially the first of the day):
-                # no read before it - it still counts. What you went in with is taken as your
-                # Top Up supplies only (they're left out of the loot), so everything else you come back with is
-                # this map's. Marked ≈ with how it was worked out.
+                # No read before it: what you went in with is not known, so the read back home claims no loot
+                # and becomes the next map's start, see _mp_seen. Player report, 21 Dec.
                 self._mp_n = getattr(self, "_mp_n", 0) + 1
                 self.mp_run = {"before": {"t": now, "counts": {}, "unknown": 0}, "seg_before": {}, "gain": {},
                                "start": now, "secs": 0, "where": where, "map": self.mp_map_name(where),
@@ -697,7 +720,7 @@ class MapProfitPage:
         out.append(f"Session: {MP.signed(sd, fmt_div)} · {sn} map{'s' if sn != 1 else ''}"
                    + (f" · {MP.signed(t['per_hour'], fmt_div)} / hour" if t["per_hour"] is not None else ""))
         if e.get("est"):
-            out.append("≈ No read before this map: all you came back with counts, except Top Up supplies")
+            out.append("≈ No read before this map: no loot counted. Your next map counts from this read")
         if e.get("unknown"):
             # 3.0.6 (the "teach me a currency with ctrl+c" line is removed): Scan stash teaches them by picture
             out.append(f"{e['unknown']} item{'s' if e['unknown'] != 1 else ''} not known yet - Scan stash on Wealth "
@@ -1119,9 +1142,9 @@ class MapProfitPage:
 
     def mp_how_text(self):
         """The line under the list: which maps are in it, how a map's number is worked out, and where it's kept."""
-        return (f"Back from a map, press {self.look_key_text()} with your inventory open. A map's loot = what your "
-                f"inventory gained since your last read at home. No read before a map? It still counts: all you came "
-                f"back with, except Top Up supplies, marked ≈. On your PC only - never uploaded or shared.")
+        return (f"Back from a map, press {self.look_key_text()} with your inventory open. A map's loot is what your "
+                f"inventory gained since your last read at home. No read before a map? That map counts no loot, and "
+                f"your read after it is where the next map starts. On your PC only - never uploaded or shared.")
 
     def mp_chart_draw(self):
         """Bars: profit per day (All Time, Daily) or per hour (Hourly). Hover a bar for its numbers."""

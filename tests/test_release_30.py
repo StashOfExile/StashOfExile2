@@ -115,7 +115,7 @@ class NewChip(unittest.TestCase):
     def test_use_clears_both(self):
         newchip.used("Trial of the Sekhemas")
         self.assertFalse(newchip.row_shown("Trial of the Sekhemas"))
-        self.assertFalse(newchip.page_new("tracker"))
+        self.assertNotIn("Trial of the Sekhemas", newchip.page_tip("tracker"))   # Link Catcher, A113, is new there too
 
     def test_kept(self):
         self.S["new_seen"] = {"Drawer": "3.0.0"}

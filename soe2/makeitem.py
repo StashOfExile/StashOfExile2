@@ -46,6 +46,11 @@ def bases():
     return out
 
 
+def base_groups():
+    """{base name: its base type's name, "Daggers"}: what a base dropdown groups and searches by."""
+    return {b: i.get("cname") or "" for b, i in bases().items()}
+
+
 def weight_base(base):
     """The weight sheet's name for a base: "RING", "BOOTS (STR/DEX)" - None when the sheet has no such base."""
     info = bases().get(base)
@@ -176,10 +181,11 @@ def rune_options(info, tagset, ilvl, have=()):
 def crafted_options(opts):
     """r74 owner: the crafted versions of the mods this base rolls (the trade site's crafted stats with the same
     words) - tier "C", no item level or weight."""
-    have = {}
+    have, spans = {}, {}
     for o in opts:
         if not o["desecrated"]:
-            have.setdefault(o["tpl"].lower().lstrip("+"), o["side"])
+            have.setdefault(words_key(o), o["side"])
+            spans.setdefault(words_key(o), []).append(o.get("r") or [])
     out = []
     try:
         from . import gamedata
@@ -189,11 +195,30 @@ def crafted_options(opts):
             ref = st.get("ref") or ""
             side = have.get(ref.lower().lstrip("+"))
             if side:
-                out.append({"key": "c:" + ref, "tpl": ref, "text": ref, "low": ref.replace("#", "1"), "side": side,
+                text = _range_text(ref, _span(spans.get(ref.lower().lstrip("+")))) or ref
+                out.append({"key": "c:" + ref, "tpl": ref, "text": text, "low": ref.replace("#", "1"), "side": side,
                             "tier": 0, "ilvl": 0, "weight": None, "group": "crafted:" + ref.lower(),
                             "desecrated": False, "crafted": True})
     except Exception:
         buglog.caught()
+    return out
+
+
+def words_key(opt):
+    """A mod's words as one key: lower case, no plus. A crafted mod and a rolled mod with the same key are one stat."""
+    return opt["tpl"].lower().lstrip("+")
+
+
+def _span(ranges):
+    """Every tier's number ranges -> one range per number, lowest low to highest high. The game data has no values
+    for crafted mods: their row shows the span of the base's own tiers."""
+    out = []
+    for r in ranges or ():
+        for i, pair in enumerate(r):
+            if i == len(out):
+                out.append([pair[0], pair[1]])
+            else:
+                out[i] = [min(out[i][0], pair[0]), max(out[i][1], pair[1])]
     return out
 
 
@@ -299,6 +324,8 @@ def can_add(mods, opt):
     """None when the mod fits, else why not: "Prefixes full" / "Suffixes full" / "Already on the item"."""
     if any(m["group"] == opt["group"] for m in mods):
         return "Already on the item"
+    if any(bool(m.get("crafted")) != bool(opt.get("crafted")) and words_key(m) == words_key(opt) for m in mods):
+        return "Already on the item"                 # r211 owner: a crafted mod never doubles a rolled one
     if sum(1 for m in mods if m["side"] == opt["side"]) >= MAX_SIDE:
         return "Prefixes full" if opt["side"] == "Prefix" else "Suffixes full"
     return None

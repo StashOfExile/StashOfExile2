@@ -65,7 +65,7 @@ class FavoursPage:
         from .wealth import WPRICES
         items = FV.ninja_items(getattr(WPRICES, "parts", None))
         self.fv_refs = FV.build_refs(items)
-        wanted = FV.expensive()                          # A96: every expensive unique, this league
+        wanted = FV.priced_uniques()                     # Worm, 20 Dec: every unique with a price, this league
         self.fv_stars = FV.star_refs(wanted=wanted)
         self.fv_belts = FV.belt_refs(wanted=wanted)
         return self.fv_refs
@@ -274,8 +274,10 @@ class FavoursPage:
         wins = []
         for row in rows:
             x, y, w, h = row["box"]
-            if row.get("belt") and row.get("each") is not None:   # A86: a ★ unique with its poe.ninja price
+            if row.get("belt") and FV.starred(row.get("each")):  # Worm, 20 Dec: the ★ from 5 divines up
                 txt, fg, edge = "★ " + fmt_short(row["each"]), WARM, WARM
+            elif row.get("belt") and row.get("each") is not None:  # a cheaper unique: its price, plain
+                txt, fg, edge = fmt_short(row["each"]), TXT, EDGE
             elif row.get("belt"):                         # 2.129.0: Mageblood / Headhunter - worth a look, no price
                 txt, fg, edge = "★ " + row["name"], WARM, WARM
             elif row.get("upto") is not None:             # 3.0.6: a look-alike - check it before you defer it
@@ -335,7 +337,7 @@ class FavoursPage:
         if i is None or i + 1 >= len(lines):
             return False
         rarity, name = lines[i][7:].strip(), lines[i + 1]
-        if rarity == "Unique" and name not in FV.expensive():
+        if rarity == "Unique" and name not in FV.priced_uniques():
             return False
         if rarity not in ("Currency", "Unique", "Gem"):
             return False

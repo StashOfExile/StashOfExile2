@@ -106,7 +106,10 @@ def item(rec, mods, ticked, price, basis, flags, rarity_col=None, pic=None):
     rarity_col: the name's color; pic: the item's picture (a PhotoImage) for the Card layout, or None."""
     it = rec.get("item") or {}
     tl, meta = type_line(it)
-    return {"id": rec.get("id"), "top": top_line(it), "head": head(rec.get("raw"), it), "mod_count": len(mods),
+    from .core.modifiable import mod_count, verdict
+    meta = " · ".join(x for x in (meta, mod_count(mods)) if x)        # card C: "6 mods, 1 crafted"
+    return {"modifiable": verdict(flags, it.get("gclass"), rec.get("raw")), "gclass": it.get("gclass") or "",
+            "id": rec.get("id"), "top": top_line(it), "head": head(rec.get("raw"), it), "mod_count": len(mods),
             "name": it.get("name") or it.get("base") or "Item", "rarity_col": rarity_col, "pic": pic,
             "type_line": tl, "type_meta": meta,
             "mods": [{"text": m.get("shown") or m.get("text") or "", "kind": mod_kind(m), "on": id(m) in ticked,

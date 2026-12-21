@@ -443,7 +443,7 @@ class LightOverlay:
     def _lt_menus(self, w, cv, P, x, y, anchor="e", right=None, step=0):
         """Notes ▾ / Calc ▾ / Regex ▾ / Vendor ▾ (MergedOverlay draws them). -> the far edge."""
         x = self._mg_bar_buttons(w, cv, P, x, y, anchor=anchor, right=right, step=step)
-        self._lt_halo_tags(cv, P, ("mg_start", "mg_notes", "mg_calc", "mg_stopwatch", "mg_regex", "mg_rates", "mg_vendor"))
+        self._lt_halo_tags(cv, P, ("mg_start", "mg_notes", "mg_calc", "mg_stopwatch", "mg_regex", "mg_rates", "mg_vendor", "mg_linkcatch"))
         return x
 
     def _lt_menus_w(self, cv, P):

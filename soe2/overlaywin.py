@@ -18,6 +18,11 @@ from .shell import GradientBar, UTIL_TITLE, TITLE_ON, BORDER_OFF
 BAR_H = 22
 EDGE = 4
 NOACTIVATE = 0x08000000            # WS_EX_NOACTIVATE: a click never hands the window the keyboard
+WS_EX_COMPOSITED = 0x02000000
+WM_SETREDRAW = 0x000B               # r217: no drawing while a resize step lays out
+RDW_ALL_NOW = 0x0001 | 0x0004 | 0x0080 | 0x0100 | 0x0400   # invalidate, erase, all children, update now, frame
+# r217 owner, live resize: mode -> (ms between steps, freeze drawing during a step). r218: he picked sync30
+RESIZE_MODES = {"sync": (0, False), "freeze": (0, True), "freeze30": (33, True), "sync30": (33, False)}      # r214: Windows paints a window and its parts double-buffered, all in one step
 OUTLINE = "#5b77ad"              # the same 1px outline as the app's windows
 BODY_BG = "#0d1424"
 
@@ -519,7 +524,8 @@ class OverlayWindow(tk.Toplevel):
     def __init__(self, root, title, icon, geo, *, opacity=None, locked=False, body_bg=BODY_BG, min_size=(140, 60),
                  on_close=None, on_lock=None, on_moved=None, drag_body=False, app_colours=False, lockable=True,
                  follow_game=False, no_activate=False, resizable=True, titlebar=True, resize_axes="xy", palette=None,
-                 extra=None, center_title=False, place_rules=True):
+                 extra=None, center_title=False, place_rules=True, composited=False, outline_resize=False,
+                 resize_sync=False):
         """geo = (x, y, w, h); w / h None = as big as the content. app_colours: the blue title bar of the app's own
         windows (for small pop-ups of the app) instead of the utility colors (things shown over the game).
         follow_game: only visible while the game (or the window itself) is in front; show() / hide() say whether you want it.
@@ -532,6 +538,11 @@ class OverlayWindow(tk.Toplevel):
         the lock and × never cover it (the Session timer window).
         place_rules (3.4.1, r114): snaps to screen edges and other overlays, stays on its screen edge when its content
         changes size, never off the monitor (ovplace.py). False: the caller places it (the Drawer tab)."""
+        self.composited, self.outline_resize = composited, outline_resize    # r214 owner, the price check card:
+        self._rs_box = None                                 # no half-drawn window, no lag on a resize
+        self.resize_sync = resize_sync                    # r216 owner: each resize step lays out and draws in full
+        self.resize_mode = "sync"                         # r218 owner picked D, sync30, for the price check card
+        self.resize_step = 0                              # r218: the width moves in steps of this many px, 0 = any
         if opacity is None or title not in OWN_LOOK:     # 3.4.1 owner: the one opacity (but the price check card)
             opacity = CURRENT_OPACITY[0] if CURRENT_OPACITY[0] is not None else (opacity or OPACITY_DEFAULT)
         self.opacity_value = opacity
@@ -751,6 +762,10 @@ class OverlayWindow(tk.Toplevel):
             if self.no_activate and not self._noact_done:
                 u.SetWindowLongW(hwnd, -20, u.GetWindowLongW(hwnd, -20) | 0x08000000)    # WS_EX_NOACTIVATE
                 self._noact_done = True
+            if self.composited:                       # r214 owner: Windows draws the window and all its parts
+                ex = u.GetWindowLongW(hwnd, -20)      # off screen, then shows them in one step
+                if not ex & WS_EX_COMPOSITED:
+                    u.SetWindowLongW(hwnd, -20, ex | WS_EX_COMPOSITED)
             from . import layered
             layered.keep(self)                        # (a style change / shown again: its see-through color back)
             if fg and u.GetForegroundWindow() != fg:
@@ -1216,12 +1231,46 @@ class OverlayWindow(tk.Toplevel):
         if "n" in sd:
             nh = max(mh, hh - dy)
             y, hh = y + hh - nh, nh
+        st = self.resize_step                         # r218 owner, jitter: the text reflows only at each step
+        if st and ("e" in sd or "w" in sd):
+            g0 = self._size["g"][2]
+            nw = max(mw, g0 + round((ww - g0) / st) * st)
+            if "w" in sd:
+                x += ww - nw
+            ww = nw
         # 3.4.1 (owner: resizing the card lagged): a fast drag sends many motions per frame - only the newest size is
         # applied, once Tk is idle, so the window lays out once per frame instead of once per motion
+        if self.outline_resize:                       # r214 owner: an outline follows the drag; the window
+            self._outline_to(int(x), int(y), int(ww), int(hh))   # takes the size once, when the drag ends
+            self._size["final"] = f"{ww}x{hh}+{x}+{y}"
+            return
         first = "next" not in self._size
         self._size["next"] = f"{ww}x{hh}+{x}+{y}"
         if first:
-            self.after_idle(self._resize_apply)
+            gap = RESIZE_MODES.get(self.resize_mode, (0, False))[0]
+            if gap:                                   # at most one step per gap ms, the newest size
+                self.after(gap, self._resize_apply)
+            else:
+                self.after_idle(self._resize_apply)
+
+    def _outline_to(self, x, y, w, h):
+        """A see-through box the size the window will be, drawn over it while a resize drag goes on."""
+        o = self._rs_box
+        try:
+            if o is None or not o.winfo_exists():
+                o = self._rs_box = tk.Toplevel(self, bg=self.P.get("accent") or OUTLINE)
+                o.overrideredirect(True)
+                try:
+                    o.attributes("-topmost", True)
+                    o.attributes("-alpha", 0.25)
+                except tk.TclError:
+                    pass
+            o.geometry(f"{w}x{h}+{x}+{y}")
+            if o.state() == "withdrawn":
+                o.deiconify()
+            o.lift()
+        except tk.TclError:
+            pass
 
     def _resize_apply(self):
         geo = self._size.pop("next", None)
@@ -1239,12 +1288,39 @@ class OverlayWindow(tk.Toplevel):
                 w, h = max(self.min_size[0], min(w, r - x)), max(self.min_size[1], min(h, b - y))
                 geo = f"{w}x{h}+{x}+{y}"
         if geo:
+            freeze = RESIZE_MODES.get(self.resize_mode, (0, False))[1] and sys.platform == "win32"
+            hwnd = None
             try:
+                if freeze:                                # r217 owner: Windows draws nothing while the window
+                    import ctypes                         # changes size and lays out, then all of it in one pass
+                    u = ctypes.windll.user32
+                    hwnd = u.GetParent(self.winfo_id()) or self.winfo_id()
+                    u.SendMessageW(hwnd, WM_SETREDRAW, 0, 0)
                 self.geometry(geo)
+                if self.resize_sync:                      # the new size, its layout and its drawing in one pass,
+                    self.update_idletasks()               # before the next mouse move: no stale or half parts
             except tk.TclError:
                 pass
+            except Exception:
+                buglog.caught()
+            finally:
+                if hwnd:
+                    try:
+                        u.SendMessageW(hwnd, WM_SETREDRAW, 1, 0)
+                        u.RedrawWindow(hwnd, None, None, RDW_ALL_NOW)
+                    except Exception:
+                        buglog.caught()
 
     def _resized(self, _e=None):
+        final = self._size.pop("final", None)
+        if final:
+            self._size["next"] = final
+        o = self._rs_box
+        if o is not None:
+            try:
+                o.withdraw()
+            except tk.TclError:
+                pass
         self._resize_apply()                          # (the last size of the drag, before it is reported)
         self._size.clear()
         self.report()

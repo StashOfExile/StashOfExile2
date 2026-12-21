@@ -54,8 +54,9 @@ def is_newer(tag, current):
     return vtuple(tag) > vtuple(current)
 
 
-def pick_asset(rel, frozen=None):
-    """The file to download from a release: the .exe when we are an exe, else a .py (or the .exe if none)."""
+def pick_asset(rel, frozen=None, image=None):
+    """The file to download from a release: the .exe when we are an exe, else a .py (or the .exe if none).
+    On Linux, an AppImage install takes the AppImage and a tar.gz install the tar.gz."""
     frozen = FROZEN if frozen is None else frozen
     assets = [a for a in rel.get("assets", []) if a.get("browser_download_url", "").startswith(f"https://github.com/{REPO}/")]
     exe = [a for a in assets if a.get("name", "").lower().endswith(".exe")
@@ -66,9 +67,24 @@ def pick_asset(rel, frozen=None):
     py = [a for a in assets if a.get("name", "").lower().endswith(".py")]
     kit = [a for a in assets if a.get("name", "").lower().endswith(".zip")]
     order = exe + kit + py if frozen else kit + exe + py
-    if sys.platform.startswith("linux") and frozen:  # the Linux build: only its own tar.gz
-        order = [a for a in assets if a.get("name", "").lower().endswith("-linux.tar.gz")]
+    if sys.platform.startswith("linux") and frozen:  # the Linux build: only its own kind of file
+        end = linux_end(image)
+        order = [a for a in assets if a.get("name", "").lower().endswith(end)]
     return order[0] if order else None
+
+
+def appimage(image=None):
+    """The .AppImage file this run started from, or None. image: a test's stand-in, False for none."""
+    if image is not None:
+        return image or None
+    from .core.appimage import running_file
+    return running_file()
+
+
+def linux_end(image=None):
+    """How the Linux download's name ends: the AppImage for an AppImage install, else the tar.gz."""
+    from .core.appimage import ASSET_END
+    return ASSET_END if appimage(image) else "-linux.tar.gz"
 
 
 LATER = {"on": False}             # GitHub said 403 or 429: no more update checks until the app starts again
@@ -104,15 +120,17 @@ def latest_release():
         return "error", "GitHub's answer could not be read."
 
 
-def _has_linux(r):
-    return any(str(a.get("name", "")).lower().endswith("-linux.tar.gz") for a in r.get("assets") or [])
+def _has_linux(r, image=None):
+    end = linux_end(image)
+    return any(str(a.get("name", "")).lower().endswith(end) for a in r.get("assets") or [])
 
 
-def newest_linux(releases):
+def newest_linux(releases, image=None):
     """The newest release a Linux build can update from: a full release with the -linux.tar.gz on it (3.0.5 on), or
     an old v<version>-linux-preview - or None. Never a draft, never another pre-release."""
     rels = [r for r in releases or [] if isinstance(r, dict) and not r.get("draft")
-            and (str(r.get("tag_name", "")).endswith(LINUX_TAG) or (not r.get("prerelease") and _has_linux(r)))]
+            and ((str(r.get("tag_name", "")).endswith(LINUX_TAG) and not appimage(image))
+                 or (not r.get("prerelease") and _has_linux(r, image)))]
     return max(rels, key=lambda r: vtuple(r.get("tag_name", "")), default=None)
 
 
@@ -216,6 +234,10 @@ def download_asset(asset, dest, progress=None):
         with open(dest, "rb") as f:
             if f.read(2) != b"MZ":
                 bad = "it is not a Windows program"
+    if not bad and str(asset.get("name") or "").lower().endswith(".appimage"):
+        with open(dest, "rb") as f:
+            if f.read(4) != b"\x7fELF":
+                bad = "it is not a Linux program"
     if bad:
         try:
             os.remove(dest)
@@ -223,6 +245,41 @@ def download_asset(asset, dest, progress=None):
             pass
         return False, f"The downloaded file was rejected: {bad}.", False
     return True, "ok", verified
+
+
+# A117, 21 Dec: the AppImage update. Drafts, waiting for the owner's OK on the words.
+APPIMAGE_HOW = "The new version will replace this AppImage file. The app then asks you to restart."
+APPIMAGE_DONE = "The new version replaced {file}. Restart now to use it?"
+APPIMAGE_FAILED = ("The new version was downloaded to:\n{new}\n\nbut could not replace {file}: {why}.\n"
+                   "Close this program and replace the old file with it yourself.")
+
+
+def appimage_dest(image=None):
+    """Where an AppImage install saves its update, or None for any other install."""
+    from .core.appimage import download_path
+    image = appimage(image)
+    return download_path(image) if image else None
+
+
+def selftest_line(app_dir=None, image=None):
+    """--selftest on Linux: can the update be saved where it downloads, and which file would an update check pick
+    from a made-up release list. No network. -> one line for the build's smoke run."""
+    from .config import APP_DIR
+    dest = appimage_dest(image) or os.path.join(app_dir or APP_DIR, "StashOfExile2_selftest.tmp")
+    try:
+        with open(dest, "wb") as f:
+            f.write(b"\x7fELF")
+        os.remove(dest)
+        ok = True
+    except OSError:
+        ok = False
+    url = f"https://github.com/{REPO}/releases/download/v99.0.0/"
+    names = ("StashOfExile2.exe", "StashOfExile2-99.0.0-linux.tar.gz", "StashOfExile2-99.0.0-x86_64.AppImage")
+    fake = [{"tag_name": "v99.0.0", "assets": [{"name": n, "browser_download_url": url + n} for n in names]}]
+    rel = newest_linux(fake, image)
+    got = pick_asset(rel, frozen=True, image=image) if rel else None
+    return (f"selftest: update saves={ok}, AppImage install={bool(appimage(image))}, "
+            f"update picks {(got or {}).get('name')}")
 
 
 UPDATE_NAME = "StashOfExile2_update.exe"

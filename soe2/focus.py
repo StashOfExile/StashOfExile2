@@ -16,7 +16,7 @@ from .config import SETTINGS, save_json
 OLD_PHASES = ("start", "maps", "long")           # what 3.2 called its three lists: only their order is kept
 TRIGGERS = (("town", "In town, now and then"),)     # 3.2.1 owner: in town only, no choice
 DEFAULTS = {
-    "on": True,                     # the whole feature (Overlay › Helpers); 2.118.0: on for a new install
+    "on": False,                    # the whole feature (Overlay › Helpers); A100, Worm, 20 Dec 2026: off by default
     "line": True,                   # the focus line on the overlay (I)
     "goals": [],                    # in order: [{id, text, done, target_kind, target, ref, ref_name, created, ...}]
     "stockpile": [],                # [{name, goal, under, paid, have}] - shown on Exchange Rates

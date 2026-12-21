@@ -5,6 +5,7 @@ extend-exclude = [
   "*.json", "snapshots/", "data/", "board/node_modules/", "tests/fixtures/", "tests/data/",
   "soe2/cleanwords.json", "themes/", "*.svg", "*.lock", "package-lock.json",
   "tools/check_spelling.py", "tools/build_cleanwords.mjs", "board/test/bugs.test.mjs",
+  "soe2/core/tlds.py",
 ]
 
 [default]

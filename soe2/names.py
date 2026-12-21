@@ -111,6 +111,7 @@ FEATURES = (
     "Manually Add",             # Bulk Pricing: Ctrl+Alt+C on each item in game, into the tab shown (was "Copy items";
                                 # 3.0.7: the only way - Add from stash tab is removed, so there is no switch)
     "Trade Whisper Watcher",
+    "Link Catcher",             # BETA helper: web links players post in chat, listed with a safety mark
     "History",                  # UI overhaul: Price Checks ↳ History - every item you priced (was the Recent menu)
     # drawer build (drawer/PLAN.md 1.1): never "compact", "side panel", "game mode" or "portable" for these
     "Drawer",                   # the app shown as a side panel over the game (Settings › General › Window)

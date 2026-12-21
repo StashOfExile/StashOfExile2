@@ -25,3 +25,7 @@ pywin32-ctypes==0.2.3
 six==1.17.0
 setuptools==84.2.1
 typing_extensions==4.16.0
+# App notices: the Ed25519 signature check, owner OK 21 Dec 2026. Apache-2.0; cffi MIT; pycparser BSD-3-Clause.
+pynacl==1.6.2
+cffi==2.1.1
+pycparser==3.12

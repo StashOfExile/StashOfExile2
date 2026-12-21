@@ -353,7 +353,29 @@ def _read(cell, tpls=None):
             and abs(b[1] - run[0][2]) <= 0.06 * n]      # (on the digits' line: art next to the count isn't a digit)
     if rest:                                       # a digit right after them the templates don't know: unsure
         return None, False, True
+    if _partial(band, n, run):                     # A101: a learned 1 found inside a 4 - the 4 read as 1
+        return None, False, True
     return int("".join(p[4] for p in run)), True, True
+
+
+def _partial(band, n, run):
+    """A101, a stack of 4 Exalted Orbs read as 1: True when a digit-sized white shape on the count's line overlaps
+    the matched digits but reaches past them by more than a sliver - the match is only part of a digit no learned
+    shape knows, so the count isn't sure and OCR reads it, which teaches that digit."""
+    cv2, np = _cv()
+    pad = n / 70.2                                 # each learned shape keeps a 1 px border at 1440p
+    lo, hi, y0 = run[0][1] + pad, run[-1][1] + run[-1][3] - pad, run[0][2]
+    tol = max(1.5, 0.025 * n)
+    k, _lab, st, _c = cv2.connectedComponentsWithStats((band > 0).astype(np.uint8), 8)
+    for i in range(1, k):
+        x, y, w, h = (int(v) for v in st[i][:4])
+        if not 0.15 * n <= h <= 0.27 * n or w > (hi - lo) + 0.2 * n or abs(y - y0) > 0.08 * n:
+            continue                               # not a digit on the count's line: art, a highlight
+        if x + w <= lo or x >= hi:
+            continue                               # beside the digits, not under them
+        if x < lo - tol or x + w > hi + tol:
+            return True
+    return False
 
 
 def digit_run(cell):

@@ -859,11 +859,12 @@ class MergedOverlay:
     # ---------------------------------------------------------------- 2.139.0 Grouped (the mockup the user picked:
     # "A. grouped looks sick"): the tools are icons - their name on hover - and an open one carries ▴
     TOOL_ICONS = {"notes": "\uE70B", "calc": "\uE8EF", "stopwatch": "\uE916", "regex": None, "rates": "\uE9D2", "vendor": "\uE7BF",
-                  "app": None}
+                  "linkcatch": "\uE71B", "app": None}
     TOOL_TIPS = {"notes": "Notes", "calc": "Calc", "stopwatch": "Stopwatch", "regex": "Regex favorites", "rates": "Exchange Rates",
-                 "vendor": "Vendor", "app": "Open the Drawer"}
+                 "vendor": "Vendor", "linkcatch": "Link Catcher",
+                 "app": "Open the Drawer"}
     TOOL_NAMES = {"notes": "Notes", "calc": "Calc", "stopwatch": "Stopwatch", "regex": "Regex", "rates": "Rates", "vendor": "Vendor",
-                  "app": "App ▸"}                              # (drawer build: words, not an icon font)
+                  "linkcatch": "Link Catcher", "app": "App ▸"}                              # (drawer build: words, not an icon font)
 
     def _mg_icon_family(self):
         """Windows' own icon font (Segoe MDL2 Assets), or None - then the tools keep their names."""
@@ -925,7 +926,8 @@ class MergedOverlay:
         shown = {"notes": lambda: self.overlay.notes_shown(), "calc": lambda: self.calc_ov_shown(),
                  "stopwatch": lambda: self.sw_shown(),
                  "regex": lambda: self.rx_ov_shown(), "rates": lambda: self.ovr_shown(),
-                 "vendor": lambda: getattr(self, "camp_vendor_win", None) is not None}.get(what, lambda: False)()
+                 "vendor": lambda: getattr(self, "camp_vendor_win", None) is not None,
+                 "linkcatch": lambda: self._lc_bar()[0](self)}.get(what, lambda: False)()
         P = pal()
         fill = P.get("accent", P["text"]) if shown else P["muted"]
         found, words = False, False
@@ -1038,7 +1040,23 @@ class MergedOverlay:
         return [k for k, on in (("notes", self.notes_on_bar()), ("calc", self.calc_on_bar()),
                                 ("stopwatch", self.stopwatch_on_bar()),
                                 ("regex", self.regex_on_bar()), ("rates", bool(self.ovr_cfg()["on"])),
-                                ("vendor", self.vendor_on_bar()), ("app", app)) if on]
+                                ("vendor", self.vendor_on_bar()), ("linkcatch", self.linkcatch_on_bar()),
+                                ("app", app)) if on]
+
+    def linkcatch_on_bar(self):
+        """Link Catcher's button sits on the bar while Link Catcher is switched on."""
+        from .core import linkcatch as LC
+        try:
+            return bool(LC.active())
+        except Exception:
+            buglog.caught()
+            return False
+
+    @staticmethod
+    def _lc_bar():
+        """-> (is_shown, toggle) of Link Catcher's box on the Overlay."""
+        from .helpers import linkcatch_box as LB
+        return LB.is_shown, LB.toggle
 
     def regex_on_bar(self):
         return bool(self.bar_cfg().get("regex", True))
@@ -1114,6 +1132,7 @@ class MergedOverlay:
             "regex": ("Regex", self.rx_ov_shown, self.rx_ov_toggle),
             "rates": ("Rates", self.ovr_shown, self.ovr_toggle),
             "vendor": ("Vendor", lambda: getattr(self, "camp_vendor_win", None) is not None, self.camp_vendor_toggle),
+            "linkcatch": ("Link Catcher", lambda: self._lc_bar()[0](self), lambda: self._lc_bar()[1](self)),
             # drawer build: our process got the click, so the app may take the keyboard (focus=True)
             "app": ("App", lambda: False, lambda: self.app_show(focus=True, why="app")),
         }[what]

@@ -18,6 +18,7 @@ HEAD = "#c8ad78"            # section headers, uppercase
 MOD = "#7aa6da"             # crafted, implicit and explicit mods
 MUTED = "#a8a298"           # iLvl, Q, cheapest first, times; #8a867e -> #a8a298: owner, 5 Dec
 CORRUPTED = "#d13b3b"
+GOOD = "#7fc98f"             # card C: Can be modified, the owner's A100 board
 TEXT = "#d6cfc2"            # plain text the spec doesn't name: the button text color
 RARITY = {"Unique": "#af6025", "Rare": "#ffff77", "Magic": "#8888ff"}
 

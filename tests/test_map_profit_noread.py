@@ -80,7 +80,7 @@ class App(MapProfitPage):
 
 
 class NoReadBefore(unittest.TestCase):
-    def test_counts_all_but_supplies(self):
+    def test_claims_no_loot_and_starts_from_the_read(self):
         a = App()
         logged = []
         inv = {"Exalted Orb": 20, "Divine Orb": 2, "Vaal Orb": 10}
@@ -93,10 +93,10 @@ class NoReadBefore(unittest.TestCase):
             a.mp_area("hideout", "map", None, True)                          # back home
             a.mp_seen({"cells": [1]})                                        # the Read Key press
             e = a.mp_done()
-        self.assertTrue(e and e.get("est"))
-        self.assertEqual([r[0] for r in e["rows"]], ["Divine Orb"], "Top Up supplies are never loot")
-        self.assertTrue(a.mp_bar_text().startswith("≈"))
-        self.assertTrue(any("No read before this map" in x for x in a.mp_breakdown(e)))
+        # Player report, 21 Dec: what was already in the inventory is never loot. The read is the next map's start
+        self.assertIsNone(e)
+        self.assertEqual(logged, [])
+        self.assertEqual(a.mp_home["counts"], {"Divine Orb": 2}, "Top Up supplies are left out")
 
 
 class ReadCard(unittest.TestCase):
@@ -108,16 +108,17 @@ class ReadCard(unittest.TestCase):
         a.root = tk.Tk()
         a.root.withdraw()
         a.mp_save = lambda: None
-        inv = {"Divine Orb": 2}
+        seq = [{}, {"Divine Orb": 2}]                          # a read before the map, then the one after
 
         def ident(*x, **k):
             k["info"]["unknown_cells"] = [(Image.new("RGB", (70, 70)), 1)]
-            return dict(inv), 1
+            return dict(seq.pop(0)), 1
         try:
             with mock.patch.object(MP, "identify", ident), \
                     mock.patch.object(TU, "learned", lambda: {}), \
                     mock.patch.object(TU, "cfg", lambda: {"items": []}), \
                     mock.patch("soe2.alerts_page.game_rect", lambda: (0, 0, 1920, 1080)):
+                a.mp_seen({"cells": [1]})
                 a.mp_area("map", "hideout", ("MapSunTemple",), False)
                 a.mp_area("hideout", "map", None, True)
                 a.mp_seen({"cells": [1]})
@@ -276,12 +277,13 @@ class SuppliesAboveKeep(unittest.TestCase):
 
 
 class StashedAfterRead(unittest.TestCase):
-    """Owner: yes - after the read that counts a map you stash; the next map counts from Top Up supplies only."""
+    """Owner, 21 Dec, Map count new: yes. The next map counts from the last read: a read after stashing is the
+    start, so an item picked up again counts."""
 
     def test_an_item_picked_up_again_counts(self):
         a = App()
         logged = []
-        seq = [{"Divine Orb": 1}, {"Divine Orb": 1}, {"Divine Orb": 1}]
+        seq = [{"Divine Orb": 1}, {"Divine Orb": 1}, {}, {"Divine Orb": 1}]
         with mock.patch.object(MP, "identify", lambda *x, **k: (dict(seq.pop(0)), 0)), \
                 mock.patch.object(MP, "log_add", logged.append), \
                 mock.patch.object(TU, "learned", lambda: {}), \
@@ -291,6 +293,7 @@ class StashedAfterRead(unittest.TestCase):
             a.mp_area("map", "hideout", ("A", 1), False)
             a.mp_area("hideout", "map", None, True)
             a.mp_seen({"cells": [1]})                                        # map 1's read - then stashed
+            a.mp_seen({"cells": [1]})                                        # a read after stashing
             a.mp_area("map", "hideout", ("B", 2), False)                     # map 2 (map 1 done)
             a.mp_area("hideout", "map", None, True)
             a.mp_seen({"cells": [1]})                                        # a Scrap again
@@ -327,13 +330,13 @@ class EscHides(unittest.TestCase):
 
 
 class CoveredReads(unittest.TestCase):
-    """Owner's run: every read with the mouse over the inventory (covered); a Scrap from maps ago, since stashed,
-    was still taken as 'went in with', so the new one wasn't counted."""
+    """Owner's run: every read with the mouse over the inventory, covered. The read that counts a map is the next
+    map's start, covered or not, so a new one picked up in map 2 counts."""
 
     def test_covered_reads_only(self):
         a = App()
         logged = []
-        seq = [{"Divine Orb": 2}, {"Divine Orb": 2}, {"Divine Orb": 1}]
+        seq = [{"Divine Orb": 2}, {"Divine Orb": 2}, {"Divine Orb": 3}]
         with mock.patch.object(MP, "identify", lambda *x, **k: (dict(seq.pop(0)), 0)), \
                 mock.patch.object(MP, "log_add", logged.append), \
                 mock.patch.object(TU, "learned", lambda: {}), \
@@ -342,7 +345,7 @@ class CoveredReads(unittest.TestCase):
             a.mp_seen({"cells": [1], "covered": True})                       # before map 1 (covered)
             a.mp_area("map", "hideout", ("A", 1), False)
             a.mp_area("hideout", "map", None, True)
-            a.mp_seen({"cells": [1], "covered": True})                       # map 1's read - then stashed
+            a.mp_seen({"cells": [1], "covered": True})                       # map 1's read, kept
             a.mp_area("map", "hideout", ("B", 2), False)
             a.mp_area("hideout", "map", None, True)
             a.mp_seen({"cells": [1], "covered": True})                       # one picked up in map 2

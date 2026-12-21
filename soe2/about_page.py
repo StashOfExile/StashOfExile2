@@ -74,6 +74,8 @@ CREDITS = (
                                        "(Filter in the Ritual window).", "https://www.youtube.com/watch?v=6hiQtcQhB3k"),
     ("Path of Building PoE2 (PathOfBuildingCommunity)", "the anoint recipes.", "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2"),
     ("poe2db (poe2db.tw)", "game data in atlasmasters.json, bossdata.json and unique_map_tips.json, CC BY-NC-SA 3.0.", "https://poe2db.tw"),
+    ("GGG Tracker by ccbrown", "Patch notes also come from GGG Tracker by ccbrown, MIT license.",
+     "https://github.com/ccbrown/gggtracker"),                                     # owner's OK, 21 Dec 2026
     ("Cinzel (Natanael Gama)", "a font of the ornate overlay styles. SIL Open Font License.",
      "https://github.com/NDISCOVER/Cinzel"),
     ("EB Garamond (Georg Duffner, Octavio Pardo)", "a font of the ornate overlay styles. SIL Open Font License.",
@@ -97,7 +99,7 @@ CREDIT_GROUPS = (
     ("Sound", ("Aeske",)),
     ("Data sources", ("RePoE (repoe-fork)", "poe.ninja (rasmuskl)",
                       "Krakenbul and the Prohibited Library Discord", "Path of Building PoE2 (PathOfBuildingCommunity)",
-                      "poe2db (poe2db.tw)")),
+                      "poe2db (poe2db.tw)", "GGG Tracker by ccbrown")),
     ("Ideas", ()),
     ("Themes", ("gruvbox by Pavel Pertsev (morhetz)", "Catppuccin by the Catppuccin team",
                 "Dracula by Zeno Rocha and the Dracula Theme team",
@@ -164,6 +166,13 @@ class AboutPage:
         rs = ttk.Button(btns, text="Run setup again", command=self.features_picker)   # 3.0.6 (owner: the first-start
         rs.pack(side="left", padx=(8, 0))                                               # setup, not a quick start)
         Tooltip(rs, "Setup: your features, the Overlay and its helpers - one question a screen.")
+        try:                                                     # A116: below the oldest supported version
+            from .ui import noticebox
+            upd = noticebox.about_update(self, wrap, P2, C["text"])
+            if upd is not None:
+                upd.pack(fill="x", pady=(0, 8))
+        except Exception:
+            buglog.caught()
         tk.Label(wrap, text="Report bugs and ideas on our Discord. Code, releases and the roadmap are on GitHub.", bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
                  justify="left", wraplength=620).pack(fill="x", pady=(0, 8))
 

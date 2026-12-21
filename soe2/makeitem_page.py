@@ -13,18 +13,77 @@ from .addmod import AUGMENT_HEAD
 from .core import itemfill as IF
 from .ui.dropdown import dropdown
 from .ui import itempaste
+from .core import weaponstats as WS
+from .core import socketables as SK
+
+_SOCK = {}
+
+
+def _sock_table():
+    """Game Search's runes, soul cores and idols, read once."""
+    if "tab" not in _SOCK:
+        try:
+            from . import gamesearch
+            _SOCK["tab"] = SK.table(gamesearch.load().get("rows") or ())
+        except Exception:
+            buglog.caught()
+            return {}
+    return _SOCK["tab"]
+
+
+def _cls_kind(base):
+    from . import gamedata
+    gd = gamedata.load()
+    cls = (((gd.get("bases") or {}).get(base) or {}).get("class")) or ""
+    return cls, ((gd.get("classes") or {}).get(cls) or {}).get("kind") or ""
+
+
+def socket_lines(base, picks):
+    """The lines the picked runes add to this base, socket by socket."""
+    try:
+        cls, kind = _cls_kind(base)
+        tab = _sock_table()
+        return [line for p in picks or () for line in SK.lines_for(tab, p, cls, kind)]
+    except Exception:
+        buglog.caught()
+        return []
+
+
+def weapon_lines(base, mod_lines, quality=0):
+    """The Forge card's numbers for this base and these mods: a weapon's damage, or an armour piece's defences."""
+    from . import gamedata
+    try:
+        b = (gamedata.load().get("bases") or {}).get(base) or {}
+        if not b.get("weapon") and not b.get("armour"):  # (a downloaded copy from before these fields: the app's own)
+            b = gamedata.bundled_base(base) or b
+        w = b.get("weapon")
+        if w:
+            own = gamedata.bundled_base(base).get("weapon") or {}
+            if any(k not in w for k in own):              # a download from before a weapon field, like "ele"
+                w = own
+            return WS.card_lines(w, mod_lines, int(quality or 0))
+        return WS.defence_lines(b.get("armour"), mod_lines, int(quality or 0))
+    except Exception:
+        buglog.caught()
+        return []
 from .ui.itempaste import PasteBox
 from .ui.sortable import sortable
 from .ui import fieldmark
+from .pages.forge_card import ForgeCard
+from .inplace import tv_sync
 
 KINDS = ("All", "Prefix", "Suffix", "Desecrated", "Crafted")
 GROUPS = ("PREFIXES", "SUFFIXES", "DESECRATED", "CRAFTED")         # the mod list's groups, in the order fill() adds them
 ART_PX = 72
+ILVL_MAX, QUALITY_MAX, SOCKETS_MAX = 86, 65, 6     # r211 owner
+SOCKETS = tuple(str(n) for n in range(SOCKETS_MAX + 1))   # 0 is a base with no sockets
+CLEAR_RUNES_TIP = "Empty every rune box"            # draft, waiting for the owner's OK
 
 
 class MakeItemView:
     def __init__(self, app, parent):
         self.app, self.mods, self.rid, self.opts, self.total, self.open_key = app, [], None, [], 0, None
+        self.cardview = None
         cfg = SETTINGS.setdefault("make_item", {})
         self.base = tk.StringVar(value=cfg.get("base") or "Sapphire Ring")
         self.ilvl = tk.StringVar(value=str(cfg.get("ilvl") or 82))
@@ -71,14 +130,19 @@ class MakeItemView:
         form.columnconfigure(0, weight=1)
         for col, text in enumerate(("Base", "Item level", "Quality %", "Sockets")):
             self._label(form, text).grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else S_, 0))
-        cb = dropdown(form, self.base, sorted(MI.bases()), on_pick=lambda _v: self.reload(), width=20, free=True)
+        cb = dropdown(form, self.base, sorted(MI.bases()), on_pick=lambda _v: self.reload(), width=20, free=True,
+                      groups=MI.base_groups())
         cb.grid(row=1, column=0, sticky="ew")
-        for col, (var, lo, hi) in enumerate(((self.ilvl, 1, 100), (self.quality, 0, 20), (self.sockets, 0, 6)), 1):
+        for col, (var, lo, hi) in enumerate(((self.ilvl, 1, ILVL_MAX), (self.quality, 0, QUALITY_MAX)), 1):
             sp = fieldmark.nolinks(ttk.Spinbox(form, from_=lo, to=hi, textvariable=var, width=5, command=self.reload))
             sp.grid(row=1, column=col, sticky="w", padx=(S_, 0))
             sp.bind("<Return>", lambda e: self.reload())
             sp.bind("<FocusOut>", lambda e: self.reload())
+        self.sock_box = dropdown(form, self.sockets, SOCKETS, on_pick=lambda _v: self.reload(), width=4)
+        self.sock_box.grid(row=1, column=3, sticky="w", padx=(S_, 0))
         cb.bind("<Return>", lambda e: self.reload())
+        self.rune_box, self._rune_sig, self.rune_vars = tk.Frame(right, bg=C["panel2"]), None, []
+        self.rune_box.pack(fill="x", padx=S_)
 
         self._label(right, "Search mods").pack(fill="x", padx=S_, pady=(S_, 0))
         se = fieldmark.nolinks(ttk.Entry(right, textvariable=self.q))
@@ -143,16 +207,25 @@ class MakeItemView:
         except (ValueError, tk.TclError):
             return dflt
 
+    def _limits(self):
+        """Item level, quality and sockets kept in range, and each box shows the number the item uses."""
+        got = (self._int(self.ilvl, 1, ILVL_MAX, 82), self._int(self.quality, 0, QUALITY_MAX, 0),
+               self._int(self.sockets, 0, SOCKETS_MAX, 0))
+        for var, n in zip((self.ilvl, self.quality, self.sockets), got):
+            if var.get() != str(n):
+                var.set(str(n))
+        return got
+
     def reload(self):
+        ilvl, quality, sockets = self._limits()
         base = self.base.get().strip()
         if base not in MI.bases():
             return
-        ilvl = self._int(self.ilvl, 1, 100, 82)
         cfg = SETTINGS.setdefault("make_item", {})
         if cfg.get("base") != base:
             self.mods = []
-        cfg.update(base=base, ilvl=ilvl, quality=self._int(self.quality, 0, 20, 0),
-                   sockets=self._int(self.sockets, 0, 6, 0))
+        cfg.update(base=base, ilvl=ilvl, quality=quality, sockets=sockets)
+        self._draw_runes(base, cfg["sockets"])
         self.opts = MI.options(base, ilvl)
         self.total = MI.total_weight(self.opts)
         self.opts += MI.crafted_options(self.opts)
@@ -172,9 +245,78 @@ class MakeItemView:
         self.fill()
         self.draw_card()
 
+    def _draw_runes(self, base, n):
+        """One box per socket, each listing what fits this base. Rebuilt only when the base's class or the socket
+        count changes."""
+        cls, kind = _cls_kind(base)
+        sig = (cls, n)
+        if sig == self._rune_sig:
+            return
+        self._rune_sig = sig
+        for w in self.rune_box.winfo_children():
+            w.destroy()
+        self.rune_vars = []
+        values = SK.choices(_sock_table(), cls, kind)
+        if not n or not values:
+            return
+        cfg = SETTINGS.setdefault("make_item", {})
+        picks = list(cfg.get("runes") or [])
+        head = tk.Frame(self.rune_box, bg=C["panel2"])
+        head.grid(row=0, column=0, columnspan=3, sticky="ew", pady=(S_, 0))
+        self._label(head, SK.GROUP).pack(side="left")
+        x = tk.Label(head, text="✕", bg=C["panel2"], fg=C["muted"], cursor="hand2", font=("Segoe UI", SMALL))
+        x.pack(side="left", padx=(S_, 0))
+        x.bind("<Button-1>", lambda e: self.clear_runes())
+        x.bind("<Enter>", lambda e, w=x: w.configure(fg=C["red"]))
+        x.bind("<Leave>", lambda e, w=x: w.configure(fg=C["muted"]))
+        Tooltip(x, CLEAR_RUNES_TIP)
+        for i in range(n):
+            var = tk.StringVar(value=picks[i] if i < len(picks) and picks[i] in values else "")
+            self.rune_vars.append(var)
+            dd = dropdown(self.rune_box, var, [""] + values, on_pick=lambda _v: self._pick_runes(), width=18, free=True)
+            dd.grid(row=1 + i // 3, column=i % 3, sticky="ew", padx=(0 if i % 3 == 0 else S_, 0), pady=(0, XS))
+            dd.bind("<FocusOut>", lambda e: self._pick_runes(), add="+")
+        for c in range(3):
+            self.rune_box.columnconfigure(c, weight=1)
+
+    def runes(self):
+        """The picked runes, socket by socket; a typed name that isn't a rune counts as empty."""
+        tab = _sock_table()
+        return [v.get() for v in self.rune_vars if v.get() in tab]
+
+    def _pick_runes(self):
+        cfg = SETTINGS.setdefault("make_item", {})
+        picks = [v.get() for v in self.rune_vars]
+        if picks != list(cfg.get("runes") or [])[:len(picks)]:
+            cfg["runes"] = picks + list(cfg.get("runes") or [])[len(picks):]
+            self.draw_card()
+
+    def clear_runes(self):
+        """Every rune box empty; the boxes stay."""
+        for v in self.rune_vars:
+            v.set("")
+        SETTINGS.setdefault("make_item", {})["runes"] = []
+        self.draw_card()
+
     def fill(self):
+        """The mods the base can roll, by group. Only the rows that changed change: a pick keeps the list, its
+        scroll and its selection."""
         t = self.tree
-        t.delete(*t.get_children())
+        groups = self._groups()
+        want = [hid for hid, _head, _rows in groups]
+        for hid in t.get_children(""):
+            if hid not in want:
+                t.delete(hid)
+        for i, (hid, head, rows) in enumerate(groups):
+            if not t.exists(hid):
+                t.insert("", i, iid=hid, text=head, open=True, tags=("head",))
+            elif t.index(hid) != i:
+                t.move(hid, "", i)
+            tv_sync(t, rows, parent=hid)
+        self._sel()
+
+    def _groups(self):
+        """-> [(group iid, heading, [(mod key, row options)])] for the search words and the kind picked."""
         words = [w for w in self.q.get().lower().split() if w]
         kind = self.kind.get()
         # r74 owner: desecrated and crafted mods in their own groups, each marked with its side and in its color
@@ -184,24 +326,26 @@ class MakeItemView:
                   ("SUFFIXES", lambda o: o["side"] == "Suffix" and plain(o)),
                   (AUGMENT_HEAD, lambda o: o.get("rune")),
                   ("DESECRATED", lambda o: o["desecrated"]), ("CRAFTED", lambda o: o.get("crafted")))
+        out = []
         for head, fits in groups:
             if kind == "Prefix" and head != "PREFIXES" or kind == "Suffix" and head != "SUFFIXES" or \
                     kind == "Desecrated" and head != "DESECRATED" or kind == "Crafted" and head != "CRAFTED":
                 continue
-            rows = [o for o in self.opts if fits(o) and all(w in o["text"].lower() for w in words)]
-            if not rows:
+            found = [o for o in self.opts if fits(o) and all(w in o["text"].lower() for w in words)]
+            if not found:
                 continue
-            hid = t.insert("", "end", text=head, open=True, tags=("head",))
-            for o in sorted(rows, key=lambda o: (o["side"], o["tpl"].lower(), o["tier"])):
+            rows = []
+            for o in sorted(found, key=lambda o: (o["side"], o["tpl"].lower(), o["tier"])):
                 why = MI.can_add(self.mods, o)
                 extra = f"  · {o['side']}" if o["desecrated"] or o.get("crafted") or o.get("rune") else ""
                 extra += f" · {o['rune']}" if o.get("rune") else ""
                 chance = f"✕ {why}" if why else MI.pct(MI.chance(o, self.total))
                 tag = "off" if why else "des" if o["desecrated"] else "craft" if o.get("crafted") else ""
-                t.insert(hid, "end", iid=o["key"], text=o["text"] + extra,
-                         values=("C" if o.get("crafted") else f"T{o['tier']}", o["ilvl"] or "", chance),
-                         tags=(tag,) if tag else ())
-        self._sel()
+                rows.append((o["key"], dict(text=o["text"] + extra, tags=(tag,) if tag else (),
+                                            values=("C" if o.get("crafted") else f"T{o['tier']}", o["ilvl"] or "",
+                                                    chance))))
+            out.append(("group:" + head, head, rows))
+        return out
 
     def _sel(self):
         o = self._picked()
@@ -228,7 +372,14 @@ class MakeItemView:
         self.draw_card()
 
     def clear(self):
+        """r211 owner: Clear empties the mods, the runes and the base box. The page opens on its default base next
+        time."""
         self.mods, self.open_key, self.rid = [], None, None
+        for v in self.rune_vars:
+            v.set("")
+        self.base.set("")
+        self.opts, self.total = [], 0
+        SETTINGS.setdefault("make_item", {}).update(base="", runes=[])
         self.fill()
         self.draw_card()
 
@@ -258,9 +409,9 @@ class MakeItemView:
             return False, f"✕ {got['error']}."
         self.base.set(got["base"])
         if got["ilvl"]:
-            self.ilvl.set(str(got["ilvl"]))
-        self.quality.set(str(min(20, int(got["quality"] or 0))))
-        self.sockets.set(str(min(6, int(got["sockets"] or 0))))
+            self.ilvl.set(str(min(ILVL_MAX, int(got["ilvl"]))))
+        self.quality.set(str(min(QUALITY_MAX, int(got["quality"] or 0))))
+        self.sockets.set(str(min(SOCKETS_MAX, int(got["sockets"] or 0))))
         self.mods = []
         self.reload()
         self.mods, missed = IF.match_mods(got["mods"], self.opts)
@@ -273,112 +424,34 @@ class MakeItemView:
 
     # ---- the item, as the game shows it
     def draw_card(self):
-        cd = self.card
-        for w in cd.winfo_children():
-            w.destroy()
+        """The card shows the item's current state. Its widgets are made once; a pick changes them in place."""
+        if self.cardview is None:
+            self.cardview = ForgeCard(self, self.card)
         cfg = SETTINGS["make_item"]
-        dark, rare, magic = C["bg"], C["rare"], C["magic"]
-        head = tk.Frame(cd, bg=C["panel2"])
-        head.pack(fill="x")
+        added = socket_lines(self.base.get(), self.runes())
+        lines = weapon_lines(self.base.get(), [m["text"].replace(" / ", "\n") for m in self.mods] + added,
+                             cfg.get("quality"))
+        self.cardview.update(self.base.get(), cfg, lines, added, self._art())
+        self.check_btn.configure(state="normal" if self.mods else "disabled")
+        self.show_result()
+
+    def _art(self):
+        """The base's picture from the game's image server, or None while it loads: then the card asks again."""
         pic = None
         try:
             from .pricecheck_page import art_url
-            pic = self.app.pc_art(art_url(self.base.get()), ART_PX) if hasattr(self.app, "pc_art") else None
+            pic = self.app.pc_art(art_url(self.base.get()), ART_PX) \
+                if hasattr(self.app, "pc_art") and self.base.get() else None
         except Exception:
             buglog.caught()
-        if pic is not None:
-            lab = tk.Label(head, image=pic, bg=C["panel2"])
-            lab.image = pic
-            lab.pack(side="left", padx=(M, 0), pady=S_)
-        elif hasattr(self.app, "pc_art") and not getattr(self, "_art_tries", 0) > 5:
+        if pic is None and hasattr(self.app, "pc_art") and self.base.get() and not getattr(self, "_art_tries", 0) > 5:
             self._art_tries = getattr(self, "_art_tries", 0) + 1
             self.page.after(800, self._art_retry)
-        names = tk.Frame(head, bg=C["panel2"])
-        names.pack(side="left", fill="x", expand=True, padx=M, pady=S_)
-        tk.Label(names, text="Your item", bg=C["panel2"], fg=rare, font=("Segoe UI", HEAD + 2, "bold"),
-                 anchor="center").pack(fill="x")
-        tk.Label(names, text=self.base.get(), bg=C["panel2"], fg=rare, font=("Segoe UI", HEAD),
-                 anchor="center").pack(fill="x")
-        props = [f"Item level {cfg['ilvl']}"] + ([f"Quality +{cfg['quality']}%"] if cfg.get("quality") else []) \
-            + ([f"{cfg['sockets']} socket{'s' if cfg['sockets'] != 1 else ''}"] if cfg.get("sockets") else [])
-        tk.Label(names, text="  ·  ".join(props), bg=C["panel2"], fg=C["text"], font=("Segoe UI", BODY),
-                 anchor="center").pack(fill="x")
-        tk.Frame(cd, bg=C["gold_dim"], height=1).pack(fill="x")
-
-        rows = tk.Frame(cd, bg=dark)
-        rows.pack(fill="both", expand=True, padx=M, pady=(S_, M))
-        rows.columnconfigure(1, weight=1)
-        r = 0
-        if self.mods:                                    # r74 owner: what the numbers on the right are
-            tk.Label(rows, text="Item level · Chance", bg=dark, fg=C["muted"], font=("Segoe UI", SMALL)).grid(
-                row=r, column=2, sticky="e", padx=(S_, S_))
-            r += 1
-        for side, head_t, letter, col in (("Prefix", "PREFIXES", "P", C["red"]),
-                                          ("Suffix", "SUFFIXES", "S", C["blue"])):
-            mine = [m for m in self.mods if m["side"] == side]
-            tk.Label(rows, text=f"{head_t} · {len(mine)} of {MI.MAX_SIDE}", bg=dark, fg=col,
-                     font=("Segoe UI", SMALL, "bold"), anchor="w").grid(row=r, column=0, columnspan=4, sticky="w",
-                                                                       pady=(S_, XS))
-            r += 1
-            for m in mine:
-                r = self._mod_row(rows, r, m, letter, col, dark, magic)
-        foot = tk.Frame(cd, bg=dark)
-        foot.pack(fill="x", side="bottom")
-        tk.Frame(foot, bg=C["line"], height=1).pack(fill="x")
-        tk.Label(foot, text="Chance: one roll on a blank base", bg=dark, fg=C["muted"],
-                 font=("Segoe UI", SMALL)).pack(side="right", padx=M, pady=S_)
-        self.check_btn.configure(state="normal" if self.mods else "disabled")
-        self.show_result()
+        return pic
 
     def _art_retry(self):
         if self.page.winfo_exists():
             self.draw_card()
-
-    def _mod_row(self, rows, r, m, letter, col, dark, magic):
-        sel = m["key"] == self.open_key
-        bg = C["panel2"] if sel else dark
-        from .style import MOD_COL
-        crafted = m.get("crafted")
-        tag = tk.Label(rows, text="C" if crafted else f"{letter}{m['tier']}",
-                       bg=bg, fg=MOD_COL["crafted"] if crafted else col, font=("Segoe UI", BODY, "bold"))
-        tag.grid(row=r, column=0, sticky="nw", padx=(0, S_), pady=2)
-        txt = tk.Label(rows, text=m["text"].replace(" / ", "\n"), bg=bg,
-                       fg=MOD_COL["desecrated"] if m["desecrated"] else MOD_COL["crafted"] if crafted else magic,
-                       anchor="w", justify="left",
-                       font=("Segoe UI", BODY))
-        txt.grid(row=r, column=1, sticky="ew", pady=2)
-        c = MI.chance(m, self.total)
-        info = tk.Label(rows, text="crafted" if crafted else f"ilvl {m['ilvl']} · {MI.pct(c)}", bg=bg, fg=C["muted"],
-                        font=("Segoe UI", SMALL))
-        info.grid(row=r, column=2, sticky="ne", padx=(S_, S_), pady=2)
-        if c is not None:
-            Tooltip(info, f"{m['weight']:,} of {self.total:,} weight at item level {SETTINGS['make_item']['ilvl']}")
-        x = tk.Label(rows, text="✕", bg=bg, fg=C["muted"], cursor="hand2", font=("Segoe UI", BODY))
-        x.grid(row=r, column=3, sticky="ne", pady=2)
-        x.bind("<Button-1>", lambda e, k=m["key"]: self.remove(k))
-        x.bind("<Enter>", lambda e, w=x: w.configure(fg=C["red"]))
-        x.bind("<Leave>", lambda e, w=x: w.configure(fg=C["muted"]))
-        Tooltip(x, "Remove mod")
-        for w in (tag, txt, info):
-            w.configure(cursor="hand2")
-            w._keep_fg = True
-            w.bind("<Button-1>", lambda e, k=m["key"]: self.toggle(k))
-        r += 1
-        if sel:                                          # (owner r73: its other tiers, to swap to)
-            strip = tk.Frame(rows, bg=C["panel2"])
-            strip.grid(row=r, column=0, columnspan=4, sticky="ew", pady=(0, XS))
-            for i, o in enumerate([] if crafted else MI.tiers_of(m, self.opts)):
-                on = o["key"] == m["key"]
-                b = tk.Label(strip, text=("✓ " if on else "") + f"T{o['tier']} · ilvl {o['ilvl']}",
-                             bg=C["accent"] if on else C["panel"], fg=C["bg"] if on else C["text"],
-                             font=("Segoe UI", SMALL, "bold" if on else "normal"), padx=S_, pady=2,
-                             cursor="hand2")
-                b.grid(row=i // 6, column=i % 6, sticky="ew", padx=(XS, 0), pady=(XS, 0))
-                if not on:
-                    b.bind("<Button-1>", lambda e, o=o, k=m["key"]: self.swap(k, o))
-                Tooltip(b, o["text"].replace(" / ", "\n"))
-            r += 1
-        return r
 
     # ---- price check: is it already for sale?
     def price(self):

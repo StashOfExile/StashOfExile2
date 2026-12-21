@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=StashOfExile2
+Exec=StashOfExile2
+Icon=stashofexile2
+Categories=Game;Utility;
+StartupWMClass=Stashofexile2
+Terminal=false

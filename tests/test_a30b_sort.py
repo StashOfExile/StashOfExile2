@@ -86,12 +86,12 @@ class MakeItem(Gui):
         from tkinter import ttk
         from soe2.makeitem_page import MakeItemView
         host = tk.Frame(self.root)
-        MakeItemView(self.app(), host)
+        mv = MakeItemView(self.app(), host)
         boxes, todo = [], [host]
         while todo:
             w = todo.pop()
             todo += w.winfo_children()
-            if isinstance(w, ttk.Combobox):
+            if isinstance(w, ttk.Combobox) and str(w.cget("textvariable")) == str(mv.base):
                 boxes.append(w)
         self.assertEqual([(str(b.cget("state")), int(b.cget("width"))) for b in boxes], [("normal", 20)])
 

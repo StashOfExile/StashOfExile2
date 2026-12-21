@@ -31,24 +31,12 @@ def misc_keys(it):
 
 
 def shown(rec):
-    """What the card's Miscellaneous shows for this item (app.py _card_tri / pcpop._pcpop_misc use the same)."""
+    """What the card's Miscellaneous shows for this item (app.py _card_tri)."""
     cur = {**default_opts(rec["item"]), **(rec.get("opts") or {})}
     return {k: cur.get(k) or "any" for k in misc_keys(rec["item"])}
 
 
-def setUpModule():                       # 3.4.1: Compact is the default; these test the Full layout
-    from soe2.config import SETTINGS
-    global _LAYOUT
-    _LAYOUT = SETTINGS.get("pc_card_layout")
-    SETTINGS["pc_card_layout"] = "full"
-
-
-def tearDownModule():
-    from soe2.config import SETTINGS
-    if _LAYOUT is None:
-        SETTINGS.pop("pc_card_layout", None)
-    else:
-        SETTINGS["pc_card_layout"] = _LAYOUT
+# 3.4.12: card C is the only layout; these run on it
 
 
 class Opts(SearchOptsPage):

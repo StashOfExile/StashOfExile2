@@ -183,8 +183,9 @@ class SetupCounts(unittest.TestCase):
         app = App()
         app.root = root
         with mock.patch("soe2.features.on", lambda k: True), mock.patch("soe2.features.shown", lambda k: True), \
+                mock.patch("soe2.features.page_on", lambda k: True), \
                 mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
-            w = app.features_picker(first=True)
+            w = app.features_picker(first=True)     # A103: Mod Lab starts off; these tests cover every page on
         return w, root
 
     def _count_line(self, w):

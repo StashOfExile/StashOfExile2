@@ -1746,7 +1746,9 @@ async function eventCheckNow(env, me) {
 
 // ------------------------------------------------------------------ 3.3.0 owner: patch notes, from Steam
 // 3.4.1 owner (outside audits): neither the board nor any app reads the game's website. Notes come from the game's
-// Steam news feed, steamCheck, and since A91 from the SoE2 bot's posts, patchBotSend. A notes list is only ever added to.
+// Steam news feed, steamCheck, and since A91 from the SoE2 bot's posts, patchBotSend. Since the owner's OK of 21 Dec
+// 2026 they also come from GGG Tracker's public RSS feed, gggCheck: the board reads that feed, never the game's
+// website, and keeps only the title, link and date of GGG's own patch posts. A notes list is only ever added to.
 // A post naming a 3.x version is Path of Exile 1 and is left out. GET /patchnotes: the list, for everyone.
 // patch notes: start
 const PATCH_KEEP = 60, PATCH_QUIET = 7 * 86400;
@@ -1837,6 +1839,86 @@ async function patchList(env, me) {
   }
   return json(out);
 }
+// Owner, 21 Dec 2026: GGG Tracker by ccbrown, MIT, credited on About and in CREDITS.md. Once an hour the board reads
+// the one feed that site offers and keeps GGG's own patch posts: title, link and date. Every field is untrusted, so
+// each is plain text with a cap, and a link only from GGG's two sites. A refused, slow or broken read keeps the list
+// as it was and waits for the next hour; nothing is tried again in between.
+// ggg tracker: start
+const GGG_RSS = "https://gggtracker.com/rss";
+const GGG_EVERY = 55 * 60, GGG_MAX_BYTES = 1024 * 1024, GGG_MAX_ITEMS = 200, GGG_WAIT_MS = 10000;
+const GGG_LINK = /^https:\/\/(?:pathofexile2\.com\/community\/|www\.pathofexile\.com\/forum\/view-(?:thread|post)\/)/;
+const GGG_LINK_CHARS = /^[\x21-\x7e]{1,300}$/;
+const GGG_FORUM_POE2 = /\b[0-2]\.\d+\.\d+[a-z]?\b/;   // that forum serves both games: a Path of Exile 2 version only
+const GGG_BY = /^[A-Za-z0-9_]{2,40} - /;               // each title starts with the staff member's name
+function gggTag(block, tag) {
+  const open = block.indexOf(`<${tag}>`);
+  if (open < 0) return "";
+  const from = open + tag.length + 2, end = block.indexOf(`</${tag}>`, from);
+  return end < 0 ? "" : block.slice(from, end);
+}
+// The feed's items, or null when it isn't a whole RSS feed. indexOf only, so any input costs linear time.
+function gggItems(xml) {
+  const t = typeof xml === "string" ? xml : "";
+  if (!t || t.length > GGG_MAX_BYTES || !/<rss[\s>]/.test(t.slice(0, 2000)) || !t.includes("</channel>")) return null;
+  const out = [];
+  let pos = 0;
+  while (out.length < GGG_MAX_ITEMS) {
+    const s = t.indexOf("<item>", pos);
+    if (s < 0) break;
+    const e = t.indexOf("</item>", s);
+    if (e < 0) return null;
+    const b = t.slice(s + 6, e);
+    pos = e + 7;
+    out.push({ title: gggTag(b, "title").slice(0, 400), link: gggTag(b, "link").slice(0, 400),
+      date: gggTag(b, "pubDate").slice(0, 60) });
+  }
+  return out;
+}
+// Only GGG's own Path of Exile 2 patch notes, hotfix and restart posts, as notes patchMerge takes
+function gggKeep(items, nowSecs) {
+  const found = [];
+  for (const it of items ?? []) {
+    const url = patchText(it?.link);
+    if (!GGG_LINK_CHARS.test(url) || !GGG_LINK.test(url) || !linkOk(url, "news")) continue;
+    const title = patchText(it?.title).replace(GGG_BY, "").slice(0, 160);
+    if (!title || !PATCH_BOT_TITLE.test(title) || !patchIsPoe2(title)) continue;
+    let host = "";
+    try { host = new URL(url).hostname; } catch { continue; }
+    if (host === "www.pathofexile.com" && !GGG_FORUM_POE2.test(title)) continue;   // the forum serves both games
+    const ms = Date.parse(patchText(it?.date));
+    const at = Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
+    found.push({ title, url, at: at > 0 && at <= nowSecs + 86400 ? at : 0 });
+  }
+  return found;
+}
+async function gggCheck(env, force = false) {
+  const last = Number(await metaGet(env, "ggg_at")) || 0;
+  if (!force && now() - last < GGG_EVERY) return { checked: false, added: 0 };
+  await metaSet(env, "ggg_at", now());                  // set first: one read an hour, whatever the answer
+  let xml;
+  try {
+    const res = await fetch(GGG_RSS, { headers: { "User-Agent": "StashOfExile2-board (contact: stashofexile@gmail.com)",
+      Accept: "application/rss+xml, application/xml" }, signal: AbortSignal.timeout(GGG_WAIT_MS) });
+    if (res.status !== 200) return { checked: true, added: 0, status: res.status };     // a 4xx or 429 waits an hour
+    if (Number(res.headers.get("content-length")) > GGG_MAX_BYTES) return { checked: true, added: 0, status: 200 };
+    xml = await res.text();
+  } catch (_e) { return { checked: true, added: 0, status: 0 }; }                       // down or slow: the next hour
+  const items = gggItems(xml);
+  if (!items) return { checked: true, added: 0, status: 200, broken: true };
+  const found = [];
+  for (const f of gggKeep(items, now())) if (!(await scanProblem(env, [f.url]))) found.push(f);
+  await metaSet(env, "ggg_read_at", now());
+  if (!found.length) return { checked: true, added: 0, status: 200 };
+  const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
+  const m = patchMerge(kept, found, now());
+  if (m.added) {
+    await metaSet(env, "patch_notes", JSON.stringify(m.list));
+    await metaSet(env, "patch_new_at", now());
+    await patchUnsnap(env);
+  }
+  return { checked: true, added: m.added, status: 200 };
+}
+// ggg tracker: end
 
 // ------------------------------------------------------------------ 3.3.0 owner: data reports from Codex pages
 // POST /reports, no account: a page, the row's ref, what is wrong, a note. The same row and kind again adds one to
@@ -2306,6 +2388,7 @@ export default {
       // d11 (owner 2026-11-30): the day's scrambled IP copies go within the hour after the day ends, even with no requests
       await housekeeping(env).catch(() => null);
       await steamCheck(env).catch(() => null);
+      await gggCheck(env).catch(() => null);                // owner, 21 Dec 2026: GGG Tracker's patch posts
       await saleCheck(env).catch(() => null);
       await unmatchedReviewJob(env).catch(() => null);      // n20261130zi: the admins' Review list, once a day
     })());

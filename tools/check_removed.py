@@ -26,6 +26,29 @@ DOCS = ("README.md", "TOS.md", "linux/README.md", "themes/README.md", "strats/RE
 
 # (version, what it was, words a person read, names in the code / settings keys[, pending])
 REMOVED = [
+    ("3.4.12", "the price check card's Label drawing: the old Full layout with its Socketed, Miscellaneous and Listed "
+               "rows and its Filters changed line, unreachable since card C, and card C's Label card, now drawn on "
+               "one canvas",
+     ("Filters changed - press Search again.", "A jewel socket - the game's copy doesn't say which jewel is in it.",
+      "What the item's sockets hold; tick one to search for it."),
+     ("_pcpop_mods_searched", "_pcpop_listing", "_pcpop_mod_rows", "_pcpop_misc", "_pcpop_socketed",
+      "_pcpop_listed", "_pcpop_swap", "_pcpop_notice", "_pcpop_only", "_pcpop_compact_mods", "_pcpop_fill_compact",
+      "_pcpop_drag_add", "_pcpop_wrap", "_pcpop_wrap_now", "pp_wraps", "pp_wraps_row", "pp_wraps_mod", "pp_inner",
+      "pp_notice", "ROW_RESERVE", "_redraw_tail", "_draw_listings", "_flip_in_place", "_game_body")),
+    ("3.4.12", "Map Profit's old check window line and the back card's stash step, owner 21 Dec: the next map counts "
+               "only what went up since the last read",
+     ("Counted from your Top Up supplies", "then stash all but map supplies"), ("OLD_FROM_READ_LINE",)),
+    ("3.4.12", "Link Catcher's safety marks and link check, owner 21 Dec: players decide on links for themselves",
+     ("Known site", "Unknown site", "Risky:", "Blocked: unsafe site", "Checking link", "Couldn't check link",
+      "with a safety mark", "marked safe or risky", "after a safety check"),
+     ("mark_line", "mark_color", "mark_of", "col_mark", "SHORTENERS")),
+    ("3.4.12", "Link Catcher's alert card over the game, r212 owner: a box on the Overlay lists the links and a click "
+               "on a row opens one",
+     ("Link in chat:", "links in chat"), ("card_one", "card_many", "card_newest", "_lc_card", "_card_shows",
+                                          "_card_gone", "CARD_MARKS")),
+    ("3.4.12", "the price check card's Layout choice in its cog menu: Card, Compact and Full - card C is the only "
+               "layout, owner A106",
+     (), ("pc_card_layout", "LAYOUT_NAMES", "_pcpop_layout_pick")),
     ("3.4.6", "the Rank this map card's first-card Opt out button: every card offers Never ask again",
      ("Opt out",), ("rank_card_seen",)),
     ("3.4.6", "ten themes, for low contrast: a saved one moves to the default theme",

@@ -2,6 +2,7 @@
 a screen - which features you use, whether you want the Overlay, which of its helpers - and the same feature switches
 in Settings › General › Features (Run setup again opens it). The helpers' switches are their rows in Overlay ›
 Helpers; Setup writes those same settings."""
+import sys
 import tkinter as tk
 from tkinter import filedialog, ttk
 
@@ -12,17 +13,22 @@ from .config import SETTINGS, save_json
 from .style import C, Tooltip
 
 
-from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB, SHARE_TITLE as _CM_TITLE
+from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB
+from .core import setup_rules as SR
 from .ui import fieldmark
 
 SETUP_W = 980                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
 SETUP_HELPERS_LINE = "Overlay helpers: each one alerts you or shows something on the Overlay."
-SETUP_UPDATES_LINE = "On: the app installs a new version by itself when it starts."
 # Policy re-verify 10 Dec: GGG's overlay rules want the player to know what the game's log is read for, so Setup
 # and About say it in the same words as docs/PRIVACY.md.
 GAME_LOG_LINE = ("The app reads the game's log, Client.txt, for zone changes, whispers, deaths and run times. "
                  "It never changes the file, and the file never leaves your PC.")
+
+
+def setup_helper_groups(groups):
+    """Overlay › Helpers' groups as Setup's helpers step shows them: without League Plan, which step 1 asks (A100)."""
+    return tuple((g, tuple(k for k in ks if k != "focus")) for g, ks in groups if any(k != "focus" for k in ks))
 
 
 def setup_title(on, total):
@@ -96,11 +102,14 @@ class FeaturesPage:
         save_json("settings.json", SETTINGS)
         self.features_apply()
 
-    def pages_sections(self, parent, bg, live=True, skip=(), prefix="feat:", flat=False, cols=None, width=0):
+    def pages_sections(self, parent, bg, live=True, skip=(), prefix="feat:", flat=False, cols=None, width=0,
+                       lines=None, pad=8):
         """Every page's switch, in sections named like the sidebar's groups. live: a tick applies immediately, as in
         Settings › Features; else the caller applies them, as Setup does. skip: page keys left out.
         flat: one list with no section heads, for Setup on a short screen. cols and width: Setup knows its width
-        before it shows, so it names the columns. -> {page key: its on / off var}."""
+        before it shows, so it names the columns. lines(key, pc_key): each row's line, for Setup. pad: each band's
+        padding.
+        -> {page key: its on / off var}."""
         from . import newchip
         from .chrome import section as chrome_section
         from .names import PAGES
@@ -125,7 +134,7 @@ class FeaturesPage:
                 outer.pack(fill="x", pady=(0, 8))
             items = []
             for key, _what in rows:
-                what = FEAT.page_what(key, pc)
+                what = lines(key, pc) if lines else FEAT.page_what(key, pc)
                 if key in beta:                       # one BETA chip a page: here Beta is a word in the gray line
                     what = "Beta · " + what
                 if newchip.page_new(key):
@@ -133,13 +142,10 @@ class FeaturesPage:
                 v = tk.BooleanVar(value=FEAT.page_on(key))
                 pvars[key] = v
                 cmd = (lambda k=key, v=v: self.features_page_set(k, v.get())) if live else (lambda: None)
-                if flat:                              # a short screen: the name alone, its line on hover
-                    items.append((PAGES.get(key, key), v, cmd, "", what))
-                else:
-                    items.append((PAGES.get(key, key), v, cmd, what))
+                items.append((PAGES.get(key, key), v, cmd, what))      # A115: the line shows on every row
             if cols:
                 self._ov_rows(body, items, prefix=prefix, most=cols, band=True, start=cols,
-                              min_w=max(160, (width - 56) // cols))
+                              min_w=max(160, (width - 56) // cols), pad=pad)
             else:
                 self._ov_rows(body, items, prefix=prefix, most=3, band=True)
             for key, _what in rows:
@@ -188,8 +194,8 @@ class FeaturesPage:
     def features_picker(self, first=False):
         """Setup: 1 Which features do you want?  2 Do you want the Overlay?  3 Which helpers (only with the Overlay).
         Each screen one question, one orange button (Next / Done), a quiet Back and Skip - use the defaults. It writes
-        the same settings as Settings › General › Features and Overlay › Helpers. first=True: the start-up one (×
-        asks again next start; afterwards the sharing question, one at a time); else Settings' Run setup again."""
+        the same settings as Settings › General › Features and Overlay › Helpers. first=True: the start-up one; A115:
+        its × or Esc applies the X-close defaults. Else Settings' Run setup again, where × or Esc cancels."""
         old = getattr(self, "feat_win", None)
         try:
             if old is not None and old.winfo_exists():
@@ -205,8 +211,10 @@ class FeaturesPage:
             w.transient(self.root)
         except tk.TclError:
             pass
-        w.protocol("WM_DELETE_WINDOW", lambda: self.features_close(w))      # (×: asked again next start)
-        w.bind("<Escape>", lambda _e: self.features_close(w))
+        # A115 owner: X or Esc on the first Setup applies the X-close defaults; on Run setup again it cancels
+        w.protocol("WM_DELETE_WINDOW", lambda: w.setup_x())
+        w.bind("<Escape>", lambda _e: w.setup_x())
+        w.setup_x = lambda: self.features_close(w)
         self.feat_win = w
         w.withdraw()                                   # (shown once it has its size and place - fit)
         # owner: one window in the middle of the screen, the same size and place on every page, tall enough for its
@@ -244,7 +252,7 @@ class FeaturesPage:
         skip = tk.Label(foot, text="Skip - use the defaults", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "underline"),
                         cursor="hand2")
         skip.pack(side="left")
-        Tooltip(skip, "Every page and helper on, the Overlay as a Bar. Change them any time.")
+        Tooltip(skip, SR.SKIP_TIP)
         nxt = ttk.Button(foot, text="Next", style="Primary.TButton")      # owner: Back | Next, the orange button in
         nxt.pack(side="right")                                            # the bottom right corner
         back = ttk.Button(foot, text="Back", style="Quiet.TButton")
@@ -254,17 +262,21 @@ class FeaturesPage:
         from .community_page import share_now, share_rows
         # 3.4.6 owner, 8 Dec: Setup lists every page, as Settings › Features does; the Overlay has its own screen
         feat_keys = [k for k in FEAT.page_keys() if k not in FEAT.ALWAYS_ON and k != "tracker"]
-        helpers_on = any(self.helper_switch_on(k) for _g, ks in self.HELPER_GROUPS for k in ks)
+        # A100, Worm, 20 Dec 2026: League Plan showed twice, as a page on step 1 and as a helper on step 3. Setup
+        # asks once, on step 1; its Overlay part keeps its own switch in Overlay › Helpers.
+        groups = setup_helper_groups(self.HELPER_GROUPS)
+        helpers_on = any(self.helper_switch_on(k) for _g, ks in groups for k in ks)
         shared = share_now()                           # r98: what's on now - a new install: off, but Leaderboard times
         st = {"step": 0, "feats": None,               # 3.4.0 owner: the Overlay is on when any helper is
               "overlay": tk.StringVar(value="yes" if FEAT.on("overlay") or helpers_on else "no"),
               "share": {k: tk.BooleanVar(value=shared[k]) for k, *_r in share_rows()}, "name": tk.StringVar(),
               "helpers": {k: tk.BooleanVar(value=self.helper_switch_on(k))
-                          for _g, ks in self.HELPER_GROUPS for k in ks},
+                          for _g, ks in groups for k in ks},
               "layout": self.merged_layout(),
               "shape": tk.StringVar(value=self.drawer_cfg().get("shape", "drawer")),
               # 3.4.1 owner: automatic updates, asked on the same page as the window (Settings › General › Updates)
-              "updates": tk.StringVar(value="on" if SETTINGS.get("auto_update") else "off"),
+              # A115 owner: one switch, ON on a first Setup; Run setup again shows what is set now
+              "updates": tk.BooleanVar(value=True if first else bool(SETTINGS.get("auto_update"))),
               "compact": False, "scroll": False}
 
         def gap():
@@ -331,7 +343,8 @@ class FeaturesPage:
             old_v = st["feats"]
             count_l = count_label(lg if st["compact"] else None)
             shown = self.pages_sections(body, P2, live=False, skip=("tracker",), prefix="setup:",
-                                        flat=st["compact"], cols=4 if cw >= 880 else 3, width=cw - 24)
+                                        flat=st["compact"], cols=4 if cw >= 880 else 3, width=cw - 24,
+                                        lines=SR.page_line, pad=4 if st["compact"] else 8)
             st["feats"] = {k: v for k, v in shown.items() if k in feat_keys}
             if old_v:                                        # (back from screen 2: your ticks, not the saved ones)
                 for k, v in st["feats"].items():
@@ -374,9 +387,9 @@ class FeaturesPage:
             cols = tk.Frame(body, bg=P2)
             cols.pack(fill="x")
             from .alerts_page import helper_blurb
-            n3 = 3 if st["compact"] and len(self.HELPER_GROUPS) > 2 else 2
+            n3 = 3 if st["compact"] and len(groups) > 2 else 2
             col3 = None
-            for i, (group, ks) in enumerate(self.HELPER_GROUPS):     # (Overlay › Helpers' groups, two a row, in
+            for i, (group, ks) in enumerate(groups):     # (Overlay › Helpers' groups, two a row, in
                 if n3 == 3 and i >= 2:                                  # its order: In maps, Play / Trading, Misc;
                     if col3 is None:                                    # compact: the small groups one under the
                         col3 = tk.Frame(cols, bg=P2)                    # other in a third column)
@@ -392,14 +405,22 @@ class FeaturesPage:
                 for k in ks:
                     r = tk.Frame(box, bg=P2)
                     r.pack(fill="x", pady=(0, gap()))
-                    hcb = ttk.Checkbutton(r, text=self.HELPER_NAMES[k], variable=st["helpers"][k],
+                    hr = tk.Frame(r, bg=P2)
+                    hr.pack(anchor="w")
+                    hcb = ttk.Checkbutton(hr, text=self.HELPER_NAMES[k], variable=st["helpers"][k],
                                           style="Card.TCheckbutton")
-                    hcb.pack(anchor="w")
+                    hcb.pack(side="left")
+                    if SR.HELPER_TIPS.get(k):                      # A115: Map Boss says where to press
+                        hti = tk.Label(hr, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9),
+                                       cursor="question_arrow")
+                        hti.pack(side="left", padx=(4, 0))
+                        Tooltip(hti, SR.HELPER_TIPS[k])
                     if k == "temple" and TM.TEMPLE_LOCKED:           # 3.4.8 owner: grayed, can't be switched on
                         st["helpers"][k].set(False)
                         hcb.state(["disabled"])
                         Tooltip(hcb, TM.OFF_TIP)
-                    tk.Label(r, text=("Beta · " if k in FEAT.BETA_HELPERS else "") + helper_blurb(k, self.look_key_text()), bg=P2,
+                    line = SR.helper_line(k, helper_blurb(k, self.look_key_text()))
+                    tk.Label(r, text=("Beta · " if k in FEAT.BETA_HELPERS else "") + line, bg=P2,
                              fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=(cw - 24 * (n3 - 1)) // n3 - 32).pack(
                         fill="x", padx=(24, 0))
             # GGG policy: the helpers that read the screen need a Read Key - a key just for that (Ctrl+Shift+R as the
@@ -487,6 +508,8 @@ class FeaturesPage:
                  "The Drawer is a panel over the side of the game that one key shows and puts away. A Full window is "
                  "a normal window.",
                  "Change it any time: Settings › General › Window. The key: Settings › Keybinds.")
+            from .pages import setup_parts as SP
+            SP.section_head(body, SR.WINDOW_HEAD, pady=(0, gap()))      # A115: Window and Updates, a section each
             for val, name, what in (("drawer", "Drawer — suggested for one monitor", "A panel over the side of "
                                      "the game. The game keeps the keyboard when a price check opens it."),
                                     ("full", "Full window — suggested for two or more monitors",
@@ -500,17 +523,8 @@ class FeaturesPage:
                                  if k else "Set a Drawer key in Settings › Keybinds to use the Drawer."),
                      bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=cw - 40).pack(
                 fill="x", pady=(gap(), 0))
-            up = tk.Frame(body, bg=P2)                       # 3.4.1 owner: the automatic updates card
-            up.pack(fill="x", pady=(gap() + 12, 0))
-            top_ = tk.Frame(up, bg=P2)
-            top_.pack(fill="x")
-            tk.Label(top_, text="Automatic updates", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold")).pack(
-                side="left", padx=(0, 12))
-            for val, name in (("on", "On"), ("off", "Off")):
-                ttk.Radiobutton(top_, text=name, value=val, variable=st["updates"], style="Card.TRadiobutton").pack(
-                    side="left", padx=(0, 12))
-            tk.Label(up, text=SETUP_UPDATES_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
-                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(2, 0))
+            from .updates import FROZEN
+            SP.updates_section(self, body, st["updates"], FROZEN and sys.platform == "win32", gap())
             back.pack(side="right", padx=(0, 8), after=nxt)
             back.config(command=lambda: go(2 if st["overlay"].get() == "yes" else 1))
             nxt.config(text="Next", command=lambda: go(4))
@@ -529,7 +543,7 @@ class FeaturesPage:
             def paint(*_a):
                 want = bool(st["share"]["share"].get()) and BRD.configured() and not BRD.signed_in()
                 if want and not box.winfo_manager():
-                    box.pack(fill="x", padx=(24, 0), pady=(gap(), 0))
+                    box.pack(fill="x", padx=(8, 0), pady=(gap(), 0))
                 elif not want and box.winfo_manager():
                     box.pack_forget()
             tr = st["share"]["share"].trace_add("write", paint)
@@ -538,28 +552,15 @@ class FeaturesPage:
             return box
 
         def share_screen():
-            """3.4.0 owner: the last page - the data sharing question, each box as set now. r98 (owner): the rows,
-            their order, their lines and the section line are Settings › Privacy & community › Data sharing's own."""
+            """3.4.0 owner: the last page, the data sharing question, each switch as set now. A115 owner: one Share
+            info switch sets all 5; Settings › Privacy & community › Data sharing's own 5 rows fold under it."""
             from .chrome import split_note
+            from .pages import setup_parts as SP
             clear()
-            head(total(), total(), _CM_TITLE, split_note(_CM_SUB)[0],
+            head(total(), total(), SR.SHARE_TITLE, split_note(_CM_SUB)[0],
                  "Change it any time: Settings › Privacy & community.", intro_more=_CM_SUB)
-            for key, label, what, more in share_rows():
-                r = tk.Frame(body, bg=P2)
-                r.pack(fill="x", pady=(0, gap()))
-                top_r = tk.Frame(r, bg=P2)
-                top_r.pack(anchor="w")
-                ttk.Checkbutton(top_r, text=label, variable=st["share"][key], style="Card.TCheckbutton").pack(
-                    side="left")
-                if more:
-                    ti = tk.Label(top_r, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9),
-                                  cursor="question_arrow")
-                    ti.pack(side="left", padx=(4, 0))
-                    Tooltip(ti, more)
-                tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
-                         wraplength=cw - 64).pack(fill="x", padx=(24, 0))
-                if key == "share":                      # r93 (owner): the community name, only while sharing is ticked
-                    w.setup_name_box = name_box(r)
+            parts = SP.share_step(self, body, st["share"], share_rows(), gap(), cw - 88, name_box)
+            w.setup_name_box, w.setup_share = parts["name_box"], parts
             back.pack(side="right", padx=(0, 8), after=nxt)
             back.config(command=lambda: go(3))
             nxt.config(text="Done", command=done)
@@ -576,6 +577,8 @@ class FeaturesPage:
 
         def apply(feats, overlay, helpers, layout, shape="drawer", how="Done"):
             lv = st.get("look")
+            if how == SR.X_CLOSE_HOW:                            # A115: nobody chose a Read Key, it stays
+                lv = None
             if overlay and lv is not None and lv.get().strip() != self.look_key() and not st.get("look_bad"):
                 self.look_key_save(lv.get())                    # (the Read Key asked on the helpers step)
             for k, v in feats.items():
@@ -613,14 +616,11 @@ class FeaturesPage:
             if how == "Done" and not fieldmark.ok_in(w):          # owner, 9 Dec: no links in the name
                 return None
             if how == "Done":                                    # the last page's answers (Skip leaves them unasked)
-                on = st["updates"].get() == "on"                 # (On installs by itself, which includes checking)
-                SETTINGS["auto_update"] = on
-                SETTINGS["auto_check_updates"] = on or bool(SETTINGS.get("auto_check_updates"))
-                save_json("settings.json", SETTINGS)
-                for var, val in (("auto_update_var", on), ("auto_check_var", SETTINGS["auto_check_updates"])):
-                    if getattr(self, var, None) is not None:
-                        getattr(self, var).set(val)
+                self.setup_updates_apply(SR.updates_settings(st["updates"].get()))     # A115: ON sets both, OFF neither
                 self.setup_share_apply(dict({k: v.get() for k, v in st["share"].items()}, name=st["name"].get().strip()))
+            elif how == SR.X_CLOSE_HOW:                          # A115 owner: X or Esc on the first Setup
+                self.setup_updates_apply(SR.X_CLOSE_UPDATES)
+                self.setup_share_apply(SR.x_close_share(st["share"]))
             self.setup_log(how)
             self.features_close(w, answered=True)
             self._say("Saved. Change these any time: Settings › General › Features and Overlay › Helpers.", 8)
@@ -628,7 +628,7 @@ class FeaturesPage:
                 self.drawer_setup_pick(shape)              # (the last screen: the Drawer or a Full window)
             except Exception:
                 buglog.caught()
-            if first:
+            if first and how != SR.X_CLOSE_HOW:                 # A115: after X, no sharing window
                 self.root.after(600, self.setup_then_ask)
 
         def values(v):
@@ -640,9 +640,22 @@ class FeaturesPage:
                   st["shape"].get())
 
         def defaults():
-            apply({k: True for k in feat_keys}, True, {k: True for k in st["helpers"]}, "xpbar", st["shape"].get(),
-                  how="Skip")
+            feats = {k: FEAT.page_on(k) if k in FEAT.OPT_IN else True for k in feat_keys}     # A103: opt-in stays
+            apply(feats, True,
+                  {k: (k not in FEAT.OPT_IN_HELPERS or self.helper_switch_on(k)) for k in st["helpers"]}, "xpbar",
+                  st["shape"].get(), how="Skip")
         skip.bind("<Button-1>", lambda _e: defaults())
+
+        def x_close():
+            """A115 owner: the first Setup's X or Esc: Skip's pages, Overlay and helpers, a Full window, updates looked
+            for but not installed, all 5 sharing switches off, and Setup done. Run setup again: X cancels."""
+            if not first:
+                return self.features_close(w)
+            feats = {k: FEAT.page_on(k) if k in FEAT.OPT_IN else True for k in feat_keys}
+            return apply(feats, True,
+                         {k: (k not in FEAT.OPT_IN_HELPERS or self.helper_switch_on(k)) for k in st["helpers"]},
+                         "xpbar", SR.X_CLOSE_SHAPE, how=SR.X_CLOSE_HOW)
+        w.setup_x = x_close
 
         def page_heights():
             """Each page built once, as tall as it can get (every helper ticked: the Read Key row; sharing ticked:
@@ -659,6 +672,7 @@ class FeaturesPage:
                     keep = [(v, v.get()) for v in st["helpers"].values()]
                 elif screens[i] is share_screen:
                     keep = [(st["share"]["share"], st["share"]["share"].get())]
+                    w.setup_share["fold"].fold_open(True)    # A115: measured with the 5 switches showing
                 for v, _was in keep:
                     v.set(True)
                 w.update_idletasks()
@@ -666,6 +680,8 @@ class FeaturesPage:
                 st["width"] = max(st.get("width", 0), inner.winfo_reqwidth() + 2)
                 for v, was in keep:
                     v.set(was)
+                if screens[i] is share_screen:
+                    w.setup_share["fold"].fold_open(False)
             return out
 
         def fit():
@@ -705,6 +721,14 @@ class FeaturesPage:
         w.deiconify()
         self.popup_over_app(w)
         return w
+
+    def setup_updates_apply(self, picks):
+        """Setup's Automatic updates: writes both settings and an open Settings › General › Updates shows them."""
+        SETTINGS.update(picks)
+        save_json("settings.json", SETTINGS)
+        for var, key in (("auto_update_var", "auto_update"), ("auto_check_var", "auto_check_updates")):
+            if getattr(self, var, None) is not None:
+                getattr(self, var).set(bool(SETTINGS[key]))
 
     def setup_share_apply(self, picks):
         """Setup's last page: each one on only when ticked, through the functions Settings' switches use, so an open
@@ -803,7 +827,7 @@ class FeaturesPage:
             buglog.caught()
 
     def features_close(self, w, answered=False):
-        if not answered:                                 # 3.3.2: the X or Esc - nothing applied
+        if not answered:                                 # 3.3.2: Run setup again's X or Esc, nothing applied
             self.setup_log("X or Esc")
         try:
             if w.winfo_exists():

@@ -184,6 +184,13 @@
      "parent": "tracker.helpers"
     },
     {
+     "key": "tracker.linkcatch",
+     "t": "Link Catcher",
+     "src": "helper",
+     "in_code": true,
+     "parent": "tracker.helpers"
+    },
+    {
      "key": "tracker.helpers",
      "t": "Helpers",
      "src": "tab",

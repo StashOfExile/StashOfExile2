@@ -2142,12 +2142,12 @@
    "quality": 0,
    "rarity": "Rare",
    "search": {
-    "category": null,
+    "category": "accessory.belt",
     "corrupted": false,
     "name": null,
     "rarity": "nonunique",
     "sockets_min": null,
-    "type": "Heavy Belt"
+    "type": null
    },
    "socket_types": "",
    "sockets": 0,
@@ -2156,7 +2156,7 @@
    "waystone": null
   },
   "item_copy": true,
-  "label": "no listings match - not priced (searched by base type (heavy belt))",
+  "label": "no listings match - not priced (searched by category (belts) and its totals)",
   "mods": [
    {
     "group": "pseudo",
@@ -2271,6 +2271,9 @@
      },
      "type_filters": {
       "filters": {
+       "category": {
+        "option": "accessory.belt"
+       },
        "rarity": {
         "option": "nonunique"
        }
@@ -2298,8 +2301,7 @@
     ],
     "status": {
      "option": "securable"
-    },
-    "type": "Heavy Belt"
+    }
    }
   ],
   "read": {
@@ -2393,7 +2395,7 @@
    "stack": null,
    "unknown": []
   },
-  "route": "gear: by base type"
+  "route": "gear: by category and totals"
  },
  "rare_body_armour_runes": {
   "advanced": true,

@@ -1,0 +1,38 @@
+Item Class: Sceptres
+Rarity: Unique
+Palm of the Dreamer
+Shrine Sceptre
+--------
+Spirit: 15 (augmented)
+--------
+Requires: Level 65 (unmet), 17 (unmet) Str, 38 (unmet) Int
+--------
+Sockets: S 
+--------
+Item Level: 80
+--------
+15% increased Spirit (rune)
+--------
+Grants Skill: Level 18 Impurity
+--------
+{ Unique Modifier }
+100% reduced Spirit
+{ Unique Modifier — Damage, Chaos }
+Gain 27% of Damage as Extra Chaos Damage
+{ Unique Modifier — Damage, Chaos, Attack }
+Allies in your Presence deal 13(13-17) to 26(25-37) added Attack Chaos Damage
+{ Unique Modifier — Attribute }
++7(7-13) to all Attributes
+{ Unique Modifier }
+23% reduced Light Radius
+{ Unique Modifier }
+7(-13-13)% increased Skill Effect Duration
+{ Unique Modifier }
+Grants effect of Dreaming Gloom Shrine — Unscalable Value
+--------
+"We sometimes fail. We sometimes succeed. Who determines one from the other?
+I now know we can never be made One, if we are bore of differing desires.
+And yet, I have hope for a new truth. And I will see it... made real."
+- The Benevolent Dreamer
+--------
+Corrupted

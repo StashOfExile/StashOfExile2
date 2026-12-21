@@ -107,12 +107,24 @@ class MapProfitSaysWhy(unittest.TestCase):
     def test_read_long_after_the_map_says_its_total(self):
         a = App()
 
+        inv = {}
+
         def go():
+            a.mp_seen({"cells": [1]})                       # the read before the map, empty
+            a.notes.clear()
+            inv["Divine Orb"] = 2
             a.mp_area("map", "hideout", ("A", 1), False)
             a.mp_area("hideout", "map", None, True)
             a.mp_pending["left"] = time.time() - MP.DONE_SECS - 5
             a.mp_seen({"cells": [1]})
-        self.run_with({"Divine Orb": 2}, go)
+        ps = (mock.patch.object(MP, "identify", lambda *x, **k: (dict(inv), 0)),) + reads({})[1:]
+        for p in ps:
+            p.start()
+        try:
+            go()
+        finally:
+            for p in ps:
+                p.stop()
         self.assertEqual(a.reviews, [], "the read closed the map: no check window")
         self.assertEqual(len(a.notes), 1)
         self.assertTrue(a.notes[0][0].startswith("Map counted: +"), a.notes)

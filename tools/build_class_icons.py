@@ -88,8 +88,23 @@ def main(argv):
     commit = subprocess.run(["git", "-C", repo, "rev-parse", "HEAD"], capture_output=True, text=True,
                             check=True).stdout.strip()
     art = base_art(repo)
+    try:                                    # updates never remove: a base RePoE no longer names keeps its picture
+        from soe2 import class_icons as old  # while that png is still in the repo; a class keeps its old picture
+    except ImportError:                     # when this PC has learned none for it
+        old = None
+    pngs = set(subprocess.run(["git", "-C", repo, "ls-files", "data/Art/2DItems/*.png"], capture_output=True,
+                              text=True, check=True).stdout.split())
+    kept = {b: p for b, p in (getattr(old, "BASE_ART", None) or {}).items()
+            if b not in art and f"data/{PREFIX}{p}.png" in pngs}
+    art = dict(sorted({**art, **kept}.items()))
     by_class = classes()
     got = from_learned(by_class)
+    old_icons = {b: u for b, u in (getattr(old, "CLASS_ICONS", None) or {}).items()}
+    for c, bases in by_class.items():
+        if c not in got:
+            b = next((x for x in bases if x in old_icons), None)
+            if b:
+                got[c] = (b, old_icons[b])
     for c, bases in by_class.items():
         if c not in got:
             b = next((x for x in bases if x in art), None)
@@ -97,7 +112,7 @@ def main(argv):
                 got[c] = (b, art_root(commit) + art[b] + ".png")
     write(commit, art, got)
     missing = sorted(set(by_class) - set(got))
-    print(f"Wrote {OUT}: {len(art)} bases, {len(got)} classes." + (f" No picture: {', '.join(missing)}." if missing
+    print(f"Wrote {OUT}: {len(art)} bases, {len(kept)} kept from before, {len(got)} classes." + (f" No picture: {', '.join(missing)}." if missing
                                                                     else ""))
 
 
