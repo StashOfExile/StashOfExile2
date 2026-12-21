@@ -46,6 +46,7 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
     "3.4.12": {
+        "bugs": "B-2 potential, S-2 added",
         "lead": [
             ("↻", "Changed", [
                 ("•", "League Plan and the Trade Whisper Watcher are off by default. If you already use them, they stay on. Turn League Plan on in Settings › Features, the watcher in Overlay › Helpers."),

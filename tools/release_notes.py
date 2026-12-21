@@ -35,6 +35,22 @@ try:
     prev = max(released, key=vt) if released else None
 except Exception:
     prev = None
+BUG = re.compile(r"^[BS]-\d+ (potential|fixed|added)$")   # A121: the SoE2 bot replies in bug and suggestion posts from this line
+
+
+def bug_line(entries):
+    """The hidden line for every B- and S- code these versions ship, or "" with none. A bad code stops the notes."""
+    codes = []
+    for e in entries:
+        for c in (e.get("bugs", "") if isinstance(e, dict) else "").split(","):
+            c = " ".join(c.split())
+            if c and not BUG.match(c):
+                sys.exit(f"whatsnew bugs: {c!r} is not like B-2 potential, B-2 fixed or S-2 added")
+            if c and c not in codes:
+                codes.append(c)
+    return f"<!-- bugs: {', '.join(codes)} -->" if codes else ""
+
+
 versions = sorted((k for k in notes if vt(k) <= vt(v) and (prev is None and k == v or prev and vt(k) > vt(prev))),
                   key=vt, reverse=True) or [v]
 for i, ver in enumerate(versions):
@@ -52,6 +68,7 @@ for i, ver in enumerate(versions):
     for line in e:
         print(f"- {line}")
     print()
+BUGS = bug_line([notes.get(ver) for ver in versions])
 if SHA:                                             # 2.132.8: checksums and the VirusTotal scan
     print("**Check your download**\n")
     print(f"- StashOfExile2.exe SHA-256: `{SHA[0]}`")
@@ -66,3 +83,5 @@ print(f"**Download (Windows):** Setup-StashOfExile2-{v}.exe. It asks first: Full
       "Windows search and an uninstaller, or Portable, one folder you pick. No admin needed. StashOfExile2.exe is the "
       "file the app's own updater uses.\n\nThis product isn't affiliated with or "
       "endorsed by Grinding Gear Games in any way.")
+if BUGS:
+    print("\n" + BUGS)
