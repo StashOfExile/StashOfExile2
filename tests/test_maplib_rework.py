@@ -80,7 +80,7 @@ class Page(unittest.TestCase):
         self.assertEqual(self.saved, {name: "A"})
         self.assertIs(a.ml_w["you"], lab)
         self.assertEqual(lab.cget("text"), "A · Great")
-        self.assertEqual(a.ml_tv.item(name, "values")[3], "A · Great")
+        self.assertEqual(a.ml_tv.item(name, "values")[4], "A · Great")
         self.assertTrue(a.ml_w["keys"]["A"].cget("text").endswith("✓"))
 
     def test_chips_filter_and_keep_the_list(self):
@@ -140,6 +140,75 @@ class Page(unittest.TestCase):
         finally:
             self.root.geometry("1400x900+0+0")
             self.pump()
+
+    def _pick(self, name):
+        tv = self.app.ml_tv
+        self.assertTrue(tv.exists(name), name)
+        tv.selection_set(name)
+        self.pump()
+
+    def _boss_lines(self):
+        return [(lab.cget("text"), link.winfo_manager() != "") for row, lab, link in self.app.ml_w["boss_rows"]
+                if row.winfo_manager()]
+
+    def test_boss_column_and_panel(self):
+        """r221 owner: Map Library listed no bosses. The Boss column holds them and the side panel names each."""
+        a = self.app
+        tv = a.ml_tv
+        cols = list(tv["columns"])
+        self.assertEqual(cols[cols.index("kind") + 1], "boss")
+        self.assertEqual(tv.heading("boss", "text"), "Boss")
+        self.assertEqual(tv.set("Swarm", "boss"), "Volkhar, the Emberborn")
+        self._pick("Swarm")
+        self.assertEqual(self._boss_lines(), [("Volkhar, the Emberborn", True)])
+        self.assertTrue(a.ml_w["boss_rows"][0][2].url.startswith("https://poe2db.tw/"))
+
+    def test_no_boss_shows_a_dash(self):
+        from soe2 import bosses as BS
+        a = self.app
+        tv = a.ml_tv
+        none = next(n for g in tv.get_children() for n in tv.get_children(g) if not BS.bosses_for(n))
+        self.assertEqual(tv.set(none, "boss"), "–")
+        self._pick(none)
+        self.assertEqual(self._boss_lines(), [("–", False)])
+
+    def test_sort_by_boss(self):
+        a = self.app
+        tv = a.ml_tv
+        try:
+            a.ml_sort_by("boss")
+            self.assertEqual(a.ml_sorted.cget("text"), "Sorted by Boss, A to Z")
+            self.assertEqual(tv.heading("boss", "text"), "Boss ▲")
+            vals = [tv.set(n, "boss") for n in tv.get_children("grp:Maps")]
+            named = [v for v in vals if v != "–"]
+            self.assertEqual(named, sorted(named, key=str.lower))
+            self.assertEqual(vals[len(named):], ["–"] * (len(vals) - len(named)), "maps with no boss go last")
+            a.ml_sort_by("boss")
+            vals = [tv.set(n, "boss") for n in tv.get_children("grp:Maps") if tv.set(n, "boss") != "–"]
+            self.assertEqual(vals, sorted(vals, key=str.lower, reverse=True))
+        finally:
+            a.ml_sort = ("map", False)
+            a.ml_sort_marks()
+            a.ml_fill()
+
+    def test_a_pick_keeps_the_widgets(self):
+        a = self.app
+        tv = a.ml_tv
+        self._pick("Swarm")
+        rows = list(a.ml_w["boss_rows"])
+        kids = tv.get_children("grp:Maps")
+        name_lab = a.ml_w["name"]
+        from soe2 import bosses as BS
+        multi = next(n for n in kids if len(BS.bosses_for(n)) > 1)
+        for n in (multi, "Swarm", multi):
+            self._pick(n)
+        self.assertIs(a.ml_tv, tv)
+        self.assertEqual(tv.get_children("grp:Maps"), kids, "a pick does not refill the list")
+        self.assertIs(a.ml_w["name"], name_lab)
+        self.assertEqual(a.ml_w["boss_rows"][:len(rows)], rows, "boss lines are reused")
+        self.assertEqual(len(a.ml_w["boss_rows"]), len(BS.bosses_for(multi)))
+        self.assertEqual([t for t, _ in self._boss_lines()], BS.bosses_for(multi))
+        self.assertEqual(a.ml_w["name"].cget("text"), multi)
 
     def test_one_orange_button(self):
         import tkinter.ttk as ttk
