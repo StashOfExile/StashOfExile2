@@ -6,6 +6,7 @@ Stash of Exile 2 runs on your PC. This page says what it sends, to whom and when
 
 ## What the app reads on your PC
 - **The game's log file, Client.txt.** It reads it for zone changes, whispers, deaths and run times, which Map Profit, Leaderboards and the helpers use. It never changes the file, and the file never leaves your PC.
+- **Link Catcher**, while you have it on: web links from game chat in Client.txt are kept on your PC, the newest 500, each with its time, chat channel and site. Never who posted it. They never leave your PC.
 
 ## What the app contacts
 - **GGG's trade site** (pathofexile.com), when you price an item: one search per press, made of the item's mods, base and league. No account, no login.
