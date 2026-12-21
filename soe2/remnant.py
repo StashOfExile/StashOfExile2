@@ -426,8 +426,15 @@ def parchment_share(img):
     """How much of the area looks like the reward book's light, warm parchment (0-1), from a tiny thumbnail - cheap
     enough to check every look, so text is only read when the book is likely open."""
     px = list(img.convert("RGB").resize((40, 40)).getdata())
-    hit = sum(1 for r, g, b in px if r > 150 and g > 135 and b > 100 and 0 <= r - b < 80)
+    hit = sum(1 for r, g, b in px if (r > 150 and g > 135 and b > 100 and 0 <= r - b < 80) or dim_parchment(r, g, b))
     return hit / len(px)
+
+
+def dim_parchment(r, g, b):
+    """r221 owner, A121: a book whose parchment is a dim, gray brown, its middle pixel 109, 100, 82 in red, green, blue, was 19-26%
+    parchment by the light test and never read. Warm, red over green over blue, a little warmer than gray stone.
+    Its screen: 70-81% with this; the map ground beside it and the sekhemas screens: 18% at most."""
+    return r >= 95 and g >= 85 and b >= 65 and r >= g >= b and 15 <= r - b < 60
 
 
 def thumb(img):

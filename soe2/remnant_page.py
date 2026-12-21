@@ -173,6 +173,7 @@ class RemnantPage:
                 tg = SR.capture(RM.area_rect(RM.TITLE_AREA, rect), "Expedition")
                 untitled = tg is None or not RM.has_title(tg, rect[3] - rect[1])
             if share < RM.PARCHMENT:
+                RM.log(f"no book: {share:.0%} parchment")    # r221 A121: this miss left no line in the log
                 return []                             # no book open: the tags go
             t0 = time.time()
             raw = RM.ocr(img)
