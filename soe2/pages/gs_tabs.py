@@ -24,6 +24,7 @@ def one_line(text):
     """A game line the data wraps with a newline, as one line: a newline inside a column row drew over the next words."""
     return " ".join(str(text or "").split())
 SAME_VERSION = "! Pick two different versions to compare."      # owner words, d63
+NO_DATA = "No game data for it at {patch}."                     # r221: words for the owner's OK
 
 
 def tab_title(q, empty):
@@ -339,20 +340,36 @@ class GameSearchTabs(GameSearchNotes):
 
     def _gs_pv_make(self, row, a, b, on):
         from .. import gamesnap
-        from ..core import patchdiff
-        if on and row.get("chg") is not None:              # a Changed in row: its two snapshots, older first
-            lo, ln = row.get("labels") or ("", "")
-            word = {"changed": "changed", "new": "added", "removed": "removed"}
-            rows = [(word[k], one_line(was) if k != "new" else "", one_line(now)) for k, now, was in row["chg"]]
-            return {"heads": (lo, ln), "rows": rows} if rows else None
+        from ..core import gs_merge, patchdiff
         if on and a != b:
             old, new = sorted((a, b), key=gamesnap._vkey)   # r202 owner: the older patch on the left, everywhere
-            lo, ln = gamesnap.lines_at(row, old), gamesnap.lines_at(row, new)
-            if lo is None or ln is None:
-                return None
-            return {"heads": (gamesnap.label(old), gamesnap.label(new)),
-                    "rows": patchdiff.view_rows([one_line(x) for x in lo], [one_line(x) for x in ln], a_newer=False)}
+            at = dict(row, of=gs_merge.home_group(row))     # a Changed in row: the group it came from
+            lo, ln = gamesnap.lines_at(at, old), gamesnap.lines_at(at, new)
+            if lo is not None and ln is not None:
+                return {"heads": (gamesnap.label(old), gamesnap.label(new)),
+                        "rows": patchdiff.view_rows([one_line(x) for x in lo], [one_line(x) for x in ln],
+                                                    a_newer=False)}
+            if row.get("chg") is not None and tuple(row.get("vs") or ()) == (old, new):
+                return self._gs_pv_change(row)              # a removed thing: its two snapshots are the pair picked
+            return self._gs_pv_none(row, old if lo is None else new)
         if a != self.gs_patches[0]:
             la = gamesnap.lines_at(row, a)
             return {"lines": la} if la is not None else None
         return None
+
+    @staticmethod
+    def _gs_pv_change(row):
+        lo, ln = row.get("labels") or ("", "")
+        word = {"changed": "changed", "new": "added", "removed": "removed"}
+        rows = [(word[k], one_line(was) if k != "new" else "", one_line(now)) for k, now, was in row["chg"]]
+        return {"heads": (lo, ln), "rows": rows} if rows else None
+
+    @staticmethod
+    def _gs_pv_none(row, patch):
+        """r221 owner: Compare never falls back to another patch. A unique or gem with no data at a picked patch
+        says so on its card; other rows have nothing to compare."""
+        from .. import gamesnap
+        from ..core import gs_merge
+        if gs_merge.home_group(row) not in ("Unique Items",) + gamesnap.GEM_GROUPS:
+            return None
+        return {"note": NO_DATA.format(patch=gamesnap.label(patch))}

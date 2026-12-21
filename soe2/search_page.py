@@ -5,6 +5,7 @@ from tkinter import ttk
 
 from . import buglog
 from . import gamesearch
+from .core import gs_merge
 from .config import SETTINGS, save_json
 from .style import C, FONT_TITLE, ScrollArea
 from .chrome import SectionBar, Viewport
@@ -268,10 +269,11 @@ class SearchPage(GameSearchTabs):
         order = sorted(set(d["order"]) | {gamesearch.ANOINTS}, key=str.lower)
         counts = {}
         for it in allr:
-            counts[it["g"]] = counts.get(it["g"], 0) + 1
+            for g in gs_merge.groups_of(it):              # r221 owner: one row, counted in each of its categories
+                counts[g] = counts.get(g, 0) + 1
         everything = [it for it in allr if it["g"] != gamesearch.ANOINTS]     # (All: anoints have their own list)
         self._gs_chips(counts, len(everything), order)
-        lst = [it for it in allr if it["g"] == self.gs_active] if self.gs_active else everything
+        lst = [it for it in allr if gs_merge.in_group(it, self.gs_active)] if self.gs_active else everything
         self.gs_last = lst
         t = self.gs_text
         y = t.yview()[0]
@@ -344,7 +346,7 @@ class SearchPage(GameSearchTabs):
             t.insert("end", "\n", "sep")
         self._gs_put(it["n"], terms, ("name",))
         t.insert("end", f"   {it['g']} · {it['c']}", ("tag",))
-        if it.get("n") and not it.get("db"):              # 2.14.2: its wiki page (the inspector link is gone)
+        if it.get("n") and (not it.get("db") or it.get("wiki")):     # 2.14.2: its wiki page
             tag = f"lnk{n}"
             t.insert("end", "   ")
             t.insert("end", "wiki ›", ("link", tag))
