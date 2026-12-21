@@ -19,9 +19,9 @@ from .listkit import fit_columns
 from .ui import fieldmark
 
 def boss_text(name):
-    """The map's boss or bosses, comma separated, or "" when the boss list has none."""
+    """The map's boss or bosses, with a dot between them since boss names hold commas, or "" with none."""
     from . import bosses as BS
-    return ", ".join(BS.bosses_for(name))
+    return " · ".join(BS.bosses_for(name))
 
 
 NARROW = 720                     # below this page width, the Drawer: the side panel hides
