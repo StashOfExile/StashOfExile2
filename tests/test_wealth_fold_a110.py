@@ -127,7 +127,12 @@ class WealthFold(unittest.TestCase):
         need, view = a.w_ov_area.min_height, a.w_ov_area.canvas.winfo_height()
         self.assertLess(need, view)
         self.assertEqual(a.w_ov_area.inner.winfo_height(), view)
-        self.assertFalse(a.w_ov_area.sb.winfo_ismapped())
+        area = a.w_ov_area                                  # SbGuard may hold the bar up for 2 s while a page settles,
+        area._guard.hold = 0.0                              # and Tk 9 on CI flips it more: this tests the settled page
+        area._sb_set(*area.canvas.yview())
+        self.root.update()
+        self.assertEqual(tuple(float(v) for v in area.canvas.yview()), (0.0, 1.0), "nothing to scroll")
+        self.assertFalse(area.sb.winfo_ismapped())
 
     def test_the_saved_height_comes_back_after_a_restart(self):
         from soe2.config import SETTINGS
