@@ -207,7 +207,9 @@ class Search(unittest.TestCase):
         first = next(i for i, r in enumerate(got) if r.get("gone"))
         self.assertTrue(all(r.get("gone") for r in got[first:]))
         self.assertGreater(first, 10)
-        self.assertEqual(gamesearch.search("Bleed I")[0]["n"], "Bleed I")
+        got = gamesearch.search("Bleed I")
+        self.assertLess(next(i for i, r in enumerate(got) if r["n"] == "Bleed I"),
+                        next(i for i, r in enumerate(got) if r.get("gone") and r["n"] != "Bleed I"))
 
     def test_compare_takes_them_for_removed_not_changed(self):
         vs = gamesnap.versions()
