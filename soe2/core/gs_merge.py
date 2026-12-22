@@ -11,13 +11,17 @@ keeps one category in "g", lists the others in "also", and keeps every line and 
   merge(rows)          -> (rows, change rows): one row per thing, and every Changed in or Removed in row as it was,
                           for the Changes view"""
 
+from ..names import PASSIVE_GROUPS
+
 CHANGE_GROUPS = ("Changed in ", "Removed in ")
 GEM_GROUPS = {"Skill Gems": "skill gem", "Support Gems": "support gem", "Spirit Gems": "spirit gem"}
 # a change row's class, as gamesnap writes it, to the gem group it belongs to
 GEM_CLASS = {"Skill Gem": "Skill Gems", "active": "Skill Gems", "Support Gem": "Support Gems",
              "support": "Support Gems", "Spirit Gem": "Spirit Gems", "spirit": "Spirit Gems", "Meta": "Spirit Gems"}
-# categories whose rows are each their own sort of thing: a Trial of the Sekhemas boon is never the gem of its name
-OWN_GROUPS = ("Trial of the Sekhemas", "Atlas Masters", "Pinnacles & Areas", "Ritual Altars", "Leagues", "Anoints")
+# categories whose rows are each their own sort of thing: a Trial of the Sekhemas boon is never the gem of its name.
+# A125: a passive is never the weapon of its name - Greatsword, Morning Star, Piercing Claw
+OWN_GROUPS = ("Trial of the Sekhemas", "Atlas Masters", "Pinnacles & Areas", "Ritual Altars", "Leagues",
+              "Anoints") + PASSIVE_GROUPS
 OWN_CLASSES = ("Temple Room", "Wager", "Area", "Waystone Header Number", "Keyword")
 MOD_WORDS = ("Prefix", "Suffix", "Corrupted", "Modifier")
 
@@ -64,10 +68,11 @@ def kind(row):
 
 
 def key(row):
-    """Two rows with the same key are the same thing. A mod's tiers share a name, so a mod's text is in its key."""
+    """Two rows with the same key are the same thing. A mod's tiers share a name, so a mod's text is in its key; so
+    does a passive's: small passives of one name have different stats."""
     k = kind(row)
     name = " ".join(str(row.get("n") or "").lower().split())
-    return (name, k, row.get("t") or "") if k == "mod" else (name, k)
+    return (name, k, row.get("t") or "") if k == "mod" or k in PASSIVE_GROUPS else (name, k)
 
 
 def _also(row, groups):
