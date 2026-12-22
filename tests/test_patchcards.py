@@ -194,6 +194,8 @@ class OnThePage(unittest.TestCase):
         """r205 owner: the categories on the left work in Changes."""
         p = self.page
         view = p.gs_cards.notes_view
+        p.gs_tree.toggle("@Gems")                          # r223: Skill Gems sits under Gems in the tree
+        self.root.update()
         row = next(r for r in p._gs_chip_rows if r[0] == "Skill Gems")
         all_cards = len(view.cards)
         row[3].event_generate("<Button-1>")

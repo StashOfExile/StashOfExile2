@@ -520,8 +520,8 @@
      "in_code": true
     },
     {
-     "key": "search.gs_passive_filter",
-     "t": "Game Search's Class | Ascendancy filter and Hidden pill",
+     "key": "search.gs_tree_view",
+     "t": "Game Search's category tree on the page",
      "src": "sub view",
      "in_code": true
     },
