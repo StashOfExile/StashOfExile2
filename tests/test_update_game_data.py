@@ -112,6 +112,15 @@ class OwnerTwelveDec(unittest.TestCase):
             got = U.items("mapmoddata.json", {"mods": [{"tiers": [{"id": "MapA1"}, {"id": "MapA2"}]}]})
             self.assertEqual(got.keys(), {"MapA1", "MapA2"})
 
+    def test_socketables_are_built_from_repoe_before_gamedb(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = self.plan(d)
+            self.assertEqual(p["socketdata.json"][0][:2], ["tools/build_socketdata.py", d])
+            self.assertLess(list(p).index("socketdata.json"), list(p).index("gamedb.json"))
+            got = U.items("socketdata.json", {"items": [{"id": "Metadata/Items/SoulCores/RuneFire"}]})
+            self.assertEqual(got.keys(), {"Metadata/Items/SoulCores/RuneFire"})
+
     def test_bases_take_pob_as_the_fallback(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:

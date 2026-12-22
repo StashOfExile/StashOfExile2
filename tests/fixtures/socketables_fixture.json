@@ -1,0 +1,372 @@
+{
+ "augments": {
+  "Metadata/Items/SoulCores/RuneFire": {
+   "categories": {
+    "Armour": {
+     "bonded_stat_text": [
+      "+20 to maximum Life",
+      "+20 to maximum Mana"
+     ],
+     "bonded_stats": [
+      {
+       "id": "base_maximum_life",
+       "local": false
+      },
+      {
+       "id": "base_maximum_mana",
+       "local": false
+      }
+     ],
+     "stat_text": [
+      "+14% to [Resistances|Fire Resistance]"
+     ],
+     "stats": [
+      {
+       "id": "base_fire_damage_resistance_%",
+       "local": false
+      }
+     ],
+     "target": "Armour"
+    },
+    "Martial Weapon": {
+     "bonded_stat_text": [
+      "30% increased [Ignite|Ignite] [BuffMagnitude|Magnitude]"
+     ],
+     "bonded_stats": [
+      {
+       "id": "base_ignite_effect_+%",
+       "local": false
+      }
+     ],
+     "stat_text": [
+      "Adds 7 to 11 [Fire|Fire] Damage"
+     ],
+     "stats": [
+      {
+       "id": "local_minimum_added_fire_damage",
+       "local": true
+      },
+      {
+       "id": "local_maximum_added_fire_damage",
+       "local": true
+      }
+     ],
+     "target": "[MartialWeapon|Martial Weapon]"
+    },
+    "Wand or Staff": {
+     "bonded_stat_text": [
+      "30% increased [Ignite|Ignite] [BuffMagnitude|Magnitude]"
+     ],
+     "bonded_stats": [
+      {
+       "id": "base_ignite_effect_+%",
+       "local": false
+      }
+     ],
+     "stat_text": [
+      "[Gain] 14% of Damage as Extra [Fire] Damage"
+     ],
+     "stats": [
+      {
+       "id": "non_skill_base_all_damage_%_to_gain_as_fire",
+       "local": false
+      }
+     ],
+     "target": "Wand or Staff"
+    }
+   },
+   "required_level": 15,
+   "type_id": "Rune",
+   "type_name": "[Rune|Rune]"
+  },
+  "Metadata/Items/SoulCores/RuneWarpingMarksmanInfluence": {
+   "categories": {
+    "Gloves": {
+     "bonded_stat_text": [
+      "20% increased [Projectile] Damage"
+     ],
+     "bonded_stats": [
+      {
+       "id": "projectile_damage_+%",
+       "local": false
+      }
+     ],
+     "stat_text": [
+      "Can roll Marksman modifiers"
+     ],
+     "stats": [
+      {
+       "id": "warping_rune_add_item_tag_4",
+       "local": true
+      }
+     ],
+     "target": [
+      "Gloves"
+     ]
+    }
+   },
+   "limit": "1",
+   "type_id": "Rune",
+   "type_name": "[Rune|Rune]"
+  },
+  "Metadata/Items/SoulCores/TalismanBear": {
+   "categories": {
+    "Helmet": {
+     "bonded_stat_text": [
+      "12% increased [Reservation] [Efficiency] of [Companion] Skills"
+     ],
+     "bonded_stats": [
+      {
+       "id": "reservation_efficiency_+%_of_companion_skills",
+       "local": false
+      }
+     ],
+     "stat_text": [
+      "10% increased Area of Effect"
+     ],
+     "stats": [
+      {
+       "id": "base_skill_area_of_effect_+%",
+       "local": false
+      }
+     ],
+     "target": [
+      "Helmets"
+     ]
+    },
+    "Sceptre": {
+     "bonded_stat_text": [
+      "40% increased [Attack] Damage while [Shapeshift|Shapeshifted]"
+     ],
+     "bonded_stats": [
+      {
+       "id": "attack_damage_+%_while_shapeshifted",
+       "local": false
+      }
+     ],
+     "stat_text": [
+      "[Allies|Allies] in your [Presence|Presence] deal 12 to 18 added [Attack|Attack] [Physical|Physical] Damage"
+     ],
+     "stats": [
+      {
+       "id": "allies_in_presence_attack_minimum_added_physical_damage",
+       "local": false
+      },
+      {
+       "id": "allies_in_presence_attack_maximum_added_physical_damage",
+       "local": false
+      }
+     ],
+     "target": [
+      "Sceptres"
+     ]
+    }
+   },
+   "type_id": "Idol",
+   "type_name": "[Idol]"
+  },
+  "Metadata/Items/SoulCores/AmanamusGaze": {
+   "categories": {
+    "Body Armour": {
+     "stat_text": [
+      "+2 to [Armour] per 1 [Spirit]"
+     ],
+     "stats": [
+      {
+       "id": "armour_+_per_1_spirit",
+       "local": false
+      }
+     ],
+     "target": [
+      "Body Armours"
+     ]
+    },
+    "Boots": {
+     "stat_text": [
+      "1% increased Movement Speed per 15 [Spirit], up to a maximum of 40%\nOther Modifiers to Movement Speed except for [Sprint|Sprinting] do not apply"
+     ],
+     "stats": [
+      {
+       "id": "abyss_socketable_movement_speed_is_only_base_+%_per_15_spirit_up_to_+40%",
+       "local": false
+      }
+     ],
+     "target": [
+      "Boots"
+     ]
+    },
+    "Helmet": {
+     "stat_text": [
+      "Remove a [DamagingAilments|Damaging Ailment] when you use a [Command] Skill"
+     ],
+     "stats": [
+      {
+       "id": "remove_damaging_ailment_on_using_command_skill",
+       "local": false
+      }
+     ],
+     "target": [
+      "Helmets"
+     ]
+    }
+   },
+   "limit": "1 [Ancient|Ancient Augment]",
+   "required_level": 60,
+   "type_id": "AbyssalEye",
+   "type_name": "[AbyssalEye|Abyssal Eye]"
+  },
+  "Metadata/Items/SoulCores/SoulCoreBleed": {
+   "categories": {
+    "Helmet": {
+     "stat_text": [
+      "25% increased [Pinned|Pin] Duration"
+     ],
+     "stats": [
+      {
+       "id": "pin_duration_+%",
+       "local": false
+      }
+     ],
+     "target": [
+      "Helmets"
+     ]
+    },
+    "Martial Weapon": {
+     "stat_text": [
+      "40% increased [BuffMagnitude|Magnitude] of [Bleeding|Bleeding] you inflict"
+     ],
+     "stats": [
+      {
+       "id": "base_bleeding_effect_+%",
+       "local": false
+      }
+     ],
+     "target": "[MartialWeapon|Martial Weapon]"
+    }
+   },
+   "limit": "1",
+   "type_id": "SoulCore",
+   "type_name": "[SoulCore|Soul Core]"
+  },
+  "Metadata/Items/SoulCores/IdolSpecial7": {
+   "categories": {
+    "Buckler": {
+     "bonded_stat_text": [
+      "30% increased [Parry] Range"
+     ],
+     "bonded_stats": [
+      {
+       "id": "active_block_maximum_distance_+%",
+       "local": false
+      }
+     ],
+     "stats": [
+      {
+       "id": "companions_gain_onslaught_when_you_parry",
+       "local": false
+      }
+     ],
+     "target": [
+      "Bucklers"
+     ]
+    },
+    "Sceptre": {
+     "bonded_stat_text": [
+      "[Companion|Companions] have 30% increased Area of Effect"
+     ],
+     "bonded_stats": [
+      {
+       "id": "companion_area_of_effect_+%",
+       "local": false
+      }
+     ],
+     "stat_text": [
+      "[Companion|Companions] in your [Presence] gain 1 [Rage] on hit"
+     ],
+     "stats": [
+      {
+       "id": "companions_in_presence_gain_x_rage_on_hit",
+       "local": false
+      }
+     ],
+     "target": [
+      "Sceptres"
+     ]
+    },
+    "Shield": {
+     "bonded_stat_text": [
+      "+3% to maximum [Block] chance"
+     ],
+     "bonded_stats": [
+      {
+       "id": "additional_maximum_block_%",
+       "local": false
+      }
+     ],
+     "stat_text": [
+      "15% increased [Block] chance while your [Companion] is in your [Presence]"
+     ],
+     "stats": [
+      {
+       "id": "block_chance_+%_while_companion_in_presence",
+       "local": false
+      }
+     ],
+     "target": "Shields"
+    }
+   },
+   "limit": "1",
+   "required_level": 50,
+   "type_id": "Idol",
+   "type_name": "[Idol]"
+  },
+  "Metadata/Items/SoulCores/NotInGame": {
+   "categories": {
+    "Helmet": {
+     "stat_text": [
+      "+1 to Test"
+     ]
+    }
+   },
+   "type_name": "[Rune|Rune]",
+   "type_id": "Rune"
+  }
+ },
+ "base_items": {
+  "Metadata/Items/SoulCores/RuneFire": {
+   "name": "Desert Rune",
+   "item_class": "SoulCore",
+   "release_state": "released"
+  },
+  "Metadata/Items/SoulCores/RuneWarpingMarksmanInfluence": {
+   "name": "Kolr's Hunt",
+   "item_class": "SoulCore",
+   "release_state": "released"
+  },
+  "Metadata/Items/SoulCores/TalismanBear": {
+   "name": "Bear Idol",
+   "item_class": "SoulCore",
+   "release_state": "released"
+  },
+  "Metadata/Items/SoulCores/AmanamusGaze": {
+   "name": "Amanamu's Gaze",
+   "item_class": "SoulCore",
+   "release_state": "released"
+  },
+  "Metadata/Items/SoulCores/SoulCoreBleed": {
+   "name": "Soul Core of Opiloti",
+   "item_class": "SoulCore",
+   "release_state": "released"
+  },
+  "Metadata/Items/SoulCores/IdolSpecial7": {
+   "name": "Idol of Silk",
+   "item_class": "SoulCore",
+   "release_state": "released"
+  },
+  "Metadata/Items/SoulCores/NotInGame": {
+   "name": "[DNT] Test Rune",
+   "item_class": "SoulCore",
+   "release_state": "released"
+  }
+ }
+}

@@ -4,7 +4,8 @@ exports already in the repo (modlists.json, regexdata.json, mapdata.json, triald
 text), and a few names that live in the app's code (soe2/ritualaltars.py, medallions.py, vaallens_plan.py, moneymakers.py,
 waystone.py). A125: the passive tree from passivedata.json, tools/build_passivedata.py and tools/gamedb_passives.py.
 The Atlas passive tree from atlasdata.json, tools/build_atlasdata.py and tools/gamedb_atlas.py. The waystone mods'
-tiers and what they add from mapmoddata.json, tools/build_mapmoddata.py and tools/gamedb_mapmods.py.
+tiers and what they add from mapmoddata.json, tools/build_mapmoddata.py and tools/gamedb_mapmods.py. Socketables
+from socketdata.json, tools/build_socketdata.py and tools/gamedb_socketables.py.
 No community opinions (ratings, tier lists, "why" lines) and nothing is looked up when the app runs.
 
     py tools/build_gamedb.py                 build, verify, write gamedb.json (refuses to write if a check fails)
@@ -69,6 +70,7 @@ import gamedb_atlas  # noqa: E402 - after the path setup above
 import gamedb_mapmods  # noqa: E402 - after the path setup above
 import gamedb_passives  # noqa: E402 - after the path setup above
 import gamedb_samples  # noqa: E402 - after the path setup above
+import gamedb_socketables  # noqa: E402 - after the path setup above
 from gamedb_samples import SAMPLES  # noqa: E402 - after the path setup above
 
 
@@ -129,7 +131,8 @@ class Build:
         self.altars()
         self.leagues()
         self.passives()
-        self.atlas()
+        self.from_file("atlasdata.json", gamedb_atlas.rows)
+        self.from_file("socketdata.json", gamedb_socketables.rows)
         self.samples_check()
         self.finish()
         return self
@@ -482,15 +485,15 @@ class Build:
         self.versions["passivedata.json"] = pd.get("game_version")
         self.rows.extend(gamedb_passives.rows(pd))
 
-    # ---------------------------------------------------------------- Atlas passive tree
-    def atlas(self):
-        """From atlasdata.json, tools/build_atlasdata.py: every Atlas tree node with stats, in one category."""
-        if not os.path.isfile(repo_file(self.root, "atlasdata.json")):
-            self.bad("atlasdata.json is missing - run: py tools/build_atlasdata.py <RePoE poe2 data>")
+    # ---------------------------------------------------------------- Atlas tree, socketables: RePoE build inputs
+    def from_file(self, name, rows):
+        """A build input kept in data/ only, from tools/build_<name>.py, made into rows by rows(data)."""
+        if not os.path.isfile(repo_file(self.root, name)):
+            self.bad(f"{name} is missing - run: py tools/build_{name[:-5]}.py <RePoE poe2 data>")
             return
-        ad = read_json(self.root, "atlasdata.json")
-        self.versions["atlasdata.json"] = ad.get("game_version")
-        self.rows.extend(gamedb_atlas.rows(ad))
+        d = read_json(self.root, name)
+        self.versions[name] = d.get("game_version")
+        self.rows.extend(rows(d))
 
     # ---------------------------------------------------------------- real-game samples, tools/gamedb_samples.py
     def load_samples(self):
@@ -511,7 +514,7 @@ class Build:
                     self.bad(f"row {r.get('id')}: empty {f}")
             if BLACKLIST.search(" ".join(str(r.get(f, "")) for f in ("source", "text", "tags"))):
                 self.bad(f"row {r['id']}: source is on the blacklist (game8 / fextralife are AI-written and wrong)")
-            if r["group"] not in GROUPS:
+            if r["group"] not in GROUPS + (gamedb_socketables.GROUP,):   # socketables join searchdata's category
                 self.bad(f"row {r['id']}: unknown group {r['group']}")
         for h in self.hide:
             if h not in ids:
@@ -522,7 +525,7 @@ class Build:
     def output(self):
         return {"version": SCHEMA, "game_version": self.current,
                 "source": "RePoE exports (modlists.json, regexdata.json, mapdata.json), gamedata.json, searchdata.json, "
-                          "Path of Building's passive tree, RePoE's Atlas tree and the app's own names; tools/build_gamedb.py",
+                          "Path of Building's passive tree, RePoE's Atlas tree and socketables and the app's own names; tools/build_gamedb.py",
                 "order": list(GROUPS), "nolink": list(GROUPS), "rows": self.rows}
 
 

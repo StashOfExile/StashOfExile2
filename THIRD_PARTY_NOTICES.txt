@@ -46,8 +46,9 @@ from RePoE's export (above). gamedb.json and gamedb_hide.json (Game Search's off
 are built from those files and from gamedata.json, searchdata.json and regexdata.json, each noticed in this file.
 Game Search's Atlas Passives come from data/atlasdata.json, tools/build_atlasdata.py, which reads RePoE's export above,
 passive_skill_trees/Atlas.json. Its Map Modifiers' tiers and the lines each adds to a waystone come from
-data/mapmoddata.json, tools/build_mapmoddata.py, from the same export's mods.json. The game data belongs to Grinding
-Gear Games.
+data/mapmoddata.json, tools/build_mapmoddata.py, from the same export's mods.json. Its socketables, each with what it
+adds in each kind of gear, come from data/socketdata.json, tools/build_socketdata.py, from the same export's
+augments.json and base_items.json. The game data belongs to Grinding Gear Games.
 
 ------------------------------------------------------------------------------
 data/atlas_trees/*.json (the Atlas trees in Farming Strategies, tools/build_atlastrees.py): each mechanic Atlas tree's

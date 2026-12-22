@@ -29,7 +29,7 @@ from soe2 import config, gamesearch, names                 # noqa: E402
 from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 
 FILES = ("gamedata.json", "searchdata.json", "modlists.json", "regexdata.json", "mapdata.json", "trialdata.json", "anointdata.json", "atlasmasters.json",
-         "passivedata.json", "atlasdata.json", "mapmoddata.json",
+         "passivedata.json", "atlasdata.json", "mapmoddata.json", "socketdata.json",
          "campaign.json", "crafthelper.json", "soe2/moneymakers.py", "soe2/waystone.py", "soe2/vaallens_plan.py",
          "soe2/medallions.py", "soe2/ritualaltars.py", "soe2/sekhemas.json", "tests/fixtures/gamedb_samples.txt")
 
