@@ -37,7 +37,7 @@ SHIPPED = ("anointdata.json", "atlasmasters.json", "bossdata.json", "campaign.js
 PROJECT_ONLY = ("data_manifest.json", "data_sources.json", "trialdata.json", "learnedmods.json")
 PACKED = tuple(n for n in SHIPPED if n not in PROJECT_ONLY)   # packed inside the app by the build lists
 # A125: build inputs kept only in data/, with no top folder copy: no app reads them, the daily data never sends them
-DATA_ONLY = ("passivedata.json",)
+DATA_ONLY = ("passivedata.json", "atlasdata.json", "mapmoddata.json", "socketdata.json")
 _cache = {}
 _lock = threading.Lock()
 

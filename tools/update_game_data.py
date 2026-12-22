@@ -72,7 +72,9 @@ def steps(a):
                 ("tierdata.json", ["tools/build_tierdata.py", r], "repoe"),
                 ("trialdata.json", ["tools/build_trialdata.py", r, repo_path("trialdata.json")], "repoe"),
                 ("mapdata.json", ["tools/build_mapdata.py", os.path.join(r, "world_areas.json")], "repoe"),
-                ("bossdata.json", ["tools/build_bossdata.py", r], "repoe")]
+                ("bossdata.json", ["tools/build_bossdata.py", r], "repoe"),
+                ("mapmoddata.json", ["tools/build_mapmoddata.py", r, repo_path("mapmoddata.json")], "repoe"),
+                ("socketdata.json", ["tools/build_socketdata.py", r, repo_path("socketdata.json")], "repoe")]
     if r:                                            # owner, 12 Dec: the game's bases from RePoE, every run
         out.append(("gamedata.json", ["tools/build_gamebases.py", r, repo_path("gamedata.json")] + (["--pob", p] if p else []) +
                     (["--ee2", e] if e else []), "ee2 stats, then repoe and pob bases" if e else "repoe, then pob"))
@@ -97,6 +99,7 @@ def steps(a):
         if os.path.exists(os.path.join(r, "passive_skill_trees", "Atlas.json")):
             out.append(("data/atlas_trees", ["tools/build_atlastrees.py", r, os.path.join("data", "atlas_trees")],
                         "repoe"))
+            out.append(("atlasdata.json", ["tools/build_atlasdata.py", r, repo_path("atlasdata.json")], "repoe"))
     if r:                                            # A49: Game Search's main list, from RePoE, before gamedb reads it
         out.append(("searchdata.json", ["tools/build_searchdata.py", "--repoe", r], "repoe"))
     out.append(("gamedb.json", ["tools/build_gamedb.py"], "the files above"))
@@ -127,6 +130,13 @@ def items(name, data):
         return dict(data.get("bases") or {})
     if name == "passivedata.json":                   # A125: tree nodes by id; gamedb.json keeps the gone rows
         return {str(n["id"]): n for n in data.get("nodes") or [] if isinstance(n, dict) and "id" in n}
+    if name == "atlasdata.json":                     # Atlas tree nodes by id; gamedb.json keeps the gone rows
+        return {str(n["id"]): n for n in data.get("nodes") or [] if isinstance(n, dict) and "id" in n}
+    if name == "mapmoddata.json":                    # waystone mod tiers by id; gamedb.json keeps the gone rows
+        return {t["id"]: t for f in data.get("mods") or [] if isinstance(f, dict)
+                for t in f.get("tiers") or [] if isinstance(t, dict) and "id" in t}
+    if name == "socketdata.json":                    # socketables by base id; gamedb.json keeps the gone rows
+        return {r["id"]: r for r in data.get("items") or [] if isinstance(r, dict) and "id" in r}
     if name == "cxnames.json":                       # {game id: name}
         return {k: v for k, v in data.items() if isinstance(v, str)}
     if name == "tierdata.json":

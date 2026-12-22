@@ -64,6 +64,8 @@ assert app.gs_cards.winfo_ismapped() and not app.gs_text.winfo_ismapped()       
 assert "Waystone (Tier 15)" in app.gs_cards.texts()
 assert "Waystone Drop Chance" in drawn()
 assert not any(h[4][0] == "wiki" for h in app.gs_cards._hits)                      # (database rows have no wiki link)
+app.gs_pick(names.MAP_MODS_GROUP)                  # the waystone mods have their own category
+pump()
 app.gs_q.set("painful")
 app._gs_go()
 pump()
@@ -74,7 +76,8 @@ r = app.gs_last[0]
 app.gs_toggle(r["n"] + "|" + r["g"])
 pump()
 t = drawn()
-assert "Source: regexdata.json waystone · Game 0.5.5" in t, t
+assert "Source: regexdata.json waystone + mapmoddata.json · Game 0.5.5" in t, t
+assert "15–19" in t and "more Waystones found in Area" in " ".join(t.split()), t   # its tiers and what it adds
 assert "Row id" not in t and "Trade stat" not in t and "explicit.stat_" not in t, t     # (not drawn: right-click copies the id)
 rid = r["id"]
 assert rid == "waystone/mod/increased-monster-damage" and app.gs_cards.row_at(type("E", (), {"y": 5})) is not None

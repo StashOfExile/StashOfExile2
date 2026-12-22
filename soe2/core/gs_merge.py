@@ -11,7 +11,7 @@ keeps one category in "g", lists the others in "also", and keeps every line and 
   merge(rows)          -> (rows, change rows): one row per thing, and every Changed in or Removed in row as it was,
                           for the Changes view"""
 
-from ..names import PASSIVE_GROUPS
+from ..names import ATLAS_GROUP, PASSIVE_GROUPS
 
 CHANGE_GROUPS = ("Changed in ", "Removed in ")
 GEM_GROUPS = {"Skill Gems": "skill gem", "Support Gems": "support gem", "Spirit Gems": "spirit gem"}
@@ -21,7 +21,8 @@ GEM_CLASS = {"Skill Gem": "Skill Gems", "active": "Skill Gems", "Support Gem": "
 # categories whose rows are each their own sort of thing: a Trial of the Sekhemas boon is never the gem of its name.
 # A125: a passive is never the weapon of its name - Greatsword, Morning Star, Piercing Claw
 OWN_GROUPS = ("Trial of the Sekhemas", "Atlas Masters", "Pinnacles & Areas", "Ritual Altars", "Leagues",
-              "Anoints") + PASSIVE_GROUPS
+              "Anoints") + PASSIVE_GROUPS + (ATLAS_GROUP,)
+TREE_GROUPS = PASSIVE_GROUPS + (ATLAS_GROUP,)        # a tree node's stats are in its key: small nodes share a name
 OWN_CLASSES = ("Temple Room", "Wager", "Area", "Waystone Header Number", "Keyword")
 MOD_WORDS = ("Prefix", "Suffix", "Corrupted", "Modifier")
 
@@ -72,7 +73,7 @@ def key(row):
     does a passive's: small passives of one name have different stats."""
     k = kind(row)
     name = " ".join(str(row.get("n") or "").lower().split())
-    return (name, k, row.get("t") or "") if k == "mod" or k in PASSIVE_GROUPS else (name, k)
+    return (name, k, row.get("t") or "") if k == "mod" or k in TREE_GROUPS else (name, k)
 
 
 def _also(row, groups):

@@ -1,0 +1,232 @@
+{
+ "MapMonsterDamageAsFire1": {
+  "domain": "area",
+  "generation_type": "prefix",
+  "name": "Infernal",
+  "text": "Monsters deal (5-9)% of Damage as Extra Fire\n15% more [Waystone|Waystones] found in Area\nMonsters have 16% more [MonsterEffectiveness|Effectiveness]",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "map_key_low",
+    "weight": 1
+   },
+   {
+    "tag": "default",
+    "weight": 0
+   }
+  ],
+  "type": "MapMonsterDamageAsFire",
+  "groups": [
+   "MapMonsterFireDamage"
+  ]
+ },
+ "MapMonsterDamageAsFire2": {
+  "domain": "area",
+  "generation_type": "prefix",
+  "name": "Infernal",
+  "text": "Monsters deal (10-14)% of Damage as Extra Fire\n15% more [Waystone|Waystones] found in Area\nMonsters have 16% more [MonsterEffectiveness|Effectiveness]",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "map_key_medium",
+    "weight": 1
+   },
+   {
+    "tag": "default",
+    "weight": 0
+   }
+  ],
+  "type": "MapMonsterDamageAsFire",
+  "groups": [
+   "MapMonsterFireDamage"
+  ]
+ },
+ "MapMonsterDamageAsFire3": {
+  "domain": "area",
+  "generation_type": "prefix",
+  "name": "Infernal",
+  "text": "Monsters deal (15-19)% of Damage as Extra Fire\n15% more [Waystone|Waystones] found in Area\nMonsters have 16% more [MonsterEffectiveness|Effectiveness]",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "map_key_high",
+    "weight": 1
+   },
+   {
+    "tag": "default",
+    "weight": 0
+   }
+  ],
+  "type": "MapMonsterDamageAsFire",
+  "groups": [
+   "MapMonsterFireDamage"
+  ]
+ },
+ "MapMonsterDamageAsFire4": {
+  "domain": "area",
+  "generation_type": "prefix",
+  "name": "Infernal",
+  "text": "Monsters deal (20-24)% of Damage as Extra Fire\n15% more [Waystone|Waystones] found in Area\nMonsters have 16% more [MonsterEffectiveness|Effectiveness]",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "map_key_highest",
+    "weight": 1
+   },
+   {
+    "tag": "default",
+    "weight": 0
+   }
+  ],
+  "type": "MapMonsterDamageAsFire",
+  "groups": [
+   "MapMonsterFireDamage"
+  ]
+ },
+ "MapMonsterArmoured1": {
+  "domain": "area",
+  "generation_type": "suffix",
+  "name": "of Enduring",
+  "text": "Monsters are [MonsterExtraArmour1|Armoured]\n15% more [Waystone|Waystones] found in Area\n18% more [Rarity|Magic and Rare] Monsters\nRare Monsters have 18% more chance of [MonsterModifiers|Monster Modifiers]",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "default",
+    "weight": 1
+   }
+  ],
+  "type": "MapMonsterArmoured",
+  "groups": [
+   "MapMonstersArmoured"
+  ]
+ },
+ "MapMonsterSpeedIncrease1": {
+  "domain": "area",
+  "generation_type": "unique",
+  "name": "Fleeting",
+  "text": "Monsters have (10-15)% increased [Attack], Cast and Movement Speed\n25% more [Waystone|Waystones] found in Area\n9% more Pack size",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "map_key_low",
+    "weight": 1
+   },
+   {
+    "tag": "default",
+    "weight": 0
+   }
+  ],
+  "type": "MapMonsterSpeedIncrease",
+  "groups": [
+   "MapMonsterFast"
+  ]
+ },
+ "MapMonsterSpeedIncrease3": {
+  "domain": "area",
+  "generation_type": "prefix",
+  "name": "Fleeting",
+  "text": "Monsters have (10-15)% increased [Attack], Cast and Movement Speed\n25% more [Waystone|Waystones] found in Area\n9% more Pack size",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "map_key_high",
+    "weight": 1
+   },
+   {
+    "tag": "default",
+    "weight": 0
+   }
+  ],
+  "type": "MapMonsterSpeedIncrease",
+  "groups": [
+   "MapMonsterFast"
+  ]
+ },
+ "MapMonstersCurseEffectOnSelf1": {
+  "domain": "area",
+  "generation_type": "suffix",
+  "name": "of Hexwarding",
+  "text": "(30-20)% less [BuffEffect|effect] of [Curse|Curses] on Monsters\n10% more [Waystone|Waystones] found in Area\n10% more [Rarity] of Items found in this Area",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "map_key_low",
+    "weight": 1
+   },
+   {
+    "tag": "default",
+    "weight": 0
+   }
+  ],
+  "type": "MapMonstersCurseEffectOnSelf",
+  "groups": [
+   "MapMonstersCurseEffectOnSelfFinal"
+  ]
+ },
+ "MonsterIsHexproof1": {
+  "domain": "monster",
+  "generation_type": "suffix",
+  "name": "of Hexproof",
+  "text": "[Hexproof]",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "default",
+    "weight": 1
+   }
+  ],
+  "type": "MonsterHexproof",
+  "groups": [
+   "MonsterImmuneToCurses"
+  ]
+ },
+ "IncreasedLife1": {
+  "domain": "item",
+  "generation_type": "prefix",
+  "name": "Hale",
+  "text": "+(10-19) to maximum Life",
+  "required_level": 1,
+  "spawn_weights": [
+   {
+    "tag": "body_armour",
+    "weight": 1
+   },
+   {
+    "tag": "shield",
+    "weight": 1
+   },
+   {
+    "tag": "helmet",
+    "weight": 1
+   },
+   {
+    "tag": "gloves",
+    "weight": 1
+   },
+   {
+    "tag": "boots",
+    "weight": 1
+   },
+   {
+    "tag": "belt",
+    "weight": 1
+   },
+   {
+    "tag": "amulet",
+    "weight": 1
+   },
+   {
+    "tag": "ring",
+    "weight": 1
+   },
+   {
+    "tag": "default",
+    "weight": 0
+   }
+  ],
+  "type": "IncreasedLife",
+  "groups": [
+   "IncreasedLife"
+  ]
+ }
+}

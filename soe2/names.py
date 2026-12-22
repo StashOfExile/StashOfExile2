@@ -190,8 +190,12 @@ SOCKETABLES_PAGES = ("Runes", "Kalguuran Runes", "Soul Cores", "Idols", "Ancient
 # Title Case. gamedb.json, Game Search and the build tool all use exactly these.
 # A125, owner's OK 22 Dec 2026: the passive tree's five categories
 PASSIVE_GROUPS = ("Passives", "Notable Passives", "Keystones", "Ascendancy Passives", "Campaign Passives")
-GAME_SEARCH_GROUPS = ("Tablets", "Waystones", "Atlas Masters", "Vaal Temple", "Pinnacles & Areas",
-                      "Trial of the Sekhemas", "Trial of Chaos", "Ritual Altars", "Leagues") + PASSIVE_GROUPS
+# owner's OK pending: every Atlas passive tree node, from RePoE's Atlas.json
+ATLAS_GROUP = "Atlas Passives"
+# owner's OK pending: the waystone prefixes and suffixes, each with its tiers and what it adds to the waystone
+MAP_MODS_GROUP = "Map Modifiers"
+GAME_SEARCH_GROUPS = ("Tablets", "Waystones", MAP_MODS_GROUP, "Atlas Masters", "Vaal Temple", "Pinnacles & Areas",
+                      "Trial of the Sekhemas", "Trial of Chaos", "Ritual Altars", "Leagues") + PASSIVE_GROUPS + (ATLAS_GROUP,)
 
 OLD = {
     "When you click X": "Close to system tray",     # 3.4.0 owner: one tray setting, an ON | OFF switch
