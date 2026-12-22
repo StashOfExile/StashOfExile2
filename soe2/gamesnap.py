@@ -15,6 +15,8 @@ import os
 import re
 import threading
 
+from .names import PASSIVE_GROUPS
+
 _lock = threading.Lock()
 _cache = {}
 NAME = re.compile(r"^poe2-(.+)\.json\.gz$")
@@ -288,7 +290,33 @@ def change_rows(path=None, picked=None):
         add(n, gem_kind(ng[n]), "Changed", ch)
     for n in cmp["new_gems"]:
         add(n, gem_kind(ng[n]), "New", [("new", ng[n].get("text") or "", "")])
+    for c in passive_changes(ov, nv, path):             # owner, 22 Dec 2026: passive history
+        add(c["name"], c.get("class") or "", c["status"], _passive_chg(c))
+        rows[-1].update(of=c.get("group"), id=c["key"])
     return rows
+
+
+def passive_history(path=None):
+    """The passive history the newest snapshot keeps, tools/build_passhist.py, or {}."""
+    vs = versions(path)
+    return (load(vs[-1], path).get("passives") or {}) if vs else {}
+
+
+def passive_changes(old, new, path=None):
+    """The passives changed or new after patch old, up to new: soe2/core/passhist.py's changes."""
+    from .core import passhist
+    vs = versions(path)
+    return passhist.changes(passive_history(path), old, new, vs[-1]) if vs else []
+
+
+def _passive_chg(c):
+    """A passive's change as a Changed in row writes it: (kind, now, was)."""
+    if c["status"] == "New":
+        return [("new", x, "") for x in c["lines"]]
+    from .core import patchdiff
+    word = {"changed": "changed", "added": "new", "removed": "removed"}
+    return [(word[k], b if k != "removed" else a, a if k == "changed" else "")
+            for k, a, b in patchdiff.align(c["old"], c["lines"]) if k != "same"]
 
 
 def removed_group(path=None, picked=None):
@@ -315,6 +343,12 @@ def removed_rows(path=None, picked=None, present=(), gone_rows=()):
                      "lt": (name + " " + " ".join(lines)).lower(), "chg": [("removed", "", x) for x in lines],
                      "chg_status": "Removed", "vs": (ov, nv), "labels": (lo, ln), "of": of})
         seen.add(name)
+    from .core import passhist
+    for c in passhist.gone(passive_history(path), ov, nv, versions(path)[-1]):    # owner, 22 Dec 2026
+        rows.append({"n": c["name"], "g": group, "c": c.get("class") or "", "k": "removed", "t": "",
+                     "ln": c["name"].lower(), "lk": "removed", "lt": (c["name"] + " " + " ".join(c["lines"])).lower(),
+                     "chg": [("removed", "", x) for x in c["lines"]], "chg_status": "Removed", "vs": (ov, nv),
+                     "labels": (lo, ln), "of": c.get("group"), "id": c["key"]})
     for r in gone_rows:
         if short(r.get("gone") or "") == short(nv) and r.get("n") not in seen:
             rows.append(dict(r, g=group, of=r.get("g"), _card=None))
@@ -359,6 +393,9 @@ def lines_at(row, patch, path=None):
         if at != vs[-1] and patchdiff.changed_between(top, patch, at):
             return patchdiff.unique_lines_at(top, patch, vs[-1])
         return patchdiff.unique_lines_at((load(at, path).get("uniques") or {}).get(name), patch, at)
+    if group in PASSIVE_GROUPS:                        # owner, 22 Dec 2026: from the newest snapshot's history
+        from .core import passhist
+        return passhist.lines_at(passive_history(path), row.get("id"), row.get("lines"), patch, vs[-1])
     if group in GEM_GROUPS and patch in vs:
         g = (load(patch, path).get("gems") or {}).get(name)
         if g is None:

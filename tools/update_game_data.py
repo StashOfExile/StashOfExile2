@@ -220,6 +220,27 @@ def refresh_unique_history(pob, folder=None):
     return f"- unique history, {vs[-1]}: {said.split(': ', 1)[-1]}"
 
 
+def refresh_passive_history(pob, folder=None):
+    """Owner, 22 Dec 2026: the newest snapshot's passive history, from the run's own Path of Building checkout and the
+    passivedata.json this run built. -> a report line; a failure is a report line too, never a failed run."""
+    folder = folder or SNAP_DIR
+    from soe2 import gamesnap
+    vs = gamesnap.versions(folder)
+    pd = repo_file(ROOT, "passivedata.json")
+    if not vs or not os.path.exists(pd):
+        return "- passive history: no snapshot or passivedata.json to build it from"
+    path = os.path.join(folder, f"poe2-{vs[-1]}.json.gz")
+    try:
+        res = subprocess.run([PY, os.path.join(TOOLS, "build_passhist.py"), path, pob, pd], cwd=ROOT,
+                             capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"- passive history: {vs[-1]} kept, the build did not run: {type(e).__name__}"
+    said = (res.stdout.strip().splitlines() or res.stderr.strip().splitlines() or [""])[-1]
+    if res.returncode != 0:
+        return f"- passive history: {vs[-1]} kept. {said[-300:]}"
+    return f"- passive history, {vs[-1]}: {said.split(': ', 1)[-1]}"
+
+
 def keep_missing(name, old, new, version, moved=()):
     """Put back what the new build left out, marked with the version it went missing in. Returns how many.
     moved: keys that now live in another file, such as the socketables gamedb.json holds: they stay out."""
@@ -364,6 +385,7 @@ def main(argv=None):
         print(f"  {name:18} from {need}")
     if a.pob:
         print(f"  {'unique history':18} from pob, into the newest snapshot")
+        print(f"  {'passive history':18} from pob's trees, into the newest snapshot")
     if a.dry:
         return 0
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -419,6 +441,7 @@ def main(argv=None):
             report.append(f"- changed values, {sc[0]} → {sc[1]}: {sc[2]} uniques, {sc[3]} gems, {sc[4]} mods")
     if not stopped and a.pob:                         # after the snapshot step: a new patch's snapshot is the newest
         report.append(refresh_unique_history(a.pob))
+        report.append(refresh_passive_history(a.pob))
     check_root_copies.fix(ROOT)
     if changed:
         bump([n for n in changed if n not in DATA_ONLY])  # a build input in data/ only has no number to raise

@@ -63,27 +63,43 @@ def cards(rows, terms=()):
     return sorted(out, key=lambda c: c["n"].lower())
 
 
-def chips(pair=None, terms=()):
-    """-> (new entry names, removed entry names) for the patches picked: uniques and gems, by name, without the
-    game's developer-only entries. pair: the two versions, older first; the two newest when None."""
+def _passives(pair, path):
+    """-> (new passive names, removed passive names) for the patches picked, from the passive history."""
+    from .. import gamesnap
+    from . import passhist
+    vs = gamesnap.versions(path)
+    if not vs:
+        return [], []
+    hist = gamesnap.passive_history(path)
+    return ([c["name"] for c in passhist.changes(hist, pair[0], pair[1], vs[-1]) if c["status"] == "New"],
+            [c["name"] for c in passhist.gone(hist, pair[0], pair[1], vs[-1])])
+
+
+def chips(pair=None, terms=(), path=None):
+    """-> (new entry names, removed entry names) for the patches picked: uniques, gems and passives, by name, without
+    the game's developer-only entries. pair: the two versions, older first; the two newest when None."""
     from .. import gamesnap
     from ..gamesearch_clean import is_dev_name
-    two = pair or gamesnap.pick_pair(gamesnap.versions())
+    two = pair or gamesnap.pick_pair(gamesnap.versions(path))
     if not two:
         return [], []
-    cmp = gamesnap.compare(gamesnap.load(two[0]), gamesnap.load(two[1]))
+    cmp = gamesnap.compare(gamesnap.load(two[0], path), gamesnap.load(two[1], path))
+    pn, pg = _passives(two, path)
 
     def keep(names):
         return sorted({n for n in names if n and not is_dev_name(n) and all(t in n.lower() for t in terms)},
                       key=str.lower)
-    return keep(cmp["new_uniques"] + cmp["new_gems"]), keep(cmp["gone_uniques"] + cmp["gone_gems"])
+    return keep(cmp["new_uniques"] + cmp["new_gems"] + pn), keep(cmp["gone_uniques"] + cmp["gone_gems"] + pg)
 
 
-def chip_kinds(pair):
-    """{name: "unique" | "gem"} for the new and removed entries of the patches picked: a chip names its entry only."""
+def chip_kinds(pair, path=None):
+    """{name: "unique" | "gem" | "passive"} for the new and removed entries of the patches picked: a chip names its
+    entry only."""
     from .. import gamesnap
-    cmp = gamesnap.compare(gamesnap.load(pair[0]), gamesnap.load(pair[1]))
-    out = {n: "gem" for n in cmp["new_gems"] + cmp["gone_gems"]}
+    cmp = gamesnap.compare(gamesnap.load(pair[0], path), gamesnap.load(pair[1], path))
+    pn, pg = _passives(pair, path)
+    out = {n: "passive" for n in pn + pg}
+    out.update({n: "gem" for n in cmp["new_gems"] + cmp["gone_gems"]})
     out.update({n: "unique" for n in cmp["new_uniques"] + cmp["gone_uniques"]})
     return out
 
