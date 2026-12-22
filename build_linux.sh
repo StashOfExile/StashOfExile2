@@ -4,8 +4,9 @@
 #   ./build_linux.sh              build, smoke-run the binary (Xvfb if there's no display), package
 #   SMOKE=0 ./build_linux.sh      no smoke run
 #   PYTHON=python3.12 ./build_linux.sh
-#   APPIMAGE=1 APPIMAGETOOL=/path/to/appimagetool ./build_linux.sh   also dist/StashOfExile2-<version>-x86_64.AppImage
-#                                                                    + dist/SHA256SUMS-appimage.txt
+#
+# The AppImage is linux/build_appimage.sh. It sources this file for PY, VER and PYI_ARGS, the one PyInstaller list,
+# and this file stops there when sourced.
 #
 # Tested setup: Arch + Hyprland (a player builds every release with this script). Run time (not bundled):
 #   sudo pacman -S tesseract tesseract-data-eng grim socat xdotool
@@ -15,7 +16,7 @@
 # for the smoke run xvfb-run (Debian / Ubuntu: xvfb) or a desktop session. The data files are the same as the Windows
 # build's --add-data list (build_uioverhaul.bat / release.yml) plus crafthelper.json.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "${BASH_SOURCE[0]}")"
 PY=${PYTHON:-python3}
 if ! "$PY" -c "import PyInstaller" >/dev/null 2>&1; then
   echo "PyInstaller isn't in $PY: making .venv-build, with the system's Tk"
@@ -48,6 +49,7 @@ PYI_ARGS=(--noconfirm --clean --name StashOfExile2 --collect-submodules soe2
   --exclude-module pystray._win32 --exclude-module pystray._darwin --exclude-module pystray._appindicator
   --exclude-module pystray._gtk --exclude-module gi --exclude-module winrt
   stashofexile2.py)
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then return 0; fi
 "$PY" -m PyInstaller --onefile "${PYI_ARGS[@]}"
 
 BIN=dist/StashOfExile2
@@ -68,46 +70,6 @@ if [ "${SMOKE:-1}" = "1" ]; then
   echo "$OUT" | grep -q "mapped=True" || { echo "Smoke run: the window didn't show"; exit 1; }
   run "$BIN" --check-linux || true
   rm -rf "$SMOKE_HOME"
-fi
-
-if [ "${APPIMAGE:-0}" = "1" ]; then
-  # The AppImage: the same app built as a folder, wrapped by appimagetool, MIT. APPIMAGETOOL names the tool's file;
-  # the release job downloads a pinned version and checks its sha256 first.
-  TOOL=${APPIMAGETOOL:-appimagetool}
-  command -v "$TOOL" >/dev/null || [ -x "$TOOL" ] || { echo "APPIMAGE=1 needs appimagetool: set APPIMAGETOOL to its file"; exit 1; }
-  "$PY" -m PyInstaller --onedir --distpath dist/onedir --workpath build/onedir "${PYI_ARGS[@]}"
-  AD=dist/StashOfExile2.AppDir
-  IMG="StashOfExile2-$VER-x86_64.AppImage"
-  rm -rf "$AD" "dist/$IMG" dist/SHA256SUMS-appimage.txt
-  mkdir -p "$AD/usr/lib" "$AD/usr/share/applications" "$AD/usr/share/icons/hicolor/256x256/apps"
-  cp -a dist/onedir/StashOfExile2 "$AD/usr/lib/StashOfExile2"
-  cp linux/appimage/AppRun "$AD/AppRun"
-  chmod +x "$AD/AppRun"
-  cp linux/appimage/stashofexile2.desktop "$AD/stashofexile2.desktop"
-  cp linux/appimage/stashofexile2.desktop "$AD/usr/share/applications/"
-  "$PY" -c "import sys; from PIL import Image; im = Image.open('stashofexile2.ico'); im.size = max(im.info.get('sizes', [im.size])); im.convert('RGBA').resize((256, 256)).save(sys.argv[1])" "$AD/stashofexile2.png"
-  cp "$AD/stashofexile2.png" "$AD/usr/share/icons/hicolor/256x256/apps/"
-  ln -sf stashofexile2.png "$AD/.DirIcon"
-  ARCH=x86_64 "$TOOL" --appimage-extract-and-run --no-appstream "$AD" "dist/$IMG"
-  chmod +x "dist/$IMG"
-  if [ "${SMOKE:-1}" = "1" ]; then
-    echo "Smoke run: $IMG --selftest"
-    SMOKE_HOME=$(mktemp -d)
-    run() { HOME="$SMOKE_HOME" XDG_RUNTIME_DIR="$SMOKE_HOME" timeout 120 "$@"; }
-    X=()
-    [ -n "${DISPLAY:-}" ] || X=(xvfb-run -a -s "-screen 0 1920x1080x24")
-    # With no FUSE on the machine, the AppImage runs from a folder it unpacks first: the same files, the same check
-    OUT=$(run "${X[@]}" "dist/$IMG" --selftest 2>&1) || OUT=$(run "${X[@]}" "dist/$IMG" --appimage-extract-and-run --selftest 2>&1) \
-      || { echo "$OUT"; echo "AppImage smoke run failed"; exit 1; }
-    echo "$OUT" | grep -E "^selftest:" || { echo "$OUT"; echo "AppImage smoke run: no window"; exit 1; }
-    echo "$OUT" | grep -q "mapped=True" || { echo "AppImage smoke run: the window didn't show"; exit 1; }
-    echo "$OUT" | grep -q "update saves=True, AppImage install=True, update picks StashOfExile2-99.0.0-x86_64.AppImage" \
-      || { echo "AppImage smoke run: the updater can't save next to the AppImage or picks the wrong file"; exit 1; }
-    rm -rf "$SMOKE_HOME"
-  fi
-  (cd dist && sha256sum "$IMG" > SHA256SUMS-appimage.txt)
-  echo "Built dist/$IMG ($(du -h "dist/$IMG" | cut -f1))"
-  cat dist/SHA256SUMS-appimage.txt
 fi
 
 PKG="StashOfExile2-$VER-linux"
