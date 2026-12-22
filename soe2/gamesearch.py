@@ -5,7 +5,7 @@ Search rules (same as the PoE2 Keyword Search page): every word must match; -wor
 phrases. Ranking: exact name, then name starts with it, then name contains it, then tags, then text."""
 import re
 
-from . import buglog, gamesearch_clean
+from . import buglog, gamecards, gamesearch_clean
 from .core import gs_merge
 from .config import APP_DIR
 
@@ -271,6 +271,14 @@ def parse(text):
     return terms, neg
 
 
+def kinds(it):
+    """r225: the row's kind tags in lower case, kept on the row: typing a kind finds its rows."""
+    k = it.get("lkd")
+    if k is None:
+        k = it["lkd"] = " · ".join(gamecards.kind_words(it)).lower()
+    return k
+
+
 def search(text):
     """-> [row] best first (all rows when nothing is typed)."""
     d = load()
@@ -280,7 +288,7 @@ def search(text):
         return list(d["rows"])
     out = []
     for it in d["rows"]:
-        hay = it["ln"] + " " + it["lk"] + " " + it["lt"]
+        hay = it["ln"] + " " + it["lk"] + " " + kinds(it) + " " + it["lt"]
         score, ok = 0, True
         for t in terms:
             if t not in hay:
@@ -292,7 +300,7 @@ def search(text):
                 score += 60
             elif t in it["ln"]:
                 score += 40
-            elif t in it["lk"]:
+            elif t in it["lk"] or t in kinds(it):
                 score += 10
             else:
                 score += 1

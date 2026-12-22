@@ -103,19 +103,19 @@ class RowHead(unittest.TestCase):
                "props": [["Kind", "Ascendancy Notable"], ["Class", "Huntress"], ["Ascendancy", "Ritualist"],
                          ["Reached by", "x"]]}
         pill, who, details = RH.head(row, "Huntress | Ritualist", [tuple(p) for p in row["props"]])
-        self.assertEqual((pill, who), ("Ascendancy Notable", "Huntress › Ritualist"))
+        self.assertEqual((pill, who), (("Ascendancy Notable",), "Huntress › Ritualist"))
         self.assertEqual(details, [("Reached by", "x")])
 
     def test_a_hidden_notable(self):
         props = [("Kind", "Notable"), ("Class", "Druid"), ("Ascendancy", "Oracle"), ("Hidden", "Yes")]
         pill, who, details = RH.head({"g": "Notable Passives", "db": True}, "Notable", props)
-        self.assertEqual((pill, who), ("Notable", "Druid › Oracle"))
+        self.assertEqual((pill, who), (("Notable",), "Druid › Oracle"))
         self.assertEqual(details, [("Hidden", "Yes")])
 
     def test_an_item_row_keeps_its_kind_and_props(self):
         props = [("Armour", "45")]
         self.assertEqual(RH.head({"g": "Armour"}, "Body Armour · Strength", props),
-                         ("Body Armour · Strength", "", props))
+                         (("Body Armour",), "Strength", props))
 
 
 @unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
