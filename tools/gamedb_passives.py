@@ -90,10 +90,11 @@ class Rows:
             f = self.folds.get(key)
             if f is None:
                 f = self.folds[key] = {"rec": rec, "name": name, "stats": stats, "cls": cls, "asc": asc,
-                                       "field": field, "ways": ways, "n": 0, "extra": extra, "own": own,
+                                       "field": field, "ways": ways, "n": 0, "extra": extra, "own": own, "ids": [],
                                        "id": f"passive/small/{slug(name, 60)}/{hashlib.md5(key.encode()).hexdigest()[:8]}"}
                 self.out.append(f)
             f["n"] += 1
+            f["ids"].append(rec["id"])
             return
         self.out.append(make_row(id_, name, GROUP[rec["kind"]], field, self.tags(rec, cls, asc, extra),
                                  self.parts(rec, name, stats, cls, asc, ways, own=own), self.src, self.ver))
@@ -140,6 +141,14 @@ def asc_sort_key(row):
     cls, _s, asc = row["class"].partition(" | ")
     kind = dict(row["props"]).get(WORDS["kind"], "")
     return cls, asc, RANK.get(kind, 3), row["name"].lower(), row["id"]
+
+
+def fold_ids(pd):
+    """{small passive row id: [the tree node ids it folds]}, for tools/build_passhist.py."""
+    b = Rows(pd)
+    for rec in pd.get("nodes") or ():
+        b.node(rec)
+    return {r["id"]: list(r["ids"]) for r in b.out if "rec" in r}
 
 
 def rows(pd):

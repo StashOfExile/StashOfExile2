@@ -17,6 +17,7 @@ ALLOWED = {
     "devastation": "two different notables an amulet can be anointed with, different stats and emotions",
     "the copper citadel": "two areas with their own area ids, the citadel and its quest version at level 75",
     "strike true": "two different notables an amulet can be anointed with, different stats and emotions",
+    "puppet master chance": "two different notables 1.0 removed, each with its own stats",
 }
 
 

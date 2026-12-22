@@ -355,7 +355,7 @@ class GameSearchTabs(GameSearchNotes):
             return self._gs_pv_none(row, old if lo is None else new)
         if a != self.gs_patches[0]:
             la = gamesnap.lines_at(row, a)
-            return {"lines": la} if la is not None else None
+            return {"lines": la} if la else None           # a passive not on that patch's tree: its card as it is
         return None
 
     @staticmethod
@@ -371,6 +371,6 @@ class GameSearchTabs(GameSearchNotes):
         says so on its card; other rows have nothing to compare."""
         from .. import gamesnap
         from ..core import gs_merge
-        if gs_merge.home_group(row) not in ("Unique Items",) + gamesnap.GEM_GROUPS:
+        if gs_merge.home_group(row) not in ("Unique Items",) + gamesnap.GEM_GROUPS + gamesnap.PASSIVE_GROUPS:
             return None
         return {"note": NO_DATA.format(patch=gamesnap.label(patch))}

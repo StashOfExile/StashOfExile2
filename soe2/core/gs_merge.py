@@ -148,6 +148,8 @@ def _target(base, row):
     hits = list(base.get(k[:2], ()))
     if k[1] == "mod":                                     # the very tier when its text is known, else a gone one
         hits = [b for b in hits if key(b) == k] or [b for b in hits if b.get("gone")]
+    if row.get("id"):                                     # a passive's change row knows its node
+        hits = [b for b in hits if b.get("id") == row["id"]] or hits
     if str(row.get("g")).startswith("Removed in "):
         hits = sorted(hits, key=lambda b: not b.get("gone"))
     return hits[0] if hits else None

@@ -11,7 +11,8 @@ Grinding Gear Games. A snapshot is never changed once made: a new game version g
     py tools/build_snapshot.py --uniques snapshots/poe2-<version>.json.gz <Path of Building PoE2 checkout>
 
 takes the snapshot's uniques from a newer checkout, only when that checkout's current uniques are for the snapshot's
-own patch, for a snapshot made while Path of Building was a patch behind.
+own patch, for a snapshot made while Path of Building was a patch behind. tools/build_passhist.py adds the newest
+snapshot's passive history the same way, owner 22 Dec 2026.
 
 soe2/gamesnap.py reads them and compares two of them."""
 import datetime
