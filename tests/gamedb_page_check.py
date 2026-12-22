@@ -90,7 +90,7 @@ app.gs_q.set("rusted cuirass")
 app._gs_go()
 pump()
 t = drawn()
-assert "Body Armour · Strength" in t and "\u22125%" in t and "Requires Level 1" in t, t
+assert "Body Armour" in t and "Strength" in t and "Body Armour · Strength" not in t and "\u22125%" in t and "Requires Level 1" in t, t
 assert "-500" not in t and "str_armour" not in t and "ezomyte_basetype" not in t, t
 assert any(h[4][0] == "wiki" for h in app.gs_cards._hits)
 # the empty page is still the text

@@ -16,6 +16,9 @@ from .pages.gs_tree_view import CategoryTree
 from .core import gs_tree as GT
 
 PAGE = 60
+# r225, words for the owner's OK: what the box understands beyond plain words, soe2/core/gs_query.py
+LEGEND = "fire OR cold finds either   ·   kind:keystone or tag:atlas filters   ·   level>=60 compares a number"
+LEGEND_TIP = "Numbers to compare: level, limit, tier, area level and others a result lists."
 
 
 
@@ -73,6 +76,13 @@ class SearchPage(GameSearchTabs):
         info = tk.Label(help_row, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
         info.pack(side="left", padx=(8, 0))
         Tooltip(info, "The game's own data, searched on this PC.")
+        legend = tk.Frame(top, bg=P1)                      # r225: the operators, one line under the hint
+        legend.pack(fill="x", pady=(2, 0))
+        self.gs_legend = tk.Label(legend, text=LEGEND, bg=P1, fg=C["muted"], font=("Segoe UI", 9))
+        self.gs_legend.pack(side="left")
+        linfo = tk.Label(legend, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
+        linfo.pack(side="left", padx=(8, 0))
+        Tooltip(linfo, LEGEND_TIP)
         mid = tk.Frame(body, bg=P1)
         mid.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.gs_side = tk.Frame(mid, bg=P1, width=240)
@@ -277,7 +287,7 @@ class SearchPage(GameSearchTabs):
         if self._gs_notes_render(q):
             return
         terms, neg = gamesearch.parse(q)
-        has = bool(terms or neg)
+        has = gamesearch.is_query(q)                       # r225: kind:keystone alone is a search too
         allr = gamesearch.search(q) if has else d["rows"]
         # UI overhaul (feedback: categories in alphabetical order to ease navigation): A-Z, All on top
         order = sorted(set(d["order"]) | {gamesearch.ANOINTS}, key=str.lower)

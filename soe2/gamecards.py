@@ -215,6 +215,29 @@ def _change_card(it, cls):
             "cols": (lo, old if status != "New" else ["—"], ln, new if status != "Removed" else ["—"])}
 
 
+def _kind(it, cls, tags):
+    """A row's kind in words, from the game's class: 'StackableCurrency' -> 'Stackable Currency'."""
+    if it.get("g") == "Unique Items":                         # the text only said "Unique <class>": that is the kind
+        return f"Unique {KIND_WORDS.get(cls, cls)}"
+    if "radius_jewel" in tags:
+        return "Radius Jewel"                                 # 3.0.6: Time-Lost jewels say so in words, not tag chips
+    return humanize(cls) if cls and " " not in cls and "(" not in cls else KIND_WORDS.get(cls, cls)
+
+
+def kind_words(it):
+    """r225: the kind tags a row shows, as Game Search finds them when typed: ['Atlas Tree', 'Small Passive']."""
+    from .core.gs_rowhead import pill_word
+    cls = it.get("c") or ""
+    if it.get("db") or it.get("chg") is not None:
+        out = [cls] if cls else []
+    else:
+        out = [_kind(it, cls, [x.strip() for x in (it.get("k") or "").split(",")])]
+    own = pill_word(dict(tuple(p) for p in it.get("props") or () if len(p) == 2).get("Kind") or "")
+    if own and own not in out:
+        out.append(own)
+    return [w for w in out if w]
+
+
 def card(it):
     """A Game Search row -> {kind, props, req, lines, muted, chips, db} (cached on the row)."""
     c = it.get("_card")
@@ -229,11 +252,8 @@ def card(it):
     else:
         props, req, lines, muted = parse_text(it.get("t") or "")
         attr = attribute(tags)
-        kind = humanize(cls) if cls and " " not in cls and "(" not in cls else KIND_WORDS.get(cls, cls)
-        if "radius_jewel" in tags:
-            kind = "Radius Jewel"                             # 3.0.6: Time-Lost jewels say so in words, not tag chips
+        kind = _kind(it, cls, tags)
         if it.get("g") == "Unique Items":                     # the text only said "Unique <class>": that is the kind
-            kind = f"Unique {KIND_WORDS.get(cls, cls)}"
             lines = [x for x in lines if x != f"Unique {cls}"] + list(it.get("ul") or [])
         elif it.get("ul"):                                    # a rune's prefixes and suffixes, Kolr's Hunt
             lines = list(lines) + list(it["ul"])
