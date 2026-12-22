@@ -48,6 +48,12 @@ class Shipped(unittest.TestCase):
     def test_shock_siphon_was_had_until_0_2(self):
         self.assertEqual(self.patch("Shock Siphon", "Support Gems"), {"0.2.0"})
 
+    def test_the_kalguuran_supports_are_there(self):
+        """0.5.0: "Added 7 Kalguuran Supports that can be crafted from remnants". Level 0, so A133 had hidden them."""
+        for n in ("Concussive Runes", "Fist Of Kalguur", "Healing Runes", "Runeforged Blades", "Runic Extraction",
+                  "Runic Infusion", "Scouring Flame"):
+            self.assertEqual(self.patch(n, "Support Gems"), {None}, n)
+
     def test_an_anoint_for_a_notable_off_the_tree_is_removed(self):
         self.assertEqual(self.patch("Heartstopping", GS.ANOINTS), {"1.0.0"})
         live = {r["n"] for r in self.rows if r["g"] == "Notable Passives"}

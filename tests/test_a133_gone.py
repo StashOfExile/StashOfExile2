@@ -218,7 +218,7 @@ class Search(unittest.TestCase):
         cmp = gamesnap.compare(gamesnap.load("0.5.5.10"), gamesnap.load(vs[-1]))
         self.assertIn("Poison I", cmp["gone_gems"])
         self.assertNotIn("Poison I", cmp["gems"])
-        for n in ("Dazing Cry", "Hoarfrost"):               # gone, or never there, before both patches
+        for n in ("Dazing Cry", "Enervation"):               # gone, or never there, before both patches
             self.assertNotIn(n, cmp["gone_gems"])
             self.assertNotIn(n, cmp["gems"])
 

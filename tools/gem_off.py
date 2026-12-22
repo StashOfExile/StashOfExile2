@@ -9,7 +9,7 @@ longer be obtained" has level 0, but for two lineage supports, which soe2/core/r
 
     dead(gems)                      -> names of the supports the game can't give, from RePoE's skill_gems.json
     carry(gems, old, seed, version) -> {"off": {name: patch it went away in, "" when players never had it},
-                                        "unsure": [names new to the files at level 0: shown, and reported]}
+                                        "unsure": [names at level 0 that were never cut: shown, and new ones reported]}
     renamed(before, now, earlier)   -> {"old name|group": new name}: the same game id under a new name
 
 data/gemoff.json is the start of the record, from RePoE's history. Each daily run carries it on in searchdata.json.
@@ -38,6 +38,12 @@ def gem_name(g):
 
 def is_live(g):
     return bool(g.get("crafting_level") or g.get("crafting_types") or g.get("is_lineage"))
+
+
+def has_words(g):
+    """A support with real words may be had some way other than an uncut gem: 0.5.0's patch notes give 7 Kalguuran
+    supports "crafted from remnants", all at level 0. So one that was never cut is hidden only without words."""
+    return bool(g.get("support_text")) and "DNT" not in g["support_text"]
 
 
 def dead(gems):
@@ -123,6 +129,8 @@ def from_history(clone):
         last = max((live_in[i] for i in ids if i in live_in), default=None)
         if last is not None:
             off[n] = seen[last + 1]
+        elif n not in EARLIER and any(has_words(gems[i]) for i in ids):
+            unsure.append(n)
         elif seen[min(first[i] for i in ids)] == seen[-1]:
             unsure.append(n)
         else:
