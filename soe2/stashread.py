@@ -130,7 +130,7 @@ def _edges(bgr, w):
     return cv2.dilate(e, np.ones((2, 2), np.uint8))
 
 
-def locate(bgr, game_h, tabs=None):
+def locate(bgr, game_h, tabs=None, sizes=SIZES):
     """The stash panel in a game picture -> {"tab", "score", "scores": {tab: best}, "k", "x", "y"} or None.
     2.114.2: a tab's edge match is weighed by how many of its slots hold something at that spot - the Essence tab's
     dense grid of 82 slots matched every panel's edges a little, so the edges alone took Expedition for Essence.
@@ -143,7 +143,7 @@ def locate(bgr, game_h, tabs=None):
     k0 = game_h / 1440.0
     per = {}
     for tab in (tabs or ORDER):
-        for f in SIZES:
+        for f in sizes:
             k = k0 * f
             t = _outline(tab, k, w)
             if t.shape[0] >= e.shape[0] or t.shape[1] >= e.shape[1]:
@@ -299,6 +299,9 @@ def read_tab(bgr, game_h, want):
     "unread": [names: filled but the number couldn't be read], "why"}"""
     spot = locate(bgr, game_h)
     if not spot or spot["score"] < FOUND_SCORE:
+        from .core import stash_gate          # R-A122: a dim or washed-out screen, matched again evened out
+        bgr, spot = stash_gate.rescue(bgr, game_h, spot)
+    if not spot or spot["score"] < FOUND_SCORE:
         return {"ok": False, "tab": want, "seen": None, "items": [], "unread": [],
                 "why": "Couldn't find the stash. Open it in game, on this tab, and try again."}
     mine = spot["scores"].get(want, 0.0)
@@ -306,7 +309,7 @@ def read_tab(bgr, game_h, want):
         return {"ok": False, "tab": want, "seen": spot["tab"], "items": [], "unread": [],
                 "why": f"That looks like the {tab_title(spot['tab'])} tab. Open the {tab_title(want)} tab."}
     if spot["tab"] != want:                       # close call: redo the spot for the tab you named
-        spot = locate(bgr, game_h, tabs=(want,))
+        spot = locate(bgr, game_h, tabs=(want,), sizes=spot.get("sizes", SIZES))
     k, ox, oy = spot["k"], spot["x"], spot["y"]
     rects = [(ox + round(x * k), oy + round(y * k), round(w * k), round(h * k)) for _n, (x, y, w, h) in TABS[want]["slots"]]
     dk = digit_scale(bgr, [r for r in rects if filled(bgr, r)], k)
