@@ -1539,6 +1539,22 @@
    "kind": "Pinnacle"
   }
  },
+ "monsters_note": "r223, 22 Dec 2026: boss monster id -> boss name, for maps the game added in 1.0. Each name is the 'Boss Fights' line of a poe2db map page read 22 Dec 2026, stored copies of 11 to 18 Dec: Archives, Ashlands, Asylum, Fetid, Cabaret, Catacombs, Mausoleum, Circuit, Domicile, Crossing, Cloister, Docks, Overlook, Domes, Urban Park, Plaza, Septic, Wharf, Divine Heights. A map whose world_areas.json boss ids are all named here or on a listed map gets its boss.",
+ "monsters": {
+  "Metadata/Monsters/TwilightOrderHighPriest/TwilightOrderHighPriestBossMAP_": "Acheron, Priest of the Damned",
+  "Metadata/Monsters/QueenOfFilth/QueenofFilfthBoss_": "The Queen of Filth",
+  "Metadata/Monsters/MidWifeandBaby/Midwife/MidwifeBossMAP_": "Margot, the Castrator",
+  "Metadata/Monsters/DwarvenPipeCaster/DwarvenPipeBossMAP_": "Valentino, the Bohemian",
+  "Metadata/Monsters/PrimordialBlightedCore/PrimordialBlightedCoreMAP_": "Core of the Blight",
+  "Metadata/Monsters/GemlingPetMiniboss/GemlingBossMAP_": "Netor, the Gem-Crusted",
+  "Metadata/Monsters/FallenGodMiniboss/FallenGodMinibossMAP_": "Remius, Auria's Chosen Son",
+  "Metadata/Monsters/TwilightOrder/TwilightOrderTenderizer/TwilightOrderTenderizerMAP_": "Ultor, Reckoning's Hammer",
+  "Metadata/Monsters/CyclopsMiniBoss/CyclopsBoss_MAP": "Trividon, the One-Eyed",
+  "Metadata/Monsters/MinibossFountainStatueMess/FountainStatueBossMAP_": "The Heinous Violation",
+  "Metadata/Monsters/RatKing/RatKingMAP_": "The Rabid King",
+  "Metadata/Monsters/TwilightOrder/TwilightOrderHarbourGuard/HarbourGuardBossMAP_": "Raynor, the Subjugator",
+  "Metadata/Monsters/EssiePaulius/EssiePaulius_PauliusMAP_": "Mortin, the Sworn Guardian"
+ },
  "info": {
   "Brakka, the Withered Crone": {
    "resist": {

@@ -12,8 +12,8 @@
   },
   "bossdata.json": {
    "path": "data/bossdata.json",
-   "sha256": "9013fe1cb14d88e1fc9fa771d668052ed0e4354da4ea928697bb16db6431a0f7",
-   "version": 14
+   "sha256": "983ecbe0c429968827c3eabc2204cbdb8f1789affebc025ef2b853180e905b3a",
+   "version": 15
   },
   "cxnames.json": {
    "path": "data/cxnames.json",
