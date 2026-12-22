@@ -6,7 +6,7 @@ phrases. Ranking: exact name, then name starts with it, then name contains it, t
 import re
 
 from . import buglog, gamecards, gamesearch_clean
-from .core import gs_merge
+from .core import gs_merge, gs_query
 from .config import APP_DIR
 
 try:
@@ -260,15 +260,15 @@ def emotion_counts(em):
 
 
 def parse(text):
-    """'fire -cold "added damage"' -> (['fire', 'added damage'], ['cold'])"""
-    terms, neg = [], []
-    for m in re.finditer(r'(-?)"([^"]+)"|(-?)(\S+)', text or ""):
-        is_neg = (m.group(1) or m.group(3)) == "-"
-        w = (m.group(2) or m.group(4) or "").lower()
-        if not w or w == "-":
-            continue
-        (neg if is_neg else terms).append(w)
-    return terms, neg
+    """'fire -cold "added damage" kind:notable' -> (['fire', 'added damage'], ['cold']): the plain words, for the
+    highlight. The whole query is soe2/core/gs_query.py."""
+    q = gs_query.parse(text)
+    return q.words, [t.value for t in q.neg if t.kind == "word"]
+
+
+def is_query(text):
+    """True when the box holds anything to search by, a filter alone included."""
+    return gs_query.parse(text).any()
 
 
 def kinds(it):
@@ -279,36 +279,90 @@ def kinds(it):
     return k
 
 
+# level>=60: the first of these a row lists is its level
+LEVELS = ("requireslevel", "requiredlevel", "itemlevel", "arealevel", "droplevel")
+ALIASES = {"ilvl": "itemlevel", "lvl": "level"}
+_FIRST_NUM = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def _numbers(it):
+    """{label without spaces: its first number} of a row, kept on the row."""
+    nums = it.get("_nums")
+    if nums is None:
+        c = gamecards.card(it)
+        nums = {}
+        pairs = list(c["props"]) + ([("Requires level", c["req"].split()[-1])] if c["req"] else [])
+        for lab, val in pairs:
+            m = _FIRST_NUM.search(str(val).replace(",", ""))
+            key = re.sub(r"[^a-z0-9]", "", str(lab).lower())
+            if m and key not in nums:
+                nums[key] = float(m.group(0))
+        nums["level"] = next((nums[k] for k in LEVELS if k in nums), None)
+        it["_nums"] = nums
+    return nums
+
+
+class _Facts:
+    __slots__ = ("it", "_hay")
+
+    def __init__(self, it):
+        self.it, self._hay = it, None
+
+    def hay(self):
+        if self._hay is None:
+            it = self.it
+            self._hay = it["ln"] + " " + it["lk"] + " " + kinds(it) + " " + it["lt"]
+        return self._hay
+
+    def kinds(self):
+        return kinds(self.it).split(" · ")
+
+    def tags(self):
+        t = self.it.get("_tags")
+        if t is None:
+            raw = [x.strip() for x in (self.it.get("k") or "").split(",") if x.strip()]
+            t = self.it["_tags"] = list(dict.fromkeys(
+                [x.lower() for x in raw] + [(gamecards.ATTR.get(x) or gamecards.humanize(x)).lower() for x in raw]))
+        return t
+
+    def number(self, name):
+        return _numbers(self.it).get(ALIASES.get(name, name))
+
+
+def _score(it, words):
+    score = 0
+    for t in words:
+        if it["ln"] == t:
+            score += 100
+        elif it["ln"].startswith(t):
+            score += 60
+        elif t in it["ln"]:
+            score += 40
+        elif t in it["lk"] or t in kinds(it):
+            score += 10
+        elif t in it["lt"]:
+            score += 1
+    return score
+
+
+def search_rows(text, rows, order=()):
+    """-> the rows the query matches, best first."""
+    q = gs_query.parse(text)
+    if not q.any():
+        return list(rows)
+    words, out = q.words, []
+    for it in rows:
+        if not q.match(_Facts(it)):
+            continue
+        out.append((-_score(it, words), order.index(it["g"]) if it["g"] in order else 99, it["n"], it))
+    out.sort(key=lambda x: x[:3])
+    return [x[3] for x in out]
+
+
 def search(text):
     """-> [row] best first (all rows when nothing is typed)."""
     d = load()
-    terms, neg = parse(text)
-    order = d["order"]
-    if not terms and not neg:
-        return list(d["rows"])
-    out = []
-    for it in d["rows"]:
-        hay = it["ln"] + " " + it["lk"] + " " + kinds(it) + " " + it["lt"]
-        score, ok = 0, True
-        for t in terms:
-            if t not in hay:
-                ok = False
-                break
-            if it["ln"] == t:
-                score += 100
-            elif it["ln"].startswith(t):
-                score += 60
-            elif t in it["ln"]:
-                score += 40
-            elif t in it["lk"] or t in kinds(it):
-                score += 10
-            else:
-                score += 1
-        if not ok or any(n in hay for n in neg):
-            continue
-        out.append((-score, order.index(it["g"]) if it["g"] in order else 99, it["n"], it))
-    out.sort(key=lambda x: x[:3])
-    return [x[3] for x in out]
+    return search_rows(text, d["rows"], d["order"])
 
 
 def inspector_query(it):
