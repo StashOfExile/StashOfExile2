@@ -1145,13 +1145,14 @@ class SettingsPage:
                 kc.show()
                 if what in clash_keys:
                     kc.config(fg=col)
+            self._hk_refused_paint()
             return
         self._hk_sig = sig
         for w in f.winfo_children():
             w.destroy()
         self.hk_vars = {}
         i, group = 0, None
-        self.hk_rows = {}
+        self.hk_rows, self.hk_refused_rows = {}, {}
         chat_said = False
         for what, key, where, kid in self.all_hotkeys():
             if where == "Chat commands":                          # 2.116.0: set in Chat commands, just below
@@ -1219,7 +1220,25 @@ class SettingsPage:
                 tk.Label(f, text="If your character moves when you press it, pick another key.", bg=P2,
                          fg=C["muted"], wraplength=200, justify="left", font=("Segoe UI", 9)).grid(
                     row=i, column=2, sticky="w", padx=(12, 0))
+            if kid:                                                # r225: a refused key says why under its own box
+                i += 1
+                why = tk.Label(f, text="", bg=P2, fg=C["red"], anchor="w", justify="left", wraplength=520,
+                               font=("Segoe UI", 9))
+                why.grid(row=i, column=1, columnspan=2, sticky="w", pady=(0, 2))
+                why.grid_remove()
+                self.hk_refused_rows[kid] = why
             i += 1
+        self._hk_refused_paint()
+
+    def _hk_refused_paint(self):
+        """Each row's refusal line: shown under the box it refused, until the next change; hidden otherwise."""
+        said = getattr(self, "_hk_refused", {}) or {}
+        for kid, why in getattr(self, "hk_refused_rows", {}).items():
+            if kid in said:
+                set_cfg(why, text=said[kid])
+                why.grid()
+            else:
+                why.grid_remove()
 
     def hk_rx_add(self):
         """+ Add a Regex key: a menu of your Regex favorites; the one you pick gets a key (Regex › Key… does the same)."""
@@ -1321,7 +1340,7 @@ class SettingsPage:
     def save_hotkeys(self):
         from .overlay import parse_key, MOUSE_VKS, key_label
         from .core import keyclash
-        bad, look_why, taken = [], None, None
+        bad, look_why, taken, refused = [], None, None, {}
         rows = self.all_hotkeys()
         now = {kid: key for _w, key, _g, kid in rows if kid}
         names = {kid: what for what, _k, _g, kid in rows if kid}
@@ -1337,13 +1356,15 @@ class SettingsPage:
                 why = keyclash.problem(kid, txt, soon, parse_key, MOUSE_VKS, key_label)
                 if why:                                            # B-3: one press does one thing
                     taken = taken or (names.get(kid, ""), why)
+                    refused[kid] = f"✖ {names.get(kid, '')} not changed: {why}"
                     v.set(now.get(kid) or "")                      # the old key stays
                     continue
             if kid == "checks:look_key":                           # GGG policy: a key only for this (look_page)
                 if txt != self.look_key():
                     look_why = self.look_key_save(txt)
                     if look_why:
-                        v.set(self.look_key())                     # (the old one stays)
+                        v.set(self.look_key())                     # the old one stays
+                        refused[kid] = "✖ Read Key not changed: " + look_why
                 continue
             if where == "rxkey":                                   # 2.132.7: Regex keys (no key = a free slot)
                 ks = self.rx_keys() if hasattr(self, "rx_keys") else SETTINGS.setdefault("regex_keys", [])
@@ -1380,6 +1401,7 @@ class SettingsPage:
                     getattr(self, refresh)()
                 except Exception:
                     buglog.caught()
+        self._hk_refused = refused                                 # r225: kept until the next change
         self.fill_hotkeys()
         clash = self.hotkey_clashes()
         self.hk_msg.config(text=("✖ Not understood: " + ", ".join(bad)) if bad else
