@@ -144,14 +144,17 @@ class SearchPage(GameSearchTabs):
         return body
 
     def _gs_art(self, row):
-        """The card's picture when the app knows one (the trade site's art: a tablet, a waystone, an item you priced)."""
+        """The card's picture when the app knows one (the trade site's art: a tablet, a waystone, an item you priced).
+        r223: picked by kind and name, so a passive never shows the weapon or belt of its name: core/gs_art.py."""
         if not SETTINGS.get("pc_art", True) or not hasattr(self, "pc_art"):
             return None
-        from .pricecheck_page import art_url, JEWEL_ART
+        from . import pricecheck_page as PC
+        from .core import gs_art
         try:
             if row.get("g") == "Jewels":         # 3.3.0 owner: a base jewel's own picture, by its exact name
-                return self.pc_art(JEWEL_ART.get(row["n"]), px=ICON) if row["n"] in JEWEL_ART else None
-            return self.pc_art(art_url(row["n"]), px=ICON)
+                return self.pc_art(PC.JEWEL_ART.get(row["n"]), px=ICON) if row["n"] in PC.JEWEL_ART else None
+            url = gs_art.picture(row, PC.art_url, PC.unique_art)
+            return self.pc_art(url, px=ICON) if url else None
         except Exception:
             buglog.caught()
             return None
