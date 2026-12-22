@@ -64,7 +64,7 @@ class Form(unittest.TestCase):
     def test_send_waits_for_a_title_and_the_idea(self):
         h = self.h
         self.root.deiconify()                        # (a dialog over a hidden app stays hidden with it)
-        h.idea_open()
+        h.idea_copy_open()
         self.root.update()
         self.assertEqual(h.idea_win.state(), "normal", "shown once it is built")
         self.assertEqual(str(h.idea_send_btn.cget("state")), "disabled")
@@ -76,8 +76,8 @@ class Form(unittest.TestCase):
     def test_same_words_as_report_a_bug(self):
         """Owner: the two forms' still-needed lines said the same thing in two different ways."""
         h = self.h
-        h.idea_open()
-        h.bug_report_open()
+        h.idea_copy_open()
+        h.bug_copy_open()
         self.root.update()
         self.assertEqual(h.idea_msg.cget("text"), "Still needed: a title of 4+ letters and 10+ letters on your idea.")
         self.assertEqual(h.bug_msg.cget("text"), "Still needed: a title of 4+ letters and 10+ letters on what happened.")
@@ -87,7 +87,7 @@ class Form(unittest.TestCase):
 
     def test_preview_is_what_is_copied(self):
         h = self.h
-        h.idea_open()
+        h.idea_copy_open()
         self.fill(why="I farm with tablets.", credit="Worm")
         shown = h.idea_prev.get("1.0", "end-1c")
         self.assertTrue(shown.startswith("**[Idea] Cost of 10 uses**\n\n"))
@@ -100,7 +100,7 @@ class Form(unittest.TestCase):
 
     def test_no_name_no_credit(self):
         h = self.h
-        h.idea_open()
+        h.idea_copy_open()
         self.fill()
         self.assertNotIn("Credit me as", h.idea_prev.get("1.0", "end-1c"))
 
@@ -108,7 +108,7 @@ class Form(unittest.TestCase):
         """Owner, 14 Dec: the idea is copied and the feature-or-improvement forum opens. The app sends nothing."""
         from soe2.about_page import IDEAS_INVITE
         h = self.h
-        h.idea_open()
+        h.idea_copy_open()
         self.fill()
         with mock.patch.object(F.webbrowser, "open") as web, mock.patch("soe2.board.call") as board:
             h.idea_copy()
@@ -119,15 +119,15 @@ class Form(unittest.TestCase):
 
     def test_not_ready_copies_nothing(self):
         h = self.h
-        h.idea_open()
+        h.idea_copy_open()
         with mock.patch.object(F.webbrowser, "open") as web:
             self.assertIsNone(h.idea_copy())
         self.assertEqual(web.call_count, 0)
 
     def test_one_window(self):
         h = self.h
-        w = h.idea_open()
-        self.assertIs(h.idea_open(), w)
+        w = h.idea_copy_open()
+        self.assertIs(h.idea_copy_open(), w)
 
 
 class Bar(unittest.TestCase):

@@ -28,6 +28,7 @@ import { linkProblem } from "./fieldrule.js";   // 3.5.0 owner: no links in type
 import { groupUnmatched, unmatchedByText, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
 import USAGE_NAMES from "./usage_names.json";      // Usage Statistics: the page and tool names the app sends
 import { addReport as usageAdd, totals as usageTotals, isoWeek } from "./usagestats.js";
+import { sendReport, botCode, CODES_TABLE } from "./discordpost.js";   // A82: reports into the Discord forums, B-n and S-n
 
 const DAY = 86400;
 const MAX_BODY = 24000;
@@ -515,6 +516,8 @@ const MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS usage_totals (week TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
     total INTEGER NOT NULL, installs INTEGER NOT NULL, PRIMARY KEY (week, kind, name))`,
   "CREATE TABLE IF NOT EXISTS usage_week_ips (key TEXT PRIMARY KEY, at INTEGER NOT NULL)",
+  // A82, owner 22 Dec 2026: the one counter per letter for B-n and S-n report codes
+  CODES_TABLE,
 ];
 // Free plan: a database stamped with this list's signature needs none of it again, so a cold start reads one meta row
 // instead of running every statement (some scan a whole table) and the once-only checks. A statement that fails for
@@ -2212,6 +2215,10 @@ async function bugReport(req, env) {
   return json({ number: issue.number, url: issue.html_url }, 201);
 }
 
+// A82, owner 22 Dec 2026: the app's Report a Bug and Suggest a Feature or Improvement post into the Discord forums
+// through discordpost.js, with the board's own guards. Old versions keep the /bugs route above.
+const REPORT_DEPS = { readBody, typedProblem, scrubText, allowance, ipKey, json, fail, fetch: (...a) => fetch(...a) };
+
 // ------------------------------------------------------------------ 2.78.0: atlas screenshots for strats
 // ------------------------------------------------------------------ 3.3.0 poe.ninja economy, through the board
 // poe.ninja's API page asks desktop apps to call it through their own server, with a User-Agent that names them,
@@ -2308,6 +2315,8 @@ export default {
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);
       if (path === "/bugs" && req.method === "POST") return bugReport(req, env);
+      if (path === "/bugs/post" && req.method === "POST") return sendReport(req, env, REPORT_DEPS);   // A82
+      if (path === "/bugs/code" && req.method === "POST") return botCode(req, env, REPORT_DEPS);      // A82: the SoE2 bot only
       if (path === "/patchnotes/bot" && req.method === "POST") return patchBotSend(req, env);   // A91: the SoE2 bot only
       if (path === "/errors" && req.method === "POST") return errorBatch(req, env);       // 2.137.0
 

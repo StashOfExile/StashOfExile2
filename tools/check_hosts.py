@@ -26,6 +26,7 @@ ALLOWED = {
     "poe2db.tw": "browser: game database pages, credited",
     "www.poe2wiki.net": "browser: the wiki",
     "discord.gg": "browser: the project's Discord",
+    "discord.com": "browser: a report's post on the project's Discord, after Send",
     "www.youtube.com": "browser: a credited video",
     "soundcloud.com": "browser: the sound's maker, credited on About",
     "www.anthropic.com": "browser: the About credit",
