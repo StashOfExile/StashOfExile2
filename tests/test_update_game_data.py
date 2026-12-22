@@ -103,6 +103,15 @@ class OwnerTwelveDec(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertNotIn("atlasdata.json", self.plan(d, with_atlas=False))
 
+    def test_map_modifiers_are_built_from_repoe_before_gamedb(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = self.plan(d)
+            self.assertEqual(p["mapmoddata.json"][0][:2], ["tools/build_mapmoddata.py", d])
+            self.assertLess(list(p).index("mapmoddata.json"), list(p).index("gamedb.json"))
+            got = U.items("mapmoddata.json", {"mods": [{"tiers": [{"id": "MapA1"}, {"id": "MapA2"}]}]})
+            self.assertEqual(got.keys(), {"MapA1", "MapA2"})
+
     def test_bases_take_pob_as_the_fallback(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:

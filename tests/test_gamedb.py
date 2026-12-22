@@ -29,7 +29,7 @@ from soe2 import config, gamesearch, names                 # noqa: E402
 from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 
 FILES = ("gamedata.json", "searchdata.json", "modlists.json", "regexdata.json", "mapdata.json", "trialdata.json", "anointdata.json", "atlasmasters.json",
-         "passivedata.json", "atlasdata.json",
+         "passivedata.json", "atlasdata.json", "mapmoddata.json",
          "campaign.json", "crafthelper.json", "soe2/moneymakers.py", "soe2/waystone.py", "soe2/vaallens_plan.py",
          "soe2/medallions.py", "soe2/ritualaltars.py", "soe2/sekhemas.json", "tests/fixtures/gamedb_samples.txt")
 
@@ -87,7 +87,8 @@ class BuildChecks(unittest.TestCase):
         self.assertEqual(b.fail, [])
         n = {g: sum(1 for r in b.rows if r["group"] == g) for g in BG.GROUPS}
         self.assertEqual(n["Tablets"], 8 + 86)                       # 8 tablet types + 86 tablet mods
-        self.assertEqual(n["Waystones"], 6 + 16 + 32)                # header numbers, tiers, mods
+        self.assertEqual(n["Waystones"], 6 + 16)                     # header numbers, tiers
+        self.assertEqual(n[names.MAP_MODS_GROUP], 32)                # the waystone prefixes and suffixes
         self.assertEqual(n["Atlas Masters"], 3 + 36)
         self.assertEqual(n["Ritual Altars"], 10)
         self.assertEqual(n["Trial of Chaos"], 11 + 8 + 5 + 1 + 2)    # modifiers, wagers, items, Ruin, areas

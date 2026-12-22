@@ -192,7 +192,9 @@ SOCKETABLES_PAGES = ("Runes", "Kalguuran Runes", "Soul Cores", "Idols", "Ancient
 PASSIVE_GROUPS = ("Passives", "Notable Passives", "Keystones", "Ascendancy Passives", "Campaign Passives")
 # owner's OK pending: every Atlas passive tree node, from RePoE's Atlas.json
 ATLAS_GROUP = "Atlas Passives"
-GAME_SEARCH_GROUPS = ("Tablets", "Waystones", "Atlas Masters", "Vaal Temple", "Pinnacles & Areas",
+# owner's OK pending: the waystone prefixes and suffixes, each with its tiers and what it adds to the waystone
+MAP_MODS_GROUP = "Map Modifiers"
+GAME_SEARCH_GROUPS = ("Tablets", "Waystones", MAP_MODS_GROUP, "Atlas Masters", "Vaal Temple", "Pinnacles & Areas",
                       "Trial of the Sekhemas", "Trial of Chaos", "Ritual Altars", "Leagues") + PASSIVE_GROUPS + (ATLAS_GROUP,)
 
 OLD = {

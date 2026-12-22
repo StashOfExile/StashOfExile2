@@ -18,7 +18,7 @@ BANNED = [(re.compile(r"\bat once\b", re.I), 'write "immediately", or "at the sa
           (re.compile(r"\blike [\w-]+\.(?:re|com|net|io|gg|tw|org|ninja|app|dev)\b", re.I),
            'say what it does; never compare the app to another tool or site')]
 SKIP = {"searchdata.json", "gamedata.json", "gamedb.json", "uniquedata.json", "regexdata.json", "anointdata.json",
-        "bossdata.json", "weightdata.json", "atlasmasters.json", "passivedata.json", "atlasdata.json", "gamedb_hide.json", "modlists.json",
+        "bossdata.json", "weightdata.json", "atlasmasters.json", "passivedata.json", "atlasdata.json", "mapmoddata.json", "gamedb_hide.json", "modlists.json",
         "tools/check_words.py", "tools/check_ui_text.py"}
 OVER_GAME = re.compile(r"\bover the game\b(?!\s+bar)", re.I)
 OVER_GAME_FIX = 'write "on the Overlay" in text a player reads'

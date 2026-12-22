@@ -180,7 +180,7 @@ class DataJob(unittest.TestCase):
             "searchdata.json", "cxnames.json"}     # 11 Dec: built from RePoE in the job, rows kept and marked
     WHOLE = {"learnedmods.json"}                   # the board's list of player-found mods, written whole each run
     COUNTED = {"modlists.json", "regexdata.json", "tierdata.json", "trialdata.json",   # a mod the game dropped can't roll
-               "passivedata.json", "atlasdata.json"}   # A125: a node the tree dropped stays as a gone row in gamedb.json
+               "passivedata.json", "atlasdata.json", "mapmoddata.json"}   # A125: a node the tree dropped stays as a gone row in gamedb.json
 
     def job_files(self):
         import update_game_data as U
