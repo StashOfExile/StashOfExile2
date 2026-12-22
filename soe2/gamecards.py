@@ -271,7 +271,7 @@ def card(it):
             c["chips"] = c["chips"][:3]
         if it.get("a"):                                       # an anoint: its Liquid Emotions, not the search words
             c["chips"] = list(dict.fromkeys(it["a"]))
-    if it.get("was"):                                     # A133, words for the owner's OK
+    if len(it.get("was") or ()) > 1:                      # one old name is on the first line, core/gs_sections.py
         c["muted"] = list(c["muted"]) + [f"Renamed from {', '.join(it['was'])}"]
     it["_card"] = c
     return c

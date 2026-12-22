@@ -28,10 +28,16 @@ def _base_group(row):
     return not row.get("db") and row.get("g") != SOCKETS
 
 
+def renamed_words(names):
+    return f"Renamed from {', '.join(names)}"
+
+
 def sections(row, card):
     pills, who, props = gs_rowhead.head(row, card["kind"], card["props"])
     if row.get("gone") and "Removed" not in pills:             # A133: marked on its first line, in every category
         pills = tuple(pills) + ("Removed",)
+    if row.get("was"):                                         # r228 owner: easy to see, so a tag beside the name
+        pills = tuple(pills) + (renamed_words(row["was"][:1]) + (f" +{len(row['was']) - 1}" if row["was"][1:] else ""),)
     base, details, slots = [], [], []
     req = card.get("req") or ""
     for lab, val in props:

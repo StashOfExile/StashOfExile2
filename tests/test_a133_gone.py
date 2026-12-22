@@ -195,7 +195,9 @@ class Search(unittest.TestCase):
             r = self.one(new, g)
             self.assertIn(old, r["was"])
             self.assertIn(r, gamesearch.search(f'"{old}"'), "the old name still finds it")
-            self.assertTrue(any(x.startswith("Renamed from ") and old in x for x in gamecards.card(r)["muted"]))
+            card = gamecards.card(r)
+            shown = list(card["muted"]) + list(gs_sections.sections(r, card)["pills"])     # r228: a tag by the name
+            self.assertTrue(any(x.startswith("Renamed from ") and old in x for x in shown), new)
 
     def test_kind_removed_finds_them(self):
         names = [r["n"] for r in gamesearch.search('kind:removed kind:"support gem"')]
