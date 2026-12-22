@@ -33,6 +33,8 @@ from soe2.core.datafiles import DATA_ONLY, repo_path, repo_file  # noqa: E402 - 
 import check_root_copies  # noqa: E402 - after the path setup above
 PY = sys.executable
 DROP_LIMIT = 0.10
+TOOLS = os.path.join(ROOT, "tools")
+SNAP_DIR = os.path.join(ROOT, "snapshots")
 
 
 def newest_tree(pob):
@@ -183,6 +185,30 @@ def snapshot_changes(path=None):
     return vs[-2], vs[-1], len(cmp["uniques"]), len(cmp["gems"]), mods
 
 
+def refresh_unique_history(pob, folder=None):
+    """Owner, 22 Dec 2026: the newest snapshot's uniques and their version history, from the run's own Path of
+    Building checkout. A unique the checkout lacks stays, marked; an unchanged snapshot is not written. -> a report
+    line, and a failure is a report line too, never a failed run."""
+    folder = folder or SNAP_DIR
+    from soe2 import gamesnap
+    vs = gamesnap.versions(folder)
+    if not vs:
+        return "- unique history: no snapshot to refresh"
+    path = os.path.join(folder, f"poe2-{vs[-1]}.json.gz")
+    before = md5(path)
+    try:
+        res = subprocess.run([PY, os.path.join(TOOLS, "build_snapshot.py"), "--uniques", path, pob], cwd=ROOT,
+                             capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"- unique history: {vs[-1]} kept, the refresh did not run: {type(e).__name__}"
+    said = (res.stdout.strip().splitlines() or res.stderr.strip().splitlines() or [""])[-1]
+    if res.returncode != 0:
+        return f"- unique history: {vs[-1]} kept. {said.split(': ', 1)[-1][-300:]}"
+    if md5(path) == before:
+        return f"- unique history: no change in {vs[-1]}"
+    return f"- unique history, {vs[-1]}: {said.split(': ', 1)[-1]}"
+
+
 def keep_missing(name, old, new, version):
     """Put back what the new build left out, marked with the version it went missing in. Returns how many."""
     before, after = items(name, old), items(name, new)
@@ -324,6 +350,8 @@ def main(argv=None):
     print(f"Game version {ver}. {len(plan)} steps:")
     for name, cmd, need in plan:
         print(f"  {name:18} from {need}")
+    if a.pob:
+        print(f"  {'unique history':18} from pob, into the newest snapshot")
     if a.dry:
         return 0
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -377,6 +405,8 @@ def main(argv=None):
             sc, report = None, report + [f"- snapshot compare failed: {type(e).__name__}"]
         if sc:
             report.append(f"- changed values, {sc[0]} → {sc[1]}: {sc[2]} uniques, {sc[3]} gems, {sc[4]} mods")
+    if not stopped and a.pob:                         # after the snapshot step: a new patch's snapshot is the newest
+        report.append(refresh_unique_history(a.pob))
     check_root_copies.fix(ROOT)
     if changed:
         bump([n for n in changed if n not in DATA_ONLY])  # a build input in data/ only has no number to raise
