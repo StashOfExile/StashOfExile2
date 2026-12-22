@@ -170,7 +170,7 @@ class CardList(CardSections, tk.Frame):
         self.canvas.configure(scrollregion=(0, 0, max(self.width, 1), self.total))
 
     def _key(self, r):
-        return r["n"] + "|" + r["g"] + "|" + r.get("id", "")
+        return r["n"] + "|" + r["g"] + "|" + (r.get("id") or r.get("t") or "")     # a modifier's tiers share a name
 
     def _layout(self, r):
         key = self._key(r)

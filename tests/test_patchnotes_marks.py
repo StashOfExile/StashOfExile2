@@ -61,6 +61,16 @@ class Shipped(unittest.TestCase):
         self.assertEqual([r.get("gone") for r in old], ["1.0.0"])
         self.assertEqual([r.get("gone") for r in new], [None])
 
+    def test_the_ones_that_still_roll_come_first(self):
+        got = [bool(r.get("gone")) for r in GS.search("apprentice's")]
+        self.assertEqual(got, sorted(got))
+        self.assertIn(True, got)
+
+    def test_each_tier_draws_its_own_card(self):
+        from soe2.cardlist import CardList
+        rows = GS.search("apprentice's")
+        self.assertEqual(len({CardList._key(None, r) for r in rows}), len(rows))
+
     def test_no_modifier_that_rolls_is_removed(self):
         with open(os.path.join(build_searchdata.ROOT, "data", "searchdata.json"), encoding="utf-8") as f:
             data = json.load(f)

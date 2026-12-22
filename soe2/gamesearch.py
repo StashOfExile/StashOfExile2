@@ -391,9 +391,10 @@ def search_rows(text, rows, order=()):
     if not q.any():
         return list(rows)
     words, out, typed = q.words, [], " ".join((text or "").lower().split())
-    for it in rows:
-        if not q.match(_Facts(it)):
-            continue
+    hits = [it for it in rows if q.match(_Facts(it))]
+    if any(it["ln"] == typed and not it.get("gone") and it.get("k") != "removed" for it in hits):
+        typed = None                                       # one of that name is current: it comes first
+    for it in hits:
         late = bool(it.get("gone")) and it["ln"] != typed      # A133: what the game removed comes after what it has
         out.append((late, -_score(it, words), order.index(it["g"]) if it["g"] in order else 99, it["n"], it))
     out.sort(key=lambda x: x[:4])
