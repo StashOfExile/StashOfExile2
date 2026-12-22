@@ -188,8 +188,10 @@ SOCKETABLES_PAGES = ("Runes", "Kalguuran Runes", "Soul Cores", "Idols", "Ancient
 
 # Game Search's categories that come from gamedb.json (tools/build_gamedb.py), in the order they follow "Endgame Items".
 # Title Case. gamedb.json, Game Search and the build tool all use exactly these.
+# A125, owner's OK 22 Dec 2026: the passive tree's five categories
+PASSIVE_GROUPS = ("Passives", "Notable Passives", "Keystones", "Ascendancy Passives", "Campaign Passives")
 GAME_SEARCH_GROUPS = ("Tablets", "Waystones", "Atlas Masters", "Vaal Temple", "Pinnacles & Areas",
-                      "Trial of the Sekhemas", "Trial of Chaos", "Ritual Altars", "Leagues")
+                      "Trial of the Sekhemas", "Trial of Chaos", "Ritual Altars", "Leagues") + PASSIVE_GROUPS
 
 OLD = {
     "When you click X": "Close to system tray",     # 3.4.0 owner: one tray setting, an ON | OFF switch

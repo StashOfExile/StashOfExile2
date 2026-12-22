@@ -91,7 +91,8 @@ class ChangedIsATag(unittest.TestCase):
         from soe2.config import SETTINGS
         with mock.patch.object(gamesnap, "change_rows", return_value=[changed("Ingenuity")]), \
                 mock.patch.dict(SETTINGS, {"gs_side_by_side": True, "gs_compare": ["0.1.0", "1.0.0.2.4"]}):
-            got = [r for r in gamesearch.search("ingenuity") if r["g"] != gamesearch.ANOINTS]
+            got = [r for r in gamesearch.search("ingenuity") if r["g"] != gamesearch.ANOINTS
+                   and r["g"] not in M.PASSIVE_GROUPS]           # A125: the notable Ingenuity is its own thing
         self.assertEqual([r["n"] for r in got], ["Ingenuity"])
         self.assertTrue(M.in_group(got[0], "Changed in 1.0"))
 

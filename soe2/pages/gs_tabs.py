@@ -16,7 +16,8 @@ from ..style import C
 from .gs_notes import GameSearchNotes
 
 TAB_ATTRS = ("gs_active", "gs_shown", "gs_job", "gs_last", "gs_q", "gs_entry", "gs_side", "gs_scroll", "gs_chips",
-             "gs_summary", "gs_head", "gs_text", "gs_sb", "gs_cards", "gs_save_job", "gs_open", "_gs_chip_rows")
+             "gs_summary", "gs_head", "gs_text", "gs_sb", "gs_cards", "gs_save_job", "gs_open", "_gs_chip_rows",
+             "gs_pf")
 TITLE_CHARS = 22
 
 

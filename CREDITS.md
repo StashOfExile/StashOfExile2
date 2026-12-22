@@ -10,7 +10,8 @@
 - **[Sidekick](https://github.com/Sidekick-Poe/Sidekick)**: game rules. None of its code is used.
 - **[hypr-exiled](https://github.com/gfsd3v/hypr-exiled)** (gfsd3v): the idea for the Trade Whisper Watcher, built from scratch here; none of its code is used.
 - **[poe2db](https://poe2db.tw)** (poe2db.tw): game data in `atlasmasters.json`, `bossdata.json` and `data/unique_map_tips.json`, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Those files are shared under the same license.
-- **[Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)** (MIT): the anoint recipes, and every unique's lines and older versions in `uniquedata.json` and `snapshots/`.
+- **[Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)** (MIT): the anoint recipes, the passive tree in Game Search, and every unique's lines and older versions in `uniquedata.json` and `snapshots/`.
+- **[Grinding Gear Games' passive tree export](https://github.com/grindinggear/poe2-skilltree-export)**: the anoint recipes and notables in `anointdata.json`.
 - **[poe2pricer](https://github.com/saxe78/poe2pricer)** (saxe78): the idea for Favours prices (finding the Ritual window by a piece of its own art, its rewards by their pictures). Written from scratch here; none of its code is used.
 - Patch notes also come from GGG Tracker by ccbrown, MIT license, https://github.com/ccbrown/gggtracker.
 - **Linux testers**: reports that brought KDE Plasma support, the build's own venv and the scaled screen picture to the Linux build. Each fix was written here from their reports.

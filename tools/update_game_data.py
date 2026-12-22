@@ -29,7 +29,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from soe2.core.datafiles import repo_path, repo_file  # noqa: E402 - after the path setup above
+from soe2.core.datafiles import DATA_ONLY, repo_path, repo_file  # noqa: E402 - after the path setup above
 import check_root_copies  # noqa: E402 - after the path setup above
 PY = sys.executable
 DROP_LIMIT = 0.10
@@ -80,9 +80,13 @@ def steps(a):
         out.append(("uniquedata.json", ["tools/build_uniquedata.py", p, repo_path("uniquedata.json")] +
                     (["--repoe", r] if r else []), "pob"))
         tree = newest_tree(p)
-        if tree and tree_older_than_kept(tree):
-            print(f"anointdata.json: kept, PoB's tree {os.path.basename(os.path.dirname(tree))} is older than the shipped anoints")
-        elif tree and r:
+        older = bool(tree) and tree_older_than_kept(tree)
+        if older:
+            print(f"anointdata.json and passivedata.json: kept, PoB's tree {os.path.basename(os.path.dirname(tree))} "
+                  "is older than the shipped anoints")
+        elif tree:                                   # A125: Game Search's passives, before gamedb reads them
+            out.append(("passivedata.json", ["tools/build_passivedata.py", tree, repo_path("passivedata.json")], "pob"))
+        if tree and not older and r:
             ver = os.path.join(os.path.dirname(r.rstrip("/\\")), "version.txt")
             out.append(("anointdata.json", ["tools/build_anointdata.py", tree, os.path.join(r, "base_items.json")] +
                         ([ver] if os.path.exists(ver) else []), "pob + repoe"))
@@ -119,6 +123,8 @@ def items(name, data):
         return out
     if name == "gamedata.json":
         return dict(data.get("bases") or {})
+    if name == "passivedata.json":                   # A125: tree nodes by id; gamedb.json keeps the gone rows
+        return {str(n["id"]): n for n in data.get("nodes") or [] if isinstance(n, dict) and "id" in n}
     if name == "cxnames.json":                       # {game id: name}
         return {k: v for k, v in data.items() if isinstance(v, str)}
     if name == "tierdata.json":
@@ -373,7 +379,7 @@ def main(argv=None):
             report.append(f"- changed values, {sc[0]} → {sc[1]}: {sc[2]} uniques, {sc[3]} gems, {sc[4]} mods")
     check_root_copies.fix(ROOT)
     if changed:
-        bump(changed)
+        bump([n for n in changed if n not in DATA_ONLY])  # a build input in data/ only has no number to raise
         report += ["", "Shipped again: " + ", ".join(changed)]
     with open(os.path.join(ROOT, "_update_report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(report) + "\n")
