@@ -8,6 +8,7 @@ import tkinter as tk
 
 from . import buglog
 from . import remnant as RM
+from .core import expedition_book as EB, readgate
 from .config import save_json, SETTINGS
 from .pricefmt import fmt_short
 
@@ -167,26 +168,21 @@ class RemnantPage:
             if pic is None:
                 return None
             img = RM.mask_own(pic, ar[:2])            # 2.128.1: our tags show in captures - not to us
-            share = RM.parchment_share(img)
-            untitled = False
-            if share >= RM.PARCHMENT:                 # 2.129.0: parchment-colored, but not the book (no title)
-                tg = SR.capture(RM.area_rect(RM.TITLE_AREA, rect), "Expedition")
-                untitled = tg is None or not RM.has_title(tg, rect[3] - rect[1])
-            if share < RM.PARCHMENT:
-                RM.log(f"no book: {share:.0%} parchment")    # r221 A121: this miss left no line in the log
-                return []                             # no book open: the tags go
+            # A121: the parchment color is a hint, never a veto. A dim, tinted or HDR screen scores low, so under
+            # the need the rows or the title read from this same picture decide. The title is a cut of the
+            # press's one picture, taken by the first capture above: no second screen read
+            share = readgate.hint(RM.parchment_share, img)
+            tg = SR.capture(RM.area_rect(RM.TITLE_AREA, rect), "Expedition")
+            titled = tg is not None and RM.has_title(tg, rect[3] - rect[1])
+            untitled = share >= RM.PARCHMENT and not titled     # 2.129.0: parchment-colored, but no title
             t0 = time.time()
-            raw = RM.ocr(img)
-            try:                                      # 3.0.6 (reader.py): lines that matched no item, read again alone
-                raw = RM.reread_lines(img, raw, self.remnant_names_now(league)[1])
-            except (RM.OcrUnavailable, RM.OcrStuck):
-                pass
-            except Exception:
-                buglog.caught()
-            lines = RM.shift(raw, ar[0] - rect[0], ar[1] - rect[1])
-            RM.log("  read: " + " | ".join(str(t) for t, _b in lines)[:900])    # 3.4.1: what the reader returned
-            self.rm_lines = (rect, lines, league)         # (kept to price again when a gem's price comes in)
-            rows = self.remnant_price(lines, league)
+            lines, rows = self.rm_read_rows(img, ar, rect, league)
+            verdict, why = readgate.decide("Expedition", share, RM.PARCHMENT,
+                                           lambda: EB.text_book(rows, lines, titled and EB.title_checkable()))
+            RM.log(f"{why}; light {readgate.light(img)}, title {'yes' if titled else 'no'}, "
+                   f"{RM.reward_rows(rows)} reward lines")
+            if verdict != "read":
+                return []                             # no book open: the tags go
             used = {r.get("text") for r in rows}
             left = [t for t, _b in lines if t not in used and len(t) > 3]
             RM.log(f"book read in a {getattr(self, 'rm_zone', None)} in {time.time() - t0:.2f} s: {len(lines)} lines, "
@@ -217,6 +213,20 @@ class RemnantPage:
                 self.rm_lines = None
             self.ev_remnant_auto(rect, rows)
         return "Expedition", work, done
+
+    def rm_read_rows(self, img, ar, rect, league):
+        """The reading area's text, read once a press -> (lines in the game window's pixels, priced rows)."""
+        raw = RM.ocr(img)
+        try:                                      # 3.0.6 (reader.py): lines that matched no item, read again alone
+            raw = RM.reread_lines(img, raw, self.remnant_names_now(league)[1])
+        except (RM.OcrUnavailable, RM.OcrStuck):
+            pass
+        except Exception:
+            buglog.caught()
+        lines = RM.shift(raw, ar[0] - rect[0], ar[1] - rect[1])
+        RM.log("  read: " + " | ".join(str(t) for t, _b in lines)[:900])    # 3.4.1: what the reader returned
+        self.rm_lines = (rect, lines, league)         # (kept to price again when a gem's price comes in)
+        return lines, self.remnant_price(lines, league)
 
     def ev_remnant_auto(self, rect, rows):
         rows = self.remnant_keep(rows)
