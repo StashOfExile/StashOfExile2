@@ -102,7 +102,7 @@ class NewPatch(unittest.TestCase):
                "voice": {"Brakka": {"fight": ["a"], "death": []}}}
         new = {"maps": {"Sump": {"bosses": ["Brakka"], "ids": ["MapSump"]}, "New": {"bosses": ["X"], "ids": []}},
                "voice": {}}
-        self.assertEqual(U.keep_missing("bossdata.json", old, new, "1.0"), 1)
+        self.assertEqual(len(U.keep_missing("bossdata.json", old, new, "1.0")), 1)
         self.assertEqual(new["voice"]["Brakka"]["gone"], "1.0")
         self.assertEqual(U.mark_new("bossdata.json", old, new, "1.0"), 1)
         self.assertEqual(new["maps"]["New"]["added"], "1.0")

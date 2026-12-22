@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
+import { CODES_TABLE } from "../src/discordpost.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
@@ -18,7 +19,7 @@ const cut = (from, to) => {
 const sha256 = async (x) => createHash("sha256").update(String(x)).digest("hex");
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "cache-control": "no-store" } });
 
-const MIGRATIONS = new Function(cut("const MIGRATIONS = [", "async function migrate") + "; return MIGRATIONS;")();
+const MIGRATIONS = new Function("CODES_TABLE", cut("const MIGRATIONS = [", "async function migrate") + "; return MIGRATIONS;")(CODES_TABLE);
 
 // A D1 stand-in on a real SQLite that records every statement it runs.
 function fresh(made = true) {
@@ -100,8 +101,8 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
 {
   const metaGet = async (e, k) => (await e.DB.prepare("SELECT v FROM meta WHERE k = ?").bind(k).first())?.v ?? null;
   const metaSet = async (e, k, v) => e.DB.prepare("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, String(v)).run();
-  const isolate = () => new Function("sha256", "metaGet", "metaSet", "now", "SHARE_CAP",
-    cut("let migrated = false", "const today = () =>") + "; return migrate;")(sha256, metaGet, metaSet, () => 1000, 50);
+  const isolate = () => new Function("sha256", "metaGet", "metaSet", "now", "SHARE_CAP", "CODES_TABLE",
+    cut("let migrated = false", "const today = () =>") + "; return migrate;")(sha256, metaGet, metaSet, () => 1000, 50, CODES_TABLE);
   for (const [label, db] of [["a database made from schema.sql", fresh()], ["one made from schema.sql alone", fresh(false)]]) {
     const { raw, env, log } = db;
     const first = isolate();

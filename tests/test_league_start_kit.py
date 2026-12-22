@@ -209,7 +209,8 @@ class DataJob(unittest.TestCase):
                 old = json.load(f)
             key = next(iter(U.items(name, old)))
             new = copy.deepcopy(old)
-            self.assertEqual(U.keep_missing(name, old, self._drop(U, name, new, key), "9.9.9"), 1, name)
+            told = U.keep_missing(name, old, self._drop(U, name, new, key), "9.9.9")
+            self.assertEqual(len(told), 0 if name == "cxnames.json" else 1, name)    # A133: a bare name is kept, not told
             self.assertIn(key, U.items(name, new), name)
 
     @staticmethod
