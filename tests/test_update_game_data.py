@@ -212,5 +212,99 @@ class HotfixValues(unittest.TestCase):
         self.assertIn("DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}", text)
 
 
+BELT = """return {
+[[
+Ingenuity
+Utility Belt
+Version: Pre 0.2.0
+Version: Current
+Implicits: 1
+20% of Flask Recovery applied Instantly
+{version:2}(20-30)% increased bonuses gained from left Equipped Ring
+{version:1}(40-80)% increased bonuses gained from Equipped Rings
+]],
+}
+"""
+
+
+class DailyUniqueHistory(unittest.TestCase):
+    """Owner, 22 Dec 2026: the daily data run refreshes the newest snapshot's uniques and their history from the
+    same Path of Building checkout, so the history never falls behind it again."""
+
+    def setUp(self):
+        import gzip
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        d = self.tmp.name
+        self.root, self.snaps, self.pob = (os.path.join(d, x) for x in ("root", "snaps", "pob"))
+        os.makedirs(self.root)
+        os.makedirs(self.snaps)
+        os.makedirs(os.path.join(self.pob, "src", "Data", "Uniques"))
+        with open(os.path.join(self.pob, "src", "Data", "Uniques", "belt.lua"), "w", encoding="utf-8") as f:
+            f.write(BELT)
+        old = {"base": "Utility Belt", "group": "Belts", "implicit": ["20% of Flask Recovery applied Instantly"],
+               "explicit": ["(40-80)% increased bonuses gained from Equipped Rings"], "corruption": [],
+               "versions": {}}
+        snap = {"game_version": "1.0.0.2.4", "gems": {}, "mods": {}, "sources": {"pob": "x"},
+                "uniques": {"Ingenuity": old, "Dropped Belt": dict(old, explicit=["+10 to Life"])}}
+        self.path = os.path.join(self.snaps, "poe2-1.0.0.2.4.json.gz")
+        with gzip.open(self.path, "wt", encoding="utf-8") as f:
+            json.dump(snap, f)
+        self.addCleanup(self.tmp.cleanup)
+        for name, value in (("ROOT", self.root), ("SNAP_DIR", self.snaps),
+                            ("steps", lambda a: [])):            # no builders, no network: only the refresh runs
+            p = mock.patch.object(U, name, value, create=True)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def run_job(self):
+        self.assertEqual(U.main(["--pob", self.pob]), 0)
+        return open(os.path.join(self.root, "_update_report.md"), encoding="utf-8").read()
+
+    def saved(self):
+        import gzip
+        with gzip.open(self.path, "rt", encoding="utf-8") as f:
+            return json.load(f)["uniques"]
+
+    def test_the_run_calls_the_refresh_with_its_checkout(self):
+        with mock.patch.object(U, "refresh_unique_history", return_value="- unique history: x") as r:
+            self.run_job()
+        r.assert_called_once_with(self.pob)
+
+    def test_a_changed_unique_shows_up_in_the_snapshot(self):
+        report = self.run_job()
+        u = self.saved()["Ingenuity"]
+        self.assertEqual(u["explicit"], ["(20-30)% increased bonuses gained from left Equipped Ring"])
+        self.assertIn("(40-80)% increased bonuses gained from Equipped Rings", u["versions"]["Pre 0.2.0"])
+        self.assertIn("unique history", report)
+
+    def test_a_unique_path_of_building_drops_stays_marked(self):
+        self.run_job()
+        gone = self.saved()["Dropped Belt"]
+        self.assertTrue(gone["pob_gone"])
+        self.assertEqual(gone["explicit"], ["+10 to Life"])
+
+    def test_a_second_run_changes_no_file(self):
+        def files():
+            out = {}
+            for top in (self.root, self.snaps):
+                for dp, dns, fns in os.walk(top):
+                    dns[:] = [x for x in dns if x != "_update_backup"]
+                    for fn in fns:
+                        f = os.path.join(dp, fn)
+                        if fn != "_update_report.md":
+                            out[f] = (U.md5(f), os.stat(f).st_mtime_ns)
+            return out
+        seeded = U.md5(self.path)
+        self.run_job()
+        for f in files():                            # an old time on each file: a rewrite within the second shows
+            os.utime(f, (1, 1))
+        first = files()
+        self.assertNotEqual(first[self.path][0], seeded)
+        report = self.run_job()
+        self.assertEqual(files(), first)
+        self.assertIn("unique history: no change", report)
+
+
 if __name__ == "__main__":
     unittest.main()

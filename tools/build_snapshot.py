@@ -200,7 +200,8 @@ def refresh_uniques(path, pob, corruption=None):
     """r223: Path of Building can be a patch behind when a snapshot is made: at 1.0.0.2.4 it still had 0.5's uniques.
     This takes a snapshot's uniques, lines and history, from a newer checkout whose current lines are for the
     snapshot's own patch; RePoE's gems and mods stay as made. A unique the checkout lacks stays and is marked
-    "pob_gone". corruption: {name: lines} for a unique new to the snapshot. -> (changed, new, gone) or None."""
+    "pob_gone". corruption: {name: lines} for a unique new to the snapshot. Nothing is written when no unique
+    changed, so the daily data run opens no pull request for it. -> (changed, new, gone) or None."""
     snap = read_saved(path)
     ver = snap.get("game_version") or ""
     hist = pob_history(pob)
@@ -216,12 +217,15 @@ def refresh_uniques(path, pob, corruption=None):
                  "versions": hist.get(n, {})}
         if old is None:
             new += 1
-        elif any(old.get(k) != fresh[k] for k in fresh):
+        elif old != fresh:                            # a unique back in the checkout loses its mark too
             changed += 1
         us[n] = fresh
     gone = [n for n in us if n not in current]
-    for n in gone:
+    marked = [n for n in gone if not us[n].get("pob_gone")]
+    for n in marked:
         us[n]["pob_gone"] = True
+    if not (changed or new or marked):
+        return changed, new, gone
     snap["sources"] = dict(snap.get("sources") or {}, pob=git_head(pob))
     snap["uniques_made"] = datetime.date.today().isoformat()
     with gzip.open(path, "wt", encoding="utf-8") as f:
