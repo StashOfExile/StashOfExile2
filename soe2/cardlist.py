@@ -8,7 +8,7 @@ import tkinter.font as tkfont
 from tkinter import ttk
 
 from . import gamecards
-from .core import patchdiff
+from .core import changemark, patchdiff
 from .style import C
 from .themes import mix, raw, self_painted, subscribe
 from .ui import wavemark
@@ -234,12 +234,15 @@ class CardList(CardSections, tk.Frame):
             y += INSET_PAD // 2 + 2
             shown_lines, muted_lines, cut = 0, 0, False      # r227 owner: stats never fold; muted words may
             lines = pv["lines"] if pv and pv.get("lines") is not None else sec["stats"]
-            all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in sec["muted"]]
+            all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in sorted(sec["muted"], key=lambda t: not changemark.of(t))]
             if pv and pv.get("note"):                     # Compare: no data for it at a picked version
                 all_lines.append((pv["note"], "muted"))
             for i, (t, col) in enumerate(all_lines):
                 slot = lines is sec["stats"] and i < sec["slots"]      # a rune's "Gloves:", muted before its stat
-                for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, numbers=True):
+                kind = changemark.of(t) if col == "muted" else None    # "Changed in 1.0": its mark, its color, never cut
+                if kind:
+                    t, col = changemark.say(kind, t), f"{kind}_line"
+                for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, numbers=not kind):
                     if col == "muted" and not opened and muted_lines >= CLOSED_LINES:
                         cut = True
                         break
@@ -293,9 +296,8 @@ class CardList(CardSections, tk.Frame):
         self.layouts[key] = lay
         return lay
 
-    MARK = {"added": ("+", "green"), "removed": ("−", "red"), "changed": ("~", "accent")}
     # pm-1215-121, Worm: one legend over Compare instead of a word on every line; each line keeps its symbol and color
-    LEGEND = (("+ added", "green"), ("− removed", "red"), ("~ changed", "accent"))
+    MARK, LEGEND, BAND = changemark.MARK, changemark.LEGEND, changemark.BAND
     # A95, Worm, 19 Dec: what a row's two sides look like. Added: the new line green. Removed: the old line red and
     # struck. Changed: the old numbers that moved struck, the new ones on a filled box. The word beside it says which.
     SIDE = {"added": (None, "green"), "removed": ("red", None)}
@@ -303,7 +305,6 @@ class CardList(CardSections, tk.Frame):
     # A97, Worm, 20 Dec ("Option A for sure, way better", from his UI references): each patch in its own panel with
     # its name on a strip, rows lined up across, a band of the row's color behind each added, removed or changed
     # line, the symbol in the gap between the panels. Narrow: the two panels stacked, the symbol at each line's left.
-    BAND = {"added": "green_band", "removed": "red_band", "changed": "accent_band"}
     GAP = 34                                                 # px between the two panels, the symbols' column
 
     def _put_lines(self, ops, text, x, y, width, colour="text", strike=False, moved=None, boxed=False, band=None):
@@ -432,9 +433,11 @@ class CardList(CardSections, tk.Frame):
                "red": C["red"], "bg": C["bg"]}
         ground = str(cv.cget("bg") or C["bg"])                # A97: Compare's panels, strips and bands, from the roles
         col.update({"panel_fill": mix(ground, C["text"], 0.04), "strip": mix(ground, C["text"], 0.10),
-                    "inset": mix(ground, C["bg"], 0.6),
-                    "green_band": mix(ground, C["green"], 0.20), "red_band": mix(ground, C["red"], 0.20),
-                    "accent_band": mix(ground, C["accent"], 0.18)})
+                    "inset": mix(ground, C["bg"], 0.6)})
+        for kind, (_sym, ck) in changemark.MARK.items():      # its fill, and its words on that fill and on the inset
+            col[changemark.BAND[kind]] = band = mix(ground, C[ck], changemark.MIX[kind])
+            col[f"{kind}_on_band"] = changemark.legible(C[ck], band, C["text"])
+            col[f"{kind}_line"] = changemark.legible(C[ck], col["inset"], C["text"])
         self._imgs = []
         while i < len(self.rows) and self.tops[i] <= bottom:
             r, ty = self.rows[i], self.tops[i]

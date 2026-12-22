@@ -3,6 +3,7 @@ A session kept from the last run, with the game never seen, asks "Your last sess
 import os
 import sys
 import tempfile
+import time
 import tkinter as tk
 import unittest
 from unittest import mock
@@ -71,6 +72,45 @@ class GameAsk(unittest.TestCase):
         self.assertEqual(a.tracker_game_watch(now=2010.0 + a.GAME_GONE_SECS + 1, is_open=False), "ask")
         self.assertEqual(self.strip(), "Path of Exile 2 closed or crashed. End this session?")
         self.assertIn("closed or crashed", self.toasts[0])
+
+    def late(self, ask=True):
+        """The question asked, and its timer run out."""
+        a = self.app
+        with mock.patch.object(a, "ASK_SECS", 0.05), mock.patch("soe2.tracker_page.buglog.record") as rec:
+            with mock.patch.object(a.root, "after", side_effect=lambda ms, fn=None, *r: self.real(int(ms), fn, *r)):
+                a.tracker_game_ask(seen=False)
+            end = time.time() + 1
+            while time.time() < end and a.tk_game_ask_job:
+                a.root.update()
+                time.sleep(0.01)
+        return rec
+
+    def test_no_answer_keeps_the_session_and_closes_both_places(self):
+        """Worm, 22 Dec 2026: "we need a timeout for this so it doesn't stay up forever"."""
+        self.real = self.app.root.after
+        self.app.tk_game = {"seen": True, "restored": True}
+        self.assertEqual(self.app.ASK_SECS, 600, "10 minutes")
+        rec = self.late()
+        self.assertIsNone(self.s.ended, "nothing ends")
+        self.assertIs(self.app.tk_session, self.s)
+        self.assertEqual(self.app.tk_strip.winfo_manager(), "", "the Session page's strip is gone too")
+        lines = [c for c in rec.call_args_list if c.args[1] == "Session card"]
+        self.assertEqual(len(lines), 1, "one log line")
+
+    def test_an_answer_or_the_game_coming_back_stops_the_timer(self):
+        a = self.app
+        a.tracker_game_ask(seen=False)
+        self.assertTrue(a.tk_game_ask_job)
+        a.tracker_game_keep()
+        self.assertIsNone(a.tk_game_ask_job)
+        self.s.fresh = False
+        a.tk_game = None
+        a.tracker_game_watch(now=2000.0, is_open=False)
+        self.assertEqual(a.tracker_game_watch(now=2000.0 + a.RESTORED_GRACE + 1, is_open=False), "ask")
+        self.assertTrue(a.tk_game_ask_job)
+        a.tracker_game_watch(now=2100.0, is_open=True)
+        self.assertIsNone(a.tk_game_ask_job, "a running session is not paused later by an old question")
+        self.assertEqual(a.tk_strip.winfo_manager(), "")
 
     def test_end_session_is_the_first_big_button(self):
         self.app.tracker_game_ask(seen=False)

@@ -1,7 +1,7 @@
 """The sections of every Game Search result row, r225: the r223 passive layout for every category. No tkinter;
 soe2/cardlist.py draws them, top to bottom, in ORDER.
 
-    head     the name, its kind tags and in muted words who it is for: soe2/core/gs_rowhead.py
+    head     the name, its kind tags, its change marks and in muted words who it is for: soe2/core/gs_rowhead.py
     base     the item's properties, label and value: Armour, Evasion, Block, Spirit, Grants skill
     req      "Requires Level N", muted
     stats    the stats in their inset block: a mod's text, a passive's effect, a rune's slot effects
@@ -11,10 +11,11 @@ soe2/cardlist.py draws them, top to bottom, in ORDER.
 The item card order holds: properties, then requirements, then mods. A rune, soul core or idol lists each slot's
 effect as a stat line, "Gloves: Gain 3 Life", since a slot name is not a detail.
 
-    sections(row, card) -> {pills, who, base, req, stats, slots, muted, details}; slots: how many first stats
+    sections(row, card) -> {pills, marks, who, base, req, stats, slots, muted, details}; marks: [(change
+    kind, its words)]; slots: how many first stats
     are slot lines"""
 from ..gamecards import PROP_LABELS
-from . import gs_rowhead
+from . import changemark, gs_rowhead
 
 ORDER = ("head", "base", "req", "stats", "details", "chips")
 BASE = PROP_LABELS + ("Grants skill",)
@@ -34,10 +35,13 @@ def renamed_words(names):
 
 def sections(row, card):
     pills, who, props = gs_rowhead.head(row, card["kind"], card["props"])
-    if row.get("gone") and "Removed" not in pills:             # A133: marked on its first line, in every category
-        pills = tuple(pills) + ("Removed",)
-    if row.get("was"):                                         # r228 owner: easy to see, so a tag beside the name
-        pills = tuple(pills) + (renamed_words(row["was"][:1]) + (f" +{len(row['was']) - 1}" if row["was"][1:] else ""),)
+    marks = []                                                 # r229 owner: marked as Compare does, core/changemark.py
+    if row.get("gone"):                                        # A133: marked on its first line, in every category
+        marks.append(("removed", "Removed"))
+        pills = tuple(p for p in pills if p != "Removed")
+    if row.get("was"):
+        more = f" +{len(row['was']) - 1}" if row["was"][1:] else ""
+        marks.append(("changed", renamed_words(row["was"][:1]) + more))
     base, details, slots = [], [], []
     req = card.get("req") or ""
     for lab, val in props:
@@ -52,5 +56,5 @@ def sections(row, card):
         else:
             details.append((lab, val))
     stats = slots + [x for x in card["lines"] if x not in slots]
-    return {"pills": pills, "who": who, "base": base, "req": req, "stats": stats, "slots": len(slots),
+    return {"pills": pills, "marks": [(k, changemark.say(k, w)) for k, w in marks], "who": who, "base": base, "req": req, "stats": stats, "slots": len(slots),
             "muted": list(card["muted"]), "details": details}

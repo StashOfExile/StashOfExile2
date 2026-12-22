@@ -4,6 +4,8 @@ RePoE's units are fixed here too: a movement speed penalty is in basis points (-
 tests/test_gamecards.py. The raw tags stay searchable (gamesearch keeps them in the row); a card only shows words."""
 import re
 
+from .core import changemark
+
 MINUS = "−"
 # a leading property of an armour, shield or jewel row: "Armour 45 Evasion 10 Block 26 Movement Speed -500"
 PROP_LABELS = ("Energy Shield", "Movement Speed", "Armour", "Evasion", "Block", "Ward", "Spirit")
@@ -194,7 +196,8 @@ def _db_card(it, cls):
     return {"kind": cls, "props": props, "req": "", "lines": lines, "muted": [], "chips": chips, "db": True}
 
 
-CHANGE_MARK = {"changed": "~ Changed:", "new": "+ New:", "removed": "− Removed:"}
+CHANGE_MARK = {"changed": changemark.say("changed", "Changed:"), "new": changemark.say("added", "New:"),
+               "removed": changemark.say("removed", "Removed:")}
 
 
 def _change_card(it, cls):

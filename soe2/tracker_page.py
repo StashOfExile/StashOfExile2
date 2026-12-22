@@ -1081,6 +1081,7 @@ class TrackerPage:
 
     # ---------------- 2.69.3: the game closed (or crashed) while a session runs -> ask to end it
     GAME_GONE_SECS = 15          # closed this long before asking (a restart of the game is quicker)
+    ASK_SECS = 600               # an answer nobody gives: the safe one, Keep it going (owner, 22 Dec 2026)
     RESTORED_GRACE = 60          # a session kept from the last time the app ran: the game gets this long to show up
 
     def tracker_game_watch(self, now=None, is_open=None):
@@ -1106,11 +1107,13 @@ class TrackerPage:
             is_open = OV.game_open(self.overlay.cfg.get("poe_title") or OV.POE_TITLE)
         if is_open:
             back = g["paused"]
+            if g["asked"]:                                     # the game answered the question
+                self._tracker_game_toast_close()
+                self._tk_strip_close()
             g.update(seen=True, gone=None, asked=False, paused=False)
             if back and s.paused_at is not None:
                 s.resume(now)
                 self.tk_pause_btn.config(text="Pause")
-                self._tk_strip_close()
                 self._say("The game is back - the session goes on.", 8)
             return "open"
         if g["gone"] is None:
@@ -1136,12 +1139,25 @@ class TrackerPage:
             toast = msg + " The time since it closed isn't counted."
         else:
             msg = toast = "Your last session is still open. End it?"
+        self._tracker_game_toast_close()
         self._tk_strip(msg, [("End session", self.tracker_game_end), ("Keep it going", self.tracker_game_keep)])
         self.tk_game_toast = self.app_toast(toast, "Session",
                                             actions=[("End session", self.tracker_game_end),
-                                                     ("Keep it going", self.tracker_game_keep)], secs=600)
+                                                     ("Keep it going", self.tracker_game_keep)], secs=self.ASK_SECS)
+        self.tk_game_ask_job = self.root.after(self.ASK_SECS * 1000, self.tracker_game_ask_late)
+
+    def tracker_game_ask_late(self):
+        """Nobody answered: Keep it going, on the card and the Session page together. Nothing ends, nothing is lost.
+        A mouse left on the card doesn't hold it open."""
+        self.tk_game_ask_job = None
+        buglog.record("debug", "Session card", detail=f"no answer in {self.ASK_SECS // 60} minutes: Keep it going")
+        self.tracker_game_keep()
 
     def _tracker_game_toast_close(self):
+        """The question is over, however it was answered."""
+        job, self.tk_game_ask_job = getattr(self, "tk_game_ask_job", None), None
+        if job:
+            self.root.after_cancel(job)
         t = getattr(self, "tk_game_toast", None)
         try:
             if t is not None and t.winfo_exists():
@@ -1296,6 +1312,7 @@ class TrackerPage:
         self.tk_finishing = False
         if not s or s.ended is not None:
             return
+        self._tracker_game_toast_close()                       # stopped by hand while the question was up
         s.stop()
         self.tk_sessions.add(s)
         TR.clear_live()

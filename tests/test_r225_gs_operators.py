@@ -78,7 +78,7 @@ class Operators(unittest.TestCase):
 
     def test_or_finds_either(self):
         self.assertEqual(sorted(find("fire OR cold")), ["Cold Thing", "Fire Thing", "Rune of Power"])
-        self.assertEqual(sorted(find("adds fire | adds cold")), ["Cold Thing", "Fire Thing"])
+        self.assertEqual(sorted(find("(adds fire) | (adds cold)")), ["Cold Thing", "Fire Thing"])
 
     def test_kind(self):
         self.assertEqual(sorted(find("kind:keystone")), ["Blood on the Stones", "Iron Will"])
@@ -105,8 +105,13 @@ class Operators(unittest.TestCase):
         self.assertNotIn("Iron Will", find("level<100"))
 
     def test_or_with_filters(self):
-        self.assertEqual(sorted(find("kind:keystone OR kind:rune level>=60")),
-                         ["Blood on the Stones", "Iron Will", "Rune of Power"])
+        """Worm, 22 Dec 2026, "like Google": OR joins only the parts beside it, so level>=60 is needed of both."""
+        self.assertEqual(sorted(find("kind:keystone OR kind:rune level>=60")), ["Rune of Power"])
+        self.assertEqual(find("fire OR cold kind:notable"), find("(fire OR cold) kind:notable"))
+        self.assertEqual(find("kind:notable fire OR cold"), find("(fire OR cold) kind:notable"))
+        self.assertEqual(sorted(find("kind:keystone OR (kind:rune level>=60)")),
+                         ["Blood on the Stones", "Iron Will", "Rune of Power"], "brackets group")
+        self.assertEqual(find("OR fire OR OR cold OR"), find("fire OR cold"), "one with nothing beside it is skipped")
 
 
 class OnTheRealData(unittest.TestCase):

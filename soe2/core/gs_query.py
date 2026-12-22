@@ -3,8 +3,9 @@
     fire cold                    every word must match
     -cold                        leaves out what has the word; any filter or group below can be left out the same way
     "cast speed"                 a phrase; "or" in quotes is the word
-    fire OR cold                 either side; or in any case, or |
-    (fire OR cold) kind:notable  brackets group OR parts
+    fire OR cold                 either one; or in any case, or |
+    fire OR cold kind:notable    OR joins only the parts beside it, as on Google: fire or cold, and a notable
+    (fire cold) OR lightning     brackets group
     fire*                        * stands for any letters inside one word
     kind:keystone                the kind tag; kind:"small passive" in quotes; kind: keystone reads the same
     tag:atlas                    the row's tags
@@ -163,39 +164,49 @@ class Query:
         return not self.root.items or self.root.match(facts)
 
 
-def _add(cur, term, neg, out_neg, words, negs):
-    if not term.value or term.value == "-":
-        return
-    cur.items.append(Not(term) if neg else term)
-    if neg or out_neg:
-        negs.append(term)
-    elif term.kind == "word" or term.name in ("name", "mod"):
-        words.append(term.shown)
+def _part(terms, neg, out_neg, words, negs):
+    """One typed word -> what it asks for, or None when it is empty. A broken compare is two terms, both needed."""
+    items = []
+    for term in terms:
+        if not term.value or term.value == "-":
+            continue
+        items.append(Not(term) if neg else term)
+        if neg or out_neg:
+            negs.append(term)
+        elif term.kind == "word" or term.name in ("name", "mod"):
+            words.append(term.shown)
+    return items[0] if len(items) == 1 else Node("and", items) if items else None
 
 
 def _parse(toks, i, words, negs, inner, out_neg=False):
-    """-> (any-of node of all-of nodes, next index), up to a ) or the end. An unclosed ( closes at the end; a stray
-    ) at the top is skipped."""
-    ors, cur = [], Node("and")
+    """-> (all-of node, next index), up to a ) or the end. Worm, 22 Dec 2026, "like Google": OR joins the part before
+    it and the part after it, no more. An OR with nothing on one side is skipped. An unclosed ( closes at the end; a
+    stray ) at the top is skipped."""
+    parts, join = [], False                                  # parts: any-of nodes, all needed
     while i < len(toks):
         t = toks[i]
         i += 1
         if t[0] == "close":
             if inner:
                 break
-        elif t[0] == "or":
-            ors.append(cur)
-            cur = Node("and")
-        elif t[0] == "open":
-            sub, i = _parse(toks, i, words, negs, True, out_neg or t[1])
-            sub.neg = t[1]
-            if sub.items:
-                cur.items.append(sub)
+            continue
+        if t[0] == "or":
+            join = bool(parts)
+            continue
+        if t[0] == "open":
+            got, i = _parse(toks, i, words, negs, True, out_neg or t[1])
+            got.neg = t[1]
+            got = got if got.items else None
         else:
-            for term in t[2]:
-                _add(cur, term, t[1], out_neg, words, negs)
-    ors.append(cur)
-    return Node("or", [a for a in ors if a.items]), i
+            got = _part(t[2], t[1], out_neg, words, negs)
+        if got is None:
+            continue
+        if join:
+            parts[-1].items.append(got)
+        else:
+            parts.append(Node("or", [got]))
+        join = False
+    return Node("and", parts), i
 
 
 def parse(text):

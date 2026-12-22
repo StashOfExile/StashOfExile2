@@ -1,6 +1,8 @@
 """The sections of a Game Search result row, r223 and r225, drawn on soe2/cardlist.py's canvas: the first line with
 the name, its kind tags and who it is for; the label and value grids; the stats in their own inset block. Which
 section holds what is soe2/core/gs_sections.py."""
+from ..core import changemark
+
 LABEL_W = 150                                          # the label column, at least
 
 PILL_PAD = 8
@@ -24,7 +26,8 @@ class CardSections:
         ops.append(("text", rx, y + 4, r["g"], F["kind"], "muted", "ne", {}))
         rx -= F["kind"].measure(r["g"]) + 16
         ph = F["kind"].metrics("linespace") + 4
-        pws = [F["kind"].measure(p) + 2 * PILL_PAD for p in pills]
+        tags = [(p, "strip", "text") for p in pills] + [(w, changemark.BAND[k], f"{k}_on_band") for k, w in sec["marks"]]
+        pws = [F["kind"].measure(p) + 2 * PILL_PAD for p, _fill, _c in tags]
         pw = sum(pws) + 6 * max(0, len(pws) - 1)
         wide = pw + (F["prop"].measure(who) + 10 if who else 0)
         nx = x0 + F["name"].measure(r["n"]) + 12
@@ -32,11 +35,11 @@ class CardSections:
             nx, y = x0, y + lh + 4
             lh = ph
         py = y + (lh - ph) // 2
-        for pill, w in zip(pills, pws):                    # r225: every kind is a boxed tag, like Atlas Tree
-            ops.append(("frame", nx, py, nx + w, py + ph, "strip"))
-            ops.append(("text", nx + PILL_PAD, py + 2, pill, F["kind"], "text", "nw", {}))
+        for (tag, fill, colour), w in zip(tags, pws):      # r225: every kind is a boxed tag, like Atlas Tree
+            ops.append(("frame", nx, py, nx + w, py + ph, fill))
+            ops.append(("text", nx + PILL_PAD, py + 2, tag, F["kind"], colour, "nw", {}))
             nx += w + 6
-        nx += 4 if pills else 0
+        nx += 4 if tags else 0
         if who:
             ops.append(("text", nx, py + 1, who, F["prop"], "muted", "nw", {}))
         return y + lh + 8

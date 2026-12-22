@@ -166,7 +166,7 @@ class Search(unittest.TestCase):
             self.assertFalse(GT.in_node(r, SG), n + " is not with the current ones")
             self.assertTrue(GT.in_node(r, "Removed in 1.0"), n)
             card = gamecards.card(r)
-            self.assertIn("Removed", gs_sections.sections(r, card)["pills"], n)
+            self.assertIn(("removed", "− Removed"), gs_sections.sections(r, card)["marks"], n)
             self.assertIn("Removed in 1.0", card["muted"], n)
             self.assertFalse(r.get("changed_in"), n)
 
@@ -196,8 +196,9 @@ class Search(unittest.TestCase):
             self.assertIn(old, r["was"])
             self.assertIn(r, gamesearch.search(f'"{old}"'), "the old name still finds it")
             card = gamecards.card(r)
-            shown = list(card["muted"]) + list(gs_sections.sections(r, card)["pills"])     # r228: a tag by the name
-            self.assertTrue(any(x.startswith("Renamed from ") and old in x for x in shown), new)
+            shown = list(card["muted"]) + [w for _k, w in gs_sections.sections(r, card)["marks"]]
+            self.assertTrue(any("Renamed from " in x and old in x for x in shown), new)
+            self.assertTrue(any(w.startswith("~ Renamed from ") for w in shown), "r229: marked as Compare does")
 
     def test_kind_removed_finds_them(self):
         names = [r["n"] for r in gamesearch.search('kind:removed kind:"support gem"')]
