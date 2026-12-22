@@ -157,3 +157,5 @@ CREATE TABLE IF NOT EXISTS snapshots (k TEXT PRIMARY KEY, v TEXT NOT NULL, at IN
 -- owner 2026-11-30: an install's own secret (sha256), so only that install can make the board forget it
 CREATE TABLE IF NOT EXISTS install_keys (cid TEXT PRIMARY KEY, key TEXT NOT NULL, at INTEGER NOT NULL);
 -- 3.4.1 owner (compliance): no pooled prices from trade-site searches; the price tables are dropped (index.js MIGRATIONS).
+-- A82, owner 22 Dec 2026: the one counter per letter for B-n and S-n report codes, see src/discordpost.js
+CREATE TABLE IF NOT EXISTS report_codes (letter TEXT PRIMARY KEY, n INTEGER NOT NULL);

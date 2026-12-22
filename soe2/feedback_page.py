@@ -199,7 +199,18 @@ class FeedbackPage:
         return getattr(self, "_bug_diag", None)
 
     def bug_report_open(self, title="", what=""):
-        """title / what (2.115.0): filled in for you - the "app closed by itself" message's Report it."""
+        """A82, owner 22 Dec 2026: the one Report a Bug form, sent through the board as B-n. title and what: filled in
+        for you, as the "app closed by itself" message's Report it does."""
+        from .ui.reportform import open_form
+        return open_form(self, "bug", "\n".join(t for t in (title, what) if t))
+
+    def idea_open(self):
+        """A82: the one Suggest a Feature or Improvement form, sent through the board as S-n."""
+        from .ui.reportform import open_form
+        return open_form(self, "idea")
+
+    def bug_copy_open(self, title="", what=""):
+        """The copy-and-open form from 14 Dec. title / what (2.115.0): filled in for you."""
         P1, P2 = C["panel"], C["panel2"]
         if getattr(self, "bug_win", None) is not None:
             try:
@@ -442,7 +453,7 @@ class FeedbackPage:
         parts.append(f"**App** {APP_VERSION} · {os_line()}")
         return scrub_names("\n\n".join(parts))
 
-    def idea_open(self):
+    def idea_copy_open(self):
         P1, P2 = C["panel"], C["panel2"]
         if getattr(self, "idea_win", None) is not None:
             try:
