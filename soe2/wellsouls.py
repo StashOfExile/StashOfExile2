@@ -4,7 +4,7 @@ the desecration window, compare them against the tier database and show the tier
 
 How it works:
   * Client.txt says you entered The Well of Souls (area Abyss_Hub) -> the helper waits for your Read Key while
-    you're there. Nothing looks at the screen until you press it. A small notice over the game says so.
+    you're there. Nothing looks at the screen until you press it. An alert card over the game says so.
   * One Read Key press takes one picture. In that picture the helper checks where the window opens (screen center,
     or the space left of the inventory): its title plate is the warm parchment color. If it is there, the option
     box is read from the same picture (Windows' own text reader).
