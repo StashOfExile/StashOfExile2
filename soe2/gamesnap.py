@@ -42,8 +42,16 @@ def _where(v, path=None):
     return None
 
 
+_HOTFIX = re.compile(r"^(\d+)([a-z])$", re.I)
+
+
 def _vkey(v):
-    return [int(x) if x.isdigit() else x for x in re.split(r"[.\-]", v)]
+    """"0.5.5.10" -> [0, 5, 5, 10]. r223: a hotfix letter is a step after its patch, "0.2.0f" -> [0, 2, 0, 6]."""
+    out = []
+    for x in re.split(r"[.\-]", v):
+        m = _HOTFIX.match(x)
+        out += [int(m.group(1)), ord(m.group(2).lower()) - 96] if m else [int(x) if x.isdigit() else x]
+    return out
 
 
 def versions(path=None):
@@ -155,11 +163,16 @@ def compare(old, new):
 
 
 # ---------------------------------------------------------------- 3.3.0 owner: Game Search's "Changed in <patch>"
-_NUM = re.compile(r"[+-]?\(?\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\)?")
+_NUM = re.compile(r"[+-]?\(-?\d+(?:\.\d+)?[-–]-?\d+(?:\.\d+)?\)|[+-]?\(?\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\)?")
+_WAY = {"reduced": "increased", "less": "more"}
+_WAYS = re.compile(r"\b(reduced|less)\b")
 
 
 def _shape(line):
-    return _NUM.sub("#", str(line)).strip().lower()
+    """A line's words without its numbers. r223: "reduced" reads as "increased" and "less" as "more", so a mod
+    whose range crosses zero, "(-20-20)% reduced", matches the rolls on either side of it."""
+    s = _NUM.sub("#", str(line)).strip().lower()
+    return _WAYS.sub(lambda m: _WAY[m.group(1)], s)
 
 
 def pair(added, removed):
@@ -340,6 +353,11 @@ def lines_at(row, patch, path=None):
         at = next((v for v in vs if _vkey(v) >= _vkey(patch)), None)
         if at is None:
             return None
+        # r223: Path of Building's newest record of a unique's past is the one to trust for a patch it changed after;
+        # unchanged up to the next snapshot, the unique is as that snapshot has it
+        top = (load(vs[-1], path).get("uniques") or {}).get(name)
+        if at != vs[-1] and patchdiff.changed_between(top, patch, at):
+            return patchdiff.unique_lines_at(top, patch, vs[-1])
         return patchdiff.unique_lines_at((load(at, path).get("uniques") or {}).get(name), patch, at)
     if group in GEM_GROUPS and patch in vs:
         g = (load(patch, path).get("gems") or {}).get(name)

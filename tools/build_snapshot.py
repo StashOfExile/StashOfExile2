@@ -6,7 +6,12 @@ Writes snapshots/poe2-<game version>.json.gz: every unique with its current line
 keeps ("Pre 0.4.0" and the like), every skill, spirit and support gem with its text and its stats at its first and last
 level, and every item modifier with its kind (prefix, suffix, corrupted, desecrated, essence, unique ...). Sources: RePoE's
 PoE2 export and Path of Building Community PoE2, both MIT, see THIRD_PARTY_NOTICES.txt; the game data belongs to
-Grinding Gear Games. A snapshot is never changed once made: a new game version gets a new file.
+Grinding Gear Games. A snapshot is never changed once made: a new game version gets a new file. One exception, r223:
+
+    py tools/build_snapshot.py --uniques snapshots/poe2-<version>.json.gz <Path of Building PoE2 checkout>
+
+takes the snapshot's uniques from a newer checkout, only when that checkout's current uniques are for the snapshot's
+own patch, for a snapshot made while Path of Building was a patch behind.
 
 soe2/gamesnap.py reads them and compares two of them."""
 import datetime
@@ -45,48 +50,66 @@ def game_version(repoe_data):
     return "unknown"
 
 
+def _tagged(ln, kind, i):
+    m = re.search(r"\{" + kind + r":([\d,]+)\}", ln)
+    return not m or i in [int(x) for x in m.group(1).split(",") if x]
+
+
 def unique_versions(block):
-    """Every version Path of Building keeps of one unique: {"Pre 0.4.0": [lines], "Current": [lines]}."""
+    """Every version Path of Building keeps of one unique: {"Pre 0.4.0": [lines], "Current": [lines]}.
+
+    r223: Path of Building writes game versions two ways: "Version: Pre 0.2.0" with {version:N} on a line, and the
+    older "Variant: Pre 0.2.0" with {variant:N}. With Version lines, Variant lines are choices the item rolls, so
+    each is kept. Base lines and source notes are not mods, and a mod the game shows on two lines is one line."""
     lines = [ln.strip() for ln in block.strip().splitlines() if ln.strip()]
-    variants, mods = [], []
-    for ln in lines[2:]:
+    if len(lines) < 2:
+        return {}
+    variants, vers, mods, implicits = [], [], [], 0
+    start = 1                                         # the base, or Version lines before it, as in Oaksworn
+    if not BU.HEADER.match(TAG.sub("", lines[1]).strip()):
+        start = 2
+        while start < len(lines) and lines[start].startswith("{version:") and \
+                not BU.HEADER.match(TAG.sub("", lines[start]).strip()):
+            start += 1                                # each version's base, as build_uniquedata reads them
+    for ln in lines[start:]:
         bare = TAG.sub("", ln).strip()
         if ln.startswith("Variant:"):
             variants.append(ln.split(":", 1)[1].strip())
-        elif ln.startswith("Implicits:") or BU.HEADER.match(bare) or bare in ("Corrupted", "Mirrored", "Unidentified"):
+        elif ln.startswith("Version:"):
+            vers.append(ln.split(":", 1)[1].strip())
+        elif ln.startswith("Implicits:"):
+            implicits = int(ln.split(":", 1)[1]) if ln.split(":", 1)[1].strip().isdigit() else 0
+        elif BU.HEADER.match(bare) or bare in ("Corrupted", "Mirrored", "Unidentified") or (
+                bare in BU.BASE_NAMES and bare != lines[0]) or re.match(r"^Requires\b", bare):
             continue
         else:
             mods.append(ln)
-    if not any(v.lower().startswith(("pre ", "current")) for v in variants):
+    if vers:
+        names, kind = vers, "version"
+    elif any(v.lower().startswith(("pre ", "current")) for v in variants):
+        names, kind = variants, "variant"
+    else:
         return {}
     out = {}
-    for i, v in enumerate(variants, 1):
-        keep = []
-        for ln in mods:
-            m = re.search(r"\{variant:([\d,]+)\}", ln)
-            if m and i not in [int(x) for x in m.group(1).split(",") if x]:
-                continue
+    for i, v in enumerate(names, 1):
+        imp, exp = [], []
+        for k, ln in enumerate(mods):
             bare = " ".join(TAG.sub("", ln).split())
-            if bare and bare not in keep:
-                keep.append(bare)
-        out[v] = keep
+            if not bare or not _tagged(ln, kind, i):
+                continue
+            into = imp if k < implicits else exp
+            if bare[:1].islower() and into:           # the second line of a mod the game shows on two lines
+                into[-1] += " " + bare
+            elif bare not in into:
+                into.append(bare)
+        out[v] = imp + exp
     return out
 
 
 def uniques(pob, repoe):
     current = BU.read(pob)
     bases, pool = BU.corruption_pool(repoe)
-    folder = os.path.join(pob, "src", "Data", "Uniques")
-    history = {}
-    for fname in os.listdir(folder):
-        if not fname.endswith(".lua"):
-            continue
-        with open(os.path.join(folder, fname), encoding="utf-8") as f:
-            for block in BU.BLOCK.findall(f.read()):
-                name = block.strip().splitlines()[0].strip() if block.strip() else ""
-                v = unique_versions(block)
-                if name and v:
-                    history[name] = v
+    history = pob_history(pob)
     out = {}
     for n, u in current.items():
         tags = bases.get(u["base"]) or set()
@@ -142,7 +165,92 @@ def mods(repoe):
     return out
 
 
+def _pre_keys(history):
+    out = []
+    for vers in history.values():
+        for k in vers:
+            m = re.match(r"^Pre (\d+(?:\.\d+)*[a-z]?)(?!\w)", k, re.I)
+            if m:
+                out.append(m.group(1).rstrip(".").lower())
+    return out
+
+
+def _vkey(v):
+    sys.path.insert(0, ROOT)
+    from soe2.gamesnap import _vkey as key
+    return key(v)
+
+
+def pob_history(pob):
+    """{unique name: its versions} from a Path of Building checkout."""
+    folder = os.path.join(pob, "src", "Data", "Uniques")
+    out = {}
+    for fname in sorted(os.listdir(folder)):
+        if fname.endswith(".lua"):
+            with open(os.path.join(folder, fname), encoding="utf-8") as f:
+                for block in BU.BLOCK.findall(f.read()):
+                    name = block.strip().splitlines()[0].strip() if block.strip() else ""
+                    v = unique_versions(block)
+                    if name and v:
+                        out[name] = v
+    return out
+
+
+def refresh_uniques(path, pob, corruption=None):
+    """r223: Path of Building can be a patch behind when a snapshot is made: at 1.0.0.2.4 it still had 0.5's uniques.
+    This takes a snapshot's uniques, lines and history, from a newer checkout whose current lines are for the
+    snapshot's own patch; RePoE's gems and mods stay as made. A unique the checkout lacks stays and is marked
+    "pob_gone". corruption: {name: lines} for a unique new to the snapshot. -> (changed, new, gone) or None."""
+    snap = read_saved(path)
+    ver = snap.get("game_version") or ""
+    hist = pob_history(pob)
+    pres = _pre_keys(hist)
+    if not snap.get("uniques") or (pres and _vkey(max(pres, key=_vkey)) > _vkey(ver)):
+        return None
+    current = BU.read(pob)
+    us, changed, new = snap["uniques"], 0, 0
+    for n, u in current.items():
+        old = us.get(n)
+        fresh = {"base": u["base"], "group": u["group"], "implicit": u["implicit"], "explicit": u["explicit"],
+                 "corruption": (old or {}).get("corruption") or list((corruption or {}).get(n) or []),
+                 "versions": hist.get(n, {})}
+        if old is None:
+            new += 1
+        elif any(old.get(k) != fresh[k] for k in fresh):
+            changed += 1
+        us[n] = fresh
+    gone = [n for n in us if n not in current]
+    for n in gone:
+        us[n]["pob_gone"] = True
+    snap["sources"] = dict(snap.get("sources") or {}, pob=git_head(pob))
+    snap["uniques_made"] = datetime.date.today().isoformat()
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        json.dump(snap, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    return changed, new, gone
+
+
+def _refresh_main(argv):
+    """py tools/build_snapshot.py --uniques <snapshot .json.gz> <Path of Building PoE2 checkout>"""
+    if len(argv) < 4:
+        print(_refresh_main.__doc__)
+        return 2
+    try:
+        with open(os.path.join(ROOT, "data", "uniquedata.json"), encoding="utf-8") as f:
+            cor = {n: u.get("corruption") or [] for n, u in (json.load(f).get("uniques") or {}).items()}
+    except (OSError, ValueError):
+        cor = {}
+    got = refresh_uniques(argv[2], argv[3], cor)
+    if got is None:
+        print(f"{argv[2]}: kept. The checkout's current uniques are for a newer patch, or the snapshot has none.")
+        return 1
+    print(f"Wrote {argv[2]}: {got[0]} uniques changed, {got[1]} new, {len(got[2])} the checkout lacks: "
+          + ", ".join(got[2]))
+    return 0
+
+
 def main(argv):
+    if len(argv) > 1 and argv[1] == "--uniques":
+        return _refresh_main(argv)
     if len(argv) < 3:
         print(__doc__)
         return 2

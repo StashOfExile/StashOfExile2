@@ -56,24 +56,29 @@ def _shape(line):
     return shape(line)
 
 
+_VAL = re.compile(r"([+-]?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(?<![\d)])([+-]?)(\d+(?:\.\d+)?)")
+_TURN = re.compile(r"\b(reduced|less)\b", re.I)
+
+
 def _spans(line):
-    """"+(30-39)% to Cold Resistance" -> [(30, 39)]; each number or (low-high) in order."""
+    """Each number or (low-high) in order, signed: "+(30-39)%" -> (30, 39), "-(15-10)%" -> (-15, -10). r223: "reduced"
+    and "less" count down, so "(1-20)% reduced" is (-20, -1) and "(-20-20)% reduced", a mod that rolls either way,
+    is (-20, 20)."""
+    turn = -1 if _TURN.search(str(line)) else 1
     out = []
-    for m in re.finditer(r"\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)", str(line)):
-        lo = float(m.group(1) or m.group(3))
-        hi = float(m.group(2) or m.group(3))
+    for m in _VAL.finditer(str(line)):
+        if m.group(2) is not None:
+            sign = -turn if m.group(1) == "-" else turn
+            lo, hi = float(m.group(2)) * sign, float(m.group(3)) * sign
+        else:
+            lo = hi = float(m.group(5)) * (-turn if m.group(4) == "-" else turn)
         out.append((min(lo, hi), max(lo, hi)))
     return out
 
 
-def _signs(line):
-    """The sign before each number, "-(40-20)%" is not "+(20-40)%"."""
-    return [m.group(1) for m in re.finditer(r"([+-]?)(?:\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)|\d+(?:\.\d+)?)", str(line))]
-
-
 def holds(mod_line, seen_line):
     """Does mod_line, worded the same, have a range for every number that holds what seen_line shows?"""
-    if _shape(mod_line) != _shape(seen_line) or _signs(mod_line) != _signs(seen_line):
+    if _shape(mod_line) != _shape(seen_line):
         return False
     a, b = _spans(mod_line), _spans(seen_line)
     return len(a) == len(b) and all(lo <= s_lo and s_hi <= hi for (lo, hi), (s_lo, s_hi) in zip(a, b))
@@ -113,14 +118,15 @@ def overlay(uniques, mods, game_mods=None):
         own = [clean(x) for x in (u.get("explicit") or [])]
         bases = {str(v.get("base") or "") for v in uniques.values() if isinstance(v, dict)}
         keep = [x for x in own if x.startswith("Requires ") or x in bases]    # not mods: lines it had about itself
-        lines = keep + [true_line(x, own, index) for x in m["explicit"]]
+        # r223: the rolls seen either side of a mod that crosses zero are that one mod, listed once
+        lines = list(dict.fromkeys(keep + [true_line(x, own, index) for x in m["explicit"]]))
         u["explicit"] = lines
         if m.get("implicit"):
             mine = [clean(x) for x in (u.get("implicit") or [])]
-            u["implicit"] = [true_line(x, mine, index) for x in m["implicit"]]
+            u["implicit"] = list(dict.fromkeys(true_line(x, mine, index) for x in m["implicit"]))
         vers = u.get("versions")
         if isinstance(vers, dict) and "Current" in vers:
-            vers["Current"] = list(lines)
+            vers["Current"] = list(u.get("implicit") or []) + lines       # r223: its implicit lines stay
         u["src"] = "poe.ninja"
         n += 1
     return n

@@ -11,7 +11,7 @@ A unique's history is the one Path of Building keeps in the snapshot: "Pre 0.2.0
 import difflib
 import re
 
-_PRE = re.compile(r"^Pre (\d+(?:\.\d+)*)")
+_PRE = re.compile(r"^Pre (\d+(?:\.\d+)*[a-z]?)(?!\w)", re.I)
 
 
 def _vkey(v):
@@ -25,9 +25,10 @@ def _shape(line):
 
 
 def pre_patch(key):
-    """"Pre 0.2.0" -> "0.2.0"; a key that is not a plain "Pre <patch>" -> None."""
+    """"Pre 0.2.0" -> "0.2.0"; a key that is not a plain "Pre <patch>" -> None. r223: a hotfix keeps its letter,
+    "Pre 0.2.0F" -> "0.2.0f", so it never stands in for "Pre 0.2.0"."""
     m = _PRE.match(str(key or ""))
-    return m.group(1).rstrip(".") if m else None
+    return m.group(1).rstrip(".").lower() if m else None
 
 
 def _history(u):
@@ -56,15 +57,23 @@ def patches(snapshot_versions, newest, league_versions=()):
 
 
 def unique_lines_at(u, patch, newest):
-    """The unique's lines at that patch: the first "Pre" list after it, else today's. None without a history."""
+    """The unique's lines at that patch: the first "Pre" list after it, else today's. None without a history.
+    Today's lines are its implicit and explicit lines, the ones the snapshot's Changed in rows compare."""
     h = _history(u)
     if not h:
         return None
     cur, pres = h
+    cur = list(u.get("implicit") or []) + list(u.get("explicit") or []) or cur
     if _vkey(patch) >= _vkey(newest):
         return list(cur)
     later = [p for p in pres if _vkey(p) > _vkey(patch)]
     return list(pres[min(later, key=_vkey)]) if later else list(cur)
+
+
+def changed_between(u, after, upto):
+    """Does the unique's history name a change after the patch "after" and up to "upto"?"""
+    h = _history(u)
+    return bool(h) and any(_vkey(after) < _vkey(p) <= _vkey(upto) for p in h[1])
 
 
 def _block(old, new):
@@ -98,7 +107,24 @@ def align(old, new):
             out += [("same", a, a) for a in old[i1:i2]]
         else:
             out += _block(old[i1:i2], new[j1:j2])
-    return out
+    return _moved(out)
+
+
+def _moved(rows):
+    """r223: a line that only moved is not a removed and an added line. The same line, or the same words with other
+    numbers, removed in one place and added in another stays, at its new place, as same or changed."""
+    for same_words in (False, True):
+        for k, row in enumerate(rows):
+            if row is None or row[0] != "added":
+                continue
+            new = row[2]
+            hit = next((i for i, r in enumerate(rows) if r is not None and r[0] == "removed" and
+                        (_shape(r[1]) == _shape(new) if same_words else r[1] == new)), None)
+            if hit is not None:
+                rows[k] = ("changed" if rows[hit][1] != new else "same", rows[hit][1], new)
+                rows[hit] = None
+        rows = [r for r in rows if r is not None]
+    return rows
 
 
 def view_rows(a_lines, b_lines, a_newer):
