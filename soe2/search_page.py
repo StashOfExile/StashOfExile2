@@ -16,9 +16,9 @@ from .pages.gs_tree_view import CategoryTree
 from .core import gs_tree as GT
 
 PAGE = 60
-# r225, words for the owner's OK: what the box understands beyond plain words, soe2/core/gs_query.py
-LEGEND = "fire OR cold finds either   ·   kind:keystone or tag:atlas filters   ·   level>=60 compares a number"
-LEGEND_TIP = "Numbers to compare: level, limit, tier, area level and others a result lists."
+# r227, words for the owner's OK: what the box understands beyond plain words, soe2/core/gs_query.py
+LEGEND = ("fire OR cold   ·   (fire OR cold) kind:notable   ·   name:fire   ·   mod:fire   ·   tag:atlas   ·   "
+          "fire*   ·   level>=60   ·   level:60..70")
 
 
 
@@ -79,10 +79,7 @@ class SearchPage(GameSearchTabs):
         legend = tk.Frame(top, bg=P1)                      # r225: the operators, one line under the hint
         legend.pack(fill="x", pady=(2, 0))
         self.gs_legend = tk.Label(legend, text=LEGEND, bg=P1, fg=C["muted"], font=("Segoe UI", 9))
-        self.gs_legend.pack(side="left")
-        linfo = tk.Label(legend, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
-        linfo.pack(side="left", padx=(8, 0))
-        Tooltip(linfo, LEGEND_TIP)
+        self.gs_legend.pack(side="left")                   # r227 owner: no ⓘ on this line
         mid = tk.Frame(body, bg=P1)
         mid.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.gs_side = tk.Frame(mid, bg=P1, width=240)

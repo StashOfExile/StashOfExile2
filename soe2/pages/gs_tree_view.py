@@ -4,7 +4,8 @@ sidebar, with its fold marks and nav colors from soe2/sidebar.py.
 The rows are built once for a tree and kept. A pick, a fold, a search or new counts change only the rows' words,
 colors and grid places; rows are built again only when the list of categories itself changes, as after a new patch.
 The picked row is lit, bold and marked ✓. Keyboard: Tab to the tree, Up and Down move, Right opens, Left folds or
-goes up, Enter or Space picks; the row under the keyboard has a ring.
+goes up, Enter or Space picks; the row under the keyboard has a ring. A click on a branch's name picks it and opens
+or folds it, the same as its arrow, r227; a folded picked branch stays folded until it is opened again.
 
     tv = CategoryTree(frame, scroll, on_pick)
     tv.set(tree, counts, total, active)"""
@@ -26,6 +27,7 @@ class CategoryTree:
         self.tree, self.ids, self.rows = None, [], {}
         self.open, self.counts, self.total, self.active = set(), {}, 0, None
         self.auto = set()                                # branches a pick opened; the next pick elsewhere folds them
+        self.shut = None                                 # the picked branch, folded by hand: a pick leaves it folded
         self.cursor, self.hover, self.focused = None, None, False
         frame.configure(takefocus=1)
         frame.grid_columnconfigure(0, weight=1)
@@ -42,7 +44,7 @@ class CategoryTree:
         self.tree, self.counts, self.total, self.active = tree, counts, total, active
         want = set()
         if active is not None and tree.node(active):
-            want = set(tree.chain(active)) | ({active} if tree.node(active).kids else set())
+            want = set(tree.chain(active)) | ({active} if tree.node(active).kids and active != self.shut else set())
         self.open -= self.auto - want
         self.auto = want - self.open | (self.auto & want)
         self.open |= want
@@ -67,7 +69,7 @@ class CategoryTree:
             cnt.pack(side="right")                       # the count claims its room first, then the name
             name.pack(side="left", fill="x", expand=True)
             for w in (row, name, cnt):
-                w.bind("<Button-1>", lambda e, k=nid: self.pick(k))
+                w.bind("<Button-1>", lambda e, k=nid: self.head(k))
             fold.bind("<Button-1>", lambda e, k=nid: self.toggle(k) if self._kids(k) else self.pick(k))
             for w in (row, fold, name, cnt):
                 w.bind("<Enter>", lambda e, k=nid: self._hover(k), add="+")
@@ -117,7 +119,23 @@ class CategoryTree:
             set_cfg(cnt, text=f"{num:,}", bg=bg, fg=C["muted"])
 
     # ---- doing
+    def head(self, nid):
+        """A click on a row's name: a branch opens or folds, the same as its arrow, and is picked."""
+        if self._kids(nid) and nid in self.open:
+            self.open.discard(nid)
+            self.auto.discard(nid)
+            self.shut = nid
+            self._place()
+        elif self._kids(nid):
+            self.shut = None
+            self.open.add(nid)
+            self.auto.discard(nid)
+            self._place()
+        self.pick(nid)
+
     def pick(self, nid):
+        if nid != self.shut:
+            self.shut = None
         self.cursor = nid
         self.frame.focus_set()
         self.on_pick(nid)
@@ -126,6 +144,8 @@ class CategoryTree:
         if nid in self.open:
             self.fold(nid)
         else:
+            if nid == self.shut:
+                self.shut = None
             self.open.add(nid)
             self.auto.discard(nid)
             self._place()
@@ -134,6 +154,8 @@ class CategoryTree:
     def fold(self, nid):
         self.open.discard(nid)
         self.auto.discard(nid)
+        if nid == self.active:
+            self.shut = nid
         if self.cursor is not None and self.tree is not None and nid in self.tree.chain(self.cursor):
             self.cursor = nid
         self._place()

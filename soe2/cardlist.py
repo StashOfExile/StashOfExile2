@@ -16,7 +16,7 @@ from .core import gs_sections
 
 PAD = 14
 ICON = 44
-CLOSED_LINES = 3
+CLOSED_LINES = 3                                       # muted lines shown before more ›; stats all show
 
 
 def side_by_side():
@@ -228,7 +228,7 @@ class CardList(CardSections, tk.Frame):
                 y += 2
             at, top = self._inset_open(ops), y                # r223: the stats in their own inset block
             y += INSET_PAD // 2 + 2
-            shown_lines, cut = 0, False
+            shown_lines, muted_lines, cut = 0, 0, False      # r227 owner: stats never fold; muted words may
             lines = pv["lines"] if pv and pv.get("lines") is not None else sec["stats"]
             all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in sec["muted"]]
             if pv and pv.get("note"):                     # Compare: no data for it at a picked version
@@ -236,9 +236,10 @@ class CardList(CardSections, tk.Frame):
             for i, (t, col) in enumerate(all_lines):
                 slot = lines is sec["stats"] and i < sec["slots"]      # a rune's "Gloves:", muted before its stat
                 for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, numbers=True):
-                    if not opened and shown_lines >= CLOSED_LINES:
+                    if col == "muted" and not opened and muted_lines >= CLOSED_LINES:
                         cut = True
                         break
+                    muted_lines += col == "muted"
                     for w, isnum, px in ln:
                         ops.append(("text", x0 + INSET_PAD + px, y, w, F["num"] if isnum else F["line"],
                                     "muted" if slot else "steel" if isnum and col == "text" else col, "nw", {}))

@@ -1,90 +1,182 @@
-"""What the Game Search box understands, r225. No tkinter; soe2/gamesearch.py runs it on its rows.
+"""What the Game Search box understands, r225 and r227. No tkinter; soe2/gamesearch.py runs it on its rows.
 
-    fire cold        every word must match
-    -cold            leaves out what has the word; any filter below can be left out the same way
-    "cast speed"     a phrase
-    fire OR cold     either side; OR in capitals or |, so a lowercase "or" stays a word of the game's text
-    kind:keystone    the kind tag; kind:"small passive" in quotes
-    tag:atlas        the row's tags
-    level>=60        a number the row lists: level, limit, tier and the like; >= <= > < =
+    fire cold                    every word must match
+    -cold                        leaves out what has the word; any filter or group below can be left out the same way
+    "cast speed"                 a phrase; "or" in quotes is the word
+    fire OR cold                 either side; or in any case, or |
+    (fire OR cold) kind:notable  brackets group OR parts
+    fire*                        * stands for any letters inside one word
+    kind:keystone                the kind tag; kind:"small passive" in quotes
+    tag:atlas                    the row's tags
+    name:fire                    the name only
+    mod:fire                     the stat and mod lines only
+    level>=60                    a number the row lists: level, limit, tier and the like; >= <= > < =
+    level:60..70                 a number from 60 to 70
+    level>60=unique              a broken compare keeps its good part, level>60, and the rest is a word
 
-    q = parse(text) -> Query: .groups [[Term]], .neg [Term], .words (for the highlight), .any()
-    q.match(facts) -> True when one group's terms all match and no left-out term does
-facts: an object with hay() the lower-case text, kinds() and tags() lists of lower-case words, number(name) a float
-or None."""
+    q = parse(text) -> Query: .words the words to light up, .neg the left-out terms, .any()
+    q.match(facts) -> True when the row matches
+facts: an object with hay() the lower-case text, name() and mods() lower-case text, kinds() and tags() lists of
+lower-case words, number(name) a float or None."""
 import re
 
-FIELDS = ("kind", "tag")
+FIELDS = ("kind", "tag", "name", "mod")
 OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b, "<": lambda a, b: a < b,
        "=": lambda a, b: a == b}
-_TOKEN = re.compile(r'(-?)(\w+):"([^"]*)"|(-?)"([^"]+)"|(-?)(\S+)')
-_NUM = re.compile(r"([a-z][a-z ]*?)(>=|<=|>|<|=)(\d+(?:\.\d+)?)$")
-OR = ("OR", "|")
+_TOKEN = re.compile(r'(-?)\(|\)|(-?)(\w+):"([^"]*)"|(-?)"([^"]+)"|(-?)([^\s()"]+)')
+_NUM = re.compile(r"([a-z][a-z ]*?)(>=|<=|>|<|=)(\d+(?:\.\d+)?)(.*)$")
+_RANGE = re.compile(r"([a-z][a-z ]*?):(\d+(?:\.\d+)?)\.\.(\d+(?:\.\d+)?)$")
+OR = ("or", "|")
+
+
+def _finder(value):
+    """-> a test of a text for value; * in it stands for any letters inside one word."""
+    if "*" not in value:
+        return lambda text: value in text
+    rx = re.compile(r"\S*".join(re.escape(p) for p in value.split("*")))
+    return lambda text: rx.search(text) is not None
 
 
 class Term:
-    __slots__ = ("kind", "name", "value", "op")
+    __slots__ = ("kind", "name", "value", "op", "find")
 
     def __init__(self, kind, value, name="", op=""):
         self.kind, self.value, self.name, self.op = kind, value, name, op
+        self.find = _finder(value) if kind != "num" else None
+
+    @property
+    def shown(self):
+        """The word to light up in results: the longest part between stars."""
+        return max(self.value.split("*"), key=len)
 
     def match(self, facts):
         if self.kind == "word":
-            return self.value in facts.hay()
+            return self.find(facts.hay())
         if self.kind == "field":
+            if self.name == "name":
+                return self.find(facts.name())
+            if self.name == "mod":
+                return self.find(facts.mods())
             words = facts.kinds() if self.name == "kind" else facts.tags()
-            return any(self.value in w for w in words)
+            return any(self.find(w) for w in words)
         n = facts.number(self.name)
-        return n is not None and OPS[self.op](n, float(self.value))
+        if n is None:
+            return False
+        if self.op == "..":
+            lo, hi = self.value
+            return lo <= n <= hi
+        return OPS[self.op](n, float(self.value))
 
 
-def _term(word, field="", quoted=False):
+def _terms(word, field="", quoted=False):
+    """One typed word -> its terms; a broken compare gives two."""
     if field:
-        return Term("field", word.lower(), field.lower())
+        return [Term("field", word.lower(), field.lower())]
     w = word.lower()
-    if not quoted:
-        name, colon, rest = w.partition(":")
-        if colon and name in FIELDS and rest:
-            return Term("field", rest, name)
-        m = _NUM.match(w)
-        if m:
-            return Term("num", m.group(3), m.group(1).replace(" ", ""), m.group(2))
-    return Term("word", w)
+    if quoted:
+        return [Term("word", w)]
+    name, colon, rest = w.partition(":")
+    if colon and name in FIELDS and rest:
+        return [Term("field", rest, name)]
+    m = _RANGE.match(w)
+    if m:
+        lo, hi = sorted((float(m.group(2)), float(m.group(3))))
+        return [Term("num", (lo, hi), m.group(1).replace(" ", ""), "..")]
+    m = _NUM.match(w)
+    if m:
+        tail = m.group(4).lstrip("=<>")
+        return [Term("num", m.group(3), m.group(1).replace(" ", ""), m.group(2))] + \
+            ([Term("word", tail)] if tail else [])
+    return [Term("word", w)]
+
+
+class Node:
+    """All of its items, or any of them; neg leaves it out."""
+    __slots__ = ("op", "items", "neg")
+
+    def __init__(self, op, items=None, neg=False):
+        self.op, self.items, self.neg = op, items or [], neg
+
+    def match(self, facts):
+        hit = (all if self.op == "and" else any)(x.match(facts) for x in self.items)
+        return not hit if self.neg else hit
+
+
+class Not:
+    __slots__ = ("term",)
+
+    def __init__(self, term):
+        self.term = term
+
+    def match(self, facts):
+        return not self.term.match(facts)
+
+
+def _tokens(text):
+    for m in _TOKEN.finditer(text or ""):
+        if m.group(1) is not None:                       # ( or -(
+            yield ("open", m.group(1) == "-")
+        elif m.group(0) == ")":
+            yield ("close", False)
+        elif m.group(3) is not None:                     # kind:"small passive"
+            f = m.group(3)
+            terms = _terms(m.group(4), field=f) if f.lower() in FIELDS else _terms(f"{f}:{m.group(4)}", quoted=True)
+            yield ("t", m.group(2) == "-", terms)
+        elif m.group(6) is not None:                     # "a phrase"
+            yield ("t", m.group(5) == "-", _terms(m.group(6), quoted=True))
+        elif m.group(7) == "" and m.group(8).lower() in OR:
+            yield ("or", False)
+        else:
+            yield ("t", m.group(7) == "-", _terms(m.group(8)))
 
 
 class Query:
-    def __init__(self):
-        self.groups, self.neg = [[]], []
-
-    @property
-    def words(self):
-        return [t.value for g in self.groups for t in g if t.kind == "word"]
+    def __init__(self, root, words, neg):
+        self.root, self.words, self.neg = root, words, neg
 
     def any(self):
-        return bool(self.neg or any(self.groups))
+        return bool(self.root.items)
 
     def match(self, facts):
-        if any(t.match(facts) for t in self.neg):
-            return False
-        return any(g and all(t.match(facts) for t in g) for g in self.groups) or not any(self.groups)
+        return not self.root.items or self.root.match(facts)
+
+
+def _add(cur, term, neg, out_neg, words, negs):
+    if not term.value or term.value == "-":
+        return
+    cur.items.append(Not(term) if neg else term)
+    if neg or out_neg:
+        negs.append(term)
+    elif term.kind == "word" or term.name in ("name", "mod"):
+        words.append(term.shown)
+
+
+def _parse(toks, i, words, negs, inner, out_neg=False):
+    """-> (any-of node of all-of nodes, next index), up to a ) or the end. An unclosed ( closes at the end; a stray
+    ) at the top is skipped."""
+    ors, cur = [], Node("and")
+    while i < len(toks):
+        t = toks[i]
+        i += 1
+        if t[0] == "close":
+            if inner:
+                break
+        elif t[0] == "or":
+            ors.append(cur)
+            cur = Node("and")
+        elif t[0] == "open":
+            sub, i = _parse(toks, i, words, negs, True, out_neg or t[1])
+            sub.neg = t[1]
+            if sub.items:
+                cur.items.append(sub)
+        else:
+            for term in t[2]:
+                _add(cur, term, t[1], out_neg, words, negs)
+    ors.append(cur)
+    return Node("or", [a for a in ors if a.items]), i
 
 
 def parse(text):
-    q = Query()
-    for m in _TOKEN.finditer(text or ""):
-        if m.group(2) is not None:                       # kind:"small passive"
-            neg, term = m.group(1), _term(m.group(3), field=m.group(2)) if m.group(2).lower() in FIELDS else \
-                _term(f'{m.group(2)}:{m.group(3)}', quoted=True)
-        elif m.group(5) is not None:                     # "a phrase"
-            neg, term = m.group(4), _term(m.group(5), quoted=True)
-        else:
-            raw = m.group(7)
-            if m.group(6) == "" and raw in OR:
-                q.groups.append([])
-                continue
-            neg, term = m.group(6), _term(raw)
-        if not term.value or term.value == "-":
-            continue
-        (q.neg if neg == "-" else q.groups[-1]).append(term)
-    q.groups = [g for g in q.groups if g] or [[]]
-    return q
+    words, negs = [], []
+    root, _i = _parse(list(_tokens(text)), 0, words, negs, False)
+    return Query(root, [w for w in words if w], negs)

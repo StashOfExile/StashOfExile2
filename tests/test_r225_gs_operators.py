@@ -3,7 +3,7 @@
   fire cold          every word must match
   -cold              leaves out what has the word
   "cast speed"       a phrase
-  fire OR cold       either side; a lowercase or is a plain word
+  fire OR cold       either side; or in any case, or |
   kind:keystone      the kind tag; kind:"small passive" in quotes
   tag:atlas          the row's tags
   level>=60          a number the result lists: level, limit, tier and the like; >= <= > < =
@@ -51,10 +51,10 @@ class Parse(unittest.TestCase):
     def test_words_for_the_highlight_leave_out_the_operators(self):
         self.assertEqual(Q.parse('fire OR cold kind:notable level>=6 -x "a b"').words, ["fire", "cold", "a b"])
 
-    def test_a_lowercase_or_is_a_word(self):
-        q = Q.parse("fire or cold")
-        self.assertEqual(len(q.groups), 1)
-        self.assertEqual(q.words, ["fire", "or", "cold"])
+    def test_a_lowercase_or_is_or_too(self):
+        """r227 owner: kind:keystone or kind:rune found nothing. Any case of or is OR; "or" in quotes is the word."""
+        self.assertEqual(Q.parse("fire or cold").words, ["fire", "cold"])
+        self.assertEqual(Q.parse('fire "or" cold').words, ["fire", "or", "cold"])
 
     def test_only_filters_is_still_a_search(self):
         self.assertTrue(Q.parse("kind:keystone").any())

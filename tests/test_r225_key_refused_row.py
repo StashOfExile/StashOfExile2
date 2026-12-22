@@ -128,6 +128,31 @@ class RefusedKeyRow(unittest.TestCase):
         self.assertIn('Ctrl+D is already "Price Check"', msg.cget("text"))
         self.assertTrue(msg.cget("text").startswith("✖ Read Key not changed: "))
 
+    def test_the_line_is_one_line_and_leaves_the_hint_in_place(self):
+        """r227 owner: the red line wrapped into two lines and pushed the hint beside the box to the right. It is
+        one line under the box and the hint, and the hint keeps its place. The window here is 1280 wide, less than
+        a 1080p screen."""
+        import tkinter.font as tkfont
+        lab, kc = self.app.hk_rows["checks:pc_key"]
+        hint = [w for w in kc.master.grid_slaves(row=kc.grid_info()["row"], column=2)][0]
+        self.root.update_idletasks()
+        x0, kc_w = hint.winfo_rootx(), kc.winfo_width()
+        self.press_in_box("checks:pc_key", *CTRL_SHIFT_R)
+        self.root.update_idletasks()
+        msg = self.line("checks:pc_key")
+        self.assertTrue(msg.winfo_ismapped())
+        self.assertEqual(hint.winfo_rootx(), x0, "the hint keeps its place")
+        self.assertEqual(kc.winfo_width(), kc_w)
+        f = tkfont.Font(font=msg.cget("font"))
+        self.assertLessEqual(msg.winfo_height(), f.metrics("linespace") + 8, "one line")
+        self.assertLessEqual(f.measure(msg.cget("text")), msg.winfo_width(), "the whole line shows")
+        self.assertEqual(msg.winfo_rootx(), kc.winfo_rootx(), "it starts under the box")
+        self.assertGreater(msg.winfo_rooty(), hint.winfo_rooty() + hint.winfo_height() - 2, "under the hint too")
+        from soe2.config import SETTINGS
+        SETTINGS["pc_key"] = "Ctrl+D"
+        self.app._hk_refused = {}
+        self.app.fill_hotkeys()
+
 
 if __name__ == "__main__":
     unittest.main()
