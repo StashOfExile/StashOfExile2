@@ -317,6 +317,17 @@ class _Facts:
     def kinds(self):
         return kinds(self.it).split(" · ")
 
+    def name(self):
+        return self.it["ln"]
+
+    def mods(self):
+        """r227 mod:word, the stat and mod lines a result's card shows, lower case."""
+        m = self.it.get("_mods")
+        if m is None:
+            from .core import gs_sections
+            m = self.it["_mods"] = "\n".join(gs_sections.sections(self.it, gamecards.card(self.it))["stats"]).lower()
+        return m
+
     def tags(self):
         t = self.it.get("_tags")
         if t is None:
