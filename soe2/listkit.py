@@ -139,7 +139,8 @@ def copy_rows(tree, every=False):
     iids = tree.get_children("") if every else tree.selection()
     if not iids:
         return False
-    txt = rows_text(tree, iids)
+    own = getattr(tree, "copy_text", None)              # r223: a list may say what its Copy puts on the clipboard
+    txt = own(iids) if callable(own) else rows_text(tree, iids)
     tree.clipboard_clear()
     tree.clipboard_append(txt)
     return True
@@ -289,7 +290,8 @@ def list_menu(app, e):
     m = _menu(tree)
     n = len(sel)
     acts = getattr(tree, "menu_actions", None)          # 2.36.0: the window's own actions for the rows
-    acts = acts(sel) if callable(acts) and sel else []
+    # r223: a list with menu_on_empty set gets its own lines on empty space too, Clear history on Link Catcher
+    acts = acts(sel) if callable(acts) and (sel or getattr(tree, "menu_on_empty", False)) else []
     blocks = menu_blocks(acts)
 
     def put(block):
