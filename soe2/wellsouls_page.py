@@ -172,14 +172,16 @@ class WellSoulsPage:
         rect = ctx["rect"]
 
         def work():
-            cx = None
+            cx, best = None, 0.0
             for x in W.centre_xs(rect):
                 pic = SR.capture(W.part(rect, x, W.TITLE), "Desecration")
-                if pic is not None and W.plate_share(pic) >= W.PARCH:
+                share = W.plate_share(pic) if pic is not None else 0.0
+                best = max(best, share)
+                if share >= W.PARCH:
                     cx = x
                     break
             if cx is None:
-                return []
+                return self.ws_rescue(rect, best)
             img = SR.capture(W.part(rect, cx, W.BOX), "Desecration")
             return self.ws_read(rect, cx, img_box=img) if img is not None else []
         work.found = bool                                 # (the read mark: the window's options read)
@@ -189,15 +191,26 @@ class WellSoulsPage:
                 self.ev_ws_tags([(t, r, SR.to_ui(b)) for t, r, b in rows])
         return "Desecration", work, done
 
-    def ws_read(self, rect, cx, img_box=None, img_slot=None):
-        """The window at center x cx -> [(row text, rating, (x0, y0, x1, y1) on screen)] (blocking: OCR)."""
+    def ws_rescue(self, rect, score):
+        """R-A122: no title plate passed on a dim or tinted screen. The option rows, read from this same picture,
+        still decide -> ws_read's rows, or [] on a miss."""
+        from . import screenread as SR
+        from .core import well_window as WW
+        cx, img, lines, why = WW.rescue(rect, score, W.centre_xs(rect),
+                                        lambda x: SR.capture(W.part(rect, x, W.BOX), "Desecration"), RM.ocr)
+        buglog.record("read", "Desecration", why)
+        return [] if cx is None else self.ws_read(rect, cx, img_box=img, lines=lines)
+
+    def ws_read(self, rect, cx, img_box=None, img_slot=None, lines=None):
+        """The window at center x cx -> [(row text, rating, (x0, y0, x1, y1) on screen)] (blocking: OCR). lines: the
+        box's OCR lines when the gate already read them."""
         bl, bt, br, bb = W.part(rect, cx, W.BOX)
         if img_box is None:
             from . import screenread as SR
             img_box = SR.capture((bl, bt, br, bb), "Desecration")
             if img_box is None:
                 return []
-        texts = W.rows_from_lines(RM.ocr(img_box), bb - bt)
+        texts = W.rows_from_lines(RM.ocr(img_box) if lines is None else lines, bb - bt)
         if not any(texts):
             return []
         tpls = [W.resolve(t)[0] if t else None for t in texts]
