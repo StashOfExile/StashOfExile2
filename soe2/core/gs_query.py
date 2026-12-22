@@ -6,7 +6,7 @@
     fire OR cold                 either side; or in any case, or |
     (fire OR cold) kind:notable  brackets group OR parts
     fire*                        * stands for any letters inside one word
-    kind:keystone                the kind tag; kind:"small passive" in quotes
+    kind:keystone                the kind tag; kind:"small passive" in quotes; kind: keystone reads the same
     tag:atlas                    the row's tags
     name:fire                    the name only
     mod:fire                     the stat and mod lines only
@@ -27,6 +27,17 @@ _TOKEN = re.compile(r'(-?)\(|\)|(-?)(\w+):"([^"]*)"|(-?)"([^"]+)"|(-?)([^\s()"]+
 _NUM = re.compile(r"([a-z][a-z ]*?)(>=|<=|>|<|=)(\d+(?:\.\d+)?)(.*)$")
 _RANGE = re.compile(r"([a-z][a-z ]*?):(\d+(?:\.\d+)?)\.\.(\d+(?:\.\d+)?)$")
 OR = ("or", "|")
+# A134 owner: "kind: notable", a space after the colon or round a compare, reads the same as without it
+_LOOSE_NUM = re.compile(r"([A-Za-z]\w*)\s*(>=|<=|>|<|=)\s*(\d)")
+_LOOSE_RANGE = re.compile(r"([A-Za-z]\w*):\s*(\d+(?:\.\d+)?)\s*\.\.\s*(\d)")
+
+
+def _tight(text):
+    """The text with the spaces inside level >= 60 and level: 60 .. 70 taken out; what is in quotes stays."""
+    parts = (text or "").split('"')
+    for i in range(0, len(parts), 2):
+        parts[i] = _LOOSE_RANGE.sub(r"\1:\2..\3", _LOOSE_NUM.sub(r"\1\2\3", parts[i]))
+    return '"'.join(parts)
 
 
 def _finder(value):
@@ -113,7 +124,16 @@ class Not:
 
 
 def _tokens(text):
-    for m in _TOKEN.finditer(text or ""):
+    held = None                                              # (field, left out) of a "kind:" waiting for its word
+    for m in _TOKEN.finditer(_tight(text)):
+        plain = m.group(8)
+        if held and (m.group(6) is not None or (plain and plain.lower() not in OR)):
+            field, neg = held
+            held = None
+            value = m.group(6) if m.group(6) is not None else plain
+            yield ("t", neg, _terms(value, field=field))
+            continue
+        held = None
         if m.group(1) is not None:                       # ( or -(
             yield ("open", m.group(1) == "-")
         elif m.group(0) == ")":
@@ -124,10 +144,12 @@ def _tokens(text):
             yield ("t", m.group(2) == "-", terms)
         elif m.group(6) is not None:                     # "a phrase"
             yield ("t", m.group(5) == "-", _terms(m.group(6), quoted=True))
-        elif m.group(7) == "" and m.group(8).lower() in OR:
+        elif m.group(7) == "" and plain.lower() in OR:
             yield ("or", False)
+        elif plain[-1] == ":" and plain[:-1].lower() in FIELDS:    # "kind: notable": the next word is its value
+            held = (plain[:-1], m.group(7) == "-")
         else:
-            yield ("t", m.group(7) == "-", _terms(m.group(8)))
+            yield ("t", m.group(7) == "-", _terms(plain))
 
 
 class Query:

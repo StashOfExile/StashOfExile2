@@ -177,6 +177,7 @@ def _unique_lines(rows):
     """Each unique row gets its lines from uniquedata.json (soe2/uniquedata.py): shown on its card and searched."""
     try:
         from . import uniquedata as UD
+        gives = keyword_grants(rows)
         for r in rows:
             if r.get("g") != "Unique Items":
                 continue
@@ -185,9 +186,26 @@ def _unique_lines(rows):
                 continue
             lines = list(u.get("implicit") or []) + list(u.get("explicit") or [])
             r["ul"] = lines
-            r["lt"] = (r.get("lt") or "") + " " + " ".join(lines).lower()
+            says = {x: f"{x}: {gives[x]}" for x in lines if x in gives}
+            if says:
+                r["ul_says"] = says
+            r["lt"] = (r.get("lt") or "") + " " + " ".join(says.get(x, x) for x in lines).lower()
     except Exception:
         buglog.caught()
+
+
+_GRANTS = re.compile(r"^(?P<name>.+?) is an? .+? which grants (?P<what>.+?)\.?$", re.S)
+
+
+def keyword_grants(rows):
+    """{keyword: what it grants} from the keywords whose own text says so: "Legacy of Topaz is a Mage's Legacy which
+    grants +60% to Lightning Resistance ..." A unique's line that is only such a keyword shows it beside it."""
+    out = {}
+    for r in rows:
+        m = _GRANTS.match(r.get("t") or "") if r.get("g") == "Keywords & Mechanics" and not r.get("gone") else None
+        if m and m.group("name") == r.get("n"):
+            out[r["n"]] = m.group("what").strip()
+    return out
 
 
 def _rune_lines(rows):

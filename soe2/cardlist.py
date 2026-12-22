@@ -10,7 +10,8 @@ from tkinter import ttk
 from . import gamecards
 from .core import patchdiff
 from .style import C
-from .themes import mix
+from .themes import mix, raw, self_painted, subscribe
+from .ui import wavemark
 from .ui.card_sections import CardSections, INSET_PAD
 from .core import gs_sections
 
@@ -34,6 +35,9 @@ class CardList(CardSections, tk.Frame):
         self.sb.pack(side="right", fill="y")
         self.canvas = tk.Canvas(self, bg=bg, highlightthickness=0, bd=0, yscrollcommand=self._sb_set)
         self.canvas.pack(side="left", fill="both", expand=True)
+        self_painted(self.canvas)                            # A134: it draws in the theme's own colors, below
+        self._bg_role = next((k for k in ("panel2", "panel", "bg") if C[k].lower() == str(bg).lower()), "panel2")
+        subscribe(lambda t: self._retheme(), owner=self.canvas)
         self.fonts = {
             "name": tkfont.Font(family="Segoe UI", size=13, weight="bold"),
             "kind": tkfont.Font(family="Segoe UI", size=9),
@@ -404,7 +408,18 @@ class CardList(CardSections, tk.Frame):
         return y
 
     # ---------------------------------------------------------------- drawing
+    def _retheme(self):
+        with raw():
+            self.canvas.configure(bg=C[self._bg_role])
+        self._redraw()
+
     def _redraw(self):
+        """A134 owner, "make sure it updates for all themes": every color here is the theme's own or mixed from it, so
+        it goes to Tk as it is. Toned a second time, a light theme's stat blocks came out dark with dark text."""
+        with raw():
+            self._draw()
+
+    def _draw(self):
         cv = self.canvas
         cv.delete("all")
         self._hits = []
@@ -458,22 +473,13 @@ class CardList(CardSections, tk.Frame):
             self._hits.append((PAD, y, PAD + w, y + 20, ("more", None)))
 
     def _text(self, cv, x, y, s, f, fill, anchor, mark):
-        """One piece of text; a search word in it gets a filled box behind just those letters."""
-        low = s.lower()
-        hit = min([(low.find(t), t) for t in self.terms if mark and t in low] or [(-1, "")])
-        if hit[0] < 0 or anchor != "nw":
-            cv.create_text(x, y, text=s, font=f, fill=fill, anchor=anchor)
+        """One piece of text; a search word in it gets a wavy underline, soe2/ui/wavemark.py. The text keeps its
+        color."""
+        cv.create_text(x, y, text=s, font=f, fill=fill, anchor=anchor)
+        if not mark or anchor != "nw":
             return
-        i, t = hit
-        pre, mid = s[:i], s[i:i + len(t)]
-        x1 = x + f.measure(pre)
-        x2 = x1 + f.measure(mid)
-        cv.create_rectangle(x1, y, x2, y + f.metrics("linespace"), fill=C["accent"], outline="")
-        if pre:
-            cv.create_text(x, y, text=pre, font=f, fill=fill, anchor="nw")
-        cv.create_text(x1, y, text=mid, font=f, fill=C["bg"], anchor="nw")
-        if s[i + len(t):]:
-            cv.create_text(x2, y, text=s[i + len(t):], font=f, fill=fill, anchor="nw")
+        for a, b in gamecards.matches(s, self.terms):
+            wavemark.under(cv, x + f.measure(s[:a]), x + f.measure(s[:b]), y, f, C["accent"])
 
     def _at(self, e):
         x, y = self.canvas.canvasx(e.x), self.canvas.canvasy(e.y)

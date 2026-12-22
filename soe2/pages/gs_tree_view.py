@@ -15,6 +15,7 @@ from ..core import gs_tree as GT
 from ..inplace import set_cfg
 from ..sidebar import FOLD_OPEN, FOLD_SHUT, nav_roles
 from ..style import C
+from ..themes import raw, subscribe
 
 ALL = "All"
 INDENT = 16
@@ -35,6 +36,7 @@ class CategoryTree:
             frame.bind(f"<{k}>", lambda e, k=k: self.key(k) or "break")
         frame.bind("<FocusIn>", lambda e: self._focus(True))
         frame.bind("<FocusOut>", lambda e: self._focus(False))
+        subscribe(lambda t: self._paint(), owner=frame)
 
     # ---- what is shown
     def set(self, tree, counts, total, active):
@@ -100,7 +102,10 @@ class CategoryTree:
                 row.grid_remove()
 
     def _paint(self, only=None):
-        roles = nav_roles()
+        with raw():                                      # A134: the theme's own colors, not toned a second time
+            self._paint_rows(nav_roles(), only)
+
+    def _paint_rows(self, roles, only):
         for nid in (only or self.rows):
             if nid not in self.rows:
                 continue

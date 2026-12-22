@@ -254,7 +254,8 @@ def card(it):
         attr = attribute(tags)
         kind = _kind(it, cls, tags)
         if it.get("g") == "Unique Items":                     # the text only said "Unique <class>": that is the kind
-            lines = [x for x in lines if x != f"Unique {cls}"] + list(it.get("ul") or [])
+            says = it.get("ul_says") or {}                    # A134 owner: Mageblood's "Legacy of Topaz" with its bonus
+            lines = [x for x in lines if x != f"Unique {cls}"] + [says.get(x, x) for x in it.get("ul") or []]
         elif it.get("ul"):                                    # a rune's prefixes and suffixes, Kolr's Hunt
             lines = list(lines) + list(it["ul"])
         if it.get("changed_in"):                             # r75 owner: flagged on its own entry too
@@ -272,6 +273,23 @@ def card(it):
             c["chips"] = list(dict.fromkeys(it["a"]))
     it["_card"] = c
     return c
+
+
+def matches(text, terms):
+    """Where the search words are in a text -> [(start, end)], in order, none overlapping."""
+    low, found = text.lower(), []
+    for t in terms:
+        i = low.find(t) if t else -1
+        while i >= 0:
+            found.append((i, i + len(t)))
+            i = low.find(t, i + len(t))
+    out = []
+    for a, b in sorted(found):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(b, out[-1][1]))
+        else:
+            out.append((a, b))
+    return out
 
 
 def segments(text):

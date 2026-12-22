@@ -4,13 +4,14 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import buglog
+from . import gamecards
 from . import gamesearch
 from .config import SETTINGS, save_json
 from .style import C, FONT_TITLE, ScrollArea
 from .chrome import SectionBar, Viewport
 from .cardlist import CardList, ICON
 from . import cleanguard as _cleanguard
-from .ui import fieldmark
+from .ui import fieldmark, wavemark
 from .pages.gs_tabs import GameSearchTabs
 from .pages.gs_tree_view import CategoryTree
 from .core import gs_tree as GT
@@ -71,11 +72,9 @@ class SearchPage(GameSearchTabs):
         Tooltip(clr, "Clear the search (Esc)")
         help_row = tk.Frame(top, bg=P1)
         help_row.pack(fill="x", pady=(8, 0))
-        tk.Label(help_row, text="Every word must match   ·   -word leaves it out   ·   \"quotes\" for a phrase",
-                 bg=P1, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
-        info = tk.Label(help_row, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
-        info.pack(side="left", padx=(8, 0))
-        Tooltip(info, "The game's own data, searched on this PC.")
+        self.gs_hint = tk.Label(help_row, text="Every word must match   ·   -word leaves it out   ·   \"quotes\" for a phrase",
+                                bg=P1, fg=C["muted"], font=("Segoe UI", 9))
+        self.gs_hint.pack(side="left")                     # A134 owner: no ⓘ on this line either
         legend = tk.Frame(top, bg=P1)                      # r225: the operators, one line under the hint
         legend.pack(fill="x", pady=(2, 0))
         self.gs_legend = tk.Label(legend, text=LEGEND, bg=P1, fg=C["muted"], font=("Segoe UI", 9))
@@ -122,7 +121,6 @@ class SearchPage(GameSearchTabs):
         t.tag_configure("link", foreground=C["accent"], underline=True)
         t.tag_configure("txt", lmargin1=0, lmargin2=0, spacing1=2)
         t.tag_configure("kw", foreground=C["steel"], font=("Segoe UI", 9, "italic"))
-        t.tag_configure("mark", background=C["accent"], foreground=C["bg"])
         t.tag_configure("sep", font=("Segoe UI", 9))
         t.tag_configure("more", foreground=C["accent"], font=("Segoe UI", 10, "bold"), underline=True)
         t.tag_configure("empty", foreground=C["muted"], font=("Segoe UI", 10), justify="center")
@@ -339,25 +337,23 @@ class SearchPage(GameSearchTabs):
         return ("… " if start > 0 else "") + text[start:end] + (" …" if end < len(text) else "")
 
     def _gs_put(self, text, terms, base_tags):
-        """Insert text with every search word highlighted."""
-        t = self.gs_text
-        low = text.lower()
-        marks = []
-        for w in terms:
-            i = low.find(w)
-            while i >= 0:
-                marks.append((i, i + len(w)))
-                i = low.find(w, i + len(w))
-        marks.sort()
-        pos = 0
-        for a, b in marks:
-            if a < pos:
-                continue
+        """Insert text with a wavy underline under every search word, soe2/ui/wavemark.py."""
+        t, pos = self.gs_text, 0
+        for a, b in gamecards.matches(text, terms):
             if a > pos:
                 t.insert("end", text[pos:a], base_tags)
-            t.insert("end", text[a:b], base_tags + ("mark",))
+            wavemark.word(t, text[a:b], self._gs_tag_font(base_tags[0]), t.tag_cget(base_tags[0], "foreground") or C["text"],
+                          C["panel2"], C["accent"])
             pos = b
         t.insert("end", text[pos:], base_tags)
+
+    def _gs_tag_font(self, tag):
+        """The font a text tag draws in, one per tag and page."""
+        fonts = self.__dict__.setdefault("_gs_fonts", {})
+        if tag not in fonts:
+            import tkinter.font as tkfont
+            fonts[tag] = tkfont.Font(root=self.root, font=self.gs_text.tag_cget(tag, "font") or self.gs_text.cget("font"))
+        return fonts[tag]
 
     def _gs_insert(self, it, terms, n):
         t = self.gs_text
