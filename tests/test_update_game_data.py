@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import update_game_data as U   # noqa: E402
@@ -96,6 +97,22 @@ class OwnerTwelveDec(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             cmd = self.plan(d, pob="/pob")["gamedata.json"][0]
             self.assertEqual(cmd[-2:], ["--pob", "/pob"])
+
+    def test_passives_are_built_from_pobs_tree_before_gamedb(self):
+        """A125: the passive tree, then gamedb.json reads it; an older tree than the kept anoints is skipped."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as pob:
+            tree = os.path.join(pob, "src", "TreeData", "9_9", "tree.json")
+            os.makedirs(os.path.dirname(tree))
+            open(tree, "w").write("{}")
+            a = type("A", (), {"repoe": d, "pob": pob, "ee2": None})()
+            names = [n for n, _c, _need in U.steps(a)]
+            self.assertLess(names.index("passivedata.json"), names.index("gamedb.json"))
+            cmd = dict((n, c) for n, c, _need in U.steps(a))["passivedata.json"]
+            self.assertEqual(cmd[:2], ["tools/build_passivedata.py", tree])
+            self.assertEqual(U.items("passivedata.json", {"nodes": [{"id": 5571}, {"id": 1}]}).keys(), {"5571", "1"})
+            with mock.patch.object(U, "tree_older_than_kept", lambda t: True):
+                self.assertNotIn("passivedata.json", [n for n, _c, _need in U.steps(a)])
 
     def test_ee2_and_repoe_build_gamedata_in_one_step(self):
         import tempfile

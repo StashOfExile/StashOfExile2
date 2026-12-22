@@ -2,7 +2,8 @@
 pinnacles and areas, Trial of the Sekhemas, Trial of Chaos, Ritual altars, leagues). Only facts from the game's own files: the RePoE
 exports already in the repo (modlists.json, regexdata.json, mapdata.json, trialdata.json), gamedata.json, searchdata.json (the game's
 text), and a few names that live in the app's code (soe2/ritualaltars.py, medallions.py, vaallens_plan.py, moneymakers.py,
-waystone.py). No community opinions (ratings, tier lists, "why" lines) and nothing is looked up when the app runs.
+waystone.py). A125: the passive tree from passivedata.json, tools/build_passivedata.py and tools/gamedb_passives.py.
+No community opinions (ratings, tier lists, "why" lines) and nothing is looked up when the app runs.
 
     py tools/build_gamedb.py                 build, verify, write gamedb.json (refuses to write if a check fails)
     py tools/build_gamedb.py --check         verify only (also says if gamedb.json is out of date)
@@ -62,6 +63,7 @@ KNOWN_UNRESOLVED = {
 
 
 from gamedb_parts import COPY_ROLL, fmt, line_key, make_row, pairs, py_const, read_json, rng, slug  # noqa: E402,F401 - re-exported
+import gamedb_passives  # noqa: E402 - after the path setup above
 import gamedb_samples  # noqa: E402 - after the path setup above
 from gamedb_samples import SAMPLES  # noqa: E402 - after the path setup above
 
@@ -122,6 +124,7 @@ class Build:
         self.trialofchaos()
         self.altars()
         self.leagues()
+        self.passives()
         self.samples_check()
         self.finish()
         return self
@@ -461,6 +464,17 @@ class Build:
             self.add(f"league/data/{slug(f)}", f"Game data: {f}", G, "Data File Version", "game version, data file",
                      [what, ("Game version", ver or "none in the file")], f, ver or "none")
 
+    # ---------------------------------------------------------------- Passive tree, A125
+    def passives(self):
+        """From passivedata.json, tools/build_passivedata.py: PoB's passive tree, in five categories."""
+        p = repo_file(self.root, "passivedata.json")
+        if not os.path.isfile(p):
+            self.bad("passivedata.json is missing - run: py tools/build_passivedata.py <Path of Building PoE2>")
+            return
+        pd = read_json(self.root, "passivedata.json")
+        self.versions["passivedata.json"] = pd.get("game_version")
+        self.rows.extend(gamedb_passives.rows(pd))
+
     # ---------------------------------------------------------------- real-game samples, tools/gamedb_samples.py
     def load_samples(self):
         return gamedb_samples.load(self)
@@ -490,8 +504,8 @@ class Build:
 
     def output(self):
         return {"version": SCHEMA, "game_version": self.current,
-                "source": "RePoE exports (modlists.json, regexdata.json, mapdata.json), gamedata.json, searchdata.json and "
-                          "the app's own names; tools/build_gamedb.py",
+                "source": "RePoE exports (modlists.json, regexdata.json, mapdata.json), gamedata.json, searchdata.json, "
+                          "Path of Building's passive tree and the app's own names; tools/build_gamedb.py",
                 "order": list(GROUPS), "nolink": list(GROUPS), "rows": self.rows}
 
 

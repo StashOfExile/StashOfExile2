@@ -1,0 +1,865 @@
+{
+"classes": [
+{
+"name": "Ranger",
+"ascendancies": [
+{
+"id": "Deadeye",
+"name": "Deadeye"
+},
+{
+"id": "Pathfinder",
+"name": "Pathfinder"
+}
+]
+},
+{
+"name": "Huntress",
+"ascendancies": [
+{
+"id": "Amazon",
+"name": "Amazon"
+},
+{
+"id": "Spirit Walker",
+"name": "Spirit Walker"
+},
+{
+"id": "Ritualist",
+"name": "Ritualist"
+}
+]
+},
+{
+"name": "Warrior",
+"ascendancies": [
+{
+"id": "Titan",
+"name": "Titan"
+},
+{
+"id": "Warbringer",
+"name": "Warbringer"
+},
+{
+"id": "Smith of Kitava",
+"name": "Smith of Kitava"
+}
+]
+},
+{
+"name": "Duelist",
+"ascendancies": [
+{
+"id": "Master at Arms",
+"name": "Master at Arms"
+},
+{
+"id": "Knight",
+"name": "Knight"
+}
+]
+},
+{
+"name": "Mercenary",
+"ascendancies": [
+{
+"id": "Tactician",
+"name": "Tactician"
+},
+{
+"id": "Witchhunter",
+"name": "Witchhunter"
+},
+{
+"id": "Gemling Legionnaire",
+"name": "Gemling Legionnaire"
+}
+]
+},
+{
+"name": "Druid",
+"ascendancies": [
+{
+"id": "Oracle",
+"name": "Oracle"
+},
+{
+"id": "Shaman",
+"name": "Shaman"
+}
+]
+},
+{
+"name": "Witch",
+"ascendancies": [
+{
+"id": "Infernalist",
+"name": "Infernalist"
+},
+{
+"id": "Blood Mage",
+"name": "Blood Mage"
+},
+{
+"id": "Lich",
+"name": "Lich"
+},
+{
+"id": "Abyssal Lich",
+"name": "Abyssal Lich"
+}
+]
+},
+{
+"name": "Sorceress",
+"ascendancies": [
+{
+"id": "Stormweaver",
+"name": "Stormweaver"
+},
+{
+"id": "Chronomancer",
+"name": "Chronomancer"
+},
+{
+"id": "Disciple of Varashta",
+"name": "Disciple of Varashta"
+}
+]
+},
+{
+"name": "Shadow",
+"ascendancies": [
+{
+"id": "Assassin",
+"name": "Assassin"
+},
+{
+"id": "Infiltrator",
+"name": "Infiltrator"
+}
+]
+},
+{
+"name": "Monk",
+"ascendancies": [
+{
+"id": "Martial Artist",
+"name": "Martial Artist"
+},
+{
+"id": "Invoker",
+"name": "Invoker"
+},
+{
+"id": "Acolyte of Chayula",
+"name": "Acolyte of Chayula"
+}
+]
+}
+],
+"nodes": {
+"42761": {
+"ascendancyName": "Oracle",
+"connections": [],
+"isAscendancyStart": true,
+"name": "Oracle",
+"skill": 42761,
+"stats": [],
+"stringId": "AscendancyDruid1Start"
+},
+"5571": {
+"ascendancyName": "Oracle",
+"connections": [],
+"isNotable": true,
+"name": "The Unseen Path",
+"skill": 5571,
+"stats": [
+"Walk the Paths Not Taken"
+],
+"stringId": "AscendancyDruid1Notable2"
+},
+"479": {
+"connections": [],
+"isNotable": true,
+"name": "Hidden Forms",
+"skill": 479,
+"stats": [
+"Gain 8% of Damage as Extra Damage of a random Element while Shapeshifted"
+],
+"stringId": "oracle_shapeshifting_path3",
+"unlockConstraint": {
+"ascendancy": "Oracle",
+"nodes": [
+5571
+]
+}
+},
+"483": {
+"connections": [],
+"name": "Gain Maximum Endurance Charges on Gaining Endurance Charge",
+"skill": 483,
+"stats": [
+"2% chance that if you would gain Endurance Charges, you instead gain up to maximum Endurance Charges"
+],
+"stringId": "oracle_endurance_charge3",
+"unlockConstraint": {
+"ascendancy": "Oracle",
+"nodes": [
+5571
+]
+}
+},
+"2733": {
+"connections": [],
+"isOnlyImage": true,
+"name": "Lightning Mastery",
+"skill": 2733,
+"stats": [],
+"stringId": "oracle_lightning_mastery1",
+"unlockConstraint": {
+"ascendancy": "Oracle",
+"nodes": [
+5571
+]
+}
+},
+"36365": {
+"ascendancyName": "Ritualist",
+"connections": [],
+"isAscendancyStart": true,
+"name": "Ritualist",
+"skill": 36365,
+"stats": [],
+"stringId": "AscendancyHuntress3Start"
+},
+"38813": {
+"ascendancyName": "Ritualist",
+"connections": [],
+"isNotable": true,
+"name": "Devotion to the King",
+"skill": 38813,
+"stats": [
+"Grants Skill: Queen's Procession"
+],
+"stringId": "AscendancyHuntress3Notable8"
+},
+"52": {
+"connections": [],
+"flavourText": "Tear my flesh and splinter my bones. You will never break my spirit.",
+"isKeystone": true,
+"name": "Zealot's Oath",
+"skill": 52,
+"stats": [
+"Excess Life Recovery from Regeneration is applied to Energy Shield",
+"Energy Shield does not Recharge"
+],
+"stringId": "passive_keystone_zealots_oath"
+},
+"344": {
+"connections": [],
+"isJewelSocket": true,
+"name": "Jewel Socket",
+"skill": 344,
+"stats": [],
+"stringId": "jewel_slot2012"
+},
+"240": {
+"connections": [],
+"isOnlyImage": true,
+"name": "Lightning Mastery",
+"skill": 240,
+"stats": [],
+"stringId": "mastery_lightning150"
+},
+"50459": {
+"classesStart": [
+"Ranger",
+"Huntress"
+],
+"connections": [
+{
+"id": 1583,
+"orbit": 0
+},
+{
+"id": 36365,
+"orbit": 0
+}
+],
+"name": "RANGER",
+"skill": 50459,
+"stats": [],
+"stringId": "ranger596"
+},
+"10048": {
+"connections": [],
+"isNotable": true,
+"name": "Greatsword",
+"recipe": [
+"Guilt",
+"Disgust",
+"Envy"
+],
+"skill": 10048,
+"stats": [
+"+30% to Critical Damage Bonus with Two Handed Melee Weapons",
+"+0.3 metres to Melee Strike Range with Two Handed Weapons"
+],
+"stringId": "duelist52"
+},
+"49370": {
+"connections": [],
+"isNotable": true,
+"name": "Morning Star",
+"skill": 49370,
+"stats": [
+"30% increased Damage with Flails"
+],
+"stringId": "flail11"
+},
+"17260": {
+"connections": [],
+"isNotable": true,
+"name": "Piercing Claw",
+"recipe": [
+"Greed",
+"Ire",
+"Despair"
+],
+"skill": 17260,
+"stats": [
+"Damage Penetrates 15% of Enemy Elemental Resistances while Shapeshifted"
+],
+"stringId": "shapeshifting11"
+},
+"3823": {
+"connections": [],
+"isNotable": true,
+"isSwitchable": true,
+"name": "Elemental Force",
+"options": {
+"Witch": {
+"id": 17324,
+"name": "Power of the Dead",
+"stats": [
+"Minions deal 20% increased Damage",
+"Minions have 4% increased Attack and Cast Speed"
+]
+}
+},
+"skill": 3823,
+"stats": [
+"+3% to all Elemental Resistances",
+"20% increased Elemental Damage"
+],
+"stringId": "cold34"
+},
+"97": {
+"connections": [],
+"isSwitchable": true,
+"name": "Attack Speed",
+"options": {
+"Duelist": {
+"id": 15734,
+"name": "Attack Speed",
+"stats": [
+"3% increased Attack Speed"
+]
+}
+},
+"skill": 97,
+"stats": [
+"3% increased Attack Speed"
+],
+"stringId": "attack_speed2_"
+},
+"2455": {
+"connections": [],
+"isSwitchable": true,
+"name": "Projectile Damage",
+"options": {
+"Duelist": {
+"id": 59974,
+"name": "Attack Damage",
+"stats": [
+"8% increased Attack Damage"
+]
+}
+},
+"skill": 2455,
+"stats": [
+"8% increased Projectile Damage"
+],
+"stringId": "projectiles19"
+},
+"7753": {
+"connections": [],
+"isFreeAllocate": true,
+"isQuestReward": true,
+"name": "Uhtred's Boon",
+"skill": 7753,
+"stats": [
+"+10 to Spirit"
+],
+"stringId": "QuestFlagRewardPassiveLogbookQuestRune3Used"
+},
+"7855": {
+"connections": [],
+"isFreeAllocate": true,
+"isMultipleChoiceVariant": true,
+"isQuestReward": true,
+"name": "Tattoo of Ngamahu",
+"options": [
+{
+"effectId": 28411,
+"name": "Strength Tattoo of Ngamahu",
+"stats": [
+"+5 to Strength"
+]
+},
+{
+"effectId": 47471,
+"name": "Fire Tattoo of Ngamahu",
+"stats": [
+"+5% to Fire Resistance"
+]
+}
+],
+"skill": 7855,
+"stats": [],
+"stringId": "QuestFlagRewardPassiveTattoo3"
+},
+"635": {
+"ascendancyName": "Master at Arms",
+"connections": [
+{
+"id": 2714,
+"orbit": 6
+}
+],
+"flavourText": "The warbands of Wraeclast wage war eternal.\\nTo join them in arms, you must choose a side.",
+"isMultipleChoiceVariant": true,
+"isNotable": true,
+"name": "Lessons in War",
+"options": [
+{
+"effectId": 19007,
+"name": "Redblade",
+"stats": [
+"Grants Skill: Forge of the Molten One"
+]
+},
+{
+"effectId": 19993,
+"name": "Mutewind",
+"stats": [
+"Grants Skill: Tempest of the Snowy Peaks"
+]
+},
+{
+"effectId": 20051,
+"name": "Brinerot",
+"stats": [
+"Grants Skill: Conduit of the Stormy Seas"
+]
+}
+],
+"skill": 635,
+"stats": [
+"Select a Skill learned from your time with a Warband",
+"Enables a set of passives associated with the selected Skill"
+],
+"stringId": "AscendancyDuelist1StyleSelection2"
+},
+"16433": {
+"ascendancyName": "Pathfinder",
+"connections": [
+{
+"id": 12795,
+"orbit": 0
+}
+],
+"isMultipleChoice": true,
+"isNotable": true,
+"name": "Path Seeker",
+"skill": 16433,
+"stats": [],
+"stringId": "AscendancyRanger3Notable8_Choice_"
+},
+"12795": {
+"ascendancyName": "Pathfinder",
+"connections": [],
+"isMultipleChoiceOption": true,
+"name": "Path of the Sorceress",
+"skill": 12795,
+"stats": [
+"Can Allocate Passive Skills from the Sorceress's starting point",
+"Grants 4 Passive Skill Point"
+],
+"stringId": "AscendancyRanger3Notable8_1"
+},
+"1583": {
+"ascendancyName": "Pathfinder",
+"connections": [],
+"isAscendancyStart": true,
+"name": "Pathfinder",
+"skill": 1583,
+"stats": [],
+"stringId": "AscendancyRanger3Start"
+},
+"2024": {
+"connections": [],
+"name": "Ambush Damage",
+"skill": 2024,
+"stats": [
+"15% increased Damage with Ambushing Skills"
+],
+"stringId": "shadow_stealth18",
+"unlockConstraint": {
+"nodes": [
+10451
+]
+}
+},
+"28254": {
+"ascendancyName": "Spirit Walker",
+"connections": [],
+"isFreeAllocate": true,
+"isNotable": true,
+"name": "Sacred Unity",
+"skill": 28254,
+"stats": [
+"Bear Spirit gains Embrace of the Wild",
+"Vivid Stags leap towards enemies",
+"Central Projectile of Owl Feather-Empowered Skills leaves a trail of Soaring Ground"
+],
+"stringId": "AscendancyHuntress2Notable9",
+"unlockConstraint": {
+"nodes": [
+41401,
+62743,
+46070
+]
+}
+},
+"23710": {
+"ascendancyName": "Lich",
+"connections": [],
+"isAscendancyStart": true,
+"isSwitchable": true,
+"name": "Lich",
+"options": {
+"Abyssal Lich": {
+"ascendancyName": "Abyssal Lich"
+}
+},
+"skill": 23710,
+"stats": [],
+"stringId": "AscendancyWitch3Start_"
+},
+"59": {
+"ascendancyName": "Lich",
+"connections": [],
+"isNotable": true,
+"isSwitchable": true,
+"name": "Incessant Cacophony",
+"options": {
+"Abyssal Lich": {
+"ascendancyName": "Abyssal Lich"
+}
+},
+"skill": 59,
+"stats": [
+"Curses you inflict have infinite Duration",
+"You can apply an additional Curse"
+],
+"stringId": "AscendancyWitch3Notable9"
+},
+"9554": {
+"connections": [],
+"name": "Life Costs and Chaos Damage",
+"skill": 9554,
+"stats": [
+"21% increased Chaos Damage",
+"11% increased Life Cost of Skills",
+"3% of Skill Mana Costs Converted to Life Costs"
+],
+"stringId": "oracle_beast_corruption13",
+"unlockConstraint": {
+"ascendancy": "Oracle",
+"nodes": [
+5571
+]
+}
+},
+"24993": {
+"connections": [],
+"name": "Life Costs and Chaos Damage",
+"skill": 24993,
+"stats": [
+"21% increased Chaos Damage",
+"11% increased Life Cost of Skills",
+"3% of Skill Mana Costs Converted to Life Costs"
+],
+"stringId": "oracle_beast_corruption11_",
+"unlockConstraint": {
+"ascendancy": "Oracle",
+"nodes": [
+5571
+]
+}
+},
+"1468": {
+"connections": [],
+"name": "Mana Regeneration",
+"skill": 1468,
+"stats": [
+"10% increased Mana Regeneration Rate"
+],
+"stringId": "mana_regeneration23"
+},
+"2071": {
+"connections": [],
+"name": "Mana Regeneration",
+"skill": 2071,
+"stats": [
+"10% increased Mana Regeneration Rate"
+],
+"stringId": "mana_regeneration13"
+},
+"3242": {
+"connections": [],
+"name": "Mana Regeneration",
+"skill": 3242,
+"stats": [
+"10% increased Mana Regeneration Rate"
+],
+"stringId": "mana_regeneration14"
+},
+"722": {
+"connections": [],
+"isAttribute": true,
+"name": "Attribute",
+"options": [
+{
+"id": 26297,
+"name": "Strength",
+"stats": [
+"+5 to Strength"
+]
+},
+{
+"id": 14927,
+"name": "Dexterity",
+"stats": [
+"+5 to Dexterity"
+]
+},
+{
+"id": 57022,
+"name": "Intelligence",
+"stats": [
+"+5 to Intelligence"
+]
+},
+{
+"id": 46793,
+"name": "Damage",
+"stats": [
+"5% increased Damage"
+],
+"unlockedBy": [
+46454
+]
+},
+{
+"id": 44242,
+"name": "Defences",
+"stats": [
+"5% increased Armour, Evasion and Energy Shield"
+],
+"unlockedBy": [
+46454
+]
+},
+{
+"id": 5375,
+"name": "Cost Efficiency",
+"stats": [
+"5% increased Cost Efficiency"
+],
+"unlockedBy": [
+46454
+]
+}
+],
+"skill": 722,
+"stats": [
+"+5 to any Attribute"
+],
+"stringId": "dexterity46"
+},
+"1140": {
+"connections": [],
+"isAttribute": true,
+"name": "Attribute",
+"options": [
+{
+"id": 26297,
+"name": "Strength",
+"stats": [
+"+5 to Strength"
+]
+},
+{
+"id": 14927,
+"name": "Dexterity",
+"stats": [
+"+5 to Dexterity"
+]
+},
+{
+"id": 57022,
+"name": "Intelligence",
+"stats": [
+"+5 to Intelligence"
+]
+},
+{
+"id": 46793,
+"name": "Damage",
+"stats": [
+"5% increased Damage"
+],
+"unlockedBy": [
+46454
+]
+},
+{
+"id": 44242,
+"name": "Defences",
+"stats": [
+"5% increased Armour, Evasion and Energy Shield"
+],
+"unlockedBy": [
+46454
+]
+},
+{
+"id": 5375,
+"name": "Cost Efficiency",
+"stats": [
+"5% increased Cost Efficiency"
+],
+"unlockedBy": [
+46454
+]
+}
+],
+"skill": 1140,
+"stats": [
+"+5 to any Attribute"
+],
+"stringId": "dexterity25"
+},
+"15234": {
+"ascendancyName": "Master at Arms",
+"connections": [
+{
+"id": 635,
+"orbit": 4
+}
+],
+"flavourText": "The Redblade throw sacrifices into the caldera.\\nThe Molten One answers.",
+"isNotable": true,
+"name": "Molten Offering",
+"skill": 15234,
+"stats": [
+"Gain added Fire Attack damage equal to 30% of thrown weapon's Fire damage"
+],
+"stringId": "AscendancyDuelist1Style2Choice1Notable4_",
+"variantRequirement": {
+"effectId": 19007,
+"nodeId": 635
+}
+},
+"2714": {
+"ascendancyName": "Master at Arms",
+"connections": [],
+"isNotable": true,
+"name": "Warband: Training",
+"skill": 2714,
+"stats": [
+"Select a Warband to reveal new Passive Skills"
+],
+"stringId": "AscendancyDuelist1BlankNotable2_",
+"variantRequirement": {
+"nodeId": 635
+}
+},
+"62386": {
+"ascendancyName": "Master at Arms",
+"connections": [],
+"isAscendancyStart": true,
+"name": "Master at Arms",
+"skill": 62386,
+"stats": [],
+"stringId": "AscendancyDuelist1Start"
+},
+"10451": {
+"connections": [],
+"isNotable": true,
+"name": "Teachings of the Brotherhood",
+"skill": 10451,
+"stats": [
+"-1 second to Energy Shield Recharge Delay when you enter Stealth",
+"40% increased Mana Regeneration rate while in Stealth"
+],
+"stringId": "shadow_stealth2",
+"unlockConstraint": {
+"nodes": [
+20677
+]
+}
+},
+"41401": {
+"ascendancyName": "Spirit Walker",
+"connections": [],
+"isNotable": true,
+"name": "Vivid Stampede",
+"skill": 41401,
+"stats": [
+"Gain a Vivid Wisp for every 10 metres you move, up to a maximum of 3",
+"Expend all Vivid Wisps to trigger Vivid Stampede when you Attack",
+"Grants Skill: Vivid Stampede"
+],
+"stringId": "AscendancyHuntress2Notable1"
+},
+"62743": {
+"ascendancyName": "Spirit Walker",
+"connections": [],
+"isNotable": true,
+"name": "Wild Protector",
+"skill": 62743,
+"stats": [
+"Grants Skill: Wild Protector"
+],
+"stringId": "AscendancyHuntress2Notable3"
+},
+"46070": {
+"ascendancyName": "Spirit Walker",
+"connections": [],
+"isNotable": true,
+"name": "Primal Bounty",
+"skill": 46070,
+"stats": [
+"Gain a Primal Owl Feather every 4 seconds, up to a maximum of 3",
+"Expend an Owl Feather when you Dodge to trigger Primal Bounty",
+"Grants Skill: Primal Bounty"
+],
+"stringId": "AscendancyHuntress2Notable5"
+}
+}
+}

@@ -36,13 +36,15 @@ SHIPPED = ("anointdata.json", "atlasmasters.json", "bossdata.json", "campaign.js
 # kept in data/ but not packed in the app: the daily job's own files, a build input and a file that comes by the daily data
 PROJECT_ONLY = ("data_manifest.json", "data_sources.json", "trialdata.json", "learnedmods.json")
 PACKED = tuple(n for n in SHIPPED if n not in PROJECT_ONLY)   # packed inside the app by the build lists
+# A125: build inputs kept only in data/, with no top folder copy: no app reads them, the daily data never sends them
+DATA_ONLY = ("passivedata.json",)
 _cache = {}
 _lock = threading.Lock()
 
 
 def repo_path(name):
     """The file's path in the project, with forward slashes, as the raw main address takes it."""
-    return f"{FOLDER}/{name}" if name in SHIPPED else name
+    return f"{FOLDER}/{name}" if name in SHIPPED or name in DATA_ONLY else name
 
 
 def repo_file(root, name):
