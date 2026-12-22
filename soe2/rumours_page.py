@@ -71,7 +71,7 @@ class RumoursPage:
                 return None
             img = RM.mask_own(pic, rect[:2], ("rumours",))            # (2.128.1: our card shows in it)
             if RU.find_card(img, rect[3] - rect[1]) is None:
-                return [], None
+                return self.ru_rescue(rect, img)
             return self.ru_read(rect, img)
         work.found = lambda res: bool(res and res[0])     # (the read mark: the card's rumors read)
 
@@ -115,6 +115,21 @@ class RumoursPage:
         ox, oy = rect[0], rect[1]
         out = [(r, i, (b[0] + ox, b[1] + oy, b[2] + ox, b[3] + oy)) for r, i, b in rows]
         return out, (rect[0] + x1, rect[1] + y0, rect[0] + x1, rect[1] + y1)
+
+    def ru_rescue(self, rect, img):
+        """R-A122: no parchment patch on a dim or tinted screen. The card's heading and rumors, read from this same
+        picture, still decide -> the same (rows, edge) as ru_read."""
+        from .core import rumours_card as RC
+        rows, lines, why = RC.rescue(img, rect[3] - rect[1], RM.ocr)
+        RM.log(why)
+        if not rows:
+            return [], None
+        self._ru_note(lines, rows, True)
+        self.ru_not_card = False
+        ox, oy = rect[0], rect[1]
+        e = RC.edge(rows)
+        return ([(r, i, (b[0] + ox, b[1] + oy, b[2] + ox, b[3] + oy)) for r, i, b in rows],
+                (e[0] + ox, e[1] + oy, e[2] + ox, e[3] + oy))
 
     def _ru_note(self, lines, rows=None, sure=None):
         """2.113.1: what the reader saw on the last card -> rumours_read.txt in the data folder (the card's own words

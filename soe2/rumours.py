@@ -100,6 +100,15 @@ def is_card(lines):
 def find_card(img, game_h):
     """A picture of the game window -> the card's box (x0, y0, x1, y1) in its pixels, or None: the largest connected
     patch of the card's light parchment, when it's big enough."""
+    n, box = largest_patch(img)
+    if box is None or n * SCALE * SCALE / max(1, game_h * game_h) < MIN_AREA:
+        return None
+    x0, y0, x1, y1 = box
+    return (x0 * SCALE, y0 * SCALE, (x1 + 1) * SCALE, (y1 + 1) * SCALE)
+
+
+def largest_patch(img):
+    """-> (its cell count, its box in cells of the 1/SCALE copy) of the largest parchment patch, or (0, None)."""
     import numpy as np
     w, h = img.size
     sw, sh = max(1, w // SCALE), max(1, h // SCALE)
@@ -126,11 +135,7 @@ def find_card(img, game_h):
                     stack.append(j)
         if n > best[0]:
             best = (n, (x0, y0, x1, y1))
-    n, box = best
-    if box is None or n * SCALE * SCALE / max(1, game_h * game_h) < MIN_AREA:
-        return None
-    x0, y0, x1, y1 = box
-    return (x0 * SCALE, y0 * SCALE, (x1 + 1) * SCALE, (y1 + 1) * SCALE)
+    return best
 
 
 BANNER_SHARE = 0.15            # 3.0.6: a row of the card that is the "Island Rumours" banner's blue-gray (its share)
