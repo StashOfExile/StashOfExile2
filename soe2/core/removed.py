@@ -58,7 +58,8 @@ NO_LONGER = {
         "Unique Items": ("The Road Warrior",),
     },
     "1.0.0": {
-        "Support Gems": ("Alignment I", "Alignment II", "Brutus' Brain", "Catha's Brilliance"),
+        # the notes name Alignment I and II too, but the Gemcutting window still offers both: Worm, in the game, 22 Dec
+        "Support Gems": ("Brutus' Brain", "Catha's Brilliance"),
         "Skill Gems": ("Refutation",),
         "Weapons": ("Stout Crossbow",),
         "Soul Cores & Runes": ("Lesser Vision Rune", "Vision Rune", "Greater Vision Rune", "Perfect Vision Rune",

@@ -11,7 +11,7 @@ from . import gamecards
 from .core import changemark, patchdiff
 from .style import C
 from .themes import mix, raw, self_painted, subscribe
-from .ui import wavemark
+from .ui import hitmark
 from .ui.card_sections import CardSections, INSET_PAD
 from .core import gs_sections
 
@@ -52,6 +52,7 @@ class CardList(CardSections, tk.Frame):
             "link": tkfont.Font(family="Segoe UI", size=9, underline=True),
             "mono": tkfont.Font(family="Consolas", size=9),
         }
+        self.bolds = {}
         self.rows, self.opened, self.more, self.terms = [], set(), 0, []
         self.patchview = None                                # a37: row -> its lines at the patch shown, or Compare
         self.tops, self.layouts, self.total, self.width = [], {}, 0, 0
@@ -134,8 +135,25 @@ class CardList(CardSections, tk.Frame):
         self._redraw()
 
     # ---------------------------------------------------------------- layout
-    def _wrap(self, text, font, width, numbers=False, index=False):
-        """-> [[(piece, is_number, x)]] lines that fit width; index=True adds each piece's number count, or None."""
+    def _bold(self, font):
+        """The font in bold, for a found word."""
+        got = self.bolds.get(str(font))
+        if got is None:
+            got = self.bolds[str(font)] = tkfont.Font(font=font)
+            got.configure(weight="bold")
+        return got
+
+    def _hits_in(self, s):
+        return gamecards.matches(s, self.terms) if self.terms else []
+
+    def _width(self, s, font):
+        """How wide a text draws, its found words marked: soe2/ui/hitmark.py"""
+        hits = self._hits_in(s)
+        return hitmark.width(s, hits, font, self._bold(font)) if hits else font.measure(s)
+
+    def _wrap(self, text, font, width, numbers=False, index=False, mark=True):
+        """-> [[(piece, is_number, x)]] lines that fit width; index=True adds each piece's number count, or None.
+        mark: its found words are marked, so they take more room."""
         segs = gamecards.segments(text) if numbers else [(text, False)]
         words, n = [], -1
         for piece, isnum in segs:
@@ -148,7 +166,7 @@ class CardList(CardSections, tk.Frame):
             if w == "":
                 continue
             f = self.fonts["num"] if isnum else font
-            ww = f.measure(w)
+            ww = self._width(w, f) if mark else f.measure(w)
             if cur and x + space + ww > width:
                 lines.append(cur)
                 cur, x = [], 0
@@ -242,14 +260,15 @@ class CardList(CardSections, tk.Frame):
                 kind = changemark.of(t) if col == "muted" else None    # "Changed in 1.0": its mark, its color, never cut
                 if kind:
                     t, col = changemark.say(kind, t), f"{kind}_line"
-                for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, numbers=not kind and not t.startswith("Compared with ")):
+                for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, 
+                                     numbers=not kind and not t.startswith("Compared with "), mark=col == "text" and not slot):
                     if col == "muted" and not opened and muted_lines >= CLOSED_LINES:
                         cut = True
                         break
                     muted_lines += col == "muted"
                     for w, isnum, px in ln:
                         ops.append(("text", x0 + INSET_PAD + px, y, w, F["num"] if isnum else F["line"],
-                                    "muted" if slot else "steel" if isnum and col == "text" else col, "nw", {}))
+                                    "muted" if slot else "steel" if isnum and col == "text" else col, "nw", {"on": "inset"}))
                         slot = slot and not w.endswith(":")
                     y += F["line"].metrics("linespace") + 1
                     shown_lines += 1
@@ -314,10 +333,10 @@ class CardList(CardSections, tk.Frame):
         filled behind each wrapped piece of the line (A97)."""
         F = self.fonts
         lh = F["line"].metrics("linespace")
-        for row in self._wrap(text, F["line"], max(80, width), numbers=True, index=True) or [[]]:
+        for row in self._wrap(text, F["line"], max(80, width), numbers=True, index=True, mark=colour == "text") or [[]]:
             if band and row:
                 wd, isnum, px, _n = row[-1]
-                end = px + (F["num"] if isnum else F["line"]).measure(wd)
+                end = px + self._width(wd, F["num"] if isnum else F["line"])
                 ops.append(("box", x - 4, y - 1, x + end + 4, y + lh + 1, band))
             for wd, isnum, px, num in row:
                 hot = moved is not None and num in moved
@@ -330,7 +349,7 @@ class CardList(CardSections, tk.Frame):
                     c = "muted"
                 elif isnum and colour == "text":
                     c = "steel"
-                ops.append(("text", x + px, y, wd, f, c, "nw", {}))
+                ops.append(("text", x + px, y, wd, f, c, "nw", {"on": band or "panel_fill"}))
             y += lh + 1
         return y
 
@@ -434,7 +453,7 @@ class CardList(CardSections, tk.Frame):
                "red": C["red"], "bg": C["bg"]}
         ground = str(cv.cget("bg") or C["bg"])                # A97: Compare's panels, strips and bands, from the roles
         col.update({"panel_fill": mix(ground, C["text"], 0.04), "strip": mix(ground, C["text"], 0.10),
-                    "inset": mix(ground, C["bg"], 0.6)})
+                    "inset": mix(ground, C["bg"], 0.6), "ground": ground})
         for kind, (_sym, ck) in changemark.MARK.items():      # its fill, and its words on that fill and on the inset
             col[changemark.BAND[kind]] = band = mix(ground, C[ck], changemark.MIX[kind])
             col[f"{kind}_on_band"] = changemark.legible(C[ck], band, C["text"])
@@ -446,8 +465,8 @@ class CardList(CardSections, tk.Frame):
             for op in lay["ops"]:
                 k = op[0]
                 if k == "text":
-                    _k, x, y, s, f, c, anchor, _o = op
-                    self._text(cv, x, ty + y, s, f, col[c], anchor, c in ("text", "steel"))
+                    _k, x, y, s, f, c, anchor, o = op
+                    self._text(cv, x, ty + y, s, f, col[c], anchor, c in ("text", "steel") and col[o.get("on", "ground")])
                 elif k == "chip":
                     _k, x1, y1, x2, y2, s, f, _o = op
                     cv.create_rectangle(x1, ty + y1, x2, ty + y2, fill=C["panel"], outline=C["line"])
@@ -476,14 +495,14 @@ class CardList(CardSections, tk.Frame):
             cv.create_text(PAD, y, text=s, font=self.fonts["link"], fill=C["accent"], anchor="nw")
             self._hits.append((PAD, y, PAD + w, y + 20, ("more", None)))
 
-    def _text(self, cv, x, y, s, f, fill, anchor, mark):
-        """One piece of text; a search word in it gets a wavy underline, soe2/ui/wavemark.py. The text keeps its
-        color."""
-        cv.create_text(x, y, text=s, font=f, fill=fill, anchor=anchor)
-        if not mark or anchor != "nw":
-            return
-        for a, b in gamecards.matches(s, self.terms):
-            wavemark.under(cv, x + f.measure(s[:a]), x + f.measure(s[:b]), y, f, C["accent"])
+    def _text(self, cv, x, y, s, f, fill, anchor, on):
+        """One piece of text, its found words marked: soe2/ui/hitmark.py. on: the color under it, or False for text
+        that is never marked. A tag has its own box, so its words aren't."""
+        hits = self._hits_in(s) if on and anchor == "nw" and f is not self.fonts["kind"] else []
+        if hits:
+            hitmark.draw(cv, x, y, s, hits, f, self._bold(f), fill, hitmark.color(on))
+        else:
+            cv.create_text(x, y, text=s, font=f, fill=fill, anchor=anchor)
 
     def _at(self, e):
         x, y = self.canvas.canvasx(e.x), self.canvas.canvasy(e.y)

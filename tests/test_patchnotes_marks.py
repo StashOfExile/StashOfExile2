@@ -38,6 +38,7 @@ class Shipped(unittest.TestCase):
     def test_what_the_notes_bring_back_is_current(self):
         for n, g in (("Thunderstep", "Unique Items"), ("The Fallen Formation", "Unique Items"),
                      ("Molten Tenet", "Unique Items"), ("Break Posture", "Support Gems"),
+                     ("Alignment I", "Support Gems"), ("Alignment II", "Support Gems"),
                      ("Break Endurance", "Support Gems")):
             self.assertEqual(self.patch(n, g), {None}, n)
 

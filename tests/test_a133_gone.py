@@ -227,5 +227,19 @@ class Search(unittest.TestCase):
         self.assertEqual(gamesearch.load().get("review"), [])
 
 
+class InTheGame(unittest.TestCase):
+    """Worm's Gemcutting window, 1.0, 22 Dec 2026: every support a search for Bleed and for poison offers."""
+    SEEN = {"bleed": ("Open Wound", "Bloodthirst", "Concoct I", "Gouge", "Haemocrystals", "Compound Fracture", "Deep Cuts I",
+                      "Rip", "Tear", "Blood Reave", "Concoct II", "Deep Cuts II", "Open Wound II"),
+            "poison": ("Corrosion", "Escalating Poison", "Bursting Plague", "Deadly Poison I", "Cloud Of Vipers",
+                       "Poison Spores", "Deadly Poison II")}
+    DROPS = {"Arakaali's Lust", "Tacati's Ire"}                     # lineage supports: they drop, nobody cuts them
+
+    def test_the_same_supports_are_current(self):
+        for word, seen in self.SEEN.items():
+            rows = gamesearch.search(f"kind:support {word}")
+            self.assertEqual({r["n"] for r in rows if not r.get("gone")} - self.DROPS, set(seen), word)
+
+
 if __name__ == "__main__":
     unittest.main()

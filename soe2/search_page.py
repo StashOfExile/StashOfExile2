@@ -11,7 +11,7 @@ from .style import C, FONT_TITLE, ScrollArea
 from .chrome import SectionBar, Viewport
 from .cardlist import CardList, ICON
 from . import cleanguard as _cleanguard
-from .ui import fieldmark, wavemark
+from .ui import fieldmark, hitmark
 from .pages.gs_tabs import GameSearchTabs
 from .pages.gs_tree_view import CategoryTree
 from .core import gs_tree as GT
@@ -337,13 +337,14 @@ class SearchPage(GameSearchTabs):
         return ("… " if start > 0 else "") + text[start:end] + (" …" if end < len(text) else "")
 
     def _gs_put(self, text, terms, base_tags):
-        """Insert text with a wavy underline under every search word, soe2/ui/wavemark.py."""
+        """Insert text with every found word marked, soe2/ui/hitmark.py."""
         t, pos = self.gs_text, 0
         for a, b in gamecards.matches(text, terms):
             if a > pos:
                 t.insert("end", text[pos:a], base_tags)
-            wavemark.word(t, text[a:b], self._gs_tag_font(base_tags[0]), t.tag_cget(base_tags[0], "foreground") or C["text"],
-                          C["panel2"], C["accent"])
+            bold = self._gs_tag_font(base_tags[0]).copy()
+            bold.configure(weight="bold")
+            hitmark.word(t, text[a:b], bold, C["panel2"])
             pos = b
         t.insert("end", text[pos:], base_tags)
 

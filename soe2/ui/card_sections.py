@@ -30,7 +30,7 @@ class CardSections:
         pws = [F["kind"].measure(p) + 2 * PILL_PAD for p, _fill, _c in tags]
         pw = sum(pws) + 6 * max(0, len(pws) - 1)
         wide = pw + (F["prop"].measure(who) + 10 if who else 0)
-        nx = x0 + F["name"].measure(r["n"]) + 12
+        nx = x0 + self._width(r["n"], F["name"]) + 12
         if wide and nx + wide > rx:                        # no room beside the name: on the line under it
             nx, y = x0, y + lh + 4
             lh = ph
