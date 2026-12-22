@@ -1319,14 +1319,26 @@ class SettingsPage:
         return True
 
     def save_hotkeys(self):
-        from .overlay import parse_key
-        bad, look_why = [], None
+        from .overlay import parse_key, MOUSE_VKS, key_label
+        from .core import keyclash
+        bad, look_why, taken = [], None, None
+        rows = self.all_hotkeys()
+        now = {kid: key for _w, key, _g, kid in rows if kid}
+        names = {kid: what for what, _k, _g, kid in rows if kid}
+        soon = [(what, self.hk_vars[kid].get().strip() if kid in self.hk_vars else key, kid)
+                for what, key, _g, kid in rows]
         for kid, v in self.hk_vars.items():
             txt = v.get().strip()
             if txt and not parse_key(txt):
                 bad.append(txt)
                 continue
             where, key = kid.split(":")
+            if kid != "checks:look_key" and txt != (now.get(kid) or "").strip():
+                why = keyclash.problem(kid, txt, soon, parse_key, MOUSE_VKS, key_label)
+                if why:                                            # B-3: one press does one thing
+                    taken = taken or (names.get(kid, ""), why)
+                    v.set(now.get(kid) or "")                      # the old key stays
+                    continue
             if kid == "checks:look_key":                           # GGG policy: a key only for this (look_page)
                 if txt != self.look_key():
                     look_why = self.look_key_save(txt)
@@ -1372,8 +1384,9 @@ class SettingsPage:
         clash = self.hotkey_clashes()
         self.hk_msg.config(text=("✖ Not understood: " + ", ".join(bad)) if bad else
                            ("✖ Read Key not changed: " + look_why) if look_why else
+                           (f"✖ {taken[0]} not changed: {taken[1]}") if taken else
                            ("⚠ Saved, but: " + "; ".join(clash)) if clash else "✔ Saved.",
-                           fg=C["red"] if bad or clash or look_why else C["green"])
+                           fg=C["red"] if bad or clash or look_why or taken else C["green"])
 
     def pick_wallpaper(self):
         path = filedialog.askopenfilename(parent=self.root, title="Choose a wallpaper",
