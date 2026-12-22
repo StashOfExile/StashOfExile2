@@ -78,8 +78,20 @@ class ShippedData(unittest.TestCase):
         self.assertGreaterEqual(len(self.d["voice"]), 50)
 
     def test_built_not_hand_edited(self):
+        """Every hand-listed map ships as listed, a later id added; every other map came from the game files."""
         src = BB.read(BB.SRC)
-        self.assertEqual(self.d["maps"], src["maps"])
+        for name, e in src["maps"].items():
+            got = self.d["maps"][name]
+            self.assertEqual({k: v for k, v in got.items() if k not in ("ids", "added")},
+                             {k: v for k, v in e.items() if k != "ids"}, name)
+            self.assertEqual(got.get("ids", [])[:len(e.get("ids", []))], e.get("ids", []), name)
+        for name in set(self.d["maps"]) - set(src["maps"]):
+            self.assertEqual(self.d["maps"][name].get("from"), "game files", name)
+
+    def test_new_1_0_maps_have_bosses(self):
+        """r223 owner: the maps 1.0 added show their boss."""
+        self.assertEqual(self.d["maps"]["Domicile"]["bosses"], ["Netor, the Gem-Crusted"])
+        self.assertEqual(self.d["maps"]["Septic"]["bosses"], ["The Rabid King"])
 
 
 class NewPatch(unittest.TestCase):
@@ -102,6 +114,46 @@ class NewPatch(unittest.TestCase):
                  "MapShop": {"name": "Campsite", "bosses": ["Metadata/Monsters/NPC/DogTrader_"]},
                  "Town": {"name": "Town", "bosses": ["M/B"]}}
         self.assertEqual(BB.new_areas(src, areas), [("MapNew", "New Place", ["Metadata/Monsters/New/Boss"])])
+
+    def test_boss_names_from_known_maps_and_table(self):
+        """r223: a monster id gets its boss name from a listed map that has it, or from the hand table."""
+        src = {"maps": {"Sump": {"bosses": ["Brakka"], "ids": ["MapSump"]},
+                        "Bog": {"bosses": ["Gorian"], "ids": ["MapBog"]},
+                        "Shore": {"bosses": ["Volkhar"], "ids": ["MapShore"]},
+                        "Duo": {"bosses": ["A", "B"], "ids": ["MapDuo"]}},
+               "monsters": {"M/Gem": "Netor, the Gem-Crusted"}}
+        areas = {"MapSump": {"bosses": ["M/Witch"]}, "MapBog": {"bosses": ["M/Worm"]},
+                 "MapShore": {"bosses": ["M/Worm"]}, "MapDuo": {"bosses": ["M/A", "M/B"]}}
+        names = BB.boss_names(src, areas)
+        self.assertEqual(names["M/Witch"], "Brakka")
+        self.assertEqual(names["M/Gem"], "Netor, the Gem-Crusted")
+        self.assertNotIn("M/Worm", names)                  # two names for one monster: never guessed
+        self.assertNotIn("M/A", names)                     # a two-boss map can't say which is which
+
+    def test_new_maps_get_their_boss(self):
+        """r223 owner: maps the game added show their boss in Map Library, not a dash."""
+        src = {"maps": {"Sump": {"bosses": ["Brakka"], "kind": "Map", "ids": ["MapSump"]}},
+               "monsters": {"M/Gem": "Netor, the Gem-Crusted"}}
+        areas = {"MapSump": {"name": "Sump", "bosses": ["M/Witch"]},
+                 "MapSumpTwo": {"name": "Sump", "bosses": ["M/Witch"]},
+                 "MapDomicile": {"name": "Domicile", "bosses": ["M/Gem"]},
+                 "MapOdd": {"name": "Odd", "bosses": ["M/Unknown"]}}
+        maps, unknown = BB.with_new_areas(src, areas, {"MapDomicile": "Unique map"})
+        self.assertEqual(maps["Domicile"], {"bosses": ["Netor, the Gem-Crusted"], "kind": "Unique map",
+                                            "ids": ["MapDomicile"], "from": "game files"})
+        self.assertEqual(maps["Sump"]["ids"], ["MapSump", "MapSumpTwo"])
+        self.assertEqual(maps["Sump"]["bosses"], ["Brakka"])
+        self.assertNotIn("Odd", maps)
+        self.assertEqual(unknown, [("MapOdd", "Odd", ["M/Unknown"])])
+        self.assertEqual(src["maps"]["Sump"]["ids"], ["MapSump"])     # the hand list itself is never changed
+
+    def test_build_adds_new_maps(self):
+        src = {"maps": {"Sump": {"bosses": ["Brakka"], "kind": "Map", "ids": ["MapSump"]}},
+               "monsters": {"M/Gem": "Netor, the Gem-Crusted"}}
+        areas = {"MapDomicile": {"name": "Domicile", "bosses": ["M/Gem"]}}
+        data = BB.build(src, AUDIO, areas)
+        self.assertEqual(data["maps"]["Domicile"]["bosses"], ["Netor, the Gem-Crusted"])
+        self.assertEqual(data["maps"]["Domicile"]["kind"], "Map")
 
 
 class Says(unittest.TestCase):

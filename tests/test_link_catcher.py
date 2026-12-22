@@ -620,6 +620,104 @@ class HistoryWindow(unittest.TestCase):
         self.assertTrue(button.instate(["disabled"]))
 
 
+    def menu_labels(self, app, tv, y):
+        """The right-click menu list_menu shows at this height of the list: [(label, enabled)]."""
+        from soe2 import listkit
+        made = []
+        real = listkit._menu
+
+        def keep(w):
+            made.append(real(w))
+            return made[-1]
+
+        class E:
+            widget, x, x_root, y_root = tv, 5, 0, 0
+        E.y = y
+        with mock.patch("tkinter.Menu.tk_popup", lambda *a, **k: None), mock.patch.object(listkit, "_menu", keep):
+            listkit.list_menu(app, E)
+        m = made[-1]
+        return [(m.entrycget(i, "label"), str(m.entrycget(i, "state")) == "normal")
+                for i in range(m.index("end") + 1) if m.type(i) == "command"]
+
+    def menu_app(self):
+        app = FakeApp()
+        app.root = self.root
+        app.lists = {}
+        app.list_register = lambda key, tree, delete=None, multi=True: (
+            tree.configure(selectmode="extended" if multi else "browse"), app.lists.update({key: (tree, delete)}))
+        app.listkit_owner = lambda tree: next(((k, d) for k, (t, d) in app.lists.items() if t is tree), (None, None))
+        app.can_undo = lambda key: False
+        return app
+
+    def test_r223_full_right_click_menu_in_the_one_order(self):
+        """r223 owner: Clear history works; the menu needs Delete for single links too."""
+        app = self.menu_app()
+        win = LCW.open_window(app)
+        LCW.catch(app, link("https://a.example.com"))
+        LCW.catch(app, link("https://b.example.com"))
+        self.root.update()
+        tv = win.tv
+        first = tv.get_children()[0]
+        x, y, _w, h = tv.bbox(first)
+        got = self.menu_labels(app, tv, y + h // 2)
+        self.assertEqual([lab for lab, _on in got],
+                         [LC.WORDS["open"], "Copy", "Copy every row", "Select all", "Undo", LC.WORDS["clear"], "Delete"])
+        self.assertTrue(dict(got)["Delete"])
+        self.assertTrue(dict(got)["Select all"], "every link can be picked")
+        self.assertEqual(tv.selection(), (first,), "the row under the mouse is picked")
+
+    def test_r223_right_click_on_empty_space_offers_clear_history(self):
+        app = self.menu_app()
+        win = LCW.open_window(app)
+        LCW.catch(app, link("https://a.example.com"))
+        self.root.update()
+        tv = win.tv
+        tv.selection_remove(*tv.selection())
+        got = dict(self.menu_labels(app, tv, tv.winfo_height() - 2))
+        self.assertTrue(got[LC.WORDS["clear"]], "empty space still offers Clear history")
+        self.assertFalse(got[LC.WORDS["open"]])
+        self.assertFalse(got["Delete"])
+
+    def test_r223_copy_puts_the_link_on_the_clipboard(self):
+        from soe2 import listkit
+        app = self.menu_app()
+        win = LCW.open_window(app)
+        LCW.catch(app, link("https://a.example.com/x"))
+        LCW.catch(app, link("https://b.example.com"))
+        tv = win.tv
+        tv.selection_set(tv.get_children())
+        self.assertTrue(listkit.copy_rows(tv))
+        self.assertEqual(sorted(self.root.clipboard_get().split("\n")), ["https://a.example.com/x", "https://b.example.com"])
+
+    def test_r223_delete_removes_the_picked_links_in_place_and_from_the_file(self):
+        app = self.menu_app()
+        win = LCW.open_window(app)
+        for u in ("https://a.example.com", "https://b.example.com", "https://c.example.com"):
+            LCW.catch(app, link(u))
+        tv, button, empty = win.tv, win.open_b, win.empty
+        keep = {tv.set(i, "site"): i for i in tv.get_children()}
+        tv.selection_set([keep["a.example.com"], keep["c.example.com"]])
+        self.assertTrue(button.instate(["disabled"]), "Open needs exactly one link")
+        _key, delete = app.listkit_owner(tv)
+        delete(tv.selection())
+        self.root.update_idletasks()
+        self.assertIs(win.tv, tv)
+        self.assertIs(win.open_b, button)
+        self.assertIs(win.empty, empty)
+        self.assertEqual(tv.get_children(), (keep["b.example.com"],), "the other row stays, never rebuilt")
+        self.assertEqual([r["site"] for r in LCW.caught(FakeApp()).rows], ["b.example.com"], "gone after a restart")
+
+
+class CaughtRemove(unittest.TestCase):
+    def test_remove_takes_only_the_given_rows(self):
+        c = LC.Caught()
+        a, _n = c.add("a.example.com", "https://a.example.com", "Global", ts=1)
+        b, _n = c.add("b.example.com", "https://b.example.com", "Global", ts=2)
+        self.assertEqual(c.remove([a["id"], "nope"]), 1)
+        self.assertEqual(c.rows, [b])
+        self.assertEqual(c.remove([]), 0)
+
+
 class BoxRows(unittest.TestCase):
     def test_newest_first_at_most_five(self):
         rows = [{"id": i} for i in range(8)]

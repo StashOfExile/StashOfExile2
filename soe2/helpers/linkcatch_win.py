@@ -68,6 +68,20 @@ def clear_history(app):
     linkcatch_box.refresh(app)
 
 
+def delete_rows(app, ids):
+    """Delete in the list's menu or the Del key: the picked links leave the list, the window and the box in place,
+    and the saved file too."""
+    if not caught(app).remove(ids):
+        return 0
+    save_history(app)
+    win = getattr(app, "_lc_win", None)
+    if win is not None:
+        win.sync()
+    from . import linkcatch_box
+    linkcatch_box.refresh(app)
+    return len(ids)
+
+
 def set_on(app, want):
     """Overlay › Helpers' switch, Quick settings and the prompt. On starts the helpers' Client.txt reader."""
     LC.cfg()["on"] = bool(want)
@@ -178,7 +192,7 @@ class LinkWindow:
         self.note.pack(side="left", padx=(12, 0), fill="x", expand=True)
         self.holder = tk.Frame(body, bg=body["bg"])
         self.holder.pack(fill="both", expand=True)
-        self.tv = tv = ttk.Treeview(self.holder, columns=COLS, show="headings", height=12, selectmode="browse")
+        self.tv = tv = ttk.Treeview(self.holder, columns=COLS, show="headings", height=12, selectmode="extended")
         for col, key, wd in (("time", "col_time", 70), ("channel", "col_channel", 90), ("site", "col_site", 200),
                              ("link", None, 320)):
             tv.heading(col, text=W[key] if key else "")
@@ -186,6 +200,11 @@ class LinkWindow:
         sortable(tv, {"time": "time", "channel": "word", "site": "word", "link": "word"}, first="time", desc=True,
                  values={"time": self._ts})
         tv.menu_actions = self.menu_actions
+        tv.menu_on_empty = True                      # empty space still offers Clear history
+        tv.copy_text = self.copy_text
+        reg = getattr(app, "list_register", None)
+        if callable(reg):                            # Select all, Delete and the Del key, as on every list
+            reg("linkcatch", tv, delete=lambda ids: delete_rows(self.app, ids))
         tv.bind("<<TreeviewSelect>>", lambda _e: self.picked())
         tv.bind("<Double-1>", lambda _e: self.open_pick())
         tv.bind("<Return>", lambda _e: self.open_pick())
@@ -220,8 +239,14 @@ class LinkWindow:
         r = caught(self.app).get(iid)
         return str(r["ts"]) if r else ""
 
+    def copy_text(self, ids):
+        """Copy in the list's menu and Ctrl+C: the picked links, one per line."""
+        rows = [caught(self.app).get(i) for i in ids]
+        return "\n".join(r["url"] for r in rows if r)
+
     def menu_actions(self, _sel):
-        """The right-click menu, through listkit.list_menu: Open first, Clear history with the remove lines."""
+        """The right-click menu, through listkit.list_menu: Open in bold, then Copy, Select all, Undo, Clear history
+        with the remove lines, and Delete."""
         n = len(caught(self.app).rows)
         return [(W["open"], self.open_pick, self.pick() is not None), (W["clear"], self.ask_clear, bool(n))]
 
@@ -263,8 +288,9 @@ class LinkWindow:
             buglog.caught()
 
     def pick(self):
+        """The one picked link; None with none or several picked."""
         sel = self.tv.selection()
-        return caught(self.app).get(sel[0]) if sel else None
+        return caught(self.app).get(sel[0]) if len(sel) == 1 else None
 
     def picked(self):
         self.open_b.state(["!disabled"] if self.pick() is not None else ["disabled"])

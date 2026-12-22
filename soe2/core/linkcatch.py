@@ -230,6 +230,13 @@ class Caught:
     def clear(self):
         self.rows = []
 
+    def remove(self, ids):
+        """r223: Delete in the list's menu. -> how many rows went; an id not in the list is skipped."""
+        ids = set(ids or ())
+        before = len(self.rows)
+        self.rows = [r for r in self.rows if r["id"] not in ids]
+        return before - len(self.rows)
+
     # ---- the saved history
     def saved(self):
         """-> what goes in HISTORY_FILE: the saved fields of each row, oldest first. Never a player name."""
