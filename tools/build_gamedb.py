@@ -3,6 +3,7 @@ pinnacles and areas, Trial of the Sekhemas, Trial of Chaos, Ritual altars, leagu
 exports already in the repo (modlists.json, regexdata.json, mapdata.json, trialdata.json), gamedata.json, searchdata.json (the game's
 text), and a few names that live in the app's code (soe2/ritualaltars.py, medallions.py, vaallens_plan.py, moneymakers.py,
 waystone.py). A125: the passive tree from passivedata.json, tools/build_passivedata.py and tools/gamedb_passives.py.
+The Atlas passive tree from atlasdata.json, tools/build_atlasdata.py and tools/gamedb_atlas.py.
 No community opinions (ratings, tier lists, "why" lines) and nothing is looked up when the app runs.
 
     py tools/build_gamedb.py                 build, verify, write gamedb.json (refuses to write if a check fails)
@@ -63,6 +64,7 @@ KNOWN_UNRESOLVED = {
 
 
 from gamedb_parts import COPY_ROLL, fmt, line_key, make_row, pairs, py_const, read_json, rng, slug  # noqa: E402,F401 - re-exported
+import gamedb_atlas  # noqa: E402 - after the path setup above
 import gamedb_passives  # noqa: E402 - after the path setup above
 import gamedb_samples  # noqa: E402 - after the path setup above
 from gamedb_samples import SAMPLES  # noqa: E402 - after the path setup above
@@ -125,6 +127,7 @@ class Build:
         self.altars()
         self.leagues()
         self.passives()
+        self.atlas()
         self.samples_check()
         self.finish()
         return self
@@ -475,6 +478,16 @@ class Build:
         self.versions["passivedata.json"] = pd.get("game_version")
         self.rows.extend(gamedb_passives.rows(pd))
 
+    # ---------------------------------------------------------------- Atlas passive tree
+    def atlas(self):
+        """From atlasdata.json, tools/build_atlasdata.py: every Atlas tree node with stats, in one category."""
+        if not os.path.isfile(repo_file(self.root, "atlasdata.json")):
+            self.bad("atlasdata.json is missing - run: py tools/build_atlasdata.py <RePoE poe2 data>")
+            return
+        ad = read_json(self.root, "atlasdata.json")
+        self.versions["atlasdata.json"] = ad.get("game_version")
+        self.rows.extend(gamedb_atlas.rows(ad))
+
     # ---------------------------------------------------------------- real-game samples, tools/gamedb_samples.py
     def load_samples(self):
         return gamedb_samples.load(self)
@@ -505,7 +518,7 @@ class Build:
     def output(self):
         return {"version": SCHEMA, "game_version": self.current,
                 "source": "RePoE exports (modlists.json, regexdata.json, mapdata.json), gamedata.json, searchdata.json, "
-                          "Path of Building's passive tree and the app's own names; tools/build_gamedb.py",
+                          "Path of Building's passive tree, RePoE's Atlas tree and the app's own names; tools/build_gamedb.py",
                 "order": list(GROUPS), "nolink": list(GROUPS), "rows": self.rows}
 
 

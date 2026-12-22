@@ -29,7 +29,7 @@ from soe2 import config, gamesearch, names                 # noqa: E402
 from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 
 FILES = ("gamedata.json", "searchdata.json", "modlists.json", "regexdata.json", "mapdata.json", "trialdata.json", "anointdata.json", "atlasmasters.json",
-         "passivedata.json",
+         "passivedata.json", "atlasdata.json",
          "campaign.json", "crafthelper.json", "soe2/moneymakers.py", "soe2/waystone.py", "soe2/vaallens_plan.py",
          "soe2/medallions.py", "soe2/ritualaltars.py", "soe2/sekhemas.json", "tests/fixtures/gamedb_samples.txt")
 
@@ -340,8 +340,8 @@ class GameSearchGroups(unittest.TestCase):
     def test_search_finds_them(self):
         hit = gamesearch.search("hiveblood")
         db = [r for r in hit if r.get("db")]
-        self.assertEqual([r["g"] for r in db], ["Tablets"])
-        self.assertIn("Breach Tablet", db[0]["t"])
+        self.assertEqual([r["g"] for r in db if r["g"] != names.ATLAS_GROUP], ["Tablets"])   # and the Atlas tree's Hiveblood Quantity
+        self.assertIn("Breach Tablet", [r for r in db if r["g"] == "Tablets"][0]["t"])
         self.assertTrue(any(r["n"] == "Garrison" for r in gamesearch.search("warrior assembly")))
         self.assertTrue(any(r["n"] == "Juatalotli's Medallion" for r in gamesearch.search("destabilisation medallion")))
         self.assertTrue(any(r["g"] == "Leagues" for r in gamesearch.search("forbidden rites")))

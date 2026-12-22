@@ -95,6 +95,7 @@ def steps(a):
         if os.path.exists(os.path.join(r, "passive_skill_trees", "Atlas.json")):
             out.append(("data/atlas_trees", ["tools/build_atlastrees.py", r, os.path.join("data", "atlas_trees")],
                         "repoe"))
+            out.append(("atlasdata.json", ["tools/build_atlasdata.py", r, repo_path("atlasdata.json")], "repoe"))
     if r:                                            # A49: Game Search's main list, from RePoE, before gamedb reads it
         out.append(("searchdata.json", ["tools/build_searchdata.py", "--repoe", r], "repoe"))
     out.append(("gamedb.json", ["tools/build_gamedb.py"], "the files above"))
@@ -124,6 +125,8 @@ def items(name, data):
     if name == "gamedata.json":
         return dict(data.get("bases") or {})
     if name == "passivedata.json":                   # A125: tree nodes by id; gamedb.json keeps the gone rows
+        return {str(n["id"]): n for n in data.get("nodes") or [] if isinstance(n, dict) and "id" in n}
+    if name == "atlasdata.json":                     # Atlas tree nodes by id; gamedb.json keeps the gone rows
         return {str(n["id"]): n for n in data.get("nodes") or [] if isinstance(n, dict) and "id" in n}
     if name == "cxnames.json":                       # {game id: name}
         return {k: v for k, v in data.items() if isinstance(v, str)}
