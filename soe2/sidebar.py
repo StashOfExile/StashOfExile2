@@ -13,6 +13,7 @@ from . import themes as TH
 from .style import C, Tooltip
 
 WIDE, NARROW = 232, 52                 # wide: icon + name; narrow (small app window): icons only
+FOLD_OPEN, FOLD_SHUT = "▾", "▸"       # the fold marks of a row with rows under it
 RAIL = 96                              # drawer-look: the Drawer's rail - a bigger icon with its short name under it
 # UI overhaul: grouped by what you want to do. Page keys per group; a page not named here goes under Codex.
 # Nav phase 1: Overlay sits under Dashboard with no group (was "In Game"); the "Earn" group is gone (Wealth and Craft
@@ -272,11 +273,9 @@ class Sidebar(tk.Canvas):
         nav = t.part("nav") or {}
         bg = t.c(nav.get("bg", "surface_raised")) if t.id != TH.IDENTITY else C["panel2"]
         line = t.c("border")
-        acc = t.c(nav.get("marker_color", "accent")) if nav.get("marker_color") else C["accent"]
-        sel_bg = t.c(nav.get("sel_bg", "selection"))
-        hov_bg = t.c(nav.get("hover_bg", "surface_high"))
-        txt, sel_txt = t.c(nav.get("text", "text")), t.c(nav.get("sel_text", "text_strong"))
-        grp = t.c(nav.get("group", "text_muted"))
+        roles = nav_roles(t)
+        acc, sel_bg, hov_bg = roles["acc"], roles["sel_bg"], roles["hov_bg"]
+        txt, sel_txt, grp = roles["txt"], roles["sel_txt"], roles["grp"]
         mut = t.c("text_muted")
         self.configure(bg=bg)
         if nav.get("texture", "none") not in ("none", None):
@@ -402,11 +401,9 @@ class Sidebar(tk.Canvas):
             TH.texture(self, t, nav["texture"], 0, 0, w, h, bg,
                        glow=t.c(nav["texture_color"]) if nav.get("texture_color") else None)
         self.create_line(w - 1, 0, w - 1, h, fill=C["line"])
-        acc = t.c(nav.get("marker_color", "accent")) if nav.get("marker_color") else C["accent"]
-        sel_bg = t.c(nav.get("sel_bg", "selection"))
-        hov_bg = t.c(nav.get("hover_bg", "surface_high"))
-        txt, sel_txt = t.c(nav.get("text", "text")), t.c(nav.get("sel_text", "text_strong"))
-        grp = t.c(nav.get("group", "text_muted"))
+        roles = nav_roles(t)
+        acc, sel_bg, hov_bg = roles["acc"], roles["sel_bg"], roles["hov_bg"]
+        txt, sel_txt, grp = roles["txt"], roles["sel_txt"], roles["grp"]
         mk = nav.get("marker", "bar")
         self._full_top = top = max(0, min(getattr(self, "_full_more", 0), getattr(self, "_full_top", 0)))
         rh, y = 30, 8 - top                               # (a short window: the rows scroll, Settings stays put)
@@ -578,13 +575,27 @@ class Sidebar(tk.Canvas):
                          font=("Segoe UI", 9, "bold" if sel else "normal"))
         if more:
             unfolded = k in self._chain() and k not in self.folded
-            self.create_text(x1 - 4, (y0 + y1) // 2, text="▾" if unfolded else "▸", anchor="e", fill=grp,
+            self.create_text(x1 - 4, (y0 + y1) // 2, text=FOLD_OPEN if unfolded else FOLD_SHUT, anchor="e", fill=grp,
                              font=("Segoe UI Symbol", 9))
         self._rows.append((k, y0, y1))
         return y1
 
     def _marker(self, mk, x0, y0, x1, y1, acc, sbg, bg):
         draw_marker(self, mk, x0, y0, x1, y1, acc, sbg, bg)
+
+
+def nav_roles(t=None):
+    """The nav's colors from the theme, for the sidebar and every tree drawn like it, such as Game Search's
+    categories: acc, sel_bg, hov_bg, txt, sel_txt, grp."""
+    t = t or TH.ST.theme
+    if t is None:
+        return {"acc": C["accent"], "sel_bg": C["sel"], "hov_bg": C["key"], "txt": C["text"], "sel_txt": C["text"],
+                "grp": C["muted"]}
+    nav = t.part("nav") or {}
+    return {"acc": t.c(nav.get("marker_color", "accent")) if nav.get("marker_color") else C["accent"],
+            "sel_bg": t.c(nav.get("sel_bg", "selection")), "hov_bg": t.c(nav.get("hover_bg", "surface_high")),
+            "txt": t.c(nav.get("text", "text")), "sel_txt": t.c(nav.get("sel_text", "text_strong")),
+            "grp": t.c(nav.get("group", "text_muted"))}
 
 
 def ink_on(color):

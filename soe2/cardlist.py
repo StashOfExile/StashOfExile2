@@ -1,6 +1,6 @@
 """A list of item cards drawn on ONE canvas (3.0.6, Game Search). Only the cards in view are drawn - never one widget
-per row - so thousands of rows stay fast. Each card: the item's picture when the app has one, the name (bold) with its
-kind under it, the properties as label / value pairs, a muted "Requires Level N", the mods or effects one per line
+per row - so thousands of rows stay fast. Each card: the item's picture when the app has one, the name in bold with
+its kind pill beside it, the stats in an inset block, the properties as label / value pairs, a muted "Requires Level N", the mods or effects one per line
 (numbers highlighted and bold), and tag chips in plain words. Data: gamecards.card(row)."""
 import bisect
 import tkinter as tk
@@ -11,6 +11,7 @@ from . import gamecards
 from .core import patchdiff
 from .style import C
 from .themes import mix
+from .ui.card_sections import CardSections, INSET_PAD
 
 PAD = 14
 ICON = 44
@@ -24,7 +25,7 @@ def side_by_side():
     return bool(SETTINGS.get("gs_side_by_side", False))
 
 
-class CardList(tk.Frame):
+class CardList(CardSections, tk.Frame):
     def __init__(self, parent, bg, art=None, on_toggle=None, on_wiki=None, on_more=None, on_report=None):
         super().__init__(parent, bg=bg)
         self.bg, self.art, self.on_toggle, self.on_wiki, self.on_more = bg, art, on_toggle, on_wiki, on_more
@@ -34,7 +35,7 @@ class CardList(tk.Frame):
         self.canvas = tk.Canvas(self, bg=bg, highlightthickness=0, bd=0, yscrollcommand=self._sb_set)
         self.canvas.pack(side="left", fill="both", expand=True)
         self.fonts = {
-            "name": tkfont.Font(family="Segoe UI", size=12, weight="bold"),
+            "name": tkfont.Font(family="Segoe UI", size=13, weight="bold"),
             "kind": tkfont.Font(family="Segoe UI", size=9),
             "prop": tkfont.Font(family="Segoe UI", size=10),
             "propb": tkfont.Font(family="Segoe UI", size=10, weight="bold"),
@@ -178,26 +179,15 @@ class CardList(tk.Frame):
         img = self.art(r) if self.art else None
         x0 = PAD + (ICON + 10 if img else 0)
         right = W - PAD
-        ops, hits, y = [], [], 10
+        ops, hits, y = [], [], 12
         F = self.fonts
-        ops.append(("text", x0, y, r["n"], F["name"], "text", "nw", {"hl": True}))
-        # right side: the group, and the wiki link
-        rx = right
-        if (not r.get("db") or r.get("wiki")) and r.get("n"):
-            ww = F["link"].measure("wiki ›")
-            ops.append(("text", rx, y + 3, "wiki ›", F["link"], "accent", "ne", {}))
-            hits.append((rx - ww, y, rx, y + 20, ("wiki", r["n"])))
-            rx -= ww + 12
-        ops.append(("text", rx, y + 3, r["g"], F["kind"], "muted", "ne", {}))
-        y += F["name"].metrics("linespace") + 2
-        ops.append(("text", x0, y, c["kind"], F["kind"], "muted", "nw", {}))
-        y += F["kind"].metrics("linespace") + 6
+        y, props = self._head(ops, hits, r, c, x0, right, y)     # r223: name, kind pill, class › ascendancy
         state = {"y": y, "cut": False}
 
         def block_props():
             y = state["y"]
             vx = x0 + LABEL_W
-            for lab, val in c["props"]:
+            for lab, val in props:
                 vl = self._wrap(val, F["prop"], max(80, right - vx))
                 ops.append(("text", x0, y, lab, F["prop"], "muted", "nw", {}))
                 for ln in vl or [[]]:
@@ -238,26 +228,29 @@ class CardList(tk.Frame):
             if c.get("cols") and side_by_side():
                 return block_cols()
             y = state["y"]
-            if c["props"] or c["req"]:
+            if props or c["req"]:
                 y += 2
+            at, top = self._inset_open(ops), y                # r223: the stats in their own inset block
+            y += INSET_PAD // 2 + 2
             shown_lines, cut = 0, False
             lines = pv["lines"] if pv and pv.get("lines") is not None else c["lines"]
             all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in c["muted"]]
             if pv and pv.get("note"):                     # Compare: no data for it at a picked version
                 all_lines.append((pv["note"], "muted"))
             for t, col in all_lines:
-                for ln in self._wrap(t, F["line"], right - x0, numbers=True):
+                for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, numbers=True):
                     if not opened and shown_lines >= CLOSED_LINES:
                         cut = True
                         break
                     for w, isnum, px in ln:
-                        ops.append(("text", x0 + px, y, w, F["num"] if isnum else F["line"],
+                        ops.append(("text", x0 + INSET_PAD + px, y, w, F["num"] if isnum else F["line"],
                                     "steel" if isnum and col == "text" else col, "nw", {}))
                     y += F["line"].metrics("linespace") + 1
                     shown_lines += 1
                 if cut:
                     break
                 y += 3
+            y = self._inset_close(ops, at, x0, right, top, y + INSET_PAD // 2) + (6 if shown_lines else 0)
             state["y"], state["cut"] = y, cut
 
         for fn in ((block_lines, block_props) if c["db"] else (block_props, block_lines)):
@@ -425,6 +418,7 @@ class CardList(tk.Frame):
                "red": C["red"], "bg": C["bg"]}
         ground = str(cv.cget("bg") or C["bg"])                # A97: Compare's panels, strips and bands, from the roles
         col.update({"panel_fill": mix(ground, C["text"], 0.04), "strip": mix(ground, C["text"], 0.10),
+                    "inset": mix(ground, C["bg"], 0.6),
                     "green_band": mix(ground, C["green"], 0.20), "red_band": mix(ground, C["red"], 0.20),
                     "accent_band": mix(ground, C["accent"], 0.18)})
         self._imgs = []

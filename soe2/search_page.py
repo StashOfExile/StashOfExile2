@@ -5,7 +5,6 @@ from tkinter import ttk
 
 from . import buglog
 from . import gamesearch
-from .core import gs_merge
 from .config import SETTINGS, save_json
 from .style import C, FONT_TITLE, ScrollArea
 from .chrome import SectionBar, Viewport
@@ -13,7 +12,8 @@ from .cardlist import CardList, ICON
 from . import cleanguard as _cleanguard
 from .ui import fieldmark
 from .pages.gs_tabs import GameSearchTabs
-from .pages.gs_passive_filter import PassiveFilter
+from .pages.gs_tree_view import CategoryTree
+from .core import gs_tree as GT
 
 PAGE = 60
 
@@ -73,7 +73,6 @@ class SearchPage(GameSearchTabs):
         info = tk.Label(help_row, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
         info.pack(side="left", padx=(8, 0))
         Tooltip(info, "The game's own data, searched on this PC.")
-        self.gs_pf = PassiveFilter(top, P1, self._gs_go)        # A125: on the passive categories only
         mid = tk.Frame(body, bg=P1)
         mid.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.gs_side = tk.Frame(mid, bg=P1, width=240)
@@ -85,10 +84,20 @@ class SearchPage(GameSearchTabs):
         self.gs_scroll = ScrollArea(self.gs_side, bg=P1)
         self.gs_scroll.pack(fill="both", expand=True)
         self.gs_chips = self.gs_scroll.inner
+        self.gs_tree = CategoryTree(self.gs_chips, self.gs_scroll, self.gs_pick)      # r223: a tree like the sidebar
         resw = tk.Frame(mid, bg=P1)
         resw.pack(side="left", fill="both", expand=True)
+        # r223: the picked node's path, biggest, and its category under it in muted words
+        self.gs_title_row = tk.Frame(resw, bg=P1)
+        self.gs_title = tk.Label(self.gs_title_row, text="", bg=P1, fg=C["text"], font=("Segoe UI", 16, "bold"),
+                                 anchor="w")
+        self.gs_title.pack(side="left")
+        self.gs_title_sub = tk.Label(self.gs_title_row, text="", bg=P1, fg=C["muted"], font=("Segoe UI", 10),
+                                     anchor="w")
+        self.gs_title_sub.pack(side="left", padx=(12, 0), pady=(4, 0))
         self.gs_summary = tk.Label(resw, text="", bg=P1, fg=C["muted"], anchor="w")
         self.gs_summary.pack(fill="x", pady=(0, 4))
+        self.gs_title_row.pack(fill="x", pady=(0, 4), before=self.gs_summary)
         self.gs_head = SectionBar(resw, "Results")
         self.gs_head.pack(fill="x")
         rvp = Viewport(resw, bg_key="panel2")
@@ -272,15 +281,10 @@ class SearchPage(GameSearchTabs):
         allr = gamesearch.search(q) if has else d["rows"]
         # UI overhaul (feedback: categories in alphabetical order to ease navigation): A-Z, All on top
         order = sorted(set(d["order"]) | {gamesearch.ANOINTS}, key=str.lower)
-        counts = {}
-        for it in allr:
-            for g in gs_merge.groups_of(it):              # r221 owner: one row, counted in each of its categories
-                counts[g] = counts.get(g, 0) + 1
-        everything = [it for it in allr if it["g"] != gamesearch.ANOINTS]     # (All: anoints have their own list)
-        self._gs_chips(counts, len(everything), order)
-        lst = [it for it in allr if gs_merge.in_group(it, self.gs_active)] if self.gs_active else everything
-        if getattr(self, "gs_pf", None) is not None:
-            lst = self.gs_pf.apply(self.gs_active, lst, d["rows"])
+        counts = GT.counts(allr)                          # r221 owner: one row, counted in each of its categories
+        everything = [it for it in allr if it["g"] != gamesearch.ANOINTS]     # All: anoints have their own list
+        self._gs_chips(counts, len(everything), order, d["rows"])
+        lst = [it for it in allr if GT.in_node(it, self.gs_active)] if self.gs_active else everything
         self.gs_last = lst
         t = self.gs_text
         y = t.yview()[0]
@@ -310,11 +314,12 @@ class SearchPage(GameSearchTabs):
             t.yview_moveto(y)
 
     def _gs_summary(self, terms, has, lst):
+        where = self._gs_where()
         if has:
             self.gs_summary.config(text=f"{len(lst):,} result{'s' if len(lst) != 1 else ''}"
-                                        + (f" in {self.gs_active}" if self.gs_active else " across all categories"))
+                                        + (f" in {where}" if self.gs_active else " across all categories"))
         else:                                              # 2.0 beta 21: a category on its own lists all of it
-            self.gs_summary.config(text=f"All {len(lst):,} in {self.gs_active}. Type to narrow it down."
+            self.gs_summary.config(text=f"All {len(lst):,} in {where}. Type to narrow it down."
                                    + ("  Type an emotion like Isolation to see every anoint that uses it. "
                                       "Prices: poe.ninja." if self.gs_active == gamesearch.ANOINTS else ""))
 
@@ -482,41 +487,53 @@ class SearchPage(GameSearchTabs):
         import webbrowser
         webbrowser.open("https://www.poe2wiki.net/wiki/" + urllib.parse.quote(name.replace(" ", "_")))
 
-    # ---------------- category buttons (wrap onto more rows when the window is narrow)
-    def _gs_chips(self, counts, total, order):
-        """UI overhaul: the categories down the left, each with how many results it has; the one picked has a bar,
-        bold text and a filled row (never color alone)."""
-        f = self.gs_chips
-        cats = [(None, "All")] + [(g, g) for g in order]
-        # UI rule 22: picking a category or typing a search re-counts and re-marks the rows that are there - they are
-        # built again only when the list of categories changes
-        have = getattr(self, "_gs_chip_rows", None)
-        if have is None or [h[0] for h in have] != [g for g, _l in cats] or \
-                not all(h[1].winfo_exists() for h in have) or have[0][1].master is not f:
-            for w in f.winfo_children():
-                w.destroy()
-            have = self._gs_chip_rows = []
-            for g, label in cats:
-                row = tk.Frame(f, bg=C["panel"], cursor="hand2")
-                row.pack(fill="x", pady=1)
-                bar = tk.Frame(row, width=3)
-                bar.pack(side="left", fill="y")
-                name = tk.Label(row, text=label, anchor="w", padx=8, pady=4)
-                cnt = tk.Label(row, padx=8, font=("Segoe UI", 9))
-                cnt.pack(side="right")                      # (D3: the count claims its room first, then the name)
-                name.pack(side="left", fill="x", expand=True)
-                for w in (row, name, cnt):
-                    w.bind("<Button-1>", lambda e, gg=g: self.gs_pick(gg))
-                have.append((g, row, bar, name, cnt))
+    # ---------------- the category tree
+    def _gs_tree_of(self, d=None, order=None):
+        """r223: the tree for the data's categories, built once per data load and kept."""
+        d = d or gamesearch.load()
+        order = tuple(order or sorted(set(d.get("order") or ()) | {gamesearch.ANOINTS}, key=str.lower))
+        key = (order, id(d.get("rows")))
+        have = self.__dict__.get("_gs_tree_cache")
+        if not have or have[0] != key:
+            have = self._gs_tree_cache = (key, GT.build(order, d.get("rows") or []))
+        return have[1]
+
+    def _gs_where(self):
+        """The picked node in words: "Huntress › Ritualist" or "Armour"."""
+        tree = self._gs_tree_of()
+        return GT.SEP.join(tree.path(self.gs_active)) if tree.node(self.gs_active) else str(self.gs_active)
+
+    def _gs_has_node(self, d=None):
+        return self._gs_tree_of(d).node(self.gs_active) is not None
+
+    def _gs_groups_under(self, nid):
+        return GT.groups_under(self._gs_tree_of(), nid)
+
+    def _gs_chips(self, counts, total, order, rows=None):
+        """r223: the categories down the left as a tree, each node with how many results it has; the picked one is
+        lit, bold and marked ✓. Counts by category alone, as Changes gives them, add up into their parents."""
+        tree = self._gs_tree_of(None if rows is None else {"order": order, "rows": rows}, order)
+        counts = dict(counts)
+        for n in tree.nodes:
+            if n.id.startswith(GT.PARENT) and n.id not in counts:
+                counts[n.id] = sum(counts.get(k, 0) for k in n.kids)
+        if getattr(self, "gs_tree", None) is None or self.gs_tree.frame is not self.gs_chips:
+            self.gs_tree = CategoryTree(self.gs_chips, getattr(self, "gs_scroll", None), self.gs_pick)
+        self.gs_tree.set(tree, counts, total, self.gs_active)
+        self._gs_chip_rows = [self.gs_tree.rows[i] for i in self.gs_tree.ids]
+        self._gs_heading(tree)
+
+    def _gs_heading(self, tree):
+        if getattr(self, "gs_title", None) is None:
+            return
+        head, sub = tree.heading(self.gs_active)
         from .inplace import set_cfg
-        for g, row, bar, name, cnt in have:
-            n = total if g is None else counts.get(g, 0)
-            on = self.gs_active == g
-            bg = C["panel2"] if on else C["panel"]
-            set_cfg(row, bg=bg)
-            set_cfg(bar, bg=C["accent"] if on else bg)
-            set_cfg(name, bg=bg, fg=C["text"] if (n or on) else C["muted"], font=("Segoe UI", 10, "bold" if on else "normal"))
-            set_cfg(cnt, text=f"{n:,}", bg=bg, fg=C["muted"])
+        set_cfg(self.gs_title, text=head)
+        set_cfg(self.gs_title_sub, text=sub)
+        if head and not self.gs_title_row.winfo_manager():
+            self.gs_title_row.pack(fill="x", pady=(0, 4), before=self.gs_summary)
+        elif not head and self.gs_title_row.winfo_manager():
+            self.gs_title_row.pack_forget()
 
     def _gs_flow(self):
         """(2.0 beta 21's wrapping chips: the categories are a column now)"""

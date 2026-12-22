@@ -500,6 +500,7 @@ class Overlay2(Tk):
 
 class Search(Tk):
     def test_search_categories_keep_their_rows(self):
+        """r223: the category tree's rows are kept on a pick and a new count; a new list of categories builds them."""
         from soe2.search_page import SearchPage
         top = self.frame()
         s = SearchPage.__new__(SearchPage)
@@ -509,13 +510,15 @@ class Search(Tk):
         s.gs_pick = lambda g: None
         s._gs_chips({"Weapons": 3, "Armour": 0}, 3, ["Weapons", "Armour"])
         rows = list(s.gs_chips.winfo_children())
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 4, "All, Items, and its Armour and Weapons")
         s.gs_active = "Weapons"                               # a category picked
         s._gs_chips({"Weapons": 5, "Armour": 2}, 7, ["Weapons", "Armour"])
         self.assertEqual(list(s.gs_chips.winfo_children()), rows)
-        self.assertEqual(rows[1].winfo_children()[1].cget("text"), "Weapons")
-        self.assertEqual(str(rows[1].winfo_children()[1].cget("font")).split()[-1], "bold")     # a word, not color alone
-        self.assertEqual(rows[1].winfo_children()[2].cget("text"), "5")
+        name = s.gs_tree.row("Weapons")[3]
+        self.assertEqual(name.cget("text"), "✓ Weapons")      # a mark and a word, not color alone
+        self.assertEqual(str(name.cget("font")).split()[-1], "bold")
+        self.assertEqual(s.gs_tree.row("Weapons")[4].cget("text"), "5")
+        self.assertEqual(s.gs_tree.row("@Items")[4].cget("text"), "7", "a parent adds up its categories")
         s._gs_chips({"Weapons": 5}, 5, ["Weapons"])           # a category went: built again
         self.assertNotEqual(list(s.gs_chips.winfo_children()), rows)
 

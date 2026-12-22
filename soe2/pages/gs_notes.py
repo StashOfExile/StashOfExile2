@@ -155,8 +155,9 @@ class GameSearchNotes:
             return cards, new, []
         if g == gone_group:
             return [], [], gone
-        return ([c for c in cards if g in groups(c["n"], c["c"])], [n for n in new if g in groups(n)],
-                [n for n in gone if g in groups(n)])
+        want = self._gs_groups_under(g)                   # r223: a tree node covers its categories
+        return ([c for c in cards if want & groups(c["n"], c["c"])], [n for n in new if want & groups(n)],
+                [n for n in gone if want & groups(n)])
 
     def _gs_notes_chips(self, pair, terms):
         from ..core import patchcards

@@ -17,7 +17,7 @@ from .gs_notes import GameSearchNotes
 
 TAB_ATTRS = ("gs_active", "gs_shown", "gs_job", "gs_last", "gs_q", "gs_entry", "gs_side", "gs_scroll", "gs_chips",
              "gs_summary", "gs_head", "gs_text", "gs_sb", "gs_cards", "gs_save_job", "gs_open", "_gs_chip_rows",
-             "gs_pf")
+             "gs_tree", "gs_title", "gs_title_sub", "gs_title_row")
 TITLE_CHARS = 22
 
 
@@ -290,7 +290,7 @@ class GameSearchTabs(GameSearchNotes):
         if moved:                                          # the Changed in rows are for the two snapshots picked
             gamesearch.forget()
             d = gamesearch.load()
-            if self.gs_active and self.gs_active not in d.get("order", ()):
+            if self.gs_active and not self._gs_has_node(d):
                 self.gs_active = next((g for g in d.get("order", ()) if str(g).startswith("Changed in")), None)
         for tid, t in self.gs_tabs.items():
             if tid != self.gs_tab_cur:

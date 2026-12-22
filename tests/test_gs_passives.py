@@ -1,12 +1,11 @@
-"""Passives in Game Search, A125: finding them, the Class | Ascendancy filter with its Hidden pill, and one row per
-passive next to the weapon of the same name.
+"""Passives in Game Search, A125: finding them, matching a row to its class and ascendancy, and one row per passive
+next to the weapon of the same name. The category tree that lists them is tests/test_gs_tree.py.
 
     python3.12 -m unittest tests.test_gs_passives
 
 Game Search reads the project's own data here, never a data folder an earlier run left behind."""
 import os
 import sys
-import tkinter as tk
 import unittest
 from unittest import mock
 
@@ -75,14 +74,6 @@ class Filter(unittest.TestCase):
         p += [["Hidden", "Yes"]] if hidden else []
         return {"n": "x", "g": g, "c": "Notable", "props": p, "db": True}
 
-    def test_choices_come_from_the_rows(self):
-        rows = [self.row("Witch", "Lich, Abyssal Lich"), self.row("Druid", "Oracle", True), self.row("Duelist"),
-                self.row()]
-        values, groups = GP.choices(rows)
-        self.assertEqual(values, ["Druid", "Druid | Oracle", "Duelist", "Witch", "Witch | Abyssal Lich",
-                                  "Witch | Lich"])
-        self.assertEqual(groups["Witch | Lich"], "Witch")
-
     def test_matches(self):
         lich = self.row("Witch", "Lich, Abyssal Lich")
         self.assertTrue(GP.matches(lich, "Witch | Abyssal Lich"))
@@ -95,69 +86,6 @@ class Filter(unittest.TestCase):
         self.assertTrue(GP.is_passive_group("Keystones"))
         self.assertFalse(GP.is_passive_group("Weapons"))
         self.assertFalse(GP.is_passive_group(None))
-
-
-@unittest.skipUnless(os.environ.get("DISPLAY") or sys.platform == "win32", "needs a display")
-class OnThePage(unittest.TestCase):
-    """The filter shows on the passive categories and keeps its widgets on a pick."""
-
-    def setUp(self):
-        project_data(self)
-        from soe2 import search_page as SP, style as S, themes as TH
-        from soe2.config import SETTINGS
-        from soe2.pages import gs_tabs as GT
-        self.root = tk.Tk()
-        self.addCleanup(self.root.destroy)
-        S.apply_look(TH.DEFAULT, self.root)
-        for p in (mock.patch.dict(SETTINGS, {"gs_tabs": {"tabs": [{"id": "t1", "q": "", "cat": None}],
-                                                         "current": "t1"}, "gs_side_by_side": False}),
-                  mock.patch.object(GT, "save_json"), mock.patch.object(SP, "save_json")):
-            p.start()
-            self.addCleanup(p.stop)
-        self.page = SP.SearchPage.__new__(SP.SearchPage)
-        self.page.root = self.root
-        body = tk.Frame(self.root)
-        body.pack(fill="both", expand=True)
-        self.page.build_search_window(body)
-        self.root.update()
-
-    def widgets(self):
-        pf = self.page.gs_pf
-        return [str(w) for w in (pf.frame, pf.box, pf.pill)] + sorted(str(w) for w in pf.frame.winfo_children())
-
-    def test_shown_only_on_passive_categories(self):
-        pf = self.page.gs_pf
-        self.page.gs_pick("Tablets")
-        self.root.update()
-        self.assertFalse(pf.frame.winfo_ismapped())
-        self.page.gs_pick("Ascendancy Passives")
-        self.root.update()
-        self.assertTrue(pf.frame.winfo_ismapped())
-
-    def test_a_pick_keeps_its_widgets_and_filters(self):
-        pf = self.page.gs_pf
-        self.page.gs_pick("Ascendancy Passives")
-        self.root.update()
-        before = self.widgets()
-        pf.pick("Huntress | Ritualist")
-        self.root.update()
-        self.assertEqual(self.widgets(), before)
-        self.assertTrue(self.page.gs_last)
-        self.assertTrue(all(GP.matches(r, "Huntress | Ritualist") for r in self.page.gs_last))
-        self.assertIn("passive/38813", [r.get("id") for r in self.page.gs_last])
-        pf.pick("Druid | Oracle")
-        self.page.gs_pick("Notable Passives")
-        pf.toggle_hidden()
-        self.root.update()
-        self.assertEqual(self.widgets(), before)
-        self.assertTrue(pf.hidden)
-        self.assertIn("✓", pf.pill.cget("text"), "a lit pill shows a mark and its word")
-        self.assertEqual(len(self.page.gs_last), 42, "the 42 hidden notables")
-        pf.pick(pf.ANY)
-        pf.toggle_hidden()
-        self.root.update()
-        self.assertEqual(self.widgets(), before)
-        self.assertGreater(len(self.page.gs_last), 1000)
 
 
 if __name__ == "__main__":
