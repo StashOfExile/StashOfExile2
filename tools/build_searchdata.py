@@ -109,11 +109,22 @@ def main(argv):
         rows = [[d["n"], d["g"], d["c"], d["k"], d["t"]] for d in data]
     with open(repo_file(ROOT, "gamedata.json"), encoding="utf-8") as f:
         gd = json.load(f)
-    kept, dropped = drop_poe1(rows, gd, trade_names(trade))
+    marked = out.get("gone") or {}                     # --refilter: the daily job's gone rows stay, never removed
+    kept, dropped = drop_poe1([r for r in rows if f"{r[0]}|{r[1]}" not in marked], gd, trade_names(trade))
     sys.path.insert(0, ROOT)
     from soe2.gamesearch_clean import drop_dev_rows       # 3.0.6: no [DNT] / [DNT-UNUSED] / Playtest / unfinished gems
     kept, dev = drop_dev_rows(kept)
+    stay = {id(r) for r in kept}
+    kept = [r for r in rows if id(r) in stay or f"{r[0]}|{r[1]}" in marked]     # in the file's own order
     print(f"{len(dev)} developer-only entries dropped (the app's loader also drops them, so an old file stays clean)")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gamedb_socketables                          # socketables live in gamedb.json: one row each in every app
+    moved = gamedb_socketables.moved_keys(ROOT)
+    kept, gone_to_db = gamedb_socketables.drop_moved(kept, moved)
+    for part in ("gone", "added", "ids"):
+        if isinstance(out.get(part), dict):
+            out[part] = {k: v for k, v in out[part].items() if k not in moved}
+    print(f"{len(gone_to_db)} socketables left out: gamedb.json holds their rows")
     out["rows"] = kept
     if repoe:                                          # the game's id of each kept row, beside the rows
         out["ids"] = {f"{r[0]}|{r[1]}": ids[f"{r[0]}|{r[1]}"] for r in kept if f"{r[0]}|{r[1]}" in ids}

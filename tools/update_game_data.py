@@ -31,6 +31,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from soe2.core.datafiles import DATA_ONLY, repo_path, repo_file  # noqa: E402 - after the path setup above
 import check_root_copies  # noqa: E402 - after the path setup above
+from gamedb_socketables import moved_keys  # noqa: E402 - after the path setup above
 PY = sys.executable
 DROP_LIMIT = 0.10
 TOOLS = os.path.join(ROOT, "tools")
@@ -219,10 +220,11 @@ def refresh_unique_history(pob, folder=None):
     return f"- unique history, {vs[-1]}: {said.split(': ', 1)[-1]}"
 
 
-def keep_missing(name, old, new, version):
-    """Put back what the new build left out, marked with the version it went missing in. Returns how many."""
+def keep_missing(name, old, new, version, moved=()):
+    """Put back what the new build left out, marked with the version it went missing in. Returns how many.
+    moved: keys that now live in another file, such as the socketables gamedb.json holds: they stay out."""
     before, after = items(name, old), items(name, new)
-    gone = [k for k in before if k not in after]
+    gone = [k for k in before if k not in after and k not in moved]
     if not gone:
         return 0
     if name == "uniquedata.json":
@@ -390,7 +392,7 @@ def main(argv=None):
         kept = added = moved = 0
         if old is not None and new is not None:
             moved = changed_values(name, old, new)
-            kept = keep_missing(name, old, new, ver)
+            kept = keep_missing(name, old, new, ver, moved_keys(ROOT) if name == "searchdata.json" else ())
             added = mark_new(name, old, new, ver)
             write(path, new)                             # earlier marks are carried over even when nothing is new
         if md5(path) != before:
