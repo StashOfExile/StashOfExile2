@@ -1,18 +1,18 @@
-"""The sections of a Game Search result row, r223, drawn on soe2/cardlist.py's canvas: the first line with the name,
-a kind pill and for a passive its class › ascendancy, and the stats in their own inset block. The details stay a
-two-column label and value grid under them. What goes on the first line is soe2/core/gs_rowhead.py."""
-from ..core import gs_rowhead
+"""The sections of a Game Search result row, r223 and r225, drawn on soe2/cardlist.py's canvas: the first line with
+the name, its kind tags and who it is for; the label and value grids; the stats in their own inset block. Which
+section holds what is soe2/core/gs_sections.py."""
+LABEL_W = 150                                          # the label column, at least
 
 PILL_PAD = 8
 INSET_PAD = 10
 
 
 class CardSections:
-    def _head(self, ops, hits, r, c, x0, right, y):
-        """The name, the kind pill and who it is for, with the category and the wiki link at the right.
-        -> (the y under it, the properties left for the details grid)"""
+    def _head(self, ops, hits, r, sec, x0, right, y):
+        """The name, its kind tags and who it is for, with the category and the wiki link at the right.
+        sec: soe2/core/gs_sections.py's sections. -> the y under it"""
         F = self.fonts
-        pills, who, props = gs_rowhead.head(r, c["kind"], c["props"])
+        pills, who = sec["pills"], sec["who"]
         lh = F["name"].metrics("linespace")
         ops.append(("text", x0, y, r["n"], F["name"], "text", "nw", {"hl": True}))
         rx = right
@@ -39,7 +39,23 @@ class CardSections:
         nx += 4 if pills else 0
         if who:
             ops.append(("text", nx, py + 1, who, F["prop"], "muted", "nw", {}))
-        return y + lh + 8, props
+        return y + lh + 8
+
+    def _grid(self, ops, pairs, x0, right, y):
+        """Labels muted on the left, values on the right, numbers bold; the label column fits the longest label.
+        -> the y under it"""
+        if not pairs:
+            return y
+        F = self.fonts
+        lw = max(LABEL_W, max(F["prop"].measure(str(a)) for a, _b in pairs) + 16)
+        vx = x0 + min(lw, max(LABEL_W, (right - x0) // 2))
+        for lab, val in pairs:
+            ops.append(("text", x0, y, lab, F["prop"], "muted", "nw", {}))
+            for ln in self._wrap(str(val), F["prop"], max(80, right - vx)) or [[]]:
+                for w, num, px in ln:
+                    ops.append(("text", vx + px, y, w, F["propb"] if num else F["prop"], "text", "nw", {}))
+                y += F["prop"].metrics("linespace") + 1
+        return y + 4
 
     def _inset_open(self, ops):
         """A place for the stats block's fill, sized once its lines are laid out -> its index."""

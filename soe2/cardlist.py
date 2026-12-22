@@ -12,10 +12,10 @@ from .core import patchdiff
 from .style import C
 from .themes import mix
 from .ui.card_sections import CardSections, INSET_PAD
+from .core import gs_sections
 
 PAD = 14
 ICON = 44
-LABEL_W = 150
 CLOSED_LINES = 3
 
 
@@ -181,23 +181,19 @@ class CardList(CardSections, tk.Frame):
         right = W - PAD
         ops, hits, y = [], [], 12
         F = self.fonts
-        y, props = self._head(ops, hits, r, c, x0, right, y)     # r223: name, kind pill, class › ascendancy
+        sec = gs_sections.sections(r, c)                     # r225: the same sections on every row
+        y = self._head(ops, hits, r, sec, x0, right, y)       # r223: name, kind tags, class › ascendancy
         state = {"y": y, "cut": False}
 
         def block_props():
-            y = state["y"]
-            vx = x0 + LABEL_W
-            for lab, val in props:
-                vl = self._wrap(val, F["prop"], max(80, right - vx))
-                ops.append(("text", x0, y, lab, F["prop"], "muted", "nw", {}))
-                for ln in vl or [[]]:
-                    for w, _n, px in ln:
-                        ops.append(("text", vx + px, y, w, F["propb"] if _n else F["prop"], "text", "nw", {}))
-                    y += F["prop"].metrics("linespace") + 1
-            if c["req"]:
-                ops.append(("text", x0, y + 2, c["req"], F["kind"], "muted", "nw", {}))
-                y += F["kind"].metrics("linespace") + 4
-            state["y"] = y
+            """The item's properties, then Requires Level: the item card order."""
+            state["y"] = self._grid(ops, sec["base"], x0, right, state["y"])
+            if sec["req"]:
+                ops.append(("text", x0, state["y"] + 2, sec["req"], F["kind"], "muted", "nw", {}))
+                state["y"] += F["kind"].metrics("linespace") + 6
+
+        def block_details():
+            state["y"] = self._grid(ops, sec["details"], x0, right, state["y"])
 
         def block_cols():
             """r75 owner: Old vs New side by side - each patch's lines under its league and version."""
@@ -228,23 +224,25 @@ class CardList(CardSections, tk.Frame):
             if c.get("cols") and side_by_side():
                 return block_cols()
             y = state["y"]
-            if props or c["req"]:
+            if sec["base"] or sec["req"]:
                 y += 2
             at, top = self._inset_open(ops), y                # r223: the stats in their own inset block
             y += INSET_PAD // 2 + 2
             shown_lines, cut = 0, False
-            lines = pv["lines"] if pv and pv.get("lines") is not None else c["lines"]
-            all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in c["muted"]]
+            lines = pv["lines"] if pv and pv.get("lines") is not None else sec["stats"]
+            all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in sec["muted"]]
             if pv and pv.get("note"):                     # Compare: no data for it at a picked version
                 all_lines.append((pv["note"], "muted"))
-            for t, col in all_lines:
+            for i, (t, col) in enumerate(all_lines):
+                slot = lines is sec["stats"] and i < sec["slots"]      # a rune's "Gloves:", muted before its stat
                 for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, numbers=True):
                     if not opened and shown_lines >= CLOSED_LINES:
                         cut = True
                         break
                     for w, isnum, px in ln:
                         ops.append(("text", x0 + INSET_PAD + px, y, w, F["num"] if isnum else F["line"],
-                                    "steel" if isnum and col == "text" else col, "nw", {}))
+                                    "muted" if slot else "steel" if isnum and col == "text" else col, "nw", {}))
+                        slot = slot and not w.endswith(":")
                     y += F["line"].metrics("linespace") + 1
                     shown_lines += 1
                 if cut:
@@ -253,7 +251,7 @@ class CardList(CardSections, tk.Frame):
             y = self._inset_close(ops, at, x0, right, top, y + INSET_PAD // 2) + (6 if shown_lines else 0)
             state["y"], state["cut"] = y, cut
 
-        for fn in ((block_lines, block_props) if c["db"] else (block_props, block_lines)):
+        for fn in (block_props, block_lines, block_details):     # gs_sections.ORDER
             fn()
         y, cut = state["y"], state["cut"]
         # tags as chips
