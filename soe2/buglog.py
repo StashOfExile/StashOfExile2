@@ -266,16 +266,18 @@ def diagnostics(limit=SEND_MAX):
     log = entries(_read("app_log.txt", 200000))
     room = limit - sum(len(p) for p in parts) - 200
     keep = []
-    # 2.117.0: what went wrong first, newest first; then the caught / debug detail while there's room
-    loud = [(h, b) for h, b in log if not any(f"[{q}]" in h for q in QUIET)]
-    quiet = [(h, b) for h, b in log if any(f"[{q}]" in h for q in QUIET)]
+    # 2.117.0: what went wrong is kept first, then the caught / debug detail while there's room. B-3: the lines
+    # kept are then shown newest first, as the heading says, never all errors above all detail
+    loud = [(i, h, b) for i, (h, b) in enumerate(log) if not any(f"[{q}]" in h for q in QUIET)]
+    quiet = [(i, h, b) for i, (h, b) in enumerate(log) if any(f"[{q}]" in h for q in QUIET)]
     for group in (loud, quiet):
-        for h, b in reversed(group):
+        for i, h, b in reversed(group):
             e = public(clean(h + ("\n" + b if b else "")))
             if len(e) + 1 > room:
                 break
-            keep.append(e)
+            keep.append((i, e))
             room -= len(e) + 1
+    keep = [e for _i, e in sorted(keep, reverse=True)]
     if keep:
         parts.append(f"**App log** (app_log.txt, the last {len(keep)}, newest first)\n```\n" + "\n".join(keep) + "\n```")
     return "\n\n".join(parts)[:limit] if parts else ""
