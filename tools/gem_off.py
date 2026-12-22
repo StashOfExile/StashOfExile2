@@ -27,6 +27,8 @@ sys.path.insert(0, ROOT)
 from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 
 GROUP = "Support Gems"
+# RePoE's history starts at 0.2.1. 0.2.0's patch notes: "can no longer be engraved in the Gemcutting menu".
+EARLIER = {"Shock Siphon": "0.2.0"}
 SEED = "gemoff.json"
 
 
@@ -93,7 +95,7 @@ def blank(dropped):
     return sorted({f"{r[0]}|{r[1]}" for r in dropped if not is_dev_name(r[0]) and "DNT" not in r[4]})
 
 
-def _version(text):
+def patch_of(text):
     """RePoE wrote Early Access as 4.x until October 2026: 4.3.0.2 is 0.3.0."""
     p = text.strip().split(".")
     return ".".join(["0" if p[0] == "4" else p[0]] + p[1:3])
@@ -110,7 +112,7 @@ def from_history(clone):
         if not ver or not raw:
             continue
         gems = json.loads(raw)
-        seen.append(_version(ver))
+        seen.append(patch_of(ver))
         for gid, g in gems.items():
             first.setdefault(gid, len(seen) - 1)
             if is_live(g):
@@ -124,7 +126,7 @@ def from_history(clone):
         elif seen[min(first[i] for i in ids)] == seen[-1]:
             unsure.append(n)
         else:
-            off[n] = ""
+            off[n] = EARLIER.get(n, "")
     return {"source": "RePoE's history of skill_gems.json, " + git("rev-parse", "--short", "HEAD").strip(),
             "off": off, "unsure": unsure}
 

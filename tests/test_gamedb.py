@@ -404,7 +404,7 @@ class PoE1Filter(unittest.TestCase):
 class Shipped(unittest.TestCase):
     def test_bundled_and_built_everywhere(self):
         self.assertGreaterEqual(config.BUNDLED_DATA["gamedb.json"], 6)       # raised by tools/update_game_data.py
-        self.assertEqual(config.BUNDLED_DATA["atlasmasters.json"], 2)
+        self.assertEqual(config.BUNDLED_DATA["atlasmasters.json"], 3)
         self.assertEqual(config.BUNDLED_DATA["gamedb_hide.json"], 2)
         self.assertGreaterEqual(config.BUNDLED_DATA["searchdata.json"], 2)         # (the PoE1 rows left it)
         for f in ("build_exe.bat", "build_linux.sh", os.path.join(".github", "workflows", "release.yml")):

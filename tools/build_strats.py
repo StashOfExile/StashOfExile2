@@ -45,6 +45,7 @@ def write_board_schema():
          "thinking": {str(k): w for k, (w, _d) in MM.THINKING.items()}, "clicks": list(MM.CLICKS),
          "units": list(MM.UNITS), "required": list(MM.REQUIRED), "lists": list(MM.LISTS), "order": list(MM.ORDER),
          "one_order": list(MM.ONE_ORDER), "masters": {m: list(d) for m, d in MM.MASTERS.items()},
+         "masters_old": {m: list(d) for m, d in MM.CHOICE_OLD.items()},      # an older app still sends these
          "master_picks": MM.MASTER_PICKS}
     os.makedirs(os.path.dirname(BOARD_SCHEMA), exist_ok=True)
     with open(BOARD_SCHEMA, "w", encoding="utf-8", newline="\n") as f:

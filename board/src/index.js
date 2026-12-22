@@ -217,10 +217,10 @@ export function validateStrat(s) {
   if (s.league !== undefined && !(typeof s.league === "string" && s.league.trim() && s.league.length <= 60))
     out.push("league: a league name, 60 characters at most");
   if (s.masters !== undefined) {
-    const ms = s.masters, M = RULES.masters || {};
+    const ms = s.masters, M = RULES.masters || {}, old = RULES.masters_old || {};
     const ok = ms && typeof ms === "object" && !Array.isArray(ms) && Object.keys(ms).length <= 1 && Object.entries(ms).every(([k, v]) =>
       k in M && Array.isArray(v) && v.length <= (RULES.master_picks || 4) && new Set(v).size === v.length &&
-      v.every((x) => M[k].includes(x)));
+      v.every((x) => M[k].includes(x) || (old[k] || []).includes(x)));
     if (!ok) out.push(`masters must be one master with up to ${RULES.master_picks || 4} of its choices`);
   }
   if (s.atlas_trees !== undefined && !atlasTreesOk(s.atlas_trees))

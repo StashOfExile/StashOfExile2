@@ -35,6 +35,9 @@ POE1_CLASSES = {"AtlasUpgradeItem", "Breachstone", "MiscMapItem", "UltimatumKey"
 KEEP_POE2 = {
     # Ritual / Expedition / Delirium pinnacle access items, named by the game's own item text (Withered Willow,
     # Ruins of Kingsmarch, Verisium Anvil are Path of Exile 2 areas and objects)
+    # 0.5.0's patch notes: Breachstone splinters make a wombgift that turns into a Breachstone. The Vaal Siphoner is
+    # in the 1.0 files with its own keyword. Both were dropped and then called removed, found 22 Dec 2026.
+    "Breachstone", "Vaal Siphoner",
     "Raven's Reflection", "The Triskelion Reforged", "Shattered Triskelion",
     # on the PoE2 trade site's static list (trade_static.json) but not in the gamedata.json snapshot
     "Zarokh's Reliquary Key: Sandstorm Visage", "Zarokh's Reliquary Key: Blessed Bonds",
@@ -94,6 +97,7 @@ def main(argv):
             ver = "?"
         out = {"version": ver, "source": "RePoE export of Path of Exile 2's game files", "order": order,
                "nolink": ["Modifiers", "Keywords & Mechanics"]}
+        import mod_off
         import gem_off                                 # A133: supports the game can no longer give, and new names
         try:
             with open(path, encoding="utf-8") as f:
@@ -109,6 +113,10 @@ def main(argv):
         out["renamed"] = gem_off.renamed({i: k for k, i in (old.get("ids") or {}).items() if "|Modifiers|" not in k},
                                          searchdata_repoe.names_by_id(repoe),
                                          {**(start.get("renamed") or {}), **(old.get("renamed") or {})})
+        out["mods_off"] = mod_off.carry(rows, old, mod_off.seed(ROOT), ver)
+        new_off = [k for k in out["mods_off"] if k not in (old.get("mods_off") or {})]
+        if new_off and old.get("mods_off"):
+            print(f"NEW modifiers that no longer roll: {len(new_off)}, such as {new_off[0].split('|')[0]}")
         rows = [r for r in rows if r[1] != gem_off.GROUP or r[0] not in out["off"]]
     elif "--refilter" in argv:
         with open(path, encoding="utf-8") as f:

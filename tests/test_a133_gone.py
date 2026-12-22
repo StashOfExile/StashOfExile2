@@ -174,7 +174,7 @@ class Search(unittest.TestCase):
         for n in ("Pin", "Deadly Poison I", "Elemental Penetration", "Kaom's Madness"):
             self.assertTrue(GT.in_node(self.one(n), SG), n)
         self.assertTrue(GT.in_node(self.one("Cast on Death", "Spirit Gems"), "Spirit Gems"), "still in the game files")
-        self.assertTrue(GT.in_node(self.one("Volatility", "Keywords & Mechanics"), "Keywords & Mechanics"),
+        self.assertTrue(GT.in_node(self.one("Incision", "Keywords & Mechanics"), "Keywords & Mechanics"),
                         "a keyword of the same name is its own thing")
 
     def test_other_categories(self):

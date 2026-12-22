@@ -54,6 +54,7 @@ def load():
         rows = gamesearch_clean.clean_rows(rows, hidden_names())      # no developer-only entries, no placeholder text
         from .core import removed as RM                  # A133: what 1.0 took away or renamed
         RM.mark_named(rows)
+        RM.mark_mods(rows, d.get("mods_off"))
         rows = RM.follow_renames(rows, d)
         try:                                             # 3.3.0 owner: what the newest patch changed, first in the list
             from . import gamesnap
@@ -61,6 +62,8 @@ def load():
             chg = gamesnap.change_rows(picked=SETTINGS.get("gs_compare"))    # n20261207e: the pair you picked
             chg = [r for r in chg if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows below
             RM.rename_changes(chg, rows, d)
+            left = {r["n"] for r in rows if r.get("gone")} - {r["n"] for r in rows if not r.get("gone")}
+            chg = [r for r in chg if r.get("of") or r["n"] not in left]      # a unique that no longer drops
             if chg:
                 by = {r["n"]: r["labels"][1] for r in chg if not r.get("of")}      # a passive's name can be a gem's
                 for r in rows:                           # r75 owner: the entry itself says it changed
@@ -128,13 +131,15 @@ def anoint_rows():
     if not d:
         return []
     try:
-        names = d["emotions"]
+        names, gone = d["emotions"], d.get("gone") or {}
         out = []
         for n, rec, stats in d["rows"]:
             em = [names.get(r, r) for r in rec]
             k = ", ".join(dict.fromkeys(em)) + " · anoint, instil, amulet"
             out.append({"n": n, "g": ANOINTS, "c": "Amulet Anoint", "k": k, "t": stats, "a": em, "ln": n.lower(),
                         "lk": k.lower(), "lt": (stats or "").lower()})
+            if gone.get(n):                              # the notable left the passive tree, so it can't be instilled
+                out[-1]["gone"] = gone[n]
         return out
     except Exception:
         return []

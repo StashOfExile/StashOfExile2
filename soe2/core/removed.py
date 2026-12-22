@@ -34,16 +34,42 @@ RENAMES = {"1.0": {
     "Practical Magic I": "Practical Magic", "Nova Projectiles II": "Burst Nova",
     "Rune of Acrobatics": "Rune of Liberation", "Legacy of A Worthy Foe": "Legacy of Eyes of the Runefather",
 }}
-# What Grinding Gear Games' notes say "can no longer be obtained" while the game files show no sign of it: the lineage
-# supports, a skill, runes and omens. Content Update 1.0.0, https://pathofexile2.com/community/post/683, read 22 Dec
-# 2026. Every other support comes from the data, tools/gem_off.py. Game Search category -> names.
-NO_LONGER = {"1.0.0": {
-    "Support Gems": ("Brutus' Brain", "Catha's Brilliance"),
-    "Skill Gems": ("Refutation",),
-    "Soul Cores & Runes": ("Lesser Vision Rune", "Vision Rune", "Greater Vision Rune", "Perfect Vision Rune"),
-    "Currency & Omens": ("Omen of Chaotic Rarity", "Omen of Chaotic Quantity", "Omen of Chaotic Monsters",
-                         "Omen of Chaotic Effectiveness"),
-}}
+# What Grinding Gear Games' patch notes take away while the game files show no sign of it. Every patch note and hotfix
+# from 0.1.0 to 1.0.0c Hotfix 5 was read on 22 Dec 2026: https://pathofexile2.com/community/patch-notes and
+# https://www.pathofexile.com/forum/view-forum/2212. Other supports come from the data, tools/gem_off.py, and
+# modifiers from tools/mod_off.py. Patch -> Game Search category -> names. A thing that comes back leaves this list.
+NO_LONGER = {
+    "0.3.0": {
+        "Currency & Omens": ("Omen of Greater Annulment", "Omen of Dextral Alchemy", "Omen of Sinistral Alchemy",
+                             "Omen of Dextral Coronation", "Omen of Sinistral Coronation"),
+        # "can no longer drop, and will be reintroduced at a later date": no later note brings these back
+        "Unique Items": ("Forbidden Gaze", "The Wailing Wall", "Wylund's Stake", "The Deepest Tower",
+                         "The Remembered Tales"),
+        "Keywords & Mechanics": ("Acrobatics",),
+    },
+    "0.4.0": {
+        "Currency & Omens": ("Omen of Homogenising Exaltation", "Omen of Homogenising Coronation",
+                             "Preserved Vertebrae"),
+        "Endgame Items": ("Idol of Estazunti",),
+    },
+    "0.5.0": {
+        "Currency & Omens": ("Omen of Corruption", "Omen of Recombination", "Runic Splinter", "Petition Splinter"),
+        "Endgame Items": ("Primary Calamity Fragment", "Secondary Calamity Fragment", "Tertiary Calamity Fragment"),
+        "Unique Items": ("The Road Warrior",),
+    },
+    "1.0.0": {
+        "Support Gems": ("Alignment I", "Alignment II", "Brutus' Brain", "Catha's Brilliance"),
+        "Skill Gems": ("Refutation",),
+        "Weapons": ("Stout Crossbow",),
+        "Soul Cores & Runes": ("Lesser Vision Rune", "Vision Rune", "Greater Vision Rune", "Perfect Vision Rune",
+                               "Legacy of Kingsguard"),
+        "Currency & Omens": ("Omen of Chaotic Rarity", "Omen of Chaotic Quantity", "Omen of Chaotic Monsters",
+                             "Omen of Chaotic Effectiveness"),
+        "Keywords & Mechanics": ("Dance with Death", "Danced with Death", "Volatility"),
+    },
+}
+MODIFIERS = "Modifiers"
+ROLLS = "can roll on: "                                 # tools/searchdata_repoe.py writes it into a modifier's row
 GEM_GROUPS = ("Skill Gems", "Support Gems", "Spirit Gems")
 MOD_KINDS = ("prefix", "suffix", "corrupted")   # a unique's own mods go with the unique
 _NUM = re.compile(r"[+-]?\(?\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\)?")
@@ -53,6 +79,21 @@ def game_data():
     """searchdata.json, or {}: its "off" and "renamed" come from tools/gem_off.py."""
     from . import datafiles
     return datafiles.load("searchdata.json") or {}
+
+
+def mod_key(name, text):
+    """A modifier's name in the "mods_off" record: names repeat across tiers, so its words are part of it."""
+    return f"{name}|{(text or '').split(' | ' + ROLLS)[0]}"
+
+
+def mark_mods(rows, off):
+    """Marks the modifiers that no longer roll, in place. off: searchdata.json's "mods_off", tools/mod_off.py."""
+    for r in rows if off else ():
+        if r.get("g") == MODIFIERS and not r.get("gone") and ROLLS not in (r.get("t") or ""):
+            patch = off.get(mod_key(r.get("n"), r.get("t")))
+            if patch:
+                r["gone"] = patch
+                r.pop("added", None)
 
 
 def off_gems(data=None):

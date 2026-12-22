@@ -294,7 +294,10 @@ def retag(s):
 
 
 # 3.0.6: master choices the game renamed (owner checked in game) - a saved strat keeps its pick
-CHOICE_RENAMED = {"Refined Formula": "Archaic Corruption"}
+# 1.0.0's patch notes: "Jado's Eastern Knowledge Atlas Master Option has been replaced with Secrets of the Azmeri."
+CHOICE_RENAMED = {"Refined Formula": "Archaic Corruption", "Eastern Knowledge": "Secrets of the Azmeri"}
+# What older apps still send, by master: the board takes these too (board/src/schema.json).
+CHOICE_OLD = {"Jado's Spycraft": ("Eastern Knowledge",)}
 
 
 def _renamed_choices(s):
@@ -677,8 +680,8 @@ MASTERS = {
                         "Will of the Draíocht", "Lethal Adaptation", "Call of the Spirits", "Ancient Inscriptions",
                         "Gutting and Skinning", "Claimed Territories", "Patient Battue"),
     "Jado's Spycraft": ("Unexpected Missions", "In the Wrong Hands", "Trove Seekers", "Mysterious Gifts",
-                        "Eastern Knowledge", "Unforeseen Threats", "Partial Translations", "Long Days", "Stolen Relics",
-                        "Ancient Activations", "Keen Appraisal", "Untold Histories"),
+                        "Secrets of the Azmeri", "Unforeseen Threats", "Partial Translations", "Long Days",
+                        "Stolen Relics", "Ancient Activations", "Keen Appraisal", "Untold Histories"),
 }
 
 

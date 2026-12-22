@@ -1,6 +1,6 @@
 {
- "version": 2,
- "game_version": "not stated on the pages (poe2db.tw fetched 2026-11-17; RePoE poe2 export is 0.5.5.9 but has no master choice data)",
+ "version": 3,
+ "game_version": "1.0.0: poe2db.tw fetched 2026-11-17, with the changes in GGG's 1.0.0 patch notes added 2026-12-22; RePoE has no master choice data",
  "masters": {
   "Doryani's Science": {
    "Evolutionary Pressure": {
@@ -12,8 +12,8 @@
     "source": "https://poe2db.tw/us/Doryanis_Science"
    },
    "Archaic Corruption": {
-    "text": "Monsters released from Essences become Corrupted",
-    "source": "https://poe2db.tw/us/Doryanis_Science"
+    "text": "Monsters released from Essences become Corrupted\n13% chance when Corrupting Essences to Corrupt them an additional time",
+    "source": "https://pathofexile2.com/community/post/683"
    },
    "Disengaged Safeties": {
     "text": "Map Areas are Irradiated",
@@ -40,12 +40,12 @@
     "source": "https://poe2db.tw/us/Doryanis_Science"
    },
    "Head of the Snake": {
-    "text": "Pinnacle Bosses have 25% chance to drop an additional Unique item\nPowerful Map Bosses have 5% chance when defeated to reveal a nearby Citadel\nPinnacle Bosses have a single Revive",
-    "source": "https://poe2db.tw/us/Doryanis_Science"
+    "text": "Pinnacle Bosses have 25% chance to drop an additional Unique item\nPowerful Map Bosses have 5% chance when defeated to reveal a nearby Citadel\nPlayers may not Revive during Pinnacle Boss Encounters",
+    "source": "https://pathofexile2.com/community/post/683"
    },
    "Dam the River": {
-    "text": "Azmeri Spirits only Possess monsters after reaching maximum empowerment",
-    "source": "https://poe2db.tw/us/Doryanis_Science"
+    "text": "Azmeri Spirits only Possess monsters after reaching maximum empowerment\nAzmeri Spirits may Influence Rare Monsters",
+    "source": "https://pathofexile2.com/community/post/683"
    },
    "Remnants of Greatness": {
     "text": "Map Bosses have 20% chance to be guarding a Precursor Terraformer\nwhich can be used to change the biome of a group of maps nearby",
@@ -119,9 +119,9 @@
     "text": "Unique Monsters have 1% chance to drop a Cryptic Key\nRare Strongbox Monsters have 5% chance to drop a Cryptic Key",
     "source": "https://poe2db.tw/us/Jados_Spycraft"
    },
-   "Eastern Knowledge": {
-    "text": "Verisium Remnants have 10% chance to be rolled an additional time, keeping the rarest outcome",
-    "source": "https://poe2db.tw/us/Jados_Spycraft"
+   "Secrets of the Azmeri": {
+    "text": "Players that kill Possessed monsters are Possessed by one Non-Released Spirit for 0.5 seconds per 10 empowerment of the Azmeri Spirit\n50% reduced maximum empowerment of Azmeri Spirits\nPlayers may only be Possessed by one Azmeri Spirit this way",
+    "source": "https://pathofexile2.com/community/post/683"
    },
    "Unforeseen Threats": {
     "text": "5% chance on completing Maps for a nearby Anomaly Map to be revealed",

@@ -237,12 +237,14 @@ def newest_label(path=None):
 
 def pick_pair(vs, picked=None):
     """n20261207e: the two versions Game Search compares, older first: the picked pair when both are there, else the
-    two newest. None with fewer than two versions, or when both picks are the same version."""
+    newest and the last one of the patch before it: a hotfix's snapshot, 1.0.0.5.3 after 1.0.0.2.4, must not empty
+    "Removed in 1.0". None with fewer than two versions, or when both picks are the same version."""
     if len(vs) < 2:
         return None
     a, b = (list(picked) + [None, None])[:2] if picked else (None, None)
     if a not in vs or b not in vs:
-        return vs[-2], vs[-1]
+        before = [v for v in vs[:-1] if v.split(".")[:3] != vs[-1].split(".")[:3]]
+        return (before or vs[:-1])[-1], vs[-1]
     if a == b:
         return None
     return tuple(sorted((a, b), key=_vkey))

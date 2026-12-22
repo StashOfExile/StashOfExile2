@@ -2,13 +2,13 @@
  "files": {
   "anointdata.json": {
    "path": "data/anointdata.json",
-   "sha256": "8f249c0cb277e6c63794cf9c4c68460276827c00fab9027b53204bea1e67623c",
-   "version": 3
+   "sha256": "4a3b52ebab4811cb46e8d5ba6c62fab8bb4844a417dbd662a0dd09039c2710ba",
+   "version": 4
   },
   "atlasmasters.json": {
    "path": "data/atlasmasters.json",
-   "sha256": "d2b6aa5add4aecf11aaa0eb48ae50058747c3c610a97358694811bf217f5a306",
-   "version": 2
+   "sha256": "80e181d227a98027680a86708b3bb8cec90b5b9a00d4337529c2d8ed011b4706",
+   "version": 3
   },
   "bossdata.json": {
    "path": "data/bossdata.json",
@@ -17,8 +17,8 @@
   },
   "cxnames.json": {
    "path": "data/cxnames.json",
-   "sha256": "da541b0013444678388f735fa37b37a74ff1bb306440adeab66dc15d6be37e21",
-   "version": 2
+   "sha256": "8a5cd417ef2fcd86d3dbc4d2544d4b901b9308e20a63c2e5995d38a155405bc7",
+   "version": 3
   },
   "default_rules.json": {
    "path": "data/default_rules.json",
@@ -32,8 +32,8 @@
   },
   "gamedb.json": {
    "path": "data/gamedb.json",
-   "sha256": "8057aad35165b89838b5dbdbdb883b2642e8ed522129b7b19e73d43d65882473",
-   "version": 17
+   "sha256": "93a2e8f016222b16e1b423a9414836dc821909a837c6a2c75ce4121c38999500",
+   "version": 18
   },
   "gamedb_hide.json": {
    "path": "data/gamedb_hide.json",
@@ -42,23 +42,23 @@
   },
   "learnedmods.json": {
    "path": "data/learnedmods.json",
-   "sha256": "ccd7cd738ab5660edbc18a73057a73ac49c7fa10abcbb30dd46b0d526dfbd559",
-   "version": 1
+   "sha256": "bbd855d5e7b1ae923b08c60d1f4d026dcf2fb3cb684895edfbe802a5d242078b",
+   "version": 2
   },
   "modlists.json": {
    "path": "data/modlists.json",
-   "sha256": "009b59bdd45692b137b70e38ca7ac876168b63f231963515fbc40436dd2c5fe0",
-   "version": 3
+   "sha256": "224b47b032a26f6c9487e0d2dd90d8d1aeface164d7f8b6e26c9ea69289358a5",
+   "version": 4
   },
   "regexdata.json": {
    "path": "data/regexdata.json",
-   "sha256": "95075e4a17d410265497c01cee93af3e421d4224ef520b111905136916cb815f",
-   "version": 10
+   "sha256": "486ebe86b8895508be92fcc91d5e293bc47c0ee038185f3dacdc16fd40a55e13",
+   "version": 11
   },
   "searchdata.json": {
    "path": "data/searchdata.json",
-   "sha256": "0a28680a5d9a6eba24721607007eabaa5d85bd502de287951daf24ee830e314b",
-   "version": 6
+   "sha256": "f4ee7d2925a4f67c7aeddd3ee2b8964c272ccda97697c797b39ede7a5cba2b3c",
+   "version": 8
   },
   "uniquedata.json": {
    "path": "data/uniquedata.json",
@@ -73,6 +73,7 @@
  },
  "snapshots": {
   "poe2-0.5.5.10.json.gz": "ab6fc9bf06bc085dc5c573366b6ec251a696181ac3d959397b13969b1277a9c9",
-  "poe2-1.0.0.2.4.json.gz": "2095e4be50978a40af2b3a09e2316a5a878928bfd2353031c5ce6f718375afab"
+  "poe2-1.0.0.2.4.json.gz": "2095e4be50978a40af2b3a09e2316a5a878928bfd2353031c5ce6f718375afab",
+  "poe2-1.0.0.5.3.json.gz": "dcb0fe4b91d883b8625a2b077f5c57d4f7a8b41fa6c53ced61ebbd56639812bd"
  }
 }
