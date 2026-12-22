@@ -83,7 +83,7 @@ class EveryCategory(unittest.TestCase):
             with self.subTest(g=r["g"], n=r["n"]):
                 self.assertTrue(s["pills"], "a kind tag")
                 shown = len(s["base"]) + len(s["details"]) + len(s["stats"]) + bool(s["req"])
-                self.assertGreaterEqual(shown + len(s["muted"]), len(c["lines"]) + len(c["muted"]))
+                self.assertGreaterEqual(shown + len(s["muted"]) + len(s["marks"]), len(c["lines"]) + len(c["muted"]))
 
     def test_no_socketable_slot_in_the_details(self):
         for r in self.rows:

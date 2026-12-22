@@ -36,7 +36,11 @@ def renamed_words(names):
 def sections(row, card):
     pills, who, props = gs_rowhead.head(row, card["kind"], card["props"])
     marks = []                                                 # r229 owner: marked as Compare does, core/changemark.py
-    if row.get("gone"):                                        # A133: marked on its first line, in every category
+    status = row.get("chg_status") if row.get("chg") is not None else None
+    if status:                                                 # Changed in 1.0, Removed in 1.0: the same mark, then
+        marks.append((changemark.STATUS[status], status))      # the patch in muted words
+        who = who.removeprefix(f"{status} in ")
+    if row.get("gone") and status != "Removed":                # A133: marked on its first line, in every category
         marks.append(("removed", "Removed"))
         pills = tuple(p for p in pills if p != "Removed")
     if row.get("was"):
@@ -55,6 +59,6 @@ def sections(row, card):
             slots.append(f"{lab}: {val}")
         else:
             details.append((lab, val))
-    stats = slots + [x for x in card["lines"] if x not in slots]
-    return {"pills": pills, "marks": [(k, changemark.say(k, w)) for k, w in marks], "who": who, "base": base, "req": req, "stats": stats, "slots": len(slots),
-            "muted": list(card["muted"]), "details": details}
+    stats = slots + [x for x in card["lines"] if x not in slots and not (status and changemark.of(x))]
+    return {"pills": pills, "marks": [(k, changemark.say(k, w)) for k, w in marks], "who": who, "base": base,
+            "req": req, "stats": stats, "slots": len(slots), "muted": list(card["muted"]), "details": details}

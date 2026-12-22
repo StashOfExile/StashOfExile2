@@ -242,7 +242,7 @@ class CardList(CardSections, tk.Frame):
                 kind = changemark.of(t) if col == "muted" else None    # "Changed in 1.0": its mark, its color, never cut
                 if kind:
                     t, col = changemark.say(kind, t), f"{kind}_line"
-                for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, numbers=not kind):
+                for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, numbers=not kind and not t.startswith("Compared with ")):
                     if col == "muted" and not opened and muted_lines >= CLOSED_LINES:
                         cut = True
                         break
@@ -263,6 +263,7 @@ class CardList(CardSections, tk.Frame):
             fn()
         y, cut = state["y"], state["cut"]
         # tags as chips
+        c = {**c, "chips": [x for x in c["chips"] if x not in changemark.STATUS]}     # its mark says it
         chips = c["chips"] if opened else ([] if r.get("db") else c["chips"][:6])    # (a database row: its tags on open)
         if chips:
             y += 4

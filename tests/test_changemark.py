@@ -37,6 +37,16 @@ class OneStandard(unittest.TestCase):
         row = next(r for r in gamesearch.search("poison iii") if r["n"] == "Poison III")
         self.assertEqual(gs_sections.sections(row, gamecards.card(row))["marks"], [("removed", "− Removed")])
 
+    def test_a_compared_row(self):
+        """The rows of Removed in 1.0 and Changed in 1.0 carry the same marks, once."""
+        rows = [r for r in gamesearch.search("poison") if r.get("chg_status")]
+        self.assertGreater(len(rows), 3)
+        for r in rows:
+            s = gs_sections.sections(r, gamecards.card(r))
+            kind = CM.STATUS[r["chg_status"]]
+            self.assertEqual([w for k, w in s["marks"] if k == kind][:1], [CM.say(kind, r["chg_status"])], r["n"])
+            self.assertFalse(s["who"].startswith(r["chg_status"]), s["who"])
+
     def test_the_lines_under_the_stats(self):
         self.assertEqual([CM.of(x) for x in ("New in 1.0", "Changed in 1.0", "Removed in 1.0", "Renamed from A, B", "Supports x")],
                          ["added", "changed", "removed", "changed", None])

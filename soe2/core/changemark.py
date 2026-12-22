@@ -13,6 +13,7 @@ or colors, tests/test_changemark.py.
 MARK = {"added": ("+", "green"), "removed": ("−", "red"), "changed": ("~", "accent")}
 BAND = {"added": "green_band", "removed": "red_band", "changed": "accent_band"}
 MIX = {"added": 0.20, "removed": 0.20, "changed": 0.18}      # how much of the color is in its band
+STATUS = {"New": "added", "Changed": "changed", "Removed": "removed"}      # a compared row's status -> its kind
 LEGEND = tuple((f"{sym} {kind}", colour) for kind, (sym, colour) in MARK.items())
 STARTS = (("New in ", "added"), ("Changed in ", "changed"), ("Removed in ", "removed"), ("Renamed from ", "changed"))
 READS = 4.5                                                  # WCAG 2.2 AA for text
