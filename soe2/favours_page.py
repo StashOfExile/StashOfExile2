@@ -114,6 +114,10 @@ class FavoursPage:
             win = FV.find_window(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), tpl, gh, gw)
             if win is None:
                 fv_log("no Favours window found: " + (FV.WHY[0] or "no title in the picture"))
+                from .core import favours_gate as FG     # R-A122: the grid, then the title word, on this picture
+                win, why = FG.rescue(pic, gh, gw)
+                fv_log(why)
+            if win is None:
                 return {"rows": []}
             grid = FV.grid_box(win)
             occ = FV.occupied(img, grid)
