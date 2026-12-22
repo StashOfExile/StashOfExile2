@@ -53,6 +53,10 @@ def bug_line(entries):
 
 versions = sorted((k for k in notes if vt(k) <= vt(v) and (prev is None and k == v or prev and vt(k) > vt(prev))),
                   key=vt, reverse=True) or [v]
+if SHA:                                             # A135: the one big link first, then who the other file is for
+    base = f"https://github.com/StashOfExile/StashOfExile2/releases/download/v{v}"
+    print(f"## [Download for Windows]({base}/Setup-StashOfExile2-{v}.exe)\n")
+    print(f"Portable: [Portable-StashOfExile2-{v}.exe]({base}/Portable-StashOfExile2-{v}.exe) runs without installing.\n")
 for i, ver in enumerate(versions):
     print(f"{'## What' + chr(39) + 's new in ' + ver if i == 0 else '### ' + ver}\n")
     e = notes.get(ver) or ["See the VERSION HISTORY at the top of stashofexile2.py."]
@@ -71,17 +75,15 @@ for i, ver in enumerate(versions):
 BUGS = bug_line([notes.get(ver) for ver in versions])
 if SHA:                                             # 2.132.8: checksums and the VirusTotal scan
     print("**Check your download**\n")
-    print(f"- StashOfExile2.exe SHA-256: `{SHA[0]}`")
+    print(f"- Portable-StashOfExile2-{v}.exe and StashOfExile2.exe SHA-256: `{SHA[0]}`")
     if SETUP:
         print(f"- Setup-StashOfExile2-{v}.exe SHA-256: `{SETUP}`")
     if len(SHA) > 1:
         print(f"- Build kit zip SHA-256: `{SHA[1]}`")
     if VT:
         print(f"- VirusTotal scan: {VT}")
-    print("- Check: `certutil -hashfile StashOfExile2.exe SHA256` (Windows). Same text = same file.\n")
-print(f"**Download (Windows):** Setup-StashOfExile2-{v}.exe. It asks first: Full Install, with the Start menu, "
-      "Windows search and an uninstaller, or Portable, one folder you pick. No admin needed. StashOfExile2.exe is the "
-      "file the app's own updater uses.\n\nThis product isn't affiliated with or "
+    print(f"- Check: `certutil -hashfile Portable-StashOfExile2-{v}.exe SHA256` (Windows). Same text = same file.\n")
+print("StashOfExile2.exe is the file the app's own updater uses.\n\nThis product isn't affiliated with or "
       "endorsed by Grinding Gear Games in any way.")
 if BUGS:
     print("\n" + BUGS)

@@ -117,6 +117,8 @@ Change any key in Settings › Keybinds.
 1. Download `Setup-StashOfExile2-<version>.exe` from the [latest release](https://github.com/StashOfExile/StashOfExile2/releases/latest).
 2. Choose **Full Install** or **Portable**.
 
+To run it without installing, download `Portable-StashOfExile2-<version>.exe`.
+
 For Linux, Windows SmartScreen and checking your download, see [docs/INSTALL.md](docs/INSTALL.md).
 
 <details>
