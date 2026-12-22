@@ -13,6 +13,7 @@ from .cardlist import CardList, ICON
 from . import cleanguard as _cleanguard
 from .ui import fieldmark
 from .pages.gs_tabs import GameSearchTabs
+from .pages.gs_passive_filter import PassiveFilter
 
 PAGE = 60
 
@@ -72,6 +73,7 @@ class SearchPage(GameSearchTabs):
         info = tk.Label(help_row, text="ⓘ", bg=P1, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
         info.pack(side="left", padx=(8, 0))
         Tooltip(info, "The game's own data, searched on this PC.")
+        self.gs_pf = PassiveFilter(top, P1, self._gs_go)        # A125: on the passive categories only
         mid = tk.Frame(body, bg=P1)
         mid.pack(fill="both", expand=True, padx=16, pady=(0, 12))
         self.gs_side = tk.Frame(mid, bg=P1, width=240)
@@ -274,6 +276,8 @@ class SearchPage(GameSearchTabs):
         everything = [it for it in allr if it["g"] != gamesearch.ANOINTS]     # (All: anoints have their own list)
         self._gs_chips(counts, len(everything), order)
         lst = [it for it in allr if gs_merge.in_group(it, self.gs_active)] if self.gs_active else everything
+        if getattr(self, "gs_pf", None) is not None:
+            lst = self.gs_pf.apply(self.gs_active, lst, d["rows"])
         self.gs_last = lst
         t = self.gs_text
         y = t.yview()[0]
