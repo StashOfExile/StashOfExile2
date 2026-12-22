@@ -153,5 +153,36 @@ class AssetChoice(unittest.TestCase):
         self.assertIn("update saves=True, AppImage install=False, update picks StashOfExile2-99.0.0-linux.tar.gz", line)
 
 
+class ShortcutCommand(unittest.TestCase):
+    """The --key command a desktop shortcut runs names the .AppImage file, never the mount that is gone next start."""
+
+    def setUp(self):
+        self.m = Mount()
+        self.addCleanup(self.m.close)
+        for p in (mock.patch.object(sys, "frozen", True, create=True), mock.patch.object(sys, "executable", self.m.exe),
+                  mock.patch.dict(os.environ, self.m.env)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_key_command_names_the_appimage(self):
+        from soe2 import linkeys as LK
+        cmd = LK.key_command("F9")
+        self.assertTrue(cmd.startswith(self.m.image), cmd)
+        self.assertNotIn(".mount_", cmd)
+        self.assertTrue(cmd.endswith("--key F9"))
+
+    def test_writer_without_socat_names_the_appimage(self):
+        from soe2 import linkeys as LK
+        with mock.patch("shutil.which", lambda *_a, **_k: None):
+            cmd = LK.writer("/tmp/x.sock")
+        self.assertTrue(cmd.startswith(self.m.image), cmd)
+        self.assertNotIn(".mount_", cmd)
+
+    def test_a_folder_build_keeps_its_own_program(self):
+        from soe2 import linkeys as LK
+        with mock.patch.dict(os.environ, {"APPIMAGE": "", "APPDIR": ""}):
+            self.assertTrue(LK.key_command("F9").startswith(self.m.exe))
+
+
 if __name__ == "__main__":
     unittest.main()
