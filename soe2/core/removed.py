@@ -34,8 +34,81 @@ RENAMES = {"1.0": {
     "Practical Magic I": "Practical Magic", "Nova Projectiles II": "Burst Nova",
     "Rune of Acrobatics": "Rune of Liberation", "Legacy of A Worthy Foe": "Legacy of Eyes of the Runefather",
 }}
+# What Grinding Gear Games' notes say "can no longer be obtained" while the game files show no sign of it: the lineage
+# supports, a skill, runes and omens. Content Update 1.0.0, https://pathofexile2.com/community/post/683, read 22 Dec
+# 2026. Every other support comes from the data, tools/gem_off.py. Game Search category -> names.
+NO_LONGER = {"1.0.0": {
+    "Support Gems": ("Brutus' Brain", "Catha's Brilliance"),
+    "Skill Gems": ("Refutation",),
+    "Soul Cores & Runes": ("Lesser Vision Rune", "Vision Rune", "Greater Vision Rune", "Perfect Vision Rune"),
+    "Currency & Omens": ("Omen of Chaotic Rarity", "Omen of Chaotic Quantity", "Omen of Chaotic Monsters",
+                         "Omen of Chaotic Effectiveness"),
+}}
+GEM_GROUPS = ("Skill Gems", "Support Gems", "Spirit Gems")
 MOD_KINDS = ("prefix", "suffix", "corrupted")   # a unique's own mods go with the unique
 _NUM = re.compile(r"[+-]?\(?\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\)?")
+
+
+def game_data():
+    """searchdata.json, or {}: its "off" and "renamed" come from tools/gem_off.py."""
+    from . import datafiles
+    return datafiles.load("searchdata.json") or {}
+
+
+def off_gems(data=None):
+    """{gem: the patch it could no longer be got from, "" when players never had it}."""
+    out = dict((game_data() if data is None else data).get("off") or {})
+    for patch, groups in NO_LONGER.items():
+        out.update({n: patch for g in GEM_GROUPS for n in groups.get(g, ())})
+    return out
+
+
+def mark_named(rows):
+    """Marks NO_LONGER's rows gone, in place."""
+    want = {(n, g): patch for patch, groups in NO_LONGER.items() for g, names in groups.items() for n in names}
+    for r in rows:
+        patch = want.get((r.get("n"), r.get("g")))
+        if patch and not r.get("gone"):
+            r["gone"] = patch
+
+
+def all_renames(data=None):
+    """{old name: new name} from every patch's list and the game data's own, searchdata.json's "renamed". The data goes
+    by the game's ids, so it wins."""
+    out = {a: b for names in RENAMES.values() for a, b in names.items()}
+    out.update({k.split("|")[0]: v for k, v in ((data or {}).get("renamed") or {}).items()})
+    return out
+
+
+def follow_renames(rows, data=None):
+    """A renamed thing shows once, under its new name: the old name's row goes, and the new one keeps the old name in
+    "was", so typing it still finds it. With no row under the new name, the old row stays. -> the rows left."""
+    names = all_renames(data)
+    by = {}
+    for r in rows:
+        by.setdefault((r.get("n"), r.get("g")), []).append(r)
+    out = []
+    for r in rows:
+        new = names.get(r.get("n")) if r.get("gone") else None
+        hits = by.get((new, r.get("g"))) if new else None
+        if not hits:
+            out.append(r)
+            continue
+        for h in hits:
+            if r["n"] not in h.setdefault("was", []):
+                h["was"].append(r["n"])
+                h["lk"] = ((h.get("lk") or "") + " " + r["n"].lower()).strip()
+    return out
+
+
+def rename_changes(chg, rows, data=None):
+    """A change row the snapshots file under an old name takes the new one, when Game Search has a row for it."""
+    names, have = all_renames(data), {r.get("n") for r in rows if not r.get("gone")}
+    for r in chg:
+        new = names.get(r.get("n"))
+        if new in have and r["n"] not in have and not r.get("of"):
+            r["ln"], r["lt"], r["n"] = new.lower(), (r.get("lt") or "") + " " + new.lower(), new
+    return chg
 
 
 def shape(text):

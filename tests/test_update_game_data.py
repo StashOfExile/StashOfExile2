@@ -14,7 +14,7 @@ class KeepAndMark(unittest.TestCase):
     def test_unique_left_out_is_kept_and_marked(self):
         old = {"uniques": {"Headhunter": {"group": "Belts"}, "Kaom's Heart": {"group": "Body Armours"}}}
         new = {"uniques": {"Headhunter": {"group": "Belts"}, "Mageblood": {"group": "Belts"}}}
-        self.assertEqual(U.keep_missing("uniquedata.json", old, new, "1.0.0"), 1)
+        self.assertEqual(len(U.keep_missing("uniquedata.json", old, new, "1.0.0")), 1)
         self.assertEqual(new["uniques"]["Kaom's Heart"]["gone"], "1.0.0")
         self.assertEqual(U.mark_new("uniquedata.json", old, new, "1.0.0"), 1)
         self.assertEqual(new["uniques"]["Mageblood"]["added"], "1.0.0")
@@ -39,7 +39,7 @@ class KeepAndMark(unittest.TestCase):
         old = {"emotions": {}, "rows": [["Abasement", ["Fear"], "a"], ["Acceleration", ["Envy"], "b"]]}
         new = {"emotions": {}, "rows": [["Abasement", ["Fear"], "a"], ["Zeal", ["Ire"], "c"]]}
         self.assertEqual(len(U.items("anointdata.json", old)), 2)
-        self.assertEqual(U.keep_missing("anointdata.json", copy.deepcopy(old), new, "1.0.0"), 1)
+        self.assertEqual(len(U.keep_missing("anointdata.json", copy.deepcopy(old), new, "1.0.0")), 1)
         self.assertEqual(U.mark_new("anointdata.json", old, new, "1.0.0"), 1)
         self.assertTrue(all(isinstance(r, list) and len(r) == 3 for r in new["rows"]))   # the app unpacks 3
         self.assertEqual(new["gone"], {"Acceleration": "1.0.0"})
@@ -166,7 +166,7 @@ class OwnerTwelveDec(unittest.TestCase):
 
     def test_a_dropped_exchange_name_is_kept(self):
         old, new = {"a": "Old Orb", "b": "Raw Bloodstone"}, {"b": "Raw Bloodstone", "c": "Auric Gold"}
-        self.assertEqual(U.keep_missing("cxnames.json", old, new, "1.0"), 1)
+        self.assertEqual(U.keep_missing("cxnames.json", old, new, "1.0"), [])
         self.assertEqual(new["a"], "Old Orb")
 
     def test_a_folder_is_hashed_and_copied(self):

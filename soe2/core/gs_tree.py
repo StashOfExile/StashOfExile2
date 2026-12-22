@@ -99,6 +99,8 @@ def node_ids(row):
         return have
     out = set()
     for g in gs_merge.groups_of(row):
+        if row.get("gone") and not str(g).startswith(gs_merge.CHANGE_GROUPS):
+            continue                                       # A133: a removed thing is under Removed in, not with the current
         out.add(g)
         if g in _OF:
             out.add(_OF[g])

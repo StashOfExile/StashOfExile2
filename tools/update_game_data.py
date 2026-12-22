@@ -242,21 +242,29 @@ def refresh_passive_history(pob, folder=None):
 
 
 def keep_missing(name, old, new, version, moved=()):
-    """Put back what the new build left out, marked with the version it went missing in. Returns how many.
+    """Put back what the new build left out, marked with the version it went missing in. Returns the keys that went
+    missing in this run: one an earlier run marked is kept but not counted again, so it never holds the pull request.
     moved: keys that now live in another file, such as the socketables gamedb.json holds: they stay out."""
+    was = set((old or {}).get("gone") or {}) if name in ("searchdata.json", "anointdata.json") else {
+        k for k, v in items(name, old).items() if isinstance(v, dict) and v.get("gone")}
     before, after = items(name, old), items(name, new)
     gone = [k for k in before if k not in after and k not in moved]
     if not gone:
-        return 0
+        return []
     if name == "uniquedata.json":
         for k in gone:
             u = dict(before[k])
             u.setdefault("gone", version)
             new.setdefault("uniques", {})[k] = u
     elif name in ("searchdata.json", "anointdata.json"):   # a row stays as it was; its mark sits beside the rows
+        blank = set(new.get("blank") or ())              # A133: still in the game files, only its words are missing
         for k in gone:
             new.setdefault("rows", []).append(before[k])
-            new.setdefault("gone", {})[k] = (old.get("gone") or {}).get(k, version)
+            if k in blank:
+                was.add(k)
+                continue
+            off = (new.get("off") or {}).get(k.split("|")[0]) if k.endswith("|Support Gems") else None   # A133
+            new.setdefault("gone", {})[k] = off or (old.get("gone") or {}).get(k, version)
     elif name == "gamedb.json":
         for k in gone:
             r = dict(before[k])
@@ -271,6 +279,7 @@ def keep_missing(name, old, new, version, moved=()):
     elif name == "cxnames.json":                     # a name the game dropped still names old history rows
         for k in gone:
             new[k] = before[k]
+        return []                                    # it has no place for a mark, and the item's own row is flagged
     elif name == "mapdata.json":
         for k in gone:
             new.setdefault("areas", {})[k] = dict(before[k], gone=version)
@@ -279,8 +288,21 @@ def keep_missing(name, old, new, version, moved=()):
             part, key = k.split("/", 1)
             new.setdefault("maps" if part == "map" else "voice", {})[key] = dict(before[k], gone=version)
     else:
-        return 0                                     # modlists: a mod line the game dropped can't roll any more
-    return len(gone)
+        return []                                    # modlists: a mod line the game dropped can't roll any more
+    return [k for k in gone if k not in was]
+
+
+def never_had(new):
+    """searchdata.json keys of the supports players never had, tools/gem_off.py: they stay out."""
+    return {f"{n}|Support Gems" for n, patch in ((new or {}).get("off") or {}).items() if not patch}
+
+
+def left_lines(name, new, keys):
+    """The report's lines for what went missing in this run, one each: GONE or RENAMED. tools/gone_watch.py reads
+    them and tells Worm in Discord."""
+    ren = (new or {}).get("renamed") or {}
+    return [f"  - RENAMED {name}: {k.split('|')[0]} is now {ren[k]}" if k in ren else
+            f"  - GONE {name}: {k.replace('|', ', ')}" for k in keys]
 
 
 def mark_new(name, old, new, version):
@@ -411,16 +433,18 @@ def main(argv=None):
             copy_any(os.path.join(backup, name), path)
             stopped = True
             break
-        kept = added = moved = 0
+        kept, added, moved = [], 0, 0
         if old is not None and new is not None:
             moved = changed_values(name, old, new)
-            kept = keep_missing(name, old, new, ver, moved_keys(ROOT) if name == "searchdata.json" else ())
+            kept = keep_missing(name, old, new, ver,
+                                moved_keys(ROOT) | never_had(new) if name == "searchdata.json" else ())
             added = mark_new(name, old, new, ver)
             write(path, new)                             # earlier marks are carried over even when nothing is new
         if md5(path) != before:
             changed.append(name)
         report.append(f"- {name}: {n_old} → {n_new} items. {added} new, {moved} with changed values, "
-                      f"{kept} kept though not in the new files.")
+                      f"{len(kept)} kept though not in the new files.")
+        report += left_lines(name, new, kept)
         report += [f"  - {x[4:].strip()}" for x in res.stdout.splitlines() if x.startswith("NEW ")]   # for a person
     if stopped:
         for name, _c, _n in plan:                         # put every file back: a half update is worse

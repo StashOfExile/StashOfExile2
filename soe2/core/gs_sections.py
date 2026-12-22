@@ -30,6 +30,8 @@ def _base_group(row):
 
 def sections(row, card):
     pills, who, props = gs_rowhead.head(row, card["kind"], card["props"])
+    if row.get("gone") and "Removed" not in pills:             # A133: marked on its first line, in every category
+        pills = tuple(pills) + ("Removed",)
     base, details, slots = [], [], []
     req = card.get("req") or ""
     for lab, val in props:

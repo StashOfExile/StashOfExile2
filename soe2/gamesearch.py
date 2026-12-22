@@ -52,15 +52,19 @@ def load():
         rows += db_rows
         _rune_lines(rows)                                # n20261208d14: the prefixes and suffixes a rune opens
         rows = gamesearch_clean.clean_rows(rows, hidden_names())      # no developer-only entries, no placeholder text
+        from .core import removed as RM                  # A133: what 1.0 took away or renamed
+        RM.mark_named(rows)
+        rows = RM.follow_renames(rows, d)
         try:                                             # 3.3.0 owner: what the newest patch changed, first in the list
             from . import gamesnap
             from .config import SETTINGS
             chg = gamesnap.change_rows(picked=SETTINGS.get("gs_compare"))    # n20261207e: the pair you picked
             chg = [r for r in chg if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows below
+            RM.rename_changes(chg, rows, d)
             if chg:
-                by = {r["n"]: r["labels"][1] for r in chg}
+                by = {r["n"]: r["labels"][1] for r in chg if not r.get("of")}      # a passive's name can be a gem's
                 for r in rows:                           # r75 owner: the entry itself says it changed
-                    if r.get("n") in by and r.get("g") in ("Unique Items", "Skill Gems", "Support Gems",
+                    if r.get("n") in by and not r.get("gone") and r.get("g") in ("Unique Items", "Skill Gems", "Support Gems",
                                                            "Spirit Gems"):
                         r["changed_in"] = by[r["n"]]
                 rows = chg + rows
@@ -154,6 +158,8 @@ def gamedb_rows():
             out.append({"n": r["name"], "g": r["group"], "c": r["class"], "k": k, "t": t, "ln": r["name"].lower(),
                         "lk": k.lower(), "lt": t.lower(), "db": True, "id": r["id"], "src": r["source"],
                         "v": r["version"], "props": r.get("props") or [], "lines": r.get("lines") or []})
+            if r.get("gone"):
+                out[-1]["gone"] = r["gone"]
             if r["group"] not in order:                  # a socketable in searchdata.json's category: its wiki link
                 out[-1]["wiki"] = True
         return out, order
@@ -293,7 +299,7 @@ def kinds(it):
     """r225: the row's kind tags in lower case, kept on the row: typing a kind finds its rows."""
     k = it.get("lkd")
     if k is None:
-        k = it["lkd"] = " · ".join(gamecards.kind_words(it)).lower()
+        k = it["lkd"] = " · ".join(gamecards.kind_words(it) + (["Removed"] if it.get("gone") else [])).lower()
     return k
 
 
@@ -379,13 +385,14 @@ def search_rows(text, rows, order=()):
     q = gs_query.parse(text)
     if not q.any():
         return list(rows)
-    words, out = q.words, []
+    words, out, typed = q.words, [], " ".join((text or "").lower().split())
     for it in rows:
         if not q.match(_Facts(it)):
             continue
-        out.append((-_score(it, words), order.index(it["g"]) if it["g"] in order else 99, it["n"], it))
-    out.sort(key=lambda x: x[:3])
-    return [x[3] for x in out]
+        late = bool(it.get("gone")) and it["ln"] != typed      # A133: what the game removed comes after what it has
+        out.append((late, -_score(it, words), order.index(it["g"]) if it["g"] in order else 99, it["n"], it))
+    out.sort(key=lambda x: x[:4])
+    return [x[4] for x in out]
 
 
 def search(text):

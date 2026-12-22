@@ -137,6 +137,13 @@ def keyword_rows(folder):
             if k.get("term") and not k["term"].lower().startswith("test ")]       # the export's own test entries
 
 
+def names_by_id(folder):
+    """{game id: "name|group"} of every gem, unique, base and keyword, two things of one name included: tools/gem_off.py
+    follows an id to its new name with it."""
+    return {gid: f"{row[0]}|{row[1]}" for part in (gem_rows, unique_rows, base_rows, keyword_rows)
+            for row, gid in part(folder)}
+
+
 def rows(folder):
     """-> (rows, ids, order). One row per name and group, the first one the export lists, except mods: their names
     repeat across tiers and item kinds, so each mod is its own row, keyed by its id in ids."""

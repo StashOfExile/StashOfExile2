@@ -206,7 +206,7 @@ def _change_card(it, cls):
     status = it.get("chg_status") or "Changed"
     lo, ln = it.get("labels") or (ov, nv)
     if status == "Removed":                               # A51: its card as it was, under the patch that removed it
-        lines = [f"Not in the {nv} game files."] + [was for _k, _now, was in it.get("chg") or [] if was]
+        lines = [f"Removed in {short(nv)}"] + [was for _k, _now, was in it.get("chg") or [] if was]
     # r75 owner: Old vs New side by side (Settings off by default) - each patch under its league's name
     old = [was for kind, _now, was in it.get("chg") or [] if was] or ["—"]
     new = [now for _kind, now, _was in it.get("chg") or [] if now] or ["—"]
@@ -261,7 +261,7 @@ def card(it):
         if it.get("changed_in"):                             # r75 owner: flagged on its own entry too
             muted = list(muted) + [f"Changed in {it['changed_in']}"]
         if it.get("gone"):                                   # kept by tools/update_game_data.py, never removed
-            muted = list(muted) + [f"Not in the {it['gone']} files"]
+            muted = list(muted) + [f"Removed in {short(it['gone'])}"]
         elif it.get("added"):
             muted = list(muted) + [f"New in {it['added']}"]
         c = {"kind": kind + (f" · {attr}" if attr else ""), "props": props, "req": req, "lines": lines, "muted": muted,
@@ -271,8 +271,15 @@ def card(it):
             c["chips"] = c["chips"][:3]
         if it.get("a"):                                       # an anoint: its Liquid Emotions, not the search words
             c["chips"] = list(dict.fromkeys(it["a"]))
+    if it.get("was"):                                     # A133, words for the owner's OK
+        c["muted"] = list(c["muted"]) + [f"Renamed from {', '.join(it['was'])}"]
     it["_card"] = c
     return c
+
+
+def short(version):
+    """"1.0.0.3" -> "1.0", the patch as the categories say it."""
+    return ".".join(str(version).split(".")[:2])
 
 
 def matches(text, terms):

@@ -94,6 +94,22 @@ def main(argv):
             ver = "?"
         out = {"version": ver, "source": "RePoE export of Path of Exile 2's game files", "order": order,
                "nolink": ["Modifiers", "Keywords & Mechanics"]}
+        import gem_off                                 # A133: supports the game can no longer give, and new names
+        try:
+            with open(path, encoding="utf-8") as f:
+                old = json.load(f)
+        except (OSError, ValueError):
+            old = {}
+        start = gem_off.seed(ROOT)
+        out.update(gem_off.carry(searchdata_repoe.load(repoe, "skill_gems.json"), old, start, ver))
+        known = set(start.get("unsure") or ()) | set(old.get("unsure") or ())
+        for n in out["unsure"]:
+            if n not in known:                         # update_game_data.py copies a NEW line into its report
+                print(f"NEW support gem at crafting level 0, shown as current: {n}")
+        out["renamed"] = gem_off.renamed({i: k for k, i in (old.get("ids") or {}).items() if "|Modifiers|" not in k},
+                                         searchdata_repoe.names_by_id(repoe),
+                                         {**(start.get("renamed") or {}), **(old.get("renamed") or {})})
+        rows = [r for r in rows if r[1] != gem_off.GROUP or r[0] not in out["off"]]
     elif "--refilter" in argv:
         with open(path, encoding="utf-8") as f:
             out = json.load(f)
@@ -114,6 +130,8 @@ def main(argv):
     sys.path.insert(0, ROOT)
     from soe2.gamesearch_clean import drop_dev_rows       # 3.0.6: no [DNT] / [DNT-UNUSED] / Playtest / unfinished gems
     kept, dev = drop_dev_rows(kept)
+    if repoe:
+        out["blank"] = gem_off.blank(dev)
     stay = {id(r) for r in kept}
     kept = [r for r in rows if id(r) in stay or f"{r[0]}|{r[1]}" in marked]     # in the file's own order
     print(f"{len(dev)} developer-only entries dropped (the app's loader also drops them, so an old file stays clean)")

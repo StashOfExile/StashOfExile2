@@ -80,9 +80,20 @@ def load(version=None, path=None):
                     _cache[key] = json.load(f)
             except (OSError, ValueError):
                 _cache[key] = {}
+            if path is None and _cache[key].get("gems"):
+                drop_off_gems(_cache[key], v)
             if v == vs[-1] and path is None and _cache[key].get("uniques"):
                 league_mods(_cache[key], v)
         return _cache[key]
+
+
+def drop_off_gems(snap, version, off=None):
+    """A133: a snapshot's gems without the ones players could no longer get at its patch. The game keeps a retired gem
+    in its files, so Compare took Bleed I for a gem 1.0 changed. off: soe2/core/removed.py's off_gems()."""
+    from .core import removed
+    for n, patch in (removed.off_gems() if off is None else off).items():
+        if n in snap["gems"] and (not patch or _vkey(patch) <= _vkey(version)):
+            del snap["gems"][n]
 
 
 def _base_league(name):
@@ -335,9 +346,14 @@ def removed_rows(path=None, picked=None, present=(), gone_rows=()):
         return [], [], []
     ov, nv = two
     group, lo, ln = f"Removed in {short(nv)}", label(ov), label(nv)
-    got = RM.removed(load(ov, path), load(nv, path), short(nv), present)
+    names = RM.all_renames(RM.game_data()) if path is None else None    # A133: by the game's ids
+    got = RM.removed(load(ov, path), load(nv, path), short(nv), present, names)
     rows, seen = [], set()
+    left = {r.get("n") for r in gone_rows}                # A133: a gem renamed, then retired, shows under its new name
+    got["review"] = [x for x in got["review"] if x[1] not in left]
     for kind, name, cls, lines in got["rows"]:
+        if kind != "mod" and (names or {}).get(name) in left:
+            continue
         of = {"unique": "Unique Items", "gem": "Skill Gems", "mod": "Modifiers"}[kind]
         rows.append({"n": name, "g": group, "c": cls, "k": "removed", "t": "", "ln": name.lower(), "lk": "removed",
                      "lt": (name + " " + " ".join(lines)).lower(), "chg": [("removed", "", x) for x in lines],

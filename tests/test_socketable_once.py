@@ -83,7 +83,7 @@ class Builder(unittest.TestCase):
         old = {"rows": [["Iron Rune", GROUP, "Rune", "", "a"], ["Gone Belt", "Unique Items", "Belt", "", ""]]}
         new = {"rows": []}
         kept = U.keep_missing("searchdata.json", copy.deepcopy(old), new, "1.0.0", moved={f"Iron Rune|{GROUP}"})
-        self.assertEqual(kept, 1)
+        self.assertEqual(kept, ["Gone Belt|Unique Items"])
         self.assertEqual([r[0] for r in new["rows"]], ["Gone Belt"])
         self.assertEqual(new["gone"], {"Gone Belt|Unique Items": "1.0.0"})
 

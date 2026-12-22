@@ -57,8 +57,8 @@
   },
   "searchdata.json": {
    "path": "data/searchdata.json",
-   "sha256": "73cb2b97fecf9fb27ba424cde4ed522ea06b5bf44c6cc36a908cd6d4fcaea1b6",
-   "version": 5
+   "sha256": "0a28680a5d9a6eba24721607007eabaa5d85bd502de287951daf24ee830e314b",
+   "version": 6
   },
   "uniquedata.json": {
    "path": "data/uniquedata.json",
@@ -73,6 +73,6 @@
  },
  "snapshots": {
   "poe2-0.5.5.10.json.gz": "ab6fc9bf06bc085dc5c573366b6ec251a696181ac3d959397b13969b1277a9c9",
-  "poe2-1.0.0.2.4.json.gz": "3f877b1bae30fb1ef5dba0814cf107d7bd8fcb29125165bab429a5bfbb253bff"
+  "poe2-1.0.0.2.4.json.gz": "2095e4be50978a40af2b3a09e2316a5a878928bfd2353031c5ce6f718375afab"
  }
 }
