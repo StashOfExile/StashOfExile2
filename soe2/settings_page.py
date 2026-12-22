@@ -1148,6 +1148,7 @@ class SettingsPage:
             self._hk_refused_paint()
             return
         self._hk_sig = sig
+        f.grid_columnconfigure(3, weight=1)                        # r227: the room a refusal line runs into
         for w in f.winfo_children():
             w.destroy()
         self.hk_vars = {}
@@ -1221,10 +1222,10 @@ class SettingsPage:
                          fg=C["muted"], wraplength=200, justify="left", font=("Segoe UI", 9)).grid(
                     row=i, column=2, sticky="w", padx=(12, 0))
             if kid:                                                # r225: a refused key says why under its own box
-                i += 1
-                why = tk.Label(f, text="", bg=P2, fg=C["red"], anchor="w", justify="left", wraplength=520,
-                               font=("Segoe UI", 9))
-                why.grid(row=i, column=1, columnspan=2, sticky="w", pady=(0, 2))
+                i += 1                                             # r227: one line under the box and the hint, to
+                why = tk.Label(f, text="", bg=P2, fg=C["red"], anchor="w", justify="left", width=1,   # the row's end;
+                               font=("Segoe UI", 9))               # width 1 so it never widens the columns above
+                why.grid(row=i, column=1, columnspan=3, sticky="ew", pady=(0, 2))
                 why.grid_remove()
                 self.hk_refused_rows[kid] = why
             i += 1
