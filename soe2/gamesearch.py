@@ -48,9 +48,9 @@ def load():
             order.insert(at, JEWELS)
         rows += anoint_rows()
         _unique_lines(rows)                              # 3.3.0 owner: a unique's mods, so its effects can be searched
-        _rune_lines(rows)                                # n20261208d14: the prefixes and suffixes a rune opens
         db_rows, db_order = gamedb_rows()
         rows += db_rows
+        _rune_lines(rows)                                # n20261208d14: the prefixes and suffixes a rune opens
         rows = gamesearch_clean.clean_rows(rows, hidden_names())      # no developer-only entries, no placeholder text
         try:                                             # 3.3.0 owner: what the newest patch changed, first in the list
             from . import gamesnap
@@ -145,7 +145,7 @@ def gamedb_rows():
     if not d:
         return [], []
     try:
-        hide = hidden_ids()
+        hide, order = hidden_ids(), list(d.get("order") or [])
         out = []
         for r in d["rows"]:
             if r["id"] in hide:
@@ -154,7 +154,9 @@ def gamedb_rows():
             out.append({"n": r["name"], "g": r["group"], "c": r["class"], "k": k, "t": t, "ln": r["name"].lower(),
                         "lk": k.lower(), "lt": t.lower(), "db": True, "id": r["id"], "src": r["source"],
                         "v": r["version"], "props": r.get("props") or [], "lines": r.get("lines") or []})
-        return out, list(d.get("order") or [])
+            if r["group"] not in order:                  # a socketable in searchdata.json's category: its wiki link
+                out[-1]["wiki"] = True
+        return out, order
     except Exception:
         buglog.caught()
         return [], []

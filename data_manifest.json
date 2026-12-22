@@ -33,7 +33,7 @@
   "gamedb.json": {
    "path": "data/gamedb.json",
    "sha256": "8057aad35165b89838b5dbdbdb883b2642e8ed522129b7b19e73d43d65882473",
-   "version": 16
+   "version": 17
   },
   "gamedb_hide.json": {
    "path": "data/gamedb_hide.json",
@@ -57,8 +57,8 @@
   },
   "searchdata.json": {
    "path": "data/searchdata.json",
-   "sha256": "04e7f0019b463c87a4f09849b0602458820dced5f1e91ee0e030768f25bcf38a",
-   "version": 4
+   "sha256": "73cb2b97fecf9fb27ba424cde4ed522ea06b5bf44c6cc36a908cd6d4fcaea1b6",
+   "version": 5
   },
   "uniquedata.json": {
    "path": "data/uniquedata.json",
@@ -73,6 +73,6 @@
  },
  "snapshots": {
   "poe2-0.5.5.10.json.gz": "ab6fc9bf06bc085dc5c573366b6ec251a696181ac3d959397b13969b1277a9c9",
-  "poe2-1.0.0.2.4.json.gz": "d351e04c5c33473a9bb0c1e9ae87d8cde9672dd68a74efa0a93b5b09ed19a3c2"
+  "poe2-1.0.0.2.4.json.gz": "3f877b1bae30fb1ef5dba0814cf107d7bd8fcb29125165bab429a5bfbb253bff"
  }
 }

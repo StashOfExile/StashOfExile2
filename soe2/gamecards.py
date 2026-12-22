@@ -183,6 +183,7 @@ def _db_card(it, cls):
         _p, _r, more, quiet = parse_text(it["also_t"])
         have = (it.get("t") or "").lower()
         lines += [x for x in more + quiet if x.lower() not in have and x not in lines]
+    lines += [x for x in it.get("ul") or () if x not in lines]     # a rune's prefixes and suffixes, Kolr's Hunt
     chips = []
     for w in dict.fromkeys(x.strip() for x in (it.get("k") or "").split(",")):
         if not w or _HIDDEN.search(w) or w.lower() in (cls.lower(),) + tuple(cls.lower().split()):
