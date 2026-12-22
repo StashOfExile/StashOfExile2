@@ -15,6 +15,7 @@ from soe2.core import gs_merge as M  # noqa: E402
 ALLOWED = {
     "precursor tower": "six map variants of one tower, each its own area with its own area id",
     "devastation": "two different notables an amulet can be anointed with, different stats and emotions",
+    "the copper citadel": "two areas with their own area ids, the citadel and its quest version at level 75",
     "strike true": "two different notables an amulet can be anointed with, different stats and emotions",
 }
 
