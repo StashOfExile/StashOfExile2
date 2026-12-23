@@ -1656,8 +1656,8 @@ function steamEnd(body, start) {
   const day = new RegExp(`\\b(${MONTHS.join("|")})\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, "i");
   const from = new Date(start * 1000);
   let last = 0;
-  for (const m of text.matchAll(/\bEnd Time\s*:\s*([^()]{1,60})/gi)) {
-    const said = m[1].split(/\bStart Time\b/i)[0];
+  for (const m of text.matchAll(/\bEnd Time\s*:\s*(?=([^()]{1,60}))/gi)) {
+    const said = m[1].split(/\b(?:Start|End) Time\b/i)[0];
     const d = day.exec(said), t = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(said);
     const z = new RegExp(`\\b(${Object.keys(TZ_HOURS).join("|")}|pt|et|nzt)\\b`, "i").exec(said);
     if (!d || !t || !z) continue;
@@ -1665,6 +1665,7 @@ function steamEnd(body, start) {
     if (date < 1 || date > 31 || h < 1 || h > 12 || min > 59) continue;
     const hour = h % 12 + (t[3].toLowerCase() === "pm" ? 12 : 0);
     for (const year of [from.getUTCFullYear(), from.getUTCFullYear() + 1]) {       // December's drops end in January
+      if (new Date(Date.UTC(year, month, date)).getUTCMonth() !== month) continue;    // February 31st
       const at = Date.UTC(year, month, date, hour - tzHours(z[1], Date.UTC(year, month, date)), min) / 1000;
       if (at > start && at <= start + STEAM_END_MAX) last = Math.max(last, at);
     }

@@ -256,7 +256,9 @@ assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status = 'live'
   assert.equal(E.steamEnd(two, at(2025, 11, 12, 19)), at(2025, 11, 28, 9, 59), "the last week's end");
   assert.equal(E.steamEnd("[b]End Time:[/b] 8:30PM December 10th PST", at(2026, 11, 11)), at(2026, 11, 11, 4, 30), "the time first");
   assert.equal(E.steamEnd("End Time: January 3rd 3:00 AM PST", at(2026, 11, 20)), at(2027, 0, 3, 11), "into the new year");
-  for (const no of ["", null, "End Time: December 20th", "End Time: December 20th 01:59 AM", "End Time: soon PST", "ends December 20th 1 AM PST",
+  assert.equal(E.steamEnd("Week 1 End Time: December 20th 01:59 AM PST Week 2 End Time: December 28th 01:59 AM PST", at(2025, 11, 12)),
+    at(2025, 11, 28, 9, 59), "two close together: the last one");
+  for (const no of ["", null, "End Time: February 31st 1 AM PST", "End Time: December 20th", "End Time: December 20th 01:59 AM", "End Time: soon PST", "ends December 20th 1 AM PST",
     "End Time: December 99th 1 AM PST", "End Time: December 1st 1 AM PST", "End Time: August 9th 1 AM PDT"])
     assert.equal(E.steamEnd(no, at(2026, 11, 11)), 0, `${no}: no end, not a guess`);
   assert.equal(E.steamDrafts(1, [item("41", "Play Path of Exile 2 on November 13 PST", { contents: two })], P + 3600)[0].end, 0, "drops only");

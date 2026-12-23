@@ -18,7 +18,12 @@ const KINDS = {
 };
 const HOOK = /^https:\/\/(?:discord\.com|discordapp\.com)\/api\/webhooks\/\d{1,25}\/[A-Za-z0-9_-]{10,100}$/;
 const MENTION = /<@[!&]?\d+>|<#\d+>|<\/[^>\s]{1,40}:\d+>|@(?:everyone|here)\b/i;
-const LOG_LINE = /^[A-Za-z0-9 _.:()[\]<>/'#,"=+*-]{1,160}$/;
+// the shapes soe2/core/reportpost.py's log_lines sends: an entry's header, a code place, an error type. Nothing else.
+const LOG_HEAD = /^(--- \d{4}-\d\d-\d\d \d\d:\d\d:\d\d {2}v[\w.?]{1,14} {2}\[\w{1,10}\])(.*)$/;
+const LOG_PLACE = /^ {2}[\w.<>-]{1,40}:[\w<>.-]{1,60}:\d{1,6}$/;
+const LOG_LINE = [LOG_HEAD,
+  /^\s*(?:[\w.<>-]{1,40}:[\w<>.-]{1,60}:\d{1,6}|File "[^"\s]{1,120}", line \d{1,6},? in [\w<>.]{1,60})$/,
+  /^\s*[A-Za-z_][\w.]{0,60}$/];
 const VERSION = /^[0-9][0-9.]{0,14}$/, OS = /^[A-Za-z0-9 ().·_-]{1,60}$/, CID = /^[a-f0-9]{32}$/;
 const SNOWFLAKE = /^\d{5,25}$/;
 export const MENTION_MSG = "Mentions aren't allowed here.";
@@ -41,11 +46,21 @@ export async function raiseFloor(env, kind, n) {
   return `${letter}-${row.n}`;
 }
 
-// the log lines that may go out: code places and error types only, no link, no mention, at most a message's room
-export function cleanLogs(lines) {
+// the log lines that may go out: code places and error types only, no name, link, mention or bad word
+export function cleanLogs(lines, deps = {}) {
   if (!Array.isArray(lines)) return [];
-  return lines.filter((l) => typeof l === "string").map((l) => l.replace(/\s+$/, ""))
-    .filter((l) => LOG_LINE.test(l) && !looksLikeLink(l) && !MENTION.test(l));
+  const scrub = deps.scrubText || ((l) => l), problem = deps.typedProblem || (() => null);
+  return lines.filter((l) => typeof l === "string" && l.length <= LOG_LINE_MAX)
+    .map((l) => scrub(l.replace(/\s+$/, "").replace(LOG_HEAD, (_l, head, rest) => head + (LOG_PLACE.test(rest) ? rest : ""))))
+    .filter((l) => LOG_LINE.some((re) => re.test(l)) && !looksLikeLink(l) && !MENTION.test(l) && !problem(l));
+}
+
+// at most n UTF-16 units, never half an emoji
+function cut(s, n) {
+  if (s.length <= n) return s;
+  let out = "";
+  for (const c of s) { if (out.length + c.length > n - 1) break; out += c; }
+  return out + "…";
 }
 
 const oneLine = (s) => String(s).split("\n")[0].replace(/\s+/g, " ").trim();
@@ -53,7 +68,7 @@ const oneLine = (s) => String(s).split("\n")[0].replace(/\s+/g, " ").trim();
 // the forum post: thread_name and content, within Discord's limits; log lines kept from the top while they fit
 export function message(code, kind, text, logs, v, os) {
   const head = `**${code}** · ${KINDS[kind].head} from the app · ${v}${os ? " · " + os : ""}`;
-  let content = `${head}\n\n${text}`;
+  let content = cut(`${head}\n\n${text}`, DISCORD_MAX);
   if (logs.length) {
     const open = "\n\n**App log**, code places and error types only\n```\n", close = "\n```";
     const room = DISCORD_MAX - content.length - open.length - close.length;
@@ -67,19 +82,20 @@ export function message(code, kind, text, logs, v, os) {
     if (keep.length) content += open + keep.join("\n") + close;
   }
   const thread = `${code} · ${oneLine(text)}`;
-  return { thread_name: thread.length > THREAD_MAX ? thread.slice(0, THREAD_MAX - 1) + "…" : thread, content };
+  return { thread_name: cut(thread, THREAD_MAX), content };
 }
 
 // what the app sent -> { post } or { status, why }
 export function check(b, deps) {
   if (!b || typeof b !== "object" || Array.isArray(b)) return { status: 400, why: "bad request" };
   const kind = String(b.kind || "");
-  if (!KINDS[kind]) return { status: 400, why: "bad request" };
+  if (!Object.hasOwn(KINDS, kind)) return { status: 400, why: "bad request" };
   if (!CID.test(String(b.cid || ""))) return { status: 400, why: "bad request" };
-  const raw = String(b.text || "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim();
+  const raw = String(b.text || "").toWellFormed().replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ")
+    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "").trim();
   if (raw.length > TEXT_MAX) return { status: 413, why: `Keep it under ${TEXT_MAX} characters.` };
   if (raw.length < TEXT_MIN) return { status: 400, why: "Say what happened in a few words." };
-  if (looksLikeLink(raw)) return { status: 400, why: LINK_MSG };
+  if (looksLikeLink(raw) || raw.includes("://")) return { status: 400, why: LINK_MSG };
   if (MENTION.test(raw)) return { status: 400, why: MENTION_MSG };
   const dirty = deps.typedProblem(raw);
   if (dirty) return { status: 400, why: dirty };
@@ -88,7 +104,7 @@ export function check(b, deps) {
   const v = VERSION.test(String(b.v || "")) ? String(b.v) : "?";
   const os = OS.test(String(b.os || "")) ? String(b.os) : "";
   const text = deps.scrubText(raw).replace(/@(everyone|here)/gi, "@\u200b$1");
-  return { post: { kind, cid: String(b.cid), text, v, os, logs: kind === "bug" ? cleanLogs(b.logs || []) : [] } };
+  return { post: { kind, cid: String(b.cid), text, v, os, logs: kind === "bug" ? cleanLogs(b.logs || [], deps) : [] } };
 }
 
 async function threadLink(hook, msg, deps) {
@@ -109,7 +125,7 @@ export async function sendReport(req, env, deps) {
     return deps.fail(400, "bad request");
   let b;
   try { b = await deps.readBody(req); } catch (_e) { return deps.fail(413, "The report is too long."); }
-  const kind = KINDS[String(b?.kind || "")] ? String(b.kind) : "";
+  const kind = Object.hasOwn(KINDS, String(b?.kind || "")) ? String(b.kind) : "";
   const hook = kind ? String(env[KINDS[kind].secret] || "") : "";
   if (kind && !HOOK.test(hook)) return deps.fail(503, "Reports aren't set up on the board yet.");
   const { post, status, why } = check(b, deps);
@@ -150,7 +166,7 @@ export async function botCode(req, env, deps) {
   let b;
   try { b = await deps.readBody(req); } catch (_e) { return deps.fail(400, "bad request"); }
   const kind = String(b?.kind || "");
-  if (!KINDS[kind]) return deps.fail(400, "bad request");
+  if (!Object.hasOwn(KINDS, kind)) return deps.fail(400, "bad request");
   if (!(await deps.allowance(env, "report_bot", "bot", 500))) return deps.fail(429, "too many codes today");
   if (b.floor !== undefined) {
     const n = Math.floor(Number(b.floor));

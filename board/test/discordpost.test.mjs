@@ -101,7 +101,7 @@ assert.ok(withLogs.includes("pricecheck.py:run:120") && withLogs.includes("KeyEr
 assert.ok(!withLogs.includes("bad.example") && !withLogs.includes("<@1234"), "a link or mention line is dropped");
 assert.ok(!withLogs.includes("x".repeat(400)), "an over-long line is dropped");
 assert.ok(withLogs.length <= 2000, "fits one Discord message");
-assert.deepEqual(cleanLogs(["ok line", 5, null, "@everyone"]), ["ok line"]);
+assert.deepEqual(cleanLogs(["KeyError", 5, null, "@everyone"]), ["KeyError"]);
 assert.deepEqual(cleanLogs("not a list"), []);
 reset();
 r = await sendReport(req(bug({ logs: Array.from({ length: 300 }, (_v, i) => `  file.py:f:${i}`) })), env, deps);
@@ -186,3 +186,25 @@ r = await botCode(botReq({ kind: "nope" }), { DB, PATCH_BOT_KEY: BOT }, deps);
 assert.equal(r.status, 400);
 
 console.log("discordpost.test.mjs: ok");
+
+// ---- a forged request: logs carry only code places and error types, no typed text, name or bad word
+{
+  const good = ["--- 2026-12-23 09:00:00  v3.4.13  [error]", "--- 2026-12-23 09:00:00  v3.4.13  [caught]  app.py:tick:120", "  app.py:tick:120", '  File "soe2/x.py", line 3, in run', "KeyError"];
+  assert.deepEqual(cleanLogs([...good, "buy my things from bob", "Worm#1234 crashed", 'File "/home/sam smith/x.py", line 3',
+"fuk", "x".repeat(161), null, 5], deps), good);
+  assert.deepEqual(cleanLogs(["--- 2026-12-23 09:00:00  v3.4.13  [error]  hello all"], deps), [good[0]], "the words after it go");
+  assert.deepEqual(cleanLogs(['File "/home/sam/soe2/x.py", line 3, in run'], deps), ['File "/home/<you>/soe2/x.py", line 3, in run']);
+}
+// ---- an emoji at the cut, hidden characters, a masked text that grew, and odd kinds
+{
+  const send = async (over) => { reset(); return sendReport(req(bug(over)), env, deps); };
+  const of = () => sent.find((s) => s.method === "POST").body;
+  assert.equal((await send({ text: "a".repeat(92) + "😀 and more words after it" })).status, 201);
+  assert.ok(of().thread_name.isWellFormed() && of().thread_name.length <= 100);
+  assert.equal((await send({ text: "/home/a ".repeat(187) })).status, 201);
+  assert.ok(of().content.length <= 2000 && of().content.isWellFormed());
+  assert.equal((await send({ text: "\u200b".repeat(12) })).status, 400);
+  assert.equal((await send({ text: "look at 1https://evil.finance/x now" })).status, 400);
+  assert.equal((await send({ kind: "constructor" })).status, 400);
+}
+console.log("discordpost, forged requests: ok");
