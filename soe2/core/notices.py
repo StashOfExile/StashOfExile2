@@ -18,8 +18,8 @@ import re
 from .. import buglog
 
 # The owner's public keys, 64 hex characters each: the main one and an offline backup for rotation.
-# PLACEHOLDER: MAIN replaces both empty strings with the owner's real public keys. While they are empty,
-# no file verifies and nothing shows.
+# tools/notice_keys.py makes the pairs on his PC and fills these in. While they are empty, no file verifies and nothing
+# shows.
 MAIN_KEY = ""
 BACKUP_KEY = ""
 PUBLIC_KEYS = (MAIN_KEY, BACKUP_KEY)
