@@ -32,8 +32,8 @@
   },
   "gamedb.json": {
    "path": "data/gamedb.json",
-   "sha256": "d0e1dadffcf31def9c267c2c79096a820613c51609e175efa7200ef7eb9fd178",
-   "version": 19
+   "sha256": "195a401207d5021909915dcbc0ee06b8e38f919e7b07770e238eef36c2cf1763",
+   "version": 20
   },
   "gamedb_hide.json": {
    "path": "data/gamedb_hide.json",
@@ -47,23 +47,23 @@
   },
   "modlists.json": {
    "path": "data/modlists.json",
-   "sha256": "224b47b032a26f6c9487e0d2dd90d8d1aeface164d7f8b6e26c9ea69289358a5",
-   "version": 4
+   "sha256": "9bb47dabfb6fcd5687426368256bee427caaabffd161694c3fa79fb52ba08285",
+   "version": 5
   },
   "regexdata.json": {
    "path": "data/regexdata.json",
-   "sha256": "486ebe86b8895508be92fcc91d5e293bc47c0ee038185f3dacdc16fd40a55e13",
-   "version": 11
+   "sha256": "83609de1664f56cf179a07c69bce3d55c5654114482fdf7c22a888c6892cd697",
+   "version": 12
   },
   "searchdata.json": {
    "path": "data/searchdata.json",
-   "sha256": "ac3645d5efc15a16b2685c1ddd7aae5b8429a52f950296c0ae16b0eaac97c711",
-   "version": 8
+   "sha256": "44547c3d64b6740180420ffffb48a94e00644e7d09da5652017d89f869abbeef",
+   "version": 9
   },
   "uniquedata.json": {
    "path": "data/uniquedata.json",
-   "sha256": "e4084e6fe183943af50fc6bd25f26bd47c28f676136ac4815d3bfff6005d7b32",
-   "version": 5
+   "sha256": "01cba8cecc5376d2584f3249246500f0397e7cb2e960d1423b4985fd2c5fce00",
+   "version": 6
   },
   "weightdata.json": {
    "path": "data/weightdata.json",
@@ -74,6 +74,6 @@
  "snapshots": {
   "poe2-0.5.5.10.json.gz": "ab6fc9bf06bc085dc5c573366b6ec251a696181ac3d959397b13969b1277a9c9",
   "poe2-1.0.0.2.4.json.gz": "2095e4be50978a40af2b3a09e2316a5a878928bfd2353031c5ce6f718375afab",
-  "poe2-1.0.0.5.3.json.gz": "dcb0fe4b91d883b8625a2b077f5c57d4f7a8b41fa6c53ced61ebbd56639812bd"
+  "poe2-1.0.0.5.3.json.gz": "dfc98907025cb7d80cd89ba94bbab68933f1a5cf64ab3b569a8cf0487aa28b01"
  }
 }
