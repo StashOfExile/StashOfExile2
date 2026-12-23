@@ -91,6 +91,7 @@ class FavoursPage:
         except Exception:
             buglog.caught()
         from . import screenread as SR
+        from .core import favours_gray as GR
         g = ctx["g"]
         gx, gy, gw, gh = g
         w, h = min(gw, int(GRAB[0] * gh * 16 / 9)), int(gh * GRAB[1])   # 3.0.6: left-anchored - ultrawide too
@@ -132,9 +133,16 @@ class FavoursPage:
                 if not name:                                  # 3.1: poe.ninja's picture, drawn as the game does
                     x, y, cw, ch = FV.cell_rect(grid, r, c)
                     whole = img[max(0, y):y + ch, max(0, x):x + cw]
-                    name = MP.look_match(whole, refs) if whole.size else None
+                    gray = bool(whole.size) and GR.is_gray(whole)     # B-4: a deferred reward: its shape only
+                    name = MP.look_match(whole, refs) if whole.size and not gray else None
                     if name:
                         sc = (refs.looks.rank(whole, 1) or [(0.0, None)])[0][0]
+                    elif gray:
+                        name, sc, near = GR.names(whole, refs.looks)
+                        if near and not name:
+                            maybes.append({"r": r, "c": c, "name": None, "maybe": near, "score": sc,
+                                           "box": FV.cell_rect(grid, r, c)})
+                            continue
                 if name:
                     rows.append({"r": r, "c": c, "name": name, "score": sc, "box": FV.cell_rect(grid, r, c)})
                     known_f.append((f, name))

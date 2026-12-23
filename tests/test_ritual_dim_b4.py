@@ -1,5 +1,6 @@
 """B-4, a player on 3.4.12, 23 Dec 2026: the Ritual window left items without a price, among them an Omen of Sinistral
-Annulment. The color check took a dim reward for an empty cell and nothing said so.
+Annulment. In the player's picture that omen was already deferred, which the game draws gray, and the color compare
+missed it. The color check also took a dim reward for an empty cell. Neither said anything.
 
 No game picture is here: the items are drawn shapes, in a drawn window, as in tests/test_favours_gate.py.
 
@@ -83,6 +84,31 @@ class Reading(TG.Press):
     def test_a_reward_no_picture_names_is_said(self):
         res = self.read(1.0, refs(skip=("Omen 3",)), number=True)
         self.assertEqual([(x["r"], x["c"]) for x in res["rows"] if x.get("unread")], [(3, 0)])
+
+    def gray(self, pairs=()):
+        """The window with every reward deferred. pairs: pictures that differ in color only."""
+        real = art
+        def deferred(i):
+            a = real(i).astype(np.float32)
+            m = (np.abs(a - a[0, 0]).sum(-1, keepdims=True) > 0)
+            return np.where(m, a.mean(-1, keepdims=True) * 0.6, a * 0.7).astype(np.uint8)
+        with mock.patch(__name__ + ".art", deferred):
+            pic = window(1.0)
+        TG.App.fv_refs = refs()
+        for a, b in pairs:                                                  # b looks like a, in other colors
+            TG.App.fv_refs.looks.pictures[b] = TG.App.fv_refs.looks.pictures[a][:, :, ::-1].copy()
+        self.addCleanup(setattr, TG.App, "fv_refs", FV.Refs())
+        return self.press(pic, TG.words((), title=True))
+
+    def test_a_deferred_reward_is_named_by_its_shape(self):
+        self.assertEqual(self.named(self.gray()), AT)
+
+    def test_two_that_differ_only_in_color_are_never_guessed(self):
+        """Omen of Sinistral Erasure, 22 divines, and Omen of Resurgence are one shape."""
+        res = self.gray(pairs=(("Omen 1", "Omen 2"),))
+        got = next(x for x in res["rows"] if (x["r"], x["c"]) == (1, 0))
+        self.assertIsNone(got["name"])
+        self.assertEqual(sorted(got["maybe"]), ["Omen 1", "Omen 2"])
 
     def test_the_log_says_how_many_were_dim(self):
         self.read(0.3)

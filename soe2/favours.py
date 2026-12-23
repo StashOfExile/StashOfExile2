@@ -77,6 +77,7 @@ PER_NAME = 6                               # pictures kept per item (a stash slo
 RITUAL_MIN_DIV = 5.0                       # divines
 RITUAL_MIN_LISTINGS = 5                    # fewer: one seller's price, not the market's
 FALLBACK = ("Mageblood", "Headhunter", "Rite of Passage")   # no lists saved on this PC yet: the old three
+BELT_SURE = 0.85                           # with a cell the color check calls empty: his gloves 0.97, wrong ones 0.61
 BELT_MIN = 0.70                            # a unique bigger than one cell, compared over all its cells
 STAR_MIN = 0.70                            # a one-cell unique (your Ctrl+C on one in the window teaches it too)
 LEARN_FILE = "favour_icons_v2.json"
@@ -555,11 +556,11 @@ def look_twins(img, grid, r, c, refs):
 
 
 def find_dim(img, grid, occ, refs):
-    """B-4, a player on 3.4.12: an Omen of Sinistral Annulment got no tag. occupied() asks for a clearly blue or red
-    backing, and the game dims a reward: at 35% brightness it saw 2 of 28 omens, and it missed Omen of Chance at full
-    brightness. So the cells it calls empty are compared with poe.ninja's pictures too: a reward still scores the
+    """Found while looking for B-4: occupied() asks for a clearly blue or red backing. On a dim screen it saw 2 of 28
+    omens at 35% brightness, and it missed Omen of Chance at full brightness. So the cells it calls empty are compared with poe.ninja's pictures too: a reward still scores the
     same dimmed, and an empty cell matches nothing. -> [(row, column, name, score)]"""
     from . import mapprofit as MP
+    from .core import favours_gray
     out = []
     if getattr(refs, "looks", None) is None or not len(refs.looks):
         return out
@@ -570,9 +571,13 @@ def find_dim(img, grid, occ, refs):
             cell = _whole(img, grid, r, c)
             if not cell.size or float(cell.std()) < DIM_STD:
                 continue
-            name = MP.look_match(cell, refs)
+            if favours_gray.is_gray(cell):
+                name, sc, _near = favours_gray.names(cell, refs.looks)
+            else:
+                name = MP.look_match(cell, refs)
+                sc = refs.looks.rank(cell, 1)[0][0] if name else 0.0
             if name:
-                out.append((r, c, name, refs.looks.rank(cell, 1)[0][0]))
+                out.append((r, c, name, sc))
     return out
 
 
@@ -1000,22 +1005,23 @@ def find_stars(img, grid, cells, refs):
 def find_belts(img, grid, occ, refs):
     """2.129.0 (feedback: a star over a Headhunter or Mageblood that appears in the favour window); A96: every ★
     unique bigger than one cell: each block of cells of its size that all hold an item, compared with it
-    -> [(name, score, (x, y, w, h))]."""
-    out = []
+    -> [(name, score, (x, y, w, h))]. B-4: gold gloves that fill their cells hide the backing, and the color check
+    called two of their four cells empty. With a cell missing, BELT_SURE is needed instead."""
+    out, seen_f = [], {}
     for name, ((iw, ih), rf) in refs.items():
-        for r, c in sorted(occ):
-            if any((r + dr, c + dc) not in occ for dr in range(ih) for dc in range(iw)):
-                continue
-            x, y, w, h = cell_rect(grid, r, c)
-            x2, y2, w2, h2 = cell_rect(grid, r + ih - 1, c + iw - 1)
-            bw, bh = x2 + w2 - x, y2 + h2 - y
-            e = max(1, int(round(EDGE * w / CELL)))
-            cut = img[y + e:y + int(bh * TOP), x + e:x + bw - e]
-            if not cut.size:
-                continue
-            sc = score(feats(cut), rf)
-            if sc >= BELT_MIN:
-                out.append((name, sc, (x, y, bw, bh)))
+        for r in range(ROWS - ih + 1):
+            for c in range(COLS - iw + 1):
+                cells = [(r + dr, c + dc) in occ for dr in range(ih) for dc in range(iw)]
+                if not any(cells):
+                    continue
+                f = seen_f.get((r, c, iw, ih))
+                if f is None:
+                    f = seen_f[(r, c, iw, ih)] = _block(img, grid, r, c, iw, ih) or False
+                if not f:
+                    continue
+                sc = score(f[0], rf)
+                if sc >= (BELT_MIN if all(cells) else BELT_SURE):
+                    out.append((name, sc, f[1]))
     out.sort(key=lambda t: -t[1])
     seen, keep = set(), []
     for name, sc, box in out:
@@ -1023,6 +1029,16 @@ def find_belts(img, grid, occ, refs):
             seen.add(name)
             keep.append((name, sc, box))
     return keep
+
+
+def _block(img, grid, r, c, iw, ih):
+    """A block of cells -> (its feats, its box), or None off the picture."""
+    x, y, w, _h = cell_rect(grid, r, c)
+    x2, y2, w2, h2 = cell_rect(grid, r + ih - 1, c + iw - 1)
+    bw, bh = x2 + w2 - x, y2 + h2 - y
+    e = max(1, int(round(EDGE * w / CELL)))
+    cut = img[y + e:y + int(bh * TOP), x + e:x + bw - e]
+    return (feats(cut), (x, y, bw, bh)) if cut.size else None
 
 
 def _overlap(a, b):
