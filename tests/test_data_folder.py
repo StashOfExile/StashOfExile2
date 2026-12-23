@@ -126,6 +126,7 @@ class OldInstallStillGetsData(unittest.TestCase):
         mod.P = lambda n: os.path.join(tmp, n)
         mod.load_json = lambda n, d=None: {}
         mod.save_json = lambda n, d: saved.update({n: d})
+        mod.take_notices = lambda: None                        # 3.4.12 has no notice key, so it never asks for them
         with mock.patch("requests.get", serve(asked)):
             mod.run_once()
         self.assertEqual(asked[0], "data_manifest.json")
