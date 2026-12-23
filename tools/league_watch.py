@@ -2,7 +2,7 @@
 
 The app learns new leagues from poe.ninja's league list, through our community server, and keeps the last list it
 had when that fails (soe2/online/leaguefetch.py). This runs once a day in .github/workflows/game-data.yml and posts
-to Discord, with the DISCORD_WEBHOOK secret, when:
+to Discord, with the ALERTS_WEBHOOK or DISCORD_WEBHOOK secret, when:
   - poe.ninja's league list can't be read, or names no challenge league;
   - the newest game data is a patch no league names, and the list has no league the app doesn't already know.
 Without the secret it prints the alert and stops. It never fails the job.
@@ -60,17 +60,26 @@ def alert(names, problem, newest, history):
     return ""
 
 
-def post(text, hook=None, send=None):
-    hook = hook if hook is not None else os.environ.get("DISCORD_WEBHOOK", "")
+def post(text, hook=None, send=None, ping=None):
+    """One Discord message. A144: it goes to the alerts channel, ALERTS_WEBHOOK, when that secret is set, else to
+    DISCORD_WEBHOOK, and names Worm with ALERTS_PING_ID when that is set. Nobody else can be pinged, whatever the text."""
+    hook = hook if hook is not None else os.environ.get("ALERTS_WEBHOOK") or os.environ.get("DISCORD_WEBHOOK", "")
+    ping = ping if ping is not None else os.environ.get("ALERTS_PING_ID", "")
+    ping = ping if ping.isascii() and ping.isdigit() else ""
     print(text)
     if not hook:
-        print("No DISCORD_WEBHOOK secret: printed only.")
+        print("No ALERTS_WEBHOOK or DISCORD_WEBHOOK secret: printed only.")
         return False
     try:
         if send is None:
             import requests
             send = requests.post
-        send(hook, json={"content": text[:1900]}, timeout=20)
+        r = send(hook, json={"content": (f"<@{ping}> " if ping else "") + text[:1900],
+                             "allowed_mentions": {"parse": [], "users": [ping] if ping else []}}, timeout=20)
+        code = getattr(r, "status_code", 200)
+        if code >= 300:
+            print(f"Discord post failed: {code}")
+            return False
         return True
     except Exception as e:
         print(f"Discord post failed: {type(e).__name__}")

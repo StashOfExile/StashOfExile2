@@ -59,7 +59,6 @@ BAND_TIERS = {"T1-5": range(1, 6), "T6-10": range(6, 11), "T11-15": range(11, 16
 # mod lines the gamedata.json stat table (Exiled Exchange 2 snapshot of 2026-09-06) has no stat for yet. The live
 # trade site list has both (stats_cache.json); the snapshot is older than the game. Key = mods.norm() of the line.
 KNOWN_UNRESOLVED = {
-    "delirium fog in map spawns #% increased mirror shards": "newer than gamedata.json; the live trade stat list has it",
     "expeditions have #% surpassing chance to contain an additional verisium remnant":
         "newer than gamedata.json; the live trade stat list has it",
 }
@@ -115,7 +114,9 @@ class Build:
         self.rx = read_json(r, "regexdata.json")
         self.mp = read_json(r, "mapdata.json")
         self.league = py_const(r, "soe2/moneymakers.py", "LEAGUE_VERSIONS")
-        self.current = list(self.league.values())[-1]             # the version a file with none of its own is shown as
+        # A144: the version a file with none of its own is shown as. It read the last LEAGUE_VERSIONS entry, a table that
+        # stopped at 0.5.5; modlists.json is built from the game's files on every update, so its version is the real one.
+        self.current = self.ml.get("game_version") or list(self.league.values())[-1]
         self.names = set(self.gd["bases"]) | set(self.gd["currency"]) | set(self.gd["uniques"])
         self.sd_rows = {(x[0], x[1]): x for x in self.sd["rows"]}
         self.ml_ver = self.ml.get("game_version") or self.current

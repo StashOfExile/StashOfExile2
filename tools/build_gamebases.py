@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_gamedata as BG  # noqa: E402
@@ -190,15 +191,62 @@ def add_weapon_stats(gd, base_items, mods=None):
     return n
 
 
+def game_version(repoe):
+    """The game version RePoE's data folder was exported from, or ""."""
+    try:
+        with open(os.path.join(repoe, "..", "version.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def add_stats(gd, new):
+    """A144: what a newer Exiled Exchange 2 list knows and gamedata.json doesn't, added. A wording the app reads today
+    keeps its entry and its ids: the lists change how they write a mod, and a swap lost 9 everyday wordings such as
+    "# to armour" on 23 Dec 2026. -> (wordings added, ids added)."""
+    from soe2.gamedata import norm_mod
+    by_text = {}
+    for s in gd["stats"]:
+        for m in s.get("matchers") or []:
+            by_text.setdefault(norm_mod(m["string"]), []).append(s)
+    known = {i for s in gd["stats"] for ids in s["trade"].values() for i in ids}
+    texts = n_ids = 0
+    for s in new["stats"]:
+        have = [m for m in s.get("matchers") or [] if norm_mod(m["string"]) in by_text]
+        if not have:
+            gd["stats"].append(s)
+            texts += 1
+            continue
+        old = by_text[norm_mod(have[0]["string"])]
+        if len(old) != 1:
+            continue
+        for kind, ids in s["trade"].items():
+            fresh = [i for i in ids if i not in known]
+            if fresh:
+                old[0]["trade"][kind] = list(old[0]["trade"].get(kind) or []) + fresh
+                known.update(fresh)
+                n_ids += len(fresh)
+    for part in ("currency", "uniques"):
+        for name, v in new[part].items():
+            gd[part].setdefault(name, v)
+        gd[part] = dict(sorted(gd[part].items()))
+    gd["source"]["stats"] = new["source"]["commit"]
+    return texts, n_ids
+
+
 def main(repoe, out, pob=None, ee2=None):
     with open(os.path.join(repoe, "base_items.json"), encoding="utf-8") as f:
         base_items = json.load(f)
     with open(os.path.join(repoe, "item_classes.json"), encoding="utf-8") as f:
         item_classes = json.load(f)
-    if ee2:                                           # Exiled Exchange 2's stats first, in the same step, so the
-        BG.main(ee2, out)                             # count check sees the bases added below as well
     with open(out, encoding="utf-8") as f:
         gd = json.load(f)
+    if ee2:
+        fresh = os.path.join(tempfile.mkdtemp(), "gamedata.json")
+        BG.main(ee2, fresh)
+        with open(fresh, encoding="utf-8") as f:
+            texts, n_ids = add_stats(gd, json.load(f))
+        print(f"{texts} modifier stats and {n_ids} trade ids added from Exiled Exchange 2")
     added = add_bases(gd, base_items, item_classes, "repoe")
     from_pob = add_bases(gd, read_pob(pob), item_classes, "pob") if pob else []
     mods_file = os.path.join(repoe, "mods.json")
@@ -206,6 +254,8 @@ def main(repoe, out, pob=None, ee2=None):
     n_weapons = add_weapon_stats(gd, base_items, mods)
     gd.setdefault("source", {})["bases"] = ("RePoE base_items.json, then Path of Building's bases, where the hand-built "
                                             "Exiled Exchange 2 list lacks a base")
+    if game_version(repoe):
+        gd["game_version"] = game_version(repoe)      # A144: "generated" is only the day the stats were last built
     n_repoe = len(added)
     added = sorted(added + from_pob)
     with open(out, "w", encoding="utf-8") as f:
