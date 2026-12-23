@@ -1717,7 +1717,7 @@ async function steamCheck(env, force = false) {
       for (const f of all) if (!(await scanProblem(env, [f.url]))) found.push(f);     // A34: off unless LINK_SCAN is "1"
       if (found.length) {
         const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
-        const m = patchMerge(kept, found, now());
+        const m = patchMerge(kept, found, now(), await patchHidden(env));
         if (m.added) {
           await metaSet(env, "patch_notes", JSON.stringify(m.list));
           await metaSet(env, "patch_new_at", now());
@@ -1784,7 +1784,8 @@ async function eventCheckNow(env, me) {
 // 3.4.1 owner (outside audits): neither the board nor any app reads the game's website. Notes come from the game's
 // Steam news feed, steamCheck, and since A91 from the SoE2 bot's posts, patchBotSend. Since the owner's OK of 21 Dec
 // 2026 they also come from GGG Tracker's public RSS feed, gggCheck: the board reads that feed, never the game's
-// website, and keeps only the title, link and date of GGG's own patch posts. A notes list is only ever added to.
+// website, and keeps only the title, link and date of GGG's own patch posts. A notes list is only added to, but for a post an
+// admin hides.
 // A post naming a 3.x version is Path of Exile 1 and is left out. GET /patchnotes: the list, for everyone.
 // patch notes: start
 const PATCH_KEEP = 60, PATCH_QUIET = 7 * 86400;
@@ -1814,19 +1815,38 @@ function patchText(s) {
   return t.replace(/&quot;/g, "\"").replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&").trim();
 }
-// The kept list plus what is new, newest first, never dropping one that was kept
+// The kept list plus what is new, newest first, never dropping one that was kept unless an admin hid it
 // One patch posted twice is one entry: the same version in the title, or the same address
 function patchKey(n) {
   const v = /\b(\d+\.\d+\.\d+[a-z]?)\b/.exec(n.title ?? "");
   const hot = /\bhotfix\s*(\d+)?/i.exec(n.title ?? "");
   return v ? `v${v[1].toLowerCase()}${hot ? " hotfix " + (hot[1] ?? "") : ""}` : n.url;
 }
-function patchMerge(kept, found, nowSecs) {
+// Owner, 23 Dec 2026: GGG took a patch post down and the list kept it. GGG Tracker keeps a post that was taken down,
+// and nothing asks GGG's website, so an admin hides it. The hidden address never comes back, nor does another copy
+// of the same patch posted before it was hidden. The patch posted again later is a new post and gets in.
+const PATCH_HIDE_KEEP = 40;
+function patchIsHidden(n, hidden) {
+  return (hidden ?? []).some((h) => h.url === n.url ||
+    (patchKey(h) === patchKey(n) && Number(n.at) > 0 && Number(n.at) <= Number(h.until)));
+}
+async function patchHidden(env) {
+  return JSON.parse((await metaGet(env, "patch_hidden")) || "[]");
+}
+// -> the list without that post and the hidden list with it, or null when the post isn't on the list
+function patchHide(kept, hidden, url, nowSecs) {
+  const row = (kept ?? []).find((n) => n.url === url);
+  if (!row) return null;
+  return { list: kept.filter((n) => n !== row),
+    hidden: [{ url, title: row.title, until: nowSecs }, ...(hidden ?? []).filter((h) => h.url !== url)].slice(0, PATCH_HIDE_KEEP) };
+}
+function patchMerge(kept, found, nowSecs, hidden = []) {
   const by = new Map((kept ?? []).map((n) => [n.url, n]));
   const keys = new Set((kept ?? []).map(patchKey));
   let added = 0;
   for (const f of found ?? []) {
-    if (!patchIsPoe2(f.title) || !linkOk(f.url, "news") || by.has(f.url) || keys.has(patchKey(f))) continue;
+    if (!patchIsPoe2(f.title) || !linkOk(f.url, "news") || by.has(f.url) || keys.has(patchKey(f)) ||
+        patchIsHidden(f, hidden)) continue;
     keys.add(patchKey(f));
     by.set(f.url, { title: f.title.slice(0, 160), url: f.url, at: f.at || nowSecs, seen: nowSecs });
     added++;
@@ -1858,13 +1878,25 @@ async function patchBotSend(req, env) {
   const { note, why } = patchBotPost(d);
   if (!note) return json({ added: 0, skipped: why });
   const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
-  const m = patchMerge(kept, [note], now());
+  const m = patchMerge(kept, [note], now(), await patchHidden(env));
   if (m.added) {
     await metaSet(env, "patch_notes", JSON.stringify(m.list));
     await metaSet(env, "patch_new_at", now());
     await patchUnsnap(env);
   }
   return json({ added: m.added });
+}
+async function patchHideSend(req, env, me) {
+  if (!me?.admin || me.banned) return fail(403, "admins only");
+  let d;
+  try { d = await readBody(req); } catch (_e) { return fail(400, "bad post"); }
+  const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
+  const h = patchHide(kept, await patchHidden(env), String(d?.url ?? ""), now());
+  if (!h) return fail(404, "That post isn't on the list.");
+  await metaSet(env, "patch_hidden", JSON.stringify(h.hidden));     // first: a read in between can't bring it back
+  await metaSet(env, "patch_notes", JSON.stringify(h.list));
+  await patchUnsnap(env);
+  return json({ hidden: 1 });
 }
 async function patchList(env, me) {
   const notes = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
@@ -1946,7 +1978,7 @@ async function gggCheck(env, force = false) {
   await metaSet(env, "ggg_read_at", now());
   if (!found.length) return { checked: true, added: 0, status: 200 };
   const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
-  const m = patchMerge(kept, found, now());
+  const m = patchMerge(kept, found, now(), await patchHidden(env));
   if (m.added) {
     await metaSet(env, "patch_notes", JSON.stringify(m.list));
     await metaSet(env, "patch_new_at", now());
@@ -2389,6 +2421,7 @@ export default {
       if (rp && req.method === "POST") return reportAct(req, env, me, Number(rp[1]));
       if (path === "/events/check" && req.method === "POST") return eventCheckNow(env, me);
       if (path === "/patchnotes" && req.method === "GET") return patchList(env, me);
+      if (path === "/patchnotes/hide" && req.method === "POST") return patchHideSend(req, env, me);
       if (path === "/events" && req.method === "POST") return eventSave(req, env, me);
       if (ev && req.method === "PUT") return eventSave(req, env, me, Number(ev[1]));
       if (evd && req.method === "PUT") return eventKeepDraft(req, env, me, Number(evd[1]));

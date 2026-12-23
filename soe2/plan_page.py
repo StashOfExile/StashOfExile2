@@ -11,7 +11,7 @@ from . import buglog
 from . import focus as F
 from .chrome import section as chrome_section
 from . import inplace as IP
-from .style import C, FONT_TITLE, ScrollArea, SegBar, Tooltip, autowrap
+from .style import C, FONT_TITLE, ScrollArea, SegBar, Tooltip, autowrap, shown_while
 from .ui.dropdown import dropdown
 from .ui import fieldmark
 
@@ -822,11 +822,14 @@ class GamePlanPage:
         a, b = (pk.get("quiet") or [23, 8])[:2]
         self.gp_quiet = (tk.StringVar(value=f"{int(a):02d}:00"), tk.StringVar(value=f"{int(b):02d}:00"))
         hours = [f"{h:02d}:00" for h in range(24)]
-        dropdown(qr, self.gp_quiet[0], hours, width=6).pack(side="left", padx=8)
-        tk.Label(qr, text="to", bg=P2, fg=C["text"]).pack(side="left")
-        dropdown(qr, self.gp_quiet[1], hours, width=6).pack(side="left", padx=8)
-        self.gp_quiet_to = qr.winfo_children()[-1]
-        tk.Label(qr, text=" · at least an hour", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
+        qf = self.gp_quiet_hours = tk.Frame(qr, bg=P2)
+        qf.pack(side="left")
+        dropdown(qf, self.gp_quiet[0], hours, width=6).pack(side="left", padx=8)
+        tk.Label(qf, text="to", bg=P2, fg=C["text"]).pack(side="left")
+        dropdown(qf, self.gp_quiet[1], hours, width=6).pack(side="left", padx=8)
+        self.gp_quiet_to = qf.winfo_children()[-1]
+        tk.Label(qf, text=" · at least an hour", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(side="left")
+        shown_while(v, qf)
         self._gp_quiet_fit()
         for q in self.gp_quiet:
             q.trace_add("write", lambda *a: (self._gp_quiet_fit(), self.gp_pokes_save()))

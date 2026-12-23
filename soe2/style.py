@@ -682,6 +682,30 @@ def autowrap(label, pad=0, minw=160, justify="left"):
     return label
 
 
+def shown_while(var, *widgets):
+    """A switch's own fields: packed while the switch is on, out of sight while it is off, back in the same place.
+    Call it once, after the row is built. widgets: packed side by side or one under the other, in one parent."""
+    kids = widgets[0].master.pack_slaves()
+    after = [w for w in kids[kids.index(widgets[-1]) + 1:]]
+    spots = [(w, {k: v for k, v in w.pack_info().items() if k != "in"}) for w in widgets]
+
+    def paint(*_a):
+        try:
+            if not var.get():
+                for w in widgets:
+                    w.pack_forget()
+                return
+            nxt = next((w for w in after if w.winfo_exists() and w.winfo_manager() == "pack"), None)
+            for w, info in spots:
+                if not w.winfo_manager():
+                    w.pack(**info, **({"before": nxt} if nxt is not None else {}))
+        except tk.TclError:
+            buglog.caught()                                   # the page went away with its variable still set
+    var.trace_add("write", paint)
+    paint()
+    return paint
+
+
 def flowify(row, vgap=6):
     """2.98.0: turn a row of side-by-side widgets (pack side=left / right) into one that wraps when the window is
     too narrow - each child keeps its order, padding, right-alignment and stretch (expand=True takes the rest of

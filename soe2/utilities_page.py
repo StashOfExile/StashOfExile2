@@ -11,7 +11,7 @@ from tkinter import ttk
 from . import buglog
 from .config import save_json, SETTINGS
 from .overlay import MAX_COMMANDS, Overlay, key_label_vk, parse_key
-from .style import C, CAPTURING
+from .style import C, CAPTURING, shown_while
 from .ui import fieldmark
 
 # Windows' hook can keep a key from other programs; Linux's watchers only listen. Tests set it to check the gate.
@@ -365,7 +365,9 @@ class UtilitiesPage:
         if "poe_title" not in self.ov_vars:                   # (the game window title: Settings › General › Game)
             self.ov_vars["poe_title"] = tk.StringVar(value=ov.get("poe_title", "") or "Path of Exile 2")
         from .style import KeyCapture
-        cg = tk.Frame(body, bg=P2)
+        more = self.chat_more = tk.Frame(body, bg=P2)
+        more.pack(fill="x")
+        cg = tk.Frame(more, bg=P2)
         cg.pack(fill="x", pady=(8, 0))
         for col, t in enumerate(("Name", "Key", "Command, like /leave, /dnd or /invite Name")):
             tk.Label(cg, text=t, bg=P2, fg=C["muted"], font=("Segoe UI", 9, "bold"), anchor="w").grid(row=0, column=col,
@@ -401,7 +403,7 @@ class UtilitiesPage:
                 row.append(v)
             self.ov_cmd_vars.append(row)
             self.chat_rows.append(widgets)
-        brow = tk.Frame(body, bg=P2)
+        brow = tk.Frame(more, bg=P2)
         brow.pack(fill="x", pady=(8, 0))
         self.chat_add_btn = ttk.Button(brow, text="+ Add a command", style="Quiet.TButton", command=self.chat_add_row)
         self.chat_add_btn.pack(side="left")
@@ -409,6 +411,7 @@ class UtilitiesPage:
         self.ov_msg.pack(side="left", fill="x", expand=True, padx=8)
         self._chat_shown = max([i + 1 for i, r in enumerate(self.ov_cmd_vars) if any(v.get().strip() for v in r)] or [0])
         self._chat_rows_paint()
+        shown_while(self.chat_on, more)
         self._chat_keys_text()
         self.root.after(50, self.chat_key_marks)
 

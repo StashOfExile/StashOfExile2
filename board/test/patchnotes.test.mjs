@@ -10,7 +10,7 @@ import { linkOk } from "../src/links.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
 const code = src.slice(src.indexOf("// patch notes: start"), src.indexOf("// patch notes: end"));
-const { patchMerge, patchIsPoe2, patchBotPost } = new Function("linkOk", code + "; return { patchMerge, patchIsPoe2, patchBotPost };")(linkOk);
+const { patchMerge, patchIsPoe2, patchBotPost, patchHide } = new Function("linkOk", code + "; return { patchMerge, patchIsPoe2, patchBotPost, patchHide };")(linkOk);
 assert.ok(readFileSync(join(here, "../wrangler.toml"), "utf8").includes("crons"), "the board runs once an hour");
 
 const S = "https://store.steampowered.com/news/app/2694490/view/";
@@ -62,4 +62,21 @@ assert.ok(/path === "\/patchnotes\/bot" && req\.method === "POST"/.test(src), "t
 const send = src.slice(src.indexOf("async function patchBotSend"), src.indexOf("async function patchList"));
 assert.ok(send.includes("sameText(t[1], key)") && send.includes("String(key).length < 32"), "a 32+ character shared key");
 assert.ok(!/fetch\(/.test(send), "the board fetches nothing for a bot post");
+// owner, 23 Dec 2026: GGG took the 1.0.1 post down and it stayed on the list. An admin hides it.
+{
+  const P = "https://pathofexile2.com/community/post/";
+  const live = [{ title: "1.0.1 Patch Notes", url: P + "23392", at: 1000, seen: 1000 },
+    { title: "1.0.0c Hotfix 5", url: P + "2", at: 900, seen: 900 }];
+  const h = patchHide(live, [], P + "23392", 2000);
+  assert.deepEqual(h.list.map((n) => n.url), [P + "2"], "only that post goes");
+  assert.equal(live.length, 2, "the list it was given is untouched");
+  const again = (n) => patchMerge(h.list, [n], 3000, h.hidden).added;
+  assert.equal(again({ title: "1.0.1 Patch Notes", url: P + "23392", at: 1000 }), 0, "the feed still has it: not added again");
+  assert.equal(again({ title: "1.0.1 Patch Notes", url: P + "23392", at: 9000 }), 0, "nor with a newer date");
+  assert.equal(again({ title: "1.0.1 Patch Notes", url: P + "23389", at: 990 }), 0, "nor its other copy from that day");
+  assert.equal(again({ title: "1.0.1 Patch Notes", url: P + "24000", at: 2500 }), 1, "posted again later: it is on the list");
+  assert.equal(again({ title: "1.0.1 Hotfix 1", url: P + "24001", at: 1500 }), 1, "a hotfix is another post");
+  assert.equal(again({ title: "1.0.2 Patch Notes", url: P + "24002", at: 1500 }), 1);
+  assert.equal(patchHide(live, [], P + "9", 2000), null, "a post that isn't on the list");
+}
 console.log("patchnotes: ok");
