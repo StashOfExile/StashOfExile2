@@ -22,7 +22,7 @@ from tkinter import ttk
 from . import buglog
 from .config import APP_UA, P, SETTINGS
 from .inplace import set_cfg, tv_sync
-from .style import C, Splitter, flowify, trade_icon
+from .style import C, Splitter, flowify, scroll_region, trade_icon
 from .trade import ago, RAW_LISTINGS, strip_markup
 from .net import rate_blocked_text, SLOW_DOWN
 from .ratewatch import RL_WHY, RL_WORD
@@ -1688,7 +1688,7 @@ class PriceCheckPage:
             """2.97.0 (feedback: no scrollbar when it fits): the bar shows only when there's more to see (2.112.2:
             never flipping back and forth - SbGuard)."""
             try:
-                cv.configure(scrollregion=cv.bbox("all"))
+                scroll_region(cv, inner)
                 need = inner.winfo_reqheight() > cv.winfo_height() + 1
                 if need and not sb.winfo_ismapped():
                     gap.pack_forget()

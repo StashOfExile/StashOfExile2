@@ -970,6 +970,7 @@ class MergedOverlay:
             cv._ov_zone_on = None
             cv.bind("<Motion>", lambda e: self._ov_zone_move(cv, e), add="+")
             cv.bind("<Leave>", lambda _e=None: self._ov_zone_off(cv), add="+")
+            cv.bind("<Destroy>", lambda _e=None: self._ov_zone_off(cv), add="+")     # (redrawn under the mouse: no Leave)
         zones[tag] = (text, hand)
 
     TIP_PAD = 6
@@ -994,6 +995,8 @@ class MergedOverlay:
         cv.configure(cursor="hand2" if hit[2] else "")
         text = hit[1]
         self.ov_tip_show(text() if callable(text) else text, e.x_root, e.y_root)
+        if getattr(self, "_ov_tip_win", None) is not None:
+            cv.after(400, lambda w=self._ov_tip_win: self._ov_tip_watch(cv, w))
 
     def _ov_zone_off(self, cv):
         if getattr(cv, "_ov_zone_on", None) is not None:
@@ -1004,8 +1007,25 @@ class MergedOverlay:
                 pass
             self.ov_tip_hide()
 
+    def _ov_tip_watch(self, cv, w):
+        """The tip goes once the mouse is off its item: a redraw under a still mouse sends no Leave."""
+        if getattr(self, "_ov_tip_win", None) is not w:
+            return
+        try:
+            tag, (px, py) = cv._ov_zone_on, cv.winfo_pointerxy()
+            bb = cv.bbox(tag) if tag and cv.winfo_viewable() else None
+            x, y, pad = px - cv.winfo_rootx(), py - cv.winfo_rooty(), self.TIP_PAD
+            if bb and bb[0] - pad <= x <= bb[2] + pad and bb[1] - pad <= y <= bb[3] + pad:
+                cv.after(400, lambda: self._ov_tip_watch(cv, w))
+                return
+            self._ov_zone_off(cv)
+        except (tk.TclError, AttributeError):
+            self.ov_tip_hide()
+
     def ov_tip_show(self, text, x, y):
         self.ov_tip_hide()
+        if not str(text or "").strip():                      # owner, 23 Dec 2026: a step without a tip left an empty box
+            return
         from .overlaywin import pal
         P = pal()
         w = self._ov_tip_win = tk.Toplevel(self.root)

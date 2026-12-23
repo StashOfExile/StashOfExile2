@@ -453,6 +453,27 @@ class AdminPage(Page):
             dlg.cal_save()
         self.assertEqual((CD.local_day(sent[0]["start"]), CD.local_day(sent[0]["end"])), (d1, d2))
 
+    def ends_shows(self, dlg):
+        """The word Ends, its day and its time are on screen."""
+        dlg.update()
+        return bool(dlg.cal_vars["ends"].winfo_ismapped())
+
+    def test_it_has_an_end_off_hides_the_ends_part(self):
+        """A146, owner: the word Ends, the date and the time stayed with It has an end off."""
+        start = CD.at(self.day, 12)
+        for end in (0, start + 3 * 86400):
+            ev = {"id": "b7", "kind": "drops", "name": "Drops", "start": start, "end": end, "link": "", "note": ""}
+            dlg = self.h.cal_post(ev)
+            self.assertEqual(self.ends_shows(dlg), bool(end), "as the event has it")
+            self.assertIn("Ends", [w.cget("text") for w in all_widgets(dlg.cal_vars["ends"]) if isinstance(w, tk.Label)])
+            order = [str(w) for w in dlg.pack_slaves()]
+            dlg.cal_vars["has_end"].set(not end)
+            self.assertEqual(self.ends_shows(dlg), not end)
+            dlg.cal_vars["has_end"].set(bool(end))
+            self.assertEqual(self.ends_shows(dlg), bool(end))
+            self.assertEqual([str(w) for w in dlg.pack_slaves()], order, "back in the same place")
+            dlg.destroy()
+
     def test_the_board_s_no_is_shown_in_the_box(self):
         with mock.patch("soe2.board.event_save", lambda body, eid=None: (False, "admins only")), \
                 mock.patch.object(CD, "h24", lambda: True):

@@ -72,6 +72,26 @@ def _note_new(notes):
     return fresh
 
 
+def _forget_gone(notes):
+    """A post that left the board's list is no longer counted as new here."""
+    urls, new = {n["url"] for n in notes}, SETTINGS.get("patch_new") or []
+    if any(u not in urls for u in new):
+        SETTINGS["patch_new"] = [u for u in new if u in urls]
+        save_json("settings.json", SETTINGS)
+
+
+def hide(url):
+    """Admins: a post GGG took down leaves the list for every user. -> (ok, the board's answer)"""
+    from . import board
+    ok, data = board.call("POST", "/patchnotes/hide", body={"url": url})
+    if ok:
+        have = cached()
+        have["notes"] = [n for n in have.get("notes") or [] if n.get("url") != url]
+        save_json(FILE, have)
+        _forget_gone(have["notes"])
+    return ok, data
+
+
 def cached():
     return load_json(FILE, {}) or {}
 
@@ -100,6 +120,8 @@ def refresh(done=None, force=False, on_new=None):
             changed = [n["url"] for n in notes] != [n.get("url") for n in have.get("notes") or []]
             save_json(FILE, new)
             fresh = set(_note_new(notes))
+            if notes:
+                _forget_gone(notes)
             if changed and done:
                 done()
             if fresh and on_new:

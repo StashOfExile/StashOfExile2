@@ -1,7 +1,9 @@
 """Link Catcher, BETA: the small box on the Overlay that lists the links caught from game chat, newest first.
 
-Built hidden once and shown when a new link comes. Each row is a link's site, then its safety mark and word; a click on
-a row opens it the same way the window's Open does. No safety marks or checks: each row shows its whole link. The × hides the box until the next new link; the Link Catcher button on the Overlay bar shows or hides it. It drags like the other boxes over the game and remembers its
+Built hidden once. It shows by itself one time ever, on the first new link after Link Catcher is turned on (owner, 23
+Dec 2026); the setting box_seen remembers that. After that only the Link Catcher button on the Overlay bar shows or
+hides it, and links are caught either way. Each row is a link's site, then its safety mark and word; a click on
+a row opens it the same way the window's Open does. No safety marks or checks: each row shows its whole link. The × hides the box. It drags like the other boxes over the game and remembers its
 spot for each screen size. It shows only while Link Catcher and the Overlay are on and the game is in front.
 
 GGG ToS: a click is the player's own action on the app's own window; nothing is read from or sent to the game."""
@@ -176,7 +178,7 @@ class LinkBox:
         _mark(self.app)
 
     def close(self):
-        """The × or the button on the Overlay bar: hidden until the next new link or the next click on that button.
+        """The × or the button on the Overlay bar: hidden until the next click on that button.
         The links stay in the list."""
         self.w.hide()
         _mark(self.app)
@@ -231,8 +233,9 @@ def box(app):
 
 
 def new_links(app):
-    """New links came: the rows go in place and the box shows, if Link Catcher and the Overlay are on."""
-    if not allowed(app):
+    """New links came: the rows go in place. The box shows by itself for the very first one only, and only when Link
+    Catcher and the Overlay are on."""
+    if not allowed(app) or (LC.cfg().get("box_seen") and not is_shown(app)):
         b = getattr(app, "_lc_box", None)
         if b is not None:
             b.sync()
@@ -241,6 +244,9 @@ def new_links(app):
     b.say("")
     b.sync()
     b.show()
+    if not LC.cfg().get("box_seen"):
+        LC.cfg()["box_seen"] = True
+        save_json("settings.json", SETTINGS)
     return b
 
 

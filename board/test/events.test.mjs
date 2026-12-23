@@ -262,6 +262,19 @@ assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status = 'live'
     "End Time: December 99th 1 AM PST", "End Time: December 1st 1 AM PST", "End Time: August 9th 1 AM PDT"])
     assert.equal(E.steamEnd(no, at(2026, 11, 11)), 0, `${no}: no end, not a guess`);
   assert.equal(E.steamDrafts(1, [item("41", "Play Path of Exile 2 on November 13 PST", { contents: two })], P + 3600)[0].end, 0, "drops only");
+  // GGG's three posts of this league as Steam sent them on 23 Dec 2026, the lines with the times and their markup
+  const real = (gid, title, date, contents) => E.steamDrafts(2694490, [item(gid, title, { date, contents })], date + 3600)[0];
+  const span = (d) => [d.kind, d.start, d.end];
+  assert.deepEqual(span(real("1851729137108622", "Path of Exile 2 Full Release Launch Twitch Drops", 1796779321,
+    "[p]Full Release on December 11th PST[/p][h2][b]\nWeek 1 Twitch Drops[/b][/h2][p]Start Time: 11am Dec 11 PST[/p][p]End Time: 3am Dec 19 PST[/p]" +
+    "[p]after [b]3 hours[/b][/p][h2][b]Week 2 Twitch Drops[/b][/h2][p]Start Time: 3am Dec 19 PST[/p][p]End Time: 3am Dec 26 PST[/p][p]You will get")),
+  ["drops", at(2026, 11, 11, 19), at(2026, 11, 26, 11)], "the launch post: from 11 Dec to 26 Dec, with short month names");
+  assert.deepEqual(span(real("1851729137112511", "Path of Exile 2: The Game Awards 2026 Twitch Drops", 1796866213,
+    "[p]tune in at 4PM Dec 10PST[/p]\n\n[b]Start Time:[/b] 4PM December 10th PST\n[b]End Time:[/b] 8:30PM December 10th PST\n\n[b]You will get")),
+  ["drops", at(2026, 11, 11, 0), at(2026, 11, 11, 4, 30)], "one evening");
+  assert.deepEqual(span(real("1848664643343024", "ExileCon 2026 Twitch Drops", 1793909652,
+    "during this time:\n\n[b]Start time[/b]: November 6 at 12:30 PM PST\n[b]End time[/b]: November 7 at 11:59PM PST\n\nAccumulate")),
+  ["drops", at(2026, 10, 6, 20, 30), at(2026, 10, 8, 7, 59)], "two days");
   // on the board: a new one has its end, one already there gets it, an admin's stays
   raw.exec("DELETE FROM events");
   NOW = at(2026, 11, 9);

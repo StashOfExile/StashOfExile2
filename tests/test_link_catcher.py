@@ -393,7 +393,7 @@ class BoxOnTheOverlay(unittest.TestCase):
         sites = [s["site"].cget("text") for s in self.shown()]
         self.assertEqual(sites, [f"site{i}.com ↗" for i in (6, 5, 4, 3, 2)])
 
-    def test_the_x_closes_it_until_the_next_new_link(self):
+    def test_the_x_closes_it_and_a_new_link_leaves_it_closed(self):
         LCW.catch(self.app, self.link("claude.ai"))
         box = self.app._lc_box
         box.w._close()
@@ -403,7 +403,7 @@ class BoxOnTheOverlay(unittest.TestCase):
         self.assertEqual(box.w.state(), "withdrawn", "stays closed")
         LCW.catch(self.app, self.link("filterblade.xyz"))
         self.assertIs(self.app._lc_box, box)
-        self.assertTrue(box.shown())
+        self.assertFalse(box.shown(), "owner, 23 Dec 2026: it opens by itself once ever")
         self.assertEqual(box.slots[0]["site"].cget("text"), "filterblade.xyz ↗")
 
     def test_a_click_opens_the_link(self):

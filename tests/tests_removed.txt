@@ -1,0 +1,32 @@
+# Tests taken out on purpose since 3.4.1, one a line: module.test_name: why. Read by tests/test_no_test_lost.py.
+test_bulk_no_auto_copy.test_c_o_f2_act_on_bulk_pricing_only: F2 as a stop key was taken out (df23dba); test_c_acts_on_bulk_pricing_only and test_f2_does_nothing took over
+test_capture_switch.test_only_in_options_no_readouts: the switch is in Quick settings too (80de243); test_one_setting_two_switches_no_readouts took over
+test_click_close.test_desecration_notice: the notice is an alert card (0b44ea4); test_desecration_notice_is_an_alert_card took over
+test_drawer_handle_off_r193.test_a_shown_handle_hides: the handle came back as a switch, R193; test_drawer_handle_off_r192 took over
+test_drawer_handle_off_r193.test_never_builds_the_handle_window: the handle came back as a switch, R193; test_drawer_handle_off_r192 took over
+test_drawer_handle_off_r193.test_no_place_away_or_shown: the handle came back as a switch, R193; test_drawer_handle_off_r192 took over
+test_drawer_handle_off_r193.test_off: the handle came back as a switch, R193; test_drawer_handle_off_r192 took over
+test_drawer_handle_off_r193.test_the_drawer_key_does_not_ask_for_the_handle: moved to test_drawer_handle_off_r192 under the same name
+test_drawer_tab_341.test_gutter_goes_before_the_sidebar: the handle is its own window past the edge, no gutter (9c4cd94); test_shown_the_tab_sticks_out_past_the_edge took over
+test_drawer_tab_341.test_shown_the_tab_is_part_of_the_drawer: the handle is its own window past the edge (9c4cd94); test_hidden_while_the_mouse_is_down took over
+test_link_catcher.test_the_x_closes_it_until_the_next_new_link: the box opens by itself once ever; test_the_x_closes_it_and_a_new_link_leaves_it_closed took over
+test_map_profit_noread.test_counts_all_but_supplies: a map with no read before it counts no loot (dc5174f); test_claims_no_loot_and_starts_from_the_read took over
+test_owner_fixes_r67.test_401_falls_back: prices come only through the board (57688f9); test_refused_answer_is_returned_not_sent_elsewhere took over
+test_owner_fixes_r67.test_board_down_falls_back: prices come only through the board (57688f9); test_board_down_asks_nobody_else took over
+test_owner_fixes_r67.test_order: prices come only through the board (57688f9); test_board_only took over
+test_pcpop_compact_341.test_default_is_card: one price check card layout (dc5174f); test_card_c_is_the_only_layout took over
+test_pcpop_compact_341.test_saved_compact_moves_to_card_once: one price check card layout (dc5174f); test_saved_layout_choice_goes took over
+test_pcpop_compact_341.test_switch_to_full_and_back: the Full and Compact layouts were taken out (dc5174f); test_card_c_is_the_only_layout took over
+test_pcpop_r110.test_e_full_listing_flags_in_color: the Full layout was taken out (dc5174f)
+test_pcpop_typing.test_a_refill_swaps_one_page: a refill changes the card in place (dc5174f); test_a_refill_keeps_the_card took over
+test_ratemods_page.test_mods_group_between_trade_and_stash: the sidebar was regrouped (ad8de1e); test_no_modifiers_group took over
+test_reader.test_a_picture_like_another_entrys_is_kept_by_neither: renamed to test_a_picture_like_another_entry_is_kept_by_neither (72f6ee8)
+test_readmark_small.test_read_mark_is_small: small on Linux only, R211 (dc5174f); test_read_mark_is_small_on_linux took over
+test_readmark_small.test_same_small_box_on_windows_and_linux: Windows has the normal size, R211 (dc5174f); test_windows_keeps_the_normal_alert_size took over
+test_ritual_expensive.test_not_when_its_cells_are_not_all_filled: a cell can be filled by its own art (52860a6); test_with_a_cell_missing_only_a_sure_match_counts took over
+test_screen_setup.test_bug: reports send from the app (e6b8de2, 45a2a00); test_report_send.test_a_failed_send_keeps_the_words_and_shows_the_forum took over
+test_screen_setup.test_idea: reports send from the app (e6b8de2, 45a2a00); test_report_send.test_a_failed_send_keeps_the_words_and_shows_the_forum took over
+test_screen_setup.test_what_is_sent_is_what_is_shown: the copied text took its place (e6b8de2); test_what_is_copied_is_what_is_shown took over
+test_suggest_feature.test_board_down_opens_github: ideas go to Discord, not GitHub (e6b8de2); test_one_press_one_copy_one_open took over
+test_suggest_feature.test_preview_is_what_goes: ideas go to Discord, not GitHub (e6b8de2); test_preview_is_what_is_copied took over
+test_update_game_data.test_schedule_daily_then_weekly: the job runs every day (797ec84); test_schedule_daily took over
