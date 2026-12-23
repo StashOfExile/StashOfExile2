@@ -4041,7 +4041,9 @@ THE "LEARNING" PART
 # this file only checks that the two belong together and starts it.
 import os
 import sys
+import time
 
+T0 = time.perf_counter()        # A141: the start's speed numbers, soe2/core/speed.py
 APP_VERSION = "3.4.12"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -4050,7 +4052,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def main():
     if "--restarted" in sys.argv:                                 # 2.0.0: the app restarted itself (Appearance changes)
         sys.argv.remove("--restarted")
-        import time
         time.sleep(1.2)                                           # let the old window save and close first
     if len(sys.argv) > 2 and sys.argv[1] == "--finish-update":  # 2.29.1: the new exe swaps itself in (no .bat)
         from soe2.updates import finish_update
@@ -4080,7 +4081,10 @@ def main():
         _fail(f"This launcher is version {APP_VERSION}, but the soe2 folder next to it is version {config.APP_VERSION}.\n\n"
               "Use the launcher that came with that folder, or the folder that came with this launcher.")
         return
+    from soe2.core import speed
+    speed.start(T0)
     from soe2.app import main as run
+    speed.mark("imports")
     run()
 
 

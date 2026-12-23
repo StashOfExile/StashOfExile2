@@ -7,6 +7,7 @@ lock button. Callers put their content in .body and get told when the window was
     tk.Text(w.body, ...).pack(fill="both", expand=True)
 """
 import sys
+import time
 import weakref
 import tkinter as tk
 
@@ -1291,6 +1292,8 @@ class OverlayWindow(tk.Toplevel):
                 w, h = max(self.min_size[0], min(w, r - x)), max(self.min_size[1], min(h, b - y))
                 geo = f"{w}x{h}+{x}+{y}"
         if geo:
+            from .core import speed
+            began = time.perf_counter()
             freeze = RESIZE_MODES.get(self.resize_mode, (0, False))[1] and sys.platform == "win32"
             hwnd = None
             try:
@@ -1313,6 +1316,7 @@ class OverlayWindow(tk.Toplevel):
                         u.RedrawWindow(hwnd, None, None, RDW_ALL_NOW)
                     except Exception:
                         buglog.caught()
+                speed.step(self._size.setdefault("times", []), began)
 
     def _resized(self, _e=None):
         final = self._size.pop("final", None)
@@ -1325,6 +1329,8 @@ class OverlayWindow(tk.Toplevel):
             except tk.TclError:
                 pass
         self._resize_apply()                          # (the last size of the drag, before it is reported)
+        from .core import speed
+        speed.resized(self._size.get("times") or [], self.resize_mode)
         self._size.clear()
         self.report()
 

@@ -56,8 +56,7 @@ def bases():
 
 def get(path, params=None, headers=None, timeout=20):
     """GET poe.ninja's path ("/poe2/api/economy/...") -> the requests.Response of the first address that answers.
-    A board that fails (no answer, or anything but 200) hands over to the next; poe.ninja's own answer is returned
-    as it is."""
+    The community server is the only address; when it fails, NinjaDown says so. SOE2_NINJA is for tests."""
     last = None
     tries = bases()
     if not tries:
