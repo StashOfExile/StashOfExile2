@@ -31,7 +31,7 @@ from tkinter import ttk
 
 from . import buglog, gearicon
 from .config import SETTINGS, save_json
-from .style import C, MOD_COL, scroll_region, trade_icon
+from .style import C, MOD_COL, trade_icon
 from .net import SLOW_DOWN, rate_blocked_text
 from .ratewatch import RL_WORD
 
@@ -358,7 +358,7 @@ class PricePopup:
         cv.delete("rates")
         inner = tk.Frame(cv, bg=self.pp_P.get("bg_base", self.pp_P["bg"]))
         cv.create_window(0, 0, window=inner, anchor="nw", width=max(1, cv.winfo_width()), tags=("rates",))
-        inner.bind("<Configure>", lambda e: scroll_region(cv, inner))   # resize-ok: sets the scroll region only
+        inner.bind("<Configure>", lambda e: cv.configure(scrollregion=(0, 0, e.width, e.height)))   # resize-ok: sets the scroll region only
         self.pp_rates = inner
         return inner
 
