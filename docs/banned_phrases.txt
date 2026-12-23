@@ -1,0 +1,30 @@
+# Phrases that never go in text a player reads. Any checker, in any language, can read this file.
+# One phrase a line, three parts split by a tab: a regular expression, an example it finds, what to write instead.
+# Match whole words and ignore case. "-" means the example is left out, because another check reads this file.
+# Allowed all the same: "just now", "just rated", "as soon as", "too soon", "over the game bar", and item names such as Robust Crossbow.
+# tests/test_banned_phrases.py keeps this list and the Python checks the same.
+seamless(ly)?	a seamless setup	cut it
+robust	a robust reader	cut it
+powerful	a powerful search	cut it
+simply	simply press the key	cut it
+just	just press the key	cut it
+easily	easily find a map	cut it
+really	a really fast check	cut it
+please note	please note the price	cut it
+it is important to note	it is important to note the price	cut it
+will appear	your items will appear	No items yet.
+appears? here	the list appears here	No items yet.
+shows? (up )?here	the newest show here	No patch notes yet.
+get started	press the key to get started	name the action
+at\sonce	-	immediately, or at the same time
+change (it|them|this|these|that) later	change it later	cut it
+can be changed later	this can be changed later	cut it
+you can always	you can always undo	cut it
+don'?t worry	don't worry	cut it
+right away	sent right away	the real time, or nothing
+soon	coming soon	the real time, or nothing
+click to	click to close	name the action
+one click	one click: done	cut it
+once [a-z ]{1,20} has	once the board has read it	cut it
+over the game	a card over the game	on the Overlay
+like [\w-]+\.(re|com|net|io|gg|tw|org|ninja|app|dev)	-	say what it does
