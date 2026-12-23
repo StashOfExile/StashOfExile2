@@ -91,6 +91,15 @@ class Boxes(unittest.TestCase):
             self.assertTrue(getattr(c, "_typeahead", False))
             self.assertEqual(int(c.cget("width")), 6)
 
+    def test_quiet_hours_off_hides_its_hours(self):
+        """A146: a switch that is off doesn't leave its own fields on screen."""
+        h = self.h
+        h._gp_pokes(tk.Frame(self.root))
+        on = h.gp_poke_vars["quiet_on"]
+        for want in (False, True, False):
+            on.set(want)
+            self.assertEqual(bool(h.gp_quiet_hours.winfo_manager()), want)
+
 
 if __name__ == "__main__":
     unittest.main()

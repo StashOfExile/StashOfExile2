@@ -439,6 +439,7 @@ class Dashboard(tk.Canvas):
         import webbrowser
         from . import newchip
         from .core import linkscan as LS
+        admin = self._is_admin()
         for i, n in enumerate(rows):
             ry = y + top + i * rh
             if i:
@@ -455,8 +456,10 @@ class Dashboard(tk.Canvas):
             tid = self.create_text(tx, ry + rh / 2, anchor="w", text=n["title"], tags=(tag,),
                                    font=("Segoe UI", 10, "bold underline") if lit else bold, fill=acc if lit else brass)
             if tail:
-                self.create_text(self.bbox(tid)[2], ry + rh / 2, anchor="w", text=" - " + tail, font=plain_f,
-                                 fill=mut, tags=(tag,))
+                late = self.create_text(self.bbox(tid)[2], ry + rh / 2, anchor="w", text=" - " + tail, font=plain_f,
+                                        fill=mut, tags=(tag,))
+                if admin and self.bbox(late)[2] > x1 - 72:   # a narrow page: Hide keeps its place
+                    self.delete(late)
 
             def go(u=n["url"], pinned=n is PN.PINNED):
                 if not pinned:
@@ -467,7 +470,26 @@ class Dashboard(tk.Canvas):
                     LS.want(u, "news")                       # when the scan is on: the next click opens it
                 self.later()
             self.acts[tag] = go
+            if admin and n is not PN.PINNED:                 # A146: GGG took a post down and the list kept it
+                ht = f"pnhide_{i}"
+                self.create_text(x1 - 20, ry + rh / 2, anchor="e", text="Hide", tags=(ht,), fill=acc if self.hover == ht else mut,
+                                 font=("Segoe UI", 10, "underline") if self.hover == ht else plain_f)
+                self.tips[ht] = "Leaves this row out for every user"
+                self.acts[ht] = lambda n=n: self._patch_hide(n)
         return y + h + GAP
+
+    def _patch_hide(self, n):
+        """Admins: Hide on a Patch Notes row."""
+        from tkinter import messagebox
+        from . import patchnotes as PN
+        if not self._is_admin() or not messagebox.askyesno("Hide", f"Hide \"{n['title']}\" for every user?", parent=self):
+            return
+
+        def done(res):
+            if not res[0]:
+                messagebox.showinfo("Hide", str(res[1]), parent=self)
+            self.later()
+        self.app.run_bg(lambda: PN.hide(n["url"]), done)
 
     def _is_admin(self):
         try:

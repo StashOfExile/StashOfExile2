@@ -175,6 +175,40 @@ class PatchBadge(Parts):
         d.redraw()
         self.assertFalse(any(t.endswith(" new") and t.startswith("●") for t in self.texts(d)))
 
+    def test_an_admin_hides_a_post_ggg_took_down(self):
+        """A146, owner: the 1.0.1 notes stayed listed after GGG removed the post."""
+        from unittest import mock
+        from soe2 import patchnotes as PN
+        U = "https://pathofexile2.com/community/post/"
+        have = {"at": 1, "notes": [{"title": "1.0.1 Patch Notes", "url": U + "1", "at": 2},
+                                   {"title": "1.0.0c Hotfix 5", "url": U + "2", "at": 1}]}
+        SETTINGS["patch_new"] = [U + "1", U + "2"]
+        with mock.patch.object(PN, "cached", lambda: have), \
+                mock.patch.object(PN, "save_json", lambda f, d: have.update(d) if f == PN.FILE else None):
+            d = self.page()
+            self.assertNotIn("Hide", self.texts(d), "players never see it")
+            d.app.share_is_admin = lambda: True
+            d.app.run_bg = lambda work, done: done(work())
+            d.redraw()
+            self.assertEqual(self.texts(d).count("Hide"), 2, "each post, not the pinned link")
+            with mock.patch("tkinter.messagebox.askyesno", return_value=False), mock.patch("soe2.board.call") as call:
+                d.acts["pnhide_1"]()
+            call.assert_not_called()
+            with mock.patch("tkinter.messagebox.askyesno", return_value=True), \
+                    mock.patch("tkinter.messagebox.showinfo") as told, \
+                    mock.patch("soe2.board.call", return_value=(False, "down")):
+                d.acts["pnhide_1"]()
+            told.assert_called_once()
+            self.assertEqual(len(have["notes"]), 2, "the board said no: the row stays")
+            with mock.patch("tkinter.messagebox.askyesno", return_value=True), \
+                    mock.patch("soe2.board.call", return_value=(True, {"hidden": 1})) as call:
+                d.acts["pnhide_1"]()
+            call.assert_called_once_with("POST", "/patchnotes/hide", body={"url": U + "1"})
+            d.redraw()
+            self.assertNotIn("1.0.1 Patch Notes", self.texts(d))
+            self.assertIn("1.0.0c Hotfix 5", self.texts(d))
+            self.assertEqual(SETTINGS["patch_new"], [U + "2"], "and it is no longer counted as new")
+
     def test_no_fetch_while_hidden_or_in_the_tray(self):
         from soe2 import patchnotes as PN
         asked = []

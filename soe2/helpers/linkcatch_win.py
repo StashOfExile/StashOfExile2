@@ -113,7 +113,7 @@ def catch(app, data):
             win.sync()
         try:
             from . import linkcatch_box
-            if new:                                  # only a link not in the history yet shows the box
+            if new:                                  # the very first new link shows the box, once ever
                 linkcatch_box.new_links(app)
             else:
                 linkcatch_box.refresh(app)
