@@ -204,6 +204,8 @@ def act_order(key):
     keys = [a.get("key") for a in acts()]
     if key in keys:
         return keys.index(key)
+    if is_interlude(key) and "4" in keys:                 # A143: the interludes left with 1.0. A run saved in one
+        return keys.index("4")                            # counts as Act 4, so Act 5 closes it like any act
     return len(keys) + (int(key) if str(key).isdigit() else 0)
 
 
@@ -830,7 +832,7 @@ def _enter(run, name, area_id, level, ts, id_act=None):
         run["fight"] = None
     out = "zone"
     prev = run.get("act")
-    if is_interlude(prev) and key != prev and town and not is_interlude(key):
+    if is_interlude(prev) and act(prev) and key != prev and town and not is_interlude(key):
         # Kingsmarch while you're on an interlude: the hub, not Act IV again (nothing closes, the act stays)
         run["zone"], run["here"], run["zone_level"], run["hub"] = name, None, int(level or 0), name
         run["unknown"] = None
@@ -1020,6 +1022,8 @@ def line(run=None):
     if not active(run):
         return None
     key = run["act"]
+    if act(key) is None and is_interlude(key):            # A143: a run saved in an interlude, gone since 1.0
+        return None
     rows = steps(key, run)
     cur = _here_index(run, key, rows)
     here = rows[cur] if cur is not None else None

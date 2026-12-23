@@ -1,9 +1,9 @@
 {
  "schema": 2,
- "revision": 4,
+ "revision": 5,
  "style": 2,
- "patch": "0.5",
- "name": "0.5 - Acts I-IV and the three interludes",
+ "patch": "1.0",
+ "name": "1.0 - Acts I to VI",
  "note": "The guide pack for the Campaign Helper. Hand-written: each step's 'do' (style 2: written whole - verb first, the target, what you get, '→ where next', at most 70 characters; the app adds nothing to it), 'back' (coming back to a zone after a later step), the tips, the rewards and the vendor searches. 'ids': the game's area ids (matched before the name). 'early_ids': a first visit to the zone that has nothing to do yet. 'side': a detour off the story path (Speedrun keeps it only with its own 'speed' text). 'speed' / 'rush': the Speedrun and Rush (carry) texts - skip: left out. 'optional': shown only with Optional zones on. 'boss': who the zone's fight is with. 'last': the act's last boss (its death ends the act). 'island' (a 'hub' act): sailed to from the town, in any order. 'cues': the game's own dialogue lines in Client.txt per area id (s = a boss fight began, d = the boss is down, q = a quest moved on). A reward's 'cue': the area whose d line proves it; 'town': the NPC who gives it (asked once in town).",
  "acts": [
   {"key": "1", "name": "Act I", "prefix": "G1", "town": "Clearfell Encampment", "steps": [
@@ -12,11 +12,11 @@
    {"zone": "Clearfell", "ids": ["G1_2"], "do": "Kill Beira of the Rotten Pack (+10% cold res) → The Grelwood", "rush": {"do": "Bring them in for Beira (their +10% cold res) → The Grelwood"}, "boss": "Beira of the Rotten Pack", "tip": "The Mud Burrow is a side zone: skip it."},
    {"zone": "The Mud Burrow", "ids": ["G1_3"], "do": "Optional: kill the Devourer (XP only) → back to Clearfell", "side": true, "speed": {"skip": true}, "rush": {"skip": true}},
    {"zone": "The Grelwood", "ids": ["G1_4"], "do": "Tag the waypoint, find Una at the Tree of Souls → The Red Vale", "rush": {"do": "They tag the waypoint and talk to Una at the Tree → The Red Vale"}, "back": "Place the 3 Runed Spikes at the Tree's seals → The Grim Tangle", "back_after": ["The Red Vale"], "tip": "Witch Hut cauldron: a free flask (Full only)."},
-   {"zone": "The Red Vale", "ids": ["G1_5"], "do": "Light 3 obelisks, kill the Rust King, take the spikes → Grelwood", "rush": {"do": "Kill the Rust King with them; they take the spikes → Grelwood"}, "boss": "the Rust King", "tip": "The spikes go back to the Tree of Souls in the Grelwood."},
+   {"zone": "The Red Vale", "ids": ["G1_5"], "do": "Light 3 obelisks, kill the Rust King, take the girdles → town: Renly", "rush": {"do": "Kill the Rust King with them; they take 3 girdles → town: Renly"}, "boss": "the Rust King", "tip": "Renly turns the girdles into the 3 Runed Spikes for the Grelwood."},
    {"zone": "The Grim Tangle", "ids": ["G1_6"], "do": "Kill Ervig, the Rotted Druid → Cemetery of the Eternals", "speed": {"do": "Run straight through, skip Ervig → Cemetery of the Eternals"}, "rush": {"do": "Run them straight through → Cemetery of the Eternals"}},
    {"zone": "Cemetery of the Eternals", "ids": ["G1_7"], "do": "Talk to Lachlann at the gate → Tomb and Mausoleum (any order)", "rush": {"do": "They talk to Lachlann; clear Tomb and Mausoleum with them"}, "back": "Give Lachlann both keys, kill him → The Hunting Grounds", "back_after": ["Tomb of the Consort", "Mausoleum of the Praetor"], "boss": "Lachlann", "tip": "Done when Lachlann says 'Together... at last...'."},
    {"zone": "Tomb of the Consort", "ids": ["G1_9"], "do": "Kill Asinia, take her key piece → back to the Cemetery", "rush": {"do": "Kill Asinia with them; they take her key → the Cemetery"}, "boss": "Asinia"},
-   {"zone": "Mausoleum of the Praetor", "ids": ["G1_8"], "do": "Kill Draven, take his key piece → back to the Cemetery", "rush": {"do": "Kill Draven with them; they take his key → the Cemetery"}, "boss": "Draven", "tip": "Speedrun: skip the hidden cache."},
+   {"zone": "Mausoleum of the Praetor", "ids": ["G1_8"], "do": "Kill Draven (key), Sanguar Acolyte (league hammer) → the Cemetery", "speed": {"do": "Kill Draven, take his key piece → back to the Cemetery"}, "rush": {"do": "Kill Draven with them; they take his key → the Cemetery"}, "boss": "Draven", "tip": "League only: the lever near a checkpoint opens the Blood Basin room. Take the Reforging Hammer to Varric in town for his Reforging Bench. Speedrun: skip the hidden cache."},
    {"zone": "The Hunting Grounds", "ids": ["G1_11"], "do": "Kill the Crowbell (+2 points), tag the waypoint → Freythorn", "rush": {"do": "Kill the Crowbell with them (their +2 points) → Freythorn"}, "boss": "the Crowbell", "tip": "Tag the Ogham Farmlands waypoint too."},
    {"zone": "Freythorn", "ids": ["G1_12"], "do": "Do the 3 rituals, kill the King in the Mists (+30 spirit)", "side": true, "speed": {"do": "Do the 3 rituals, kill the King in the Mists (+30 spirit)"}, "rush": {"do": "Clear the rituals, kill the King with them (their +30 spirit)"}, "boss": "the King in the Mists", "tip": "Skip the Ominous Altars. Then take the waypoint to Ogham Farmlands."},
    {"zone": "Ogham Farmlands", "ids": ["G1_13_1"], "do": "Grab Una's Lute from the box (+2 points at Una) → Ogham Village", "rush": {"do": "They grab Una's Lute (+2 points at Una) → Ogham Village"}, "tip": "The box is before the farms. The +2 points come when you hand it to Una in town."},
@@ -26,11 +26,11 @@
   ], "tip": "Check the vendors for 15% movement speed boots from about level 16."},
   {"key": "2", "name": "Act II", "prefix": "G2", "town": "The Ardura Caravan", "steps": [
    {"zone": "Vastiri Outskirts", "ids": ["G2_1"], "do": "Kill Rathbreaker → The Ardura Caravan", "speed": {"do": "Run past the packs, kill Rathbreaker → The Ardura Caravan"}, "rush": {"do": "Kill Rathbreaker with them; they talk to Zarka → Caravan"}, "boss": "Rathbreaker"},
-   {"zone": "The Ardura Caravan", "ids": ["G2_town"], "do": "Talk to Zarka and Asala, open the desert map → Mawdun Quarry", "town": true, "rush": {"do": "Wait while they talk to the NPCs → desert map: Mawdun Quarry"}, "back": "Hand in quests, then pick the next spot on the desert map"},
+   {"zone": "The Ardura Caravan", "ids": ["G2_town"], "do": "Talk to the Hooded One and Asala twice → The Halani Gates", "town": true, "rush": {"do": "Wait while they talk to the NPCs → desert map: Halani Gates"}, "back": "Hand in quests, then pick the next spot on the desert map"},
+   {"zone": "The Halani Gates", "ids": ["G2_3", "G2_3a", "G2_3s"], "do": "Run to the gate, talk to Asala → portal to the Caravan", "rush": {"do": "They talk to Asala at the gate → portal to the Caravan"}, "boss": "Jamanra, the Risen King", "tip": "The first visit is only the gate. You come back through Traitor's Passage.", "back": "Guard Asala at all 3 gates, beat Jamanra → Caravan: Zarka", "back_after": ["Traitor's Passage"]},
    {"zone": "Mawdun Quarry", "ids": ["G2_10_1"], "do": "Run through to the Mawdun Mine entrance → Mawdun Mine", "rush": {"do": "Run them through → Mawdun Mine"}},
    {"zone": "Mawdun Mine", "ids": ["G2_10_2"], "do": "Kill Rudja, open Risu's cage → Traitor's Passage", "rush": {"do": "Kill Rudja with them; they open Risu's cage → Traitor's Passage"}, "boss": "Rudja", "tip": "Done when Risu says 'Winds praise you!'."},
    {"zone": "Traitor's Passage", "ids": ["G2_2"], "do": "Kill Balbala, the Traitor (her Barya) → The Halani Gates", "speed": {"do": "Run through, skip Balbala → The Halani Gates"}, "rush": {"do": "They tag the waypoint; run through → The Halani Gates"}, "boss": "Balbala", "tip": "Speedrun skips Balbala: the Deshar Barya is better."},
-   {"zone": "The Halani Gates", "ids": ["G2_3", "G2_3a"], "do": "Guard Asala at all 3 gates, beat Jamanra → Caravan: Zarka", "rush": {"do": "They summon Asala; open 3 gates, beat Jamanra with them"}, "boss": "Jamanra, the Risen King", "tip": "After it Asala says 'return to the caravan and entreat Zarka'."},
    {"zone": "Trial of the Sekhemas", "ids": ["G2_13"], "do": "Optional now: your 1st ascendancy (2 points) - it needs a Barya", "optional": true, "speed": {"do": "Skip now: come back at about level 28 with Deshar's Barya"}, "rush": {"do": "Skip now (an 8-point carry needs a level 75+ Barya)"}},
    {"zone": "Mastodon Badlands", "ids": ["G2_5_1"], "do": "Run to the Bone Pits entrance → The Bone Pits", "rush": {"do": "Run them to the Bone Pits entrance → The Bone Pits"}, "tip": "The Well of Souls is in the Lightless Passage (side)."},
    {"zone": "The Bone Pits", "ids": ["G2_5_2"], "do": "Kill hyenas for the Sun Clan Relic, then Iktab and Ekbab → Keth", "rush": {"do": "Kill hyenas till the relic drops (they take it), then Iktab"}, "boss": "Iktab and Ekbab"},
@@ -39,7 +39,7 @@
    {"zone": "Buried Shrines", "ids": ["G2_4_3"], "do": "Kill Azarian, take the Essence of Water → Valley of the Titans", "rush": {"do": "Kill Azarian with them; they take the Essence → Valley"}, "boss": "Azarian", "tip": "Speedrun: skip the offering shrine and sarcophagus."},
    {"zone": "Valley of the Titans", "ids": ["G2_6"], "do": "Place both relics at the altar (charm slot) → The Titan Grotto", "rush": {"do": "They take the medallion, place both relics → Titan Grotto"}},
    {"zone": "The Titan Grotto", "ids": ["G2_7"], "do": "Kill Zalmarath, take the Flame Ruby → town, Deshar", "rush": {"do": "Kill Zalmarath with them; they take the Ruby → town, Deshar"}, "boss": "Zalmarath"},
-   {"zone": "Deshar", "ids": ["G2_8"], "do": "Take the Final Letter to Shambrin (+2 points) → Path of Mourning", "speed": {"do": "Take the Final Letter (+2 at Shambrin), kill the Watchful Twins"}, "rush": {"do": "They take the Final Letter; kill the Twins with them (Barya)"}, "tip": "The Watchful Twins drop the level 28 Barya for the Sekhemas trial."},
+   {"zone": "Deshar", "ids": ["G2_8", "G2_8a"], "do": "Take the Final Letter to Shambrin (+2 points) → Path of Mourning", "speed": {"do": "Take the Final Letter (+2 at Shambrin), kill the Watchful Twins"}, "rush": {"do": "They take the Final Letter; kill the Twins with them (Barya)"}, "tip": "The Watchful Twins drop the level 28 Barya for the Sekhemas trial."},
    {"zone": "Path of Mourning", "ids": ["G2_9_1"], "do": "Run through to the Spires → The Spires of Deshar", "rush": {"do": "Run them through → The Spires of Deshar"}},
    {"zone": "The Spires of Deshar", "ids": ["G2_9_2"], "do": "Pray at the Sisters shrine (+10% lightning), kill Tor Gul", "rush": {"do": "They pray at the Sisters shrine (+10% lightning); kill Tor Gul"}, "boss": "Tor Gul", "tip": "Then on to the Dreadnought."},
    {"zone": "The Dreadnought", "ids": ["G2_12", "G2_12_1", "G2_12_2"], "do": "Kill Jamanra, the Abomination → Asala; sail to Act III", "rush": {"do": "They tag the waypoint; kill Jamanra with them → Act III"}, "boss": "Jamanra, the Abomination", "last": true, "tip": "Done when Asala says 'It is done.'"}
@@ -57,14 +57,14 @@
    {"zone": "The Matlan Waterways", "ids": ["G3_2_2"], "do": "Step on every pressure plate, pull the big lever → Drowned City", "rush": {"do": "Hit every plate and the big lever with them → Drowned City"}, "tip": "The Azak Bog (+30 spirit) is off this zone."},
    {"zone": "The Azak Bog", "ids": ["G3_7"], "do": "Kill Ignagduk, the Bog Witch (+30 spirit) → back to the Waterways", "rush": {"do": "They summon Servi; kill Ignagduk with them (their +30 spirit)"}, "boss": "Ignagduk"},
    {"zone": "The Drowned City", "ids": ["G3_8"], "do": "Tag the waypoint, run through → Apex of Filth", "rush": {"do": "They summon Oswald; run them through → Apex of Filth"}},
-   {"zone": "The Molten Vault", "ids": ["G3_9"], "do": "Kill Mektul for the Reforging Bench (1st character/league)", "side": true, "speed": {"do": "1st character this league only: kill Mektul (Reforging Bench)"}, "rush": {"do": "Their 1st character/league: kill Mektul with them (Bench)"}, "boss": "Mektul"},
+   {"zone": "The Molten Vault", "ids": ["G3_9"], "do": "Kill Mektul for the Forgemaster's Bench (1st character/league)", "side": true, "speed": {"do": "1st character this league only: kill Mektul (Forgemaster's Bench)"}, "rush": {"do": "Their 1st character/league: kill Mektul with them (Bench)"}, "boss": "Mektul"},
    {"zone": "Apex of Filth", "ids": ["G3_11"], "do": "Kill the Queen of Filth, take the Temple Door Idol → Temple", "speed": {"do": "Kill the Queen of Filth, skip the cauldron → Temple of Kopec"}, "rush": {"do": "Kill the Queen with them; they take the Temple Door Idol"}, "boss": "the Queen of Filth"},
    {"zone": "Temple of Kopec", "ids": ["G3_12"], "do": "Kill Ketzuli, wait for the apex to open → Utzaal", "rush": {"do": "Kill Ketzuli with them; they summon Alva, tag the waypoint"}, "boss": "Ketzuli", "tip": "Alva works out the runes; done when she says 'It.. worked!?'."},
    {"zone": "Utzaal", "ids": ["G3_14"], "do": "Kill Viper Napuatzi, then Goliaths for the Sacrificial Heart", "rush": {"do": "Kill Napuatzi, then Goliaths till the Heart drops (they take it)"}, "boss": "Viper Napuatzi", "tip": "Then on to Aggorat."},
    {"zone": "Aggorat", "ids": ["G3_16"], "do": "Offer the Sacrificial Heart at the altar (+2 points)", "rush": {"do": "They take the dagger, offer the heart at the altar (+2)"}, "tip": "Then on to the Black Chambers."},
    {"zone": "The Black Chambers", "ids": ["G3_17"], "do": "Kill Doryani in the far chamber → town portal, Act IV", "rush": {"do": "Kill Doryani with them; they talk to him → town portal"}, "boss": "Doryani", "last": true, "tip": "Done when Doryani says 'Ugh... how could this happen...?'."}
   ], "tip": "Trial of Chaos gives 2 more ascendancy points."},
-  {"key": "4", "name": "Act IV", "prefix": "G4", "town": "Kingsmarch", "hub": true, "steps": [
+  {"key": "4", "name": "Act IV", "prefix": "G4", "town": "Kingsmarch", "steps": [
    {"zone": "Kingsmarch", "ids": ["G4_town"], "do": "Talk to Makoru, sail to an island → Isle of Kin", "town": true, "rush": {"do": "Wait while they talk to the NPCs and Makoru, then sail"}, "back": "Hand in, then sail to an island you haven't done"},
    {"zone": "Plunder's Point", "ids": ["G4_13"], "do": "Optional: set Dannig's charges, detonate → Kingsmarch", "optional": true},
    {"zone": "Isle of Kin", "ids": ["G4_1_1"], "do": "Run to the Volcanic Warrens (Flayed Sailor: map piece)", "island": true, "speed": {"do": "Run to the Volcanic Warrens, skip the Primal Arena"}, "rush": {"do": "They click the Flayed Sailor (map piece); run to the Warrens"}},
@@ -82,36 +82,38 @@
    {"zone": "Arastas", "ids": ["G4_8b"], "do": "Kill Torvian, Hand of the Saviour → The Excavation", "speed": {"do": "Skip the bells, go straight to Torvian → The Excavation"}, "rush": {"do": "They tag the waypoint; kill Torvian with them"}, "early_ids": ["G4_8a"], "early": "Early visit: nothing to do here yet → Kingsmarch", "boss": "Torvian", "tip": "Your first, peaceful visit to Arastas is a different zone (G4_8a)."},
    {"zone": "Excavation", "ids": ["G4_10"], "do": "Kill Benedictus, watch the scene → Ngakanu", "rush": {"do": "Kill Benedictus with them; they talk to the Hooded One"}, "boss": "Benedictus"},
    {"zone": "Ngakanu", "ids": ["G4_11_1b"], "do": "Run to the Heart of the Tribe (skip the Mad Butcher)", "rush": {"do": "They talk to Kaimana (boon); run them to the Heart"}, "early_ids": ["G4_11_1a"], "early": "Early visit: the guards keep you out → Kingsmarch", "tip": "Your first visit (G4_11_1a) the guards turn you away."},
-   {"zone": "Heart of the Tribe", "ids": ["G4_11_2"], "do": "Kill Tavakai (3 forms) → Kingsmarch: the Hooded One", "rush": {"do": "Kill Tavakai (3 forms) with them → Kingsmarch"}, "boss": "Tavakai", "last": true, "tip": "Done when Tavakai says 'What... what have I done?'."}
-  ], "tip": "Aim for 25% boots by about level 46. The islands go in any order."},
-  {"key": "i1", "name": "Curse of Holten", "prefix": "P1", "town": "The Refuge", "steps": [
-   {"zone": "The Refuge", "ids": ["P1_Town"], "do": "Talk to Renly → Scorched Farmlands", "town": true, "back": "Hand in quests → back to your waypoint"},
-   {"zone": "Scorched Farmlands", "ids": ["P1_1"], "do": "Kill Isolde and Heldra (they team up) → Stones of Serle", "rush": {"do": "Kill Isolde and Heldra with them → Stones of Serle"}, "boss": "Isolde and Heldra"},
-   {"zone": "Stones of Serle", "ids": ["P1_2"], "do": "Light the 6 megaliths, kill Siora → The Blackwood", "rush": {"do": "Light the 6 megaliths, kill Siora with them → The Blackwood"}, "boss": "Siora"},
-   {"zone": "The Blackwood", "ids": ["P1_3"], "do": "Run through to Holten (Omen altars: optional)", "rush": {"do": "Run them through to Holten"}},
-   {"zone": "Holten", "ids": ["P1_4"], "do": "Run to Wolvenhold (the Soul of the Ferryman sells runes)", "rush": {"do": "Run them through to Wolvenhold"}},
-   {"zone": "Wolvenhold", "ids": ["P1_5"], "do": "Kill Oswin, take the Warden's Ledger (+2 points)", "rush": {"do": "Kill Oswin with them (their +2 points)"}, "boss": "Oswin"},
-   {"zone": "Holten Estate", "ids": ["P1_6"], "do": "Kill Thane Wulfric and Lady Elswyth → The Refuge", "rush": {"do": "Kill Wulfric and Elswyth with them → The Refuge"}, "boss": "Thane Wulfric and Lady Elswyth"}
-  ], "tip": "An interlude: do the three in any order."},
-  {"key": "i2", "name": "The Stolen Barya", "prefix": "P2", "town": "The Khari Bazaar", "steps": [
-   {"zone": "The Khari Bazaar", "ids": ["P2_Town"], "do": "Talk to Asala and Risu → The Khari Crossing", "town": true, "back": "Hand in quests (Risu: +2 points) → back to your waypoint"},
-   {"zone": "The Khari Crossing", "ids": ["P2_1"], "do": "Kill Akthi and Anundr, use the Molten Shrine (+5% life)", "rush": {"do": "Kill Akthi and Anundr with them; they use the Molten Shrine"}, "boss": "Akthi and Anundr", "tip": "Risu in town gives +2 points after."},
-   {"zone": "Pools of Khatal", "ids": ["P2_2"], "do": "Run through to the Sel Khari Sanctuary", "rush": {"do": "Run them through to the Sanctuary"}},
-   {"zone": "Sel Khari Sanctuary", "ids": ["P2_3"], "do": "Kill Elzarah, the Cobra Lord → The Galai Gates", "rush": {"do": "Kill Elzarah with them → The Galai Gates"}, "boss": "Elzarah"},
-   {"zone": "The Galai Gates", "ids": ["P2_5"], "do": "Kill Vornas, the Fell Flame → Qimah", "rush": {"do": "Kill Vornas with them → Qimah"}, "boss": "Vornas"},
-   {"zone": "Qimah", "ids": ["P2_6"], "do": "Pick a Seven Pillars boon (not Alima's Disgrace)", "rush": {"do": "They tag the waypoint and pick a Seven Pillars boon"}, "tip": "Tabana's Boon = +5% all resistances."},
-   {"zone": "Qimah Reservoir", "ids": ["P2_7"], "do": "Kill Azmadi, the Faridun Prince → The Khari Bazaar", "rush": {"do": "Kill Azmadi with them → The Khari Bazaar"}, "boss": "Azmadi", "last": true}
-  ], "tip": "An interlude: do the three in any order."},
-  {"key": "i3", "name": "Doryani's Contingency", "prefix": "P3", "town": "The Glade", "steps": [
-   {"zone": "The Glade", "ids": ["P3_Town"], "do": "Talk to Doryani and Hilda → Ashen Forest", "town": true, "back": "Hand in quests (Hilda: the Icy Tusks) → back to your waypoint"},
-   {"zone": "Ashen Forest", "ids": ["P3_1"], "do": "Run through to Kriar Village", "rush": {"do": "Run them through to Kriar Village"}},
-   {"zone": "Kriar Village", "ids": ["P3_2"], "do": "Kill Lythara, take the Gemcrust Skull (+40 spirit)", "rush": {"do": "Kill Lythara with them (their +40 spirit)"}, "boss": "Lythara"},
-   {"zone": "Glacial Tarn", "ids": ["P3_3"], "do": "Run through to the Howling Caves", "rush": {"do": "Run them through to the Howling Caves"}},
-   {"zone": "Howling Caves", "ids": ["P3_4"], "do": "Kill the Yeti, give Hilda the Icy Tusks (+2 points)", "rush": {"do": "Kill the Yeti with them; they give Hilda the Tusks (+2)"}, "boss": "the Abominable Yeti"},
-   {"zone": "Kriar Peaks", "ids": ["P3_5"], "do": "Talk to Elder Madox: pick a free unique", "rush": {"do": "They tag the waypoint and take Elder Madox's gift"}},
-   {"zone": "Etched Ravine", "ids": ["P3_6"], "do": "Kill Stormgore → The Cuachic Vault", "rush": {"do": "Kill Stormgore with them → Cuachic Vault"}, "boss": "Stormgore"},
-   {"zone": "The Cuachic Vault", "ids": ["P3_7"], "do": "Kill Zolin and Zelina → Kingsmarch: Hooded One (+2)", "rush": {"do": "Kill Zolin and Zelina with them → Kingsmarch (+2)"}, "boss": "Zolin and Zelina"}
-  ], "tip": "An interlude: do the three in any order. Then talk to the Hooded One in Kingsmarch for 2 more points."}
+   {"zone": "Heart of the Tribe", "ids": ["G4_11_2"], "do": "Kill Tavakai (3 forms) → Kingsmarch: Makoru, Act V", "rush": {"do": "Kill Tavakai (3 forms) with them → Kingsmarch: Act V"}, "boss": "Tavakai", "last": true, "tip": "Done when Tavakai says 'What... what have I done?'."}
+  ], "hub": true, "tip": "Aim for 25% boots by about level 46. The islands go in any order."},
+  {"key": "5", "name": "Act V", "prefix": "G5", "town": "The Hideaway", "steps": [
+   {"zone": "Oriath Harbour", "ids": ["G5_1"], "do": "Talk to the Hooded One, kill Odyg → The Hideaway", "speed": {"do": "Skip the chapel and the boat, kill Odyg → The Hideaway"}, "rush": {"do": "They talk to the Hooded One; kill Odyg with them → The Hideaway"}, "boss": "Odyg", "tip": "The Admiral in the chapel drops the key to a chest on a boat."},
+   {"zone": "The Hideaway", "ids": ["G5_town"], "do": "Talk to Cedrus, the Hooded One and Elwynian → the Slums", "rush": {"do": "Wait while they talk to Cedrus and Elwynian → the Slums"}, "town": true, "back": "Hand in quests, then go back to your waypoint", "tip": "Ask Elwynian about the well."},
+   {"zone": "Slums of Theopolis", "ids": ["G5_2"], "do": "Kill Ursea, Matron of the Slumborn → The Cisterns", "rush": {"do": "Kill Ursea with them → The Cisterns"}, "boss": "Ursea", "tip": "The Slums have no waypoint."},
+   {"zone": "The Cisterns", "ids": ["G5_3_1"], "do": "Destroy the roach nests (+5% life), kill the Vermin Lord → Plaza", "rush": {"do": "They destroy the roach nests (+5% life); kill the Vermin Lord"}, "boss": "the Vermin Lord", "tip": "The +5% life is the vial you drink after the nests are gone."},
+   {"zone": "Plaza of Patrons", "ids": ["G5_5"], "do": "Tag the Eternal Pantheon waypoint → The Grand Arena", "rush": {"do": "They tag the Eternal Pantheon waypoint → The Grand Arena"}, "tip": "The Profane Colossus at the fountain is optional."},
+   {"zone": "The Grand Arena", "ids": ["G5_6"], "do": "Kill Thrax, free Veronica → town: Cedrus (+2 points)", "rush": {"do": "Kill Thrax with them → town: they talk to Cedrus (+2 points)"}, "boss": "Thrax", "tip": "The +2 points come as a book in the Hideaway."},
+   {"zone": "Eternal Pantheon", "ids": ["G5_7"], "do": "Bring the Hooded One and Cedrus to Innocence → The Hallowed Tombs", "speed": {"do": "Skip Phanos and the statues, meet Innocence → The Hallowed Tombs"}, "rush": {"do": "They bring the Hooded One and Cedrus to Innocence → the Tombs"}, "tip": "The statue puzzle opens a chest."},
+   {"zone": "The Hallowed Tombs", "ids": ["G5_8_1"], "do": "Tag the Gardens of Cecilia waypoint → Blighted Crypt", "rush": {"do": "They tag the Gardens of Cecilia waypoint → Blighted Crypt"}},
+   {"zone": "Blighted Crypt", "ids": ["G5_8_2"], "do": "Kill the Heart of the Blight, use its skull (+40 spirit) → Gardens", "speed": {"do": "Kill the Heart of the Blight, use its skull (+40 spirit) → Gardens"}, "rush": {"do": "Kill the Heart with them; they use the skull (+40 spirit)"}, "side": true, "boss": "the Heart of the Blight", "tip": "Talk to Elwynian after it for a skill gem."},
+   {"zone": "Gardens of Cecilia", "ids": ["G5_9"], "do": "Run through, the maze is optional → Fallen Estates", "rush": {"do": "Run them through → Fallen Estates"}},
+   {"zone": "Fallen Estates", "ids": ["G5_10"], "do": "Find Cedrus and Elwynian, tag the Estate → Den of Pleasure", "rush": {"do": "They find Cedrus, tag the Estate waypoint → Den of Pleasure"}, "tip": "Valora's Diary shows where the Den of Pleasure is."},
+   {"zone": "Den of Pleasure", "ids": ["G5_4"], "do": "Kill Armando, take his book (+2 points) → the Estate", "speed": {"do": "Kill Armando, take his book (+2 points) → the Estate"}, "rush": {"do": "Kill Armando with them; they take his book (+2 points)"}, "side": true, "boss": "Armando"},
+   {"zone": "Estate of the High Templar", "ids": ["G5_11"], "do": "Put the 4 busts on their plinths, kill Siro → The Undercroft", "rush": {"do": "They place the 4 busts; kill Siro with them → The Undercroft"}, "boss": "Siro", "tip": "Two busts are on each floor."},
+   {"zone": "The Undercroft", "ids": ["G5_12"], "do": "Run through → Cradle of the Nine", "rush": {"do": "Run them through → Cradle of the Nine"}, "tip": "Rafe, in the prison, starts The Rat Eater. It's optional."},
+   {"zone": "Cradle of the Nine", "ids": ["G5_13"], "do": "Talk to Essie, kill Paulius → The Procession Hall", "rush": {"do": "They talk to Essie; kill Paulius with them → Procession Hall"}, "boss": "Paulius"},
+   {"zone": "The Procession Hall", "ids": ["G5_14"], "do": "Kill Nero → Noble Terraces", "rush": {"do": "Kill Nero with them → Noble Terraces"}, "boss": "Nero"},
+   {"zone": "Noble Terraces", "ids": ["G5_15"], "do": "Kill Magnus, pull the lever → Square of the Saviour", "rush": {"do": "Kill Magnus with them, pull the lever → Square of the Saviour"}, "boss": "Magnus"},
+   {"zone": "Square of the Saviour", "ids": ["G5_16"], "do": "Kill Lumerius (2 forms) → All That Remains, Act VI", "rush": {"do": "Kill Lumerius (2 forms) with them → All That Remains"}, "boss": "Lumerius", "last": true}
+  ], "tip": "4 passive points, 40 spirit and 5% life to get here."},
+  {"key": "6", "name": "Act VI", "prefix": "G6", "town": "All That Remains", "steps": [
+   {"zone": "All That Remains", "ids": ["G6_town"], "do": "Talk to the Hooded One, tag the waypoint → Corrupted Expanse", "rush": {"do": "Wait while they talk to the Hooded One → Corrupted Expanse"}, "town": true, "back": "Go back to Corrupted Expanse"},
+   {"zone": "Corrupted Expanse", "ids": ["G6_1"], "do": "Talk to the Hooded One, then find the 3 dreams, in any order", "rush": {"do": "They talk to the Hooded One; find the 3 dreams with them"}, "back": "All 3 dreams done: talk to the Hooded One → Oriana's Dream", "back_after": ["Asala's Dream", "Doryani's Dream", "Tavakai's Dream"]},
+   {"zone": "Asala's Dream", "ids": ["G6_2"], "do": "Kill Asala, open the cocoon, talk to Asala → the Expanse", "rush": {"do": "Kill Asala with them; they open the cocoon → the Expanse"}, "boss": "Asala", "tip": "Kaladi, down the stairs, gives a choice of unique item."},
+   {"zone": "Doryani's Dream", "ids": ["G6_3"], "do": "Kill Doryani, open the cocoon, talk to Doryani → the Expanse", "rush": {"do": "Kill Doryani with them; they open the cocoon → the Expanse"}, "boss": "Doryani"},
+   {"zone": "Tavakai's Dream", "ids": ["G6_4"], "do": "Kill Tavakai, open the cocoon, talk to Tavakai → the Expanse", "rush": {"do": "Kill Tavakai with them; they open the cocoon → the Expanse"}, "boss": "Tavakai"},
+   {"zone": "Oriana's Dream", "ids": ["G6_5"], "do": "Kill Oriana, take her book (+2 points) → Domain of the Beast", "rush": {"do": "Kill Oriana with them; they take her book (+2 points)"}, "boss": "Oriana"},
+   {"zone": "Domain of the Beast", "ids": ["G6_6_1"], "do": "Run to the Nexus → Nexus of Nightmare", "rush": {"do": "Run them to the Nexus → Nexus of Nightmare"}},
+   {"zone": "Nexus of Nightmare", "ids": ["G6_6_2"], "do": "Kill the Beast, talk to Doryani (+2 points) → Ziggurat Refuge", "rush": {"do": "Kill the Beast with them; they talk to Doryani (+2 points)"}, "boss": "the Beast", "last": true, "tip": "The last +2 points come from Doryani in the Ziggurat Refuge."}
+  ], "tip": "The three dreams go in any order. 4 passive points to get here."}
  ],
  "rewards": [
   {"id": "a1_beira", "act": "1", "zone": "Clearfell", "what": "Beira of the Rotten Pack", "gives": "+10% cold resistance", "kind": "res_cold", "amount": 10, "speed": true},
@@ -133,13 +135,12 @@
   {"id": "a4_yama", "act": "4", "zone": "Halls of the Dead", "what": "Yama the White", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "cue": "G4_4_2"},
   {"id": "a4_goddess", "act": "4", "zone": "Abandoned Prison", "what": "The Goddess of Justice", "gives": "flask recovery, swappable", "kind": "other", "amount": 1},
   {"id": "a4_omniphobia", "act": "4", "zone": "Journey's End", "what": "Omniphobia, Fear Manifest", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "town": "Talk to Tujen after the fight"},
-  {"id": "i1_oswin", "act": "i1", "zone": "Wolvenhold", "what": "Oswin, the Dread Warden", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true},
-  {"id": "i2_risu", "act": "i2", "zone": "The Khari Crossing", "what": "Akthi and Anundr", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "town": "Talk to Risu in the Khari Bazaar"},
-  {"id": "i2_molten", "act": "i2", "zone": "The Khari Crossing", "what": "The Molten One's Gift", "gives": "+5% maximum life", "kind": "life_pct", "amount": 5, "speed": true},
-  {"id": "i2_pillars", "act": "i2", "zone": "Qimah", "what": "The Seven Pillars", "gives": "a boon, swappable", "kind": "other", "amount": 1, "speed": true},
-  {"id": "i3_lythara", "act": "i3", "zone": "Kriar Village", "what": "Lythara, the Wayward Spear", "gives": "+40 spirit", "kind": "spirit", "amount": 40, "speed": true, "cue": "P3_2"},
-  {"id": "i3_yeti", "act": "i3", "zone": "Howling Caves", "what": "The Abominable Yeti", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "town": "Give Hilda the Icy Tusks"},
-  {"id": "i3_hooded", "act": "i3", "zone": "The Cuachic Vault", "what": "The Hooded One, after Doryani's Contingency", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "town": "Talk to the Hooded One in Kingsmarch"}
+  {"id": "a5_roach", "act": "5", "zone": "The Cisterns", "what": "The roach nests", "gives": "+5% maximum life", "kind": "life_pct", "amount": 5, "speed": true},
+  {"id": "a5_thrax", "act": "5", "zone": "The Grand Arena", "what": "Thrax and Veronica", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "town": "Talk to Cedrus and Elwynian after the Arena"},
+  {"id": "a5_blight", "act": "5", "zone": "Blighted Crypt", "what": "The Heart of the Blight", "gives": "+40 spirit", "kind": "spirit", "amount": 40, "speed": true},
+  {"id": "a5_armando", "act": "5", "zone": "Den of Pleasure", "what": "Armando, the Showman", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "cue": "G5_4"},
+  {"id": "a6_oriana", "act": "6", "zone": "Oriana's Dream", "what": "Oriana, the Fractured", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "cue": "G6_5"},
+  {"id": "a6_doryani", "act": "6", "zone": "Nexus of Nightmare", "what": "Doryani, after the Beast", "gives": "+2 passive points", "kind": "points", "amount": 2, "speed": true, "town": "Talk to Doryani in the Ziggurat Refuge"}
  ],
  "cues": {
   "G1_1": [["s", "The Bloated Miller", "Split you!"], ["d", "Mortimer", "Well done! Please come inside."]],
@@ -166,9 +167,16 @@
   "G4_7": [["s", "Matiki", "You there! Beat that bird senseless"], ["d", "Matiki", "Now I'm getting out of this bloody nest!"], ["d", "The Hooded One", "Now, we must find the others.", "2 or more pieces left"], ["d", "The Hooded One", "Look for the last piece.", "1 piece left"], ["d", "The Hooded One", "This is the final piece.", "All pieces found"]],
   "G4_10": [["s", "Benedictus, First Herald of Utopia", "My lady... you must take your leave!"], ["d", "Kanu", "Agh! Wait... wait, wait, I know where they're keeping the Beast!"]],
   "G4_11_2": [["s", "Tavakai", "Another interfering with things they don't understand!"], ["d", "Tavakai", "What... what have I done?"], ["d", "The Hooded One", "It is over, Tavakai."]],
-  "P2_7": [["s", "Azmadi, the Faridun Prince", "Hold, Djinn. The ritual is almost complete."], ["s", "Azmadi, the Faridun Prince", "Your interruption changes nothing."], ["d", "Azmadi, the Faridun Prince", "My empire... unborn..."], ["d", "Azmadi, the Faridun Prince", "This was to be... my coronation..."]],
-  "P3_2": [["s", "Lythara, The Wayward Spear", "My kin died by the Spirit's will."], ["d", "Lythara, The Wayward Spear", "Argh... was I...?"], ["d", "Lythara, The Wayward Spear", "Argh.. was I.."], ["d", "Lythara, The Wayward Spear", "Argh... forgive me..."]],
-  "G2_12_2": [["s", "Jamanra, the Abomination", "Ahh... the Sekhema of the Ardura"], ["s", "Jamanra, the Abomination", "Ahh.. the Sekhema of the Ardura"], ["d", "Jamanra, the Abomination", "You have accomplished... nothing."], ["d", "Sekhema Asala", "Jamanra! I return you to the embrace of death!"]]
+  "G2_12_2": [["s", "Jamanra, the Abomination", "Ahh... the Sekhema of the Ardura"], ["s", "Jamanra, the Abomination", "Ahh.. the Sekhema of the Ardura"], ["d", "Jamanra, the Abomination", "You have accomplished... nothing."], ["d", "Sekhema Asala", "Jamanra! I return you to the embrace of death!"]],
+  "G5_6": [["d", "Thrax, Cyclops of Trarthus", "Ugh... no... Thrax..."]],
+  "G5_7": [["q", "Phanos, Last Disciple of Auria", "Auria! I have found your next... bearer...", "Phanos is down"]],
+  "G5_4": [["d", "Armando, the Showman", "No! Why? Why meee!?"], ["d", "Armando, the Showman", "Ugh..! No! Why meee!?"], ["d", "Armando, the Showman", "Ughh! I give in..."], ["d", "Armando, the Showman", "Ughh! Remember my smell..."]],
+  "G5_14": [["d", "Nero, Pontifex of Utopia", "Ugh! No! Noo! I will not yield!"]],
+  "G5_15": [["s", "Magnus, Gavel of the Saviour", "You are too late, little worm!"], ["s", "Magnus, Gavel of the Saviour", "Nothing can stop us!"], ["s", "Magnus, Gavel of the Saviour", "Prepare... to be judged!"], ["s", "Magnus, Gavel of the Saviour", "The Saviour... waits for no man!"]],
+  "G5_16": [["q", "Lumerius, the Saviour", "How can this be, mother?", "Form 1 of 2 is down"], ["d", "Lumerius, the Saviour", "Ugh! I have failed you... mother."]],
+  "G6_2": [["d", "Asala, the Divine Sekhema", "No! The waters are mine!"]],
+  "G6_3": [["d", "Doryani, the Prodigium", "What have you done!? I must... finish..."]],
+  "G6_5": [["d", "Oriana, the Fractured", "You... vile monster... I could have saved him..."], ["d", "Oriana, the Fractured", "I could have... saved us all."]]
  },
  "vendor": [
   {"act": "*", "name": "Boots with movement speed", "regex": "\"movement speed\""},

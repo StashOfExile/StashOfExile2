@@ -158,38 +158,35 @@ class Lines(unittest.TestCase):
         self.assertIn("Jamanra", CP.line()["do"])
 
 
-class InterludeKeys(unittest.TestCase):
-    def test_keys_follow_the_area_ids(self):
-        Game()
-        for key, aid, zone in (("i1", "P1_5", "Wolvenhold"), ("i2", "P2_1", "The Khari Crossing"),
-                               ("i3", "P3_2", "Kriar Village")):
-            self.assertEqual(CP.act_of_id(aid), key)
-            self.assertEqual(CP.find_zone(zone, aid)[0], key)
-            self.assertEqual(CP.act(key)["prefix"], "P" + key[1:])
-        for r in CP.rewards():
-            if r["act"].startswith("i"):
-                z = CP.find_zone(r["zone"])[0]
-                self.assertEqual(z, r["act"], r["id"])
+class SavedInAnInterlude(unittest.TestCase):
+    """A143: 1.0 took the interludes out. A run saved in one never breaks, and goes on in Act 5."""
 
-    def test_one_interlude_never_closes_another(self):
-        g = Game()
-        g.run["act"] = "4"
-        g.enter("P1_Town", "The Refuge", 64, kind="town")
-        g.enter("P1_1", "Scorched Farmlands", 62)
-        g.enter("P2_Town", "The Khari Bazaar", 64, kind="town")
-        g.enter("P2_1", "The Khari Crossing", 62)
-        g.enter("P3_2", "Kriar Village", 62)
-        self.assertNotIn("i1", g.run["closed"])
-        self.assertNotIn("i2", g.run["closed"])
-        missed = [k for k, v in g.run["rewards"].items() if v == "missed" and k.startswith("i")]
-        self.assertEqual(missed, [])
+    def saved(self):
+        g = Game(level=62)
+        g.run.update(act="i2", zone="Qimah", area="P2_6", seen={"4": ["Kingsmarch"], "i2": ["Qimah"]}, secs={"i2": 900},
+                     rewards={"i2_risu": "got", "i3_yeti": "missed"}, ask=["i2_molten"])
+        return g
 
-    def test_kingsmarch_is_a_hub(self):
-        g = Game()
-        g.enter("P3_2", "Kriar Village", 62)
-        g.enter("G4_town", "Kingsmarch", 65, kind="town")
-        self.assertEqual(g.run["act"], "i3")
-        self.assertTrue(CP.line()["do"].startswith("In Kingsmarch"))
+    def test_no_line_and_no_crash(self):
+        self.saved()
+        self.assertIsNone(CP.line())
+        self.assertEqual(CP.line_text(), "")
+        self.assertEqual(CP.asks(), [], "never asks about a reward that is gone")
+        self.assertEqual(CP.steps("i2"), [])
+        self.assertEqual(CP.got_so_far()["points"][:2], (0, 24))
+
+    def test_act_5_closes_it(self):
+        g = self.saved()
+        g.enter("G5_1", "Oriath Harbour", 54)
+        self.assertEqual(g.run["act"], "5")
+        self.assertIn("i2", g.run["closed"])
+        self.assertIn("Odyg", CP.line()["do"])
+
+    def test_kingsmarch_is_act_4_again(self):
+        g = self.saved()
+        g.enter("G4_town", "Kingsmarch", 53, kind="town")
+        self.assertEqual(g.run["act"], "4")
+        self.assertIn("Makoru", CP.line()["do"])
 
     def test_old_reward_ids_move(self):
         CP.SETTINGS["campaign"] = {"chars": {"A": {"rewards": {"i1_risu": "got", "i3_oswin": "missed"},
@@ -206,7 +203,7 @@ class InterludeKeys(unittest.TestCase):
 
 
 class NewActs(unittest.TestCase):
-    """1.0 launch: Acts 5 and 6 are not in campaign.json yet. Their zones are recorded as unknown, and each act still
+    """1.0 launch: A zone campaign.json does not have is recorded as unknown, and each act still
     closes when the next one begins, in order."""
 
     def test_unknown_acts_rank_in_order(self):
@@ -219,15 +216,15 @@ class NewActs(unittest.TestCase):
     def test_acts_5_and_6_close_in_order(self):
         g = Game()
         g.enter("G4_10", "Excavation", 50)
-        g.enter("G5_1", "A New Act Five Zone", 66)
+        g.enter("G5_99", "A New Act Five Zone", 66)
         self.assertEqual(g.run["act"], "5")
         self.assertEqual(g.run["unknown"], "A New Act Five Zone", "recorded as a zone the guide doesn't know")
         self.assertIn("4", g.run["closed"])
-        g.enter("G6_1", "A New Act Six Zone", 72)
+        g.enter("G6_99", "A New Act Six Zone", 72)
         self.assertEqual(g.run["act"], "6")
         self.assertIn("5", g.run["closed"])
         self.assertNotIn("6", g.run["closed"])
-        g.enter("G5_1", "A New Act Five Zone", 66)
+        g.enter("G5_99", "A New Act Five Zone", 66)
         self.assertNotIn("6", g.run["closed"], "back in Act 5 never closes Act 6")
 
 
