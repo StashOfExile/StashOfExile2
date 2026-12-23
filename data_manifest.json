@@ -32,7 +32,7 @@
   },
   "gamedb.json": {
    "path": "data/gamedb.json",
-   "sha256": "93a2e8f016222b16e1b423a9414836dc821909a837c6a2c75ce4121c38999500",
+   "sha256": "b64050a71952cf9994ddf614109453b490013870d83e01016c783ba69d8f3cda",
    "version": 18
   },
   "gamedb_hide.json": {
