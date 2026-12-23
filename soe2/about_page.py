@@ -73,10 +73,9 @@ CREDITS = (
                                        "(Filter in the Ritual window).", "https://www.youtube.com/watch?v=6hiQtcQhB3k"),
     ("Path of Building PoE2 (PathOfBuildingCommunity)", "the anoint recipes.", "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2"),
     ("poe2db (poe2db.tw)", "game data in atlasmasters.json, bossdata.json and unique_map_tips.json, CC BY-NC-SA 3.0.", "https://poe2db.tw"),
-    ("poe2leveling.com by William Jouot", "the Campaign Helper's route order for Acts 1 to 6. Every line is our own.",
-     "https://poe2leveling.com"),
-    ("Exile Companion", "a check on the Campaign Helper's route and rewards.",
-     "https://www.exilecompanion.com/poe2-campaign-guide"),
+    ("poe2leveling.com by William Jouot", "the Campaign Helper's route order for Acts 1 to 6. Every line is our own. "
+                                          "Checked against Exile Companion's guide.",
+     "https://github.com/willjouo/poe2leveling.com"),
     ("GGG Tracker by ccbrown", "Patch notes also come from GGG Tracker by ccbrown, MIT license.",
      "https://github.com/ccbrown/gggtracker"),                                     # owner's OK, 21 Dec 2026
     ("Cinzel (Natanael Gama)", "a font of the ornate overlay styles. SIL Open Font License.",
