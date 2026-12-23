@@ -117,6 +117,21 @@ class NoEmptyBoxes(Base):
         self.assertEqual(self.boxes(), [])
 
 
+class ThemePictures(Base):
+    def test_no_theme_shows_the_missing_color(self):
+        """Midnight Steel's picture had pink text in its picked row: the pack names no color for it."""
+        from soe2 import style as ST, themepick, themes as TH
+        ST.apply_look("emberforge", self.root)
+        for t in TH.ordered():
+            for shape in ("full", "drawer"):
+                cv = tk.Canvas(self.root, width=themepick.W, height=themepick.H)
+                themepick.draw(cv, t, shape=shape)
+                for i in cv.find_all():
+                    if cv.type(i) in ("text", "rectangle", "polygon", "oval", "line"):
+                        self.assertNotEqual(cv.itemcget(i, "fill").lower(), "#ff00ff", f"{t.name}, {shape}")
+                cv.destroy()
+
+
 class NotesStartHidden(unittest.TestCase):
     def test_a_new_install_has_no_notes_window(self):
         from soe2 import overlay as OV

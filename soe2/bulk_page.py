@@ -434,8 +434,8 @@ class BulkPage:
         self.detail = tk.Frame(self.dcanvas, bg=P1)
         self._dwin = self.dcanvas.create_window((0, 0), window=self.detail, anchor="nw")
         self.dcanvas.bind("<Configure>", self._canvas_resized)
-        self.detail.bind("<Configure>", lambda e: scroll_region(self.dcanvas, self.detail))
-        self.dcanvas.bind("<Configure>", lambda e: scroll_region(self.dcanvas, self.detail), add="+")
+        self.detail.bind("<Configure>", lambda e: scroll_region(self.dcanvas, self.detail))   # resize-ok: sets the scroll region only
+        self.dcanvas.bind("<Configure>", lambda e: scroll_region(self.dcanvas, self.detail), add="+")   # resize-ok: sets the scroll region only
         self.bk_cardbox = tk.Frame(self.detail, bg=P2, padx=12, pady=8, highlightthickness=1,
                                    highlightbackground=C["line"])
         self.bk_cardbox.pack(fill="x")

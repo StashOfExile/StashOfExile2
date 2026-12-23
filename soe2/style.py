@@ -1578,7 +1578,7 @@ class SegBar(tk.Frame):
             text = soft.rgb(self, t.c("text_muted"))
             ink = soft.rgb(self, t.c("text"))
             lk = soft.secondary_looks(text, under, ink, ink=ink)
-            on, on_ink = soft.segment_picked(soft.rgb(self, t.c("selection")), soft.rgb(self, t.c("selection_text")),
+            on, on_ink = soft.segment_picked(soft.rgb(self, t.c("selection")), soft.rgb(self, t.c("selection_text", "#ffffff")),
                                              lk["n"][0])
             hx = soft.hexc
             return {"edge": hx(lk["n"][1]), "off": hx(lk["n"][0]), "off_hover": hx(lk["h"][0]),
@@ -1851,7 +1851,7 @@ class ScrollArea(tk.Frame):
         self.inner = tk.Frame(self.canvas, bg=bg)
         self._win = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.canvas.bind("<Configure>", self._canvas_cfg)
-        self.inner.bind("<Configure>", lambda e: scroll_region(self.canvas, self.inner))
+        self.inner.bind("<Configure>", lambda e: scroll_region(self.canvas, self.inner))   # resize-ok: sets the scroll region only
         # A page that got much shorter while it was scrolled down is off the canvas: Tk hides it and says nothing of
         # its new size, so the view follows here
         self.inner.bind("<Unmap>", lambda e: e.widget is self.inner and scroll_region(self.canvas, self.inner))
