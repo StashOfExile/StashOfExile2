@@ -587,6 +587,9 @@ class OverlayWindow(tk.Toplevel):
                       add="+")
         self.locked, self.min_size = bool(locked), min_size
         self.lockable = bool(lockable)
+        # A142, owner: the Campaign window could not be moved once the one lock was on. A window with no lock button of
+        # its own always moves by its title bar and resizes, whatever the lock says.
+        self.free = not lockable
         if title not in OWN_LOOK and place_rules:       # 3.4.1 owner: every overlay follows the one lock
             _ALL.add(self)
             if not lockable:
@@ -635,7 +638,7 @@ class OverlayWindow(tk.Toplevel):
         else:
             self.bar = GradientBar(inner, BAR_H, TITLE_ON if app_colours else UTIL_TITLE)
         self.bar.pack(fill="x")
-        self.bar.configure(cursor="" if self.locked else "fleur")
+        self.bar.configure(cursor="fleur" if self.free or not self.locked else "")
         self._btns = []
         buttons = [("×", self._close, btn_bg if parch else "#7a2a20")]
         if lockable:
@@ -660,7 +663,7 @@ class OverlayWindow(tk.Toplevel):
                 self.bar.tag_bind(tag, "<Button-1>", lambda e, c=cmd: c())
                 self.bar.tag_bind(tag, "<Enter>", lambda e, t=tips.get(i, ""): (self.bar.configure(cursor="hand2"),
                                                                                   self._bar_tip(t)))
-                self.bar.tag_bind(tag, "<Leave>", lambda e: (self.bar.configure(cursor="" if self.locked else "fleur"),
+                self.bar.tag_bind(tag, "<Leave>", lambda e: (self.bar.configure(cursor="fleur" if self.free or not self.locked else ""),
                                                             self._bar_tip("")))
                 self._btns.append(it)
             self.bar.bind("<Configure>", self._paint_title, add="+")
@@ -690,7 +693,7 @@ class OverlayWindow(tk.Toplevel):
             _LIVE.append(self)
             if _JOB[0] is None:
                 _JOB[0] = root.after(TICK_MS, _tick, root)
-        if not self.locked:
+        if self.free or not self.locked:
             self.draggable(self.bar)
             if drag_body:
                 self.draggable(self.body)

@@ -32,8 +32,8 @@ MAX_TEXT = 280
 TOP_KEYS = {"min_version", "notices"}
 NOTICE_KEYS = {"id", "posted", "expires", "versions_below", "text", "link"}
 GITHUB_PREFIX = "https://github.com/StashOfExile/StashOfExile2/"
-# The same invites as soe2/about_page.py's DISCORD_URL and BUGS_INVITE; tests/test_notices.py keeps them equal.
-DISCORD_LINKS = ("https://discord.gg/8dwn9kaGNr", "https://discord.gg/VjghC8qVjJ")
+DISCORD_INVITE = "https://discord.gg/VjghC8qVjJ"         # the permanent invite, the one place it is written in the app
+DISCORD_LINKS = (DISCORD_INVITE,)
 SEEN_KEY = "notices_seen"
 SEEN_MAX = 50
 

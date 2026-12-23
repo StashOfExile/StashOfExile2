@@ -31,7 +31,7 @@ KEYS = (MAIN.verify_key.encode().hex(), BACKUP.verify_key.encode().hex())
 
 def notice(**kw):
     n = {"id": "move-3412", "posted": "2026-12-21", "text": "Version 3.4.12 moves your data files into a data folder.",
-         "link": "https://discord.gg/8dwn9kaGNr"}
+         "link": "https://discord.gg/VjghC8qVjJ"}
     n.update(kw)
     return {k: v for k, v in n.items() if v is not None}
 
@@ -129,10 +129,8 @@ class Shape(unittest.TestCase):
         self.assertEqual(len(self.one(versions_below="3.4.13")), 1)
 
     def test_discord_links_match_about(self):
-        with open(os.path.join(ROOT, "soe2", "about_page.py"), encoding="utf-8") as f:
-            src = f.read()
-        for url in N.DISCORD_LINKS:
-            self.assertIn(f'"{url}"', src)
+        from soe2 import about_page as A
+        self.assertEqual(set(N.DISCORD_LINKS), {A.DISCORD_URL, A.BUGS_INVITE, A.IDEAS_INVITE})
 
 
 class Seen(unittest.TestCase):
@@ -298,7 +296,7 @@ class Home(unittest.TestCase):
         d, _app = self.dash(read(b, sig(b)))
         with mock.patch("soe2.ui.outlink.webbrowser.open") as op:
             d.acts["ntl_move-3412"]()
-        op.assert_called_once_with("https://discord.gg/8dwn9kaGNr")
+        op.assert_called_once_with("https://discord.gg/VjghC8qVjJ")
 
     def test_old_version_shows_update_and_one_orange_button(self):
         b = blob_of(min_version="99.0.0")
