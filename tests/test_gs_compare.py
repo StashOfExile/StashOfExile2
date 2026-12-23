@@ -47,7 +47,7 @@ class ChangeRows(unittest.TestCase):
         rows = gamesnap.change_rows(self.t.name, ["0.4.0.3", "0.5.5.10"])
         self.assertEqual(rows[0]["vs"], ("0.4.0.3", "0.5.5.10"))
         self.assertEqual(rows[0]["chg"], [("changed", "+30 to maximum Life", "+10 to maximum Life")])
-        self.assertEqual(rows[0]["g"], "Changed in 0.5")
+        self.assertEqual(rows[0]["g"], "Changed in 0.5.5")
         self.assertEqual(gamesnap.change_rows(self.t.name)[0]["vs"], ("0.5.2", "0.5.5.10"))
         self.assertEqual(gamesnap.change_rows(self.t.name, ["0.5.2", "0.5.2"]), [])
 

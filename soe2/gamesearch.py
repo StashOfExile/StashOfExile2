@@ -58,8 +58,7 @@ def load():
         rows = RM.follow_renames(rows, d)
         try:                                             # 3.3.0 owner: what the newest patch changed, first in the list
             from . import gamesnap
-            from .config import SETTINGS
-            chg = gamesnap.change_rows(picked=SETTINGS.get("gs_compare"))    # n20261207e: the pair you picked
+            chg = gamesnap.change_rows(picked=gamesnap.saved_pick())    # n20261207e: the pair you picked
             chg = [r for r in chg if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows below
             RM.rename_changes(chg, rows, d)
             left = {r["n"] for r in rows if r.get("gone")} - {r["n"] for r in rows if not r.get("gone")}
@@ -73,7 +72,7 @@ def load():
                 rows = chg + rows
                 order.insert(0, chg[0]["g"])
             present = {r["n"] for r in rows if not r.get("gone") and not r.get("chg")}
-            rem, review, _renamed = gamesnap.removed_rows(picked=SETTINGS.get("gs_compare"), present=present,
+            rem, review, _renamed = gamesnap.removed_rows(picked=gamesnap.saved_pick(), present=present,
                                                           gone_rows=[r for r in rows if r.get("gone")])
             rem = [r for r in rem if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows above
             _DATA["review"] = review                     # A51: unsure ones, for the owner, never in the group

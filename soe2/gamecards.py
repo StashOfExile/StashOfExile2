@@ -282,7 +282,8 @@ def card(it):
 
 def short(version):
     """"1.0.0.3" -> "1.0", the patch as the categories say it."""
-    return ".".join(str(version).split(".")[:2])
+    from .gamesnap import short as patch
+    return patch(version)
 
 
 def matches(text, terms):

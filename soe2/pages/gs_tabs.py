@@ -6,7 +6,8 @@ attributes, so every Game Search method works on the shown tab; a switch puts th
 The open tabs, their searches and categories are kept in settings "gs_tabs".
 
 The patch row: the patch every tab shows, a Compare switch, and the patch to compare it with. Settings "gs_compare"
-keeps [the patch compared with, the patch shown] and "gs_side_by_side" the switch, as before the tabs."""
+keeps [the patch compared with, the patch shown] and "gs_side_by_side" the switch, as before the tabs. "gs_newest" is
+the newest patch then: a pick of it follows new game data (gamesnap.saved_pick)."""
 import tkinter as tk
 from tkinter import ttk
 
@@ -247,7 +248,8 @@ class GameSearchTabs(GameSearchNotes):
         pl = getattr(self, "gs_patches", None) or []
         if not pl:
             return None, None, False
-        got = SETTINGS.get("gs_compare")
+        from .. import gamesnap
+        got = gamesnap.saved_pick()
         got = list(got) + [None, None] if isinstance(got, list) else [None, None]
         a = got[1] if got[1] in pl else pl[0]
         b = got[0] if got[0] in pl else (pl[1] if len(pl) > 1 and a == pl[0] else pl[0])
@@ -280,11 +282,12 @@ class GameSearchTabs(GameSearchNotes):
         on = bool(self.gs_sbs.get()) if getattr(self, "gs_sbs", None) is not None else False
         self._gs_vs_show()
         new = [b, a]
-        if new == SETTINGS.get("gs_compare") and on == bool(SETTINGS.get("gs_side_by_side", False)):
+        if new == gamesnap.saved_pick() and on == bool(SETTINGS.get("gs_side_by_side", False)):
             return
         snaps = gamesnap.versions()
-        moved = gamesnap.pick_pair(snaps, SETTINGS.get("gs_compare")) != gamesnap.pick_pair(snaps, new)
+        moved = gamesnap.pick_pair(snaps, gamesnap.saved_pick(snaps)) != gamesnap.pick_pair(snaps, new)
         SETTINGS["gs_compare"], SETTINGS["gs_side_by_side"] = new, on
+        SETTINGS["gs_newest"] = snaps[-1] if snaps else None
         save_json("settings.json", SETTINGS)
         self.gs_pv_cache = {}
         if moved:                                          # the Changed in rows are for the two snapshots picked

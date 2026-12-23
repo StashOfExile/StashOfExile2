@@ -203,9 +203,23 @@ def pair(added, removed):
 
 
 def short(version):
-    """"1.0.0.3" -> "1.0"; the category says the patch, not the build."""
+    """"1.0.0.3" -> "1.0", "1.0.1.2" -> "1.0.1"; the category says the patch, not the build. owner, 23 Dec 2026: 1.0.1 is
+    a patch of its own, so what it removes is never under "Removed in 1.0"."""
     parts = str(version).split(".")
-    return ".".join(parts[:2]) if len(parts) >= 2 else str(version)
+    third = re.match(r"[1-9]\d*", parts[2]) if len(parts) > 2 else None
+    return ".".join(parts[:2] + ([third.group()] if third else []))
+
+
+def saved_pick(vs=None):
+    """The two patches picked in Game Search, [compared with, shown], or None for the newest. A pick of the newest patch
+    follows new game data; a pick of an older one stays. "gs_newest" is the newest patch when it was picked."""
+    from .config import SETTINGS
+    got = SETTINGS.get("gs_compare")
+    vs = versions() if vs is None else vs
+    if not isinstance(got, list) or len(got) != 2 or not vs or got[1] == vs[-1]:
+        return got if isinstance(got, list) else None
+    was = SETTINGS.get("gs_newest") or (got[1] if got[1] in vs else None)      # (a pick kept before 3.4.13 has no note)
+    return None if was == got[1] else got
 
 
 def label(version):

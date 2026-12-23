@@ -77,7 +77,7 @@ class GameSearchNotes:
         if not view.winfo_manager():
             view.pack(fill="both", expand=True)
         terms, _neg = gamesearch.parse(q)
-        picked = SETTINGS.get("gs_compare")
+        picked = gamesnap.saved_pick()
         pair = gamesnap.pick_pair(gamesnap.versions(), picked)
         rows = [r for r in gamesearch.load().get("changes", ()) if r.get("chg") is not None]
         if not pair:

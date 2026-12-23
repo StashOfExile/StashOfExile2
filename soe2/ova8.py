@@ -248,7 +248,7 @@ class OverlayA8:
     def ses_piece_wanted(self):
         """The Bar left SESSION out (no room, or the switch), it runs, and its window wasn't closed with ✕."""
         return (bool(getattr(self, "_a8_ses_away", False)) and getattr(self, "tk_overlay", None) is not None
-                and not getattr(self, "_ses_piece_shut", False) and not self.ov_camp_mode())
+                and not getattr(self, "_ses_piece_shut", False))
 
     def ses_piece_shown(self):
         w = getattr(self, "ses_win", None)
@@ -483,13 +483,7 @@ class OverlayA8:
         if ses_w:
             sep(x + gap // 2)
             x += gap
-            from .merged_page import _Time
-            lab = self._a8_label(cv, P, x, ly, "SESSION ⓘ")
-            t = self._lt_text(cv, P, x, vy, "", BAR_VALUE, P["big"], bold=True, key="session", cls=_Time)
-            t.num, t.dim = True, (P["big"], P["muted"])
-            cv.addtag_withtag("mg_a8ses", t.item)
-            cv.addtag_withtag("mg_a8ses", lab.item)
-            self.ov_tip(cv, "mg_a8ses", self.a8_session_tip, hand=False)
+            self._a8_session(cv, P, x, ly, vy, BAR_VALUE)
             x += ses_w
         if prof_w:
             sep(x + gap // 2)
@@ -505,6 +499,17 @@ class OverlayA8:
         if self.tk_ov_cv is None:
             self.tk_ov_cv = cv
         return x
+
+    def _a8_session(self, cv, P, x, ly, vy, size):
+        """SESSION over its time, on the Bar, the Campaign Bar and the Panel. Its hover: maps run and the average."""
+        from .merged_page import _Time
+        lab = self._a8_label(cv, P, x, ly, "SESSION ⓘ")
+        t = self._lt_text(cv, P, x, vy, "", size, P["big"], bold=True, key="session", cls=_Time)
+        t.num, t.dim = True, (P["big"], P["muted"])
+        for it in (t.item, lab.item):
+            cv.addtag_withtag("mg_a8ses", it)
+        self.ov_tip(cv, "mg_a8ses", self.a8_session_tip, hand=False)
+        return t
 
     # ---------------------------------------------------------------- the Campaign Bar
     def _a8_camp_part(self, cv, P, x, ly, vy, key, label, width, tip, size=10):
@@ -528,7 +533,8 @@ class OverlayA8:
     def a8_camp_plan(self, cv, P, room):
         """Which of the Campaign Bar's parts fit in room px. A narrow bar leaves out, in turn: Res, Act time,
         Spirit, then shortens the zone and You to their words - what's left out stays one hover away (Rewards's
-        and You's hovers have it all). -> ({key: width}, Rewards's mode, You's mode)."""
+        and You's hovers have it all). A140: SESSION goes last, to its own window. -> ({key: width}, Rewards's mode,
+        You's mode)."""
         u = self._u
         fl, fv = self._lt_fm(cv, P, 8, True), self._lt_fm(cv, P, 10, True)
         gap = u(CAMP_GAP)
@@ -537,23 +543,31 @@ class OverlayA8:
             return max(fl.measure(label), fv.measure(value))
         act = w("ACT TIME ⓘ", "0:00:00")
         zone_need = self._camp_zone_need = w("ZONE ⓘ", self.camp_zone_text()) + u(4)
-        for cap, mode, show_act, you_mode in ((u(220), "full", True, "full"), (u(220), "mid", True, "full"),
-                                              (u(220), "mid", False, "full"), (u(220), "short", False, "full"),
-                                              (u(220), "short", False, "short"), (u(120), "short", False, "short"),
-                                              (u(80), "short", False, "short")):
+        self._a8_ses_away = False
+        ses = w("SESSION ⓘ", "00:00:00") if self.ov_lines().get("session", True) else 0
+        if ses and self.ses_own_on():
+            ses, self._a8_ses_away = 0, True
+        steps = [(u(220), "full", True, "full"), (u(220), "mid", True, "full"), (u(220), "mid", False, "full"),
+                 (u(220), "short", False, "full"), (u(220), "short", False, "short"), (u(120), "short", False, "short"),
+                 (u(80), "short", False, "short")]
+        for cap, mode, show_act, you_mode, ses_w in [(*s, ses) for s in steps] + ([(*steps[-1], 0)] if ses else []):
             zone = min(zone_need, cap)
             you = w("YOU ⓘ", "! Lvl 99 · 9 under" if you_mode == "full" else "! 9 under")
             got = w("REWARDS ⓘ", GOT_WIDE[mode])
-            need = zone + gap + you + gap + got + ((gap + act) if show_act else 0)
+            need = zone + gap + you + gap + got + ((gap + act) if show_act else 0) + ((gap + ses_w) if ses_w else 0)
             if room is None or need <= room:
                 break
         plan = {"c_zone": zone, "c_you": you, "c_got": got}
         if show_act:
             plan["c_act"] = act
+        if ses_w:
+            plan["session"] = ses_w
+        elif ses:
+            self._a8_ses_away = True
         return plan, mode, you_mode
 
     def a8_camp_bar(self, cv, P, x0, right, mid, ly, vy, sep):
-        """The Campaign Bar after the chip: ZONE | YOU | REWARDS | ACT TIME, up to `right` (or as wide as they
+        """The Campaign Bar after the chip: ZONE | YOU | REWARDS | ACT TIME | SESSION, up to `right` (or as wide as they
         need when right is None). -> the x it ended at."""
         u = self._u
         x = x0 + self._a8_chip(cv, P, x0, mid, u(18)) + u(10)
@@ -563,14 +577,17 @@ class OverlayA8:
         tips = {"c_zone": self.camp_zone_tip, "c_you": self.camp_you_tip, "c_got": self.camp_got_tip,
                 "c_act": self.camp_act_tip}
         first = True
-        for key, label, _wide in CAMP_PARTS:
+        for key, label, _wide in (*CAMP_PARTS, ("session", "", "")):
             if key not in plan:
                 continue
             if not first:
                 sep(x + gap // 2)
                 x += gap
             first = False
-            self._a8_camp_part(cv, P, x, ly, vy, key, label, plan[key], tips[key])
+            if key == "session":                            # A140: the Session timer shows in the campaign too
+                self._a8_session(cv, P, x, ly, vy, 10)
+            else:
+                self._a8_camp_part(cv, P, x, ly, vy, key, label, plan[key], tips[key])
             x += plan[key]
         if self.tk_ov_cv is None:
             self.tk_ov_cv = cv
@@ -578,7 +595,7 @@ class OverlayA8:
 
     def a8_camp_card(self, cv, P, pad, R, y):
         """The Panel's campaign card under its chip: the line (act · zone, step, what to do now, then → next), a
-        rule, ZONE | YOU | ACT TIME, then REWARDS. -> the y under it."""
+        rule, ZONE | YOU | ACT TIME, REWARDS, SESSION. -> the y under it."""
         u = self._u
         fh, fd, _fi, _fb = self._camp_fonts(P, cv)
         lh = fd.metrics("linespace") + u(2)
@@ -597,7 +614,11 @@ class OverlayA8:
         y += u(40)
         self._camp_got_mode, self._camp_you_mode = "full", "full"
         self._a8_camp_part(cv, P, pad, y + u(12), y + u(28), "c_got", "REWARDS ⓘ", R - pad, tips["c_got"], size=10)
-        return y + u(40)
+        y += u(40)
+        if self.ov_lines().get("session", True):
+            self._a8_session(cv, P, pad, y + u(12), y + u(28), 10)
+            y += u(40)
+        return y
 
     def camp_bar_replan(self):
         """A new zone on the Bar: True when its name needs another plan of the parts (longer than the room it has,
@@ -654,13 +675,7 @@ class OverlayA8:
             ly, vy = y + u(12), y + u(28)
             colw = (PW - 2 * pad) // 2
             if ln.get("session", True):
-                from .merged_page import _Time
-                lab = self._a8_label(cv, P, pad, ly, "SESSION ⓘ")
-                t = self._lt_text(cv, P, pad, vy, "", PANEL_VALUE, P["big"], bold=True, key="session", cls=_Time)
-                t.num, t.dim = True, (P["big"], P["muted"])
-                cv.addtag_withtag("mg_a8ses", t.item)
-                cv.addtag_withtag("mg_a8ses", lab.item)
-                self.ov_tip(cv, "mg_a8ses", self.a8_session_tip, hand=False)
+                self._a8_session(cv, P, pad, ly, vy, PANEL_VALUE)
             try:
                 prof = bool(self.mp_on())
             except Exception:

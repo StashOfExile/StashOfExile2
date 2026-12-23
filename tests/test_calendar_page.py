@@ -255,6 +255,67 @@ class Page(unittest.TestCase):
             self.h.cal_grid_menu(self.click(d2 + dt.timedelta(days=2)))
         self.assertEqual(self.h.cal_range(), (d2 + dt.timedelta(days=2),) * 2, "outside it: that day alone")
 
+    def big(self):
+        """A window with room for several lines a day."""
+        self.root.geometry("1200x900")
+        self.addCleanup(self.root.geometry, "")
+        self.root.update()
+
+    def bars(self):
+        cv = self.h.cal_grid
+        return [cv.coords(i) for i in cv.find_withtag("calbar") if cv.type(i) == "rectangle"]
+
+    def test_an_event_of_several_days_is_one_bar_across_them(self):
+        self.big()
+        y, m = self.h.cal_ym
+        mon = next(w[0] for w in CD.weeks(y, m) if w[0].month == m and w[6].month == m)
+        CD.set_board([
+            {"id": "b1", "kind": "drops", "name": "Long", "start": CD.at(mon, 11), "end": CD.at(mon + dt.timedelta(days=4), 3)},
+            {"id": "b2", "kind": "sale", "name": "Sale", "start": CD.at(mon + dt.timedelta(days=1), 1),
+             "end": CD.at(mon + dt.timedelta(days=2), 9)},
+            {"id": "b3", "kind": "league", "name": "One day", "start": CD.at(mon, 20), "end": 0}])
+        self.h.cal_draw()
+        cell = {c[4]: c for c in self.h.cal_cells}
+        got = sorted(self.bars())
+        self.assertEqual(len(got), 2, "one bar each, never one per day")
+        self.assertAlmostEqual(got[0][0], cell[mon][0] + 1, delta=1)
+        self.assertAlmostEqual(got[0][2], cell[mon + dt.timedelta(days=4)][2], delta=1)
+        self.assertGreaterEqual(got[1][1], got[0][3], "two on the same day, one under the other")
+        cv = self.h.cal_grid
+        words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
+        self.assertEqual(sum("Long" in w for w in words), 1, "its words once a week")
+        self.assertTrue(any(w.startswith(CD.mark("drops")) for w in words), "the kind's mark, not color alone")
+        self.assertTrue(any("One day" in w or w.startswith(CD.mark("league")) for w in words))
+
+    def test_a_bar_runs_on_in_the_next_week_and_stops_at_the_month(self):
+        y, m = self.h.cal_ym
+        weeks = [[d for d in w if d.month == m] for w in CD.weeks(y, m)]
+        CD.set_board([{"id": "b1", "kind": "drops", "name": "Long", "start": CD.at(weeks[0][0] - dt.timedelta(days=9), 11),
+                       "end": CD.at(weeks[2][1], 3)}])
+        self.h.cal_draw()
+        self.assertEqual(len(self.bars()), 3)
+
+    def test_the_words_on_a_bar_read_in_every_theme(self):
+        from soe2 import themes
+        from soe2.style import contrast
+        for pack in themes.load_packs().values():
+            C = pack.legacy()
+            with mock.patch.dict(calendar_page.C, C):
+                for kind in CD.KINDS:
+                    self.assertGreaterEqual(contrast(*calendar_page.bar_colors(kind)), 4.5, (pack, kind))
+
+    def test_a_full_day_says_how_many_more(self):
+        y, m = self.h.cal_ym
+        mon = next(w[0] for w in CD.weeks(y, m) if w[0].month == m and w[6].month == m)
+        CD.set_board([{"id": f"b{i}", "kind": "event", "name": f"E{i}", "start": CD.at(mon, 1),
+                       "end": CD.at(mon + dt.timedelta(days=1), 9)} for i in range(30)])
+        self.h.cal_draw()
+        cv, cell = self.h.cal_grid, {c[4]: c for c in self.h.cal_cells}
+        shown = len(self.bars())
+        words = [cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text"]
+        self.assertEqual(words.count(f"+ {30 - shown} more"), 2, "on both of its days")
+        self.assertLessEqual(max(b[3] for b in self.bars()), cell[mon][3], "never past the day's box")
+
     def test_the_overlay_line_has_one_switch_and_is_off_until_turned_on(self):
         from soe2.config import SETTINGS
         self.addCleanup(SETTINGS.pop, "cal_overlay", None)

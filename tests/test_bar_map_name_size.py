@@ -101,8 +101,9 @@ class PanelMapNameSize(unittest.TestCase):
         from soe2 import ova8
         src = inspect.getsource(ova8.OverlayA8.a8_panel)
         self.assertEqual(ova8.PANEL_VALUE, 11)
+        self.assertIn("self._a8_session(cv, P, pad, ly, vy, PANEL_VALUE)", src)      # (its own function since A140)
         lines = src.splitlines()
-        for key in ("a8_place", "a8_timer", "session", "profit"):
+        for key in ("a8_place", "a8_timer", "profit"):
             i = [n for n, ln in enumerate(lines) if f'key="{key}"' in ln][0]
             self.assertIn("PANEL_VALUE", lines[i - 1] + lines[i], key)    # (a call can wrap onto a second line)
 

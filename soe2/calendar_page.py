@@ -13,6 +13,7 @@ from tkinter import ttk
 from . import buglog
 from . import calendar_data as CD
 from .core import linkscan as LS
+from .core.changemark import legible
 from .config import SETTINGS, save_json
 from .style import C, over_app
 from .ui.dropdown import dropdown
@@ -28,6 +29,11 @@ VIEWS = ("Month", "List")
 
 def kind_color(kind):
     return C.get(CD.KINDS.get(kind, CD.KINDS["event"])[2], C["text"])
+
+
+def bar_colors(kind):
+    """A bar's color and its words' color: the kind's, moved toward the text until the page's background reads on it."""
+    return legible(kind_color(kind), C["bg"], C["text"]), C["bg"]
 
 
 class CalendarPage:
@@ -356,19 +362,32 @@ class CalendarPage:
                 num = f"{day.day} · Today" if day == today else str(day.day)
                 cv.create_text(x0 + 8, y0 + 4, text=num, anchor="nw", font=bold if day == today else small,
                                fill=C["line"] if out else C["text"] if day == today else C["muted"])
-                if out:
-                    continue
-                todays = CD.on_day(evs, day)
-                room = max(1, int((ch - lh - 8) // lh))
-                show = todays if len(todays) <= room else todays[:max(1, room - 1)]
-                ty = y0 + 4 + lh
-                for ev in show:
-                    words = self._cal_fit(f"{CD.label(ev)}: {ev['name']}", bold, cw - 12)
-                    cv.create_text(x0 + 8, ty, text=words, anchor="nw", font=bold, fill=kind_color(ev["kind"]))
-                    ty += lh
-                if len(show) < len(todays):
-                    cv.create_text(x0 + 8, ty, text=f"+ {len(todays) - len(show)} more", anchor="nw", font=small,
-                                   fill=C["muted"])
+            self._cal_week_events(cv, evs, [d for d in week if d.month == m], week[0], head + r * ch, cw, ch, lh, bold, small)
+
+    def _cal_week_events(self, cv, evs, days, monday, y0, cw, ch, lh, bold, small):
+        """One week's events: a bar across every day of a long one, its words once, then each day's own."""
+        bars, ones = CD.lanes(evs, days)
+        room = max(1, int((ch - lh - 8) // lh))
+        on = {d: [n for n, a, b, _e in bars if a <= d <= b] + [n for n, _e in ones[d]] for d in days}
+        cut = room if all(n < room for lines in on.values() for n in lines) else max(1, room - 1)
+        top = y0 + 4 + lh
+        for n, a, b, ev in bars:
+            if n >= cut:
+                continue
+            fill, ink = bar_colors(ev["kind"])
+            x0, x1, y = (a - monday).days * cw, ((b - monday).days + 1) * cw, top + n * lh
+            cv.create_rectangle(x0 + 1, y, x1, y + lh - 2, fill=fill, outline="", tags=("calbar",))
+            cv.create_text(x0 + 8, y + (lh - 2) / 2, anchor="w", font=bold, fill=ink, tags=("calbar",),
+                           text=self._cal_fit(f"{CD.label(ev)}: {ev['name']}", bold, x1 - x0 - 12))
+        for d in days:
+            x0 = (d - monday).days * cw
+            for n, ev in ones[d]:
+                if n < cut:
+                    cv.create_text(x0 + 8, top + n * lh, anchor="nw", font=bold, fill=kind_color(ev["kind"]),
+                                   text=self._cal_fit(f"{CD.label(ev)}: {ev['name']}", bold, cw - 12))
+            more = sum(n >= cut for n in on[d])
+            if more:
+                cv.create_text(x0 + 8, top + cut * lh, text=f"+ {more} more", anchor="nw", font=small, fill=C["muted"])
 
     @staticmethod
     def _cal_fit(text, font, width):

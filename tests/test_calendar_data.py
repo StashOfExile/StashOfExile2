@@ -237,6 +237,11 @@ class OverlayLine(Base):
         evs = sorted([self.ev(NOW + 2 * CD.DAY, name="Later"), self.ev(NOW + 3600, name="Sooner")], key=lambda e: e["start"])
         self.assertIn("Sooner", CD.overlay_text(NOW, evs))
 
+    def test_a_running_one_says_live_and_midnight_ends_the_day_before(self):
+        run = self.ev(NOW - 3600, NOW + CD.DAY, "drops", "Launch drops")
+        self.assertTrue(CD.starts_line(run, NOW).endswith("· Live"))
+        self.assertEqual(CD.span(self.ev(ts(2026, 12, 11, 0), ts(2026, 12, 15, 0)))[1], dt.date(2026, 12, 14))
+
 
 if __name__ == "__main__":
     unittest.main()
