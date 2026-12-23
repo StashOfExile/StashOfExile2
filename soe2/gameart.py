@@ -14,6 +14,8 @@ No picture in the cache yet: nothing is named from it (never a guess) - the item
 import hashlib
 import os
 
+from . import buglog
+
 CDN = "https://web.poecdn.com"
 CELL = 70                       # a cell at 1440p (inventory, stash slot, Favours window)
 SCALE = 0.975                   # the game draws a 1-cell item's art at this share of its cell, centered
@@ -32,7 +34,12 @@ def url(path):
     if not path:
         return None
     path = str(path)
-    return path if path.startswith("https://") else (CDN + path if path.startswith("/") else None)
+    if path.startswith("https://"):                      # A141: only the game's own image server, never poe.ninja's
+        if path.startswith(CDN + "/"):
+            return path
+        buglog.debug("item picture", "left out: a link to another site")
+        return None
+    return CDN + path if path.startswith("/") and not path.startswith("//") else None
 
 
 def cache_file(u):

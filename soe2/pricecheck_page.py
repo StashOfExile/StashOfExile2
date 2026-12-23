@@ -1787,6 +1787,8 @@ class PriceCheckPage:
                 self.log_error("the price check card on the Overlay")
             if tm:
                 self.pc_timing_shown(tm)
+                from .core import speed
+                speed.card_drawn(self.root, tm.t0)
             # 2.123.3: Overlay + Here - the app shows it too. 2.129.3 (feedback: the app was still brought to the
             # front - it should only use the overlay): while the game is
             # in front the app isn't touched at all - Price Checks opens on it the next time you come to the app

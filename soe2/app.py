@@ -224,6 +224,37 @@ def get_placement(hwnd):
     return None
 
 
+def one_monitor(rect, area):
+    """A79, Montgo, 15 Dec: the app came back from the tray stretched across both monitors. A saved place (left, top,
+    right, bottom) bigger than its monitor's area is brought down to that monitor; any other place stays as it was.
+    A window's unseen edge, up to 8 px a side, doesn't count."""
+    left, top, right, bottom = (int(v) for v in rect)
+    al, at, ar, ab = area
+    w, h = right - left, bottom - top
+    if w > ar - al + 16:
+        left, w = al, ar - al
+    if h > ab - at + 16:
+        top, h = at, ab - at
+    return left, top, left + w, top + h
+
+
+def _on_one_monitor(rect):
+    """one_monitor() for a place Windows kept, on the monitor that holds its title bar's left part."""
+    try:
+        from .gamemon import ui_dpi
+        from .style import _monitor_rect_win
+        left, top, right, _b = (int(v) for v in rect)
+        with ui_dpi():
+            area = _monitor_rect_win(left + min((right - left) // 2, 200), top + 10)
+        got = one_monitor(rect, area)
+        if got != tuple(int(v) for v in rect):
+            buglog.debug("window place", f"bigger than its monitor: {tuple(rect)} -> {got}")
+        return got
+    except Exception:
+        buglog.caught()
+        return rect
+
+
 def set_placement(hwnd, rect, zoomed, show=None):
     """Put a window back where get_placement saw it, maximized or not. Windows moves it onto a screen if that
     monitor is gone. show: another showCmd (the Drawer: 4 = SW_SHOWNOACTIVATE, 7 = SW_SHOWMINNOACTIVE, 0 = SW_HIDE)."""
@@ -233,7 +264,7 @@ def set_placement(hwnd, rect, zoomed, show=None):
     wp.length = ctypes.sizeof(W)
     ctypes.windll.user32.GetWindowPlacement(hwnd, ctypes.byref(wp))
     wp.rcNormalPosition.left, wp.rcNormalPosition.top, wp.rcNormalPosition.right, wp.rcNormalPosition.bottom = \
-        [int(v) for v in rect]
+        [int(v) for v in _on_one_monitor(rect)]
     wp.showCmd = (3 if zoomed else 1) if show is None else int(show)    # SW_SHOWMAXIMIZED / SW_SHOWNORMAL
     wp.flags = 0
     return bool(ctypes.windll.user32.SetWindowPlacement(hwnd, ctypes.byref(wp)))
@@ -7323,6 +7354,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             on = not (x + w - 120 < dx or x + 120 > dx + dw or y < dy - 10 or y + 40 > dy + dh)
         if not on:
             return f"{min(w, dw)}x{min(h, dh)}"            # off every screen now: keep the size, let Windows place it
+        try:                                                     # A79: never bigger than the monitor it opens on
+            from .style import monitor_rect
+            x, y, right, bottom = one_monitor((x, y, x + w, y + h),
+                                              monitor_rect(self.root, x + min(w // 2, 200), y + 10))
+            w, h = right - x, bottom - y
+        except Exception:
+            buglog.caught()
         try:                                                     # 3.4.1 owner (monitors): the game is on another
             from . import gamemon                                # monitor - the same spot on the game's
             from .style import monitor_rect
@@ -7496,6 +7534,8 @@ def _show_ready(root):
         buglog.caught()
     try:
         root.attributes("-alpha", 1.0)
+        from .core import speed
+        speed.mark("shown")
     except Exception:
         buglog.caught()
 
@@ -7569,6 +7609,10 @@ def main():
     if SPLASH[0] is not None:          # 3.0.6 (loaded behind the start-up): the window is built unseen while
         _hide_until_ready(root)        # the start-up screen shows, then comes up whole when it closes
     app = App(root)
+    from .core import speed
+    speed.mark("built")
+    if SPLASH[0] is None:
+        root.after_idle(speed.mark, "shown")
     if CRASHED[0]:                     # 2.115.0: Report it - the form, filled in, with the crash in the app's log
         root.after(6000, lambda: app.app_toast(
             "Where it broke is in the app's log. Report it opens a bug report with the log added, for you to check and send.", "The app closed by itself",
