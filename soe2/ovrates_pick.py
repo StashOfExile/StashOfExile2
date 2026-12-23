@@ -237,8 +237,9 @@ class RatesPicker:
         cv.pack(side="left", fill="both", expand=True)
         inner = tk.Frame(cv, bg=C["odd"])
         wid = cv.create_window(0, 0, window=inner, anchor="nw")
-        inner.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")), add="+")
-        cv.bind("<Configure>", lambda e: cv.itemconfigure(wid, width=e.width), add="+")
+        from .style import scroll_region
+        inner.bind("<Configure>", lambda e: scroll_region(cv, inner), add="+")
+        cv.bind("<Configure>", lambda e: (cv.itemconfigure(wid, width=e.width), scroll_region(cv, inner)), add="+")
         return cv, inner
 
     def _wheel(self, e):

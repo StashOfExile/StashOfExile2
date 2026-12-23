@@ -15,7 +15,7 @@ from . import buglog
 from .config import save_json, SETTINGS
 from .cardscale import BULK
 from .pricecheck_page import CONF_CHIP, WIDE_PX, search_tip
-from .style import C, Splitter, Tooltip, flowify, trade_icon
+from .style import C, Splitter, Tooltip, flowify, scroll_region, trade_icon
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 from .ui.dropdown import dropdown
@@ -434,7 +434,8 @@ class BulkPage:
         self.detail = tk.Frame(self.dcanvas, bg=P1)
         self._dwin = self.dcanvas.create_window((0, 0), window=self.detail, anchor="nw")
         self.dcanvas.bind("<Configure>", self._canvas_resized)
-        self.detail.bind("<Configure>", lambda e: self.dcanvas.configure(scrollregion=self.dcanvas.bbox("all")))
+        self.detail.bind("<Configure>", lambda e: scroll_region(self.dcanvas, self.detail))
+        self.dcanvas.bind("<Configure>", lambda e: scroll_region(self.dcanvas, self.detail), add="+")
         self.bk_cardbox = tk.Frame(self.detail, bg=P2, padx=12, pady=8, highlightthickness=1,
                                    highlightbackground=C["line"])
         self.bk_cardbox.pack(fill="x")

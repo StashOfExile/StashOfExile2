@@ -1821,6 +1821,18 @@ def wheel_scrolls(target, host):
     return host
 
 
+def scroll_region(cv, inner):
+    """What a canvas page scrolls over: all of `inner`, and never less than the canvas itself. A page shorter than its
+    window could be pushed down by the scroll bar and stay there, with a blank gap at the top (owner, 23 Dec 2026)."""
+    try:
+        h = max(inner.winfo_height() if inner.winfo_ismapped() else inner.winfo_reqheight(), cv.winfo_height())
+        cv.configure(scrollregion=(0, 0, max(inner.winfo_width(), 1), h))
+        if h <= cv.winfo_height():                           # it all fits: back at the top
+            cv.yview_moveto(0)
+    except tk.TclError:
+        buglog.caught()
+
+
 class ScrollArea(tk.Frame):
     """A frame whose content scrolls up and down (scroll bar + mouse wheel) when it is taller than the window
     (2.0 beta 14: Settings). Put the content in .inner; it is always as wide as the area.
@@ -1839,7 +1851,10 @@ class ScrollArea(tk.Frame):
         self.inner = tk.Frame(self.canvas, bg=bg)
         self._win = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.canvas.bind("<Configure>", self._canvas_cfg)
-        self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=(0, 0, e.width, e.height)))
+        self.inner.bind("<Configure>", lambda e: scroll_region(self.canvas, self.inner))
+        # A page that got much shorter while it was scrolled down is off the canvas: Tk hides it and says nothing of
+        # its new size, so the view follows here
+        self.inner.bind("<Unmap>", lambda e: e.widget is self.inner and scroll_region(self.canvas, self.inner))
         self._hooked = None
         self._guard = SbGuard()
         self.bind("<Map>", lambda e: self._hook(), add="+")
@@ -1850,6 +1865,7 @@ class ScrollArea(tk.Frame):
         if self.min_height:
             opts["height"] = max(e.height, self.min_height)
         self.canvas.itemconfigure(self._win, **opts)
+        scroll_region(self.canvas, self.inner)
 
     def set_min_height(self, px):
         """Change min_height in place, for a page whose content can fold or be dragged shorter."""
