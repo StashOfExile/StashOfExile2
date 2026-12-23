@@ -227,6 +227,33 @@ class Snapshots(Repo):
         self.stage("add", "-A")
         self.assertEqual(self.run_guard()[1], "review=yes\n")
 
+    def test_a_changed_snapshot_passes(self):
+        """A patch's snapshot is written again when its data differs: packed, so it has to be read unpacked."""
+        new = json.loads(text(OLD))
+        new["items"][0]["text"] = "changed short text"
+        self.snap("poe2-1.0.json.gz", new)
+        self.stage("add", "-A")
+        self.assertEqual(self.run_guard()[1], "review=no\n")
+
+    def test_a_changed_snapshot_that_lost_items(self):
+        self.snap("poe2-1.0.json.gz", {"items": OLD["items"][:30]})
+        self.stage("add", "-A")
+        code, out, said = self.run_guard()
+        self.assertEqual(out, "review=yes\n")
+        self.assertIn("poe2-1.0.json.gz: size", said)
+
+    def test_a_changed_snapshot_with_a_planted_text(self):
+        new = json.loads(text(OLD))
+        new["items"][3]["text"] = "x" * 2500
+        self.snap("poe2-1.0.json.gz", new)
+        self.stage("add", "-A")
+        self.assertEqual(self.run_guard()[1], "review=yes\n")
+
+    def test_a_changed_snapshot_that_is_not_gzip(self):
+        self.write("snapshots/poe2-1.0.json.gz", b"plain", raw=True)
+        self.stage("add", "-A")
+        self.assertEqual(self.run_guard()[1], "review=yes\n")
+
     def test_not_gzip(self):
         os.makedirs(os.path.join(self.d, "snapshots"), exist_ok=True)
         self.write("snapshots/poe2-1.1.json.gz", b"plain", raw=True)
@@ -254,6 +281,23 @@ class Workflow(unittest.TestCase):
         for line in self.STEP.splitlines()[:2]:
             self.assertIn(line, wf)
         self.assertIn("python tools/data_guard.py --ref HEAD || true", wf)
+
+    def test_the_checks_result_is_posted_only_after_a_green_run(self):
+        """GitHub holds a job's own pull request checks. The run the job started counts, and only when it passed."""
+        with open(os.path.join(ROOT, ".github", "workflows", "game-data.yml"), encoding="utf-8") as f:
+            wf = f.read()
+        watch = wf.index('gh run watch "$RUN_ID" --exit-status')
+        post = wf.index('"repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=success -f context=checks')
+        merge = wf.index('gh pr merge "$BRANCH" --squash')
+        self.assertTrue(watch < post < merge)
+        self.assertEqual(wf.count("state=success"), 1)
+        self.assertIn("statuses: write", wf)
+
+    def test_every_pull_request_that_waits_says_so_in_discord(self):
+        with open(os.path.join(ROOT, ".github", "workflows", "game-data.yml"), encoding="utf-8") as f:
+            wf = f.read()
+        kept = wf[wf.index("kept though not in the new files"):]
+        self.assertIn("python tools/discord_line.py", kept[:kept.index("exit 0")])
 
     def test_only_review_no_merges(self):
         self.assertEqual(self.title("review=no\n"), "Game data update")
