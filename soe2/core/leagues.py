@@ -58,6 +58,35 @@ def ask_switch(saved, leagues, newest, seen):
     return bool(seen) and challenge(newest) and newest != seen and newest != saved and saved in (leagues or ())
 
 
+def on_default(settings):
+    """True while the player never picked a league: the app set it. SETTINGS["league_picked"] says so from now on. An
+    install from before has no such mark: it counts as on the default when it has no league, or is on the league that
+    was newest at its last start. Any other league, such as Standard, counts as picked."""
+    picked_one = settings.get("league_picked")
+    if picked_one is not None:
+        return not picked_one
+    lg = settings.get("league")
+    return not lg or lg == settings.get("league_newest")
+
+
+def default_move(settings, leagues, newest, listed=True, order=()):
+    """The league the app sets by itself now, or "" to leave it. newest: the first challenge league in the trade
+    site's list. listed: False when that list couldn't be had and only the permanent leagues are known: a player who
+    has a league keeps it then. order: the leagues the app knows, oldest first, so nobody is moved to an older one."""
+    lg = settings.get("league") or ""
+    if not lg:
+        return newest
+    if not listed or newest == lg:
+        return ""
+    if lg not in (leagues or ()):
+        return newest                                  # the league is over: picked or not, it can't be searched
+    if not on_default(settings) or not challenge(newest):
+        return ""
+    order = list(order)
+    if lg in order and newest in order and order.index(newest) < order.index(lg) and challenge(lg):
+        return ""
+    return newest
+
 
 def starts():
     """{league: its start, unix seconds UTC}: nothing from before it can belong to it. GGG's launch times, kept in

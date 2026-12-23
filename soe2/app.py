@@ -2307,8 +2307,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     # ---------------- settings handlers
     def on_league(self, _e=None):
         old = SETTINGS.get("league")
+        SETTINGS["league_picked"] = True                   # a pick in the league box: it stays until the player changes it
         self.league_changed(self.league_var.get())
-        new = SETTINGS.get("league")
+        self.league_moved_note(old, SETTINGS.get("league"))
+
+    def league_moved_note(self, old, new):
+        """The league changed, by the player or by itself."""
         # 3.0.7 (GGG policy): a league change searches nothing by itself - say where the prices are from.
         # 3.4.1 owner: no button that searches every item; each item's Search again is one press for one item.
         if old and new and old != new and any(r.get("state") == "done" for r in self.records.values()):
@@ -3551,17 +3555,34 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             except tk.TclError:
                 self.league_combos.remove(cb)
         newest = self.newest_league(leagues)
-        if SETTINGS["league"] not in leagues:              # first start, or your old league is gone from the list:
-            self.league_changed(newest)                    # the newest league (same handling as picking one)
-        elif LG.ask_switch(SETTINGS["league"], leagues, newest, SETTINGS.get("league_newest")):
+        listed = getattr(getattr(self, "engine", None), "leagues_listed", True)
+        move = LG.default_move(SETTINGS, leagues, newest, listed, self.leagues_known())
+        if move:                                           # first start, your league is over, or you never picked one:
+            old = SETTINGS["league"]                       # the newest league (same handling as picking one)
+            SETTINGS["league_picked"] = False
+            self.league_changed(move)
+            self.league_moved_note(old, move)
+        elif listed and LG.ask_switch(SETTINGS["league"], leagues, newest, SETTINGS.get("league_newest")):
             self.info_card(NEW_LEAGUE.format(league=newest), [("Switch", lambda n=newest: self.league_switch(n)),
-                                                              ("Not now", lambda: None)], secs=600, ok=False)
-        if SETTINGS.get("league_newest") != newest:        # (asked once: "Not now" never asks again for it)
+                                                              ("Not now", self.league_stay)], secs=600, ok=False)
+        if listed and SETTINGS.get("league_newest") != newest:    # (asked once: "Not now" never asks again for it)
             SETTINGS["league_newest"] = newest
             save_json("settings.json", SETTINGS)
         self.league_var.set(SETTINGS["league"])
 
+    @staticmethod
+    def leagues_known():
+        """Every league the app knows, oldest first: the shipped ones, then those learned from poe.ninja's list."""
+        from .moneymakers import league_history
+        return [row[0] for row in league_history()]
+
+    def league_stay(self):
+        """Not now on the new league card: the player keeps the league they are on."""
+        SETTINGS["league_picked"] = True
+        save_json("settings.json", SETTINGS)
+
     def league_switch(self, league):
+        SETTINGS["league_picked"] = True                   # (their answer: the next new league asks again)
         self.league_changed(league)
         self.league_var.set(SETTINGS["league"])
 
