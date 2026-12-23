@@ -25,7 +25,8 @@ class Host:
     league_combo = A.App.league_combo
     league_list_refresh = A.App.league_list_refresh
     ev_leagues = A.App.ev_leagues
-    on_league = A.App.on_league
+    on_league, league_moved_note = A.App.on_league, A.App.league_moved_note
+    leagues_known = staticmethod(A.App.leagues_known)
     league_changed = A.App.league_changed
     _alive, newest_league = staticmethod(A.App._alive), staticmethod(A.App.newest_league)
     LEAGUE_REFRESH_S = A.App.LEAGUE_REFRESH_S
