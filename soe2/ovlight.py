@@ -162,7 +162,7 @@ class LightOverlay:
     """Mixed into App (with MergedOverlay, which calls _mg_light_build when a light style is chosen)."""
 
     # ---------------------------------------------------------------- 2.118.0: the real bar as a preview
-    def ov_preview(self, host, style, width=700, scene="#17130f"):
+    def ov_preview(self, host, style, width=700, scene="#17130f", layout=None):
         """Draw the bar of `style` into `host` (a Frame) with the very code that draws it over the game - its palette,
         frame, fonts and parts, sample numbers, at `width` px (a 1440p game's XP bar, scaled) - so Settings ›
         Appearance shows what you'll get (feedback: the old mock-up previews had wrong colors and shapes). The
@@ -195,7 +195,7 @@ class LightOverlay:
             self.mg_P = P
             row = tk.Frame(host, bg=scene)
             row.pack(fill="x")
-            layout = self.merged_layout()
+            layout = layout or self.merged_layout()
             if layout == "split":                            # the two halves, side by side (swapped as set)
                 canvases += self._split_preview(row, style, scene)
             panel = layout == "panel"                        # 2.124.0: the layout picked (the Panel too)

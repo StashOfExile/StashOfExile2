@@ -272,7 +272,7 @@ class FeaturesPage:
               "share": {k: tk.BooleanVar(value=shared[k]) for k, *_r in share_rows()}, "name": tk.StringVar(),
               "helpers": {k: tk.BooleanVar(value=self.helper_switch_on(k))
                           for _g, ks in groups for k in ks},
-              "layout": self.merged_layout(),
+              "layout": self.merged_layout(), "style": self.ov_look(),
               "shape": tk.StringVar(value=self.drawer_cfg().get("shape", "drawer")),
               # 3.4.1 owner: automatic updates, asked on the same page as the window (Settings › General › Updates)
               # A115 owner: one switch, ON on a first Setup; Run setup again shows what is set now
@@ -324,7 +324,7 @@ class FeaturesPage:
             paint()
 
         def total():
-            return 5 if st["overlay"].get() == "yes" else 4    # (then how the app sits with the game, then sharing)
+            return 6 if st["overlay"].get() == "yes" else 5    # (then how the app sits with the game, then sharing)
 
         def features_screen():
             clear()
@@ -353,13 +353,52 @@ class FeaturesPage:
             back.pack_forget()
             nxt.config(text="Next", command=lambda: go(1))
 
+        def theme_screen():
+            """Owner, 23 Dec 2026: the app's theme, picked in Setup. Settings › Appearance's own picker and its live
+            change."""
+            clear()
+            head(2, total(), "Pick a theme",
+                 "Point at one to see it. Click it and the app changes.",
+                 "Change it any time: Settings › Appearance.")
+            from . import themes as _th
+            from .themepick import ThemePicker
+            w.setup_theme = ThemePicker(body, _th.pick_id(SETTINGS.get("theme")),
+                                        lambda tid: self.pick_theme(tid, wait=True), shape=lambda: st["shape"].get())
+            w.setup_theme.pack(fill="x", anchor="w")
+            back.pack(side="right", padx=(0, 8), after=nxt)
+            back.config(command=lambda: go(0))
+            nxt.config(text="Next", command=lambda: go(2))
+
+        def look_part():
+            """The Overlay's layout and style, under Yes: Overlay › Layout and Style's own pickers."""
+            from .merged_page import LAYOUTS
+            from .ovstylepick import StylePicker
+            from .style import SegBar
+            part = tk.Frame(body, bg=P2)
+            part.pack(fill="x", pady=(gap(), 0))
+            tk.Label(part, text="Layout", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold"), anchor="w").pack(fill="x")
+
+            def pick(v):
+                st["layout"] = next((k for k, t in LAYOUTS.items() if t == v), "xpbar")
+                sp.set(st["style"], redraw=True)
+            seg = SegBar(part, list(LAYOUTS.values()), value=LAYOUTS.get(st["layout"], LAYOUTS["xpbar"]),
+                         command=pick, size=9, pad=(16, 4))
+            seg.pack(anchor="w", pady=(4, gap()))
+            Tooltip(seg, "Bar sits on the XP bar, Panel goes anywhere, Split sits beside the orbs.")
+            tk.Label(part, text="Style", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold"), anchor="w").pack(fill="x")
+            sp = StylePicker(part, st["style"], lambda k: st.update(style=k),
+                             lambda host, k, width: self.ov_preview(host, k, width, layout=st["layout"]))
+            sp.pack(anchor="w")
+            w.seg_layout, w.setup_style = seg, sp
+            return part
+
         def overlay_screen():
             clear()
-            head(2, total(), "Do you want the Overlay?",
+            head(3, total(), "Do you want the Overlay?",
                  "On the Overlay: a session timer, Notes, Calc, Regex and helpers that warn you in maps.",
                  "Off: the Overlay is hidden. Change it any time: Settings › General › "
-                 "Features › Overlay.")
-            for val, name, what in (("yes", "Yes", "Use the Overlay. Pick its helpers next."),
+                 "Features › Overlay. Its look: Overlay › Layout and Style.")
+            for val, name, what in (("yes", "Yes", "Use the Overlay. Pick its layout and style below, its helpers next."),
                                     ("no", "No", "No Overlay.")):
                 r = tk.Frame(body, bg=P2)
                 r.pack(fill="x", pady=(0, gap()))
@@ -367,20 +406,26 @@ class FeaturesPage:
                                 command=paint_overlay).pack(anchor="w")
                 tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(
                     fill="x", padx=(24, 0))
-            tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
-                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(gap(), 0))
+            st["look_part"] = look_part()
+            st["log_line"] = log_l = tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=cw - 40)
+            log_l.pack(fill="x", pady=(gap(), 0))
             back.pack(side="right", padx=(0, 8), after=nxt)
-            back.config(command=lambda: go(0))
+            back.config(command=lambda: go(1))
             paint_overlay()
 
         def paint_overlay():
             yes = st["overlay"].get() == "yes"
-            step_l.config(text=f"Step 2 of {total()}")
-            nxt.config(text="Next", command=(lambda: go(2)) if yes else (lambda: go(3)))
+            step_l.config(text=f"Step 3 of {total()}")
+            if yes and not st["look_part"].winfo_manager():
+                st["look_part"].pack(fill="x", pady=(gap(), 0), before=st["log_line"])
+            elif not yes:
+                st["look_part"].pack_forget()
+            nxt.config(text="Next", command=(lambda: go(3)) if yes else (lambda: go(4)))
 
         def helpers_screen():
             clear()
-            head(3, total(), setup_title(1, 1),
+            head(4, total(), setup_title(1, 1),
                  SETUP_HELPERS_LINE,                               # owner, 8 Dec 2026: say what these are
                  "Each helper's switch and options: Overlay › Helpers. Beta helpers still have rough edges.")
             live_count(count_label(), st["helpers"], "helpers")
@@ -474,30 +519,12 @@ class FeaturesPage:
             w.look_traces = [(st["helpers"][k], st["helpers"][k].trace_add("write", look_row))
                              for k in LOOK_HELPERS if k in st["helpers"]]
             w.look_capture = kc
-            from .merged_page import LAYOUTS
-            from .style import SegBar
-            if col3 is not None:                        # (compact: the Layout row in the third column)
-                lr = tk.Frame(col3, bg=P2)
-                lr.pack(fill="x", pady=(gap() + 8, 0))
-            else:
-                lr = tk.Frame(body, bg=P2)
-                lr.pack(fill="x", pady=(gap() + 4, 0))
+            lr = tk.Frame(body, bg=P2)                   # (the Read Key's row goes above this)
+            lr.pack(fill="x")
             look_row()
-            tk.Label(lr, text="Layout", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold")).pack(side="left",
-                                                                                                padx=(0, 8))
-
-            def pick(v):
-                st["layout"] = next((k for k, t in LAYOUTS.items() if t == v), "xpbar")
-            seg = SegBar(lr, list(LAYOUTS.values()), value=LAYOUTS.get(st["layout"], LAYOUTS["xpbar"]),
-                         command=pick, size=9, pad=(16, 4))
-            seg.pack(side="left")
-            li = tk.Label(lr, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
-            li.pack(side="left", padx=8)
-            Tooltip(li, "Bar sits on the XP bar, Panel goes anywhere, Split sits beside the orbs.")
-            w.seg_layout = seg
             back.pack(side="right", padx=(0, 8), after=nxt)
-            back.config(command=lambda: go(1))
-            nxt.config(text="Next", command=lambda: go(3))
+            back.config(command=lambda: go(2))
+            nxt.config(text="Next", command=lambda: go(4))
 
         def window_screen():
             """The last question: the Drawer (suggested for one monitor) or a Full window (two or more). Done applies
@@ -526,8 +553,8 @@ class FeaturesPage:
             from .updates import FROZEN
             SP.updates_section(self, body, st["updates"], FROZEN and sys.platform == "win32", gap())
             back.pack(side="right", padx=(0, 8), after=nxt)
-            back.config(command=lambda: go(2 if st["overlay"].get() == "yes" else 1))
-            nxt.config(text="Next", command=lambda: go(4))
+            back.config(command=lambda: go(3 if st["overlay"].get() == "yes" else 2))
+            nxt.config(text="Next", command=lambda: go(5))
 
         def name_box(parent):
             """The community name on Setup's last page: shown only while Community data sharing is ticked."""
@@ -562,10 +589,10 @@ class FeaturesPage:
             parts = SP.share_step(self, body, st["share"], share_rows(), gap(), cw - 88, name_box)
             w.setup_name_box, w.setup_share = parts["name_box"], parts
             back.pack(side="right", padx=(0, 8), after=nxt)
-            back.config(command=lambda: go(3))
+            back.config(command=lambda: go(4))
             nxt.config(text="Done", command=done)
 
-        screens = (features_screen, overlay_screen, helpers_screen, window_screen, share_screen)
+        screens = (features_screen, theme_screen, overlay_screen, helpers_screen, window_screen, share_screen)
 
         def go(i):
             st["step"] = i
