@@ -140,6 +140,25 @@ class GameAsk(unittest.TestCase):
             a.tracker_game_watch(now=2100.0, is_open=False)
             self.assertIsNone(self.s.paused_at, "not paused again until the game was seen and closed again")
 
+    def test_resume_starts_the_clock_on_the_campaign_bar(self):
+        """A140: the Campaign Bar shows the session's time, paused when the game closes and counting after Resume."""
+        import types
+        a, said = self.app, {}
+        lab = types.SimpleNamespace(config=lambda text="", **k: said.__setitem__("t", text))
+        self.s = a.tk_session = type(self.s)(now=time.time() - 100)
+        self.s.pause(time.time())
+        with mock.patch.object(a, "ov_camp_mode", lambda: True, create=True), mock.patch.object(a, "_ov_camp_built", True, create=True), \
+                mock.patch.object(a, "tk_overlay", object(), create=True), mock.patch.object(a, "tk_ov_lbls", {"session": lab}, create=True):
+            a.tracker_draw()
+            self.assertEqual(said["t"], "1:40  (paused)")
+            a.tracker_game_resume()
+            a.tracker_draw()
+            self.assertIn(said["t"], ("1:40", "1:41"))
+            now = time.time()
+            with mock.patch("soe2.tracker_page.time.time", lambda: now + 5):
+                a.tracker_draw()
+            self.assertIn(said["t"], ("1:45", "1:46"), "it counts")
+
     def test_end_session_is_the_first_big_button(self):
         self.app.tracker_game_ask(seen=False)
         self.assertEqual(self.buttons()[0], ("End session", "Primary.TButton"))
