@@ -13,7 +13,8 @@ other kind of file, text that isn't UTF-8, an empty change, an error - needs rev
 
 A new patch snapshot, snapshots/poe2-<game version>.json.gz, may pass only when its name is safe, its path stays
 inside snapshots/, it is the only new file, and its JSON passes the size and long-text checks against the newest
-snapshot already there.
+snapshot already there. A snapshot that was already there and changed is unpacked too and checked against its own
+earlier version.
 
 Writes review=yes or review=no to $GITHUB_OUTPUT when that is set. Exit 0 either way: the job opens the pull request
 and only the title and the merge change."""
@@ -102,14 +103,14 @@ def newest_snapshot(ref):
     return best, at_ref(ref, best)
 
 
-def snapshot_flags(ref, path, raw):
-    """A new snapshot's own checks: safe name, inside snapshots/, JSON that passes size and long text against the
-    newest snapshot at ref."""
+def snapshot_flags(ref, path, raw, before=None):
+    """A snapshot's own checks: safe name, inside snapshots/, JSON that passes size and long text against its earlier
+    bytes (before), or for a new one against the newest snapshot at ref."""
     import gzip
     m = SNAPSHOT.fullmatch(path)
     if not m or snapshot_path(m.group(1)) is None:
         return ["new file"]
-    base = newest_snapshot(ref)
+    base = newest_snapshot(ref) if before is None else (path, before)
     if base is None or base[1] is None:
         return ["new file"]
     try:
@@ -230,6 +231,11 @@ def check(ref, changes):
             continue
         if old_raw is None:                               # new: only a lone patch snapshot can pass
             why = snapshot_flags(ref, path, new_raw) if added == [path] else ["new file"]
+            if why:
+                flagged.append(f"{path}: {', '.join(why)}")
+            continue
+        if SNAPSHOT.fullmatch(path):                      # packed: read as text, every changed one would need a person
+            why = snapshot_flags(ref, path, new_raw, before=old_raw)
             if why:
                 flagged.append(f"{path}: {', '.join(why)}")
             continue
