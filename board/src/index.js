@@ -1648,30 +1648,34 @@ function steamStart(title, posted, body = "") {
   if (s < posted - 300 * 86400) s = at(d.getUTCFullYear() + 1, month, day);   // a December post about January
   return Math.floor(s);
 }
-// owner, 23 Dec 2026: Twitch Drops last days, and GGG's post says until when: "End Time: December 20th 01:59 AM PST",
-// or "8:30PM December 10th PST". The last of them is the campaign's end. No day, time and zone together: 0, not a guess.
+// owner, 23 Dec 2026: Twitch Drops last days, and GGG's post says from when until when. Their own ways to write it:
+// "End Time: 3am Dec 26 PST", "8:30PM December 10th PST", "December 20th 01:59 AM PST". The first start is the
+// campaign's start, the last end its end. No day, time and zone together: 0, not a guess.
 const STEAM_END_MAX = 60 * 86400;
-function steamEnd(body, start) {
+const STEAM_DAY = new RegExp(`\\b(${MONTHS.join("|")}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, "i");
+// Every "<word> Time:" in a post as a moment, from `after` (not counted) to 60 days on
+function steamTimes(body, word, after) {
   const text = String(body ?? "").replace(/\[[^\]]{0,200}\]|<[^<>]{0,200}>|\*\*/g, " ").replace(/\s+/g, " ");
-  const day = new RegExp(`\\b(${MONTHS.join("|")})\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, "i");
-  const from = new Date(start * 1000);
-  let last = 0;
-  for (const m of text.matchAll(/\bEnd Time\s*:\s*(?=([^()]{1,60}))/gi)) {
+  const from = new Date(after * 1000), out = [];
+  for (const m of text.matchAll(new RegExp(`\\b${word} Time\\s*:\\s*(?=([^()]{1,60}))`, "gi"))) {
     const said = m[1].split(/\b(?:Start|End) Time\b/i)[0];
-    const d = day.exec(said), t = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(said);
+    const d = STEAM_DAY.exec(said), t = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(said);
     const z = new RegExp(`\\b(${Object.keys(TZ_HOURS).join("|")}|pt|et|nzt)\\b`, "i").exec(said);
     if (!d || !t || !z) continue;
-    const month = MONTHS.indexOf(d[1].toLowerCase()), date = Number(d[2]), h = Number(t[1]), min = Number(t[2] ?? 0);
+    const month = MONTHS.findIndex((n) => n.startsWith(d[1].toLowerCase().slice(0, 3)));
+    const date = Number(d[2]), h = Number(t[1]), min = Number(t[2] ?? 0);
     if (date < 1 || date > 31 || h < 1 || h > 12 || min > 59) continue;
     const hour = h % 12 + (t[3].toLowerCase() === "pm" ? 12 : 0);
     for (const year of [from.getUTCFullYear(), from.getUTCFullYear() + 1]) {       // December's drops end in January
       if (new Date(Date.UTC(year, month, date)).getUTCMonth() !== month) continue;    // February 31st
       const at = Date.UTC(year, month, date, hour - tzHours(z[1], Date.UTC(year, month, date)), min) / 1000;
-      if (at > start && at <= start + STEAM_END_MAX) last = Math.max(last, at);
+      if (at > after && at <= after + STEAM_END_MAX) out.push(at);
     }
   }
-  return last;
+  return out;
 }
+const steamEnd = (body, start) => Math.max(0, ...steamTimes(body, "End", start));
+const dropsStart = (body, posted) => { const t = steamTimes(body, "Start", posted); return t.length ? Math.min(...t) : 0; };
 function steamDrafts(appid, items, nowSecs) {
   const out = [];
   for (const it of Array.isArray(items) ? items.slice(0, 60) : []) {
@@ -1682,7 +1686,7 @@ function steamDrafts(appid, items, nowSecs) {
     if (!kind || !name || textProblem(name)) continue;
     const all = String(it.contents ?? ""), body = all.slice(0, STEAM_TOP);
     const tm = steamTime(it.title) ?? steamTime(body);
-    const start = steamStart(it.title, it.date, body);
+    const start = (kind === "drops" && dropsStart(all, it.date)) || steamStart(it.title, it.date, body);
     out.push({ kind, name, start, end: kind === "drops" ? steamEnd(all, start) : 0, source: `steam:${it.gid}`,
       link: `https://store.steampowered.com/news/app/${appid}`,
       note: tm ? `GGG's time: ${tm.said}.` : "From Steam news. The time can change: check the link." });
