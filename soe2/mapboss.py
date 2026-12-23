@@ -194,4 +194,4 @@ def atlas_tabs(lines):
     """The text read in acts_rect -> True when it is the Atlas's act tabs. Only the Atlas shows these there."""
     import re
     t = " ".join(str(x) for x in lines or []).upper()
-    return bool(re.search(r"\bACT\s*[1-4]\b|ENDGAME|INTERLUDE", t))
+    return bool(re.search(r"\bACT\s*[1-6]\b|ENDGAME|INTERLUDE", t))
