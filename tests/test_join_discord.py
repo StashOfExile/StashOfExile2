@@ -68,6 +68,24 @@ class Bar(unittest.TestCase):
         self.assertIn(D.HOVER.lower(), themes.KEEP)
         self.assertEqual((D.BLURPLE, D.HOVER), (about_page.DISCORD, about_page.DISCORD_HOVER))
 
+    def test_at_the_screens_bottom_the_tip_opens_above(self):
+        """Over the button it would take the mouse and close itself."""
+        b = self.bar().discord_btn
+        self.root.overrideredirect(True)
+        for y, above in ((0, False), (self.root.winfo_screenheight() - self.root.winfo_height(), True)):
+            self.root.geometry(f"+100+{y}")
+            self.root.update()
+            spot = (b.winfo_rootx() + 5, b.winfo_rooty() + 5)
+            with mock.patch.object(b, "winfo_pointerxy", lambda: spot):
+                b._tip.show()
+            self.root.update()
+            top, tall = b._tip.win.winfo_rooty(), b._tip.win.winfo_height()
+            if above:
+                self.assertLessEqual(top + tall, b.winfo_rooty())
+            else:
+                self.assertGreaterEqual(top, b.winfo_rooty() + b.winfo_height())
+            b._tip._leave()
+
     def test_the_clear_space_around_it(self):
         b = self.bar().discord_btn
         self.assertGreaterEqual((b.winfo_width() - b.symbol.width()) / 2, b.symbol.width() / 3 - 1)

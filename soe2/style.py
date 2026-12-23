@@ -1236,7 +1236,9 @@ class Tooltip:
         bg, fg, edge = self._colors()                   # 2.100.0: over the game, the overlay's own look
         tk.Label(self.win, text=self.text, bg=bg, fg=fg, font=("Segoe UI", SMALL), justify="left",
                  wraplength=420, padx=8, pady=4, highlightthickness=1, highlightbackground=edge).pack()
-        place_near(self.w.winfo_toplevel(), self.win, x, y)
+        x, y = place_near(self.w.winfo_toplevel(), self.win, x, y)
+        if self.at is None and y < wy + self.w.winfo_height():      # no room below: over the button it would close itself
+            self.win.geometry(f"+{x}+{max(0, wy - self.win.winfo_reqheight() - 4)}")
         from . import soft
         soft.round_window(self.win)                    # rule 24: Windows 11 rounds it (elsewhere: square)
         Tooltip.SHOWN.append(self)
