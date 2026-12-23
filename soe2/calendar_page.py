@@ -15,7 +15,7 @@ from . import calendar_data as CD
 from .core import linkscan as LS
 from .core.changemark import legible
 from .config import SETTINGS, save_json
-from .style import C, over_app
+from .style import C, over_app, shown_while
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 from .ui import fieldmark
@@ -828,9 +828,11 @@ class CalendarPage:
         ent.pack(fill="x", pady=(2, 8))
 
         def when(title, ts, day0):
-            """A day with arrows and a time box. -> (the day holder, the time's text)"""
-            tk.Label(dlg, text=title, bg=P2, fg=C["text"]).pack(anchor="w")
-            row = tk.Frame(dlg, bg=P2)
+            """A day with arrows and a time box. -> (the day holder, the time's text, its frame)"""
+            part = tk.Frame(dlg, bg=P2)
+            part.pack(fill="x")
+            tk.Label(part, text=title, bg=P2, fg=C["text"]).pack(anchor="w")
+            row = tk.Frame(part, bg=P2)
             row.pack(fill="x", pady=(2, 0))
             day = [CD.local_day(ts) if ts else day0]
             lab = tk.Label(row, text="", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold"), width=18)
@@ -845,14 +847,14 @@ class CalendarPage:
             t = _dt.datetime.fromtimestamp(ts) if ts else None
             trow, clock = self._cal_time(row, t.hour if t else 20, t.minute if t else 0)
             trow.pack(side="left", padx=(12, 0))
-            return day, clock
+            return day, clock, part
         first, last = self.cal_range()
-        sday, sclock = when("Starts, on this PC's clock", ev["start"] if ev else 0, first)
+        sday, sclock, _starts = when("Starts, on this PC's clock", ev["start"] if ev else 0, first)
         tk.Label(dlg, text="Every user sees it in their own time.", bg=P2, fg=C["muted"]).pack(
             anchor="w", pady=(0, 8))
         has_end = tk.BooleanVar(value=bool(ev and ev.get("end")) or (not ev and first != last))
         ttk.Checkbutton(dlg, text="It has an end", variable=has_end, style="Card.TCheckbutton").pack(anchor="w")
-        eday, eclock = when("Ends", ev["end"] if ev and ev.get("end") else 0, last)
+        eday, eclock, ends = when("Ends", ev["end"] if ev and ev.get("end") else 0, last)
         tk.Label(dlg, text="Link to its announcement", bg=P2, fg=C["text"]).pack(anchor="w", pady=(8, 0))
         link = tk.StringVar(value=ev.get("link", "") if ev else "")
         le = fieldmark.url(ttk.Entry(dlg, textvariable=link, width=48), "event")
@@ -891,12 +893,13 @@ class CalendarPage:
         if draft:                                           # 3.5.0 owner: an edited draft stays in Drafts
             ttk.Button(row, text="Save as Draft", command=lambda: save(True)).pack(side="right", padx=(0, 8))
         ttk.Button(row, text="Cancel", command=dlg.destroy).pack(side="right", padx=(0, 8))
+        shown_while(has_end, ends)                          # A146: off, the word, the day and the time go
         dlg.bind("<Return>", lambda e: save(True) if draft else save())     # Enter never posts a draft
         ent.focus_set()
         self._cal_grab(dlg)
         dlg.cal_save, dlg.cal_keep = save, (lambda: save(True))
         dlg.cal_vars = {"kind": kind, "name": name, "link": link, "note": note, "msg": msg,
-                        "has_end": has_end, "sclock": sclock, "eclock": eclock}
+                        "has_end": has_end, "ends": ends, "sclock": sclock, "eclock": eclock}
         return dlg
 
     @staticmethod

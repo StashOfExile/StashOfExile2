@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "revision": 3,
- "patch": "0.5",
+ "revision": 4,
+ "patch": "1.0",
  "name": "Craft Helper data",
  "about": "The Craft Helper's data (2.125.5): each kind's types and craft steps, and how the market picks a letter. Edit, raise revision, and the app picks it up from GitHub.",
  "kinds": {

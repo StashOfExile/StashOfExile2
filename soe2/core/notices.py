@@ -18,10 +18,10 @@ import re
 from .. import buglog
 
 # The owner's public keys, 64 hex characters each: the main one and an offline backup for rotation.
-# tools/notice_keys.py makes the pairs on his PC and fills these in. While they are empty, no file verifies and nothing
+# tools/notice_keys.py makes the pairs on his PC and fills these in. Empty ones verify nothing, so nothing
 # shows.
-MAIN_KEY = ""
-BACKUP_KEY = ""
+MAIN_KEY = "327da4b92e3c6cbdcd2f395adad3ac751aac703b6728fc7775d104a58e42d76f"
+BACKUP_KEY = "61044a8a3036724a2400a0772fc12f4c69af1891d5c846301c245ca054bcc0e1"
 PUBLIC_KEYS = (MAIN_KEY, BACKUP_KEY)
 
 NAME, SIG = "notices.json", "notices.json.sig"

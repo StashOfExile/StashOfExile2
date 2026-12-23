@@ -107,44 +107,32 @@
  "real_022": {
   "base": "Moon Dagger",
   "gclass": "dagger",
-  "no_stat": [
-   "Ambushing Strikes are Lunaris Boosted"
-  ]
+  "no_stat": []
  },
  "real_023": {
   "base": "Engraved Knife",
   "gclass": "dagger",
-  "no_stat": [
-   "Damage of Ambushing Hits with this weapon is Lucky"
-  ]
+  "no_stat": []
  },
  "real_024": {
   "base": "Engraved Knife",
   "gclass": "dagger",
-  "no_stat": [
-   "Damage of Ambushing Hits with this weapon is Lucky"
-  ]
+  "no_stat": []
  },
  "real_025": {
   "base": "Bloodletting Dagger",
   "gclass": "dagger",
-  "no_stat": [
-   "Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to 31(21-37)% of Damage dealt"
-  ]
+  "no_stat": []
  },
  "real_026": {
   "base": "Obsidian Dagger",
   "gclass": "dagger",
-  "no_stat": [
-   "Ambushing Hits with this weapon inflict Bleeding"
-  ]
+  "no_stat": []
  },
  "real_027": {
   "base": "Obsidian Dagger",
   "gclass": "dagger",
-  "no_stat": [
-   "Ambushing Hits with this weapon inflict Bleeding"
-  ]
+  "no_stat": []
  },
  "real_028": {
   "base": "Skinning Knife",
@@ -159,9 +147,7 @@
  "real_030": {
   "base": "Cutlass",
   "gclass": "one_hand_sword",
-  "no_stat": [
-   "Ready Stance has 25% less Movement Speed Penalty"
-  ]
+  "no_stat": []
  },
  "real_031": {
   "base": "Slaughter Blade",
@@ -171,9 +157,7 @@
  "real_032": {
   "base": "Engraved Knife",
   "gclass": "dagger",
-  "no_stat": [
-   "Damage of Ambushing Hits with this weapon is Lucky"
-  ]
+  "no_stat": []
  },
  "real_033": {
   "base": "Skinning Knife",
@@ -198,9 +182,7 @@
  "real_037": {
   "base": "Sanctuary Sword",
   "gclass": "one_hand_sword",
-  "no_stat": [
-   "Parried Debuff lasts for an additional +1 second"
-  ]
+  "no_stat": []
  },
  "real_038": {
   "base": "Scimitar",
@@ -215,16 +197,12 @@
  "real_040": {
   "base": "Twilight Longsword",
   "gclass": "two_hand_sword",
-  "no_stat": [
-   "Bejewelled"
-  ]
+  "no_stat": []
  },
  "real_041": {
   "base": "Rippled Longsword",
   "gclass": "two_hand_sword",
-  "no_stat": [
-   "Hits have 11(10-15)% chance to refresh Bleeding Duration"
-  ]
+  "no_stat": []
  },
  "real_042": {
   "base": "Bastard Sword",
@@ -234,22 +212,17 @@
  "real_043": {
   "base": "Rippled Longsword",
   "gclass": "two_hand_sword",
-  "no_stat": [
-   "Hits have 10(10-15)% chance to refresh Bleeding Duration"
-  ]
+  "no_stat": []
  },
  "real_044": {
   "base": "Rippled Longsword",
   "gclass": "two_hand_sword",
-  "no_stat": [
-   "Hits have 13(10-15)% chance to refresh Bleeding Duration"
-  ]
+  "no_stat": []
  },
  "real_045": {
   "base": "Urn Trap",
   "gclass": "trap",
   "no_stat": [
-   "Grants Skill: Level 5 Release Toxins",
    "Grants Skill: Shrapnel Trap"
   ]
  },
@@ -271,15 +244,13 @@
   "base": "Brazier Trap",
   "gclass": "trap",
   "no_stat": [
-   "Grants Skill: Shrapnel Trap",
-   "Ignites you inflict spread to other Enemies that stay within 1.5 metres for 0.5 seconds"
+   "Grants Skill: Shrapnel Trap"
   ]
  },
  "real_049": {
   "base": "Urn Trap",
   "gclass": "trap",
   "no_stat": [
-   "Grants Skill: Level 6 Release Toxins",
    "Grants Skill: Shrapnel Trap"
   ]
  },
@@ -287,7 +258,6 @@
   "base": "Urn Trap",
   "gclass": "trap",
   "no_stat": [
-   "Grants Skill: Level 7 Release Toxins",
    "Grants Skill: Shrapnel Trap"
   ]
  },
@@ -295,19 +265,13 @@
   "base": "Conduit Trap",
   "gclass": "trap",
   "no_stat": [
-   "+2 to Level of all Trap Skills",
-   "Grants Skill: Level 10 Conduit",
    "Grants Skill: Shrapnel Trap"
   ]
  },
  "real_052": {
   "base": "Bronze Greaves",
   "gclass": "boots",
-  "no_stat": [
-   "14(10-20)% increased Hazard Critical Hit Chance",
-   "50% increased Hazard Critical Damage Bonus",
-   "Grants Skill: Level 13 Bonespear Field"
-  ]
+  "no_stat": []
  },
  "real_053": {
   "base": "Intricate Crossbow",
@@ -367,30 +331,22 @@
  "real_064": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "Fissures Branch an additional time"
-  ]
+  "no_stat": []
  },
  "real_065": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "Hits have 36(35-50)% chance to ignore Enemy Monster Physical Damage Reduction"
-  ]
+  "no_stat": []
  },
  "real_066": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "7(5-10)% of Physical Damage taken as Chaos Damage"
-  ]
+  "no_stat": []
  },
  "real_067": {
   "base": "Obsidian Dagger",
   "gclass": "dagger",
-  "no_stat": [
-   "Ambushing Hits with this weapon inflict Bleeding"
-  ]
+  "no_stat": []
  },
  "real_068": {
   "base": "Arming Longsword",
@@ -400,38 +356,29 @@
  "real_069": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "Hits have 36(35-50)% chance to ignore Enemy Monster Physical Damage Reduction"
-  ]
+  "no_stat": []
  },
  "real_070": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "Gain 1 Tailwind when you enter Stealth"
-  ]
+  "no_stat": []
  },
  "real_071": {
   "base": "Snare Trap",
   "gclass": "trap",
   "no_stat": [
-   "Grants Skill: Shrapnel Trap",
-   "Snares targets Hit"
+   "Grants Skill: Shrapnel Trap"
   ]
  },
  "real_072": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "Meta Skills have 25(20-30)% increased Reservation Efficiency"
-  ]
+  "no_stat": []
  },
  "real_073": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "17(15-25)% increased Electrocute Buildup"
-  ]
+  "no_stat": []
  },
  "real_074": {
   "base": "Prospero's Coin",
@@ -446,9 +393,7 @@
  "real_076": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "Fissures Branch an additional time"
-  ]
+  "no_stat": []
  },
  "real_077": {
   "base": "Prospero's Coin",
@@ -458,18 +403,13 @@
  "real_078": {
   "base": "Charged Dirk",
   "gclass": "dagger",
-  "no_stat": [
-   "+1 to Shade Limit",
-   "Impales inflicted with this Weapon are Electrified"
-  ]
+  "no_stat": []
  },
  "real_079": {
   "base": "Charged Dirk",
   "gclass": "dagger",
   "no_stat": [
-   "+1 to Shade Limit",
-   "Forgemark",
-   "Impales inflicted with this Weapon are Electrified"
+   "Forgemark"
   ]
  },
  "real_080": {
@@ -480,9 +420,7 @@
  "real_081": {
   "base": "Ritual Sword",
   "gclass": "two_hand_sword",
-  "no_stat": [
-   "Breaks 14(10-15) Armour on Hit"
-  ]
+  "no_stat": []
  },
  "real_082": {
   "base": "Broadsword",
@@ -497,23 +435,17 @@
  "real_084": {
   "base": "Bastard Sword",
   "gclass": "two_hand_sword",
-  "no_stat": [
-   "Grants Skill: Level 8 Arctic Cyclone"
-  ]
+  "no_stat": []
  },
  "real_085": {
   "base": "Charged Dirk",
   "gclass": "dagger",
-  "no_stat": [
-   "Impales inflicted with this Weapon are Electrified"
-  ]
+  "no_stat": []
  },
  "real_086": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "52(40-60)% increased damage with Shades"
-  ]
+  "no_stat": []
  },
  "real_087": {
   "base": "Prospero's Coin",
@@ -528,9 +460,7 @@
  "real_089": {
   "base": "Prospero's Coin",
   "gclass": "coin",
-  "no_stat": [
-   "+1 to Level of all Skills with an Intelligence requirement"
-  ]
+  "no_stat": []
  },
  "real_090": {
   "base": "Treasured Blade",
@@ -540,8 +470,6 @@
  "real_091": {
   "base": "Saw Blade",
   "gclass": "two_hand_sword",
-  "no_stat": [
-   "Skills used while Readied have 24(20-25)% increased Area of Effect"
-  ]
+  "no_stat": []
  }
 }

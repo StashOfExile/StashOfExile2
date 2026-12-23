@@ -25,10 +25,10 @@ POE_TITLE = "Path of Exile 2"
 DEFAULTS = {
     "chat_enabled": True, "notes_enabled": True, "hideout_key": "F5", "poe_title": POE_TITLE,
     "commands": [],                                  # [{"name", "key", "cmd"}], up to 8
-    "notes_visible": True, "notes_locked": False, "notes_text": "Your notes here...", "notes_x": 50, "notes_y": 50, "notes_w": 300,
+    "notes_visible": False, "notes_locked": False, "notes_text": "Your notes here...", "notes_x": 50, "notes_y": 50, "notes_w": 300,
     "notes_h": 220, "notes_bg": "1A1A2E", "notes_fg": "E2C97E", "notes_opacity": 242, "notes_font": 11,
     "imported_ahk": False,
-}
+}                                                    # (notes_visible: a new install starts without Notes, owner 23 Dec 2026)
 MAX_COMMANDS = 8
 NOTE_MIN_W, NOTE_MIN_H = 140, 80
 

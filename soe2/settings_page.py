@@ -15,7 +15,7 @@ from .config import (
     save_json, SETTINGS, STATUS_OPTIONS, DEFAULTS,
 )
 from .inplace import set_cfg
-from .style import C, MONO, SegBook, KeyCapture, Tooltip, autowrap
+from .style import C, MONO, SegBook, KeyCapture, Tooltip, autowrap, shown_while
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 from .chrome import section as chrome_section
@@ -143,16 +143,19 @@ class SettingsPage:
         self.mark_var = tk.BooleanVar(value=SETTINGS.get("copy_marker", True))
         ttk.Checkbutton(row, text="Mark where I pressed Ctrl+Alt+C", variable=self.mark_var,
                         command=self.on_copy_marker).pack(side="left")
-        tk.Label(row, text="for", **lab).pack(side="left", padx=(16, 4))
+        mf = self.mark_more = tk.Frame(row, bg=P2)
+        mf.pack(side="left")
+        tk.Label(mf, text="for", **lab).pack(side="left", padx=(16, 4))
         self.mark_secs = tk.StringVar(value=str(SETTINGS.get("copy_marker_secs", 10)))
         sp = fieldmark.nolinks(
-            ttk.Spinbox(row, from_=1, to=600, textvariable=self.mark_secs, width=5, command=self.on_copy_marker))
+            ttk.Spinbox(mf, from_=1, to=600, textvariable=self.mark_secs, width=5, command=self.on_copy_marker))
         sp.pack(side="left")
         sp.bind("<FocusOut>", lambda e: self.on_copy_marker())
-        tk.Label(row, text="seconds", **lab).pack(side="left", padx=(4, 16))
+        tk.Label(mf, text="seconds", **lab).pack(side="left", padx=(4, 16))
         self.mark_hold = tk.BooleanVar(value=bool(SETTINGS.get("copy_marker_hold")))
-        ttk.Checkbutton(row, text="Keep them until I double-tap Esc", variable=self.mark_hold,
+        ttk.Checkbutton(mf, text="Keep them until I double-tap Esc", variable=self.mark_hold,
                         command=self.on_copy_marker).pack(side="left")
+        shown_while(self.mark_var, mf)
         # 2.125.6 (feedback): no Shortcuts (skip a search the Mod Book agrees on / the model prices by itself) - off
 
     def settings_group(self, page, text, top=False, used=()):

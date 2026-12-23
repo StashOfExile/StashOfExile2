@@ -113,7 +113,7 @@ class Watch(unittest.TestCase):
     def test_post_to_discord(self):
         sent = []
         self.assertTrue(W.post("hello", hook="https://discord.example/hook", send=lambda u, **k: sent.append((u, k))))
-        self.assertEqual(sent[0][1]["json"], {"content": "hello"})
+        self.assertEqual(sent[0][1]["json"], {"content": "hello", "allowed_mentions": {"parse": [], "users": []}})
         self.assertFalse(W.post("hello", hook=""), "no secret: printed only")
 
 

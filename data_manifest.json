@@ -12,8 +12,8 @@
   },
   "bossdata.json": {
    "path": "data/bossdata.json",
-   "sha256": "983ecbe0c429968827c3eabc2204cbdb8f1789affebc025ef2b853180e905b3a",
-   "version": 15
+   "sha256": "7d6cfbc22fd3fb2a9e94a71c9d0dc5a0cea60d2050fc0f78dc43e66b93871009",
+   "version": 16
   },
   "cxnames.json": {
    "path": "data/cxnames.json",
@@ -27,13 +27,13 @@
   },
   "gamedata.json": {
    "path": "data/gamedata.json",
-   "sha256": "bed13601523cbd8de0283599e9ac51344e50dbca2124840d97eda7205ea747d5",
-   "version": 2
+   "sha256": "4b3e917c2721d1d21ee92f50524ad5ed8d68f382697675950c9d08a069c28feb",
+   "version": 3
   },
   "gamedb.json": {
    "path": "data/gamedb.json",
-   "sha256": "93a2e8f016222b16e1b423a9414836dc821909a837c6a2c75ce4121c38999500",
-   "version": 18
+   "sha256": "d0e1dadffcf31def9c267c2c79096a820613c51609e175efa7200ef7eb9fd178",
+   "version": 19
   },
   "gamedb_hide.json": {
    "path": "data/gamedb_hide.json",

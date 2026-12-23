@@ -173,6 +173,40 @@ class LinkCatcherOnTheBar(unittest.TestCase):
         self.assertNotEqual(box.w.state(), "withdrawn")
         self.assertIs(box.slots[0], slot)
 
+    def catch(self, text):
+        LCW.catch(self.app, {"channel": "Local", "links": LC.find(text)})
+
+    def test_it_opens_by_itself_once_ever(self):
+        """A146, owner: "It should only ever pop up one time, the first time a link appears"."""
+        self.catch("claude.ai")
+        box = self.app._lc_box
+        self.assertTrue(box.shown())
+        self.assertTrue(LC.cfg()["box_seen"], "the setting remembers")
+        box.close()
+        self.catch("example.com")
+        self.assertFalse(box.shown(), "a later link never opens it")
+        self.assertEqual(box.slots[0]["site"].cget("text"), "example.com ↗", "caught all the same")
+        LCW.set_on(self.app, False)
+        LC.cfg()["on"] = True
+        self.catch("example.org")
+        self.assertFalse(box.shown(), "off and on again is not a first time")
+        self.assertTrue(LB.toggle(self.app), "the button still opens it")
+        self.assertEqual(box.slots[0]["site"].cget("text"), "example.org ↗")
+
+    def test_after_a_restart_it_stays_closed_and_links_are_caught(self):
+        LC.cfg()["box_seen"] = True
+        self.catch("claude.ai")
+        self.assertIsNone(getattr(self.app, "_lc_box", None))
+        self.assertTrue(LB.toggle(self.app))
+        self.assertEqual(self.app._lc_box.slots[0]["site"].cget("text"), "claude.ai ↗")
+
+    def test_a_first_link_with_the_overlay_off_does_not_use_up_the_one_time(self):
+        with mock.patch.object(self.app, "ov_enabled", return_value=False):
+            self.catch("claude.ai")
+        self.assertFalse(LC.cfg().get("box_seen"))
+        self.catch("example.com")
+        self.assertTrue(self.app._lc_box.shown())
+
     def test_with_link_catcher_off_a_click_shows_nothing(self):
         LC.cfg()["on"] = False
         self.assertFalse(LB.toggle(self.app))
