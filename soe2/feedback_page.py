@@ -89,8 +89,16 @@ class FeedbackPage:
                                  highlightbackground="#3d5582")
         self.idea_btn.pack(in_=self.shell.task_right, side="left", padx=4, before=self.bug_btn)
         self.idea_btn.bind("<Button-1>", lambda e: self.idea_open())
+        from .ui import discordmark
+        self.discord_btn = discordmark.button(self.shell.task_right, self.discord_open, beside=self.bug_btn)
+        self.discord_btn.pack(in_=self.shell.task_right, side="left", padx=4, before=self.league_chip)
         self.upd_latest = None
         self.root.after(15000, self.quiet_update_check)
+
+    def discord_open(self):
+        """The status bar's Discord button: our server, from the app's one invite."""
+        from .about_page import DISCORD_URL, open_link
+        open_link(DISCORD_URL)
 
     def quiet_update_check(self):
         """Every hour: is there a newer release? Shows the badge. 2.100.0 (feedback): it follows Preview builds (it
