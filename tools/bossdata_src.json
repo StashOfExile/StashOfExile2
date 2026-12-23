@@ -1,6 +1,8 @@
 {
  "note": "Edit this file, then run tools/build_bossdata.py. Every boss's stats carry their source.",
- "game": "0.5",
+ "game": "1.0.0",
+ "info_game": "0.5.5",
+ "game_note": "game: the maps and voices, from RePoE each day. info_game: the resistances, read from poe2db on 6 Dec 2026, before 1.0.",
  "maps": {
   "Alpine Ridge": {
    "bosses": [
@@ -2857,7 +2859,7 @@
   "Sealed Vault": "Ytzara and Maztli",
   "Simulacrum of Delusion": "Simulacrum"
  },
- "chase_note": "Owner, 7 and 8 Dec 2026: the Boss Ledger's chase drops, per fight. Hand-checked, never from memory: each name comes from a page read on the 'checked' date. verified = poe2db and Path of Building's 'Source:' line agree; single = one of them only. Unverified names are never listed (see the private research notes). Random global drops such as Mirror of Kalandra and Hinekora's Lock are left out. Players can type any other name. Pass 2, 8 Dec 2026: GGG's 1.0.0 patch notes (pathofexile2.com/community/patch-notes): Beetlebite no longer drops from the King in the Mists, so it's off the list. The notes add new uniques and 12 new Lineage supports without naming their sources; they wait for pass 3.",
+ "chase_note": "Owner, 7 and 8 Dec 2026: the Boss Ledger's chase drops, per fight. Hand-checked, never from memory: each name comes from a page read on the 'checked' date. verified = poe2db and Path of Building's 'Source:' line agree; single = one of them only. Unverified names are never listed (see the private research notes). Random global drops such as Mirror of Kalandra and Hinekora's Lock are left out. Players can type any other name. Pass 2, 8 Dec 2026: GGG's 1.0.0 patch notes (pathofexile2.com/community/patch-notes): Beetlebite no longer drops from the King in the Mists, so it's off the list. The notes add new uniques and 12 new Lineage supports without naming their sources; they wait for pass 3. 23 Dec 2026: Catha's Brilliance is off The Bodach, GGG's 1.0.0 notes took it out of the game; poe2db's page for The Bodach doesn't name it. Path of Building, 253ac8a, names one more boss drop, Pale Sovereign's Demand from Sevira, Sovereign of Silas, a boss the ledger doesn't have.",
  "chase_game": "1.0.0",
  "chase_checked": "2026-12-08",
  "chase": {
@@ -2904,7 +2906,6 @@
    "Sylvan's Effigy",
    "Vestige of Darkness",
    "Paquate's Pact",
-   "Catha's Brilliance",
    "Mórrigan's Insight"
   ],
   "Olroth, Origin of the Fall": [
@@ -3246,12 +3247,6 @@
    ]
   },
   "Paquate's Pact": {
-   "status": "single",
-   "sources": [
-    "https://poe2db.tw/us/Lineage_Supports"
-   ]
-  },
-  "Catha's Brilliance": {
    "status": "single",
    "sources": [
     "https://poe2db.tw/us/Lineage_Supports"

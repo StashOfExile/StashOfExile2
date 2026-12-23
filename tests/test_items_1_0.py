@@ -156,7 +156,8 @@ class RealCopies(unittest.TestCase):
             self.assertEqual(dirk["Forgemark"], "explicit.stat_forge")
             trap = [m for m in gear.parse_gear(blocks["real_048"])["mods"] if m["kind"] == "Implicit"]
             self.assertEqual(len(trap), 1)
-            self.assertEqual(trap[0]["sid"], "explicit.stat_ignite")
+            # A144: gamedata.json knows this line now, as an implicit, and that comes before a wording match
+            self.assertEqual(trap[0]["sid"], "implicit.stat_3314057862")
         finally:
             trade.TEXT2SID.clear()
             trade.TEXT2SID.update(old)
