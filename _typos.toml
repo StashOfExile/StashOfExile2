@@ -18,6 +18,7 @@ extend-ignore-re = [
 
 extend-ignore-identifiers-re = [
   # Short local names in our code, not words.
+  "^test_a_picture_like_another_entrys_is_kept_by_neither$",   # an old test's name, in tests_known.txt
   "^_?(anc|tabl|fo|ot|setp|hsa|iy|ix|cmo|nwe|allk|thn|ands|recard|EDE|OME)$",
 ]
 
