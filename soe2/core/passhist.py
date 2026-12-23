@@ -103,12 +103,12 @@ def _short(text):
 def build(trees, folds=None, group_of=None, class_of=None):
     """trees: [(TreeData folder, [passivedata records])]. folds: {small passive row id: [node ids it folds]}, for the
     newest tree. group_of, class_of: a node kind's Game Search category and its word."""
-    folders, lins = _lineages(trees)
+    folders, lineages = _lineages(trees)
     n, top = len(folders), len(folders) - 1
     folded = {int(i): k for k, ids in (folds or {}).items() for i in ids}
     rows, members = {}, {}
-    names_now = {(lin[top]["kind"], lin[top]["name"]) for lin in lins if top in lin}
-    for lin in lins:
+    names_now = {(lin[top]["kind"], lin[top]["name"]) for lin in lineages if top in lin}
+    for lin in lineages:
         last = lin[max(lin)]
         if top in lin and int(lin[top]["id"]) in folded:
             members.setdefault(folded[int(lin[top]["id"])], []).append(lin)
