@@ -68,7 +68,8 @@ def flag_words(item):
 
 
 def _find_file():
-    for p in (P("gamedata.json"), os.path.join(RESOURCE_DIR, "gamedata.json"), os.path.join(APP_DIR, "gamedata.json")):
+    from .core import datafiles                          # A118: data/ first, one list of places
+    for p in datafiles.candidates("gamedata.json"):
         if os.path.isfile(p):
             return p
     return None
@@ -82,7 +83,8 @@ def bundled_base(name):
     as a weapon's damage for The Forge, lacks it until the next game data refresh; the bundled copy has it."""
     if "bases" not in _BUNDLED:
         _BUNDLED["bases"] = {}
-        for p in (os.path.join(RESOURCE_DIR, "gamedata.json"), os.path.join(APP_DIR, "gamedata.json")):
+        from .core import datafiles
+        for p in datafiles.packed("gamedata.json"):
             if os.path.isfile(p):
                 try:
                     with open(p, encoding="utf-8") as f:

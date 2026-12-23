@@ -17,6 +17,7 @@ from .pricefmt import fmt_short
 # issue #313: a press before the pictures the rewards are named by have arrived says so (favours_note)
 NOTE_LOADING = "Item pictures still loading"
 NOTE_LOADING_SUB = "Press again in a minute"
+UNREAD = "? not read"          # B-4: a reward no picture names must not look skipped
 LEARN_SECS = 120               # a price check this soon after the last read teaches a reward's picture
 GRAB = (0.62, 0.80)            # the part of the game that is looked at (from its top-left): the window is there
 
@@ -90,6 +91,7 @@ class FavoursPage:
         except Exception:
             buglog.caught()
         from . import screenread as SR
+        from .core import favours_gray as GR
         g = ctx["g"]
         gx, gy, gw, gh = g
         w, h = min(gw, int(GRAB[0] * gh * 16 / 9)), int(gh * GRAB[1])   # 3.0.6: left-anchored - ultrawide too
@@ -114,6 +116,10 @@ class FavoursPage:
             win = FV.find_window(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), tpl, gh, gw)
             if win is None:
                 fv_log("no Favours window found: " + (FV.WHY[0] or "no title in the picture"))
+                from .core import favours_gate as FG     # R-A122: the grid, then the title word, on this picture
+                win, why = FG.rescue(pic, gh, gw)
+                fv_log(why)
+            if win is None:
                 return {"rows": []}
             grid = FV.grid_box(win)
             occ = FV.occupied(img, grid)
@@ -127,9 +133,16 @@ class FavoursPage:
                 if not name:                                  # 3.1: poe.ninja's picture, drawn as the game does
                     x, y, cw, ch = FV.cell_rect(grid, r, c)
                     whole = img[max(0, y):y + ch, max(0, x):x + cw]
-                    name = MP.look_match(whole, refs) if whole.size else None
+                    gray = bool(whole.size) and GR.is_gray(whole)     # B-4: a deferred reward: its shape only
+                    name = MP.look_match(whole, refs) if whole.size and not gray else None
                     if name:
                         sc = (refs.looks.rank(whole, 1) or [(0.0, None)])[0][0]
+                    elif gray:
+                        name, sc, near = GR.names(whole, refs.looks)
+                        if near and not name:
+                            maybes.append({"r": r, "c": c, "name": None, "maybe": near, "score": sc,
+                                           "box": FV.cell_rect(grid, r, c)})
+                            continue
                 if name:
                     rows.append({"r": r, "c": c, "name": name, "score": sc, "box": FV.cell_rect(grid, r, c)})
                     known_f.append((f, name))
@@ -146,11 +159,16 @@ class FavoursPage:
                 if top and top[0][0] > 0.45:                  # (2.129.0: the log says how close it came)
                     seen.append(f"{r},{c}: " + " / ".join(f"{n} {s_:.2f} {k}" for s_, n, k in top))
                 maybe = FV.maybe_names(top)                  # 3.0.6: close, but not sure - "? up to" its highest
-                if maybe and not FV.has_stack_number(img, grid, r, c):
-                    maybe = []                               # (owner: junk uniques need no identifying -
-                if maybe:                                    # gear and a big item's pieces show no stack number)
-                    maybes.append({"r": r, "c": c, "name": None, "maybe": maybe, "score": top[0][0],
-                                   "box": FV.cell_rect(grid, r, c)})
+                near = FV.look_near(img, grid, r, c, refs)
+                if near and near[0][0] > 0.45:
+                    seen.append(f"{r},{c}: " + " / ".join(f"{n} {s_:.2f} art" for s_, n in near))
+                if not FV.has_stack_number(img, grid, r, c):  # (owner: junk uniques need no identifying -
+                    continue                                 # gear and a big item's pieces show no stack number)
+                maybe = maybe or FV.look_twins(img, grid, r, c, refs)
+                maybes.append({"r": r, "c": c, "name": None, "maybe": maybe, "unread": not maybe,
+                               "score": top[0][0] if top else 0.0, "box": FV.cell_rect(grid, r, c)})
+            dim = FV.find_dim(img, grid, occ, refs)           # B-4: rewards the color check takes for an empty cell
+            rows += [{"r": r, "c": c, "name": n, "score": s_, "box": FV.cell_rect(grid, r, c)} for r, c, n, s_ in dim]
             belts = getattr(self, "fv_belts", None)
             for name, sc, box in FV.find_belts(img, grid, occ, FV.belt_refs() if belts is None else belts):   # ★, bigger
                 rows.append({"name": name, "score": sc, "box": box, "belt": True})
@@ -160,8 +178,9 @@ class FavoursPage:
                     rows.append({"name": name, "score": sc, "box": box, "belt": True})
             starred = {tuple(x["box"]) for x in rows if x.get("belt")}
             rows += [m for m in maybes if tuple(m["box"]) not in starred]
-            fv_log(f"window read: {len(occ)} cells hold items, {len(rows)} known ({len(tw)} as a copy of another) - "
-                   + ", ".join(f"{x['name']} ({x['score']:.2f})" for x in rows[:16])
+            named = [x for x in rows if x.get("name")]
+            fv_log(f"window read: {len(occ)} cells hold items, {len(named)} known ({len(tw)} as a copy of another, "
+                   f"{len(dim)} dim) - " + ", ".join(f"{x['name']} ({x['score']:.2f})" for x in named[:16])
                    + (f"; not sure: {'; '.join(seen[:8])}" if seen else ""))
             return {"rows": rows, "last": (time.time(), g, grid, img), "unnamed": len(left)}
         work.found = lambda res: bool(res and "last" in res)        # (the read mark: the Favours window seen)
@@ -242,10 +261,12 @@ class FavoursPage:
         from .wealth import WPRICES
         priced = []
         for row in rows:
+            if row.get("unread"):                         # B-4: an item is there and no picture names it
+                priced.append(dict(row, each=None))
+                continue
             if row.get("maybe"):                          # 3.0.6: not sure - the highest it could be
                 ps = [p for p in (WPRICES.named(n) for n in row["maybe"]) if p is not None]
-                if ps:
-                    priced.append(dict(row, each=None, upto=max(ps)))
+                priced.append(dict(row, each=None, upto=max(ps) if ps else None))
                 continue
             if row.get("belt"):                           # A86, BETA: a ★ unique's poe.ninja price, when current
                 each = None
@@ -253,6 +274,8 @@ class FavoursPage:
                     from .core import uniqueprice as UP
                     res = UP.lookup(WPRICES, row["name"])
                     each = res["div"] if res else None
+                if each is None and row["name"] not in FV.expensive():     # no current price: only a dear one is a ★
+                    row = dict(row, plain=True)
             else:
                 each = WPRICES.named(row["name"])
             priced.append(dict(row, each=each))
@@ -278,7 +301,9 @@ class FavoursPage:
                 txt, fg, edge = "★ " + fmt_short(row["each"]), WARM, WARM
             elif row.get("belt") and row.get("each") is not None:  # a cheaper unique: its price, plain
                 txt, fg, edge = fmt_short(row["each"]), TXT, EDGE
-            elif row.get("belt"):                         # 2.129.0: Mageblood / Headhunter - worth a look, no price
+            elif row.get("unread"):
+                txt, fg, edge = UNREAD, MUT, EDGE
+            elif row.get("belt") and not row.get("plain"):   # 2.129.0: Mageblood / Headhunter - worth a look, no price
                 txt, fg, edge = "★ " + row["name"], WARM, WARM
             elif row.get("upto") is not None:             # 3.0.6: a look-alike - check it before you defer it
                 txt, fg, edge = "? check · up to " + fmt_short(row["upto"]), WARM, WARM

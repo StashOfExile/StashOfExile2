@@ -373,7 +373,7 @@ class RealData(unittest.TestCase):
         self.assertTrue(bosses.boss_page(["The Arbiter of Ash"]).startswith("https://poe2db.tw/us/"))
         import json
         root = os.path.join(os.path.dirname(__file__), "..")
-        with open(os.path.join(root, "bossdata.json"), encoding="utf-8") as f:
+        with open(os.path.join(root, "data", "bossdata.json"), encoding="utf-8") as f:
             info = json.load(f)["info"]
         self.assertTrue(all("source" not in v for v in info.values()))
         self.assertGreater(sum(1 for v in info.values() if v.get("page")), 90)

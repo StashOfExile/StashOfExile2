@@ -3,6 +3,7 @@ A session kept from the last run, with the game never seen, asks "Your last sess
 import os
 import sys
 import tempfile
+import time
 import tkinter as tk
 import unittest
 from unittest import mock
@@ -72,10 +73,96 @@ class GameAsk(unittest.TestCase):
         self.assertEqual(self.strip(), "Path of Exile 2 closed or crashed. End this session?")
         self.assertIn("closed or crashed", self.toasts[0])
 
+    def closed(self):
+        """The game seen, then gone long enough to ask. It closed at 2010 on a session begun at 1000."""
+        a = self.app
+        self.s.fresh = True
+        a.tracker_game_watch(now=2000.0, is_open=True)
+        a.tracker_game_watch(now=2010.0, is_open=False)
+        self.assertEqual(self.s.elapsed(2015.0), 1010.0, "the clock stops when the game goes, not when the card shows")
+        self.assertEqual(a.tracker_game_watch(now=2030.0, is_open=False), "ask")
+
+    def test_no_answer_closes_the_card_and_stays_paused(self):
+        """Worm, 22 Dec 2026: "we need a timeout for this so it doesn't stay up forever"."""
+        a = self.app
+        self.assertEqual(a.ASK_SECS, 600, "10 minutes")
+        with mock.patch.object(a, "ASK_SECS", 0), mock.patch("soe2.tracker_page.buglog.record") as rec:
+            self.closed()
+            end = time.time() + 2
+            while time.time() < end and a.tk_game_ask_job:
+                a.root.update()
+                time.sleep(0.01)
+        self.assertIsNone(a.tk_game_ask_job)
+        self.assertIsNone(self.s.ended, "nothing ends")
+        self.assertIs(a.tk_session, self.s)
+        self.assertEqual(self.s.elapsed(9000.0), 1010.0, "still paused")
+        self.assertEqual(a.tk_strip.winfo_manager(), "", "the Session page's strip is gone too")
+        self.assertEqual(a.tk_pause_btn.cget("text"), "Resume")
+        self.assertEqual(len([c for c in rec.call_args_list if c.args[1] == "Session card"]), 1, "one log line")
+        self.assertEqual(a.tracker_game_watch(now=5000.0, is_open=False), "asked", "not asked again while it's closed")
+        self.assertEqual(len(self.toasts), 1)
+        self.assertEqual(a.tracker_game_watch(now=6000.0, is_open=True), "ask", "the game is back: once more")
+        self.assertEqual(self.s.elapsed(9000.0), 1010.0, "only Resume starts it")
+        self.assertEqual(a.tracker_game_watch(now=6005.0, is_open=True), "asked")
+        self.assertEqual(len(self.toasts), 2)
+        a.tracker_game_ask_late()
+        self.assertEqual(a.tracker_game_watch(now=7000.0, is_open=True), "asked", "and then no more")
+        self.assertEqual(len(self.toasts), 2)
+
+    def test_the_game_coming_back_does_not_resume(self):
+        a = self.app
+        self.closed()
+        self.assertEqual(a.tracker_game_watch(now=2100.0, is_open=True), "asked")
+        self.assertIsNotNone(self.s.paused_at)
+        a.tk_afk_paused = getattr(a, "tk_afk_paused", False)
+        self.assertFalse(a.tk_afk_paused)
+
+    def test_a_quick_restart_is_not_asked(self):
+        a = self.app
+        self.s.fresh = True
+        a.tracker_game_watch(now=2000.0, is_open=True)
+        a.tracker_game_watch(now=2010.0, is_open=False)
+        self.assertEqual(a.tracker_game_watch(now=2020.0, is_open=True), "open")
+        self.assertIsNone(self.s.paused_at)
+        self.assertEqual(self.toasts, [])
+
+    def test_resume_on_the_card_and_on_the_page_are_the_same(self):
+        a = self.app
+        for press in (a.tracker_game_resume, a.tracker_pause_toggle):
+            self.s = a.tk_session = type(self.s)(now=1000.0)
+            a.tk_game = None
+            self.closed()
+            press()
+            self.assertIsNone(self.s.paused_at)
+            self.assertIsNone(a.tk_game_ask_job)
+            self.assertEqual(a.tk_strip.winfo_manager(), "")
+            self.assertEqual(a.tk_pause_btn.cget("text"), "Pause")
+            a.tracker_game_watch(now=2100.0, is_open=False)
+            self.assertIsNone(self.s.paused_at, "not paused again until the game was seen and closed again")
+
+    def test_resume_starts_the_clock_on_the_campaign_bar(self):
+        """A140: the Campaign Bar shows the session's time, paused when the game closes and counting after Resume."""
+        import types
+        a, said = self.app, {}
+        lab = types.SimpleNamespace(config=lambda text="", **k: said.__setitem__("t", text))
+        self.s = a.tk_session = type(self.s)(now=time.time() - 100)
+        self.s.pause(time.time())
+        with mock.patch.object(a, "ov_camp_mode", lambda: True, create=True), mock.patch.object(a, "_ov_camp_built", True, create=True), \
+                mock.patch.object(a, "tk_overlay", object(), create=True), mock.patch.object(a, "tk_ov_lbls", {"session": lab}, create=True):
+            a.tracker_draw()
+            self.assertEqual(said["t"], "1:40  (paused)")
+            a.tracker_game_resume()
+            a.tracker_draw()
+            self.assertIn(said["t"], ("1:40", "1:41"))
+            now = time.time()
+            with mock.patch("soe2.tracker_page.time.time", lambda: now + 5):
+                a.tracker_draw()
+            self.assertIn(said["t"], ("1:45", "1:46"), "it counts")
+
     def test_end_session_is_the_first_big_button(self):
         self.app.tracker_game_ask(seen=False)
         self.assertEqual(self.buttons()[0], ("End session", "Primary.TButton"))
-        self.assertEqual(self.buttons()[1][0], "Keep it going")
+        self.assertEqual(self.buttons()[1][0], "Resume")
 
 
 if __name__ == "__main__":

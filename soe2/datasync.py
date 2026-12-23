@@ -2,7 +2,10 @@
 branch on GitHub (written by .github/workflows/game-data.yml). Each data file newer than this PC's copy is
 downloaded, its SHA-256 checked, its JSON read back, and only then put in the data folder - a bad download changes
 nothing. Only the data files the app ships (BUNDLED_DATA) and patch snapshots are taken, never code. Always on: it
-is how the app stays current with the game. New data is used from the next start."""
+is how the app stays current with the game. New data is used from the next start.
+
+A118: the manifest and the files are read from data/ on main, at the path the manifest gives each file. The same
+manifest and files stay in main's top folder for two releases, where 3.4.12 and older read them."""
 import gzip
 import hashlib
 import json
@@ -11,10 +14,11 @@ import threading
 import time
 
 from . import buglog
+from .core import datafiles
 from .config import APP_UA, BUNDLED_DATA, P, SETTINGS, load_json, save_json
 
 RAW = "https://raw.githubusercontent.com/StashOfExile/StashOfExile2/main/"
-MANIFEST = "data_manifest.json"
+MANIFEST = datafiles.repo_path("data_manifest.json")
 EVERY = 24 * 3600
 MAX_BYTES = 40 * 1024 * 1024
 _busy = {"on": False}
@@ -46,6 +50,13 @@ def _put(path, blob):
     with open(tmp, "wb") as f:
         f.write(blob)
     os.replace(tmp, path)
+
+
+def where(name, m):
+    """The path on main to download a file from: the manifest's own path when it is data/<name> or <name>, so a
+    manifest can never point the app at any other file."""
+    p = str(m.get("path") or "")
+    return p if p in (datafiles.repo_path(name), name) else datafiles.repo_path(name)
 
 
 def plan(manifest, seen, have_snaps):
@@ -92,8 +103,9 @@ def run_once():
     except Exception:
         pass
     files, snaps = plan(manifest, seen, have)
+    entries = manifest.get("files") or {}
     for name, ver, sha in files:
-        data = _get(name)
+        data = _get(where(name, entries.get(name) or {}))
         if not _good(name, data, sha):
             continue
         _put(P(name), data)

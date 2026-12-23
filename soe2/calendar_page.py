@@ -13,8 +13,9 @@ from tkinter import ttk
 from . import buglog
 from . import calendar_data as CD
 from .core import linkscan as LS
+from .core.changemark import legible
 from .config import SETTINGS, save_json
-from .style import C, over_app
+from .style import C, over_app, shown_while
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 from .ui import fieldmark
@@ -28,6 +29,11 @@ VIEWS = ("Month", "List")
 
 def kind_color(kind):
     return C.get(CD.KINDS.get(kind, CD.KINDS["event"])[2], C["text"])
+
+
+def bar_colors(kind):
+    """A bar's color and its words' color: the kind's, moved toward the text until the page's background reads on it."""
+    return legible(kind_color(kind), C["bg"], C["text"]), C["bg"]
 
 
 class CalendarPage:
@@ -356,19 +362,32 @@ class CalendarPage:
                 num = f"{day.day} · Today" if day == today else str(day.day)
                 cv.create_text(x0 + 8, y0 + 4, text=num, anchor="nw", font=bold if day == today else small,
                                fill=C["line"] if out else C["text"] if day == today else C["muted"])
-                if out:
-                    continue
-                todays = CD.on_day(evs, day)
-                room = max(1, int((ch - lh - 8) // lh))
-                show = todays if len(todays) <= room else todays[:max(1, room - 1)]
-                ty = y0 + 4 + lh
-                for ev in show:
-                    words = self._cal_fit(f"{CD.label(ev)}: {ev['name']}", bold, cw - 12)
-                    cv.create_text(x0 + 8, ty, text=words, anchor="nw", font=bold, fill=kind_color(ev["kind"]))
-                    ty += lh
-                if len(show) < len(todays):
-                    cv.create_text(x0 + 8, ty, text=f"+ {len(todays) - len(show)} more", anchor="nw", font=small,
-                                   fill=C["muted"])
+            self._cal_week_events(cv, evs, [d for d in week if d.month == m], week[0], head + r * ch, cw, ch, lh, bold, small)
+
+    def _cal_week_events(self, cv, evs, days, monday, y0, cw, ch, lh, bold, small):
+        """One week's events: a bar across every day of a long one, its words once, then each day's own."""
+        bars, ones = CD.lanes(evs, days)
+        room = max(1, int((ch - lh - 8) // lh))
+        on = {d: [n for n, a, b, _e in bars if a <= d <= b] + [n for n, _e in ones[d]] for d in days}
+        cut = room if all(n < room for lines in on.values() for n in lines) else max(1, room - 1)
+        top = y0 + 4 + lh
+        for n, a, b, ev in bars:
+            if n >= cut:
+                continue
+            fill, ink = bar_colors(ev["kind"])
+            x0, x1, y = (a - monday).days * cw, ((b - monday).days + 1) * cw, top + n * lh
+            cv.create_rectangle(x0 + 1, y, x1, y + lh - 2, fill=fill, outline="", tags=("calbar",))
+            cv.create_text(x0 + 8, y + (lh - 2) / 2, anchor="w", font=bold, fill=ink, tags=("calbar",),
+                           text=self._cal_fit(f"{CD.label(ev)}: {ev['name']}", bold, x1 - x0 - 12))
+        for d in days:
+            x0 = (d - monday).days * cw
+            for n, ev in ones[d]:
+                if n < cut:
+                    cv.create_text(x0 + 8, top + n * lh, anchor="nw", font=bold, fill=kind_color(ev["kind"]),
+                                   text=self._cal_fit(f"{CD.label(ev)}: {ev['name']}", bold, cw - 12))
+            more = sum(n >= cut for n in on[d])
+            if more:
+                cv.create_text(x0 + 8, top + cut * lh, text=f"+ {more} more", anchor="nw", font=small, fill=C["muted"])
 
     @staticmethod
     def _cal_fit(text, font, width):
@@ -809,9 +828,11 @@ class CalendarPage:
         ent.pack(fill="x", pady=(2, 8))
 
         def when(title, ts, day0):
-            """A day with arrows and a time box. -> (the day holder, the time's text)"""
-            tk.Label(dlg, text=title, bg=P2, fg=C["text"]).pack(anchor="w")
-            row = tk.Frame(dlg, bg=P2)
+            """A day with arrows and a time box. -> (the day holder, the time's text, its frame)"""
+            part = tk.Frame(dlg, bg=P2)
+            part.pack(fill="x")
+            tk.Label(part, text=title, bg=P2, fg=C["text"]).pack(anchor="w")
+            row = tk.Frame(part, bg=P2)
             row.pack(fill="x", pady=(2, 0))
             day = [CD.local_day(ts) if ts else day0]
             lab = tk.Label(row, text="", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold"), width=18)
@@ -826,14 +847,14 @@ class CalendarPage:
             t = _dt.datetime.fromtimestamp(ts) if ts else None
             trow, clock = self._cal_time(row, t.hour if t else 20, t.minute if t else 0)
             trow.pack(side="left", padx=(12, 0))
-            return day, clock
+            return day, clock, part
         first, last = self.cal_range()
-        sday, sclock = when("Starts, on this PC's clock", ev["start"] if ev else 0, first)
+        sday, sclock, _starts = when("Starts, on this PC's clock", ev["start"] if ev else 0, first)
         tk.Label(dlg, text="Every user sees it in their own time.", bg=P2, fg=C["muted"]).pack(
             anchor="w", pady=(0, 8))
         has_end = tk.BooleanVar(value=bool(ev and ev.get("end")) or (not ev and first != last))
         ttk.Checkbutton(dlg, text="It has an end", variable=has_end, style="Card.TCheckbutton").pack(anchor="w")
-        eday, eclock = when("Ends", ev["end"] if ev and ev.get("end") else 0, last)
+        eday, eclock, ends = when("Ends", ev["end"] if ev and ev.get("end") else 0, last)
         tk.Label(dlg, text="Link to its announcement", bg=P2, fg=C["text"]).pack(anchor="w", pady=(8, 0))
         link = tk.StringVar(value=ev.get("link", "") if ev else "")
         le = fieldmark.url(ttk.Entry(dlg, textvariable=link, width=48), "event")
@@ -872,12 +893,13 @@ class CalendarPage:
         if draft:                                           # 3.5.0 owner: an edited draft stays in Drafts
             ttk.Button(row, text="Save as Draft", command=lambda: save(True)).pack(side="right", padx=(0, 8))
         ttk.Button(row, text="Cancel", command=dlg.destroy).pack(side="right", padx=(0, 8))
+        shown_while(has_end, ends)                          # A146: off, the word, the day and the time go
         dlg.bind("<Return>", lambda e: save(True) if draft else save())     # Enter never posts a draft
         ent.focus_set()
         self._cal_grab(dlg)
         dlg.cal_save, dlg.cal_keep = save, (lambda: save(True))
         dlg.cal_vars = {"kind": kind, "name": name, "link": link, "note": note, "msg": msg,
-                        "has_end": has_end, "sclock": sclock, "eclock": eclock}
+                        "has_end": has_end, "ends": ends, "sclock": sclock, "eclock": eclock}
         return dlg
 
     @staticmethod

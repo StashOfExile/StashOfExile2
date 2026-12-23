@@ -458,6 +458,8 @@ class FeaturesPage:
             look_said()
 
             def look_row(*_a):
+                if not lk.winfo_exists():                    # (another screen is built: this row is gone)
+                    return
                 need = any(st["helpers"][k].get() for k in LOOK_HELPERS if k in st["helpers"])
                 if need and not lk.winfo_manager():
                     if lr.master is body:

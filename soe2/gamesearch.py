@@ -5,7 +5,8 @@ Search rules (same as the PoE2 Keyword Search page): every word must match; -wor
 phrases. Ranking: exact name, then name starts with it, then name contains it, then tags, then text."""
 import re
 
-from . import buglog, gamesearch_clean
+from . import buglog, gamecards, gamesearch_clean
+from .core import gs_merge, gs_query
 from .config import APP_DIR
 
 try:
@@ -47,25 +48,31 @@ def load():
             order.insert(at, JEWELS)
         rows += anoint_rows()
         _unique_lines(rows)                              # 3.3.0 owner: a unique's mods, so its effects can be searched
-        _rune_lines(rows)                                # n20261208d14: the prefixes and suffixes a rune opens
         db_rows, db_order = gamedb_rows()
         rows += db_rows
+        _rune_lines(rows)                                # n20261208d14: the prefixes and suffixes a rune opens
         rows = gamesearch_clean.clean_rows(rows, hidden_names())      # no developer-only entries, no placeholder text
+        from .core import removed as RM                  # A133: what 1.0 took away or renamed
+        RM.mark_named(rows)
+        RM.mark_mods(rows, d.get("mods_off"))
+        rows = RM.follow_renames(rows, d)
         try:                                             # 3.3.0 owner: what the newest patch changed, first in the list
             from . import gamesnap
-            from .config import SETTINGS
-            chg = gamesnap.change_rows(picked=SETTINGS.get("gs_compare"))    # n20261207e: the pair you picked
+            chg = gamesnap.change_rows(picked=gamesnap.saved_pick())    # n20261207e: the pair you picked
             chg = [r for r in chg if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows below
+            RM.rename_changes(chg, rows, d)
+            left = {r["n"] for r in rows if r.get("gone")} - {r["n"] for r in rows if not r.get("gone")}
+            chg = [r for r in chg if r.get("of") or r["n"] not in left]      # a unique that no longer drops
             if chg:
-                by = {r["n"]: r["labels"][1] for r in chg}
+                by = {r["n"]: r["labels"][1] for r in chg if not r.get("of")}      # a passive's name can be a gem's
                 for r in rows:                           # r75 owner: the entry itself says it changed
-                    if r.get("n") in by and r.get("g") in ("Unique Items", "Skill Gems", "Support Gems",
+                    if r.get("n") in by and not r.get("gone") and r.get("g") in ("Unique Items", "Skill Gems", "Support Gems",
                                                            "Spirit Gems"):
                         r["changed_in"] = by[r["n"]]
                 rows = chg + rows
                 order.insert(0, chg[0]["g"])
             present = {r["n"] for r in rows if not r.get("gone") and not r.get("chg")}
-            rem, review, _renamed = gamesnap.removed_rows(picked=SETTINGS.get("gs_compare"), present=present,
+            rem, review, _renamed = gamesnap.removed_rows(picked=gamesnap.saved_pick(), present=present,
                                                           gone_rows=[r for r in rows if r.get("gone")])
             rem = [r for r in rem if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows above
             _DATA["review"] = review                     # A51: unsure ones, for the owner, never in the group
@@ -79,10 +86,11 @@ def load():
                 order.insert(order.index("Endgame Items") + 1 if "Endgame Items" in order else len(order), g)
         if any(r["g"] == ANOINTS for r in rows) and ANOINTS not in order:
             order.insert(order.index("Modifiers") if "Modifiers" in order else len(order), ANOINTS)
-        _DATA.update(rows=rows, order=order, nolink=set(d.get("nolink") or []) | set(db_order),
+        rows, changes = gs_merge.merge(rows)            # r221 owner: one game thing, one row
+        _DATA.update(rows=rows, changes=changes, order=order, nolink=set(d.get("nolink") or []) | set(db_order),
                      version=d.get("version", "?"), error=None)
     except Exception as e:
-        _DATA.update(rows=[], order=[], nolink=set(), version="?",
+        _DATA.update(rows=[], changes=[], order=[], nolink=set(), version="?",
                      error=f"searchdata.json {'not found' if not path else 'could not be read'} ({e})")
     return _DATA
 
@@ -122,13 +130,15 @@ def anoint_rows():
     if not d:
         return []
     try:
-        names = d["emotions"]
+        names, gone = d["emotions"], d.get("gone") or {}
         out = []
         for n, rec, stats in d["rows"]:
             em = [names.get(r, r) for r in rec]
             k = ", ".join(dict.fromkeys(em)) + " · anoint, instil, amulet"
             out.append({"n": n, "g": ANOINTS, "c": "Amulet Anoint", "k": k, "t": stats, "a": em, "ln": n.lower(),
                         "lk": k.lower(), "lt": (stats or "").lower()})
+            if gone.get(n):                              # the notable left the passive tree, so it can't be instilled
+                out[-1]["gone"] = gone[n]
         return out
     except Exception:
         return []
@@ -143,7 +153,7 @@ def gamedb_rows():
     if not d:
         return [], []
     try:
-        hide = hidden_ids()
+        hide, order = hidden_ids(), list(d.get("order") or [])
         out = []
         for r in d["rows"]:
             if r["id"] in hide:
@@ -152,7 +162,11 @@ def gamedb_rows():
             out.append({"n": r["name"], "g": r["group"], "c": r["class"], "k": k, "t": t, "ln": r["name"].lower(),
                         "lk": k.lower(), "lt": t.lower(), "db": True, "id": r["id"], "src": r["source"],
                         "v": r["version"], "props": r.get("props") or [], "lines": r.get("lines") or []})
-        return out, list(d.get("order") or [])
+            if r.get("gone"):
+                out[-1]["gone"] = r["gone"]
+            if r["group"] not in order:                  # a socketable in searchdata.json's category: its wiki link
+                out[-1]["wiki"] = True
+        return out, order
     except Exception:
         buglog.caught()
         return [], []
@@ -173,6 +187,7 @@ def _unique_lines(rows):
     """Each unique row gets its lines from uniquedata.json (soe2/uniquedata.py): shown on its card and searched."""
     try:
         from . import uniquedata as UD
+        gives = keyword_grants(rows)
         for r in rows:
             if r.get("g") != "Unique Items":
                 continue
@@ -181,9 +196,26 @@ def _unique_lines(rows):
                 continue
             lines = list(u.get("implicit") or []) + list(u.get("explicit") or [])
             r["ul"] = lines
-            r["lt"] = (r.get("lt") or "") + " " + " ".join(lines).lower()
+            says = {x: f"{x}: {gives[x]}" for x in lines if x in gives}
+            if says:
+                r["ul_says"] = says
+            r["lt"] = (r.get("lt") or "") + " " + " ".join(says.get(x, x) for x in lines).lower()
     except Exception:
         buglog.caught()
+
+
+_GRANTS = re.compile(r"^(?P<name>.+?) is an? .+? which grants (?P<what>.+?)\.?$", re.S)
+
+
+def keyword_grants(rows):
+    """{keyword: what it grants} from the keywords whose own text says so: "Legacy of Topaz is a Mage's Legacy which
+    grants +60% to Lightning Resistance ..." A unique's line that is only such a keyword shows it beside it."""
+    out = {}
+    for r in rows:
+        m = _GRANTS.match(r.get("t") or "") if r.get("g") == "Keywords & Mechanics" and not r.get("gone") else None
+        if m and m.group("name") == r.get("n"):
+            out[r["n"]] = m.group("what").strip()
+    return out
 
 
 def _rune_lines(rows):
@@ -256,47 +288,122 @@ def emotion_counts(em):
 
 
 def parse(text):
-    """'fire -cold "added damage"' -> (['fire', 'added damage'], ['cold'])"""
-    terms, neg = [], []
-    for m in re.finditer(r'(-?)"([^"]+)"|(-?)(\S+)', text or ""):
-        is_neg = (m.group(1) or m.group(3)) == "-"
-        w = (m.group(2) or m.group(4) or "").lower()
-        if not w or w == "-":
-            continue
-        (neg if is_neg else terms).append(w)
-    return terms, neg
+    """'fire -cold "added damage" kind:notable' -> (['fire', 'added damage'], ['cold']): the plain words, for the
+    highlight. The whole query is soe2/core/gs_query.py."""
+    q = gs_query.parse(text)
+    return q.words, [t.value for t in q.neg if t.kind == "word"]
+
+
+def is_query(text):
+    """True when the box holds anything to search by, a filter alone included."""
+    return gs_query.parse(text).any()
+
+
+def kinds(it):
+    """r225: the row's kind tags in lower case, kept on the row: typing a kind finds its rows."""
+    k = it.get("lkd")
+    if k is None:
+        k = it["lkd"] = " · ".join(gamecards.kind_words(it) + (["Removed"] if it.get("gone") else [])).lower()
+    return k
+
+
+# level>=60: the first of these a row lists is its level
+LEVELS = ("requireslevel", "requiredlevel", "itemlevel", "arealevel", "droplevel")
+ALIASES = {"ilvl": "itemlevel", "lvl": "level"}
+_FIRST_NUM = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def _numbers(it):
+    """{label without spaces: its first number} of a row, kept on the row."""
+    nums = it.get("_nums")
+    if nums is None:
+        c = gamecards.card(it)
+        nums = {}
+        pairs = list(c["props"]) + ([("Requires level", c["req"].split()[-1])] if c["req"] else [])
+        for lab, val in pairs:
+            m = _FIRST_NUM.search(str(val).replace(",", ""))
+            key = re.sub(r"[^a-z0-9]", "", str(lab).lower())
+            if m and key not in nums:
+                nums[key] = float(m.group(0))
+        nums["level"] = next((nums[k] for k in LEVELS if k in nums), None)
+        it["_nums"] = nums
+    return nums
+
+
+class _Facts:
+    __slots__ = ("it", "_hay")
+
+    def __init__(self, it):
+        self.it, self._hay = it, None
+
+    def hay(self):
+        if self._hay is None:
+            it = self.it
+            self._hay = it["ln"] + " " + it["lk"] + " " + kinds(it) + " " + it["lt"]
+        return self._hay
+
+    def kinds(self):
+        return kinds(self.it).split(" · ")
+
+    def name(self):
+        return self.it["ln"]
+
+    def mods(self):
+        """r227 mod:word, the stat and mod lines a result's card shows, lower case."""
+        m = self.it.get("_mods")
+        if m is None:
+            from .core import gs_sections
+            m = self.it["_mods"] = "\n".join(gs_sections.sections(self.it, gamecards.card(self.it))["stats"]).lower()
+        return m
+
+    def tags(self):
+        t = self.it.get("_tags")
+        if t is None:
+            raw = [x.strip() for x in (self.it.get("k") or "").split(",") if x.strip()]
+            t = self.it["_tags"] = list(dict.fromkeys(
+                [x.lower() for x in raw] + [(gamecards.ATTR.get(x) or gamecards.humanize(x)).lower() for x in raw]))
+        return t
+
+    def number(self, name):
+        return _numbers(self.it).get(ALIASES.get(name, name))
+
+
+def _score(it, words):
+    score = 0
+    for t in words:
+        if it["ln"] == t:
+            score += 100
+        elif it["ln"].startswith(t):
+            score += 60
+        elif t in it["ln"]:
+            score += 40
+        elif t in it["lk"] or t in kinds(it):
+            score += 10
+        elif t in it["lt"]:
+            score += 1
+    return score
+
+
+def search_rows(text, rows, order=()):
+    """-> the rows the query matches, best first."""
+    q = gs_query.parse(text)
+    if not q.any():
+        return list(rows)
+    words, out, typed = q.words, [], " ".join((text or "").lower().split())
+    hits = [it for it in rows if q.match(_Facts(it))]
+    if any(it["ln"] == typed and not it.get("gone") and it.get("k") != "removed" for it in hits):
+        typed = None                                       # one of that name is current: it comes first
+    for it in hits:
+        late = bool(it.get("gone")) and it["ln"] != typed      # A133: what the game removed comes after what it has
+        out.append((late, -_score(it, words), order.index(it["g"]) if it["g"] in order else 99, it["n"], it))
+    out.sort(key=lambda x: x[:4])
+    return [x[4] for x in out]
 
 
 def search(text):
     """-> [row] best first (all rows when nothing is typed)."""
     d = load()
-    terms, neg = parse(text)
-    order = d["order"]
-    if not terms and not neg:
-        return list(d["rows"])
-    out = []
-    for it in d["rows"]:
-        hay = it["ln"] + " " + it["lk"] + " " + it["lt"]
-        score, ok = 0, True
-        for t in terms:
-            if t not in hay:
-                ok = False
-                break
-            if it["ln"] == t:
-                score += 100
-            elif it["ln"].startswith(t):
-                score += 60
-            elif t in it["ln"]:
-                score += 40
-            elif t in it["lk"]:
-                score += 10
-            else:
-                score += 1
-        if not ok or any(n in hay for n in neg):
-            continue
-        out.append((-score, order.index(it["g"]) if it["g"] in order else 99, it["n"], it))
-    out.sort(key=lambda x: x[:3])
-    return [x[3] for x in out]
+    return search_rows(text, d["rows"], d["order"])
 
 
 def inspector_query(it):

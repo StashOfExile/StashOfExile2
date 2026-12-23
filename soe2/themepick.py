@@ -107,7 +107,7 @@ def draw(cv, t, w=W, h=H, shape="full"):
             sel = i == 1
             fill = c("selection") if sel else (c("stripe") if i % 2 else c("surface"))
             cv.create_rectangle(x0, r0, x1, r0 + 22, fill=fill, outline="")
-            fgr = c("selection_text") if sel else c("text")
+            fgr = t.c("selection_text", "#ffffff") if sel else c("text")   # (as style.py: a pack without one)
             for text, (_t, x, anchor) in zip((a, b, d), cols):
                 cv.create_text(x, r0 + 11, text=text, anchor=anchor, fill=fgr, font=(body, 9))
         cv.create_rectangle(x0, ly, x1, ly + 20 + 3 * 22, outline=c("border"))

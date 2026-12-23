@@ -1,0 +1,127 @@
+{
+ "passives": {
+  "182": {
+   "atlas_subtree": {
+    "id": "Expedition"
+   },
+   "flavour_text": "",
+   "hash": 182,
+   "id": "AtlasExpeditionNotable8",
+   "is_atlas_root": false,
+   "is_keystone": true,
+   "is_notable": false,
+   "name": "Strategic Advantage",
+   "stat_text": [
+    "Improve Explosives used within [ContainsExpedition|Expeditions] and [GrandExpedition|Grand Expeditions]"
+   ]
+  },
+  "717": {
+   "flavour_text": "",
+   "hash": 717,
+   "id": "YellowBiomeMultichoice3",
+   "is_atlas_root": false,
+   "is_keystone": true,
+   "is_notable": false,
+   "name": "Grass Mastery",
+   "stat_text": [
+    "Select a bonus within [Biome|Grass] Areas"
+   ]
+  },
+  "1621": {
+   "flavour_text": "",
+   "hash": 1621,
+   "id": "WhiteGenericNotable3_",
+   "is_atlas_root": false,
+   "is_keystone": false,
+   "is_notable": true,
+   "name": "Eons of Domination",
+   "stat_text": [
+    "[MapBossAugment|Overseer Precursor Tablets] can drop from [PowerfulMapBoss|Powerful Map Bosses]",
+    "10% increased Quantity of [Waystone|Waystones] dropped by [MapBoss|Map Bosses]",
+    "20% increased [Rarity] of Items dropped by [MapBoss|Map Bosses]",
+    "15% increased [Rarity] of Items Dropped by Unique Monsters"
+   ]
+  },
+  "1948": {
+   "flavour_text": "",
+   "hash": 1948,
+   "id": "AtlasUniqueNotable1",
+   "is_atlas_root": false,
+   "is_keystone": false,
+   "is_notable": false,
+   "name": "Greater Gifts",
+   "stat_text": [
+    "35% increased [ItemRarity|Unique] item options from the Nameless Seer in the Moment of Zen"
+   ]
+  },
+  "5933": {
+   "atlas_subtree": {
+    "id": "Ritual"
+   },
+   "flavour_text": "",
+   "hash": 5933,
+   "id": "AtlasRitualSmall5",
+   "is_atlas_root": false,
+   "is_keystone": false,
+   "is_notable": false,
+   "name": "Increased Tribute",
+   "stat_text": [
+    "Monsters Sacrificed at [ContainsRitual|Ritual Altars] grant 5% increased Tribute"
+   ]
+  },
+  "7074": {
+   "atlas_subtree": {
+    "id": "Ritual"
+   },
+   "flavour_text": "",
+   "hash": 7074,
+   "id": "AtlasRitualSmall6",
+   "is_atlas_root": false,
+   "is_keystone": false,
+   "is_notable": false,
+   "name": "Increased Tribute",
+   "stat_text": [
+    "Monsters Sacrificed at [ContainsRitual|Ritual Altars] grant 5% increased Tribute"
+   ]
+  },
+  "7610": {
+   "atlas_subtree": {
+    "id": "Ritual"
+   },
+   "flavour_text": "",
+   "hash": 7610,
+   "id": "AtlasRitualSmall14",
+   "is_atlas_root": false,
+   "is_keystone": false,
+   "is_notable": false,
+   "name": "Increased Tribute",
+   "stat_text": [
+    "Monsters Sacrificed at [ContainsRitual|Ritual Altars] grant 5% increased Tribute"
+   ]
+  },
+  "18887": {
+   "atlas_subtree": {
+    "id": "Ritual"
+   },
+   "flavour_text": "",
+   "hash": 18887,
+   "id": "AtlasRitualStart",
+   "is_atlas_root": true,
+   "is_keystone": false,
+   "is_notable": false,
+   "name": "",
+   "stat_text": []
+  },
+  "25703": {
+   "flavour_text": "",
+   "hash": 25703,
+   "id": "AtlasGenericStart",
+   "is_atlas_root": true,
+   "is_keystone": false,
+   "is_notable": false,
+   "name": "",
+   "stat_text": []
+  }
+ },
+ "title": "Atlas Skills"
+}

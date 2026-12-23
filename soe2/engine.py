@@ -210,8 +210,8 @@ def _learned_id(text, table):
         from .mods import norm
         if "data" not in _LEARNED:
             from .config import APP_DIR, RESOURCE_DIR
-            path = next((p for p in (P("learnedmods.json"), os.path.join(RESOURCE_DIR, "learnedmods.json"),
-                                     os.path.join(APP_DIR, "learnedmods.json")) if os.path.isfile(p)), None)
+            from .core import datafiles                  # A118: data/ first, one list of places
+            path = datafiles.path("learnedmods.json")
             _LEARNED["data"] = {}
             if path:
                 with open(path, encoding="utf-8") as f:

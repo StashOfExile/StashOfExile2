@@ -7,16 +7,15 @@ import webbrowser
 from tkinter import ttk
 
 from . import buglog
+from .core.notices import DISCORD_INVITE
 from .config import APP_VERSION, pretty_version, save_json, SETTINGS
 from .style import C, FONT_TITLE, Tooltip
 from .updates import REPO
 from .features_page import GAME_LOG_LINE
 
 GITHUB_URL = f"https://github.com/{REPO}"
-DISCORD_URL = "https://discord.gg/8dwn9kaGNr"
 # Owner, 15 Dec: both report buttons open the permanent SoE2 invite; the copied text names the forum to post in.
-BUGS_INVITE = "https://discord.gg/VjghC8qVjJ"
-IDEAS_INVITE = "https://discord.gg/VjghC8qVjJ"
+DISCORD_URL = BUGS_INVITE = IDEAS_INVITE = DISCORD_INVITE
 SECURITY_EMAIL = "stashofexile@gmail.com"
 DISCORD = "#5865F2"
 DISCORD_HOVER = "#4752c4"

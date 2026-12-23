@@ -15,6 +15,8 @@ import os
 import re
 import threading
 
+from .names import PASSIVE_GROUPS
+
 _lock = threading.Lock()
 _cache = {}
 NAME = re.compile(r"^poe2-(.+)\.json\.gz$")
@@ -42,8 +44,16 @@ def _where(v, path=None):
     return None
 
 
+_HOTFIX = re.compile(r"^(\d+)([a-z])$", re.I)
+
+
 def _vkey(v):
-    return [int(x) if x.isdigit() else x for x in re.split(r"[.\-]", v)]
+    """"0.5.5.10" -> [0, 5, 5, 10]. r223: a hotfix letter is a step after its patch, "0.2.0f" -> [0, 2, 0, 6]."""
+    out = []
+    for x in re.split(r"[.\-]", v):
+        m = _HOTFIX.match(x)
+        out += [int(m.group(1)), ord(m.group(2).lower()) - 96] if m else [int(x) if x.isdigit() else x]
+    return out
 
 
 def versions(path=None):
@@ -70,9 +80,20 @@ def load(version=None, path=None):
                     _cache[key] = json.load(f)
             except (OSError, ValueError):
                 _cache[key] = {}
+            if path is None and _cache[key].get("gems"):
+                drop_off_gems(_cache[key], v)
             if v == vs[-1] and path is None and _cache[key].get("uniques"):
                 league_mods(_cache[key], v)
         return _cache[key]
+
+
+def drop_off_gems(snap, version, off=None):
+    """A133: a snapshot's gems without the ones players could no longer get at its patch. The game keeps a retired gem
+    in its files, so Compare took Bleed I for a gem 1.0 changed. off: soe2/core/removed.py's off_gems()."""
+    from .core import removed
+    for n, patch in (removed.off_gems() if off is None else off).items():
+        if n in snap["gems"] and (not patch or _vkey(patch) <= _vkey(version)):
+            del snap["gems"][n]
 
 
 def _base_league(name):
@@ -155,11 +176,16 @@ def compare(old, new):
 
 
 # ---------------------------------------------------------------- 3.3.0 owner: Game Search's "Changed in <patch>"
-_NUM = re.compile(r"[+-]?\(?\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\)?")
+_NUM = re.compile(r"[+-]?\(-?\d+(?:\.\d+)?[-–]-?\d+(?:\.\d+)?\)|[+-]?\(?\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\)?")
+_WAY = {"reduced": "increased", "less": "more"}
+_WAYS = re.compile(r"\b(reduced|less)\b")
 
 
 def _shape(line):
-    return _NUM.sub("#", str(line)).strip().lower()
+    """A line's words without its numbers. r223: "reduced" reads as "increased" and "less" as "more", so a mod
+    whose range crosses zero, "(-20-20)% reduced", matches the rolls on either side of it."""
+    s = _NUM.sub("#", str(line)).strip().lower()
+    return _WAYS.sub(lambda m: _WAY[m.group(1)], s)
 
 
 def pair(added, removed):
@@ -177,9 +203,23 @@ def pair(added, removed):
 
 
 def short(version):
-    """"1.0.0.3" -> "1.0"; the category says the patch, not the build."""
+    """"1.0.0.3" -> "1.0", "1.0.1.2" -> "1.0.1"; the category says the patch, not the build. owner, 23 Dec 2026: 1.0.1 is
+    a patch of its own, so what it removes is never under "Removed in 1.0"."""
     parts = str(version).split(".")
-    return ".".join(parts[:2]) if len(parts) >= 2 else str(version)
+    third = re.match(r"[1-9]\d*", parts[2]) if len(parts) > 2 else None
+    return ".".join(parts[:2] + ([third.group()] if third else []))
+
+
+def saved_pick(vs=None):
+    """The two patches picked in Game Search, [compared with, shown], or None for the newest. A pick of the newest patch
+    follows new game data; a pick of an older one stays. "gs_newest" is the newest patch when it was picked."""
+    from .config import SETTINGS
+    got = SETTINGS.get("gs_compare")
+    vs = versions() if vs is None else vs
+    if not isinstance(got, list) or len(got) != 2 or not vs or got[1] == vs[-1]:
+        return got if isinstance(got, list) else None
+    was = SETTINGS.get("gs_newest") or (got[1] if got[1] in vs else None)      # (a pick kept before 3.4.13 has no note)
+    return None if was == got[1] else got
 
 
 def label(version):
@@ -211,12 +251,14 @@ def newest_label(path=None):
 
 def pick_pair(vs, picked=None):
     """n20261207e: the two versions Game Search compares, older first: the picked pair when both are there, else the
-    two newest. None with fewer than two versions, or when both picks are the same version."""
+    newest and the last one of the patch before it: a hotfix's snapshot, 1.0.0.5.3 after 1.0.0.2.4, must not empty
+    "Removed in 1.0". None with fewer than two versions, or when both picks are the same version."""
     if len(vs) < 2:
         return None
     a, b = (list(picked) + [None, None])[:2] if picked else (None, None)
     if a not in vs or b not in vs:
-        return vs[-2], vs[-1]
+        before = [v for v in vs[:-1] if v.split(".")[:3] != vs[-1].split(".")[:3]]
+        return (before or vs[:-1])[-1], vs[-1]
     if a == b:
         return None
     return tuple(sorted((a, b), key=_vkey))
@@ -275,7 +317,33 @@ def change_rows(path=None, picked=None):
         add(n, gem_kind(ng[n]), "Changed", ch)
     for n in cmp["new_gems"]:
         add(n, gem_kind(ng[n]), "New", [("new", ng[n].get("text") or "", "")])
+    for c in passive_changes(ov, nv, path):             # owner, 22 Dec 2026: passive history
+        add(c["name"], c.get("class") or "", c["status"], _passive_chg(c))
+        rows[-1].update(of=c.get("group"), id=c["key"])
     return rows
+
+
+def passive_history(path=None):
+    """The passive history the newest snapshot keeps, tools/build_passhist.py, or {}."""
+    vs = versions(path)
+    return (load(vs[-1], path).get("passives") or {}) if vs else {}
+
+
+def passive_changes(old, new, path=None):
+    """The passives changed or new after patch old, up to new: soe2/core/passhist.py's changes."""
+    from .core import passhist
+    vs = versions(path)
+    return passhist.changes(passive_history(path), old, new, vs[-1]) if vs else []
+
+
+def _passive_chg(c):
+    """A passive's change as a Changed in row writes it: (kind, now, was)."""
+    if c["status"] == "New":
+        return [("new", x, "") for x in c["lines"]]
+    from .core import patchdiff
+    word = {"changed": "changed", "added": "new", "removed": "removed"}
+    return [(word[k], b if k != "removed" else a, a if k == "changed" else "")
+            for k, a, b in patchdiff.align(c["old"], c["lines"]) if k != "same"]
 
 
 def removed_group(path=None, picked=None):
@@ -294,14 +362,25 @@ def removed_rows(path=None, picked=None, present=(), gone_rows=()):
         return [], [], []
     ov, nv = two
     group, lo, ln = f"Removed in {short(nv)}", label(ov), label(nv)
-    got = RM.removed(load(ov, path), load(nv, path), short(nv), present)
+    names = RM.all_renames(RM.game_data()) if path is None else None    # A133: by the game's ids
+    got = RM.removed(load(ov, path), load(nv, path), short(nv), present, names)
     rows, seen = [], set()
+    left = {r.get("n") for r in gone_rows}                # A133: a gem renamed, then retired, shows under its new name
+    got["review"] = [x for x in got["review"] if x[1] not in left]
     for kind, name, cls, lines in got["rows"]:
+        if kind != "mod" and (names or {}).get(name) in left:
+            continue
         of = {"unique": "Unique Items", "gem": "Skill Gems", "mod": "Modifiers"}[kind]
         rows.append({"n": name, "g": group, "c": cls, "k": "removed", "t": "", "ln": name.lower(), "lk": "removed",
                      "lt": (name + " " + " ".join(lines)).lower(), "chg": [("removed", "", x) for x in lines],
                      "chg_status": "Removed", "vs": (ov, nv), "labels": (lo, ln), "of": of})
         seen.add(name)
+    from .core import passhist
+    for c in passhist.gone(passive_history(path), ov, nv, versions(path)[-1]):    # owner, 22 Dec 2026
+        rows.append({"n": c["name"], "g": group, "c": c.get("class") or "", "k": "removed", "t": "",
+                     "ln": c["name"].lower(), "lk": "removed", "lt": (c["name"] + " " + " ".join(c["lines"])).lower(),
+                     "chg": [("removed", "", x) for x in c["lines"]], "chg_status": "Removed", "vs": (ov, nv),
+                     "labels": (lo, ln), "of": c.get("group"), "id": c["key"]})
     for r in gone_rows:
         if short(r.get("gone") or "") == short(nv) and r.get("n") not in seen:
             rows.append(dict(r, g=group, of=r.get("g"), _card=None))
@@ -340,7 +419,15 @@ def lines_at(row, patch, path=None):
         at = next((v for v in vs if _vkey(v) >= _vkey(patch)), None)
         if at is None:
             return None
+        # r223: Path of Building's newest record of a unique's past is the one to trust for a patch it changed after;
+        # unchanged up to the next snapshot, the unique is as that snapshot has it
+        top = (load(vs[-1], path).get("uniques") or {}).get(name)
+        if at != vs[-1] and patchdiff.changed_between(top, patch, at):
+            return patchdiff.unique_lines_at(top, patch, vs[-1])
         return patchdiff.unique_lines_at((load(at, path).get("uniques") or {}).get(name), patch, at)
+    if group in PASSIVE_GROUPS:                        # owner, 22 Dec 2026: from the newest snapshot's history
+        from .core import passhist
+        return passhist.lines_at(passive_history(path), row.get("id"), row.get("lines"), patch, vs[-1])
     if group in GEM_GROUPS and patch in vs:
         g = (load(patch, path).get("gems") or {}).get(name)
         if g is None:

@@ -4,6 +4,18 @@
 
 The Linux build comes with every release, from the same code as the Windows app. **Tested setup: Arch + Hyprland** (Wayland, the game through Steam / Proton as an XWayland window) - a player builds every release there with `build_linux.sh` and plays with it daily. X11 desktops and other Wayland compositors should work too, with the limits below.
 
+## AppImage: one file for most distros
+
+Download `StashOfExile2-<version>-x86_64.AppImage` from the latest release. Check it with `sha256sum -c SHA256SUMS-appimage.txt`, then run `chmod +x StashOfExile2-*.AppImage` and start it.
+
+It runs on Ubuntu 24.04 and newer, Fedora 39 and newer, Debian 13, Arch, openSUSE Tumbleweed and Bazzite. On older systems, use the build from source.
+
+If it says FUSE is missing, start it with `--appimage-extract-and-run`.
+
+You still install these from your package manager: tesseract with English, xdotool and xclip. On Hyprland add grim and socat, on sway grim, on GNOME gnome-screenshot. KDE already has its screen tool.
+
+When updates are on, the app saves the new AppImage over the old one and asks you to restart.
+
 ## Arch + Hyprland (tested)
 
 1. Packages:

@@ -12,7 +12,9 @@ import os
 import sys
 import time
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_path  # noqa: E402 - after the path setup above
 from soe2.mods import JEWELS, mod_cat, pretty, scoped, TABS  # noqa: E402
 
 from soe2.mods import DEFAULT_RULES  # noqa: E402
@@ -40,7 +42,8 @@ for k, t in sorted(tiers.items()):
     cat = scoped(k) or mod_cat(k)
     if cat in ("tablet", "jewel", "waystone", "relic"):
         out.setdefault(cat, {}).setdefault("tiers", {})[text_of(k)] = t
-with open("default_rules.json", "w", encoding="utf-8") as f:
+os.makedirs(os.path.dirname(repo_path("default_rules.json")), exist_ok=True)
+with open(repo_path("default_rules.json"), "w", encoding="utf-8") as f:
     json.dump(out, f, indent=1, ensure_ascii=False)
 print("default_rules.json:", {c: {i: len(v) for i, v in d.items()} for c, d in out.items() if isinstance(d, dict)},
       f"skipped {len(skipped)}: {skipped[:5]}")

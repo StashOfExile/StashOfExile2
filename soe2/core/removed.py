@@ -34,8 +34,123 @@ RENAMES = {"1.0": {
     "Practical Magic I": "Practical Magic", "Nova Projectiles II": "Burst Nova",
     "Rune of Acrobatics": "Rune of Liberation", "Legacy of A Worthy Foe": "Legacy of Eyes of the Runefather",
 }}
+# What Grinding Gear Games' patch notes take away while the game files show no sign of it. Every patch note and hotfix
+# from 0.1.0 to 1.0.0c Hotfix 5 was read on 22 Dec 2026: https://pathofexile2.com/community/patch-notes and
+# https://www.pathofexile.com/forum/view-forum/2212. Other supports come from the data, tools/gem_off.py, and
+# modifiers from tools/mod_off.py. Patch -> Game Search category -> names. A thing that comes back leaves this list.
+NO_LONGER = {
+    "0.3.0": {
+        "Currency & Omens": ("Omen of Greater Annulment", "Omen of Dextral Alchemy", "Omen of Sinistral Alchemy",
+                             "Omen of Dextral Coronation", "Omen of Sinistral Coronation"),
+        # "can no longer drop, and will be reintroduced at a later date": no later note brings these back
+        "Unique Items": ("Forbidden Gaze", "The Wailing Wall", "Wylund's Stake", "The Deepest Tower",
+                         "The Remembered Tales"),
+        "Keywords & Mechanics": ("Acrobatics",),
+    },
+    "0.4.0": {
+        "Currency & Omens": ("Omen of Homogenising Exaltation", "Omen of Homogenising Coronation",
+                             "Preserved Vertebrae"),
+        "Endgame Items": ("Idol of Estazunti",),
+    },
+    "0.5.0": {
+        "Currency & Omens": ("Omen of Corruption", "Omen of Recombination", "Runic Splinter", "Petition Splinter"),
+        "Endgame Items": ("Primary Calamity Fragment", "Secondary Calamity Fragment", "Tertiary Calamity Fragment"),
+        "Unique Items": ("The Road Warrior",),
+    },
+    "1.0.0": {
+        # the notes name Alignment I and II too, but the Gemcutting window still offers both: Worm, in the game, 22 Dec
+        "Support Gems": ("Brutus' Brain", "Catha's Brilliance"),
+        "Skill Gems": ("Refutation",),
+        "Weapons": ("Stout Crossbow",),
+        "Soul Cores & Runes": ("Lesser Vision Rune", "Vision Rune", "Greater Vision Rune", "Perfect Vision Rune",
+                               "Legacy of Kingsguard"),
+        "Currency & Omens": ("Omen of Chaotic Rarity", "Omen of Chaotic Quantity", "Omen of Chaotic Monsters",
+                             "Omen of Chaotic Effectiveness"),
+        "Keywords & Mechanics": ("Dance with Death", "Danced with Death", "Volatility"),
+    },
+}
+MODIFIERS = "Modifiers"
+ROLLS = "can roll on: "                                 # tools/searchdata_repoe.py writes it into a modifier's row
+GEM_GROUPS = ("Skill Gems", "Support Gems", "Spirit Gems")
 MOD_KINDS = ("prefix", "suffix", "corrupted")   # a unique's own mods go with the unique
 _NUM = re.compile(r"[+-]?\(?\d+(?:\.\d+)?(?:[-–]\d+(?:\.\d+)?)?\)?")
+
+
+def game_data():
+    """searchdata.json, or {}: its "off" and "renamed" come from tools/gem_off.py."""
+    from . import datafiles
+    return datafiles.load("searchdata.json") or {}
+
+
+def mod_key(name, text):
+    """A modifier's name in the "mods_off" record: names repeat across tiers, so its words are part of it."""
+    return f"{name}|{(text or '').split(' | ' + ROLLS)[0]}"
+
+
+def mark_mods(rows, off):
+    """Marks the modifiers that no longer roll, in place. off: searchdata.json's "mods_off", tools/mod_off.py."""
+    for r in rows if off else ():
+        if r.get("g") == MODIFIERS and not r.get("gone") and ROLLS not in (r.get("t") or ""):
+            patch = off.get(mod_key(r.get("n"), r.get("t")))
+            if patch:
+                r["gone"] = patch
+                r.pop("added", None)
+
+
+def off_gems(data=None):
+    """{gem: the patch it could no longer be got from, "" when players never had it}."""
+    out = dict((game_data() if data is None else data).get("off") or {})
+    for patch, groups in NO_LONGER.items():
+        out.update({n: patch for g in GEM_GROUPS for n in groups.get(g, ())})
+    return out
+
+
+def mark_named(rows):
+    """Marks NO_LONGER's rows gone, in place."""
+    want = {(n, g): patch for patch, groups in NO_LONGER.items() for g, names in groups.items() for n in names}
+    for r in rows:
+        patch = want.get((r.get("n"), r.get("g")))
+        if patch and not r.get("gone"):
+            r["gone"] = patch
+
+
+def all_renames(data=None):
+    """{old name: new name} from every patch's list and the game data's own, searchdata.json's "renamed". The data goes
+    by the game's ids, so it wins."""
+    out = {a: b for names in RENAMES.values() for a, b in names.items()}
+    out.update({k.split("|")[0]: v for k, v in ((data or {}).get("renamed") or {}).items()})
+    return out
+
+
+def follow_renames(rows, data=None):
+    """A renamed thing shows once, under its new name: the old name's row goes, and the new one keeps the old name in
+    "was", so typing it still finds it. With no row under the new name, the old row stays. -> the rows left."""
+    names = all_renames(data)
+    by = {}
+    for r in rows:
+        by.setdefault((r.get("n"), r.get("g")), []).append(r)
+    out = []
+    for r in rows:
+        new = names.get(r.get("n")) if r.get("gone") else None
+        hits = by.get((new, r.get("g"))) if new else None
+        if not hits:
+            out.append(r)
+            continue
+        for h in hits:
+            if r["n"] not in h.setdefault("was", []):
+                h["was"].append(r["n"])
+                h["lk"] = ((h.get("lk") or "") + " " + r["n"].lower()).strip()
+    return out
+
+
+def rename_changes(chg, rows, data=None):
+    """A change row the snapshots file under an old name takes the new one, when Game Search has a row for it."""
+    names, have = all_renames(data), {r.get("n") for r in rows if not r.get("gone")}
+    for r in chg:
+        new = names.get(r.get("n"))
+        if new in have and r["n"] not in have and not r.get("of"):
+            r["ln"], r["lt"], r["n"] = new.lower(), (r.get("lt") or "") + " " + new.lower(), new
+    return chg
 
 
 def shape(text):

@@ -10,13 +10,15 @@ from . import wellsouls as W
 from .config import save_json, SETTINGS
 
 NOTICE_SECS = 4
+WELL_COL = "#9be37a"                 # the Well's own green
+PROBLEM_COL = "#ffb347"              # the alert cards' own orange
 
 
 class WellSoulsPage:
     def ws_cfg(self):
         c = SETTINGS.setdefault("desecrate", {})
         c.setdefault("on", True)
-        c.setdefault("notice", True)              # the small "Desecration Helper on" over the game
+        c.setdefault("notice", True)              # the "Desecration Helper on" card over the game
         c.setdefault("asked", False)              # 2.90.0: the first visit to the Well asks whether you want it
         return c
 
@@ -81,8 +83,9 @@ class WellSoulsPage:
             else:                                         # (in the log for a bug report: why it showed nothing)
                 buglog.record("error", "Desecration Helper", msg)
             if self.ws_cfg().get("notice", True) or st != "on":
-                self.ws_notice(None if st == "on" else f"Desecration Helper can't read the screen: {self.ws_problem}")
+                self.ws_notice(None if st == "on" else self.ws_problem)
         elif not here and before:
+            self.ws_notice_close()
             self.ws_hide()
 
     # ---------------------------------------------------------------- 2.90.0: asked at the Well, once
@@ -132,35 +135,26 @@ class WellSoulsPage:
                 pass
 
     def ws_notice(self, problem=None):
-        """A small notice over the game: the helper is on while you're here (2.125.7: or why it can't read). A click on
-        it closes it (alertcard.click_to_close)."""
+        """An alert card over the game: the helper is on while you're here, or why it can't read. A132, Worm, 22 Dec
+        2026: the same card as every other helper's alert. A new one replaces the last. -> the card, or None."""
         try:
-            from .overlaywin import pal
-            from .alerts_page import game_rect, force_topmost
-            from .alertcard import click_to_close
-            from .remnant_page import no_capture
-            P = pal()
-            g = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
-            ui = max(0.7, g[3] / 1440.0)
-            w = tk.Toplevel(self.root)
-            w.withdraw()
-            w.overrideredirect(True)
-            w.attributes("-topmost", True)
-            tk.Label(w, text=("◆  " + problem) if problem else
-                     f"◆  Desecration Helper on  -  press {self.look_key_text()}: each option at the Well shows its "
-                     f"tier", fg=P["text"],
-                     bg=P["bg"], font=("Segoe UI", -max(11, int(14 * ui))), padx=8, pady=4,
-                     highlightthickness=1, highlightbackground=P["line"]).pack()
-            w.update_idletasks()
-            w.geometry(f"+{int(g[0] + (g[2] - w.winfo_reqwidth()) / 2)}+{int(g[1] + g[3] * 0.12)}")
-            w.deiconify()
-            click_to_close(w, lambda: w.winfo_exists() and w.destroy())
-            force_topmost(w)
-            no_capture(w)
-            self.ws_note_win = w
-            self.root.after((NOTICE_SECS * 3 if problem else NOTICE_SECS) * 1000, lambda: w.winfo_exists() and w.destroy())
+            self.ws_notice_close()
+            from . import alertcard
+            from .alerts_page import game_rect
+            title, sub = ("Desecration Helper can't read the screen", str(problem)) if problem else (
+                "Desecration Helper on", f"Press {self.look_key_text()}: each option at the Well shows its tier")
+            self.ws_note_win = alertcard.show(
+                self.root, title, sub, color=PROBLEM_COL if problem else WELL_COL, mark="!" if problem else "◆",
+                secs=NOTICE_SECS * 3 if problem else NOTICE_SECS, game=game_rect(), tag="Desecration Helper", rank=4)
+            return self.ws_note_win
         except Exception:
             self.log_error("the Desecration Helper notice")
+            return None
+
+    def ws_notice_close(self):
+        old, self.ws_note_win = getattr(self, "ws_note_win", None), None
+        if old is not None and old.winfo_exists():
+            old.destroy()
 
     # ---------------------------------------------------------------- a Read Key press (only at the Well)
     def ws_look_job(self, ctx):
@@ -172,14 +166,16 @@ class WellSoulsPage:
         rect = ctx["rect"]
 
         def work():
-            cx = None
+            cx, best = None, 0.0
             for x in W.centre_xs(rect):
                 pic = SR.capture(W.part(rect, x, W.TITLE), "Desecration")
-                if pic is not None and W.plate_share(pic) >= W.PARCH:
+                share = W.plate_share(pic) if pic is not None else 0.0
+                best = max(best, share)
+                if share >= W.PARCH:
                     cx = x
                     break
             if cx is None:
-                return []
+                return self.ws_rescue(rect, best)
             img = SR.capture(W.part(rect, cx, W.BOX), "Desecration")
             return self.ws_read(rect, cx, img_box=img) if img is not None else []
         work.found = bool                                 # (the read mark: the window's options read)
@@ -189,15 +185,26 @@ class WellSoulsPage:
                 self.ev_ws_tags([(t, r, SR.to_ui(b)) for t, r, b in rows])
         return "Desecration", work, done
 
-    def ws_read(self, rect, cx, img_box=None, img_slot=None):
-        """The window at center x cx -> [(row text, rating, (x0, y0, x1, y1) on screen)] (blocking: OCR)."""
+    def ws_rescue(self, rect, score):
+        """R-A122: no title plate passed on a dim or tinted screen. The option rows, read from this same picture,
+        still decide -> ws_read's rows, or [] on a miss."""
+        from . import screenread as SR
+        from .core import well_window as WW
+        cx, img, lines, why = WW.rescue(rect, score, W.centre_xs(rect),
+                                        lambda x: SR.capture(W.part(rect, x, W.BOX), "Desecration"), RM.ocr)
+        buglog.record("read", "Desecration", why)
+        return [] if cx is None else self.ws_read(rect, cx, img_box=img, lines=lines)
+
+    def ws_read(self, rect, cx, img_box=None, img_slot=None, lines=None):
+        """The window at center x cx -> [(row text, rating, (x0, y0, x1, y1) on screen)] (blocking: OCR). lines: the
+        box's OCR lines when the gate already read them."""
         bl, bt, br, bb = W.part(rect, cx, W.BOX)
         if img_box is None:
             from . import screenread as SR
             img_box = SR.capture((bl, bt, br, bb), "Desecration")
             if img_box is None:
                 return []
-        texts = W.rows_from_lines(RM.ocr(img_box), bb - bt)
+        texts = W.rows_from_lines(RM.ocr(img_box) if lines is None else lines, bb - bt)
         if not any(texts):
             return []
         tpls = [W.resolve(t)[0] if t else None for t in texts]
@@ -236,7 +243,7 @@ class WellSoulsPage:
         if not r or r.get("tier") is None:
             return P["muted"]
         if r.get("abyss"):
-            return "#9be37a"                                   # the Well's own green
+            return WELL_COL
         if r["tier"] <= 2:
             return P["warn"] if P.get("warn") else "#ffd25a"
         return P["text"] if r["tier"] <= max(3, r["of"] // 2) else P["muted"]

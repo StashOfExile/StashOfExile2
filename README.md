@@ -10,7 +10,7 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 [![Total downloads](https://img.shields.io/github/downloads/StashOfExile/StashOfExile2/total?label=downloads&color=2f6f3e&style=flat-square)](https://github.com/StashOfExile/StashOfExile2/releases)
 [![Downloads of the latest release](https://img.shields.io/github/downloads/StashOfExile/StashOfExile2/latest/total?label=latest%20release%20downloads&color=2f6f3e&style=flat-square)](https://github.com/StashOfExile/StashOfExile2/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-4b5563?style=flat-square)](LICENSE)
-[![Discord](https://img.shields.io/badge/discord-join-5865f2?logo=discord&logoColor=white&style=flat-square)](https://discord.gg/8dwn9kaGNr)
+[![Discord](https://img.shields.io/badge/discord-join-5865f2?logo=discord&logoColor=white&style=flat-square)](https://discord.gg/VjghC8qVjJ)
 [![Last commit](https://img.shields.io/github/last-commit/StashOfExile/StashOfExile2?color=4b5563&style=flat-square)](https://github.com/StashOfExile/StashOfExile2/commits)
 ![Active users this week](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fsoe2-board.stashofexile2.workers.dev%2Fusage%2Fcount&query=%24.week&label=active%20users%20this%20week&color=2f6f3e&style=flat-square&cacheSeconds=21600)
 
@@ -41,6 +41,7 @@ A free, open-source Windows and Linux companion for **Path of Exile 2**.
 
 **Overlay**
 - A session timer, notes, a calculator, price checks, exchange rates and helpers, on the Overlay.
+- **Link Catcher**: Web links players post in game chat, saved in one list on your PC, with the newest on the Overlay. <!-- linkcatch-readme -->
 
 **Contents:** [Features](#features) · [Download](#download) · [Built to follow the game's rules](#built-to-follow-the-games-rules) · [Keyboard shortcuts](#keyboard-shortcuts) · [Install](#install) · [About this project](#about-this-project) · [Community](#community)
 
@@ -116,6 +117,8 @@ Change any key in Settings › Keybinds.
 1. Download `Setup-StashOfExile2-<version>.exe` from the [latest release](https://github.com/StashOfExile/StashOfExile2/releases/latest).
 2. Choose **Full Install** or **Portable**.
 
+To run it without installing, download `Portable-StashOfExile2-<version>.exe`.
+
 For Linux, Windows SmartScreen and checking your download, see [docs/INSTALL.md](docs/INSTALL.md).
 
 <details>
@@ -141,11 +144,11 @@ It started as a proof of concept for bulk price-checking tablets. It worked, and
 Ideas come from me, from friends and from other projects. Borrowed ideas are credited in [CREDITS.md](CREDITS.md) wherever I have a source. No credit means it was a friend's idea, my own, or I couldn't find where it came from.
 
 
-This was nothing more than a fun project to make the game easier for myself and my friends. It won't be perfect. Feedback and suggestions are welcome on [Discord](https://discord.gg/8dwn9kaGNr).
+This was nothing more than a fun project to make the game easier for myself and my friends. It won't be perfect. Feedback and suggestions are welcome on [Discord](https://discord.gg/VjghC8qVjJ).
 
 ## Community
 
-Questions and bug reports: [Discord](https://discord.gg/8dwn9kaGNr). Plans: [ROADMAP.md](ROADMAP.md).
+Questions and bug reports: [Discord](https://discord.gg/VjghC8qVjJ). Plans: [ROADMAP.md](ROADMAP.md).
 
 ---
 

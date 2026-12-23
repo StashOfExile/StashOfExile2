@@ -46,7 +46,7 @@ class DeviceFragments(unittest.TestCase):
 
     def test_every_name_is_in_the_game_data(self):
         cur = gamedata.load().get("currency") or {}
-        with open(os.path.join(ROOT, "cxnames.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "cxnames.json"), encoding="utf-8") as f:
             cx = set(json.load(f).values())
         missing = [n for n in MM.fragments() if n not in cur and n not in cx]
         self.assertEqual(missing, [], "a renamed fragment would lose its picture and trade link")

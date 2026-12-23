@@ -8,7 +8,7 @@ A row can also be left out by name in gamedb_hide.json: {"name": "Fishing Rod", 
 import re
 
 # a developer-only name: [DNT], [DNT-UNUSED], [DNT-Unused], "UNUSED", the "Playtest ..." gems
-DEV_NAME = re.compile(r"\bDNT\b|\bUNUSED\b|^Playtest\b|\bPew pew\b", re.I)
+DEV_NAME = re.compile(r"\bDNT\b|\bUNUSED\b|^Playtest\b|\bPew pew\b|^Coming Soon$|^Removed Skill$", re.I)
 # a name that is a code identifier (no space, a lower-to-upper hump twice or more): "MistRavenCompanionSwoop"
 CODE_NAME = re.compile(r"^[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+){2,}$")
 # rows about the app's own data files (gamedb.json's "Game data: campaign.json"): not part of the game, never shown
@@ -96,6 +96,8 @@ def keep(row, hidden=()):
         return False
     if rolls_only_on_gone(row):
         return False                                       # a fishing-rod-only prefix or suffix
+    if row.get("g") in GEM_GROUPS and row.get("gone") and re.search(r"\bDNT", row.get("t") or ""):
+        return False                                       # a gem the game never finished isn't one it removed
     if row.get("g") in GEM_GROUPS and not clean_text(row.get("t") or ""):
         return False                                       # (an unfinished gem: no description at all)
     return True

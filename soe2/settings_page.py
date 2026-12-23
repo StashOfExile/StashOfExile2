@@ -15,7 +15,7 @@ from .config import (
     save_json, SETTINGS, STATUS_OPTIONS, DEFAULTS,
 )
 from .inplace import set_cfg
-from .style import C, MONO, SegBook, KeyCapture, Tooltip, autowrap
+from .style import C, MONO, SegBook, KeyCapture, Tooltip, autowrap, shown_while
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 from .chrome import section as chrome_section
@@ -143,16 +143,19 @@ class SettingsPage:
         self.mark_var = tk.BooleanVar(value=SETTINGS.get("copy_marker", True))
         ttk.Checkbutton(row, text="Mark where I pressed Ctrl+Alt+C", variable=self.mark_var,
                         command=self.on_copy_marker).pack(side="left")
-        tk.Label(row, text="for", **lab).pack(side="left", padx=(16, 4))
+        mf = self.mark_more = tk.Frame(row, bg=P2)
+        mf.pack(side="left")
+        tk.Label(mf, text="for", **lab).pack(side="left", padx=(16, 4))
         self.mark_secs = tk.StringVar(value=str(SETTINGS.get("copy_marker_secs", 10)))
         sp = fieldmark.nolinks(
-            ttk.Spinbox(row, from_=1, to=600, textvariable=self.mark_secs, width=5, command=self.on_copy_marker))
+            ttk.Spinbox(mf, from_=1, to=600, textvariable=self.mark_secs, width=5, command=self.on_copy_marker))
         sp.pack(side="left")
         sp.bind("<FocusOut>", lambda e: self.on_copy_marker())
-        tk.Label(row, text="seconds", **lab).pack(side="left", padx=(4, 16))
+        tk.Label(mf, text="seconds", **lab).pack(side="left", padx=(4, 16))
         self.mark_hold = tk.BooleanVar(value=bool(SETTINGS.get("copy_marker_hold")))
-        ttk.Checkbutton(row, text="Keep them until I double-tap Esc", variable=self.mark_hold,
+        ttk.Checkbutton(mf, text="Keep them until I double-tap Esc", variable=self.mark_hold,
                         command=self.on_copy_marker).pack(side="left")
+        shown_while(self.mark_var, mf)
         # 2.125.6 (feedback): no Shortcuts (skip a search the Mod Book agrees on / the model prices by itself) - off
 
     def settings_group(self, page, text, top=False, used=()):
@@ -1145,13 +1148,15 @@ class SettingsPage:
                 kc.show()
                 if what in clash_keys:
                     kc.config(fg=col)
+            self._hk_refused_paint()
             return
         self._hk_sig = sig
+        f.grid_columnconfigure(3, weight=1)                        # r227: the room a refusal line runs into
         for w in f.winfo_children():
             w.destroy()
         self.hk_vars = {}
         i, group = 0, None
-        self.hk_rows = {}
+        self.hk_rows, self.hk_refused_rows = {}, {}
         chat_said = False
         for what, key, where, kid in self.all_hotkeys():
             if where == "Chat commands":                          # 2.116.0: set in Chat commands, just below
@@ -1219,7 +1224,25 @@ class SettingsPage:
                 tk.Label(f, text="If your character moves when you press it, pick another key.", bg=P2,
                          fg=C["muted"], wraplength=200, justify="left", font=("Segoe UI", 9)).grid(
                     row=i, column=2, sticky="w", padx=(12, 0))
+            if kid:                                                # r225: a refused key says why under its own box
+                i += 1                                             # r227: one line under the box and the hint, to
+                why = tk.Label(f, text="", bg=P2, fg=C["red"], anchor="w", justify="left", width=1,   # the row's end;
+                               font=("Segoe UI", 9))               # width 1 so it never widens the columns above
+                why.grid(row=i, column=1, columnspan=3, sticky="ew", pady=(0, 2))
+                why.grid_remove()
+                self.hk_refused_rows[kid] = why
             i += 1
+        self._hk_refused_paint()
+
+    def _hk_refused_paint(self):
+        """Each row's refusal line: shown under the box it refused, until the next change; hidden otherwise."""
+        said = getattr(self, "_hk_refused", {}) or {}
+        for kid, why in getattr(self, "hk_refused_rows", {}).items():
+            if kid in said:
+                set_cfg(why, text=said[kid])
+                why.grid()
+            else:
+                why.grid_remove()
 
     def hk_rx_add(self):
         """+ Add a Regex key: a menu of your Regex favorites; the one you pick gets a key (Regex › Key… does the same)."""
@@ -1319,19 +1342,33 @@ class SettingsPage:
         return True
 
     def save_hotkeys(self):
-        from .overlay import parse_key
-        bad, look_why = [], None
+        from .overlay import parse_key, MOUSE_VKS, key_label
+        from .core import keyclash
+        bad, look_why, taken, refused = [], None, None, {}
+        rows = self.all_hotkeys()
+        now = {kid: key for _w, key, _g, kid in rows if kid}
+        names = {kid: what for what, _k, _g, kid in rows if kid}
+        soon = [(what, self.hk_vars[kid].get().strip() if kid in self.hk_vars else key, kid)
+                for what, key, _g, kid in rows]
         for kid, v in self.hk_vars.items():
             txt = v.get().strip()
             if txt and not parse_key(txt):
                 bad.append(txt)
                 continue
             where, key = kid.split(":")
+            if kid != "checks:look_key" and txt != (now.get(kid) or "").strip():
+                why = keyclash.problem(kid, txt, soon, parse_key, MOUSE_VKS, key_label)
+                if why:                                            # B-3: one press does one thing
+                    taken = taken or (names.get(kid, ""), why)
+                    refused[kid] = f"✖ {names.get(kid, '')} not changed: {why}"
+                    v.set(now.get(kid) or "")                      # the old key stays
+                    continue
             if kid == "checks:look_key":                           # GGG policy: a key only for this (look_page)
                 if txt != self.look_key():
                     look_why = self.look_key_save(txt)
                     if look_why:
-                        v.set(self.look_key())                     # (the old one stays)
+                        v.set(self.look_key())                     # the old one stays
+                        refused[kid] = "✖ Read Key not changed: " + look_why
                 continue
             if where == "rxkey":                                   # 2.132.7: Regex keys (no key = a free slot)
                 ks = self.rx_keys() if hasattr(self, "rx_keys") else SETTINGS.setdefault("regex_keys", [])
@@ -1368,12 +1405,14 @@ class SettingsPage:
                     getattr(self, refresh)()
                 except Exception:
                     buglog.caught()
+        self._hk_refused = refused                                 # r225: kept until the next change
         self.fill_hotkeys()
         clash = self.hotkey_clashes()
         self.hk_msg.config(text=("✖ Not understood: " + ", ".join(bad)) if bad else
                            ("✖ Read Key not changed: " + look_why) if look_why else
+                           (f"✖ {taken[0]} not changed: {taken[1]}") if taken else
                            ("⚠ Saved, but: " + "; ".join(clash)) if clash else "✔ Saved.",
-                           fg=C["red"] if bad or clash or look_why else C["green"])
+                           fg=C["red"] if bad or clash or look_why or taken else C["green"])
 
     def pick_wallpaper(self):
         path = filedialog.askopenfilename(parent=self.root, title="Choose a wallpaper",

@@ -5,7 +5,8 @@ the log reader in soe2/gamelog.py call it.
 Reads only new lines of Client.txt, the same tail the other helpers follow. A link is never opened here: the window
 or the box opens one only when the player clicks it. Owner, 21 Dec 2026: no safety marks or checks, players decide for
 themselves; each row shows the whole link so they can see where it goes.
-Kept in memory for this run only, never saved or sent; no player name is kept, only the chat channel.
+The list is kept on this PC in HISTORY_FILE, up to MAX links, so it lasts past a restart. Each row keeps the time, the
+chat channel, the site and the link; never who posted it. Nothing is sent anywhere.
 
 Off by default. Players who had the app before this build get one prompt; new installs see it in Setup."""
 import re
@@ -17,7 +18,9 @@ from .tlds import TLDS
 KEY = "linkcatch"                    # Overlay › Helpers row, features.HELPER_SWITCHES
 SETTING = "link_catcher"             # settings.json
 DEFAULTS = {"on": False}
-MAX = 50                             # links kept in the list; the oldest goes first
+MAX = 500                            # links kept in the history; the oldest goes first
+HISTORY_FILE = "link_history.json"   # in the app's data folder, config.P
+SAVED_FIELDS = ("raw", "url", "site", "channel", "ts", "count")   # the only fields saved: no player name
 
 # ---- Words for OK: every string this feature shows, in one place, so the owner's words drop in here
 WORDS = {
@@ -31,7 +34,11 @@ WORDS = {
     "ask_never": "Never ask again",
     "win_title": "Link Catcher",
     "win_intro": "Web links from game chat. A link opens only when you click Open.",
-    "empty": "No links caught since the app started.",
+    "empty": "No links caught yet.",
+    "clear": "Clear history",
+    "clear_ask": "Clear all {n} links from the history?",
+    "clear_yes": "Clear",
+    "clear_no": "Cancel",
     "open": "Open",
     "open_tip": "Opens the picked link in your browser.",
     "col_time": "Time", "col_channel": "Channel", "col_site": "Site",
@@ -176,14 +183,19 @@ def box_rows(rows, most=BOX_MAX):
     return list(reversed(rows[-most:])) if most > 0 else []
 
 
-# ---------------------------------------------------------------- the list, this run only
+# ---------------------------------------------------------------- the list, kept on this PC
 class Caught:
-    """The links caught this run, newest last. One row per link: the same link again moves up and counts."""
+    """The links caught, newest last. One row per link: the same link again moves up and counts."""
 
     def __init__(self, most=MAX):
         self.most = most
         self.rows = []
         self.seq = 0
+
+    def _row(self, raw, url, channel, ts, count=1, site=None):
+        self.seq += 1
+        return {"id": f"l{self.seq}", "raw": raw, "url": url, "site": site or site_of(url), "channel": channel,
+                "ts": ts, "count": count}
 
     def add(self, raw, url, channel, ts=None):
         """-> (the row, True when it is a new row)."""
@@ -194,20 +206,73 @@ class Caught:
                 self.rows.remove(r)
                 self.rows.append(r)
                 return r, False
-        self.seq += 1
-        r = {"id": f"l{self.seq}", "raw": raw, "url": url, "site": site_of(url), "channel": channel, "ts": ts,
-             "count": 1}
+        r = self._row(raw, url, channel, ts)
         self.rows.append(r)
+        self._cap()
+        return r, True
+
+    def _cap(self):
         while len(self.rows) > self.most:
             self.rows.pop(0)
-        return r, True
+
+    def add_links(self, data, ts=None):
+        """A chat_link event's data -> two lists: the rows added or moved up, and the new rows among them."""
+        got = [self.add(raw, url, data.get("channel") or "", ts) for raw, url in data.get("links") or []]
+        return [r for r, _new in got], [r for r, new in got if new]
 
     def add_event(self, data, ts=None):
         """A chat_link event's data -> [rows added or moved up]."""
-        return [self.add(raw, url, data.get("channel") or "", ts)[0] for raw, url in data.get("links") or []]
+        return self.add_links(data, ts)[0]
 
     def get(self, rid):
         return next((r for r in self.rows if r["id"] == rid), None)
+
+    def clear(self):
+        self.rows = []
+
+    def remove(self, ids):
+        """r223: Delete in the list's menu. -> how many rows went; an id not in the list is skipped."""
+        ids = set(ids or ())
+        before = len(self.rows)
+        self.rows = [r for r in self.rows if r["id"] not in ids]
+        return before - len(self.rows)
+
+    # ---- the saved history
+    def saved(self):
+        """-> what goes in HISTORY_FILE: the saved fields of each row, oldest first. Never a player name."""
+        return {"v": 1, "rows": [{k: r[k] for k in SAVED_FIELDS} for r in self.rows]}
+
+    def load(self, data):
+        """Rows from HISTORY_FILE's data. A row that doesn't read is skipped. -> the number of rows skipped."""
+        rows = data.get("rows") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            return 0 if data is None else 1
+        skipped, seen = 0, set()
+        for d in rows:
+            r = _clean_saved(d)
+            if r is None or r["url"] in seen:
+                skipped += 1
+                continue
+            seen.add(r["url"])
+            self.rows.append(self._row(r["raw"], r["url"], r["channel"], r["ts"], r["count"], r["site"]))
+        self._cap()
+        return skipped
+
+
+def _clean_saved(d):
+    """One saved row -> its saved fields, checked, or None. Anything else in the row is left out."""
+    if not isinstance(d, dict):
+        return None
+    url, ts, count = d.get("url"), d.get("ts"), d.get("count", 1)
+    if not isinstance(url, str) or not url.lower().startswith(("http://", "https://")) or len(url) > 2000:
+        return None
+    if isinstance(ts, bool) or not isinstance(ts, (int, float)) or isinstance(count, bool) or \
+            not isinstance(count, int):
+        return None
+    channel = d.get("channel") if d.get("channel") in CHANNELS.values() else ""
+    raw = d.get("raw") if isinstance(d.get("raw"), str) and d.get("raw") else url
+    return {"raw": raw[:2000], "url": url, "site": site_of(url), "channel": channel, "ts": float(ts),
+            "count": max(1, count)}
 
 
 # ---------------------------------------------------------------- the one prompt for players who had the app before

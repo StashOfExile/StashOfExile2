@@ -2,7 +2,11 @@
 pinnacles and areas, Trial of the Sekhemas, Trial of Chaos, Ritual altars, leagues). Only facts from the game's own files: the RePoE
 exports already in the repo (modlists.json, regexdata.json, mapdata.json, trialdata.json), gamedata.json, searchdata.json (the game's
 text), and a few names that live in the app's code (soe2/ritualaltars.py, medallions.py, vaallens_plan.py, moneymakers.py,
-waystone.py). No community opinions (ratings, tier lists, "why" lines) and nothing is looked up when the app runs.
+waystone.py). A125: the passive tree from passivedata.json, tools/build_passivedata.py and tools/gamedb_passives.py.
+The Atlas passive tree from atlasdata.json, tools/build_atlasdata.py and tools/gamedb_atlas.py. The waystone mods'
+tiers and what they add from mapmoddata.json, tools/build_mapmoddata.py and tools/gamedb_mapmods.py. Socketables
+from socketdata.json, tools/build_socketdata.py and tools/gamedb_socketables.py.
+No community opinions (ratings, tier lists, "why" lines) and nothing is looked up when the app runs.
 
     py tools/build_gamedb.py                 build, verify, write gamedb.json (refuses to write if a check fails)
     py tools/build_gamedb.py --check         verify only (also says if gamedb.json is out of date)
@@ -41,6 +45,7 @@ if not os.environ.get("SOE2_GAMEDB_KEEP_HOME"):                      # (importin
     os.environ["HOME"] = os.environ["APPDATA"] = _tmp
 sys.path.insert(0, ROOT)
 from soe2 import gamedata, mods, names                                # noqa: E402
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 
 SCHEMA = 1
 GROUPS = names.GAME_SEARCH_GROUPS                                     # (one name per feature: soe2/names.py)
@@ -49,7 +54,6 @@ NOT_IN_DATA = "Effect not in the game data yet"
 BLACKLIST = re.compile(r"game8|fextralife|aoeah|mmoexp|u4n|u4gm|poecurrency|mulefactory|g2g|eldorado|playerauctions|"
                        r"mmogah|iggm|lootbar|rpgstash|odealo|z2u|boostmatch|overgear|expcarry", re.I)   # (+ 3.0.6: RMT
 #                                                                                                 sites, owner)
-SAMPLES = os.path.join("tests", "fixtures", "gamedb_samples.txt")
 BANDS = {"map_key_low": "T1-5", "map_key_medium": "T6-10", "map_key_high": "T11-15", "map_key_highest": "T16"}
 BAND_TIERS = {"T1-5": range(1, 6), "T6-10": range(6, 11), "T11-15": range(11, 16), "T16": range(16, 17)}
 # mod lines the gamedata.json stat table (Exiled Exchange 2 snapshot of 2026-09-06) has no stat for yet. The live
@@ -61,52 +65,13 @@ KNOWN_UNRESOLVED = {
 }
 
 
-# ---------------------------------------------------------------- reading
-def read_json(root, name):
-    with open(os.path.join(root, name), encoding="utf-8-sig") as f:
-        return json.load(f)
-
-
-def py_const(root, rel, name):
-    """The literal value of NAME = ... in a module (read from the source, so nothing is imported or run)."""
-    with open(os.path.join(root, rel), encoding="utf-8") as f:
-        tree = ast.parse(f.read())
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
-            return ast.literal_eval(node.value)
-    raise KeyError(f"{name} not found in {rel}")
-
-
-def slug(text, limit=110):
-    t = re.sub(r"[^a-z0-9]+", "-", str(text).lower().replace("&", " and ").replace("'", "")).strip("-")
-    return t[:limit].strip("-")
-
-
-def pairs(line):
-    """[(min, max)] for every (a—b) range in a modlists line (reversed ranges like (30—20) become (20, 30))."""
-    out = []
-    for m in re.finditer(r"\((-?\d+(?:\.\d+)?)\s*[—–-]\s*(-?\d+(?:\.\d+)?)\)", line):
-        a, b = float(m.group(1)), float(m.group(2))
-        out.append((min(a, b), max(a, b)))
-    return out
-
-
-COPY_ROLL = re.compile(r"[+-]?\d+(?:\.\d+)?\(-?\d+(?:\.\d+)?-\d+(?:\.\d+)?\)")      # "17(15-19)" on a copied item
-
-
-def line_key(line):
-    """One key for a mod line from any source (modlists "(10—15)%", regexdata "#%", a copied item's "17(15-19)%"):
-    every number or range -> #, markup and signs gone, lower case."""
-    t = mods._RANGE.sub("#", COPY_ROLL.sub("#", line))
-    return gamedata.norm_mod(t).replace("-#", "#")
-
-
-def fmt(n):
-    return str(int(n)) if float(n) == int(n) else str(n)
-
-
-def rng(a, b):
-    return fmt(a) if a == b else f"{fmt(a)}–{fmt(b)}"
+from gamedb_parts import COPY_ROLL, fmt, line_key, make_row, pairs, py_const, read_json, rng, slug  # noqa: E402,F401 - re-exported
+import gamedb_atlas  # noqa: E402 - after the path setup above
+import gamedb_mapmods  # noqa: E402 - after the path setup above
+import gamedb_passives  # noqa: E402 - after the path setup above
+import gamedb_samples  # noqa: E402 - after the path setup above
+import gamedb_socketables  # noqa: E402 - after the path setup above
+from gamedb_samples import SAMPLES  # noqa: E402 - after the path setup above
 
 
 class Build:
@@ -118,7 +83,7 @@ class Build:
 
     # ---- helpers
     def _read_hide(self):
-        p = os.path.join(self.root, "gamedb_hide.json")
+        p = repo_file(self.root, "gamedb_hide.json")
         if not os.path.isfile(p):
             return {}
         data = read_json(self.root, "gamedb_hide.json")
@@ -131,11 +96,7 @@ class Build:
     def add(self, id_, name, group, cls, tags, parts, source, version):
         """parts: a str is a line of game text / effect; a (label, value) pair is a property. Game Search draws the
         properties as a label / value list and the lines one each; "text" is all of it as one string (for search)."""
-        props = [list(p) for p in parts if isinstance(p, tuple) and p[1]]
-        lines = [p for p in parts if isinstance(p, str) and p]
-        text = " | ".join(p if isinstance(p, str) else f"{p[0]}: {p[1]}" for p in parts if p and (isinstance(p, str) or p[1]))
-        self.rows.append({"id": id_, "name": name, "group": group, "class": cls, "tags": tags, "text": text,
-                          "props": props, "lines": lines, "source": source, "version": version})
+        self.rows.append(make_row(id_, name, group, cls, tags, parts, source, version))
 
     def bad(self, msg):
         self.fail.append(msg)
@@ -169,6 +130,9 @@ class Build:
         self.trialofchaos()
         self.altars()
         self.leagues()
+        self.passives()
+        self.from_file("atlasdata.json", gamedb_atlas.rows)
+        self.from_file("socketdata.json", gamedb_socketables.rows)
         self.samples_check()
         self.finish()
         return self
@@ -317,6 +281,7 @@ class Build:
             self.add(f"waystone/tier/{n}", base, G, "Waystone Tier", ", ".join(["waystone", f"tier {n}", band or ""] + list(b.get("tags") or [])),
                      ["Used in a Map Device to open a map of that tier", ("Tier", str(n)), ("Mod band", band or "")],
                      "gamedata.json bases", self.current)
+        fams = gamedb_mapmods.families(self)
         for m in self.rx["types"]["waystone"]["mods"]:
             line = m["lines"][0]
             key = line_key(line)
@@ -347,12 +312,13 @@ class Build:
             else:
                 tier_text = "only " + ", ".join(bands)
             side = m["side"].capitalize()
-            self.add(f"waystone/mod/{slug(mods._RANGE.sub('', name))}", name, G, f"Waystone {side}",
-                     ", ".join(["waystone", side.lower()] + list(m.get("names") or []) + bands),
-                     [" / ".join(shown[1:]) if len(shown) > 1 else "", ("Affix", side),
+            adds, tiers = gamedb_mapmods.parts(fams.get(m["id"]))
+            self.add(f"waystone/mod/{slug(mods._RANGE.sub('', name))}", name, gamedb_mapmods.GROUP, f"Waystone {side}",
+                     ", ".join(["waystone", "map", side.lower()] + list(m.get("names") or []) + bands),
+                     [" / ".join(shown[1:]) if len(shown) > 1 else ""] + adds + [("Affix", side),
                       ("Mod name", ", ".join(m["names"])), ("Rolls on", tier_text),
-                      ("Range", rng(lo, hi) if lo != hi else ""), ("Trade stat", tid)],
-                     "regexdata.json waystone", self.current)
+                      ("Range", rng(lo, hi) if lo != hi else "")] + tiers + [("Trade stat", tid)],
+                     gamedb_mapmods.SOURCE, self.current)
 
     # ---------------------------------------------------------------- Atlas masters
     def masters(self):
@@ -508,86 +474,33 @@ class Build:
             self.add(f"league/data/{slug(f)}", f"Game data: {f}", G, "Data File Version", "game version, data file",
                      [what, ("Game version", ver or "none in the file")], f, ver or "none")
 
-    # ---------------------------------------------------------------- real-game samples
-    def load_samples(self):
-        p = self.samples or os.path.join(self.root, SAMPLES)
+    # ---------------------------------------------------------------- Passive tree, A125
+    def passives(self):
+        """From passivedata.json, tools/build_passivedata.py: PoB's passive tree, in five categories."""
+        p = repo_file(self.root, "passivedata.json")
         if not os.path.isfile(p):
-            self.notes.append(f"no samples file ({p}): real-game copies not checked")
-            return []
-        with open(p, encoding="utf-8") as f:
-            return [s.strip("\n") for s in re.split(r"\n={5,}\n", f.read()) if s.strip()]
+            self.bad("passivedata.json is missing - run: py tools/build_passivedata.py <Path of Building PoE2>")
+            return
+        pd = read_json(self.root, "passivedata.json")
+        self.versions["passivedata.json"] = pd.get("game_version")
+        self.rows.extend(gamedb_passives.rows(pd))
+
+    # ---------------------------------------------------------------- Atlas tree, socketables: RePoE build inputs
+    def from_file(self, name, rows):
+        """A build input kept in data/ only, from tools/build_<name>.py, made into rows by rows(data)."""
+        if not os.path.isfile(repo_file(self.root, name)):
+            self.bad(f"{name} is missing - run: py tools/build_{name[:-5]}.py <RePoE poe2 data>")
+            return
+        d = read_json(self.root, name)
+        self.versions[name] = d.get("game_version")
+        self.rows.extend(rows(d))
+
+    # ---------------------------------------------------------------- real-game samples, tools/gamedb_samples.py
+    def load_samples(self):
+        return gamedb_samples.load(self)
 
     def samples_check(self):
-        items = self.load_samples()
-        self.n_samples = len(items)
-        wmods = {}
-        for m in self.rx["types"]["waystone"]["mods"]:
-            for i, ln in enumerate(m["lines"]):
-                wmods[line_key(ln)] = (m, i)
-        tipl = {t["implicit"].lower(): w for w, t in self.tablet_types.items()}
-        for n, text in enumerate(items, 1):
-            lines = text.splitlines()
-            cls = next((l.split(":", 1)[1].strip() for l in lines if l.startswith("Item Class:")), "")
-            where = f"sample {n} ({cls})"
-            tb = mods.TABLET_BASE.search(next((l for l in lines[2:6] if "Tablet" in l), ""))
-            wb = re.search(r"Waystone \(Tier \d+\)", text)
-            base = tb.group(1) if tb and cls.startswith("Tablet") else (wb.group(0) if wb else None)
-            if base is None:
-                self.bad(f"{where}: no tablet / waystone base found")
-                continue
-            if base not in self.names:
-                self.bad(f"{where}: base '{base}' is not in gamedata.json")
-            rarity = next((l.split(":", 1)[1].strip() for l in lines if l.startswith("Rarity:")), "")
-            if rarity == "Unique":
-                nm = lines[2].strip()
-                if nm not in self.gd["uniques"]:
-                    self.bad(f"{where}: unique '{nm}' is not in gamedata.json uniques")
-            word = base.rsplit(" ", 1)[0] if cls.startswith("Tablet") else None
-            kind = None
-            for i, l in enumerate(lines):
-                if l.startswith("{"):
-                    kind = "implicit" if "Implicit" in l else "unique" if "Unique" in l else "prefix" if "Prefix" in l \
-                        else "suffix" if "Suffix" in l else "other"
-                    continue
-                if l.startswith("--------"):
-                    kind = None
-                    continue
-                if not kind or kind in ("unique", "other") or not l.strip():
-                    continue
-                if kind == "implicit":
-                    if re.match(r"^\d+ uses? remaining$", l.strip()):
-                        continue
-                    if word and tipl.get(l.strip().lower()) != word:
-                        self.bad(f"{where}: implicit '{l.strip()}' is not {word}'s implicit in the data")
-                    continue
-                k = line_key(l)
-                nums = re.findall(r"(-?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)", l)
-                if word:
-                    e = self.tablet_pool.get(k)
-                    if not e:
-                        self.bad(f"{where}: mod line '{l.strip()}' matches no tablet mod row")
-                        continue
-                    if word not in e["types"]:
-                        self.bad(f"{where}: '{l.strip()}' is on a {word} Tablet but the data says it rolls on {sorted(e['types'])}")
-                    if kind.capitalize() not in e["sides"]:
-                        self.bad(f"{where}: '{l.strip()}' is a {kind} on the copy but {sorted(e['sides'])} in the data")
-                    pr = e["pairs"].get(word) or []
-                    for (v, a, b), (lo, hi) in zip(nums, pr):
-                        if not (lo <= float(a) and float(b) <= hi and lo <= float(v) <= hi):
-                            self.bad(f"{where}: '{l.strip()}' roll range {a}-{b} is outside the row's {rng(lo, hi)}")
-                else:
-                    hit = wmods.get(k)
-                    if not hit:
-                        self.bad(f"{where}: mod line '{l.strip()}' matches no waystone mod row")
-                        continue
-                    m, idx = hit
-                    if m["side"] != kind:
-                        self.bad(f"{where}: '{l.strip()}' is a {kind} on the copy but {m['side']} in the data")
-                    if len(m["lines"]) == 1:
-                        for v, a, b in nums:
-                            if not (m["min"] <= float(a) and float(b) <= m["max"]):
-                                self.bad(f"{where}: '{l.strip()}' roll range {a}-{b} is outside the row's "
-                                         f"{rng(m['min'], m['max'])}")
+        gamedb_samples.check(self)
 
     # ---------------------------------------------------------------- finish
     def finish(self):
@@ -601,7 +514,7 @@ class Build:
                     self.bad(f"row {r.get('id')}: empty {f}")
             if BLACKLIST.search(" ".join(str(r.get(f, "")) for f in ("source", "text", "tags"))):
                 self.bad(f"row {r['id']}: source is on the blacklist (game8 / fextralife are AI-written and wrong)")
-            if r["group"] not in GROUPS:
+            if r["group"] not in GROUPS + (gamedb_socketables.GROUP,):   # socketables join searchdata's category
                 self.bad(f"row {r['id']}: unknown group {r['group']}")
         for h in self.hide:
             if h not in ids:
@@ -611,8 +524,8 @@ class Build:
 
     def output(self):
         return {"version": SCHEMA, "game_version": self.current,
-                "source": "RePoE exports (modlists.json, regexdata.json, mapdata.json), gamedata.json, searchdata.json and "
-                          "the app's own names; tools/build_gamedb.py",
+                "source": "RePoE exports (modlists.json, regexdata.json, mapdata.json), gamedata.json, searchdata.json, "
+                          "Path of Building's passive tree, RePoE's Atlas tree and socketables and the app's own names; tools/build_gamedb.py",
                 "order": list(GROUPS), "nolink": list(GROUPS), "rows": self.rows}
 
 
@@ -629,31 +542,7 @@ def built_part(text):
     return d
 
 
-# ---------------------------------------------------------------- samples from the test build's data folder
-def refresh_samples(folder, dest):
-    """Only the tablet / waystone item text from session.json (records' "raw") and unpriced_items.txt."""
-    texts = []
-    p = os.path.join(folder, "session.json")
-    if os.path.isfile(p):
-        with open(p, encoding="utf-8") as f:
-            for r in json.load(f).get("records", []):
-                raw = r.get("raw") or ""
-                texts.append("\n".join(raw) if isinstance(raw, list) else raw)
-    p = os.path.join(folder, "unpriced_items.txt")
-    if os.path.isfile(p):
-        with open(p, encoding="utf-8") as f:
-            for chunk in re.split(r"^===== .*$", f.read(), flags=re.M):
-                texts.append(chunk)
-    out, seen = [], set()
-    for t in texts:
-        t = t.strip("\n")
-        if re.match(r"Item Class: (Tablets?|Waystones?)\b", t) and t not in seen:
-            seen.add(t)
-            out.append(t)
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n=====\n".join(out) + "\n")
-    return len(out)
+refresh_samples = gamedb_samples.refresh_samples
 
 
 def main(argv=None):
@@ -668,7 +557,7 @@ def main(argv=None):
     if a.refresh_samples:
         n = refresh_samples(a.refresh_samples, a.samples or os.path.join(a.root, SAMPLES))
         print(f"{n} tablet / waystone copies saved to {a.samples or SAMPLES}")
-    a.out = a.out or os.path.join(a.root, "gamedb.json")
+    a.out = a.out or repo_file(a.root, "gamedb.json")
     b = Build(root=a.root, samples=a.samples, trade_dir=a.trade_dir).run()
     for w in b.warn:
         print("warning:", w)

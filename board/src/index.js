@@ -28,6 +28,7 @@ import { linkProblem } from "./fieldrule.js";   // 3.5.0 owner: no links in type
 import { groupUnmatched, unmatchedByText, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
 import USAGE_NAMES from "./usage_names.json";      // Usage Statistics: the page and tool names the app sends
 import { addReport as usageAdd, totals as usageTotals, isoWeek } from "./usagestats.js";
+import { sendReport, botCode, CODES_TABLE } from "./discordpost.js";   // A82: reports into the Discord forums, B-n and S-n
 
 const DAY = 86400;
 const MAX_BODY = 24000;
@@ -216,10 +217,10 @@ export function validateStrat(s) {
   if (s.league !== undefined && !(typeof s.league === "string" && s.league.trim() && s.league.length <= 60))
     out.push("league: a league name, 60 characters at most");
   if (s.masters !== undefined) {
-    const ms = s.masters, M = RULES.masters || {};
+    const ms = s.masters, M = RULES.masters || {}, old = RULES.masters_old || {};
     const ok = ms && typeof ms === "object" && !Array.isArray(ms) && Object.keys(ms).length <= 1 && Object.entries(ms).every(([k, v]) =>
       k in M && Array.isArray(v) && v.length <= (RULES.master_picks || 4) && new Set(v).size === v.length &&
-      v.every((x) => M[k].includes(x)));
+      v.every((x) => M[k].includes(x) || (old[k] || []).includes(x)));
     if (!ok) out.push(`masters must be one master with up to ${RULES.master_picks || 4} of its choices`);
   }
   if (s.atlas_trees !== undefined && !atlasTreesOk(s.atlas_trees))
@@ -515,6 +516,8 @@ const MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS usage_totals (week TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
     total INTEGER NOT NULL, installs INTEGER NOT NULL, PRIMARY KEY (week, kind, name))`,
   "CREATE TABLE IF NOT EXISTS usage_week_ips (key TEXT PRIMARY KEY, at INTEGER NOT NULL)",
+  // A82, owner 22 Dec 2026: the one counter per letter for B-n and S-n report codes
+  CODES_TABLE,
 ];
 // Free plan: a database stamped with this list's signature needs none of it again, so a cold start reads one meta row
 // instead of running every statement (some scan a whole table) and the once-only checks. A statement that fails for
@@ -1584,6 +1587,7 @@ async function eventDelete(env, me, id) {
 const STEAM_APPS = [[238960, "Path of Exile"], [2694490, "Path of Exile 2"]];
 const STEAM_FEED = "steam_community_announcements";       // the developer's own posts, never the press feeds
 const STEAM_EVERY = 6 * 3600, STEAM_FRESH = 21 * 86400, STEAM_MAX_NEW = 10, STEAM_KEEP = 180 * 86400;
+const STEAM_TOP = 600, STEAM_LONG = 6000;                 // a post's start is in its first lines; its end can be further down
 const STEAM_NOT = /\b(sale|mystery box|microtransactions?|supporter packs?|soundtrack|concept art|showcase|patch notes?|vods?|statistics|stats|winners|runners-up|highlights|interview|what we.re working on|competition|skill effects|kirac.s vault|vault pass|armour sets?|pets?)\b/i;
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 function steamKind(title) {
@@ -1644,6 +1648,34 @@ function steamStart(title, posted, body = "") {
   if (s < posted - 300 * 86400) s = at(d.getUTCFullYear() + 1, month, day);   // a December post about January
   return Math.floor(s);
 }
+// owner, 23 Dec 2026: Twitch Drops last days, and GGG's post says from when until when. Their own ways to write it:
+// "End Time: 3am Dec 26 PST", "8:30PM December 10th PST", "December 20th 01:59 AM PST". The first start is the
+// campaign's start, the last end its end. No day, time and zone together: 0, not a guess.
+const STEAM_END_MAX = 60 * 86400;
+const STEAM_DAY = new RegExp(`\\b(${MONTHS.join("|")}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, "i");
+// Every "<word> Time:" in a post as a moment, from `after` (not counted) to 60 days on
+function steamTimes(body, word, after) {
+  const text = String(body ?? "").replace(/\[[^\]]{0,200}\]|<[^<>]{0,200}>|\*\*/g, " ").replace(/\s+/g, " ");
+  const from = new Date(after * 1000), out = [];
+  for (const m of text.matchAll(new RegExp(`\\b${word} Time\\s*:\\s*(?=([^()]{1,60}))`, "gi"))) {
+    const said = m[1].split(/\b(?:Start|End) Time\b/i)[0];
+    const d = STEAM_DAY.exec(said), t = /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(said);
+    const z = new RegExp(`\\b(${Object.keys(TZ_HOURS).join("|")}|pt|et|nzt)\\b`, "i").exec(said);
+    if (!d || !t || !z) continue;
+    const month = MONTHS.findIndex((n) => n.startsWith(d[1].toLowerCase().slice(0, 3)));
+    const date = Number(d[2]), h = Number(t[1]), min = Number(t[2] ?? 0);
+    if (date < 1 || date > 31 || h < 1 || h > 12 || min > 59) continue;
+    const hour = h % 12 + (t[3].toLowerCase() === "pm" ? 12 : 0);
+    for (const year of [from.getUTCFullYear(), from.getUTCFullYear() + 1]) {       // December's drops end in January
+      if (new Date(Date.UTC(year, month, date)).getUTCMonth() !== month) continue;    // February 31st
+      const at = Date.UTC(year, month, date, hour - tzHours(z[1], Date.UTC(year, month, date)), min) / 1000;
+      if (at > after && at <= after + STEAM_END_MAX) out.push(at);
+    }
+  }
+  return out;
+}
+const steamEnd = (body, start) => Math.max(0, ...steamTimes(body, "End", start));
+const dropsStart = (body, posted) => { const t = steamTimes(body, "Start", posted); return t.length ? Math.min(...t) : 0; };
 function steamDrafts(appid, items, nowSecs) {
   const out = [];
   for (const it of Array.isArray(items) ? items.slice(0, 60) : []) {
@@ -1652,9 +1684,10 @@ function steamDrafts(appid, items, nowSecs) {
     const kind = steamKind(it.title);
     const name = it.title.replace(/\s+/g, " ").trim().slice(0, EVENT_NAME_MAX).trim();
     if (!kind || !name || textProblem(name)) continue;
-    const body = String(it.contents ?? "").slice(0, 2000);
+    const all = String(it.contents ?? ""), body = all.slice(0, STEAM_TOP);
     const tm = steamTime(it.title) ?? steamTime(body);
-    out.push({ kind, name, start: steamStart(it.title, it.date, body), source: `steam:${it.gid}`,
+    const start = (kind === "drops" && dropsStart(all, it.date)) || steamStart(it.title, it.date, body);
+    out.push({ kind, name, start, end: kind === "drops" ? steamEnd(all, start) : 0, source: `steam:${it.gid}`,
       link: `https://store.steampowered.com/news/app/${appid}`,
       note: tm ? `GGG's time: ${tm.said}.` : "From Steam news. The time can change: check the link." });
   }
@@ -1675,7 +1708,7 @@ async function steamCheck(env, force = false) {
   for (const [appid] of STEAM_APPS) {
     let items = [];
     try {
-      const res = await fetch(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${appid}&count=40&maxlength=600&feeds=${STEAM_FEED}`,
+      const res = await fetch(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${appid}&count=40&maxlength=${STEAM_LONG}&feeds=${STEAM_FEED}`,
         { headers: { "User-Agent": "StashOfExile2-board (contact: stashofexile@gmail.com)" } });
       if (!res.ok) continue;
       items = (await res.json())?.appnews?.newsitems ?? [];
@@ -1688,7 +1721,7 @@ async function steamCheck(env, force = false) {
       for (const f of all) if (!(await scanProblem(env, [f.url]))) found.push(f);     // A34: off unless LINK_SCAN is "1"
       if (found.length) {
         const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
-        const m = patchMerge(kept, found, now());
+        const m = patchMerge(kept, found, now(), await patchHidden(env));
         if (m.added) {
           await metaSet(env, "patch_notes", JSON.stringify(m.list));
           await metaSet(env, "patch_new_at", now());
@@ -1699,12 +1732,19 @@ async function steamCheck(env, force = false) {
     }
     for (const d of steamDrafts(appid, items, now())) {
       if (added >= STEAM_MAX_NEW) break;
-      const has = await env.DB.prepare("SELECT 1 AS x FROM events WHERE source = ?1 LIMIT 1").bind(d.source).all();
-      if (has.results.length) continue;
+      const has = await env.DB.prepare("SELECT end, by_id FROM events WHERE source = ?1 LIMIT 1").bind(d.source).all();
+      if (has.results.length) {                           // no end yet, and no admin has changed it: the post's end goes in
+        if (d.end && !has.results[0].end && !has.results[0].by_id) {
+          await env.DB.prepare("UPDATE events SET end = ?2 WHERE source = ?1 AND end = 0 AND by_id = '' AND start < ?2")
+            .bind(d.source, d.end).run();
+          await uncache("/events");
+        }
+        continue;
+      }
       // 3.3.0 owner: posted on its own unless AUTO_EVENTS is "0". An admin can still change or delete it
       const status = env.AUTO_EVENTS === "0" ? "draft" : "live";
       await env.DB.prepare(`INSERT INTO events (kind, name, start, end, link, note, status, source, by_id, at)
-        VALUES (?1, ?2, ?3, 0, ?4, ?5, ?8, ?6, '', ?7)`).bind(d.kind, d.name, d.start, d.link, d.note, d.source, now(), status).run();
+        VALUES (?1, ?2, ?3, ?9, ?4, ?5, ?8, ?6, '', ?7)`).bind(d.kind, d.name, d.start, d.link, d.note, d.source, now(), status, d.end).run();
       added += 1;
     }
   }
@@ -1748,7 +1788,8 @@ async function eventCheckNow(env, me) {
 // 3.4.1 owner (outside audits): neither the board nor any app reads the game's website. Notes come from the game's
 // Steam news feed, steamCheck, and since A91 from the SoE2 bot's posts, patchBotSend. Since the owner's OK of 21 Dec
 // 2026 they also come from GGG Tracker's public RSS feed, gggCheck: the board reads that feed, never the game's
-// website, and keeps only the title, link and date of GGG's own patch posts. A notes list is only ever added to.
+// website, and keeps only the title, link and date of GGG's own patch posts. A notes list is only added to, but for a post an
+// admin hides.
 // A post naming a 3.x version is Path of Exile 1 and is left out. GET /patchnotes: the list, for everyone.
 // patch notes: start
 const PATCH_KEEP = 60, PATCH_QUIET = 7 * 86400;
@@ -1778,19 +1819,38 @@ function patchText(s) {
   return t.replace(/&quot;/g, "\"").replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&").trim();
 }
-// The kept list plus what is new, newest first, never dropping one that was kept
+// The kept list plus what is new, newest first, never dropping one that was kept unless an admin hid it
 // One patch posted twice is one entry: the same version in the title, or the same address
 function patchKey(n) {
   const v = /\b(\d+\.\d+\.\d+[a-z]?)\b/.exec(n.title ?? "");
   const hot = /\bhotfix\s*(\d+)?/i.exec(n.title ?? "");
   return v ? `v${v[1].toLowerCase()}${hot ? " hotfix " + (hot[1] ?? "") : ""}` : n.url;
 }
-function patchMerge(kept, found, nowSecs) {
+// Owner, 23 Dec 2026: GGG took a patch post down and the list kept it. GGG Tracker keeps a post that was taken down,
+// and nothing asks GGG's website, so an admin hides it. The hidden address never comes back, nor does another copy
+// of the same patch posted before it was hidden. The patch posted again later is a new post and gets in.
+const PATCH_HIDE_KEEP = 40;
+function patchIsHidden(n, hidden) {
+  return (hidden ?? []).some((h) => h.url === n.url ||
+    (patchKey(h) === patchKey(n) && Number(n.at) > 0 && Number(n.at) <= Number(h.until)));
+}
+async function patchHidden(env) {
+  return JSON.parse((await metaGet(env, "patch_hidden")) || "[]");
+}
+// -> the list without that post and the hidden list with it, or null when the post isn't on the list
+function patchHide(kept, hidden, url, nowSecs) {
+  const row = (kept ?? []).find((n) => n.url === url);
+  if (!row) return null;
+  return { list: kept.filter((n) => n !== row),
+    hidden: [{ url, title: row.title, until: nowSecs }, ...(hidden ?? []).filter((h) => h.url !== url)].slice(0, PATCH_HIDE_KEEP) };
+}
+function patchMerge(kept, found, nowSecs, hidden = []) {
   const by = new Map((kept ?? []).map((n) => [n.url, n]));
   const keys = new Set((kept ?? []).map(patchKey));
   let added = 0;
   for (const f of found ?? []) {
-    if (!patchIsPoe2(f.title) || !linkOk(f.url, "news") || by.has(f.url) || keys.has(patchKey(f))) continue;
+    if (!patchIsPoe2(f.title) || !linkOk(f.url, "news") || by.has(f.url) || keys.has(patchKey(f)) ||
+        patchIsHidden(f, hidden)) continue;
     keys.add(patchKey(f));
     by.set(f.url, { title: f.title.slice(0, 160), url: f.url, at: f.at || nowSecs, seen: nowSecs });
     added++;
@@ -1822,13 +1882,25 @@ async function patchBotSend(req, env) {
   const { note, why } = patchBotPost(d);
   if (!note) return json({ added: 0, skipped: why });
   const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
-  const m = patchMerge(kept, [note], now());
+  const m = patchMerge(kept, [note], now(), await patchHidden(env));
   if (m.added) {
     await metaSet(env, "patch_notes", JSON.stringify(m.list));
     await metaSet(env, "patch_new_at", now());
     await patchUnsnap(env);
   }
   return json({ added: m.added });
+}
+async function patchHideSend(req, env, me) {
+  if (!me?.admin || me.banned) return fail(403, "admins only");
+  let d;
+  try { d = await readBody(req); } catch (_e) { return fail(400, "bad post"); }
+  const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
+  const h = patchHide(kept, await patchHidden(env), String(d?.url ?? ""), now());
+  if (!h) return fail(404, "That post isn't on the list.");
+  await metaSet(env, "patch_hidden", JSON.stringify(h.hidden));     // first: a read in between can't bring it back
+  await metaSet(env, "patch_notes", JSON.stringify(h.list));
+  await patchUnsnap(env);
+  return json({ hidden: 1 });
 }
 async function patchList(env, me) {
   const notes = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
@@ -1910,7 +1982,7 @@ async function gggCheck(env, force = false) {
   await metaSet(env, "ggg_read_at", now());
   if (!found.length) return { checked: true, added: 0, status: 200 };
   const kept = JSON.parse((await metaGet(env, "patch_notes")) || "[]");
-  const m = patchMerge(kept, found, now());
+  const m = patchMerge(kept, found, now(), await patchHidden(env));
   if (m.added) {
     await metaSet(env, "patch_notes", JSON.stringify(m.list));
     await metaSet(env, "patch_new_at", now());
@@ -2212,6 +2284,10 @@ async function bugReport(req, env) {
   return json({ number: issue.number, url: issue.html_url }, 201);
 }
 
+// A82, owner 22 Dec 2026: the app's Report a Bug and Suggest a Feature or Improvement post into the Discord forums
+// through discordpost.js, with the board's own guards. Old versions keep the /bugs route above.
+const REPORT_DEPS = { readBody, typedProblem, scrubText, allowance, ipKey, json, fail, fetch: (...a) => fetch(...a) };
+
 // ------------------------------------------------------------------ 2.78.0: atlas screenshots for strats
 // ------------------------------------------------------------------ 3.3.0 poe.ninja economy, through the board
 // poe.ninja's API page asks desktop apps to call it through their own server, with a User-Agent that names them,
@@ -2308,6 +2384,8 @@ export default {
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);
       if (path === "/bugs" && req.method === "POST") return bugReport(req, env);
+      if (path === "/bugs/post" && req.method === "POST") return sendReport(req, env, REPORT_DEPS);   // A82
+      if (path === "/bugs/code" && req.method === "POST") return botCode(req, env, REPORT_DEPS);      // A82: the SoE2 bot only
       if (path === "/patchnotes/bot" && req.method === "POST") return patchBotSend(req, env);   // A91: the SoE2 bot only
       if (path === "/errors" && req.method === "POST") return errorBatch(req, env);       // 2.137.0
 
@@ -2347,6 +2425,7 @@ export default {
       if (rp && req.method === "POST") return reportAct(req, env, me, Number(rp[1]));
       if (path === "/events/check" && req.method === "POST") return eventCheckNow(env, me);
       if (path === "/patchnotes" && req.method === "GET") return patchList(env, me);
+      if (path === "/patchnotes/hide" && req.method === "POST") return patchHideSend(req, env, me);
       if (path === "/events" && req.method === "POST") return eventSave(req, env, me);
       if (ev && req.method === "PUT") return eventSave(req, env, me, Number(ev[1]));
       if (evd && req.method === "PUT") return eventKeepDraft(req, env, me, Number(evd[1]));

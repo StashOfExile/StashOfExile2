@@ -13,7 +13,9 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILE = os.path.join(ROOT, "campaign.json")
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
+FILE = repo_file(ROOT, "campaign.json")
 KINDS = {"points", "spirit", "res_cold", "res_fire", "res_lightning", "life", "life_pct", "mana", "other"}
 MIN_SEEN = 3
 MAX_LINE = 70                    # style 2: a step's line is written whole (verb, target, gain, → next) - at most this
@@ -118,6 +120,8 @@ def main(argv):
             with open(FILE, "w", encoding="utf-8", newline="\n") as f:
                 json.dump(d, f, indent=1, ensure_ascii=False)
                 f.write("\n")
+            import check_root_copies                     # A118: the top folder copy for 3.4.12 and older
+            check_root_copies.fix()
         print(f"campaign.json: {n} zones added, revision {d.get('revision')}")
         return 0
     print(f"campaign.json: {len(d['acts'])} acts, {len(d.get('rewards') or [])} rewards - OK")

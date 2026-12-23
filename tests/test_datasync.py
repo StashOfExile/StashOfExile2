@@ -34,7 +34,7 @@ class Plan(unittest.TestCase):
 class Manifest(unittest.TestCase):
     def test_manifest_matches_the_files(self):
         """Run py tools/build_data_manifest.py after changing a data file or BUNDLED_DATA."""
-        with open(os.path.join(ROOT, "data_manifest.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "data_manifest.json"), encoding="utf-8") as f:
             m = json.load(f)
         for name, e in m["files"].items():
             self.assertEqual(e["version"], BUNDLED_DATA[name], name)

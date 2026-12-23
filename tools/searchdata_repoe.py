@@ -7,6 +7,10 @@ RePoE is MIT licensed code; the data is Grinding Gear Games' (THIRD_PARTY_NOTICE
 import json
 import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from soe2.core.removed import ROLLS  # noqa: E402 - after the path setup above
 
 MARKUP = re.compile(r"\[([^\]|]*\|)?([^\]]*)\]")
 ORDER = ["Skill Gems", "Support Gems", "Spirit Gems", "Unique Items", "Weapons", "Off-hand", "Armour",
@@ -24,8 +28,9 @@ for _g, _cs in {
     "Armour": ("Body Armour", "Helmet", "Gloves", "Boots"),
     "Jewellery & Belts": ("Ring", "Amulet", "Belt", "Jewel"),  # game text
     "Flasks & Charms": ("LifeFlask", "ManaFlask", "UtilityFlask"),
-    "Currency & Omens": ("StackableCurrency", "Omen", "AtlasCurrency", "Coin"),
-    "Endgame Items": ("VaultKey", "Map", "MapFragment", "PinnacleKeyStackable", "TowerAugmentation", "Relic"),
+    "Currency & Omens": ("StackableCurrency", "Omen", "AtlasCurrency", "Coin", "IncubatorStackable"),
+    "Endgame Items": ("VaultKey", "Map", "MapFragment", "PinnacleKeyStackable", "TowerAugmentation", "Relic",
+                      "Breachstone"),
     "Other Items": ("FishingRod", "ExpeditionLogbook", "Expedition2Logbooks", "SentinelDrone"),
 }.items():
     for _c in _cs:
@@ -115,18 +120,26 @@ def augment_text(a, b):
     return " | ".join(parts) + (f" Requires level {lvl}" if lvl else "")
 
 
+def rolls_on(m):
+    return [w["tag"] for w in m.get("spawn_weights") or [] if w.get("weight")]
+
+
 def mod_rows(folder):
+    return mod_rows_of(load(folder, "mods.json"))
+
+
+def mod_rows_of(mods):
     out = []
-    for mid, m in load(folder, "mods.json").items():
+    for mid, m in mods.items():
         cls = MOD_CLASS.get(m.get("generation_type"))
         if m.get("domain") not in MOD_DOMAINS or not cls or not m.get("text"):
             continue
         name = m.get("name") or clean(m["text"])[:50]           # an unnamed mod goes by the start of its text
         if m.get("domain") == "desecrated" and cls != "Corrupted":
             cls += " (desecrated)"
-        on = [w["tag"] for w in m.get("spawn_weights") or [] if w.get("weight")]
+        on = rolls_on(m)
         text = " | ".join(x for x in (clean(m["text"]), f"ilvl {m.get('required_level', 1)}",
-                                      ("can roll on: " + ", ".join(on)) if on else "") if x)
+                                      (ROLLS + ", ".join(on)) if on else "") if x)
         out.append(([name, "Modifiers", cls, (m.get("groups") or [""])[0], text], mid))
     return out
 
@@ -135,6 +148,13 @@ def keyword_rows(folder):
     return [([k["term"], "Keywords & Mechanics", "Keyword", "", clean(k.get("definition"))], kid)
             for kid, k in load(folder, "keywords.json").items()
             if k.get("term") and not k["term"].lower().startswith("test ")]       # the export's own test entries
+
+
+def names_by_id(folder):
+    """{game id: "name|group"} of every gem, unique, base and keyword, two things of one name included: tools/gem_off.py
+    follows an id to its new name with it."""
+    return {gid: f"{row[0]}|{row[1]}" for part in (gem_rows, unique_rows, base_rows, keyword_rows)
+            for row, gid in part(folder)}
 
 
 def rows(folder):

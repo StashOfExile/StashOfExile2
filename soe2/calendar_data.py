@@ -164,14 +164,40 @@ def local_day(ts):
 
 
 def span(ev):
-    """The first and last day it is on, in this PC's time."""
+    """The first and last day it is on, in this PC's time. One that ends at midnight is not on the day after."""
     a = local_day(ev["start"])
-    b = local_day(ev["end"]) if ev.get("end") and ev["end"] > ev["start"] else a
+    b = local_day(ev["end"] - 1) if ev.get("end") and ev["end"] > ev["start"] else a
     return a, b
 
 
 def on_day(evs, day):
     return [e for e in evs if span(e)[0] <= day <= span(e)[1]]
+
+
+def lanes(evs, days):
+    """owner, 23 Dec 2026: a week of the month view, line by line. An event of several days takes one line across all
+    its days, above the one-day events. days: the week's days that are shown. -> (bars [(line, first, last, event)],
+    {day: [(line, event)]} for the one-day events)"""
+    taken, bars, ones = {d: set() for d in days}, [], {d: [] for d in days}
+    if not days:
+        return bars, ones
+
+    def line(over):
+        n = 0
+        while any(n in taken[d] for d in over):
+            n += 1
+        for d in over:
+            taken[d].add(n)
+        return n
+    spans = [(span(e), e) for e in evs]
+    for (a, b), ev in sorted((x for x in spans if x[0][0] < x[0][1]), key=lambda x: (x[0][0], -x[0][1].toordinal())):
+        over = [d for d in days if a <= d <= b]
+        if over:
+            bars.append((line(over), over[0], over[-1], ev))
+    for (a, b), ev in spans:
+        if a == b and a in ones:
+            ones[a].append((line([a]), ev))
+    return bars, ones
 
 
 def weeks(year, month):
@@ -282,7 +308,8 @@ def when_line(ev, now=None):
 
 
 def starts_line(ev, now=None):
-    return f"{day_words(local_day(ev['start']))}, {clock(ev['start'])} · {away(ev['start'], now)}"
+    said = "Live" if live(ev, now) else away(ev["start"], now)      # (it said "over" while the event was on)
+    return f"{day_words(local_day(ev['start']))}, {clock(ev['start'])} · {said}"
 
 
 def ends_line(ev):

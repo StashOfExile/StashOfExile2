@@ -14,8 +14,10 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(ROOT), "repoe2", "data")
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "trialdata.json")
+OUT = sys.argv[2] if len(sys.argv) > 2 else repo_file(ROOT, "trialdata.json")
 NUM = r"-?\d+(?:\.\d+)?"
 ITEM_IDS = ("Metadata/Items/Ultimatum/UltimatumKeyNew", "Metadata/Items/Ultimatum/TrialmasterKey1",
             "Metadata/Items/Ultimatum/TrialmasterKey2", "Metadata/Items/Ultimatum/TrialmasterKey3",

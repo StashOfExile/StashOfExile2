@@ -18,10 +18,10 @@ import re
 from .. import buglog
 
 # The owner's public keys, 64 hex characters each: the main one and an offline backup for rotation.
-# PLACEHOLDER: MAIN replaces both empty strings with the owner's real public keys. While they are empty,
-# no file verifies and nothing shows.
-MAIN_KEY = ""
-BACKUP_KEY = ""
+# tools/notice_keys.py makes the pairs on his PC and fills these in. Empty ones verify nothing, so nothing
+# shows.
+MAIN_KEY = "327da4b92e3c6cbdcd2f395adad3ac751aac703b6728fc7775d104a58e42d76f"
+BACKUP_KEY = "61044a8a3036724a2400a0772fc12f4c69af1891d5c846301c245ca054bcc0e1"
 PUBLIC_KEYS = (MAIN_KEY, BACKUP_KEY)
 
 NAME, SIG = "notices.json", "notices.json.sig"
@@ -32,8 +32,8 @@ MAX_TEXT = 280
 TOP_KEYS = {"min_version", "notices"}
 NOTICE_KEYS = {"id", "posted", "expires", "versions_below", "text", "link"}
 GITHUB_PREFIX = "https://github.com/StashOfExile/StashOfExile2/"
-# The same invites as soe2/about_page.py's DISCORD_URL and BUGS_INVITE; tests/test_notices.py keeps them equal.
-DISCORD_LINKS = ("https://discord.gg/8dwn9kaGNr", "https://discord.gg/VjghC8qVjJ")
+DISCORD_INVITE = "https://discord.gg/VjghC8qVjJ"         # the permanent invite, the one place it is written in the app
+DISCORD_LINKS = (DISCORD_INVITE,)
 SEEN_KEY = "notices_seen"
 SEEN_MAX = 50
 

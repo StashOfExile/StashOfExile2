@@ -520,6 +520,12 @@
      "in_code": true
     },
     {
+     "key": "search.gs_tree_view",
+     "t": "Game Search's category tree on the page",
+     "src": "sub view",
+     "in_code": true
+    },
+    {
      "key": "search.results",
      "t": "Results",
      "src": "heading",

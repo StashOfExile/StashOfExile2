@@ -669,13 +669,14 @@ class CampaignUI:
                 "The act ends on its last boss.")
 
     # ================================================================ cards over the game
-    def _camp_card(self, title, icon, W, top=0.10, on_close=None, on_moved=None):
+    def _camp_card(self, title, icon, W, top=0.10, on_close=None, on_moved=None, at=None):
         from .overlaywin import OverlayWindow, pal
         from .alerts_page import game_rect
         P = pal()
         r = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
         W = self.ov_px(W)                                    # 2.78.3: the game's size
-        geo = (r[0] + (r[2] - W) // 2, r[1] + int(r[3] * top), W, None)
+        x, y = at or (r[0] + (r[2] - W) // 2, r[1] + int(r[3] * top))
+        geo = (x, y, W, None)
         w = OverlayWindow(self.root, title, icon, geo, palette=P, lockable=False, follow_game=True,
                           no_activate=True, on_close=on_close, on_moved=on_moved)
         body = tk.Frame(w.body, bg=P["bg"], padx=16, pady=8)
@@ -697,7 +698,8 @@ class CampaignUI:
         self.camp_view = act_key or CP.char().get("act") or (CP.acts()[0]["key"] if CP.acts() else None)
         self._camp_act = CP.char().get("act")
         w, body, P = self._camp_card("Campaign", "🗺", 560, on_close=lambda: self.camp_route_close(),
-                                     on_moved=self._camp_card_moved)
+                                     on_moved=self._camp_card_moved, at=self._camp_card_at())
+        self._camp_xy = tuple(w._geo()[:2])
         self.camp_win, self.camp_body, self.camp_P = w, body, P
         self.camp_size, self._camp_keys_from = (0, 0), None
         # r191 owner: "Campaign window needs to close with esc also like other screens do." A click in the card
@@ -708,9 +710,20 @@ class CampaignUI:
         w.show()
         return w
 
-    def _camp_card_moved(self, _x, _y, w, h):
+    @staticmethod
+    def _camp_card_at():
+        """A142: where you dragged the Campaign window, or None for its first place."""
+        xy = CP.cfg().get("card_at")
+        ok = isinstance(xy, (list, tuple)) and len(xy) == 2 and all(isinstance(v, (int, float)) for v in xy)
+        return (int(xy[0]), int(xy[1])) if ok else None
+
+    def _camp_card_moved(self, x, y, w, h):
         """2.125.4 (feedback: the size was not remembered after resizing): a size you give the card is kept (Campaign
         card_size) and used from then on - a longer page scrolls instead of growing it."""
+        if (x, y) != getattr(self, "_camp_xy", None):
+            self._camp_xy = (x, y)
+            CP.cfg()["card_at"] = [int(x), int(y)]
+            CP.save()
         if (w, h) != tuple(getattr(self, "camp_size", (0, 0))):
             self.camp_size = (w, h)
             CP.cfg()["card_size"] = [int(w), int(h)]

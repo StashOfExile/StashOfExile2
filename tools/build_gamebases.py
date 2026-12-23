@@ -224,4 +224,4 @@ if __name__ == "__main__":
             i = args.index(flag)
             opts[flag[2:]] = args[i + 1]
             del args[i:i + 2]
-    main(args[0], args[1] if len(args) > 1 else "gamedata.json", opts.get("pob"), opts.get("ee2"))
+    main(args[0], args[1] if len(args) > 1 else BG.OUT, opts.get("pob"), opts.get("ee2"))

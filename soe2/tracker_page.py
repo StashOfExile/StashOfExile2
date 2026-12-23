@@ -1081,23 +1081,30 @@ class TrackerPage:
 
     # ---------------- 2.69.3: the game closed (or crashed) while a session runs -> ask to end it
     GAME_GONE_SECS = 15          # closed this long before asking (a restart of the game is quicker)
+    ASK_SECS = 600               # then the card closes and the session stays paused (owner, 22 Dec 2026)
     RESTORED_GRACE = 60          # a session kept from the last time the app ran: the game gets this long to show up
 
     def tracker_game_watch(self, now=None, is_open=None):
         """Every 5 s while a session is open: is the game's window still there (overlay.game_open: window titles
-        only, True when it can't tell)? Once it has been gone GAME_GONE_SECS, the session is paused at the moment
-        it went and you're asked: End session / Keep it going. Only after the game was seen during this session -
-        starting a session before the game is fine - or for a session kept from the last time the app ran (the
-        app or PC crashed). The game coming back resumes it."""
+        only, True when it can't tell)? The session pauses as soon as the game is gone, and GAME_GONE_SECS later you're
+        asked: End session / Resume. Only after the game was seen during this session - starting a session before the
+        game is fine - or for a session kept from the last time the app ran (the app or PC crashed).
+        Owner, 22 Dec 2026: once asked, only Resume starts the clock again. The game coming back doesn't; when the
+        card has closed by then it asks once more, so a paused session isn't forgotten.
+
+        tk_game: seen; gone = when it went; asked = the card is up; held = asked and not resumed yet; again = ask
+        when the game is back; paused = the game closing paused it."""
         s = self.tk_session
         now = now or time.time()
         if s is None or s.ended is not None:
-            self.tk_game = {"seen": False, "gone": None, "asked": False, "paused": False, "s": None}
+            self.tk_game = {"seen": False, "gone": None, "asked": False, "held": False, "again": False,
+                            "paused": False, "s": None}
             return None
         g = getattr(self, "tk_game", None)
         if g is None or g.get("s") is not s:
-            g = self.tk_game = {"seen": False, "gone": None, "asked": False, "paused": False, "s": s,
-                                "since": now, "restored": not getattr(s, "fresh", False)}
+            g = self.tk_game = {"seen": False, "gone": None, "asked": False, "held": False, "again": False,
+                                "paused": False, "s": s, "since": now,
+                                "restored": not getattr(s, "fresh", False)}
         if is_open is None:
             if now - g.get("checked", 0) < 5:
                 return None
@@ -1105,24 +1112,34 @@ class TrackerPage:
             from . import overlay as OV
             is_open = OV.game_open(self.overlay.cfg.get("poe_title") or OV.POE_TITLE)
         if is_open:
-            back = g["paused"]
-            g.update(seen=True, gone=None, asked=False, paused=False)
+            g.update(seen=True, gone=None)
+            if g["held"]:
+                if not g["again"]:
+                    return "asked"
+                g.update(asked=True, again=False)
+                self.tracker_game_ask(seen=False)
+                return "ask"
+            back, g["paused"] = g["paused"], False
             if back and s.paused_at is not None:
                 s.resume(now)
                 self.tk_pause_btn.config(text="Pause")
-                self._tk_strip_close()
                 self._say("The game is back - the session goes on.", 8)
             return "open"
         if g["gone"] is None:
             g["gone"] = now
-        if g["asked"]:
+            if g["seen"] and s.paused_at is None:              # the time after the game went doesn't count
+                s.pause(now)
+                g["paused"] = True
+                self.tk_pause_btn.config(text="Resume")
+        if g["held"]:
             return "asked"
         wait = self.GAME_GONE_SECS if g["seen"] else (self.RESTORED_GRACE if g["restored"] else None)
         if wait is None or now - (g["gone"] if g["seen"] else max(g["gone"], g["since"])) < wait:
             return "waiting"
-        g["asked"] = True
+        g.update(asked=True, held=True)
+        self.tk_afk_paused = False                             # AFK off doesn't start it either
         if s.paused_at is None:
-            s.pause(g["gone"] if g["seen"] else now)          # the time after the game went doesn't count
+            s.pause(now)
             g["paused"] = True
             self.tk_pause_btn.config(text="Resume")
         self.tracker_game_ask(seen=g["seen"])
@@ -1136,12 +1153,28 @@ class TrackerPage:
             toast = msg + " The time since it closed isn't counted."
         else:
             msg = toast = "Your last session is still open. End it?"
-        self._tk_strip(msg, [("End session", self.tracker_game_end), ("Keep it going", self.tracker_game_keep)])
+        self._tracker_game_toast_close()
+        self._tk_strip(msg, [("End session", self.tracker_game_end), ("Resume", self.tracker_game_resume)])
         self.tk_game_toast = self.app_toast(toast, "Session",
                                             actions=[("End session", self.tracker_game_end),
-                                                     ("Keep it going", self.tracker_game_keep)], secs=600)
+                                                     ("Resume", self.tracker_game_resume)], secs=self.ASK_SECS)
+        self.tk_game_ask_job = self.root.after(self.ASK_SECS * 1000, self.tracker_game_ask_late)
+
+    def tracker_game_ask_late(self):
+        """Nobody answered: the card and the Session page's strip close. The session stays paused, nothing is lost.
+        A mouse left on the card doesn't hold it open."""
+        self.tk_game_ask_job = None
+        buglog.record("debug", "Session card", detail=f"no answer in {self.ASK_SECS // 60} minutes: closed, still paused")
+        self._tracker_game_toast_close()
+        self._tk_strip_close()
+        g = getattr(self, "tk_game", None) or {}
+        g.update(asked=False, again=g.get("gone") is not None)
 
     def _tracker_game_toast_close(self):
+        """The question is over, however it was answered."""
+        job, self.tk_game_ask_job = getattr(self, "tk_game_ask_job", None), None
+        if job:
+            self.root.after_cancel(job)
         t = getattr(self, "tk_game_toast", None)
         try:
             if t is not None and t.winfo_exists():
@@ -1155,14 +1188,21 @@ class TrackerPage:
         self._tk_strip_close()
         self._tracker_finish_now()
 
-    def tracker_game_keep(self):
-        """Keep the session: it stays paused if the game closing paused it (Resume, or the game coming back,
-        goes on); asked again only after the game was seen and closed again."""
-        self._tracker_game_toast_close()
-        self._tk_strip_close()
+    def tracker_game_resume(self):
+        """Resume: the clock goes on from here. Asked again only after the game was seen and closed again."""
+        s = self.tk_session
+        self._tracker_game_answered()
+        if s and s.ended is None and s.paused_at is not None:
+            s.resume()
+            self.tk_pause_btn.config(text="Pause")
+        self.tracker_draw()
+
+    def _tracker_game_answered(self):
         g = getattr(self, "tk_game", None) or {}
-        g["seen"], g["restored"] = False, False
-        self._say("The session is kept and paused. Resume it when you're back, or it resumes when the game does.", 8)
+        if g.get("asked"):
+            self._tk_strip_close()
+        self._tracker_game_toast_close()
+        g.update(seen=False, restored=False, asked=False, held=False, again=False, paused=False)
 
     def tracker_restore_live(self, now=None):
         """2.127.0 (feedback): the session that was running when the app last closed, updated or crashed. Under
@@ -1182,8 +1222,8 @@ class TrackerPage:
         if s.paused_at is None:
             s.pause(saved)                                 # the time the app wasn't running doesn't count
         self.tk_session = s
-        self.tk_game = {"seen": False, "gone": None, "asked": False, "paused": True, "s": s, "since": now,
-                        "restored": True}                  # the game being there resumes it
+        self.tk_game = {"seen": False, "gone": None, "asked": False, "held": False, "again": False, "paused": True,
+                        "s": s, "since": now, "restored": True}                  # the game being there resumes it
         self.tracker_open_log()
         self.tk_start_btn.config(text="Stop", style="TButton")
         self.tk_pause_btn.config(state="normal", text="Resume")
@@ -1235,10 +1275,9 @@ class TrackerPage:
         if s.paused_at is None:
             s.pause()
             self.tk_pause_btn.config(text="Resume")
+            self.tracker_draw()
         else:
-            s.resume()
-            self.tk_pause_btn.config(text="Pause")
-        self.tracker_draw()
+            self.tracker_game_resume()                         # the same Resume as on the Session card
 
     def tracker_stop(self):
         s = self.tk_session
@@ -1296,6 +1335,7 @@ class TrackerPage:
         self.tk_finishing = False
         if not s or s.ended is not None:
             return
+        self._tracker_game_toast_close()                       # stopped by hand while the question was up
         s.stop()
         self.tk_sessions.add(s)
         TR.clear_live()

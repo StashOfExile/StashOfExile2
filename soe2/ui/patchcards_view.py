@@ -8,16 +8,16 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 
-from ..core import patchcards
+from ..core import changemark, patchcards
 from ..style import C
 
 CHIPS_SHOWN = 30
 PAD, GAP = 16, 10
 
 # New player text, waiting on the owner's OK: r202 lists every string here.
-HEAD_NEW = "+ New uniques and gems"
-HEAD_GONE = "− Removed uniques and gems"
-HEAD_CHANGED = "~ Changed numbers"
+HEAD_NEW = changemark.say("added", "New uniques and gems")
+HEAD_GONE = changemark.say("removed", "Removed uniques and gems")
+HEAD_CHANGED = changemark.say("changed", "Changed numbers")
 NOTE_CHANGED = "Wording-only changes hidden"
 EMPTY = "No changes between these patches."
 NOTHING_MATCHED = "Nothing matched. Try fewer words."
@@ -135,13 +135,13 @@ class PatchNotesView(tk.Frame):
             return
         changed_group, removed_group = self.groups
         if self.new:
-            y = self._heading(y, w, HEAD_NEW, len(self.new), C["green"])
+            y = self._heading(y, w, HEAD_NEW, len(self.new), C[changemark.MARK["added"][1]])
             y = self._chips(y, w, "new", self.new, changed_group)
         if self.gone:
-            y = self._heading(y, w, HEAD_GONE, len(self.gone), C["red"])
+            y = self._heading(y, w, HEAD_GONE, len(self.gone), C[changemark.MARK["removed"][1]])
             y = self._chips(y, w, "gone", self.gone, removed_group)
         if self.cards:
-            y = self._heading(y, w, HEAD_CHANGED, len(self.cards), C["good"], NOTE_CHANGED)
+            y = self._heading(y, w, HEAD_CHANGED, len(self.cards), C[changemark.MARK["changed"][1]], NOTE_CHANGED)
             y = self._grid(y, w)
         self._done(y + PAD)
 

@@ -17,6 +17,11 @@ import sys
 from collections import defaultdict
 from datetime import date
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
+OUT = repo_file(ROOT, "gamedata.json")
+
 GAMEDATA_VERSION = 1
 
 # 1.0.0 split Shields into Tower Shields, Crest Shields and Targes: one class here, as all three are still shields.
@@ -207,4 +212,4 @@ def main(ee2, out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "gamedata.json")
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else OUT)

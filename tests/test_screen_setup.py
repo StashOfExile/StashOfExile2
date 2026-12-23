@@ -168,7 +168,7 @@ class Form(unittest.TestCase):
     def test_shown_before_send_and_can_be_left_out(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [{"w": 2560, "h": 1440, "hz": 240}],
                                                            "game": None, "reader": "en-US", "miss": ""}):
-            self.h.bug_report_open()
+            self.h.bug_copy_open()
         self.assertFalse(self.h.bug_setup_on.get(), "owner, 6 Dec: it starts unticked")
         self.assertNotIn("Screen setup", self.preview())
         self.h.bug_setup_on.set(True)
@@ -180,7 +180,7 @@ class Form(unittest.TestCase):
 
     def test_what_is_copied_is_what_is_shown(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [{"w": 1920, "h": 1080}], "game": None}):
-            self.h.bug_report_open()
+            self.h.bug_copy_open()
         self.h.bug_setup_on.set(True)                     # ticked by you
         self.h.bug_vars["title"].set("Inventory not found")
         self.h.bug_vars["what"].insert("1.0", "Ctrl+Shift+R says nothing found.")
@@ -196,7 +196,7 @@ class Form(unittest.TestCase):
 class LogBox(Form):
     def test_log_read_once_per_form(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
-            self.h.bug_report_open()
+            self.h.bug_copy_open()
         from soe2 import buglog
         with mock.patch.object(buglog, "diagnostics", return_value="**App log**\nline") as d:
             for on in (True, False, True, False, True):
@@ -218,7 +218,7 @@ class LogBox(Form):
 
     def open_form(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
-            self.h.bug_report_open()
+            self.h.bug_copy_open()
         self.fill()
 
     def test_send_waits_while_the_log_is_cleaned(self):
@@ -261,7 +261,7 @@ class Discord(Form):
     """Owner, 14 Dec: one press copies the report and opens the bug-reports forum. The app sends nothing."""
     def open_filled(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
-            self.h.bug_report_open()
+            self.h.bug_copy_open()
         self.h.bug_vars["title"].set("Remnant prices")
         self.h.bug_vars["what"].insert("1.0", "No prices showed on the book.")
 
@@ -277,7 +277,7 @@ class Discord(Form):
 
     def test_not_ready_copies_nothing(self):
         with mock.patch.object(SI, "gather", return_value={"screens": [], "game": None}):
-            self.h.bug_report_open()
+            self.h.bug_copy_open()
         self.h.bug_vars["title"].set("ab")
         with mock.patch.object(F.webbrowser, "open") as web:
             self.assertIsNone(self.h.bug_copy())

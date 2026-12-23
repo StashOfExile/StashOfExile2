@@ -363,6 +363,15 @@ class SplitOverlay:
                 break
         return lab, val
 
+    def _sp_session(self, cv, P, x, y, size, width, lab):
+        """SESSION and its time in one line. -> the x after it."""
+        from .merged_page import _Time
+        t, x = self._sp_part(cv, P, x, y, "SESSION", "session", size, P["big"], "mg_a8ses", cls=_Time, value_w=width,
+                             lab=lab)
+        t.num, t.dim = True, (P["big"], P["muted"])
+        self.ov_tip(cv, "mg_a8ses", self.a8_session_tip, hand=False)
+        return x
+
     def _sp_run(self, w, cv, P, want, x0, x1, r1, r2):
         """The run half: the chip and the map (row 1), SESSION and LAST MAP'S PROFIT (row 2)."""
         from .ova8 import chip_text
@@ -382,7 +391,7 @@ class SplitOverlay:
         except Exception:
             prof = False
         ses = bool(ln.get("session", True))
-        parts = ([("YOU", "! Lvl 99 · 9 under"), ("ACT TIME", "0:00:00")] if camp else
+        parts = ([("YOU", "! Lvl 99 · 9 under"), ("SESSION", "00:00:00") if ses else ("ACT TIME", "0:00:00")] if camp else
                  ([("SESSION", "00:00:00")] if ses else []) + ([("LAST MAP'S PROFIT", "+0.0 div")] if prof else []))
         ls, vs = self._sp_sizes(cv, P, x1 - x0, parts, gap)        # (row 2's sizes; row 1's label matches them)
         if ln.get("map", True) or ln.get("where", True) or camp:
@@ -405,25 +414,25 @@ class SplitOverlay:
             from .ova8 import _Mark
             fl, fv = self._lt_fm(cv, P, ls, True), self._lt_fm(cv, P, vs, True)
             info = self._lt_fm(cv, P, 8).measure("ⓘ") + 2 * u(4)
-            act_w = fv.measure("0:00:00")
-            you_w = x1 - x0 - fl.measure("YOU") - fl.measure("ACT TIME") - act_w - 2 * info - gap
+            # A140: SESSION beside YOU, as on the map's row; ACT TIME is there when the Session timer is off
+            name, wide = parts[1]
+            last_w = fv.measure(wide)
+            you_w = x1 - x0 - fl.measure("YOU") - fl.measure(name) - last_w - 2 * info - gap
             t, x = self._sp_part(cv, P, x0, r2, "YOU", "c_you", vs, P["big"], "mg_c_you", cls=_Mark, value_w=you_w,
                                  width=you_w, lab=ls)
             t.ok, t.warn = P["big"], P.get("accent") or P["head"]
             self.ov_tip(cv, "mg_c_you", self.camp_you_tip, hand=False)
             self._sp_sep(cv, P, x + gap // 2, r2)
-            self._sp_part(cv, P, x + gap, r2, "ACT TIME", "c_act", vs, P["big"], "mg_c_act", value_w=act_w, lab=ls)
-            self.ov_tip(cv, "mg_c_act", self.camp_act_tip, hand=False)
+            if ses:
+                self._sp_session(cv, P, x + gap, r2, vs, last_w, ls)
+            else:
+                self._sp_part(cv, P, x + gap, r2, name, "c_act", vs, P["big"], "mg_c_act", value_w=last_w, lab=ls)
+                self.ov_tip(cv, "mg_c_act", self.camp_act_tip, hand=False)
             self.tk_ov_cv = cv
             return x1
         x = x0
         if ses:
-            from .merged_page import _Time
-            vw = self._lt_fm(cv, P, vs, True).measure("00:00:00")
-            t, x = self._sp_part(cv, P, x, r2, "SESSION", "session", vs, P["big"], "mg_a8ses", cls=_Time,
-                                 value_w=vw, lab=ls)
-            t.num, t.dim = True, (P["big"], P["muted"])
-            self.ov_tip(cv, "mg_a8ses", self.a8_session_tip, hand=False)
+            x = self._sp_session(cv, P, x, r2, vs, self._lt_fm(cv, P, vs, True).measure("00:00:00"), ls)
         if prof:
             if ses:
                 self._sp_sep(cv, P, x + gap // 2, r2)

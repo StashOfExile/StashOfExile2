@@ -11,6 +11,8 @@ import sys
 import openpyxl
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 
 
 def key(name):
@@ -31,7 +33,7 @@ def main(path):
             side = "p" if w[1] == "PREFIX" else "s"
             bases.setdefault(str(w[0]).strip(), {"p": {}, "s": {}})[side][key(w[2])] = tiers
     out = {"source": "Krakenbul, " + os.path.basename(path), "bases": bases}
-    with open(os.path.join(ROOT, "weightdata.json"), "w", encoding="utf-8") as f:
+    with open(repo_file(ROOT, "weightdata.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
     print(len(bases), "bases")
 

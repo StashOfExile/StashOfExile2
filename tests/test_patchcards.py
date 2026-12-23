@@ -64,7 +64,7 @@ class Chips(unittest.TestCase):
         self.addCleanup(self.t.cleanup)
         old = {"game_version": "0.5.5.10", "uniques": {"Old Ring": {}, "Kept": {}}, "gems": {"Ambush": {}}}
         new = {"game_version": "1.0.0.2.4", "uniques": {"Kept": {}, "New Ring": {}},
-               "gems": {"Ballistics": {}, "[DNT-UNUSED] Test": {}}}
+               "gems": {"Quill Burst": {}, "[DNT-UNUSED] Test": {}}}
         for d in (old, new):
             with gzip.open(os.path.join(self.t.name, f"poe2-{d['game_version']}.json.gz"), "wt") as f:
                 json.dump(d, f)
@@ -74,7 +74,7 @@ class Chips(unittest.TestCase):
                 mock.patch.object(gamesnap, "_all_folders", return_value=[self.t.name]):
             gamesnap.reset()
             new, gone = PC.chips(("0.5.5.10", "1.0.0.2.4"))
-        self.assertEqual(new, ["Ballistics", "New Ring"])
+        self.assertEqual(new, ["New Ring", "Quill Burst"])
         self.assertEqual(gone, ["Ambush", "Old Ring"])
 
 
@@ -194,6 +194,8 @@ class OnThePage(unittest.TestCase):
         """r205 owner: the categories on the left work in Changes."""
         p = self.page
         view = p.gs_cards.notes_view
+        p.gs_tree.toggle("@Gems")                          # r223: Skill Gems sits under Gems in the tree
+        self.root.update()
         row = next(r for r in p._gs_chip_rows if r[0] == "Skill Gems")
         all_cards = len(view.cards)
         row[3].event_generate("<Button-1>")

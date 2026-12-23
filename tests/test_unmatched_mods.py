@@ -24,7 +24,7 @@ DAZE_STATS = ["Dazes on Hit", "Small Passive Skills in Radius also grant Dazes o
 def stat_texts():
     """The game data's trade stat wordings: a real list to count word rarity on. The query's own wording is left
     out, as it is missing from the trade site's list."""
-    with open(os.path.join(ROOT, "gamedata.json"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "data", "gamedata.json"), encoding="utf-8") as f:
         d = json.load(f)
     out = set(DAZE_STATS)
     for e in d["stats"]:

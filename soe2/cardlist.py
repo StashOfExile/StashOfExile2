@@ -1,6 +1,6 @@
 """A list of item cards drawn on ONE canvas (3.0.6, Game Search). Only the cards in view are drawn - never one widget
-per row - so thousands of rows stay fast. Each card: the item's picture when the app has one, the name (bold) with its
-kind under it, the properties as label / value pairs, a muted "Requires Level N", the mods or effects one per line
+per row - so thousands of rows stay fast. Each card: the item's picture when the app has one, the name in bold with
+its kind pill beside it, the stats in an inset block, the properties as label / value pairs, a muted "Requires Level N", the mods or effects one per line
 (numbers highlighted and bold), and tag chips in plain words. Data: gamecards.card(row)."""
 import bisect
 import tkinter as tk
@@ -8,14 +8,16 @@ import tkinter.font as tkfont
 from tkinter import ttk
 
 from . import gamecards
-from .core import patchdiff
+from .core import changemark, patchdiff
 from .style import C
-from .themes import mix
+from .themes import mix, raw, self_painted, subscribe
+from .ui import hitmark
+from .ui.card_sections import CardSections, INSET_PAD
+from .core import gs_sections
 
 PAD = 14
 ICON = 44
-LABEL_W = 150
-CLOSED_LINES = 3
+CLOSED_LINES = 3                                       # muted lines shown before more ›; stats all show
 
 
 def side_by_side():
@@ -24,7 +26,7 @@ def side_by_side():
     return bool(SETTINGS.get("gs_side_by_side", False))
 
 
-class CardList(tk.Frame):
+class CardList(CardSections, tk.Frame):
     def __init__(self, parent, bg, art=None, on_toggle=None, on_wiki=None, on_more=None, on_report=None):
         super().__init__(parent, bg=bg)
         self.bg, self.art, self.on_toggle, self.on_wiki, self.on_more = bg, art, on_toggle, on_wiki, on_more
@@ -33,8 +35,11 @@ class CardList(tk.Frame):
         self.sb.pack(side="right", fill="y")
         self.canvas = tk.Canvas(self, bg=bg, highlightthickness=0, bd=0, yscrollcommand=self._sb_set)
         self.canvas.pack(side="left", fill="both", expand=True)
+        self_painted(self.canvas)                            # A134: it draws in the theme's own colors, below
+        self._bg_role = next((k for k in ("panel2", "panel", "bg") if C[k].lower() == str(bg).lower()), "panel2")
+        subscribe(lambda t: self._retheme(), owner=self.canvas)
         self.fonts = {
-            "name": tkfont.Font(family="Segoe UI", size=12, weight="bold"),
+            "name": tkfont.Font(family="Segoe UI", size=13, weight="bold"),
             "kind": tkfont.Font(family="Segoe UI", size=9),
             "prop": tkfont.Font(family="Segoe UI", size=10),
             "propb": tkfont.Font(family="Segoe UI", size=10, weight="bold"),
@@ -47,6 +52,7 @@ class CardList(tk.Frame):
             "link": tkfont.Font(family="Segoe UI", size=9, underline=True),
             "mono": tkfont.Font(family="Consolas", size=9),
         }
+        self.bolds = {}
         self.rows, self.opened, self.more, self.terms = [], set(), 0, []
         self.patchview = None                                # a37: row -> its lines at the patch shown, or Compare
         self.tops, self.layouts, self.total, self.width = [], {}, 0, 0
@@ -129,8 +135,25 @@ class CardList(tk.Frame):
         self._redraw()
 
     # ---------------------------------------------------------------- layout
-    def _wrap(self, text, font, width, numbers=False, index=False):
-        """-> [[(piece, is_number, x)]] lines that fit width; index=True adds each piece's number count, or None."""
+    def _bold(self, font):
+        """The font in bold, for a found word."""
+        got = self.bolds.get(str(font))
+        if got is None:
+            got = self.bolds[str(font)] = tkfont.Font(font=font)
+            got.configure(weight="bold")
+        return got
+
+    def _hits_in(self, s):
+        return gamecards.matches(s, self.terms) if self.terms else []
+
+    def _width(self, s, font):
+        """How wide a text draws, its found words marked: soe2/ui/hitmark.py"""
+        hits = self._hits_in(s)
+        return hitmark.width(s, hits, font, self._bold(font)) if hits else font.measure(s)
+
+    def _wrap(self, text, font, width, numbers=False, index=False, mark=True):
+        """-> [[(piece, is_number, x)]] lines that fit width; index=True adds each piece's number count, or None.
+        mark: its found words are marked, so they take more room."""
         segs = gamecards.segments(text) if numbers else [(text, False)]
         words, n = [], -1
         for piece, isnum in segs:
@@ -143,7 +166,7 @@ class CardList(tk.Frame):
             if w == "":
                 continue
             f = self.fonts["num"] if isnum else font
-            ww = f.measure(w)
+            ww = self._width(w, f) if mark else f.measure(w)
             if cur and x + space + ww > width:
                 lines.append(cur)
                 cur, x = [], 0
@@ -165,7 +188,7 @@ class CardList(tk.Frame):
         self.canvas.configure(scrollregion=(0, 0, max(self.width, 1), self.total))
 
     def _key(self, r):
-        return r["n"] + "|" + r["g"] + "|" + r.get("id", "")
+        return r["n"] + "|" + r["g"] + "|" + (r.get("id") or r.get("t") or "")     # a modifier's tiers share a name
 
     def _layout(self, r):
         key = self._key(r)
@@ -178,36 +201,21 @@ class CardList(tk.Frame):
         img = self.art(r) if self.art else None
         x0 = PAD + (ICON + 10 if img else 0)
         right = W - PAD
-        ops, hits, y = [], [], 10
+        ops, hits, y = [], [], 12
         F = self.fonts
-        ops.append(("text", x0, y, r["n"], F["name"], "text", "nw", {"hl": True}))
-        # right side: the group, and the wiki link
-        rx = right
-        if not r.get("db") and r.get("n"):
-            ww = F["link"].measure("wiki ›")
-            ops.append(("text", rx, y + 3, "wiki ›", F["link"], "accent", "ne", {}))
-            hits.append((rx - ww, y, rx, y + 20, ("wiki", r["n"])))
-            rx -= ww + 12
-        ops.append(("text", rx, y + 3, r["g"], F["kind"], "muted", "ne", {}))
-        y += F["name"].metrics("linespace") + 2
-        ops.append(("text", x0, y, c["kind"], F["kind"], "muted", "nw", {}))
-        y += F["kind"].metrics("linespace") + 6
+        sec = gs_sections.sections(r, c)                     # r225: the same sections on every row
+        y = self._head(ops, hits, r, sec, x0, right, y)       # r223: name, kind tags, class › ascendancy
         state = {"y": y, "cut": False}
 
         def block_props():
-            y = state["y"]
-            vx = x0 + LABEL_W
-            for lab, val in c["props"]:
-                vl = self._wrap(val, F["prop"], max(80, right - vx))
-                ops.append(("text", x0, y, lab, F["prop"], "muted", "nw", {}))
-                for ln in vl or [[]]:
-                    for w, _n, px in ln:
-                        ops.append(("text", vx + px, y, w, F["propb"] if _n else F["prop"], "text", "nw", {}))
-                    y += F["prop"].metrics("linespace") + 1
-            if c["req"]:
-                ops.append(("text", x0, y + 2, c["req"], F["kind"], "muted", "nw", {}))
-                y += F["kind"].metrics("linespace") + 4
-            state["y"] = y
+            """The item's properties, then Requires Level: the item card order."""
+            state["y"] = self._grid(ops, sec["base"], x0, right, state["y"])
+            if sec["req"]:
+                ops.append(("text", x0, state["y"] + 2, sec["req"], F["kind"], "muted", "nw", {}))
+                state["y"] += F["kind"].metrics("linespace") + 6
+
+        def block_details():
+            state["y"] = self._grid(ops, sec["details"], x0, right, state["y"])
 
         def block_cols():
             """r75 owner: Old vs New side by side - each patch's lines under its league and version."""
@@ -238,30 +246,43 @@ class CardList(tk.Frame):
             if c.get("cols") and side_by_side():
                 return block_cols()
             y = state["y"]
-            if c["props"] or c["req"]:
+            if sec["base"] or sec["req"]:
                 y += 2
-            shown_lines, cut = 0, False
-            lines = pv["lines"] if pv and pv.get("lines") is not None else c["lines"]
-            all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in c["muted"]]
-            for t, col in all_lines:
-                for ln in self._wrap(t, F["line"], right - x0, numbers=True):
-                    if not opened and shown_lines >= CLOSED_LINES:
+            at, top = self._inset_open(ops), y                # r223: the stats in their own inset block
+            y += INSET_PAD // 2 + 2
+            shown_lines, muted_lines, cut = 0, 0, False      # r227 owner: stats never fold; muted words may
+            lines = pv["lines"] if pv and pv.get("lines") is not None else sec["stats"]
+            all_lines = [(t, "text") for t in lines] + [(t, "muted") for t in sorted(sec["muted"], key=lambda t: not changemark.of(t))]
+            if pv and pv.get("note"):                     # Compare: no data for it at a picked version
+                all_lines.append((pv["note"], "muted"))
+            for i, (t, col) in enumerate(all_lines):
+                slot = lines is sec["stats"] and i < sec["slots"]      # a rune's "Gloves:", muted before its stat
+                kind = changemark.of(t) if col == "muted" else None    # "Changed in 1.0": its mark, its color, never cut
+                if kind:
+                    t, col = changemark.say(kind, t), f"{kind}_line"
+                for ln in self._wrap(t, F["line"], right - x0 - 2 * INSET_PAD, 
+                                     numbers=not kind and not t.startswith("Compared with "), mark=col == "text" and not slot):
+                    if col == "muted" and not opened and muted_lines >= CLOSED_LINES:
                         cut = True
                         break
+                    muted_lines += col == "muted"
                     for w, isnum, px in ln:
-                        ops.append(("text", x0 + px, y, w, F["num"] if isnum else F["line"],
-                                    "steel" if isnum and col == "text" else col, "nw", {}))
+                        ops.append(("text", x0 + INSET_PAD + px, y, w, F["num"] if isnum else F["line"],
+                                    "muted" if slot else "steel" if isnum and col == "text" else col, "nw", {"on": "inset"}))
+                        slot = slot and not w.endswith(":")
                     y += F["line"].metrics("linespace") + 1
                     shown_lines += 1
                 if cut:
                     break
                 y += 3
+            y = self._inset_close(ops, at, x0, right, top, y + INSET_PAD // 2) + (6 if shown_lines else 0)
             state["y"], state["cut"] = y, cut
 
-        for fn in ((block_lines, block_props) if c["db"] else (block_props, block_lines)):
+        for fn in (block_props, block_lines, block_details):     # gs_sections.ORDER
             fn()
         y, cut = state["y"], state["cut"]
         # tags as chips
+        c = {**c, "chips": [x for x in c["chips"] if x not in changemark.STATUS]}     # its mark says it
         chips = c["chips"] if opened else ([] if r.get("db") else c["chips"][:6])    # (a database row: its tags on open)
         if chips:
             y += 4
@@ -295,9 +316,8 @@ class CardList(tk.Frame):
         self.layouts[key] = lay
         return lay
 
-    MARK = {"added": ("+", "green"), "removed": ("−", "red"), "changed": ("~", "accent")}
     # pm-1215-121, Worm: one legend over Compare instead of a word on every line; each line keeps its symbol and color
-    LEGEND = (("+ added", "green"), ("− removed", "red"), ("~ changed", "accent"))
+    MARK, LEGEND, BAND = changemark.MARK, changemark.LEGEND, changemark.BAND
     # A95, Worm, 19 Dec: what a row's two sides look like. Added: the new line green. Removed: the old line red and
     # struck. Changed: the old numbers that moved struck, the new ones on a filled box. The word beside it says which.
     SIDE = {"added": (None, "green"), "removed": ("red", None)}
@@ -305,7 +325,6 @@ class CardList(tk.Frame):
     # A97, Worm, 20 Dec ("Option A for sure, way better", from his UI references): each patch in its own panel with
     # its name on a strip, rows lined up across, a band of the row's color behind each added, removed or changed
     # line, the symbol in the gap between the panels. Narrow: the two panels stacked, the symbol at each line's left.
-    BAND = {"added": "green_band", "removed": "red_band", "changed": "accent_band"}
     GAP = 34                                                 # px between the two panels, the symbols' column
 
     def _put_lines(self, ops, text, x, y, width, colour="text", strike=False, moved=None, boxed=False, band=None):
@@ -314,10 +333,10 @@ class CardList(tk.Frame):
         filled behind each wrapped piece of the line (A97)."""
         F = self.fonts
         lh = F["line"].metrics("linespace")
-        for row in self._wrap(text, F["line"], max(80, width), numbers=True, index=True) or [[]]:
+        for row in self._wrap(text, F["line"], max(80, width), numbers=True, index=True, mark=colour == "text") or [[]]:
             if band and row:
                 wd, isnum, px, _n = row[-1]
-                end = px + (F["num"] if isnum else F["line"]).measure(wd)
+                end = px + self._width(wd, F["num"] if isnum else F["line"])
                 ops.append(("box", x - 4, y - 1, x + end + 4, y + lh + 1, band))
             for wd, isnum, px, num in row:
                 hot = moved is not None and num in moved
@@ -330,7 +349,7 @@ class CardList(tk.Frame):
                     c = "muted"
                 elif isnum and colour == "text":
                     c = "steel"
-                ops.append(("text", x + px, y, wd, f, c, "nw", {}))
+                ops.append(("text", x + px, y, wd, f, c, "nw", {"on": band or "panel_fill"}))
             y += lh + 1
         return y
 
@@ -410,7 +429,18 @@ class CardList(tk.Frame):
         return y
 
     # ---------------------------------------------------------------- drawing
+    def _retheme(self):
+        with raw():
+            self.canvas.configure(bg=C[self._bg_role])
+        self._redraw()
+
     def _redraw(self):
+        """A134 owner, "make sure it updates for all themes": every color here is the theme's own or mixed from it, so
+        it goes to Tk as it is. Toned a second time, a light theme's stat blocks came out dark with dark text."""
+        with raw():
+            self._draw()
+
+    def _draw(self):
         cv = self.canvas
         cv.delete("all")
         self._hits = []
@@ -423,8 +453,11 @@ class CardList(tk.Frame):
                "red": C["red"], "bg": C["bg"]}
         ground = str(cv.cget("bg") or C["bg"])                # A97: Compare's panels, strips and bands, from the roles
         col.update({"panel_fill": mix(ground, C["text"], 0.04), "strip": mix(ground, C["text"], 0.10),
-                    "green_band": mix(ground, C["green"], 0.20), "red_band": mix(ground, C["red"], 0.20),
-                    "accent_band": mix(ground, C["accent"], 0.18)})
+                    "inset": mix(ground, C["bg"], 0.6), "ground": ground})
+        for kind, (_sym, ck) in changemark.MARK.items():      # its fill, and its words on that fill and on the inset
+            col[changemark.BAND[kind]] = band = mix(ground, C[ck], changemark.MIX[kind])
+            col[f"{kind}_on_band"] = changemark.legible(C[ck], band, C["text"])
+            col[f"{kind}_line"] = changemark.legible(C[ck], col["inset"], C["text"])
         self._imgs = []
         while i < len(self.rows) and self.tops[i] <= bottom:
             r, ty = self.rows[i], self.tops[i]
@@ -432,8 +465,8 @@ class CardList(tk.Frame):
             for op in lay["ops"]:
                 k = op[0]
                 if k == "text":
-                    _k, x, y, s, f, c, anchor, _o = op
-                    self._text(cv, x, ty + y, s, f, col[c], anchor, c in ("text", "steel"))
+                    _k, x, y, s, f, c, anchor, o = op
+                    self._text(cv, x, ty + y, s, f, col[c], anchor, c in ("text", "steel") and col[o.get("on", "ground")])
                 elif k == "chip":
                     _k, x1, y1, x2, y2, s, f, _o = op
                     cv.create_rectangle(x1, ty + y1, x2, ty + y2, fill=C["panel"], outline=C["line"])
@@ -462,23 +495,14 @@ class CardList(tk.Frame):
             cv.create_text(PAD, y, text=s, font=self.fonts["link"], fill=C["accent"], anchor="nw")
             self._hits.append((PAD, y, PAD + w, y + 20, ("more", None)))
 
-    def _text(self, cv, x, y, s, f, fill, anchor, mark):
-        """One piece of text; a search word in it gets a filled box behind just those letters."""
-        low = s.lower()
-        hit = min([(low.find(t), t) for t in self.terms if mark and t in low] or [(-1, "")])
-        if hit[0] < 0 or anchor != "nw":
+    def _text(self, cv, x, y, s, f, fill, anchor, on):
+        """One piece of text, its found words marked: soe2/ui/hitmark.py. on: the color under it, or False for text
+        that is never marked. A tag has its own box, so its words aren't."""
+        hits = self._hits_in(s) if on and anchor == "nw" and f is not self.fonts["kind"] else []
+        if hits:
+            hitmark.draw(cv, x, y, s, hits, f, self._bold(f), fill, hitmark.color(on))
+        else:
             cv.create_text(x, y, text=s, font=f, fill=fill, anchor=anchor)
-            return
-        i, t = hit
-        pre, mid = s[:i], s[i:i + len(t)]
-        x1 = x + f.measure(pre)
-        x2 = x1 + f.measure(mid)
-        cv.create_rectangle(x1, y, x2, y + f.metrics("linespace"), fill=C["accent"], outline="")
-        if pre:
-            cv.create_text(x, y, text=pre, font=f, fill=fill, anchor="nw")
-        cv.create_text(x1, y, text=mid, font=f, fill=C["bg"], anchor="nw")
-        if s[i + len(t):]:
-            cv.create_text(x2, y, text=s[i + len(t):], font=f, fill=fill, anchor="nw")
 
     def _at(self, e):
         x, y = self.canvas.canvasx(e.x), self.canvas.canvasy(e.y)

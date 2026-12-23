@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import update_game_data as U   # noqa: E402
@@ -13,7 +14,7 @@ class KeepAndMark(unittest.TestCase):
     def test_unique_left_out_is_kept_and_marked(self):
         old = {"uniques": {"Headhunter": {"group": "Belts"}, "Kaom's Heart": {"group": "Body Armours"}}}
         new = {"uniques": {"Headhunter": {"group": "Belts"}, "Mageblood": {"group": "Belts"}}}
-        self.assertEqual(U.keep_missing("uniquedata.json", old, new, "1.0.0"), 1)
+        self.assertEqual(len(U.keep_missing("uniquedata.json", old, new, "1.0.0")), 1)
         self.assertEqual(new["uniques"]["Kaom's Heart"]["gone"], "1.0.0")
         self.assertEqual(U.mark_new("uniquedata.json", old, new, "1.0.0"), 1)
         self.assertEqual(new["uniques"]["Mageblood"]["added"], "1.0.0")
@@ -38,7 +39,7 @@ class KeepAndMark(unittest.TestCase):
         old = {"emotions": {}, "rows": [["Abasement", ["Fear"], "a"], ["Acceleration", ["Envy"], "b"]]}
         new = {"emotions": {}, "rows": [["Abasement", ["Fear"], "a"], ["Zeal", ["Ire"], "c"]]}
         self.assertEqual(len(U.items("anointdata.json", old)), 2)
-        self.assertEqual(U.keep_missing("anointdata.json", copy.deepcopy(old), new, "1.0.0"), 1)
+        self.assertEqual(len(U.keep_missing("anointdata.json", copy.deepcopy(old), new, "1.0.0")), 1)
         self.assertEqual(U.mark_new("anointdata.json", old, new, "1.0.0"), 1)
         self.assertTrue(all(isinstance(r, list) and len(r) == 3 for r in new["rows"]))   # the app unpacks 3
         self.assertEqual(new["gone"], {"Acceleration": "1.0.0"})
@@ -52,19 +53,20 @@ class KeepAndMark(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             pob = os.path.join(d, "pob")
+            os.makedirs(os.path.join(d, "data"))
             for v in ("0_4", "0_5"):
                 os.makedirs(os.path.join(pob, "src", "TreeData", v))
                 open(os.path.join(pob, "src", "TreeData", v, "tree.json"), "w").write("{}")
-            with open(os.path.join(d, "anointdata.json"), "w") as f:
+            with open(os.path.join(d, "data", "anointdata.json"), "w") as f:
                 json.dump({"version": "1.0.0", "rows": []}, f)
             tree = U.newest_tree(pob)
             self.assertTrue(U.tree_older_than_kept(tree, d))
-            with open(os.path.join(d, "anointdata.json"), "w") as f:
+            with open(os.path.join(d, "data", "anointdata.json"), "w") as f:
                 json.dump({"version": "0.5.5.10", "rows": []}, f)
             self.assertFalse(U.tree_older_than_kept(tree, d))
             os.makedirs(os.path.join(pob, "src", "TreeData", "1_0"))
             open(os.path.join(pob, "src", "TreeData", "1_0", "tree.json"), "w").write("{}")
-            with open(os.path.join(d, "anointdata.json"), "w") as f:
+            with open(os.path.join(d, "data", "anointdata.json"), "w") as f:
                 json.dump({"version": "1.0.0", "rows": []}, f)
             self.assertFalse(U.tree_older_than_kept(U.newest_tree(pob), d))
 
@@ -90,11 +92,56 @@ class OwnerTwelveDec(unittest.TestCase):
             self.assertEqual(p["cxnames.json"][0][0], "tools/build_cxnames.py")
             self.assertEqual(p["data/atlas_trees"][0][0], "tools/build_atlastrees.py")
 
+    def test_atlas_passives_are_built_from_repoe_before_gamedb(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = self.plan(d)
+            self.assertEqual(p["atlasdata.json"][0][:2], ["tools/build_atlasdata.py", d])
+            names = list(p)
+            self.assertLess(names.index("atlasdata.json"), names.index("gamedb.json"))
+            self.assertEqual(U.items("atlasdata.json", {"nodes": [{"id": 717}, {"id": 1}]}).keys(), {"717", "1"})
+        with tempfile.TemporaryDirectory() as d:
+            self.assertNotIn("atlasdata.json", self.plan(d, with_atlas=False))
+
+    def test_map_modifiers_are_built_from_repoe_before_gamedb(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = self.plan(d)
+            self.assertEqual(p["mapmoddata.json"][0][:2], ["tools/build_mapmoddata.py", d])
+            self.assertLess(list(p).index("mapmoddata.json"), list(p).index("gamedb.json"))
+            got = U.items("mapmoddata.json", {"mods": [{"tiers": [{"id": "MapA1"}, {"id": "MapA2"}]}]})
+            self.assertEqual(got.keys(), {"MapA1", "MapA2"})
+
+    def test_socketables_are_built_from_repoe_before_gamedb(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = self.plan(d)
+            self.assertEqual(p["socketdata.json"][0][:2], ["tools/build_socketdata.py", d])
+            self.assertLess(list(p).index("socketdata.json"), list(p).index("gamedb.json"))
+            got = U.items("socketdata.json", {"items": [{"id": "Metadata/Items/SoulCores/RuneFire"}]})
+            self.assertEqual(got.keys(), {"Metadata/Items/SoulCores/RuneFire"})
+
     def test_bases_take_pob_as_the_fallback(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             cmd = self.plan(d, pob="/pob")["gamedata.json"][0]
             self.assertEqual(cmd[-2:], ["--pob", "/pob"])
+
+    def test_passives_are_built_from_pobs_tree_before_gamedb(self):
+        """A125: the passive tree, then gamedb.json reads it; an older tree than the kept anoints is skipped."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as pob:
+            tree = os.path.join(pob, "src", "TreeData", "9_9", "tree.json")
+            os.makedirs(os.path.dirname(tree))
+            open(tree, "w").write("{}")
+            a = type("A", (), {"repoe": d, "pob": pob, "ee2": None})()
+            names = [n for n, _c, _need in U.steps(a)]
+            self.assertLess(names.index("passivedata.json"), names.index("gamedb.json"))
+            cmd = dict((n, c) for n, c, _need in U.steps(a))["passivedata.json"]
+            self.assertEqual(cmd[:2], ["tools/build_passivedata.py", tree])
+            self.assertEqual(U.items("passivedata.json", {"nodes": [{"id": 5571}, {"id": 1}]}).keys(), {"5571", "1"})
+            with mock.patch.object(U, "tree_older_than_kept", lambda t: True):
+                self.assertNotIn("passivedata.json", [n for n, _c, _need in U.steps(a)])
 
     def test_ee2_and_repoe_build_gamedata_in_one_step(self):
         import tempfile
@@ -119,7 +166,7 @@ class OwnerTwelveDec(unittest.TestCase):
 
     def test_a_dropped_exchange_name_is_kept(self):
         old, new = {"a": "Old Orb", "b": "Raw Bloodstone"}, {"b": "Raw Bloodstone", "c": "Auric Gold"}
-        self.assertEqual(U.keep_missing("cxnames.json", old, new, "1.0"), 1)
+        self.assertEqual(U.keep_missing("cxnames.json", old, new, "1.0"), [])
         self.assertEqual(new["a"], "Old Orb")
 
     def test_a_folder_is_hashed_and_copied(self):
@@ -192,6 +239,100 @@ class HotfixValues(unittest.TestCase):
         self.assertNotIn("date -u +%u", text)
         self.assertIn("python tools/league_watch.py", text)
         self.assertIn("DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}", text)
+
+
+BELT = """return {
+[[
+Ingenuity
+Utility Belt
+Version: Pre 0.2.0
+Version: Current
+Implicits: 1
+20% of Flask Recovery applied Instantly
+{version:2}(20-30)% increased bonuses gained from left Equipped Ring
+{version:1}(40-80)% increased bonuses gained from Equipped Rings
+]],
+}
+"""
+
+
+class DailyUniqueHistory(unittest.TestCase):
+    """Owner, 22 Dec 2026: the daily data run refreshes the newest snapshot's uniques and their history from the
+    same Path of Building checkout, so the history never falls behind it again."""
+
+    def setUp(self):
+        import gzip
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        d = self.tmp.name
+        self.root, self.snaps, self.pob = (os.path.join(d, x) for x in ("root", "snaps", "pob"))
+        os.makedirs(self.root)
+        os.makedirs(self.snaps)
+        os.makedirs(os.path.join(self.pob, "src", "Data", "Uniques"))
+        with open(os.path.join(self.pob, "src", "Data", "Uniques", "belt.lua"), "w", encoding="utf-8") as f:
+            f.write(BELT)
+        old = {"base": "Utility Belt", "group": "Belts", "implicit": ["20% of Flask Recovery applied Instantly"],
+               "explicit": ["(40-80)% increased bonuses gained from Equipped Rings"], "corruption": [],
+               "versions": {}}
+        snap = {"game_version": "1.0.0.2.4", "gems": {}, "mods": {}, "sources": {"pob": "x"},
+                "uniques": {"Ingenuity": old, "Dropped Belt": dict(old, explicit=["+10 to Life"])}}
+        self.path = os.path.join(self.snaps, "poe2-1.0.0.2.4.json.gz")
+        with gzip.open(self.path, "wt", encoding="utf-8") as f:
+            json.dump(snap, f)
+        self.addCleanup(self.tmp.cleanup)
+        for name, value in (("ROOT", self.root), ("SNAP_DIR", self.snaps),
+                            ("steps", lambda a: [])):            # no builders, no network: only the refresh runs
+            p = mock.patch.object(U, name, value, create=True)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def run_job(self):
+        self.assertEqual(U.main(["--pob", self.pob]), 0)
+        return open(os.path.join(self.root, "_update_report.md"), encoding="utf-8").read()
+
+    def saved(self):
+        import gzip
+        with gzip.open(self.path, "rt", encoding="utf-8") as f:
+            return json.load(f)["uniques"]
+
+    def test_the_run_calls_the_refresh_with_its_checkout(self):
+        with mock.patch.object(U, "refresh_unique_history", return_value="- unique history: x") as r:
+            self.run_job()
+        r.assert_called_once_with(self.pob)
+
+    def test_a_changed_unique_shows_up_in_the_snapshot(self):
+        report = self.run_job()
+        u = self.saved()["Ingenuity"]
+        self.assertEqual(u["explicit"], ["(20-30)% increased bonuses gained from left Equipped Ring"])
+        self.assertIn("(40-80)% increased bonuses gained from Equipped Rings", u["versions"]["Pre 0.2.0"])
+        self.assertIn("unique history", report)
+
+    def test_a_unique_path_of_building_drops_stays_marked(self):
+        self.run_job()
+        gone = self.saved()["Dropped Belt"]
+        self.assertTrue(gone["pob_gone"])
+        self.assertEqual(gone["explicit"], ["+10 to Life"])
+
+    def test_a_second_run_changes_no_file(self):
+        def files():
+            out = {}
+            for top in (self.root, self.snaps):
+                for dp, dns, fns in os.walk(top):
+                    dns[:] = [x for x in dns if x != "_update_backup"]
+                    for fn in fns:
+                        f = os.path.join(dp, fn)
+                        if fn != "_update_report.md":
+                            out[f] = (U.md5(f), os.stat(f).st_mtime_ns)
+            return out
+        seeded = U.md5(self.path)
+        self.run_job()
+        for f in files():                            # an old time on each file: a rewrite within the second shows
+            os.utime(f, (1, 1))
+        first = files()
+        self.assertNotEqual(first[self.path][0], seeded)
+        report = self.run_job()
+        self.assertEqual(files(), first)
+        self.assertIn("unique history: no change", report)
 
 
 if __name__ == "__main__":

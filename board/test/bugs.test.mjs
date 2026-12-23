@@ -14,7 +14,7 @@ const cut = (from, to) => src.slice(src.indexOf(from), src.indexOf(to));
 const GAMEWORDS_SRC = "const GAMEWORDS = " + readFileSync(join(here, "../src/gamewords.json"), "utf8") + ";";
 const code = GAMEWORDS_SRC + cut("const MATCHER", "const APPROVALS").replace(/export /g, "") +
   cut("const scrubText", "// ------------------------------------------------------------------ 2.137.0") +
-  cut("async function bugReport", "// ------------------------------------------------------------------ 2.78.0");
+  cut("async function bugReport", "const REPORT_DEPS");
 const { RegExpMatcher, englishDataset, englishRecommendedTransformers } = await import("obscenity");
 
 const raw = new DatabaseSync(":memory:");

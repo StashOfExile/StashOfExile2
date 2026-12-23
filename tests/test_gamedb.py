@@ -26,7 +26,10 @@ import build_gamedb as BG                                  # noqa: E402
 import build_searchdata as BS                              # noqa: E402
 from soe2 import config, gamesearch, names                 # noqa: E402
 
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
+
 FILES = ("gamedata.json", "searchdata.json", "modlists.json", "regexdata.json", "mapdata.json", "trialdata.json", "anointdata.json", "atlasmasters.json",
+         "passivedata.json", "atlasdata.json", "mapmoddata.json", "socketdata.json",
          "campaign.json", "crafthelper.json", "soe2/moneymakers.py", "soe2/waystone.py", "soe2/vaallens_plan.py",
          "soe2/medallions.py", "soe2/ritualaltars.py", "soe2/sekhemas.json", "tests/fixtures/gamedb_samples.txt")
 
@@ -34,13 +37,13 @@ FILES = ("gamedata.json", "searchdata.json", "modlists.json", "regexdata.json", 
 def copy_root():
     d = tempfile.mkdtemp(prefix="soe2-gamedb-root-")
     for f in FILES:
-        os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
-        shutil.copyfile(os.path.join(ROOT, f), os.path.join(d, f))
+        os.makedirs(os.path.dirname(repo_file(d, f)), exist_ok=True)
+        shutil.copyfile(repo_file(ROOT, f), repo_file(d, f))
     return d
 
 
 def edit_json(root, name, fn):
-    p = os.path.join(root, name)
+    p = repo_file(root, name)
     with open(p, encoding="utf-8") as f:
         d = json.load(f)
     fn(d)
@@ -66,7 +69,7 @@ class AtlasMastersFile(unittest.TestCase):
 
     def test_names_match_masters_and_sources_clean(self):
         from soe2.moneymakers import MASTERS
-        with open(os.path.join(ROOT, "atlasmasters.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "atlasmasters.json"), encoding="utf-8") as f:
             d = json.load(f)
         self.assertEqual({m: set(c) | {x.split(" / ", 1)[1] for x in d["missing"] if x.startswith(m + " / ")}
                           for m, c in d["masters"].items()}, {m: set(c) for m, c in MASTERS.items()})
@@ -84,7 +87,8 @@ class BuildChecks(unittest.TestCase):
         self.assertEqual(b.fail, [])
         n = {g: sum(1 for r in b.rows if r["group"] == g) for g in BG.GROUPS}
         self.assertEqual(n["Tablets"], 8 + 86)                       # 8 tablet types + 86 tablet mods
-        self.assertEqual(n["Waystones"], 6 + 16 + 32)                # header numbers, tiers, mods
+        self.assertEqual(n["Waystones"], 6 + 16)                     # header numbers, tiers
+        self.assertEqual(n[names.MAP_MODS_GROUP], 32)                # the waystone prefixes and suffixes
         self.assertEqual(n["Atlas Masters"], 3 + 36)
         self.assertEqual(n["Ritual Altars"], 10)
         self.assertEqual(n["Trial of Chaos"], 11 + 8 + 5 + 1 + 2)    # modifiers, wagers, items, Ruin, areas
@@ -116,7 +120,7 @@ class BuildChecks(unittest.TestCase):
         b = BG.Build().run()
         ch = [r for r in b.rows if r["class"] == "Atlas Master Choice"]
         self.assertEqual(len(ch), 36)
-        with open(os.path.join(ROOT, "atlasmasters.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "atlasmasters.json"), encoding="utf-8") as f:
             am = json.load(f)
         for r in ch:                                                   # text only from atlasmasters.json, else "not in the data"
             m = r["props"][0][1]
@@ -170,7 +174,7 @@ class BuildChecks(unittest.TestCase):
         b = BG.Build(root=root).run()
         self.assertTrue(any("Invented Things" in f and "not in regexdata.json" in f for f in b.fail), b.fail)
         self.assertTrue(any("Invented Things" in f and "no stat in gamedata.json" in f for f in b.fail), b.fail)
-        out = os.path.join(root, "gamedb.json")
+        out = repo_file(root, "gamedb.json")
         self.assertEqual(BG.main(["--root", root]), 1)
         self.assertFalse(os.path.exists(out))
 
@@ -313,7 +317,7 @@ class HideList(unittest.TestCase):
             gamesearch._DATA["rows"] = None
 
     def test_shipped_hide_list_is_a_list_of_id_or_name_and_reason(self):
-        with open(os.path.join(ROOT, "gamedb_hide.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "gamedb_hide.json"), encoding="utf-8") as f:
             d = json.load(f)
         self.assertIsInstance(d, list)
         for e in d:
@@ -337,8 +341,8 @@ class GameSearchGroups(unittest.TestCase):
     def test_search_finds_them(self):
         hit = gamesearch.search("hiveblood")
         db = [r for r in hit if r.get("db")]
-        self.assertEqual([r["g"] for r in db], ["Tablets"])
-        self.assertIn("Breach Tablet", db[0]["t"])
+        self.assertEqual([r["g"] for r in db if r["g"] != names.ATLAS_GROUP], ["Tablets"])   # and the Atlas tree's Hiveblood Quantity
+        self.assertIn("Breach Tablet", [r for r in db if r["g"] == "Tablets"][0]["t"])
         self.assertTrue(any(r["n"] == "Garrison" for r in gamesearch.search("warrior assembly")))
         self.assertTrue(any(r["n"] == "Juatalotli's Medallion" for r in gamesearch.search("destabilisation medallion")))
         self.assertTrue(any(r["g"] == "Leagues" for r in gamesearch.search("forbidden rites")))
@@ -382,9 +386,9 @@ class PoE1Filter(unittest.TestCase):
         self.assertNotIn("Ivory Watchstone", {r[0] for r in dropped})
 
     def test_shipped_searchdata_has_none(self):
-        with open(os.path.join(ROOT, "searchdata.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "searchdata.json"), encoding="utf-8") as f:
             sd = json.load(f)
-        with open(os.path.join(ROOT, "gamedata.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "gamedata.json"), encoding="utf-8") as f:
             gd = json.load(f)
         kept, dropped = BS.drop_poe1(sd["rows"], gd)
         self.assertEqual(dropped, [])
@@ -400,7 +404,7 @@ class PoE1Filter(unittest.TestCase):
 class Shipped(unittest.TestCase):
     def test_bundled_and_built_everywhere(self):
         self.assertGreaterEqual(config.BUNDLED_DATA["gamedb.json"], 6)       # raised by tools/update_game_data.py
-        self.assertEqual(config.BUNDLED_DATA["atlasmasters.json"], 2)
+        self.assertEqual(config.BUNDLED_DATA["atlasmasters.json"], 3)
         self.assertEqual(config.BUNDLED_DATA["gamedb_hide.json"], 2)
         self.assertGreaterEqual(config.BUNDLED_DATA["searchdata.json"], 2)         # (the PoE1 rows left it)
         for f in ("build_exe.bat", "build_linux.sh", os.path.join(".github", "workflows", "release.yml")):

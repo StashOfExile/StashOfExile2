@@ -18,6 +18,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 from soe2.core.learnedmods import ID  # noqa: E402
 
 BOARD = "https://soe2-board.stashofexile2.workers.dev/mods/unmatched"
@@ -94,7 +95,7 @@ def main(argv):
     ap.add_argument("--board")
     ap.add_argument("--fetch", action="store_true")
     ap.add_argument("--src", default=os.path.join(ROOT, "tools", "learnedmods_src.json"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "learnedmods.json"))
+    ap.add_argument("--out", default=repo_file(ROOT, "learnedmods.json"))
     a = ap.parse_args(argv[1:])
     with open(a.src, encoding="utf-8") as f:
         src = json.load(f)

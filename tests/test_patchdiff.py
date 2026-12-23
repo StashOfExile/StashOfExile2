@@ -20,7 +20,7 @@ class Patches(unittest.TestCase):
     def test_key(self):
         self.assertEqual(PD.pre_patch("Pre 0.2.0"), "0.2.0")
         self.assertEqual(PD.pre_patch("Pre 0.4.0."), "0.4.0")
-        self.assertEqual(PD.pre_patch("Pre 0.2.0F"), "0.2.0")
+        self.assertEqual(PD.pre_patch("Pre 0.2.0F"), "0.2.0f", "r223: a hotfix is its own patch")
         self.assertIsNone(PD.pre_patch("Current"))
         self.assertIsNone(PD.pre_patch("Life (Pre 0.2.0)"))
 

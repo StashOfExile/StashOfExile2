@@ -546,7 +546,8 @@ def _load_default_rules():
     import os
     from .config import APP_DIR, RESOURCE_DIR
     out = {}
-    for path in (P("default_rules.json"), os.path.join(RESOURCE_DIR, "default_rules.json"), os.path.join(APP_DIR, "default_rules.json")):
+    from .core import datafiles                          # A118: data/ first, one list of places
+    for path in datafiles.candidates("default_rules.json"):
         try:
             with open(path, encoding="utf-8") as f:
                 d = json.load(f)

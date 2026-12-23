@@ -16,24 +16,26 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import update_game_data as U  # noqa: E402
+from soe2.core.datafiles import repo_path  # noqa: E402 - after the path setup above
 
 
 def _writer(name, data):
-    """A builder: writes data as the file name, in the run's folder."""
-    return ["-c", f"import json;json.dump({data!r}, open({name!r}, 'w'))"]
+    """A builder: writes data as the file name, in the run's data folder."""
+    return ["-c", f"import json;json.dump({data!r}, open({repo_path(name)!r}, 'w'))"]
 
 
 class DataRun(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="soe2-runbook-")
         self.addCleanup(shutil.rmtree, self.dir, True)
+        os.makedirs(os.path.join(self.dir, "data"))
 
     def _file(self, name, data):
-        with open(os.path.join(self.dir, name), "w", encoding="utf-8") as f:
+        with open(os.path.join(self.dir, repo_path(name)), "w", encoding="utf-8") as f:
             json.dump(data, f)
 
-    def _read(self, name):
-        with open(os.path.join(self.dir, name), encoding="utf-8") as f:
+    def _read(self, name, folder=True):
+        with open(os.path.join(self.dir, repo_path(name) if folder else name), encoding="utf-8") as f:
             return json.load(f)
 
     def _run(self, plan):
@@ -54,6 +56,7 @@ class DataRun(unittest.TestCase):
         self.assertIn("STOPPED", report)
         self.assertEqual(self._read("uniquedata.json"), old)
         self.assertEqual(self._read("mapdata.json"), {"maps": ["A"]}, "a half update is worse: every file goes back")
+        self.assertEqual(self._read("mapdata.json", folder=False), {"maps": ["A"]}, "the top folder copy too")
 
     def test_failed_builder_keeps_its_old_file_and_says_so(self):
         old = {"maps": ["A"]}

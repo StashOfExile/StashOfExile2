@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 os.environ["HOME"] = os.environ["APPDATA"] = tempfile.mkdtemp(prefix="soe2-a96-")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -101,9 +102,21 @@ class AnySize(unittest.TestCase):
         got = FV.find_belts(self.img, self.grid, occ, self.refs())
         self.assertEqual([(n, box) for n, _s, box in got], [("Kaom's Heart", (140, 70, 140, 210))])
 
-    def test_not_when_its_cells_are_not_all_filled(self):
+    def test_a_cell_its_art_fills_is_no_miss(self):
+        """B-4, a player's gold gloves: the color check calls a cell with no backing showing empty."""
         occ = {(r, c) for r in range(1, 3) for c in range(2, 4)}
-        self.assertEqual(FV.find_belts(self.img, self.grid, occ, self.refs()), [])
+        got = FV.find_belts(self.img, self.grid, occ, self.refs())
+        self.assertEqual([(n, box) for n, _s, box in got], [("Kaom's Heart", (140, 70, 140, 210))])
+
+    def test_with_a_cell_missing_only_a_sure_match_counts(self):
+        occ = {(r, c) for r in range(1, 3) for c in range(2, 4)}
+        with mock.patch.object(FV, "score", lambda a, b: 0.80):
+            self.assertEqual(FV.find_belts(self.img, self.grid, occ, self.refs()), [])
+            full = {(r, c) for r in range(1, 4) for c in range(2, 4)}
+            self.assertEqual(len(FV.find_belts(self.img, self.grid, full, self.refs())), 1)
+
+    def test_nothing_where_no_cell_holds_an_item(self):
+        self.assertEqual(FV.find_belts(self.img, self.grid, set(), self.refs()), [])
 
     def test_overlap_once(self):
         self.assertTrue(FV._overlap((0, 0, 140, 210), (70, 70, 70, 70)))

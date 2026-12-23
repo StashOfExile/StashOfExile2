@@ -48,7 +48,7 @@ const fetchStub = async (url, opts) => {
 const uncache = async () => {};                                 // the Cloudflare cache: not in tests
 const E = new Function("json", "fail", "now", "readBody", "textProblem", "typedProblem", "metaGet", "metaSet", "fetch", "uncache",
   "linkCheck", "linkOk", "scanProblem", "LINK_OK",
-  code + "; return { eventProblem, eventList, eventDrafts, eventSave, eventKeepDraft, eventDelete, canPostEvents, steamKind, steamStart, steamTime, steamDrafts, steamCheck, eventCheckNow, saleNext, saleCheck };")(json, fail, now, readBody, textProblem, typedProblem, metaGet, metaSet, fetchStub, uncache,
+  code + "; return { eventProblem, eventList, eventDrafts, eventSave, eventKeepDraft, eventDelete, canPostEvents, steamKind, steamStart, steamEnd, steamTime, steamDrafts, steamCheck, eventCheckNow, saleNext, saleCheck };")(json, fail, now, readBody, textProblem, typedProblem, metaGet, metaSet, fetchStub, uncache,
   linkCheck, linkOk, scanProblem, LINK_OK);
 
 const admin = { id: "a1", admin: 1 }, user = { id: "u1", admin: 0 }, banned = { id: "a2", admin: 1, banned: 1 };
@@ -247,6 +247,46 @@ assert.equal(raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status = 'live'
   assert.equal(E.steamTime("Launches December 11 PST"), null, "a zone with no time is not a time");
   assert.equal(E.steamTime("at 1pm PST")?.said, "1pm PST");
   assert.equal(E.steamStart("Full Release on December 11 PST", posted), Date.UTC(2026, 11, 11, 20) / 1000, "no time: 20:00 UTC as before");
+}
+// owner, 23 Dec 2026: when Twitch Drops end, from GGG's own post
+{
+  const at = (...a) => Date.UTC(...a) / 1000;
+  const two = "Week 1 Start Time: December 12th 11:00 AM PST (Dec 12, 2025 2:00 PM (EST) in your local time) End Time: December 20th 01:59 AM PST " +
+    "(Dec 20, 2025 4:59 AM (EST) in your local time) Week 2 Start Time: December 20th 02:00 AM PST End Time: December 28th 01:59 AM PST";
+  assert.equal(E.steamEnd(two, at(2025, 11, 12, 19)), at(2025, 11, 28, 9, 59), "the last week's end");
+  assert.equal(E.steamEnd("[b]End Time:[/b] 8:30PM December 10th PST", at(2026, 11, 11)), at(2026, 11, 11, 4, 30), "the time first");
+  assert.equal(E.steamEnd("End Time: January 3rd 3:00 AM PST", at(2026, 11, 20)), at(2027, 0, 3, 11), "into the new year");
+  assert.equal(E.steamEnd("Week 1 End Time: December 20th 01:59 AM PST Week 2 End Time: December 28th 01:59 AM PST", at(2025, 11, 12)),
+    at(2025, 11, 28, 9, 59), "two close together: the last one");
+  for (const no of ["", null, "End Time: February 31st 1 AM PST", "End Time: December 20th", "End Time: December 20th 01:59 AM", "End Time: soon PST", "ends December 20th 1 AM PST",
+    "End Time: December 99th 1 AM PST", "End Time: December 1st 1 AM PST", "End Time: August 9th 1 AM PDT"])
+    assert.equal(E.steamEnd(no, at(2026, 11, 11)), 0, `${no}: no end, not a guess`);
+  assert.equal(E.steamDrafts(1, [item("41", "Play Path of Exile 2 on November 13 PST", { contents: two })], P + 3600)[0].end, 0, "drops only");
+  // GGG's three posts of this league as Steam sent them on 23 Dec 2026, the lines with the times and their markup
+  const real = (gid, title, date, contents) => E.steamDrafts(2694490, [item(gid, title, { date, contents })], date + 3600)[0];
+  const span = (d) => [d.kind, d.start, d.end];
+  assert.deepEqual(span(real("1851729137108622", "Path of Exile 2 Full Release Launch Twitch Drops", 1796779321,
+    "[p]Full Release on December 11th PST[/p][h2][b]\nWeek 1 Twitch Drops[/b][/h2][p]Start Time: 11am Dec 11 PST[/p][p]End Time: 3am Dec 19 PST[/p]" +
+    "[p]after [b]3 hours[/b][/p][h2][b]Week 2 Twitch Drops[/b][/h2][p]Start Time: 3am Dec 19 PST[/p][p]End Time: 3am Dec 26 PST[/p][p]You will get")),
+  ["drops", at(2026, 11, 11, 19), at(2026, 11, 26, 11)], "the launch post: from 11 Dec to 26 Dec, with short month names");
+  assert.deepEqual(span(real("1851729137112511", "Path of Exile 2: The Game Awards 2026 Twitch Drops", 1796866213,
+    "[p]tune in at 4PM Dec 10PST[/p]\n\n[b]Start Time:[/b] 4PM December 10th PST\n[b]End Time:[/b] 8:30PM December 10th PST\n\n[b]You will get")),
+  ["drops", at(2026, 11, 11, 0), at(2026, 11, 11, 4, 30)], "one evening");
+  assert.deepEqual(span(real("1848664643343024", "ExileCon 2026 Twitch Drops", 1793909652,
+    "during this time:\n\n[b]Start time[/b]: November 6 at 12:30 PM PST\n[b]End time[/b]: November 7 at 11:59PM PST\n\nAccumulate")),
+  ["drops", at(2026, 10, 6, 20, 30), at(2026, 10, 8, 7, 59)], "two days");
+  // on the board: a new one has its end, one already there gets it, an admin's stays
+  raw.exec("DELETE FROM events");
+  NOW = at(2026, 11, 9);
+  const body = "x".repeat(700) + " End Time: December 26th 2:59 AM PST";
+  const post = (gid) => item(gid, `Launch Twitch Drops ${gid}`, { date: NOW, contents: body });
+  FEEDS = { 238960: [], 2694490: [post("51"), post("52"), post("53")] };
+  steamDown = false;
+  raw.prepare("INSERT INTO events (kind, name, start, end, status, source, by_id) VALUES ('drops', 'Old', ?, 0, 'live', 'steam:52', '')").run(NOW);
+  raw.prepare("INSERT INTO events (kind, name, start, end, status, source, by_id) VALUES ('drops', 'Mine', ?, 0, 'live', 'steam:53', 'admin')").run(NOW);
+  await E.steamCheck({ DB: env.DB }, true);
+  assert.deepEqual(raw.prepare("SELECT source, end FROM events ORDER BY source").all().map((r) => [r.source, r.end]),
+    [["steam:51", at(2026, 11, 26, 10, 59)], ["steam:52", at(2026, 11, 26, 10, 59)], ["steam:53", 0]]);
 }
 // r75 / r77 owner: the Stash Tab Sale - every 3 weeks from June 19, 2026; drafted once it has started, for an admin
 {

@@ -77,9 +77,9 @@ class GameSearchNotes:
         if not view.winfo_manager():
             view.pack(fill="both", expand=True)
         terms, _neg = gamesearch.parse(q)
-        picked = SETTINGS.get("gs_compare")
+        picked = gamesnap.saved_pick()
         pair = gamesnap.pick_pair(gamesnap.versions(), picked)
-        rows = [r for r in gamesearch.load().get("rows", ()) if r.get("chg") is not None]
+        rows = [r for r in gamesearch.load().get("changes", ()) if r.get("chg") is not None]
         if not pair:
             rows = []
         try:
@@ -112,11 +112,13 @@ class GameSearchNotes:
         """r205 owner: the categories on the left work in Changes too. Each counts the entries it holds, and a
         click keeps only those. "Changed in" keeps the changed and new ones, "Removed in" the removed ones."""
         from .. import gamesearch
+        from ..core import gs_merge
         key = id(d.get("rows"))
         if getattr(self, "_gs_notes_groups", (None,))[0] != key:
             where = {}
             for r in d.get("rows") or ():
-                where.setdefault(r.get("n"), set()).add((r.get("g"), r.get("c") or ""))
+                for g in gs_merge.groups_of(r):             # r221: one row, in each of its categories
+                    where.setdefault(r.get("n"), set()).add((g, r.get("c") or ""))
             self._gs_notes_groups = (key, where)
         where = self._gs_notes_groups[1]
         def groups(n, kind=None):
@@ -153,8 +155,9 @@ class GameSearchNotes:
             return cards, new, []
         if g == gone_group:
             return [], [], gone
-        return ([c for c in cards if g in groups(c["n"], c["c"])], [n for n in new if g in groups(n)],
-                [n for n in gone if g in groups(n)])
+        want = self._gs_groups_under(g)                   # r223: a tree node covers its categories
+        return ([c for c in cards if want & groups(c["n"], c["c"])], [n for n in new if want & groups(n)],
+                [n for n in gone if want & groups(n)])
 
     def _gs_notes_chips(self, pair, terms):
         from ..core import patchcards
@@ -171,8 +174,14 @@ class GameSearchNotes:
         save_json("settings.json", SETTINGS)
         for k, _t in VIEWS:
             self.gs_view.set(k, k == "side")
-        if group and group in gamesearch.load().get("order", ()):
+        from ..core import gs_merge
+        d = gamesearch.load()
+        if group and group in d.get("order", ()):
             self.gs_active = group
-        self.__dict__.setdefault("gs_open", set()).add(f"{name}|{group}")
+        opened = self.__dict__.setdefault("gs_open", set())
+        opened.add(f"{name}|{group}")
+        for r in d.get("rows") or ():                       # r221: the entry's own row, under its own category
+            if r.get("n") == name and gs_merge.in_group(r, group):
+                opened.add(f"{name}|{r['g']}")
         self.gs_q.set(f'"{name}"')
         self.gs_render(keep_scroll=False)

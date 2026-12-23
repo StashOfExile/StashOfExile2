@@ -43,7 +43,7 @@ class Builder(unittest.TestCase):
         self.assertEqual(m["explicit"], ["Legacy of Ruby", "Legacy of Gold"], "a choice keeps every option")
 
     def test_the_shipped_file(self):
-        with open(os.path.join(ROOT, "uniquedata.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "uniquedata.json"), encoding="utf-8") as f:
             d = json.load(f)
         self.assertGreater(len(d["uniques"]), 400)
         for name, u in d["uniques"].items():
@@ -62,7 +62,7 @@ class Corruption(unittest.TestCase):
         self.assertEqual(BU.plain("Leech 3% of [Physical] [Attack] Damage"), "Leech 3% of Physical Attack Damage")
 
     def test_the_shipped_file_has_them(self):
-        with open(os.path.join(ROOT, "uniquedata.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "data", "uniquedata.json"), encoding="utf-8") as f:
             d = json.load(f)["uniques"]
         self.assertGreater(sum(1 for u in d.values() if u.get("corruption")), 300)
         for name, u in d.items():

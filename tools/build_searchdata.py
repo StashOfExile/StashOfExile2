@@ -23,6 +23,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 ITEM_GROUPS = ("Endgame Items", "Currency & Omens", "Other Items")
 # RePoE classes that only exist for Path of Exile 1 leftovers here. (Omen, VaultKey, FishingRod, SentinelDrone, Incubator
 # kinds that gamedata.json names ... are real or unsure: never dropped on a name alone.)
@@ -33,6 +35,9 @@ POE1_CLASSES = {"AtlasUpgradeItem", "Breachstone", "MiscMapItem", "UltimatumKey"
 KEEP_POE2 = {
     # Ritual / Expedition / Delirium pinnacle access items, named by the game's own item text (Withered Willow,
     # Ruins of Kingsmarch, Verisium Anvil are Path of Exile 2 areas and objects)
+    # 0.5.0's patch notes: Breachstone splinters make a wombgift that turns into a Breachstone. The Vaal Siphoner is
+    # in the 1.0 files with its own keyword. Both were dropped and then called removed, found 22 Dec 2026.
+    "Breachstone", "Vaal Siphoner",
     "Raven's Reflection", "The Triskelion Reforged", "Shattered Triskelion",
     # on the PoE2 trade site's static list (trade_static.json) but not in the gamedata.json snapshot
     "Zarokh's Reliquary Key: Sandstorm Visage", "Zarokh's Reliquary Key: Blessed Bonds",
@@ -80,7 +85,7 @@ def main(argv):
     if trade:
         args = [a for a in args if a != trade]
     repoe = argv[argv.index("--repoe") + 1] if "--repoe" in argv else None
-    path = os.path.join(ROOT, "searchdata.json")
+    path = repo_file(ROOT, "searchdata.json")
     if repoe:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import searchdata_repoe
@@ -92,6 +97,27 @@ def main(argv):
             ver = "?"
         out = {"version": ver, "source": "RePoE export of Path of Exile 2's game files", "order": order,
                "nolink": ["Modifiers", "Keywords & Mechanics"]}
+        import mod_off
+        import gem_off                                 # A133: supports the game can no longer give, and new names
+        try:
+            with open(path, encoding="utf-8") as f:
+                old = json.load(f)
+        except (OSError, ValueError):
+            old = {}
+        start = gem_off.seed(ROOT)
+        out.update(gem_off.carry(searchdata_repoe.load(repoe, "skill_gems.json"), old, start, ver))
+        known = set(start.get("unsure") or ()) | set(old.get("unsure") or ())
+        for n in out["unsure"]:
+            if n not in known:                         # update_game_data.py copies a NEW line into its report
+                print(f"NEW support gem at crafting level 0, shown as current: {n}")
+        out["renamed"] = gem_off.renamed({i: k for k, i in (old.get("ids") or {}).items() if "|Modifiers|" not in k},
+                                         searchdata_repoe.names_by_id(repoe),
+                                         {**(start.get("renamed") or {}), **(old.get("renamed") or {})})
+        out["mods_off"] = mod_off.carry(rows, old, mod_off.seed(ROOT), ver)
+        new_off = [k for k in out["mods_off"] if k not in (old.get("mods_off") or {})]
+        if new_off and old.get("mods_off"):
+            print(f"NEW modifiers that no longer roll: {len(new_off)}, such as {new_off[0].split('|')[0]}")
+        rows = [r for r in rows if r[1] != gem_off.GROUP or r[0] not in out["off"]]
     elif "--refilter" in argv:
         with open(path, encoding="utf-8") as f:
             out = json.load(f)
@@ -105,13 +131,26 @@ def main(argv):
         out = {"version": ver, "source": "RePoE export of Path of Exile 2's game files", "order": order,
                "nolink": ["Modifiers", "Keywords & Mechanics"]}
         rows = [[d["n"], d["g"], d["c"], d["k"], d["t"]] for d in data]
-    with open(os.path.join(ROOT, "gamedata.json"), encoding="utf-8") as f:
+    with open(repo_file(ROOT, "gamedata.json"), encoding="utf-8") as f:
         gd = json.load(f)
-    kept, dropped = drop_poe1(rows, gd, trade_names(trade))
+    marked = out.get("gone") or {}                     # --refilter: the daily job's gone rows stay, never removed
+    kept, dropped = drop_poe1([r for r in rows if f"{r[0]}|{r[1]}" not in marked], gd, trade_names(trade))
     sys.path.insert(0, ROOT)
     from soe2.gamesearch_clean import drop_dev_rows       # 3.0.6: no [DNT] / [DNT-UNUSED] / Playtest / unfinished gems
     kept, dev = drop_dev_rows(kept)
+    if repoe:
+        out["blank"] = gem_off.blank(dev)
+    stay = {id(r) for r in kept}
+    kept = [r for r in rows if id(r) in stay or f"{r[0]}|{r[1]}" in marked]     # in the file's own order
     print(f"{len(dev)} developer-only entries dropped (the app's loader also drops them, so an old file stays clean)")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gamedb_socketables                          # socketables live in gamedb.json: one row each in every app
+    moved = gamedb_socketables.moved_keys(ROOT)
+    kept, gone_to_db = gamedb_socketables.drop_moved(kept, moved)
+    for part in ("gone", "added", "ids"):
+        if isinstance(out.get(part), dict):
+            out[part] = {k: v for k, v in out[part].items() if k not in moved}
+    print(f"{len(gone_to_db)} socketables left out: gamedb.json holds their rows")
     out["rows"] = kept
     if repoe:                                          # the game's id of each kept row, beside the rows
         out["ids"] = {f"{r[0]}|{r[1]}": ids[f"{r[0]}|{r[1]}"] for r in kept if f"{r[0]}|{r[1]}" in ids}

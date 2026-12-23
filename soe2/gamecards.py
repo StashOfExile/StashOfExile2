@@ -4,6 +4,8 @@ RePoE's units are fixed here too: a movement speed penalty is in basis points (-
 tests/test_gamecards.py. The raw tags stay searchable (gamesearch keeps them in the row); a card only shows words."""
 import re
 
+from .core import changemark
+
 MINUS = "−"
 # a leading property of an armour, shield or jewel row: "Armour 45 Evasion 10 Block 26 Movement Speed -500"
 PROP_LABELS = ("Energy Shield", "Movement Speed", "Armour", "Evasion", "Block", "Ward", "Spirit")
@@ -179,6 +181,11 @@ def _db_card(it, cls):
     # a line that only repeats the properties ("Dynamo → Shrine → ..." under Tier 1..4) is noise
     tiers = [str(v) for l, v in props if l.startswith("Tier ")]
     lines = [x for x in lines if not (tiers and "→" in x and all(v in x for v in tiers))]
+    if it.get("also_t"):                                   # r221 owner: the same item's words from Game Search's own data
+        _p, _r, more, quiet = parse_text(it["also_t"])
+        have = (it.get("t") or "").lower()
+        lines += [x for x in more + quiet if x.lower() not in have and x not in lines]
+    lines += [x for x in it.get("ul") or () if x not in lines]     # a rune's prefixes and suffixes, Kolr's Hunt
     chips = []
     for w in dict.fromkeys(x.strip() for x in (it.get("k") or "").split(",")):
         if not w or _HIDDEN.search(w) or w.lower() in (cls.lower(),) + tuple(cls.lower().split()):
@@ -189,7 +196,8 @@ def _db_card(it, cls):
     return {"kind": cls, "props": props, "req": "", "lines": lines, "muted": [], "chips": chips, "db": True}
 
 
-CHANGE_MARK = {"changed": "~ Changed:", "new": "+ New:", "removed": "− Removed:"}
+CHANGE_MARK = {"changed": changemark.say("changed", "Changed:"), "new": changemark.say("added", "New:"),
+               "removed": changemark.say("removed", "Removed:")}
 
 
 def _change_card(it, cls):
@@ -201,13 +209,36 @@ def _change_card(it, cls):
     status = it.get("chg_status") or "Changed"
     lo, ln = it.get("labels") or (ov, nv)
     if status == "Removed":                               # A51: its card as it was, under the patch that removed it
-        lines = [f"Not in the {nv} game files."] + [was for _k, _now, was in it.get("chg") or [] if was]
+        lines = [f"Removed in {short(nv)}"] + [was for _k, _now, was in it.get("chg") or [] if was]
     # r75 owner: Old vs New side by side (Settings off by default) - each patch under its league's name
     old = [was for kind, _now, was in it.get("chg") or [] if was] or ["—"]
     new = [now for _kind, now, _was in it.get("chg") or [] if now] or ["—"]
     return {"kind": f"{cls} · {status} in {ln}", "props": [], "req": "", "lines": lines,
             "muted": [f"Compared with {lo}."], "chips": [status], "db": False,
             "cols": (lo, old if status != "New" else ["—"], ln, new if status != "Removed" else ["—"])}
+
+
+def _kind(it, cls, tags):
+    """A row's kind in words, from the game's class: 'StackableCurrency' -> 'Stackable Currency'."""
+    if it.get("g") == "Unique Items":                         # the text only said "Unique <class>": that is the kind
+        return f"Unique {KIND_WORDS.get(cls, cls)}"
+    if "radius_jewel" in tags:
+        return "Radius Jewel"                                 # 3.0.6: Time-Lost jewels say so in words, not tag chips
+    return humanize(cls) if cls and " " not in cls and "(" not in cls else KIND_WORDS.get(cls, cls)
+
+
+def kind_words(it):
+    """r225: the kind tags a row shows, as Game Search finds them when typed: ['Atlas Tree', 'Small Passive']."""
+    from .core.gs_rowhead import pill_word
+    cls = it.get("c") or ""
+    if it.get("db") or it.get("chg") is not None:
+        out = [cls] if cls else []
+    else:
+        out = [_kind(it, cls, [x.strip() for x in (it.get("k") or "").split(",")])]
+    own = pill_word(dict(tuple(p) for p in it.get("props") or () if len(p) == 2).get("Kind") or "")
+    if own and own not in out:
+        out.append(own)
+    return [w for w in out if w]
 
 
 def card(it):
@@ -224,18 +255,16 @@ def card(it):
     else:
         props, req, lines, muted = parse_text(it.get("t") or "")
         attr = attribute(tags)
-        kind = humanize(cls) if cls and " " not in cls and "(" not in cls else KIND_WORDS.get(cls, cls)
-        if "radius_jewel" in tags:
-            kind = "Radius Jewel"                             # 3.0.6: Time-Lost jewels say so in words, not tag chips
+        kind = _kind(it, cls, tags)
         if it.get("g") == "Unique Items":                     # the text only said "Unique <class>": that is the kind
-            kind = f"Unique {KIND_WORDS.get(cls, cls)}"
-            lines = [x for x in lines if x != f"Unique {cls}"] + list(it.get("ul") or [])
+            says = it.get("ul_says") or {}                    # A134 owner: Mageblood's "Legacy of Topaz" with its bonus
+            lines = [x for x in lines if x != f"Unique {cls}"] + [says.get(x, x) for x in it.get("ul") or []]
         elif it.get("ul"):                                    # a rune's prefixes and suffixes, Kolr's Hunt
             lines = list(lines) + list(it["ul"])
         if it.get("changed_in"):                             # r75 owner: flagged on its own entry too
             muted = list(muted) + [f"Changed in {it['changed_in']}"]
         if it.get("gone"):                                   # kept by tools/update_game_data.py, never removed
-            muted = list(muted) + [f"Not in the {it['gone']} files"]
+            muted = list(muted) + [f"Removed in {short(it['gone'])}"]
         elif it.get("added"):
             muted = list(muted) + [f"New in {it['added']}"]
         c = {"kind": kind + (f" · {attr}" if attr else ""), "props": props, "req": req, "lines": lines, "muted": muted,
@@ -245,8 +274,33 @@ def card(it):
             c["chips"] = c["chips"][:3]
         if it.get("a"):                                       # an anoint: its Liquid Emotions, not the search words
             c["chips"] = list(dict.fromkeys(it["a"]))
+    if len(it.get("was") or ()) > 1:                      # one old name is on the first line, core/gs_sections.py
+        c["muted"] = list(c["muted"]) + [f"Renamed from {', '.join(it['was'])}"]
     it["_card"] = c
     return c
+
+
+def short(version):
+    """"1.0.0.3" -> "1.0", the patch as the categories say it."""
+    from .gamesnap import short as patch
+    return patch(version)
+
+
+def matches(text, terms):
+    """Where the search words are in a text -> [(start, end)], in order, none overlapping."""
+    low, found = text.lower(), []
+    for t in terms:
+        i = low.find(t) if t else -1
+        while i >= 0:
+            found.append((i, i + len(t)))
+            i = low.find(t, i + len(t))
+    out = []
+    for a, b in sorted(found):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(b, out[-1][1]))
+        else:
+            out.append((a, b))
+    return out
 
 
 def segments(text):

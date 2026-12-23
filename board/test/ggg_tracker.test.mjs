@@ -98,6 +98,13 @@ r = await b.api.gggCheck({});
 assert.equal(r.added, 0, "the same posts again add nothing");
 assert.equal(notes(b).length, 4);
 
+// a hidden post is still in the feed every hour: it stays off the list, and the same patch posted later comes in
+b = board(ok(RSS));
+b.meta.set("patch_hidden", JSON.stringify([{ url: C + "1", title: "1.0.1 Patch Notes", until: 1798000000 }]));
+r = await b.api.gggCheck({});
+assert.equal(r.added, 2);
+assert.ok(!notes(b).some((n) => n.title === "1.0.1 Patch Notes"));
+
 for (const [why, answer] of [["a 404", ok("", 404)], ["a 429", ok("", 429)], ["a 500", ok("", 500)],
   ["a timeout", new Error("timed out")], ["a broken feed", ok("<rss><channel><item><title>1.0.9 Patch Notes")]]) {
   b = board(answer);

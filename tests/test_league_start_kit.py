@@ -179,7 +179,9 @@ class DataJob(unittest.TestCase):
     KEPT = {"uniquedata.json", "gamedb.json", "gamedata.json", "mapdata.json", "bossdata.json", "anointdata.json",
             "searchdata.json", "cxnames.json"}     # 11 Dec: built from RePoE in the job, rows kept and marked
     WHOLE = {"learnedmods.json"}                   # the board's list of player-found mods, written whole each run
-    COUNTED = {"modlists.json", "regexdata.json", "tierdata.json", "trialdata.json"}   # a mod the game dropped can't roll
+    COUNTED = {"modlists.json", "regexdata.json", "tierdata.json", "trialdata.json",   # a mod the game dropped can't roll
+               "passivedata.json", "atlasdata.json", "mapmoddata.json",
+               "socketdata.json"}   # A125: a node the tree dropped stays as a gone row in gamedb.json
 
     def job_files(self):
         import update_game_data as U
@@ -195,8 +197,9 @@ class DataJob(unittest.TestCase):
     def test_the_bundled_files_still_read(self):
         """A shape change in a bundled file would turn the job's keep step into a quiet no-op."""
         U, names = self.job_files()
+        from soe2.core.datafiles import repo_file
         for name in sorted(names - self.WHOLE):
-            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+            with open(repo_file(ROOT, name), encoding="utf-8") as f:
                 self.assertTrue(U.items(name, json.load(f)), f"{name}: the job reads no items from it")
 
     def test_a_dropped_item_comes_back_marked(self):
@@ -206,7 +209,8 @@ class DataJob(unittest.TestCase):
                 old = json.load(f)
             key = next(iter(U.items(name, old)))
             new = copy.deepcopy(old)
-            self.assertEqual(U.keep_missing(name, old, self._drop(U, name, new, key), "9.9.9"), 1, name)
+            told = U.keep_missing(name, old, self._drop(U, name, new, key), "9.9.9")
+            self.assertEqual(len(told), 0 if name == "cxnames.json" else 1, name)    # A133: a bare name is kept, not told
             self.assertIn(key, U.items(name, new), name)
 
     @staticmethod

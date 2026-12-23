@@ -11,7 +11,7 @@ os.environ["HOME"] = os.environ["APPDATA"] = tempfile.mkdtemp(prefix="soe2-linkc
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from soe2 import features as FEAT  # noqa: E402
 from soe2 import gamelog, migrations  # noqa: E402
-from soe2.config import SETTINGS  # noqa: E402
+from soe2.config import SETTINGS, P  # noqa: E402
 from soe2.core import linkcatch as LC  # noqa: E402
 from soe2.helpers import linkcatch_win as LCW  # noqa: E402
 
@@ -45,6 +45,9 @@ class FakeApp:
 def fresh():
     SETTINGS.pop(LC.SETTING, None)
     SETTINGS.pop("beta_ask_never", None)
+    for path in (P(LC.HISTORY_FILE), P(LC.HISTORY_FILE) + ".bad"):
+        if os.path.exists(path):
+            os.remove(path)                      # this test run's own temp data folder
 
 
 class OffByDefault(unittest.TestCase):
@@ -390,7 +393,7 @@ class BoxOnTheOverlay(unittest.TestCase):
         sites = [s["site"].cget("text") for s in self.shown()]
         self.assertEqual(sites, [f"site{i}.com ↗" for i in (6, 5, 4, 3, 2)])
 
-    def test_the_x_closes_it_until_the_next_new_link(self):
+    def test_the_x_closes_it_and_a_new_link_leaves_it_closed(self):
         LCW.catch(self.app, self.link("claude.ai"))
         box = self.app._lc_box
         box.w._close()
@@ -400,7 +403,7 @@ class BoxOnTheOverlay(unittest.TestCase):
         self.assertEqual(box.w.state(), "withdrawn", "stays closed")
         LCW.catch(self.app, self.link("filterblade.xyz"))
         self.assertIs(self.app._lc_box, box)
-        self.assertTrue(box.shown())
+        self.assertFalse(box.shown(), "owner, 23 Dec 2026: it opens by itself once ever")
         self.assertEqual(box.slots[0]["site"].cget("text"), "filterblade.xyz ↗")
 
     def test_a_click_opens_the_link(self):
@@ -445,6 +448,274 @@ class BoxOnTheOverlay(unittest.TestCase):
             self.assertEqual(LB.spot(self.app), (300, 200))
         with mock.patch.object(LB, "_game_screen", return_value="1920x1080"):
             self.assertEqual(LB.spot(self.app), (int(1920 * 0.72), int(1080 * 0.12)), "another screen: its own spot")
+
+
+def link(url, channel="Global"):
+    return {"channel": channel, "links": [(url, url)]}
+
+
+class History(unittest.TestCase):
+    """Owner, 21 Dec: one continuous list, saved on the PC, and the box over the game pops up only for a new link."""
+
+    def setUp(self):
+        fresh()
+        LC.cfg()["on"] = True
+        self.popped = mock.patch("soe2.helpers.linkcatch_box.new_links").start()
+        self.refreshed = mock.patch("soe2.helpers.linkcatch_box.refresh").start()
+
+    def tearDown(self):
+        mock.patch.stopall()
+
+    def test_saved_and_loaded_after_a_restart(self):
+        LCW.catch(FakeApp(), link("https://a.example.com", "Trade"))
+        LCW.catch(FakeApp(), link("https://b.example.com"))          # a new app: it reads the saved list first
+        rows = LCW.caught(FakeApp()).rows
+        self.assertEqual([r["url"] for r in rows], ["https://a.example.com", "https://b.example.com"])
+        self.assertEqual(rows[0]["channel"], "Trade")
+        self.assertEqual(rows[0]["site"], "a.example.com")
+        self.assertIsInstance(rows[0]["ts"], float)
+
+    def test_the_cap_drops_the_oldest(self):
+        c = LC.Caught()
+        for i in range(LC.MAX + 20):
+            c.add(f"https://s{i}.example.com", f"https://s{i}.example.com", "Global", ts=i)
+        self.assertEqual(LC.MAX, 500)
+        self.assertEqual(len(c.rows), 500)
+        self.assertEqual(c.rows[0]["url"], "https://s20.example.com")
+        again = LC.Caught()
+        again.load(c.saved())
+        self.assertEqual(len(again.rows), 500)
+        small = LC.Caught(most=3)
+        small.load(c.saved())
+        self.assertEqual([r["url"] for r in small.rows][-1], f"https://s{LC.MAX + 19}.example.com")
+        self.assertEqual(len(small.rows), 3)
+
+    def test_a_repeat_moves_to_the_top_and_keeps_its_count(self):
+        app = FakeApp()
+        for u in ("https://a.example.com", "https://b.example.com", "https://a.example.com"):
+            LCW.catch(app, link(u))
+        rows = LCW.caught(FakeApp()).rows
+        self.assertEqual([r["url"] for r in rows], ["https://b.example.com", "https://a.example.com"], "newest last")
+        self.assertEqual(rows[-1]["count"], 2, "the count is saved too")
+
+    def test_no_name_is_saved(self):
+        app = FakeApp()
+        LCW.catch(app, gamelog.parse(GLOBAL)[2])
+        LCW.catch(app, gamelog.parse(TRADE_WHISPER)[2])
+        with open(P(LC.HISTORY_FILE), encoding="utf-8") as f:
+            text = f.read()
+        for name in ("SomePlayer", "Buyer", "GLD"):
+            self.assertNotIn(name, text)
+        saved = LC.Caught()
+        saved.rows = [dict(LCW.caught(app).rows[0], who="SomePlayer", account="Acct")]
+        self.assertEqual(set(saved.saved()["rows"][0]), set(LC.SAVED_FIELDS))
+        loaded = LC.Caught()
+        loaded.load({"rows": [{"url": "https://x.example.com", "ts": 1, "count": 1, "who": "SomePlayer"}]})
+        self.assertNotIn("who", loaded.rows[0])
+
+    def test_a_broken_file_fails_soft(self):
+        with open(P(LC.HISTORY_FILE), "w", encoding="utf-8") as f:
+            f.write("{not json")
+        app = FakeApp()
+        self.assertEqual(LCW.caught(app).rows, [])
+        self.assertTrue(os.path.exists(P(LC.HISTORY_FILE) + ".bad"), "the broken file is kept aside, not lost")
+        LCW.catch(app, link("https://a.example.com"))
+        self.assertEqual(len(LCW.caught(FakeApp()).rows), 1)
+        bad = LC.Caught()
+        skipped = bad.load({"rows": [None, {"url": "ftp://x"}, {"url": "https://ok.example.com", "ts": "x"},
+                                     {"url": "https://ok.example.com", "ts": 5, "count": 2, "channel": "Nope"}]})
+        self.assertEqual(skipped, 3)
+        self.assertEqual(bad.rows[0]["channel"], "")
+        self.assertEqual(LC.Caught().load(["not", "a", "dict"]), 1)
+
+    def test_the_box_pops_up_only_for_a_new_link(self):
+        app = FakeApp()
+        LCW.catch(app, link("https://a.example.com"))
+        self.assertEqual(self.popped.call_count, 1, "a new link")
+        LCW.catch(app, link("https://a.example.com"))
+        self.assertEqual(self.popped.call_count, 1, "a repeat: no pop-up")
+        self.assertEqual(self.refreshed.call_count, 1, "a repeat moves up in place")
+        restarted = FakeApp()
+        LCW.caught(restarted)
+        self.assertEqual(self.popped.call_count, 1, "loading the history: no pop-up")
+        LCW.catch(restarted, link("https://a.example.com"))
+        self.assertEqual(self.popped.call_count, 1, "a link already in the history: no pop-up")
+        LCW.catch(restarted, link("https://new.example.com"))
+        self.assertEqual(self.popped.call_count, 2)
+
+    def test_clear_empties_the_list_and_the_file(self):
+        app = FakeApp()
+        LCW.catch(app, link("https://a.example.com"))
+        LCW.clear_history(app)
+        self.assertEqual(LCW.caught(app).rows, [])
+        self.assertEqual(LCW.caught(FakeApp()).rows, [], "cleared after a restart too")
+
+    def test_the_time_shows_the_day_for_older_links(self):
+        import time
+        now = time.mktime((2026, 12, 21, 15, 0, 0, 0, 0, -1))
+        self.assertEqual(LCW.when(now - 3600, now), "14:00")
+        self.assertEqual(LCW.when(now - 86400, now), "Dec 20 15:00")
+
+
+class HistoryWindow(unittest.TestCase):
+    def setUp(self):
+        import tkinter as tk
+        try:
+            self.root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.root.withdraw()
+        fresh()
+        LC.cfg()["on"] = True
+        self.popped = mock.patch("soe2.helpers.linkcatch_box.new_links").start()
+
+    def tearDown(self):
+        mock.patch.stopall()
+        self.root.destroy()
+
+    def test_opens_with_the_history_newest_first_and_no_pop_up(self):
+        old = FakeApp()
+        LCW.catch(old, link("https://a.example.com"))
+        LCW.caught(old).rows[0]["ts"] = 1000.0
+        LCW.save_history(old)
+        LCW.catch(old, link("https://b.example.com"))
+        self.popped.reset_mock()
+        app = FakeApp()
+        app.root = self.root
+        win = LCW.open_window(app)
+        self.popped.assert_not_called()
+        tv = win.tv
+        sites = [tv.set(i, "site") for i in tv.get_children()]
+        self.assertEqual(sites, ["b.example.com", "a.example.com"], "newest first")
+        LCW.catch(app, link("https://a.example.com"))
+        self.assertIs(win.tv, tv)
+        self.assertEqual([tv.set(i, "site") for i in tv.get_children()], ["a.example.com", "b.example.com"],
+                         "a repeat moves to the top in place")
+        self.popped.assert_not_called()
+
+    def test_clear_from_the_right_click_menu_keeps_the_widgets(self):
+        app = FakeApp()
+        app.root = self.root
+        win = LCW.open_window(app)
+        LCW.catch(app, link("https://a.example.com"))
+        tv, button, empty = win.tv, win.open_b, win.empty
+        first = tv.get_children()[0]
+        tv.selection_set(first)
+        acts = win.menu_actions(tv.selection())
+        from soe2 import listkit
+        blocks = listkit.menu_blocks(acts)
+        self.assertEqual([a[0] for a in blocks["top"]], [LC.WORDS["open"]])
+        self.assertEqual([a[0] for a in blocks["remove"]], [LC.WORDS["clear"]], "Clear goes with the remove lines")
+        with mock.patch("soe2.ui.askbox.ask") as ask:
+            win.ask_clear()
+        yes = ask.call_args[0][2][0]
+        self.assertEqual(yes[0], LC.WORDS["clear_yes"])
+        yes[1]()
+        self.root.update_idletasks()
+        self.assertIs(win.tv, tv)
+        self.assertIs(win.open_b, button)
+        self.assertIs(win.empty, empty)
+        self.assertEqual(tv.get_children(), ())
+        self.assertTrue(empty.winfo_manager(), "the empty state shows in place")
+        self.assertTrue(button.instate(["disabled"]))
+
+
+    def menu_labels(self, app, tv, y):
+        """The right-click menu list_menu shows at this height of the list: [(label, enabled)]."""
+        from soe2 import listkit
+        made = []
+        real = listkit._menu
+
+        def keep(w):
+            made.append(real(w))
+            return made[-1]
+
+        class E:
+            widget, x, x_root, y_root = tv, 5, 0, 0
+        E.y = y
+        with mock.patch("tkinter.Menu.tk_popup", lambda *a, **k: None), mock.patch.object(listkit, "_menu", keep):
+            listkit.list_menu(app, E)
+        m = made[-1]
+        return [(m.entrycget(i, "label"), str(m.entrycget(i, "state")) == "normal")
+                for i in range(m.index("end") + 1) if m.type(i) == "command"]
+
+    def menu_app(self):
+        app = FakeApp()
+        app.root = self.root
+        app.lists = {}
+        app.list_register = lambda key, tree, delete=None, multi=True: (
+            tree.configure(selectmode="extended" if multi else "browse"), app.lists.update({key: (tree, delete)}))
+        app.listkit_owner = lambda tree: next(((k, d) for k, (t, d) in app.lists.items() if t is tree), (None, None))
+        app.can_undo = lambda key: False
+        return app
+
+    def test_r223_full_right_click_menu_in_the_one_order(self):
+        """r223 owner: Clear history works; the menu needs Delete for single links too."""
+        app = self.menu_app()
+        win = LCW.open_window(app)
+        LCW.catch(app, link("https://a.example.com"))
+        LCW.catch(app, link("https://b.example.com"))
+        self.root.update()
+        tv = win.tv
+        first = tv.get_children()[0]
+        x, y, _w, h = tv.bbox(first)
+        got = self.menu_labels(app, tv, y + h // 2)
+        self.assertEqual([lab for lab, _on in got],
+                         [LC.WORDS["open"], "Copy", "Copy every row", "Select all", "Undo", LC.WORDS["clear"], "Delete"])
+        self.assertTrue(dict(got)["Delete"])
+        self.assertTrue(dict(got)["Select all"], "every link can be picked")
+        self.assertEqual(tv.selection(), (first,), "the row under the mouse is picked")
+
+    def test_r223_right_click_on_empty_space_offers_clear_history(self):
+        app = self.menu_app()
+        win = LCW.open_window(app)
+        LCW.catch(app, link("https://a.example.com"))
+        self.root.update()
+        tv = win.tv
+        tv.selection_remove(*tv.selection())
+        got = dict(self.menu_labels(app, tv, tv.winfo_height() - 2))
+        self.assertTrue(got[LC.WORDS["clear"]], "empty space still offers Clear history")
+        self.assertFalse(got[LC.WORDS["open"]])
+        self.assertFalse(got["Delete"])
+
+    def test_r223_copy_puts_the_link_on_the_clipboard(self):
+        from soe2 import listkit
+        app = self.menu_app()
+        win = LCW.open_window(app)
+        LCW.catch(app, link("https://a.example.com/x"))
+        LCW.catch(app, link("https://b.example.com"))
+        tv = win.tv
+        tv.selection_set(tv.get_children())
+        self.assertTrue(listkit.copy_rows(tv))
+        self.assertEqual(sorted(self.root.clipboard_get().split("\n")), ["https://a.example.com/x", "https://b.example.com"])
+
+    def test_r223_delete_removes_the_picked_links_in_place_and_from_the_file(self):
+        app = self.menu_app()
+        win = LCW.open_window(app)
+        for u in ("https://a.example.com", "https://b.example.com", "https://c.example.com"):
+            LCW.catch(app, link(u))
+        tv, button, empty = win.tv, win.open_b, win.empty
+        keep = {tv.set(i, "site"): i for i in tv.get_children()}
+        tv.selection_set([keep["a.example.com"], keep["c.example.com"]])
+        self.assertTrue(button.instate(["disabled"]), "Open needs exactly one link")
+        _key, delete = app.listkit_owner(tv)
+        delete(tv.selection())
+        self.root.update_idletasks()
+        self.assertIs(win.tv, tv)
+        self.assertIs(win.open_b, button)
+        self.assertIs(win.empty, empty)
+        self.assertEqual(tv.get_children(), (keep["b.example.com"],), "the other row stays, never rebuilt")
+        self.assertEqual([r["site"] for r in LCW.caught(FakeApp()).rows], ["b.example.com"], "gone after a restart")
+
+
+class CaughtRemove(unittest.TestCase):
+    def test_remove_takes_only_the_given_rows(self):
+        c = LC.Caught()
+        a, _n = c.add("a.example.com", "https://a.example.com", "Global", ts=1)
+        b, _n = c.add("b.example.com", "https://b.example.com", "Global", ts=2)
+        self.assertEqual(c.remove([a["id"], "nope"]), 1)
+        self.assertEqual(c.rows, [b])
+        self.assertEqual(c.remove([]), 0)
 
 
 class BoxRows(unittest.TestCase):

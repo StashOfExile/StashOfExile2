@@ -427,10 +427,11 @@ def writer(path=None):
     import shlex
     import shutil
     import sys
+    from .core.appimage import running_file
     path = path or sock_path()
     if shutil.which("socat"):
         return f"echo {{line}} | socat - UNIX-CONNECT:{path}"
-    me = [sys.executable] if getattr(sys, "frozen", False) else \
+    me = [running_file() or sys.executable] if getattr(sys, "frozen", False) else \
         [sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stashofexile2.py")]
     if not all(os.path.exists(p) for p in me):
         return None
@@ -442,7 +443,8 @@ def key_command(key="Ctrl+Shift+R"):
     "StashOfExile2 --key" only exists for the built app; run from source it is python and the script's path."""
     import shlex
     import sys
-    me = [sys.executable] if getattr(sys, "frozen", False) else \
+    from .core.appimage import running_file
+    me = [running_file() or sys.executable] if getattr(sys, "frozen", False) else \
         [sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stashofexile2.py")]
     return " ".join(shlex.quote(p) for p in me) + " --key " + shlex.quote(key)
 

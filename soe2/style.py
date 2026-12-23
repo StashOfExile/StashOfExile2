@@ -682,6 +682,30 @@ def autowrap(label, pad=0, minw=160, justify="left"):
     return label
 
 
+def shown_while(var, *widgets):
+    """A switch's own fields: packed while the switch is on, out of sight while it is off, back in the same place.
+    Call it once, after the row is built. widgets: packed side by side or one under the other, in one parent."""
+    kids = widgets[0].master.pack_slaves()
+    after = [w for w in kids[kids.index(widgets[-1]) + 1:]]
+    spots = [(w, {k: v for k, v in w.pack_info().items() if k != "in"}) for w in widgets]
+
+    def paint(*_a):
+        try:
+            if not var.get():
+                for w in widgets:
+                    w.pack_forget()
+                return
+            nxt = next((w for w in after if w.winfo_exists() and w.winfo_manager() == "pack"), None)
+            for w, info in spots:
+                if not w.winfo_manager():
+                    w.pack(**info, **({"before": nxt} if nxt is not None else {}))
+        except tk.TclError:
+            buglog.caught()                                   # the page went away with its variable still set
+    var.trace_add("write", paint)
+    paint()
+    return paint
+
+
 def flowify(row, vgap=6):
     """2.98.0: turn a row of side-by-side widgets (pack side=left / right) into one that wraps when the window is
     too narrow - each child keeps its order, padding, right-alignment and stretch (expand=True takes the rest of
@@ -1554,7 +1578,7 @@ class SegBar(tk.Frame):
             text = soft.rgb(self, t.c("text_muted"))
             ink = soft.rgb(self, t.c("text"))
             lk = soft.secondary_looks(text, under, ink, ink=ink)
-            on, on_ink = soft.segment_picked(soft.rgb(self, t.c("selection")), soft.rgb(self, t.c("selection_text")),
+            on, on_ink = soft.segment_picked(soft.rgb(self, t.c("selection")), soft.rgb(self, t.c("selection_text", "#ffffff")),
                                              lk["n"][0])
             hx = soft.hexc
             return {"edge": hx(lk["n"][1]), "off": hx(lk["n"][0]), "off_hover": hx(lk["h"][0]),
@@ -1797,6 +1821,18 @@ def wheel_scrolls(target, host):
     return host
 
 
+def scroll_region(cv, inner):
+    """What a canvas page scrolls over: all of `inner`, and never less than the canvas itself. A page shorter than its
+    window could be pushed down by the scroll bar and stay there, with a blank gap at the top (owner, 23 Dec 2026)."""
+    try:
+        h = max(inner.winfo_height() if inner.winfo_ismapped() else inner.winfo_reqheight(), cv.winfo_height())
+        cv.configure(scrollregion=(0, 0, max(inner.winfo_width(), 1), h))
+        if h <= cv.winfo_height():                           # it all fits: back at the top
+            cv.yview_moveto(0)
+    except tk.TclError:
+        buglog.caught()
+
+
 class ScrollArea(tk.Frame):
     """A frame whose content scrolls up and down (scroll bar + mouse wheel) when it is taller than the window
     (2.0 beta 14: Settings). Put the content in .inner; it is always as wide as the area.
@@ -1815,7 +1851,10 @@ class ScrollArea(tk.Frame):
         self.inner = tk.Frame(self.canvas, bg=bg)
         self._win = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.canvas.bind("<Configure>", self._canvas_cfg)
-        self.inner.bind("<Configure>", lambda e: self.canvas.configure(scrollregion=(0, 0, e.width, e.height)))
+        self.inner.bind("<Configure>", lambda e: scroll_region(self.canvas, self.inner))   # resize-ok: sets the scroll region only
+        # A page that got much shorter while it was scrolled down is off the canvas: Tk hides it and says nothing of
+        # its new size, so the view follows here
+        self.inner.bind("<Unmap>", lambda e: e.widget is self.inner and scroll_region(self.canvas, self.inner))
         self._hooked = None
         self._guard = SbGuard()
         self.bind("<Map>", lambda e: self._hook(), add="+")
@@ -1826,6 +1865,7 @@ class ScrollArea(tk.Frame):
         if self.min_height:
             opts["height"] = max(e.height, self.min_height)
         self.canvas.itemconfigure(self._win, **opts)
+        scroll_region(self.canvas, self.inner)
 
     def set_min_height(self, px):
         """Change min_height in place, for a page whose content can fold or be dragged shorter."""
