@@ -45,6 +45,45 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.13": {
+        "bugs": "B-3 potential, B-4 potential",
+        "lead": [
+            ("✦", "New", [
+                ("•", "Added every passive to Game Search."),
+                ("•", "Added Atlas passives and Map Modifiers to Game Search."),
+                ("•", "Added search operators to Game Search, such as kind: and OR."),
+                ("•", "Added each map's boss to Map Library."),
+                ("•", "Bug reports and ideas can now be sent from the app."),
+                ("•", "Added notices from the project at the top of Home."),
+                ("•", "Added a portable Windows download."),
+                ("•", "Added a Linux AppImage download."),
+            ]),
+            ("▲", "Improved", [
+                ("•", "Game Search categories are now a tree."),
+                ("•", "Game Search now marks found, renamed and removed items the same way everywhere."),
+                ("•", "Game Search now opens on the newest patch when new game data arrives."),
+                ("•", "Compare now shows uniques and passives as they were each patch."),
+                ("•", "Session now pauses when the game closes."),
+                ("•", "The Session card now has Resume, and closes after 10 minutes."),
+                ("•", "Link Catcher opens by itself only once, and keeps one list of every link."),
+                ("•", "The Session timer now shows on the overlay during the campaign."),
+                ("•", "Calendar events of several days now show as one bar."),
+                ("•", "Twitch Drops on the Calendar now have an end date."),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Well of Souls alert fixed."),
+                ("•", "Potential fix for a bug where Ritual rewards were left without a price."),
+                ("•", "Potential fix for a bug where the price check key stopped working after a keybind change."),
+                ("•", "Potential fix for screen reads on dim, tinted or HDR screens."),
+                ("•", "Potential fix for a bug where the Campaign window could not be moved."),
+                ("•", "Fixed a bug where Game Search listed some items twice."),
+                ("•", "Fixed a bug where removed gems showed as current in Game Search."),
+                ("•", "Fixed a bug where The Copper Citadel and its quest version were listed as one map."),
+                ("•", "Fixed switches that left their settings on screen while off."),
+                ("•", "Potential fix for a bug where new game data did not reach the app."),
+            ]),
+        ],
+    },
     "3.4.12": {
         "bugs": "B-2 potential, S-2 added",
         "lead": [
