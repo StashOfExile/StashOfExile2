@@ -317,8 +317,12 @@ refresh_bundled_data()                       # needs load_json / save_json above
 SETTINGS_NEW = not os.path.exists(P("settings.json"))   # 3.3.2: a first start - logged once by the app
 def keep_old_place(settings, saved, new):
     """12 Dec 2026: the Price check overlay is on for new installs only. An install from before keeps In the app
-    only, even one whose settings never saved these two keys."""
+    only, even one whose settings never saved these two keys. Map Boss too: on for new installs, and an older one
+    that never saved its switch keeps it off."""
     if not new:
+        boss = saved.get("map_boss")
+        boss = boss if isinstance(boss, dict) else {}
+        settings["map_boss"] = {**boss, "on": bool(boss.get("on", False))}
         for k in ("pc_popup", "pc_both"):
             if k not in saved:
                 settings[k] = False
