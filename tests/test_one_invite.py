@@ -9,8 +9,7 @@ sys.path.insert(0, ROOT)
 from soe2 import about_page as A  # noqa: E402
 from soe2.core import notices as N  # noqa: E402
 
-# .github/ is the owner's to change: its line goes in with the release pull request, then leaves this list.
-HISTORY = {"stashofexile2.py", ".github/ISSUE_TEMPLATE/config.yml"}
+HISTORY = {"stashofexile2.py"}
 
 
 class OneInvite(unittest.TestCase):

@@ -1,5 +1,5 @@
-# Dependabot version updates (owner, 2 Dec): weekly, one grouped PR per ecosystem, never auto-merged.
-# Each PR gets a CodeRabbit review and the owner's OK before it merges; pinned versions are on purpose.
+# Dependabot version updates: weekly, one grouped PR per ecosystem. Worm, 16 Dec: a small update merges by itself when
+# the required Checks pass, dependabot-automerge.yml. A major one waits for his OK.
 version: 2
 updates:
   - package-ecosystem: "pip"

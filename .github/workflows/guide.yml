@@ -3,9 +3,10 @@
 name: Campaign guide
 on:
   pull_request:
-    paths: ["campaign.json", "tools/build_guide.py"]
+    paths: ["campaign.json", "data/campaign.json", "tools/build_guide.py"]
   schedule:
     - cron: "17 6 * * 3"
+    - cron: "47 6 * * *"       # A144: the guide's zones against the game files, once a day
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,8 +19,26 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with: {python-version: "3.14.11"}
       - run: python tools/build_guide.py --check
-  learn:
+  watch:
     if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with: {python-version: "3.14.11"}
+      - name: Zones and poe2leveling.com's last change, Worm hears in Discord
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERTS_WEBHOOK: ${{ secrets.ALERTS_WEBHOOK }}
+          ALERTS_PING_ID: ${{ secrets.ALERTS_PING_ID }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          pip install -q "$(grep -i '^requests==' requirements-build.txt || echo requests)"
+          git clone --depth 1 https://github.com/repoe-fork/poe2.git ../repoe
+          python tools/guide_watch.py ../repoe/data --post
+  learn:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 6 * * 3'
     runs-on: ubuntu-latest
     permissions:                     # (only this job opens a pull request)
       contents: write
@@ -34,7 +53,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git diff --quiet campaign.json && exit 0
+          git diff --quiet data/campaign.json campaign.json && exit 0
           b="guide-$(date +%Y%m%d)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

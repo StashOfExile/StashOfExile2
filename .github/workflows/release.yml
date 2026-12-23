@@ -70,10 +70,10 @@ jobs:
         run: >
           python -m PyInstaller --noconfirm --clean --onefile --windowed --name StashOfExile2 --icon stashofexile2.ico
           --collect-submodules soe2
-          --add-data "modlists.json;." --add-data "gamedata.json;." --add-data "uniquedata.json;." --add-data "snapshots;snapshots" --add-data "regexdata.json;."
-          --add-data "default_rules.json;." --add-data "searchdata.json;." --add-data "anointdata.json;." --add-data "cxnames.json;." --add-data "gamedb.json;." --add-data "gamedb_hide.json;." --add-data "atlasmasters.json;." --add-data "moneymakers.json;." --add-data "mapdata.json;." --add-data "bossdata.json;." --add-data "weightdata.json;." --add-data "campaign.json;." --add-data "crafthelper.json;." --add-data "tierdata.json;." --add-data "themes;themes" --add-data "stashofexile2.ico;." --add-data "data\atlas_trees;data\atlas_trees" --add-data "data\unique_map_tips.json;data"
+          --add-data "data\modlists.json;data" --add-data "data\gamedata.json;data" --add-data "data\uniquedata.json;data" --add-data "snapshots;snapshots" --add-data "data\regexdata.json;data"
+          --add-data "data\default_rules.json;data" --add-data "data\searchdata.json;data" --add-data "data\anointdata.json;data" --add-data "data\cxnames.json;data" --add-data "data\gamedb.json;data" --add-data "data\gamedb_hide.json;data" --add-data "data\atlasmasters.json;data" --add-data "data\moneymakers.json;data" --add-data "data\mapdata.json;data" --add-data "data\bossdata.json;data" --add-data "data\weightdata.json;data" --add-data "data\campaign.json;data" --add-data "data\crafthelper.json;data" --add-data "data\tierdata.json;data" --add-data "themes;themes" --add-data "stashofexile2.ico;." --add-data "data\atlas_trees;data\atlas_trees" --add-data "data\unique_map_tips.json;data"
           --add-data "soe2\sekhemas.json;soe2" --add-data "soe2\cleanwords.json;soe2" --add-data "soe2\fonts;soe2\fonts" --add-data "soe2\sounds;soe2\sounds" --hidden-import pystray._win32 --hidden-import PIL._tkinter_finder
-          --hidden-import cv2 --hidden-import mss --hidden-import numpy --collect-submodules winrt stashofexile2.py
+          --hidden-import cv2 --hidden-import mss --hidden-import numpy --hidden-import nacl.signing --hidden-import _cffi_backend --collect-submodules winrt stashofexile2.py
 
       # 3.0.6 (an installer too, with the portable option kept): Setup-StashOfExile2-<version>.exe -
       # per user (no admin), Start menu, Settings > Apps, uninstaller (installer/StashOfExile2.iss). Its name doesn't
@@ -112,8 +112,9 @@ jobs:
         run: |
           V="${{ steps.ver.outputs.version }}"
           cp dist/StashOfExile2.exe StashOfExile2.exe
+          cp dist/StashOfExile2.exe "Portable-StashOfExile2-$V.exe"
           cp "dist/Setup-StashOfExile2-$V.exe" "Setup-StashOfExile2-$V.exe"
-          sha256sum StashOfExile2.exe "Setup-StashOfExile2-$V.exe" "StashOfExile2_build_kit_$V.zip" > SHA256SUMS.txt
+          sha256sum StashOfExile2.exe "Setup-StashOfExile2-$V.exe" "Portable-StashOfExile2-$V.exe" "StashOfExile2_build_kit_$V.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           EXE=$(sha256sum StashOfExile2.exe | cut -d' ' -f1)
           ZIP=$(sha256sum "StashOfExile2_build_kit_$V.zip" | cut -d' ' -f1)
@@ -144,6 +145,7 @@ jobs:
           files: |
             dist/StashOfExile2.exe
             dist/Setup-StashOfExile2-*.exe
+            Portable-StashOfExile2-*.exe
             StashOfExile2_build_kit_*.zip
             SHA256SUMS.txt
 
@@ -202,6 +204,25 @@ jobs:
               echo "### Linux"
               echo "\`StashOfExile2-$V-linux.tar.gz\` (built on Ubuntu 24.04; tested on Arch + Hyprland). Install and limits:"
               echo "[linux/README.md](https://github.com/${GITHUB_REPOSITORY}/blob/v$V/linux/README.md)."
+              echo
+              echo "SHA-256: \`$SUM\`"
+            } >> body.md
+            gh release edit "v$V" --notes-file body.md
+          fi
+
+      - name: Build and smoke-run the AppImage
+        run: PYTHON=python SMOKE=1 linux/build_appimage.sh   # pinned appimagetool + runtime, sha256 checked; Xvfb selftest
+
+      - name: Add the AppImage to the release
+        run: |
+          (cd dist && sha256sum "StashOfExile2-$V-x86_64.AppImage" > SHA256SUMS-appimage.txt)
+          gh release upload "v$V" "dist/StashOfExile2-$V-x86_64.AppImage" dist/SHA256SUMS-appimage.txt --clobber
+          SUM=$(cut -d' ' -f1 dist/SHA256SUMS-appimage.txt)
+          gh release view "v$V" --json body -q .body > body.md
+          if ! grep -q "x86_64.AppImage" body.md; then
+            {
+              echo
+              echo "\`StashOfExile2-$V-x86_64.AppImage\`: one file for most distros, built on Ubuntu 24.04."
               echo
               echo "SHA-256: \`$SUM\`"
             } >> body.md

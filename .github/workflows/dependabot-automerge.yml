@@ -1,0 +1,23 @@
+name: Dependency updates
+# Worm, 16 Dec 2026: small dependency updates merge by themselves once the required Checks pass. A major one fails
+# this run on purpose, waits for him, and alerts.yml tells him in Discord.
+on: pull_request
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'StashOfExile/StashOfExile2'
+    runs-on: ubuntu-latest
+    steps:
+      - name: How big is it?
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98  # v3.1.0
+      - name: A major update waits for Worm
+        if: steps.meta.outputs.update-type != 'version-update:semver-minor' && steps.meta.outputs.update-type != 'version-update:semver-patch'
+        run: exit 1
+      - name: A small one merges when Checks pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR"
