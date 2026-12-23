@@ -84,7 +84,6 @@ soe2/favorites_page.py	(no group)
 soe2/favorites_page.py	(their favorites stay, ungrouped)
 soe2/favours.py	no grid of cells at the window's place (score {…}, needs {…})
 soe2/favours_page.py	learned the picture of {…} (cell {…},{…})
-soe2/favours_page.py	window read: {…} cells hold items, {…} known ({…} as a copy of another) -
 soe2/favours_page.py	{…} ({…})
 soe2/feed_page.py	{…} ({…}): {…} mods, {…} the Mod Book can learn.
 soe2/feed_page.py	{…} mod(s) became High.

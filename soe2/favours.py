@@ -536,6 +536,49 @@ def twins(known, unknown):
     return out
 
 
+def _whole(img, grid, r, c):
+    x, y, w, h = cell_rect(grid, r, c)
+    return img[max(0, y):y + h, max(0, x):x + w]
+
+
+def look_near(img, grid, r, c, refs, n=2):
+    """The closest of poe.ninja's pictures for a cell, for the log -> [(score, name)]."""
+    lk, cell = getattr(refs, "looks", None), _whole(img, grid, r, c)
+    return lk.rank(cell, n) if lk is not None and len(lk) and cell.size else []
+
+
+def look_twins(img, grid, r, c, refs):
+    """The items poe.ninja's pictures can't tell apart for a cell (two essences in one color) -> [names] or []."""
+    from . import mapprofit as MP
+    cell = _whole(img, grid, r, c)
+    return MP.look_alike(cell, refs) if cell.size else []
+
+
+def find_dim(img, grid, occ, refs):
+    """B-4, a player on 3.4.12: an Omen of Sinistral Annulment got no tag. occupied() asks for a clearly blue or red
+    backing, and the game dims a reward: at 35% brightness it saw 2 of 28 omens, and it missed Omen of Chance at full
+    brightness. So the cells it calls empty are compared with poe.ninja's pictures too: a reward still scores the
+    same dimmed, and an empty cell matches nothing. -> [(row, column, name, score)]"""
+    from . import mapprofit as MP
+    out = []
+    if getattr(refs, "looks", None) is None or not len(refs.looks):
+        return out
+    for r in range(ROWS):
+        for c in range(COLS):
+            if (r, c) in occ:
+                continue
+            cell = _whole(img, grid, r, c)
+            if not cell.size or float(cell.std()) < DIM_STD:
+                continue
+            name = MP.look_match(cell, refs)
+            if name:
+                out.append((r, c, name, refs.looks.rank(cell, 1)[0][0]))
+    return out
+
+
+DIM_STD = 1.5                      # a cell this flat holds nothing: not compared
+
+
 def single_cells(occ):
     """Cells that could be a 1-cell item. The grid fills column by column from the top-left, so a big item's cells
     can't be told apart from small ones here - every occupied cell is tried; a big item's pieces match nothing."""
@@ -933,12 +976,10 @@ def art_urls(parts=None):
         except Exception:
             parts = None
     icons = unique_icons(parts)
-    urls = set(GA.missing(ninja_items(parts)))
-    for n in priced_uniques(parts=parts):
-        u = GA.url(icons.get(n))
-        if u and GA.cache_file(u) is None:
-            urls.add(u)
-    return sorted(urls)
+    first = GA.missing(ninja_items({k: v for k, v in (parts or {}).items() if k == "Ritual"}))    # omens first
+    urls = first + [u for u in GA.missing(ninja_items(parts)) if u not in set(first)]
+    more = {GA.url(icons.get(n)) for n in priced_uniques(parts=parts)} - {None} - set(urls)
+    return urls + sorted(u for u in more if GA.cache_file(u) is None)
 
 
 def find_stars(img, grid, cells, refs):
