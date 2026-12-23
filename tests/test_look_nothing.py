@@ -65,7 +65,7 @@ class Base(unittest.TestCase):
         SR.SAID[0] = lambda *a: self.said.append(a)
         SR.USER32[0] = None
         self.saved = {k: SETTINGS.get(k) for k in ("ritual_alert", "remnant", "topup", "map_profit", "temple",
-                                                    "sekhemas", "desecrate")}
+                                                    "sekhemas", "desecrate", "map_boss")}
 
     def tearDown(self):
         SR.reset()

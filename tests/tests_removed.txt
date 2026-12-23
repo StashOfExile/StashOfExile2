@@ -33,3 +33,4 @@ test_update_game_data.test_schedule_daily_then_weekly: the job runs every day (7
 test_campaign.test_keys_follow_the_area_ids: game version 1.0 has no interludes (1487361); test_six_acts_and_no_interlude took over
 test_campaign.test_kingsmarch_is_a_hub: game version 1.0 has no interludes (1487361); test_kingsmarch_is_act_4_again took over
 test_campaign.test_one_interlude_never_closes_another: game version 1.0 has no interludes (1487361); test_acts_close_in_order_and_ask_in_town took over
+test_league_start_kit.test_a_league_still_listed_asks_once: only a picked league asks now; test_a_picked_league_still_listed_asks_once and test_a_player_who_never_picked_moves_with_no_question took over

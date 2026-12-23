@@ -64,11 +64,16 @@ class LeagueRow(unittest.TestCase):
         h.info_card = lambda text, actions=(), **k: cards.append(text)
         h.league_changed = lambda new: A.App.league_changed(h, new)
         h.league_switch = lambda new: A.App.league_switch(h, new)
+        h.league_stay = lambda: A.App.league_stay(h)
+        h.league_moved_note = lambda old, new: A.App.league_moved_note(h, old, new)
+        h.notes_set = lambda *_a: None
+        h.leagues_known = A.App.leagues_known
         h.ev_leagues = lambda leagues: A.App.ev_leagues(h, leagues)
         return h
 
-    def run_start(self, saved, seen, leagues):
+    def run_start(self, saved, seen, leagues, picked=None):
         from soe2.config import SETTINGS
+        SETTINGS.pop("league_picked", None) if picked is None else SETTINGS.__setitem__("league_picked", picked)
         SETTINGS["league"], SETTINGS["market_league"] = saved, saved
         SETTINGS.pop("league_newest", None) if seen is None else SETTINGS.__setitem__("league_newest", seen)
         h = self.host()
@@ -95,14 +100,18 @@ class LeagueRow(unittest.TestCase):
         self.assertEqual((s["league"], s["market_league"], s["league_newest"]), (NEXT, NEXT, NEXT))
         self.assertEqual(h.cards, [], "moved, not asked")
 
-    def test_a_league_still_listed_asks_once(self):
+    def test_a_picked_league_still_listed_asks_once(self):
         listed = TRADE + [OLD]
-        h, s = self.run_start(OLD, OLD, listed)
-        self.assertEqual(s["league"], OLD, "nothing switches without the player's pick")
+        h, s = self.run_start(OLD, OLD, listed, picked=True)
+        self.assertEqual(s["league"], OLD, "a league the player picked stays")
         self.assertEqual(len(h.cards), 1)
         self.assertIn(NEXT, h.cards[0])
-        h2, s = self.run_start(OLD, s["league_newest"], listed)
+        h2, s = self.run_start(OLD, s["league_newest"], listed, picked=True)
         self.assertEqual(h2.cards, [], "Not now never asks again for the same league")
+
+    def test_a_player_who_never_picked_moves_with_no_question(self):
+        h, s = self.run_start(OLD, OLD, TRADE + [OLD])
+        self.assertEqual((s["league"], h.cards), (NEXT, []))
 
     def test_a_new_install_takes_the_new_league_and_asks_nothing(self):
         h, s = self.run_start("", None, TRADE)

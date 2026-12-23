@@ -35,7 +35,7 @@ class Ask(unittest.TestCase):
         self.assertEqual(app.NEW_LEAGUE.format(league=C), "New league: Conquerors of Wraeclast. Switch?")
         src = open(app.__file__, encoding="utf-8").read()
         self.assertIn('[("Switch", lambda n=newest: self.league_switch(n)),', src)
-        self.assertIn('("Not now", lambda: None)], secs=600, ok=False)', src)
+        self.assertIn('("Not now", self.league_stay)], secs=600, ok=False)', src)
 
 
 if __name__ == "__main__":

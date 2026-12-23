@@ -407,8 +407,11 @@ class Engine(threading.Thread):
     def _load_leagues(self):
         """The trade site's league list: once per start, kept on disk for 1 hour (3.0.7: the one automatic request
         at the start, like the other lists). One try: failing or a 429, the saved list, else BUILTIN_LEAGUES - never
-        empty, so Setup and Settings always have a league to pick."""
-        return self._load_leagues_once() or list(BUILTIN_LEAGUES)
+        empty, so Setup and Settings always have a league to pick. leagues_listed: False when it is BUILTIN_LEAGUES,
+        so nobody's league is set from it but a new install's, until the next start gets the real list."""
+        got = self._load_leagues_once()
+        self.leagues_listed = bool(got)
+        return got or list(BUILTIN_LEAGUES)
 
     def _load_leagues_once(self):
         cache = P("trade_leagues.json")

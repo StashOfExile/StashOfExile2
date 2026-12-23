@@ -4,7 +4,7 @@ from the screen. Its one switch: Overlay › Helpers."""
 from .config import SETTINGS
 
 NAME = "Map Boss"
-DEFAULTS = {"on": False}
+DEFAULTS = {"on": True}         # new installs only: config.keep_old_place keeps an older install's off
 
 
 def cfg():
