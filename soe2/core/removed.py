@@ -68,6 +68,8 @@ NO_LONGER = {
                              "Omen of Chaotic Effectiveness"),
         "Keywords & Mechanics": ("Dance with Death", "Danced with Death", "Volatility"),
     },
+    # "combined into a single node named Shaper of Storms"
+    "1.0.1": {"Ascendancy Passives": ("Shaper of Winter",)},
 }
 MODIFIERS = "Modifiers"
 ROLLS = "can roll on: "                                 # tools/searchdata_repoe.py writes it into a modifier's row
