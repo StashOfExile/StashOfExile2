@@ -18,6 +18,7 @@ permissions:
   contents: write
   pull-requests: write
   actions: write      # to start the Checks workflow on this branch: a pull request opened by this job starts none
+  statuses: write     # to post that run's green result as "checks": GitHub holds the pull request's own copy
 
 concurrency:
   group: game-data
@@ -134,6 +135,7 @@ jobs:
           if [ "$TITLE" != "Game data update" ]; then python tools/discord_line.py "Game data update waits for your look: a size or text check flagged it" "$PR_URL"; echo "Marked for review: it waits for the owner."; exit 0; fi
           if grep -qE "[1-9][0-9]* kept though not in the new files" _update_report.md; then
             gh pr comment "$BRANCH" --body "Some items are no longer in the game files. They are kept and marked; please look before merging."
+            python tools/discord_line.py "Game data update waits for your look: some items left the game files" "$PR_URL"
             exit 0
           fi
           # the required Checks run on this exact commit, then the merge; red or missing: it waits for the owner
@@ -146,5 +148,10 @@ jobs:
             [ -n "$RUN_ID" ] && break
           done
           if [ -z "$RUN_ID" ]; then echo "Checks didn't start: it waits for the owner."; exit 1; fi
-          gh run watch "$RUN_ID" --exit-status
+          gh run watch "$RUN_ID" --exit-status          # red stops the job here (bash -e)
+          # Worm, 23 Dec: it merges itself. GitHub holds the checks of a pull request that a job opens, so main still
+          # waits for "checks". The run above is the same workflow on this exact commit, and it passed: post that.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state=success -f context=checks \
+            -f description="Checks passed on this commit" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" >/dev/null
           gh pr merge "$BRANCH" --squash --delete-branch --match-head-commit "$HEAD_SHA"

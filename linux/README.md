@@ -35,7 +35,8 @@ When updates are on, the app saves the new AppImage over the old one and asks yo
 
 ## Known issues (Hyprland)
 
-- **Run the game windowed** (the compositor can still make it fill the screen). In fullscreen the game holds the pointer: a click on the app's window also clicks the game.
+- **Run the game windowed** (the compositor can still make it fill the screen). In fullscreen and windowed fullscreen the game holds the mouse. The Overlay still answers your click, and the game gets the same click.
+- **To keep those clicks out of the game,** set Wine's `GrabPointer` to `N` for the game, with [protontricks](https://github.com/Matoking/protontricks): `protontricks -c 'wine reg add "HKCU\Software\Wine\X11 Driver" /v GrabPointer /d N /f' 2694490`, then start the game again. The mouse can then leave the game on a second screen. To undo it, run the same line with `Y`. Checked in Proton 10's code and reported by a player, not tested by us in the game.
 - **Copying from a Wayland app:** XWayland hands the Wayland clipboard to X11 apps when an X11 window gets focus, so the app sees it once you click it. Copies made in the game are seen immediately.
 - The app's hotkeys reach the game too (pass-through) - Windows can keep them; Linux can't.
 - Locked overlays let clicks through to the game, on X11 and through XWayland. The see-through styles still show with a box.
@@ -48,7 +49,7 @@ Works with XWayland, which Plasma runs by default.
 
 - **Keys:** heard while the game runs through XWayland. If a key does nothing, bind it in System Settings › Keyboard › Shortcuts › Add Command to `StashOfExile2 --key "Ctrl+Shift+R"`, one shortcut per key. Run from source, the command is Python with the app's script instead: `StashOfExile2 --check-linux` shows the exact line for your PC.
 - **Screen picture:** `spectacle`, which comes with Plasma. Display scaling such as 125% is handled.
-- **Clicks on the Overlay in fullscreen:** the game can hold the mouse in fullscreen. Run it windowed, which works. Reported by a player, not tested by us: setting `GrabPointer` to `N` in the game's Proton prefix, for app 2694490, let clicks through in fullscreen.
+- **Clicks on the Overlay in fullscreen:** see Run the game windowed, above.
 - `StashOfExile2 --check-linux` says what works on your PC and how to fix the rest.
 
 ## Other desktops (secondary)
