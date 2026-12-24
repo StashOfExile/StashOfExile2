@@ -393,7 +393,13 @@ def _tick(root):
     _JOB[0] = None
     _LIVE[:] = [w for w in _LIVE if _alive(w)]
     if not _LIVE:
+        if sys.platform.startswith("linux"):
+            from . import linclicks                # the Overlay is off: it stops hearing clicks (TOS.md)
+            linclicks.stop()
         return
+    if sys.platform.startswith("linux"):
+        from . import linclicks                    # clicks on these windows while the game holds the mouse
+        linclicks.start(root._root())
     try:
         ok = foreground_ok()
         for w in list(_LIVE):
