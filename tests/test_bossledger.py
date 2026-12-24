@@ -1,4 +1,5 @@
 """Boss Ledger's numbers (a start: no page yet): runs, fastest, usual time, deaths and logged chase drops per arena."""
+import json
 import os
 import sys
 import tempfile
@@ -7,6 +8,7 @@ from unittest import mock
 
 os.environ.setdefault("HOME", tempfile.mkdtemp(prefix="soe2-bl-"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from soe2 import bosses
 from soe2 import bossledger as BL
 
 
@@ -44,12 +46,31 @@ class Drops(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    def shipped(self):
+        """The boss data in the project, not a copy this PC downloaded."""
+        with open(os.path.join(os.path.dirname(__file__), "..", "data", "bossdata.json"), encoding="utf-8") as f:
+            p = mock.patch.dict(bosses._D, json.load(f), clear=True)
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_a_drop_is_kept_with_its_run(self):
         d = BL.log_drop("Simulacrum of Delusion", " Voices ", 650, "L", now=5)
         self.assertEqual(d, {"arena": "Simulacrum of Delusion", "item": "Voices", "run": 650, "league": "L", "at": 5})
         self.assertEqual(BL.drops(), [d])
         self.assertEqual(BL.drop_words(d), "Voices on run 650")
         self.assertIsNone(BL.log_drop("A", "  ", 1))
+
+    def test_a_drop_saved_under_a_boss_s_old_name_still_counts(self):
+        """The game renamed Diamora in 1.0: what a player logged before must stay on her row."""
+        self.shipped()
+        BL.log_drop("Chasm", "Voices", 3, "L", now=5, boss="Diamora, Song of Death")
+        row = next(r for r in BL.ledger([]) if r["boss"] == "Diamora, the Song of Death")
+        self.assertEqual([d["item"] for d in row["drops"]], ["Voices"])
+
+    def test_a_run_where_she_spoke_under_the_old_name_counts(self):
+        self.shipped()
+        runs = [dict(run("Chasm", 60), bosses={"Diamora, Song of Death": "fight"})]
+        self.assertEqual(BL.boss_stats(runs, "Diamora, the Song of Death")["encounters"], 1)
 
     def test_runs_between_two_drops(self):
         a = BL.log_drop("A", "X", 100)

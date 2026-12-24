@@ -73,6 +73,12 @@ def bosses_for(map_name):
     return list(e["bosses"]) if e else []
 
 
+def with_old_names(members):
+    """These bosses and the names they had before the game renamed them: what was saved then still counts."""
+    was = data().get("was") or {}
+    return [n for m in members or () for n in [m] + list(was.get(m) or [])]
+
+
 def maps_for(boss):
     """Every area this boss is fought in, A to Z."""
     return sorted(m for m, e in maps().items() if boss in e["bosses"])

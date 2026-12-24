@@ -126,6 +126,11 @@ def _fights():
     return fights()
 
 
+def with_old_names(members):
+    from .bosses import with_old_names as names
+    return names(members)
+
+
 def _kind(boss):
     from .bosses import kind
     return kind(boss)
@@ -173,7 +178,8 @@ def boss_stats(runs, boss, members=None):
     met = None
     tracked = [r for r in runs if "bosses" in r]        # runs from before 3.4.5 kept no voice lines: not counted
     if tracked and any(_kind(m) != "silent" for m in members):
-        met = sum(1 for r in tracked if any(m in (r.get("bosses") or {}) for m in members))
+        said = with_old_names(members)
+        met = sum(1 for r in tracked if any(m in (r.get("bosses") or {}) for m in said))
     return {"runs": n, "best": secs[0] if n else None, "usual": usual,
             "deaths": sum(int(r.get("deaths") or 0) for r in runs),
             "clean": sum(1 for r in runs if not r.get("deaths")),
@@ -194,7 +200,7 @@ def ledger(entries, league=None):
     out = []
     for b in boss_list():
         rs = boss_runs(entries, b["boss"], league, b["areas"], b["members"])
-        mine = [d for d in logged if (d.get("boss") in [b["boss"]] + b["members"]
+        mine = [d for d in logged if (d.get("boss") in with_old_names([b["boss"]] + b["members"])
                                       or (not d.get("boss") and d["arena"] in b["areas"]))
                 and (not league or d.get("league") == league)]
         out.append(dict(b, **boss_stats(rs, b["boss"], b["members"]), drops=mine, runs_list=rs))

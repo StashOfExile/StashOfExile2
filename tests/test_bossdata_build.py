@@ -94,6 +94,18 @@ class ShippedData(unittest.TestCase):
         self.assertEqual(self.d["maps"]["Septic"]["bosses"], ["The Rabid King"])
 
 
+    def test_every_boss_has_its_resistances(self):
+        bosses = {b for e in self.d["maps"].values() for b in e["bosses"]}
+        self.assertEqual([b for b in sorted(bosses) if len((self.d["info"].get(b) or {}).get("resist") or {}) != 4], [])
+
+    def test_1_0_1(self):
+        """GGG's 1.0.1 notes: Mausoleum lost the Core of the Blight. Diamora has the name the log prints now."""
+        self.assertEqual(self.d["maps"]["Mausoleum"]["bosses"], ["Ravaging Blightfiend"])
+        self.assertEqual(self.d["maps"]["Catacombs"]["bosses"], ["Core of the Blight"])
+        self.assertIn("Diamora, the Song of Death", self.d["voice"])
+        self.assertEqual(self.d["info_game"], "1.0.1")
+
+
 class NewPatch(unittest.TestCase):
     """The 1.0 pass: nothing removed, new marked, new areas listed for a person."""
     def test_keep_and_mark(self):

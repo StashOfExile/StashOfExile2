@@ -1,8 +1,8 @@
 {
  "note": "Edit this file, then run tools/build_bossdata.py. Every boss's stats carry their source.",
  "game": "1.0.0",
- "info_game": "0.5.5",
- "game_note": "game: the maps and voices, from RePoE each day. info_game: the resistances, read from poe2db on 6 Dec 2026, before 1.0.",
+ "info_game": "1.0.1",
+ "game_note": "game: the maps and voices, from RePoE each day. info_game: the resistances, read from poe2db on 24 Dec 2026, after 1.0.1.",
  "maps": {
   "Alpine Ridge": {
    "bosses": [
@@ -213,7 +213,7 @@
   },
   "Chasm": {
    "bosses": [
-    "Diamora, Song of Death"
+    "Diamora, the Song of Death"
    ],
    "kind": "Map",
    "ids": [
@@ -1539,9 +1539,18 @@
     "The Trialmaster"
    ],
    "kind": "Pinnacle"
+  },
+  "Mausoleum": {
+   "bosses": [
+    "Ravaging Blightfiend"
+   ],
+   "kind": "Map",
+   "ids": [
+    "MapMausoleum"
+   ]
   }
  },
- "monsters_note": "r223, 22 Dec 2026: boss monster id -> boss name, for maps the game added in 1.0. Each name is the 'Boss Fights' line of a poe2db map page read 22 Dec 2026, stored copies of 11 to 18 Dec: Archives, Ashlands, Asylum, Fetid, Cabaret, Catacombs, Mausoleum, Circuit, Domicile, Crossing, Cloister, Docks, Overlook, Domes, Urban Park, Plaza, Septic, Wharf, Divine Heights. A map whose world_areas.json boss ids are all named here or on a listed map gets its boss.",
+ "monsters_note": "r223, 22 Dec 2026: boss monster id -> boss name, for maps the game added in 1.0. Each name is the 'Boss Fights' line of a poe2db map page read 22 Dec 2026, stored copies of 11 to 18 Dec: Archives, Ashlands, Asylum, Fetid, Cabaret, Catacombs, Mausoleum, Circuit, Domicile, Crossing, Cloister, Docks, Overlook, Domes, Urban Park, Plaza, Septic, Wharf, Divine Heights. A map whose world_areas.json boss ids are all named here or on a listed map gets its boss. 24 Dec 2026: Mausoleum has its own row under maps, since 1.0.1 changed its boss and the game files of 1.0.0 still name the old one.",
  "monsters": {
   "Metadata/Monsters/TwilightOrderHighPriest/TwilightOrderHighPriestBossMAP_": "Acheron, Priest of the Damned",
   "Metadata/Monsters/QueenOfFilth/QueenofFilfthBoss_": "The Queen of Filth",
@@ -1555,7 +1564,8 @@
   "Metadata/Monsters/MinibossFountainStatueMess/FountainStatueBossMAP_": "The Heinous Violation",
   "Metadata/Monsters/RatKing/RatKingMAP_": "The Rabid King",
   "Metadata/Monsters/TwilightOrder/TwilightOrderHarbourGuard/HarbourGuardBossMAP_": "Raynor, the Subjugator",
-  "Metadata/Monsters/EssiePaulius/EssiePaulius_PauliusMAP_": "Mortin, the Sworn Guardian"
+  "Metadata/Monsters/EssiePaulius/EssiePaulius_PauliusMAP_": "Mortin, the Sworn Guardian",
+  "Metadata/Monsters/PrimordialBlightBoss/PrimordialBlightBossMAP_": "Ravaging Blightfiend"
  },
  "info": {
   "Brakka, the Withered Crone": {
@@ -1696,14 +1706,14 @@
    },
    "source": "https://poe2db.tw/us/Count_Geonor"
   },
-  "Diamora, Song of Death": {
+  "Diamora, the Song of Death": {
    "resist": {
     "Fire": "0%",
     "Cold": "90%",
     "Lightning": "-15%",
     "Chaos": "0%"
    },
-   "source": "https://poe2db.tw/us/Diamora%2C_Song_of_Death"
+   "source": "https://poe2db.tw/us/Diamora%2C_the_Song_of_Death"
   },
   "Doryani's Triumph": {
    "resist": {
@@ -2167,7 +2177,7 @@
   "The Aberration": {
    "resist": {
     "Fire": "45%",
-    "Cold": "0%",
+    "Cold": "45%",
     "Lightning": "0%",
     "Chaos": "0%"
    },
@@ -2244,7 +2254,7 @@
     "Fire": "0%",
     "Cold": "0%",
     "Lightning": "0%",
-    "Chaos": "60%"
+    "Chaos": "0%"
    },
    "source": "https://poe2db.tw/us/The_King_in_the_Mists"
   },
@@ -2490,6 +2500,141 @@
     "Chaos": "0%"
    },
    "source": "https://poe2db.tw/us/Styrn%2C_Fallen_Knight_of_Aldur"
+  },
+  "Acheron, Priest of the Damned": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "90%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Acheron%2C_Priest_of_the_Damned"
+  },
+  "Core of the Blight": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Core_of_the_Blight"
+  },
+  "Margot, the Castrator": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Margot%2C_the_Castrator"
+  },
+  "Netor, the Gem-Crusted": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Netor%2C_the_Gem-Crusted"
+  },
+  "Raynor, the Subjugator": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Raynor%2C_the_Subjugator"
+  },
+  "Remius, Auria's Chosen Son": {
+   "resist": {
+    "Fire": "90%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Remius%2C_Auria%27s_Chosen_Son"
+  },
+  "The Heinous Violation": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Heinous_Violation"
+  },
+  "The Queen of Filth": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Queen_of_Filth"
+  },
+  "The Rabid King": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Rabid_King"
+  },
+  "The Trialmaster": {
+   "resist": {
+    "Fire": "30%",
+    "Cold": "30%",
+    "Lightning": "30%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/The_Trialmaster"
+  },
+  "Trividon, the One-Eyed": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Trividon%2C_the_One-Eyed"
+  },
+  "Ultor, Reckoning's Hammer": {
+   "resist": {
+    "Fire": "0%",
+    "Cold": "45%",
+    "Lightning": "-15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Ultor%2C_Reckoning%27s_Hammer"
+  },
+  "Valentino, the Bohemian": {
+   "resist": {
+    "Fire": "45%",
+    "Cold": "0%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Valentino%2C_the_Bohemian"
+  },
+  "Zarokh, the Temporal": {
+   "resist": {
+    "Fire": "15%",
+    "Cold": "15%",
+    "Lightning": "15%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Zarokh%2C_the_Temporal"
+  },
+  "Ravaging Blightfiend": {
+   "resist": {
+    "Fire": "-15%",
+    "Cold": "45%",
+    "Lightning": "0%",
+    "Chaos": "0%"
+   },
+   "source": "https://poe2db.tw/us/Ravaging_Blightfiend"
   }
  },
  "speakers": {
@@ -2543,7 +2688,7 @@
    ],
    "from": "lines in a Client.txt, 6 Dec 2026"
   },
-  "Diamora, Song of Death": {
+  "Diamora, the Song of Death": {
    "ids": [
     "Metadata/Monsters/SirenMonster/SirenBoss"
    ],
@@ -2846,7 +2991,7 @@
    "from": "lines in a Client.txt, 6 Dec 2026"
   }
  },
- "info_note": "Resistances are each boss's own row (shield icon) on its poe2db page, for the version fought in maps, read 6 Dec 2026; not the Spectre or Tame Beast rows. Checked every version of all 101 bosses.",
+ "info_note": "Resistances are each boss's own row (shield icon) on its poe2db page, for the version fought in maps, read 24 Dec 2026; not the Spectre or Tame Beast rows. All 116 bosses checked. Mausoleum: GGG's 1.0.1 notes took the Core of the Blight out of that map, the Ravaging Blightfiend is there from the start; poe2db's Mausoleum page names it.",
  "flavour_note": "Each map's flavour line from its poe2db page (FlavourText), read 6 Dec 2026: names a map when its title can't be read.",
  "fights_note": "Owner, 7 Dec 2026: bosses fought together or as phases of one fight show as one row on the Boss Ledger. Area -> the fight's name.",
  "fights": {
@@ -3783,5 +3928,11 @@
     "https://poe2db.tw/us/Kosis%2C_The_Revelation"
    ]
   }
- }
+ },
+ "was": {
+  "Diamora, the Song of Death": [
+   "Diamora, Song of Death"
+  ]
+ },
+ "was_note": "A boss the game renamed: its name now -> the names before. Drops and runs saved under an old name still count. Diamora: 'the' is new in 1.0, read 24 Dec 2026 on poe2db and in RePoE's audio.json."
 }
