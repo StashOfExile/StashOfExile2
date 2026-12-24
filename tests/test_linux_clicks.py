@@ -44,7 +44,7 @@ class Clicks(unittest.TestCase):
         if not self.x.has_extension("XTEST") or not self.x.has_extension("RECORD"):
             self.skipTest("no XTEST or RECORD")
         self.assertTrue(C.start(self.root))
-        self.addCleanup(lambda: C._ONE["w"].stop())
+        self.addCleanup(C.stop)
         self.got = []
         self.w = tk.Toplevel(self.root)
         self.w.overrideredirect(True)
@@ -102,7 +102,7 @@ class Clicks(unittest.TestCase):
         self.assertEqual(self.got, [("press", 50, 30, 350, 330), ("release",)])
 
     def test_without_the_fix_it_gets_nothing(self):
-        C._ONE["w"].stop()
+        C.stop()
         self.game()
         self.click(350, 330)
         self.assertEqual(self.got, [])
@@ -140,6 +140,20 @@ class Clicks(unittest.TestCase):
         self.game()
         self.click(350, 330)
         self.assertEqual(self.got, [])
+
+    def test_it_listens_only_while_the_overlay_is_on(self):
+        """TOS.md says so."""
+        from soe2 import overlaywin as W
+        C.stop()
+        W._LIVE.clear()
+        o = W.OverlayWindow(self.root, "Notes", "N", (500, 100, 200, 120), follow_game=True)
+        self.spin(.8)
+        self.assertTrue(C._ONE["w"].on)
+        heard = C._ONE["w"]
+        o.destroy()
+        self.spin(.9)
+        self.assertFalse(heard.on)
+        self.assertNotIn("w", C._ONE)
 
     def test_a_drag_moves_an_unlocked_overlay(self):
         from soe2.overlaywin import OverlayWindow

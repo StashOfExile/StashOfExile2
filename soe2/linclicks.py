@@ -38,6 +38,13 @@ def start(root):
     return w.open()
 
 
+def stop():
+    """The last Overlay window closed: stop listening until one opens again."""
+    w = _ONE.pop("w", None)
+    if w is not None:
+        w.stop()
+
+
 class Clicks:
     def __init__(self, root):
         self.root, self.on, self.real = root, False, []
