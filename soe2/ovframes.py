@@ -4,7 +4,7 @@
   warplate    red lacquer in a bone frame with cut corners, the Session on top, tools as red plates
   muster      a side rail and tiles, each value on its own plate, the campaign as a gold and red bar
   gilt        a bright gold name plate wider than the page under it, centered lettering, no boxes
-  ledger      two flat lists with teal headings, striped rows, no frame art
+  ledger      flat and purple, two windows: Campaign and Tools
   bastion     cold cut stone with battlements on top, tools as stone blocks
 
 Everything is drawn here with Pillow at 3x and scaled down; no image files. No curls or ornaments, and no round red or
@@ -535,61 +535,63 @@ class Gilt:
 
 # ------------------------------------------------------------------------------------------------ Ledger
 class Ledger:
-    TEXT, SOFT, HEAD, LIT, WARN = "#d8d0b8", "#8f9690", "#5fc0aa", "#8ff0da", "#e8b468"
+    """Purple, flat, no lines between rows. Its Panel layout is two windows, Campaign and Tools, each moved on its own."""
+    TEXT, SOFT, HEAD, LIT, WARN = "#ece6f5", "#a79bb8", "#c9a2ff", "#eadbff", "#f2b866"
     FAM, BODY = "Marcellus SC", "Segoe UI"
+    EDGE, BAND, PAGE = "#5d4391", ("#392759", "#21163a"), ("#15101f", "#0f0b17")
+    PIECES = ("campaign", "tools")
 
-    def card(self, a, x0, y0, x1, y1, head=26):
-        a.box(x0, y0, x1, y1, "#0b0d0d")
-        a.edge(square(x0, y0, x1 - 1, y1 - 1), "#33403d", "#33403d")
+    def card(self, a, x0, y0, x1, y1, head=28):
+        a.box(x0, y0, x1, y1, self.EDGE)
+        a.grad(square(x0 + 1, y0 + 1, x1 - 1, y1 - 1), self.PAGE)
         if head:
-            a.grad(square(x0 + 1, y0 + 1, x1 - 1, y0 + head), ("#17302c", "#0d1716"))
-            a.line(x0 + 1, y0 + head, x1 - 1, y0 + head, "#2f5a51")
+            a.grad(square(x0 + 1, y0 + 1, x1 - 1, y0 + head), self.BAND)
+            a.line(x0 + 1, y0 + head, x1 - 1, y0 + head, self.EDGE)
 
-    def stripe(self, a, x0, y0, x1, y1):
-        a.grad(square(x0, y0, x1, y1), ("#202524", "#1b1f1e", "#0c0e0e"), across=True)
-
-    def panel(self, p, d):
-        W, H = 270, 386
+    def campaign(self, p, d):
+        W, H = 270, 226
         a = Art(W, H, p.k)
-        self.card(a, 0, 0, W, 224)
-        self.card(a, 0, 230, W, H)
-        a.icon("route", 16, 13.5, 17, self.HEAD)
-        a.icon("side", 16, 243.5, 17, self.HEAD)
-        a.gear(W - 40, 243.5, 13, self.SOFT)
-        a.icon("lock", W - 18, 243.5, 15, self.SOFT)
-        for i in (0, 2):
-            self.stripe(a, 1, 78 + i * 26, W - 1, 104 + i * 26)
-        for i, (n, ic) in enumerate(TOOLS):
-            x, y = 1 + (i % 2) * 134, 258 + (i // 2) * 25
-            if (i // 2) % 2 == 0:
-                self.stripe(a, x, y, x + 134, y + 25)
-            if n == d["on"]:
-                a.box(x, y, x + 3, y + 25, self.HEAD)
-            a.icon(ic, x + 19, y + 12.5, 17, self.LIT if n == d["on"] else self.HEAD)
-        self.button(a, 10, 190, W - 10, 216)
+        self.card(a, 0, 0, W, H)
+        a.icon("route", 17, 14.5, 17, self.HEAD)
+        self.button(a, 10, H - 37, W - 10, H - 10)
         p.show(a)
         L, R = 12, W - 12
-        p.text(30, 13.5, d["state"].title(), self.FAM, 16, self.HEAD)
-        p.text(R, 13.5, d["clock"], self.BODY, 13, self.SOFT, "e")
-        p.text(L, 41, d["step"], self.BODY, 15, self.TEXT, room=R - L)
+        p.text(31, 14.5, d["state"].title(), self.FAM, 16, self.HEAD)
+        p.text(R, 14.5, d["clock"], self.BODY, 13, self.SOFT, "e")
+        p.text(L, 45, d["step"], self.BODY, 15, self.TEXT, room=R - L)
         w = p.wide(d["at"], self.BODY, 13) + 8
-        p.text(L, 62, d["next"], self.BODY, 13, self.SOFT, room=R - L - w)
-        p.text(R, 62, d["at"], self.BODY, 13, self.SOFT, "e")
+        p.text(L, 66, d["next"], self.BODY, 13, self.SOFT, room=R - L - w)
+        p.text(R, 66, d["at"], self.BODY, 13, self.SOFT, "e")
         for i, (n, v, c) in enumerate((("Zone", d["zone"], self.TEXT), ("You", d["you"], self.WARN), ("Rewards", d["got"], self.TEXT),
                                        ("Session", d["session"], self.LIT))):
-            y = 91 + i * 26
+            y = 95 + i * 24 + (3 if n == "Session" else 0)
             w = p.text(L, y, n, self.FAM, 14, self.SOFT)
             p.text(R, y, v, self.BODY, 14 if n != "Session" else 20, c, "e", room=R - L - w - 12)
-        p.text(W / 2, 203, d["button"].title(), self.FAM, 14, self.LIT, "center")
-        p.text(30, 243.5, "Tools", self.FAM, 16, self.HEAD)
+        p.text(W / 2, H - 23.5, d["button"].title(), self.FAM, 14.5, self.LIT, "center")
+
+    def tools(self, p, d):
+        W, H = 270, 164
+        a = Art(W, H, p.k)
+        self.card(a, 0, 0, W, H)
+        a.icon("side", 17, 14.5, 17, self.HEAD)
+        a.gear(W - 40, 14.5, 13, self.SOFT)
+        a.icon("lock", W - 18, 14.5, 15, self.SOFT)
+        for i, (n, ic) in enumerate(TOOLS):
+            x, y = 6 + (i % 2) * 130, 34 + (i // 2) * 26
+            if n == d["on"]:                                 # lit: a filled button and a brighter word
+                a.box(x, y, x + 128, y + 25, self.EDGE)
+                a.grad(square(x + 1, y + 1, x + 127, y + 24), ("#4a3375", "#35245a"))
+            a.icon(ic, x + 15, y + 12.5, 17, self.LIT if n == d["on"] else self.HEAD)
+        p.show(a)
+        p.text(31, 14.5, "Tools", self.FAM, 16, self.HEAD)
         for i, (n, _ic) in enumerate(TOOLS):
-            x, y = 1 + (i % 2) * 134, 258 + (i // 2) * 25
-            p.text(x + 34, y + 12.5, n, self.BODY, 14, self.LIT if n == d["on"] else self.TEXT, room=96)
-        p.text(W / 2, 372, BADGE, self.FAM, 12.5, self.SOFT, "center")
+            x, y = 6 + (i % 2) * 130, 34 + (i // 2) * 26
+            p.text(x + 30, y + 12.5, n, self.BODY, 14, self.LIT if n == d["on"] else self.TEXT, room=92)
+        p.text(W / 2, H - 13.5, BADGE, self.FAM, 12.5, self.SOFT, "center")
 
     def button(self, a, x0, y0, x1, y1):
-        a.box(x0, y0, x1, y1, "#2f5a51")
-        a.grad(square(x0 + 1, y0 + 1, x1 - 1, y1 - 1), ("#1b3833", "#122522"))
+        a.box(x0, y0, x1, y1, "#7a5bb8")
+        a.grad(square(x0 + 1, y0 + 1, x1 - 1, y1 - 1), ("#4a3375", "#2f2050"))
 
     def plate(self, a, W, H):
         self.card(a, 0, 0, W, H, head=0)
@@ -597,12 +599,12 @@ class Ledger:
 
     def tool(self, a, p, x, y, w, h, n, ic, on):
         if on:
-            a.box(x, y, x + w, y + h, "#17302c")
-            a.box(x, y + h - 2, x + w, y + h, self.HEAD)
-        a.icon(ic, x + w / 2, y + h / 2 - (1 if on else 0), h * .68, self.LIT if on else self.HEAD)
+            a.box(x, y, x + w, y + h, self.EDGE)
+            a.grad(square(x + 1, y + 1, x + w - 1, y + h - 1), ("#4a3375", "#35245a"))
+        a.icon(ic, x + w / 2, y + h / 2, h * .68, self.LIT if on else self.HEAD)
 
     def rule(self, a, x, y0, y1):
-        a.line(x, y0, x, y1, "#2c3634")
+        a.line(x, y0, x, y1, "#3b2d57")
 
 
 # ------------------------------------------------------------------------------------------------ Bastion
@@ -757,9 +759,7 @@ def draw_split(cv, style, k, half, d=SAMPLE):
         bw = 74
         if style == "muster":                                # a plate under each value, as in its Panel
             S.tag(a, L - 3, y2 - 11, R + 3, y2 + 11)
-        elif style == "ledger":
-            S.stripe(a, 1, y2 - 12, W - 1, y2 + 12)
-        else:
+        elif style != "ledger":                              # (Ledger has no lines between its rows)
             a.line(L, y2 - 12, R, y2 - 12, a_line(S))
         S.button(a, R - bw, y3 - 12, R, y3 + 12)
         p.show(a)
@@ -833,8 +833,6 @@ def draw_bar(cv, style, k, d=SAMPLE, W=774):
         for sx, name, v, c in spots:
             lw = p.wide(name, S.FAM, 11) + 6
             S.tag(a, sx + lw, y1 - 11, sx + pair_w(p, S, name, v), y1 + 11)
-    if style == "ledger":
-        S.stripe(a, 1, y1 - 14, W - 1, y1 + 13)
     S.rule(a, xt - 8, y2 - 12, y2 + 12)
     S.rule(a, xt + tools_w + 8, y2 - 12, y2 + 12)
     p.show(a)
@@ -852,9 +850,14 @@ def draw_bar(cv, style, k, d=SAMPLE, W=774):
     return p
 
 
-def draw_panel(cv, style, k, d=SAMPLE):
+def pieces(style):
+    """The windows of a style's Panel layout: one, or two that are moved on their own."""
+    return getattr(LOOKS[style], "PIECES", ("panel",))
+
+
+def draw_panel(cv, style, k, d=SAMPLE, piece="panel"):
     p = Page(cv, k)
-    LOOKS[style]().panel(p, d)
+    getattr(LOOKS[style](), piece)(p, d)
     return p
 
 

@@ -8,7 +8,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from soe2 import fonts, ovframes as F  # noqa: E402
 
-LAYOUTS = {"panel": F.draw_panel, "bar": F.draw_bar,
+
+
+def panels(cv, style, k, d):
+    """The Panel layout: one window, or a style's two one after the other on their own canvas."""
+    return [F.draw_panel(tk.Canvas(cv), style, k, d, piece) for piece in F.pieces(style)]
+
+
+LAYOUTS = {"panel": panels, "bar": F.draw_bar,
            "split, session half": lambda cv, st, k, d: F.draw_split(cv, st, k, "run", d),
            "split, tools half": lambda cv, st, k, d: F.draw_split(cv, st, k, "tools", d)}
 
@@ -29,7 +36,8 @@ class Frames(unittest.TestCase):
                     for d in data:
                         with self.subTest(style=style, scale=k, layout=name, zone=d["zone"]):
                             cv = tk.Canvas(self.root)
-                            yield name, draw(cv, style, k, d)
+                            for p in (lambda r: r if isinstance(r, list) else [r])(draw(cv, style, k, d)):
+                                yield name, p
                             cv.destroy()
 
     def test_no_words_touch_or_leave_the_window(self):
@@ -42,10 +50,12 @@ class Frames(unittest.TestCase):
         p.text(30, 24, "Campaign", "Marcellus", 14, "#ffffff")
         self.assertEqual(F.clashes(p), ["'Stopwatch' touches 'Campaign'"])
 
-    def test_the_name_badge_is_in_every_layout(self):
+    def test_the_name_badge_is_in_every_layout_once(self):
+        seen = {}
         for name, p in self.each((1.0,), (F.SAMPLE,)):
-            if name != "split, session half":                 # (Split: its other half has it, as today)
-                self.assertIn(F.BADGE, [s for _it, s in p.words])
+            seen.setdefault(name.split(",")[0], []).append([s for _it, s in p.words].count(F.BADGE))
+        for name, counts in seen.items():
+            self.assertEqual(sum(counts), len(F.STYLES), name)
 
     def test_no_holes_in_a_frame(self):
         """A pixel in the see-through color inside the outline would let the game show through."""
