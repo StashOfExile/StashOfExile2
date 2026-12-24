@@ -4,7 +4,7 @@
  "name": "Temple",
  "game_tree": "Incursion",
  "root": "14255",
- "game_version": "1.0.0.5.3",
+ "game_version": "1.0.1.2.2",
  "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
  "nodes": [
   {
@@ -292,7 +292,8 @@
    "game_id": "AtlasIncursionNotable6_",
    "name": "Secrets of the Ancients",
    "stats": [
-    "Adds Terraforming Research Restricted Rooms which add Biome Bonuses to the Temple"
+    "Adds Terraforming Research Restricted Rooms which add Biome Bonuses to the Temple",
+    "Each Terraforming Research Room from defeating the Architect allows placement of an additional Restricted Room"
    ],
    "kind": "notable",
    "x": -405.0,

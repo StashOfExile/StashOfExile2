@@ -4,7 +4,7 @@
  "name": "Abyss",
  "game_tree": "Abyss",
  "root": "63227",
- "game_version": "1.0.0.5.3",
+ "game_version": "1.0.1.2.2",
  "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
  "nodes": [
   {
@@ -557,7 +557,7 @@
    "game_id": "AtlasAbyssNotable17",
    "name": "Armaments of Evil",
    "stats": [
-    "Tier 5 Rare Equipment dropped by Abyssal monsters have a Desecrated Modifier"
+    "Upgrade Tier 5 Rare Equipment dropped by Abyssal monsters"
    ],
    "kind": "notable",
    "x": 119.5,

@@ -166,8 +166,8 @@ import_old_data()
 # ---- bundled reference data (1.37): modlists.json (the tablet / jewel mods; was tabs.txt + jewels.txt) comes inside the app. A newer copy in a new version
 # replaces the one in the data folder (the old one is kept as a .bak); your own files (settings, rules, lists) are
 # never touched. Bump a number here when you ship a changed file.
-BUNDLED_DATA = {"modlists.json": 5, "gamedata.json": 3, "regexdata.json": 12, "default_rules.json": 5, "searchdata.json": 9, "anointdata.json": 4, "learnedmods.json": 2, "cxnames.json": 3,
-                "gamedb.json": 20, "gamedb_hide.json": 2, "atlasmasters.json": 3, "uniquedata.json": 6, "bossdata.json": 16, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
+BUNDLED_DATA = {"modlists.json": 6, "gamedata.json": 4, "regexdata.json": 13, "default_rules.json": 5, "searchdata.json": 10, "anointdata.json": 5, "learnedmods.json": 2, "cxnames.json": 4,
+                "gamedb.json": 21, "gamedb_hide.json": 2, "atlasmasters.json": 3, "uniquedata.json": 7, "bossdata.json": 16, "weightdata.json": 1}   # gamedata 1.38, regexdata 1.44
 DATA_UPDATED = []
 
 
