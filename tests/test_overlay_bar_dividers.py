@@ -24,6 +24,8 @@ NAME = "Cemetery of the Eternals"
 WANT = {"bar": True, "timer": True, "helpers": False, "notes": False}
 VALUES = {"session": "14:47:43", "profit": "+12.5 chaos"}
 
+STYLES = [k for k in OL.STYLES if k not in OL.FRAMED]     # Bloodsteel and Ledger draw their own Bar: test_ovframed
+
 
 class _Session:
     ended = paused_at = None
@@ -90,7 +92,7 @@ class BarDividers(unittest.TestCase):
         T._fresh_caches()
 
     def each(self, screens=SCREENS):
-        for style in OL.STYLES:
+        for style in STYLES:
             for gw, gh in screens:
                 for icons in (True, False):
                     for rank, timer in (("★ Avoid", "12:34"), ("★ (B)", "1:02:03")):
@@ -110,7 +112,7 @@ class BarDividers(unittest.TestCase):
             self.assertFalse(a._a8_ses_away, style)
 
     def test_all_three_at_2560_with_icons(self):
-        for style in OL.STYLES:
+        for style in STYLES:
             with self.subTest(style=style):
                 a, f, cv, seps, right = bar(self.root, style, 2560, 1440, "★ (B)", "0:29", icons=True)
                 try:
@@ -127,7 +129,7 @@ class BarDividers(unittest.TestCase):
         try:
             for fam in WIDE_FONTS:
                 hudart.palette = lambda p, fam=fam: dict(orig(p), font=fam)
-                for style in OL.STYLES:
+                for style in STYLES:
                     for gw, gh in SCREENS:
                         for icons in (True, False):
                             with self.subTest(font=fam, style=style, screen=(gw, gh), icons=icons):
@@ -251,7 +253,7 @@ class SessionWindow(unittest.TestCase):
         from soe2 import overlaywin as OW
         keep = OW.OV_PAL[0]
         try:
-            for style in OL.STYLES:
+            for style in STYLES:
                 for k in (MP.hud_k(1), 1.0, MP.hud_k(1440)):            # (hud_k(1): the smallest scale, 0.6)
                     with self.subTest(style=style, k=k):
                         a = self.app()

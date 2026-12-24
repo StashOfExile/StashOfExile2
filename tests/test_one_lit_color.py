@@ -49,7 +49,7 @@ class OneLitColor(unittest.TestCase):
             host.destroy()
 
     def test_lit_tool_and_badge_match_everywhere(self):
-        for style in OL.STYLES:
+        for style in [k for k in OL.STYLES if k not in OL.FRAMED]:   # (those: test_ovframed)
             for layout in ("xpbar", "panel", "split"):
                 with self.subTest(style=style, layout=layout):
                     got = self.fills(style, layout)

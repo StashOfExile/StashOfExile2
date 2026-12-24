@@ -175,7 +175,7 @@ class Page:
         cv._page = self
 
     def font(self, fam, size, bold=False):
-        return (fam if fam == "Segoe UI" else family(fam), -max(9, round(size * self.k)), "bold" if bold else "normal")
+        return (fam if fam == "Segoe UI" else family(fam), -max(8, round(size * self.k)), "bold" if bold else "normal")
 
     def face(self, s, fam, size):
         """Marcellus draws 1 as I and 0 as O: a text with digits takes Cinzel's."""
@@ -197,9 +197,20 @@ class Page:
             got = _WIDE[(s, f)] = x1 - x0 - 1
         return got / self.k
 
-    def wrap(self, s, fam, size, room, last=None, most=3):
-        """s in lines no wider than room (last: the last line's own room). Words are never cut in half; past `most`
-        lines the rest stays on the last one, and text() shortens it."""
+    def prose(self, s, fam, size):
+        """The face for a whole sentence: with a number in it, one that draws both, not two faces in one sentence."""
+        return ("EB Garamond", size * 1.1) if fam == "Marcellus" and any(c.isdigit() for c in str(s)) else (fam, size)
+
+    def lines(self, s, fam, size, room):
+        """A step on one line, or in up to three a little smaller when it is longer. -> (lines, face, size)"""
+        fam, size = self.prose(s, fam, size)
+        if self.wide(str(s), fam, size) <= room:
+            return [str(s)], fam, size
+        return self.wrap(s, fam, size * .93, room), fam, size * .93
+
+    def wrap(self, s, fam, size, room, most=3):
+        """s in lines no wider than room. Words are never cut in half; past `most` lines the rest stays on the last
+        one, and text() shortens it."""
         out, words = [""], str(s).split()
         for w in words:
             t = (out[-1] + " " + w).strip()
@@ -209,7 +220,7 @@ class Page:
                 out[-1] = t
         return out
 
-    def text(self, x, y, s, fam, size, col, anchor="w", bold=False, room=None, low=10):
+    def text(self, x, y, s, fam, size, col, anchor="w", bold=False, room=None, low=9):
         """Text that never runs past room: it shrinks to low px, then ends in an ellipsis."""
         s = str(s)
         while room and size > low and self.wide(s, fam, size, bold) > room:
@@ -337,7 +348,8 @@ class Bloodsteel:
     def panel(self, p, d):
         W, L, R = 300, 36, 264
         w = p.wide(d["at"], self.BODY, 13) + 8
-        step = p.wrap(d["step"], self.BODY, 15, R - L)
+        fam, size = p.prose(d["step"], self.BODY, 15)
+        step = p.wrap(d["step"], fam, size, R - L)
         then = p.wrap(d["next"], self.BODY, 13, R - L - (w if d["at"] else 0), most=2)
         rows, tools = d["rows"], d["tools"]
         y1 = 120 + (len(step) - 1) * 19 + (len(then) - 1) * 17                       # the line under the step
@@ -372,7 +384,7 @@ class Bloodsteel:
         p.text(L, 58, d["state"], self.FAM, 12, self.HEAD, bold=True)
         p.text(R, 58, d["clock"], self.BODY, 13, self.SOFT, "e")
         for i, t in enumerate(step):
-            p.text(L, 80 + i * 19, t, self.BODY, 15, self.TEXT, room=R - L)
+            p.text(L, 80 + i * 19, t, fam, size, self.TEXT, room=R - L)
         y = 101 + (len(step) - 1) * 19
         for i, t in enumerate(then):
             p.text(L, y + i * 17, t, self.BODY, 13, self.SOFT, room=R - L - w)
@@ -542,9 +554,13 @@ def draw_split(cv, style, k, half, d=SAMPLE):
     S, p = LOOKS[style](), Page(cv, k)
     e = SIDE[style]
     W, H = (330, 88) if half == "run" else (278, 66)
-    L, R = e, W - e
+    L, R, up = e, W - e, 0
     if half == "run":
-        y1, y2, y3, bw = 18, 42, 68, 74
+        w = p.wide(d["at"], S.BODY, 14) + 10 if d["at"] else 0
+        step, fam, size = p.lines(d.get("brief") or d["step"], S.BODY, 14.5, R - L - w)
+        up = 16 * (len(step) - 1)                            # a long step takes more lines, never fewer words
+        H += up
+        y1, y2, y3, bw = 18, 42 + up, 68 + up, 74
         a = p.art(W, H, style, "run")
         if a:
             S.plate(a, W, H)
@@ -552,10 +568,10 @@ def draw_split(cv, style, k, half, d=SAMPLE):
                 a.line(L, y2 - 12, R, y2 - 12, S.RED[1])
             S.button(a, R - bw, y3 - 12, R, y3 + 12)
         p.show(a)
-        w = p.wide(d["at"], S.BODY, 14) + 10 if d["at"] else 0
-        p.text(L, y1, d["step"], S.BODY, 14.5, S.TEXT, room=R - L - w)
+        for i, t in enumerate(step):
+            p.text(L, y1 + i * 16, t, fam, size, S.TEXT, room=R - L - w)
         p.text(R, y1, d["at"], S.BODY, 14, S.SOFT, "e")
-        p.spot("fr_step", L, y1 - 11, R, y1 + 11)
+        p.spot("fr_step", L, y1 - 11, R, y1 + up + 11)
         rows = list(d["rows"]) + [None] * 3
         w = 0
         if rows[1]:
@@ -612,6 +628,10 @@ def draw_bar(cv, style, k, d=SAMPLE, W=774):
         x -= 12
         rules.append(round(x + 5))
         x -= 6
+    w = p.wide(d["at"], S.BODY, 13) + 8 if d["at"] else 0
+    step, fam, size = p.lines(d.get("brief") or d["step"], S.BODY, 14.5, x - L - w)
+    up = 16 * (len(step) - 1)                                # a long step takes more lines, never fewer words
+    H, y2 = H + up, y2 + up
     a = p.art(W, H, style, "bar", tuple(rules), d["tools"], d["on"], d["locked"])
     if a:
         S.plate(a, W, H)
@@ -630,16 +650,18 @@ def draw_bar(cv, style, k, d=SAMPLE, W=774):
     p.spot("mg_lock", L + 17, y2 - 10, L + 37, y2 + 10)
     for i, t in enumerate(d["tools"]):
         p.spot("mg_" + t, xt + i * (tw + gap), y2 - th / 2, xt + i * (tw + gap) + tw, y2 + th / 2)
-    w = p.wide(d["at"], S.BODY, 13) + 8 if d["at"] else 0
-    p.text(L, y1, d["step"], S.BODY, 14.5, S.TEXT, room=x - L - w)
+    for i, t in enumerate(step):
+        p.text(L, y1 + i * 16, t, fam, size, S.TEXT, room=x - L - w)
     p.text(x, y1, d["at"], S.BODY, 13, S.SOFT, "e")
-    p.spot("fr_step", L, y1 - 11, x, y1 + 11)
+    p.spot("fr_step", L, y1 - 11, x, y1 + up + 11)
     for sx, r in spots:
         w = pair(p, S, sx, y1, r["name"], r["bar"], S.tone(r))
         p.spot("fr_" + r["tag"], sx, y1 - 11, sx + w, y1 + 11)
     bx = L + 42 + p.wide(BADGE, S.FAM, 12, True)
     p.text(bx, y2, BADGE, S.FAM, 12, S.HEAD, "e", bold=True)
-    p.text(xt - 14, y2, d["clock"], S.BODY, 13, S.TEXT, "e", room=xt - 14 - bx - 6)
+    room = xt - 14 - bx - 6
+    clock = d["clock"] if p.wide(d["clock"], S.BODY, 11) <= room else d["clock"].split(" ")[0]      # (720p: no AM or PM)
+    p.text(xt - 14, y2, clock, S.BODY, 13, S.TEXT, "e", room=room)
     if d["session"]:
         sx = xt + 8 * tw + 7 * gap + 15
         w = p.text(sx, y2, case(S, "Session"), S.FAM, 11, S.HEAD) + 7

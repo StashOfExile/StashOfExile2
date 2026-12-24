@@ -34,14 +34,14 @@ class Frames(unittest.TestCase):
             for k in scales:
                 for name, draw in LAYOUTS.items():
                     for d in data:
-                        with self.subTest(style=style, scale=k, layout=name, zone=d["zone"]):
+                        with self.subTest(style=style, scale=k, layout=name, zone=d["rows"][0]["value"]):
                             cv = tk.Canvas(self.root)
                             for p in (lambda r: r if isinstance(r, list) else [r])(draw(cv, style, k, d)):
                                 yield name, p
                             cv.destroy()
 
     def test_no_words_touch_or_leave_the_window(self):
-        for _name, p in self.each((1.0, 1.25, 1.5), (F.SAMPLE, F.LONGEST)):
+        for _name, p in self.each((1.0, 1.25, 1.5), (F.SAMPLE, F.LONGEST, F.MAP)):
             self.assertEqual(F.clashes(p), [])
 
     def test_the_check_sees_a_clash(self):

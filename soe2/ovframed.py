@@ -53,7 +53,7 @@ class FramedOverlay:
         ses = ""
         self._a8_ses_away = bool(live and self.ses_own_on())
         if ln.get("session", True) and not self._a8_ses_away:
-            ses = str(n.get("time") or "0:00").replace("(paused)", "").strip() if live else "--:--"
+            ses = str(n.get("time") or "0:00").split("  ")[0] if live else "--:--"
         d = {"state": STATE.get(key, STATE["other"]), "clock": clock, "session": ses,
              "button": BUTTON.get(key, "PAUSE SESSION"), "tools": tuple(self.bar_buttons()), "on": self.fr_tools_on(),
              "locked": bool(cfg.get("mlocked")), "camp": camp, "step": "", "next": "", "at": "", "rows": ()}
@@ -105,8 +105,9 @@ class FramedOverlay:
             prof = ""
         if prof:
             rows.append(row("Profit", prof.replace("Profit", "").strip()))
-        return {"step": place if ln.get("where", True) else "", "next": nxt, "at": timer if ln.get("map", True) else "",
-                "rows": tuple(rows)}
+        place = place if ln.get("where", True) else ""
+        return {"step": place, "brief": f"Last map: {place}" if place and nxt == "Last map" else "", "next": nxt,
+                "at": timer if ln.get("map", True) else "", "rows": tuple(rows)}
 
     # ---------------------------------------------------------------- the windows
     def _fr_window(self, moved):
@@ -169,17 +170,18 @@ class FramedOverlay:
             return
         d, style = self.fr_data(n if n is not None else self.tracker_numbers()), self.ov_look()
         k = getattr(self, "_hud_k", 1.0)
+        kp = max(.8, k)                                      # (smaller letters than these can't be read)
         for part, _w, cv in wins:
             if getattr(cv, "_fr_said", None) == d:
                 continue
             cv._fr_said = d
             if part == "bar":
                 room = self.hud_spots("xpbar")[0][2]         # a 16:10 screen has a shorter experience bar: drawn smaller
-                p = F.draw_bar(cv, style, max(k * .8, min(k, room / BAR_W)), d)
+                p = F.draw_bar(cv, style, k if room > BAR_W * k * .99 else max(k * .8, room / BAR_W), d)
             elif part in ("run", "tools") and self.merged_layout() == "split":
-                p = F.draw_split(cv, style, k, part, d)
+                p = F.draw_split(cv, style, kp, part, d)
             else:
-                p = F.draw_panel(cv, style, k, d, part)
+                p = F.draw_panel(cv, style, kp, d, part)
             self._fr_spots(cv, p.spots)
         size = [(int(cv.cget("width")), int(cv.cget("height"))) for _p, _w, cv in wins]
         if size != self._fr_size:                            # a longer step or another number of tools

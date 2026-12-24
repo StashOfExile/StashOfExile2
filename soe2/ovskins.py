@@ -60,7 +60,7 @@ SKINS = {
                     field="#060c1c", on_bg="#14305a", on_fg="#e8fbff", off_bg="#0a1428", off_fg="#8c9cb2",
                     font="Marcellus SC", body="Marcellus"),
     # the framed styles: these colors are for Notes, Calc and the other windows; ovframes.py draws the Overlay itself
-    "bloodsteel": dict(bg="#131011", band="#1f1e1d", band_grad=("#5e5c59", "#33312f", "#1f1e1d", "#141313"),
+    "bloodsteel": dict(bg="#131011", band="#1f1e1d", band_grad=("#3a3836", "#2c2a28", "#1f1e1d", "#141313"),
                        head="#cfa45e", text="#e6dcc4", big="#e6dcc4", muted="#a89e8a", accent="#e0b46a", line="#560e12",
                        leather="#34332f", edge="#0c0c0c", border=2, frame2="#7e191d", corners=None, field="#0b0909",
                        on_bg="#5a1216", on_fg="#ffd9a0", off_bg="#1c1a19", off_fg="#a89e8a", font="Cinzel",
