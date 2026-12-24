@@ -871,7 +871,7 @@ class TrackerPage:
         """2.130.0 (feedback: a button to move the bar overlay back to its default bottom centered location):
         every place the overlay was dragged to is forgotten - each layout and style goes back to its own spot."""
         cfg = self.tracker_cfg()
-        for k in ("mx", "my", "x", "y", "hud_pos", "hud_res", "lt_pos", "lt_res", "sp_pos", "sp_res", "ses_xy"):
+        for k in ("mx", "my", "x", "y", "hud_pos", "hud_res", "lt_pos", "lt_res", "sp_pos", "sp_res", "ses_xy", "fr_xy"):
             cfg.pop(k, None)
         self.tracker_save()
         try:
@@ -1504,6 +1504,8 @@ class TrackerPage:
 
     def tracker_overlay_draw(self, n):
         self.tracker_helpers_paint()               # 2.49.0: the Mechanic Helper bar stands on its own
+        if getattr(self, "fr_wins", None):
+            return self.fr_paint(n)                # Bloodsteel and Ledger draw their own page (ovframed.py)
         if self.tk_overlay is None:
             return
         camp = self.ov_camp_mode()

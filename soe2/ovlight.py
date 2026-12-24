@@ -21,12 +21,12 @@ from tkinter import font as tkfont
 from .overlaywin import OPACITY_DEFAULT
 from .overlaywin import CanvasText, OverlayWindow, _P
 
-from .ovskins import NAMES as _ORN_NAMES, ORNATE, palette as _ornate_palette
+from .ovskins import FRAMED, FRAMED_NAMES, NAMES as _ORN_NAMES, ORNATE, palette as _ornate_palette
 
-STYLES = {"classic": "Classic", "hairline": "Hairline", "slate": "Slate", "micro": "Micro"}
+STYLES = {**FRAMED_NAMES, "classic": "Classic", "hairline": "Hairline", "slate": "Slate", "micro": "Micro"}
 STYLES.update(_ORN_NAMES)                                    # 2.110.0: Herald, Warbanner, Verdant, Gloom
 _FM_CACHE = {}                   # 2.112.3: measuring fonts, kept (see _lt_fm)
-LIGHT = ("hairline", "slate", "micro") + ORNATE
+LIGHT = ("hairline", "slate", "micro") + ORNATE + FRAMED
 BOXLESS = ("hairline",)
 KEY = "#010101"                    # a box-less look's see-through color (never used for anything that shows)
 BADGE = "STASH OF EXILE 2"         # owner decision (GGG policy audit): the app's name on every overlay layout, in a
@@ -65,7 +65,7 @@ _keep_colors()
 
 # a style taken out: a saved setting falls back to this one. "flanks" (removed - it is the Split layout now): the
 # same box-less look is Hairline, and its layout becomes Split (RETIRED_LAYOUT, retire_look)
-RETIRED_LOOKS = {"gilded": "herald", "flanks": "hairline"}       # (styles removed)
+RETIRED_LOOKS = {"gilded": "herald", "flanks": "hairline", "guildhall": "bloodsteel"}       # (styles removed)
 RETIRED_LAYOUT = {"flanks": "split"}                             # (removed: the style's layout now)
 
 
@@ -89,6 +89,12 @@ def retire_look(cfg):
     return True
 
 
+def new_install_look(cfg):
+    """A new install starts with Bloodsteel as a Panel. A look or layout saved before stays."""
+    if "look" not in cfg and "layout" not in cfg:
+        cfg["look"], cfg["layout"] = "bloodsteel", "panel"
+
+
 def can_see_through():
     return sys.platform == "win32"
 
@@ -97,7 +103,7 @@ def palette(style, cid, boxed=False):
     """The colors, font and shape of a light look. "theme" takes the app theme's (a light theme's dark text can't
     be read over the game without a box, so the box-less styles use Exile Gold then)."""
     from .overlaywin import theme_palette
-    if style in ORNATE:                                      # 2.110.0: its own colors (Colors doesn't apply)
+    if style in ORNATE + FRAMED:                             # 2.110.0: its own colors (Colors doesn't apply)
         return _ornate_palette(style)
     c = COLORS.get(cid) or COLORS[DEFAULT_COLORS]
     if cid == "theme":
@@ -173,6 +179,8 @@ class LightOverlay:
         from .overlaywin import OverlayFrame, _seed, theme_palette
         for c in host.winfo_children():
             c.destroy()
+        if style in FRAMED:
+            return self.fr_preview(host, style, self.merged_layout(), scene, width)
         keep = ("tk_ov_lbls", "tk_ov_alerts", "tk_ov_clock", "tk_ov_cv", "tk_ov_map_part", "_play_spots", "mg_P",
                 "_hud_k", "_hud_ends", "_play_last", "_play_drawn")
         saved = {k: getattr(self, k) for k in keep if hasattr(self, k)}

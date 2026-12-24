@@ -98,6 +98,7 @@ from .feedback_page import FeedbackPage       # 2.48.0: the update badge and Rep
 from .feed_page import FeedPage               # 2.51.0: Mod book › Manual feed
 from .merged_page import MergedOverlay        # 2.55.0: one overlay window for timer, Mechanic Helper and Notes
 from .ovlight import LightOverlay             # 2.101.0: the light looks (Hairline, Slate, Micro)
+from .ovframed import FramedOverlay
 from .ovsplit import SplitOverlay             # the Split layout: two halves by the orbs, in every style
 from .utilities_page import UtilitiesPage
 from .look_page import LookPage
@@ -431,7 +432,7 @@ UPDATE_LATER = "Can't check for updates right now. Try again later."
 # A99, Worm, 20 Dec 2026: what a price check says when the trade site sends a web page instead of results.
 TRADE_NO_ANSWER = "The trade site didn't answer the search. Try again in a minute."
 
-class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, StopwatchOverlay, SessionAsk, OverlayGate, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
+class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, StopwatchOverlay, SessionAsk, OverlayGate, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, FramedOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
     COLS = [("added", "#", 36, "e"), ("name", "Item", 170, "w"), ("type", "Type", 110, "w"), ("mark", "Status", 104, "w"),
             ("est", "Price", 104, "e"), ("conf", "Confidence", 120, "w"), ("listings", "Listings", 70, "e"), ("priced", "Priced at", 130, "w"),
             ("match", "How it was priced", 300, "w"), ("vmods", "★", 36, "center"),
@@ -457,6 +458,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         from .overlay import keep_hideout_key
         keep_hideout_key(SETTINGS, self._fresh_install)  # 3.4.0 owner: F5 for new installs; an existing one keeps F1
         if self._fresh_install:                          # 2.118.0: every helper starts on (each can go off in
+            from .ovlight import new_install_look
+            new_install_look(SETTINGS.setdefault("tracker", {}))
             self.sounds_off_new()                        # Overlay › Helpers)                        # (owner: sounds start off on a new install)
         root.title(APP_TITLE)
         if sys.platform == "win32":      # own taskbar entry with our icon (not python's)

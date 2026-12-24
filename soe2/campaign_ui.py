@@ -307,7 +307,9 @@ class CampaignUI:
         self._camp_line_job = None
         try:
             if self.camp_in_card() and self.camp_on_bar():     # the Panel: the line is part of its card
-                if getattr(self, "mg_win", None) is not None and CP.line_text() != getattr(self, "_camp_card_was", None):
+                if getattr(self, "fr_wins", None):
+                    self.fr_paint()
+                elif getattr(self, "mg_win", None) is not None and CP.line_text() != getattr(self, "_camp_card_was", None):
                     self.merged_build()
                 return
             if self.camp_on_bar() and getattr(self, "mg_win", None) is not None and self.camp_bar_replan():
@@ -364,7 +366,7 @@ class CampaignUI:
     def camp_in_card(self):
         """The Panel layout: the Campaign Bar's line is one card with the rest (never twice); the Bar: over it."""
         try:
-            return self.merged_layout() == "panel"          # (Split: over its run half, as over the Bar)
+            return self.merged_layout() == "panel" or self.ov_framed()   # (Split: over its run half, as over the Bar)
         except Exception:
             return False
 

@@ -1,5 +1,5 @@
 """Ornate overlay styles (2.110.0, wave 1 - from the mockups the user picked): Herald, Warbanner, Verdant
-and Gloom; 2.111.0, wave 2: Totem, Hellfire, Psionic and Guildhall. Each is a skin over the Slate layout (ovlight.py): its own colors, bundled fonts (fonts.py), frame,
+and Gloom; 2.111.0, wave 2: Totem, Hellfire and Psionic. Each is a skin over the Slate layout (ovlight.py): its own colors, bundled fonts (fonts.py), frame,
 corner marks, title band and tab-like switches. The windows over the game (Notes, Calc, Regex favorites, Rates,
 cards) take the same skin through overlaywin.pal() -> App.ov_palette().
 
@@ -11,15 +11,16 @@ cards) take the same skin through overlaywin.pal() -> App.ov_palette().
   totem      a war camp: timber frame, red war-banner title bands, hide tabs (red when on)
   hellfire   rusted iron, rivets, ember-gold gothic lettering
   psionic    curved gold over deep-blue glass, cyan crystal light
-  guildhall  honey oak and brass, a hanging shop-sign title, parchment tabs
 
 GGG ToS: looks only - windows of the app's own; nothing here touches the game."""
 from .fonts import family
 from .overlaywin import _P
 
-ORNATE = ("herald", "warbanner", "verdant", "gloom", "totem", "hellfire", "psionic", "guildhall")
+ORNATE = ("herald", "warbanner", "verdant", "gloom", "totem", "hellfire", "psionic")
+FRAMED = ("bloodsteel", "ledger")   # drawn whole, frame and text, by ovframes.py
 NAMES = {"herald": "Herald", "warbanner": "Warbanner", "verdant": "Verdant", "gloom": "Gloom",
-         "totem": "Totem", "hellfire": "Hellfire", "psionic": "Psionic", "guildhall": "Guildhall"}
+         "totem": "Totem", "hellfire": "Hellfire", "psionic": "Psionic"}
+FRAMED_NAMES = {"bloodsteel": "Bloodsteel", "ledger": "Ledger"}
 
 # per skin: colors, fonts, frame, title band and switch (tab) colors
 # 3.0.6 (owner round 15: small text in Quick settings hard to read in every style but Psionic): EB Garamond and
@@ -58,11 +59,16 @@ SKINS = {
                     leather="#c8962e", edge="#2a1a04", border=3, frame2="#3ad8ff", corners="#f6dc8a",
                     field="#060c1c", on_bg="#14305a", on_fg="#e8fbff", off_bg="#0a1428", off_fg="#8c9cb2",
                     font="Marcellus SC", body="Marcellus"),
-    "guildhall": dict(bg="#3e2a18", band="#2c1d0f", band_grad=("#3a2614", "#30200f", "#2a1b0c", "#24170a"),
-                      head="#f2d68a", text="#f2e8d4", big="#f2d68a", muted="#d0bc98", accent="#f2d68a",
-                      line="#2a1a0c", leather="#7a5630", edge="#1a0e06", border=3, frame2="#c89a3a",
-                      corners="#e8c060", field="#24170a", on_bg="#e8d8b0", on_fg="#2a1a0c", off_bg="#2e1e10",
-                      off_fg="#c8b894", font="IM FELL English SC", body="Marcellus"),
+    # the framed styles: these colors are for Notes, Calc and the other windows; ovframes.py draws the Overlay itself
+    "bloodsteel": dict(bg="#131011", band="#1f1e1d", band_grad=("#5e5c59", "#33312f", "#1f1e1d", "#141313"),
+                       head="#cfa45e", text="#e6dcc4", big="#e6dcc4", muted="#a89e8a", accent="#e0b46a", line="#560e12",
+                       leather="#34332f", edge="#0c0c0c", border=2, frame2="#7e191d", corners=None, field="#0b0909",
+                       on_bg="#5a1216", on_fg="#ffd9a0", off_bg="#1c1a19", off_fg="#a89e8a", font="Cinzel",
+                       body="Marcellus"),
+    "ledger": dict(bg="#120d1b", band="#2d2048", band_grad=("#392759", "#21163a"), head="#c9a2ff", text="#ece6f5",
+                   big="#eadbff", muted="#a79bb8", accent="#c9a2ff", line="#3b2d57", leather="#5d4391", edge="#0f0b17",
+                   border=1, frame2=None, corners=None, field="#0f0b17", on_bg="#4a3375", on_fg="#eadbff",
+                   off_bg="#1b1428", off_fg="#a79bb8", font="Marcellus SC", body="Marcellus"),
 }
 
 

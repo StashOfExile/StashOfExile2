@@ -442,6 +442,7 @@ class MergedOverlay:
     def merged_destroy(self):
         lines_h = getattr(self, "_gb_h", 0)                           # (2.124.0: the lines on top - the bar is under them)
         self.ses_piece_close()
+        self.fr_wins = []
         self.goalbar_destroy(keep_place=False)
         w2, self.mg_win2 = getattr(self, "mg_win2", None), None      # 2.65.0: the second Bar half
         if w2 is not None:
@@ -609,6 +610,8 @@ class MergedOverlay:
         self.mg_built = dict(want)
         if not any(want.values()):
             return None
+        if self.ov_framed():                                # Bloodsteel and Ledger, every Layout (ovframed.py)
+            return self._fr_build(want)
         if self.merged_layout() == "split":                 # two halves by the orbs, in any style (ovsplit.py)
             return self._sp_build(want)
         if self.ov_light():                                 # 2.101.0: Hairline, Slate or Micro (ovlight.py)
@@ -922,6 +925,8 @@ class MergedOverlay:
     def merged_tool_mark(self, what):
         """r75 owner (a click made the whole overlay flicker): a tool opened or closed - only its icon's color
         changes, in place. Falls back to drawing the bar again when the icon isn't there or shows ▾ / ▴ in words."""
+        if getattr(self, "fr_wins", None):
+            return self.fr_paint()
         tag = "mg_notes" if what == "notes" else "mg_" + what
         shown = {"notes": lambda: self.overlay.notes_shown(), "calc": lambda: self.calc_ov_shown(),
                  "stopwatch": lambda: self.sw_shown(),
@@ -1146,7 +1151,13 @@ class MergedOverlay:
 
     def _mg_menu_button(self, cv, P, x, y, what, anchor="e"):
         """Calc ▾, Regex ▾ or Vendor ▾: a click opens / closes its small window."""
-        name, shown, click = {
+        _name, shown, click = self.mg_tool_table()[what]
+        return self._mg_tool(cv, P, x, y, what, shown(), click, anchor)
+
+    def mg_tool_table(self):
+        """{tool: (name, is its window open?, what a click does)}"""
+        return {
+            "notes": ("Notes", self.overlay.notes_shown, self.merged_notes_drop),
             "calc": ("Calc", self.calc_ov_shown, self.calc_ov_toggle),
             "stopwatch": ("Stopwatch", lambda: self.sw_shown(), lambda: self.sw_toggle()),
             "regex": ("Regex", self.rx_ov_shown, self.rx_ov_toggle),
@@ -1155,8 +1166,7 @@ class MergedOverlay:
             "linkcatch": ("Link Catcher", lambda: self._lc_bar()[0](self), lambda: self._lc_bar()[1](self)),
             # drawer build: our process got the click, so the app may take the keyboard (focus=True)
             "app": ("App", lambda: False, lambda: self.app_show(focus=True, why="app")),
-        }[what]
-        return self._mg_tool(cv, P, x, y, what, shown(), click, anchor)
+        }
 
     # 2.92.2 (feedback): your Regex favorites over the game, beside Notes and Calc
     def rx_ov_shown(self):
