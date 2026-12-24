@@ -129,7 +129,6 @@ export function postProblem(data, key = "") {
 export function typedProblem(text) {
   return linkProblem(text) || textProblem(text);
 }
-const typedPart = (body) => String(body || "").split("\n\n**App**")[0];
 const APPROVALS = 2, REVIEWER_DAYS = 14, REPORTER_DAYS = 7, AWAY_DAYS = 30;
 const PER_DAY = { edit: 30, suggest: 10, report: 20, vote: 200, admin_key: 5, admin_key_ip: 20, review: 100 };
 const MAX_MONEY = 100000, MAX_LINES = 60, MAX_LINE = 500;
@@ -2173,9 +2172,8 @@ async function modRatings(env) {
 }
 
 // ------------------------------------------------------------------ bug reports (2.48.0)
-// The app's "Report a bug" posts here; the Worker opens a GitHub issue with its own token (the GITHUB_TOKEN secret -
-// the app never holds one) and, with a DISCORD_WEBHOOK secret, tells Discord. No sign-in; BUGS_PER_DAY per address.
-// 2.89.3: a public issue - an account name (Name#1234) or a Windows / Linux home path is masked here too
+// The app's reports go to Discord through discordpost.js. No sign-in; BUGS_PER_DAY per address.
+// 2.89.3: a report is public - an account name (Name#1234) or a Windows / Linux home path is masked here too
 const scrubText = (t) => String(t).replace(/([\\/](?:Users|home)[\\/])[^\\/\s"']+/gi, "$1<you>")
   .replace(/[\p{L}\p{N}_]{2,40}#\d{4}\b/gu, "<account>").replace(/@(everyone|here)/gi, "@\u200b$1");
 // ------------------------------------------------------------------ 2.137.0: Error reports (opt-in)
@@ -2231,61 +2229,9 @@ async function errorList(env, me, url) {
     msg: r.msg, first_v: r.first_v, last_v: r.last_v, os: r.os, first: r.first, last: r.last, n: r.n, installs: r.installs })) });
 }
 
-// 3.2.0 (owner): Suggest a Feature posts here too, with kind "idea" - the same checks and the same daily limit, an
-// [Idea] issue labelled enhancement, and "💡 New idea" on Discord. A name to credit is only there if the player typed one.
-async function bugReport(req, env) {
-  // Owner, 13 Dec 2026: the same words as the app's bug report screen, NO_COMMANDS in soe2/feedback_page.py.
-  const NO_COMMANDS = "We will never ask you to run commands. Don't run code from comments.";
-  // 2.89.3: only the app sends these - a web page can't (a JSON body and the app's own header force a check first)
-  if (!/^application\/json/i.test(req.headers.get("content-type") || "") || req.headers.get("x-soe2") !== "1")
-    return fail(400, "bad request");
-  if (!env.GITHUB_TOKEN) return fail(503, "Bug reports aren't set up on the board yet.");
-  const b = await readBody(req);
-  const idea = b.kind === "idea";
-  const title = scrubText(String(b.title || "").trim().slice(0, 120));
-  const text = scrubText(String(b.body || "").trim().slice(0, 20000));
-  const version = String(b.version || "?").slice(0, 30);
-  if (title.length < 4 || text.length < 10)
-    return fail(400, idea ? "Say what you'd like: a title and a few words." : "Say what happened: a title and a few words.");
-  const dirty = typedProblem(title) || typedProblem(typedPart(text));
-  if (dirty) return fail(400, dirty);
-  const day = today();
-  const ip = await ipKey(req, env, "bug");
-  await env.DB.prepare("DELETE FROM bug_limits WHERE day <> ?").bind(day).run();
-  const seen = await env.DB.prepare("SELECT n FROM bug_limits WHERE ip = ?").bind(ip).first();
-  if (seen && seen.n >= Number(env.BUGS_PER_DAY || 5))
-    return fail(429, `That's a lot of ${idea ? "ideas" : "reports"} today - try tomorrow.`);
-  await env.DB.prepare("INSERT INTO bug_limits (ip, n, day) VALUES (?, 1, ?) ON CONFLICT(ip) DO UPDATE SET n = n + 1").bind(ip, day).run();
-  const repo = env.GITHUB_REPO || "StashOfExile/StashOfExile2";
-  const r = await fetch(`https://api.github.com/repos/${repo}/issues`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json",
-      "user-agent": "soe2-board", "content-type": "application/json" },
-    body: JSON.stringify({ title: `${idea ? "[Idea]" : "[Bug]"} ${title}`,
-      labels: [idea ? "enhancement" : "bug", "from the app"],
-      body: `${text}\n\n---\nSent from StashOfExile2 ${version} (${idea ? "Suggest a Feature" : "Report a bug"}).\n\n${NO_COMMANDS}` }),
-  });
-  if (!r.ok) return fail(502, `GitHub said ${r.status}.`);
-  const issue = await r.json();
-  // Owner, 13 Dec 2026: bots posted fake fixes with a PowerShell download line on app issues within a minute.
-  // Lock each new app issue right away, so only collaborators can comment. A failed lock still returns the issue.
-  await fetch(`https://api.github.com/repos/${repo}/issues/${issue.number}/lock`, {
-    method: "PUT",
-    headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json",
-      "user-agent": "soe2-board", "content-type": "application/json" },
-    body: "{}",
-  }).catch(() => {});
-  if (env.DISCORD_WEBHOOK) {
-    await fetch(env.DISCORD_WEBHOOK, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ content: `${idea ? "💡 New idea" : "🐞 New bug report"} #${issue.number} (v${version}): ${title}\n${issue.html_url}`,
-        allowed_mentions: { parse: [] } }) })
-      .catch(() => {});
-  }
-  return json({ number: issue.number, url: issue.html_url }, 201);
-}
-
 // A82, owner 22 Dec 2026: the app's Report a Bug and Suggest a Feature or Improvement post into the Discord forums
-// through discordpost.js, with the board's own guards. Old versions keep the /bugs route above.
+// through discordpost.js, with the board's own guards. 24 Dec 2026: old versions post to /bugs, which is closed.
+const OLD_REPORTS = "Update the app to report bugs.";
 const REPORT_DEPS = { readBody, typedProblem, scrubText, allowance, ipKey, json, fail, fetch: (...a) => fetch(...a) };
 
 // ------------------------------------------------------------------ 2.78.0: atlas screenshots for strats
@@ -2383,7 +2329,7 @@ export default {
         return tradeStamp(await cached("/patchnotes", CACHE_SECS, () => snapshot(env, "/patchnotes", PATCH_SNAP_SECS, () => patchList(env, null))), env);
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);
-      if (path === "/bugs" && req.method === "POST") return bugReport(req, env);
+      if (path === "/bugs" && req.method === "POST") return fail(410, OLD_REPORTS);
       if (path === "/bugs/post" && req.method === "POST") return sendReport(req, env, REPORT_DEPS);   // A82
       if (path === "/bugs/code" && req.method === "POST") return botCode(req, env, REPORT_DEPS);      // A82: the SoE2 bot only
       if (path === "/patchnotes/bot" && req.method === "POST") return patchBotSend(req, env);   // A91: the SoE2 bot only
