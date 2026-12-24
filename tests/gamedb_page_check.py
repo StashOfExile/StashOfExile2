@@ -76,7 +76,7 @@ r = app.gs_last[0]
 app.gs_toggle(r["n"] + "|" + r["g"])
 pump()
 t = drawn()
-assert "Source: regexdata.json waystone + mapmoddata.json · Game 1.0.0" in t, t
+assert "Source: regexdata.json waystone + mapmoddata.json · Game 1." in t, t        # (any 1.x game)
 assert "15–19" in t and "more Waystones found in Area" in " ".join(t.split()), t   # its tiers and what it adds
 assert "Row id" not in t and "Trade stat" not in t and "explicit.stat_" not in t, t     # (not drawn: right-click copies the id)
 rid = r["id"]
