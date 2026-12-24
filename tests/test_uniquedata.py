@@ -42,6 +42,21 @@ class Builder(unittest.TestCase):
         """)
         self.assertEqual(m["explicit"], ["Legacy of Ruby", "Legacy of Gold"], "a choice keeps every option")
 
+    def test_a_file_we_do_not_know_stops_the_job(self):
+        """24 Dec 2026: Path of Building split shield.lua in four, and 43 uniques lost their mods."""
+        import tempfile
+        pob = tempfile.mkdtemp()
+        folder = os.path.join(pob, "src", "Data", "Uniques")
+        os.makedirs(folder)
+        block = "return {[[\nTest Shield\nTest Base\nImplicits: 0\n+10 to maximum Life\n]]}"
+        for name, text in (("towershield", block), ("tincture", "return {}")):
+            with open(os.path.join(folder, name + ".lua"), "w", encoding="utf-8") as f:
+                f.write(text)
+        self.assertEqual(BU.read(pob)["Test Shield"]["group"], "Shields")
+        with open(os.path.join(folder, "newthing.lua"), "w", encoding="utf-8") as f:
+            f.write(block)
+        self.assertRaises(SystemExit, BU.read, pob)
+
     def test_the_shipped_file(self):
         with open(os.path.join(ROOT, "data", "uniquedata.json"), encoding="utf-8") as f:
             d = json.load(f)

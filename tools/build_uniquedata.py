@@ -64,6 +64,9 @@ FILES = {
     "amulet": ("jewelry", "Amulets"), "ring": ("jewelry", "Rings"), "belt": ("jewelry", "Belts"),
     "body": ("armour", "Body Armours"), "helmet": ("armour", "Helmets"), "gloves": ("armour", "Gloves"),
     "boots": ("armour", "Boots"), "shield": ("armour", "Shields"), "focus": ("armour", "Foci"),
+    # (24 Dec 2026: Path of Building split its shield and staff files)
+    "buckler": ("armour", "Shields"), "crestshield": ("armour", "Shields"), "targe": ("armour", "Shields"),
+    "towershield": ("armour", "Shields"), "quarterstaff": ("weapon", "Staves"),
     "quiver": ("armour", "Quivers"),
     "axe": ("weapon", "Axes"), "bow": ("weapon", "Bows"), "claw": ("weapon", "Claws"), "crossbow": ("weapon", "Crossbows"),
     "dagger": ("weapon", "Daggers"), "flail": ("weapon", "Flails"), "mace": ("weapon", "Maces"),
@@ -167,11 +170,15 @@ def read(pob):
     out = {}
     for fname in sorted(os.listdir(folder)):
         key = fname[:-4] if fname.endswith(".lua") else None
-        if key not in FILES:
+        if key is None:
             continue
-        kind, group = FILES[key]
         with open(os.path.join(folder, fname), encoding="utf-8") as f:
             text = f.read()
+        if key not in FILES:
+            if any(parse_block(b) for b in BLOCK.findall(text)):      # its uniques would lose their mods
+                raise SystemExit(f"{fname} is a new Path of Building file with uniques in it: add it to FILES")
+            continue
+        kind, group = FILES[key]
         for block in BLOCK.findall(text):
             u = parse_block(block)
             if u and (u["implicit"] or u["explicit"]):
