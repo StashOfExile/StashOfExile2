@@ -111,7 +111,7 @@ class HotfixSnapshot(unittest.TestCase):
         self.assertEqual(gamesnap.pick_pair(["0.5.5.10", "1.0.0.2.4", "1.0.0.5.3"]), ("0.5.5.10", "1.0.0.5.3"))
         self.assertEqual(gamesnap.pick_pair(["1.0.0.2.4", "1.0.0.5.3"]), ("1.0.0.2.4", "1.0.0.5.3"), "nothing older")
 
-    def test_a_point_patch_keeps_the_big_patchs_lists(self):
+    def test_a_point_patch_keeps_both_lists(self):
         """Owner, 25 Dec 2026: "keep both lists"."""
         vs = ["0.5.5.10", "1.0.0.2.4", "1.0.0.5.3", "1.0.1.2.2"]
         both = [("1.0.0.5.3", "1.0.1.2.2"), ("0.5.5.10", "1.0.0.5.3")]
