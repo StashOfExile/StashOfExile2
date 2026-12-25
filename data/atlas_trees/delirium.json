@@ -4,7 +4,7 @@
  "name": "Delirium",
  "game_tree": "Delirium",
  "root": "30679",
- "game_version": "1.0.0.5.3",
+ "game_version": "1.0.1.2.2",
  "source": "RePoE export of Path of Exile 2, passive_skill_trees/Atlas.json",
  "nodes": [
   {

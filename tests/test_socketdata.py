@@ -98,7 +98,8 @@ class Shipped(unittest.TestCase):
 
     def test_one_row_per_socketable(self):
         self.assertEqual(len([r for r in self.db if not r.get("gone")]), self.sd["counts"]["kept"])
-        self.assertEqual([r for r in self.db if not r.get("gone")], GS.rows(self.sd))
+        now = [{k: v for k, v in r.items() if k != "added"} for r in self.db if not r.get("gone")]     # (the daily job's mark)
+        self.assertEqual(now, [{k: v for k, v in r.items() if k != "added"} for r in GS.rows(self.sd)])
 
     def test_game_search_shows_each_once_and_the_forge_keeps_its_lines(self):
         gamesearch.forget()

@@ -225,9 +225,10 @@ class R202Fixes(unittest.TestCase):
     """r202 owner: search by kind, the game's gem words, the older patch on the left, no newline inside a row."""
 
     def test_kind_is_searchable_and_gem_words(self):
-        rows = gamesnap.change_rows()
-        if not rows:
+        pairs = gamesnap.pairs(gamesnap.versions())
+        if not pairs:
             self.skipTest("needs two game data snapshots")
+        rows = gamesnap.change_rows(picked=pairs[-1])                # (what 1.0 changed, after a point patch too)
         howl = next(r for r in rows if r["n"] == "Alpha's Howl")
         self.assertIn("helmet", howl["lt"])
         kinds = {r["c"] for r in rows}

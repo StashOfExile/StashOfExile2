@@ -58,12 +58,17 @@ def load():
         rows = RM.follow_renames(rows, d)
         try:                                             # 3.3.0 owner: what the newest patch changed, first in the list
             from . import gamesnap
-            chg = gamesnap.change_rows(picked=gamesnap.saved_pick())    # n20261207e: the pair you picked
-            chg = [r for r in chg if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows below
-            RM.rename_changes(chg, rows, d)
+            pairs = gamesnap.pairs(gamesnap.versions(), gamesnap.saved_pick())    # n20261207e: the pair you picked
             left = {r["n"] for r in rows if r.get("gone")} - {r["n"] for r in rows if not r.get("gone")}
-            chg = [r for r in chg if r.get("of") or r["n"] not in left]      # a unique that no longer drops
-            if chg:
+            present = {r["n"] for r in rows if not r.get("gone")}
+            marked = [r for r in rows if r.get("gone")]
+            for two in reversed(pairs):                      # the newest patch goes in last: it ends up on top
+                chg = gamesnap.change_rows(picked=two)
+                chg = [r for r in chg if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows below
+                RM.rename_changes(chg, rows, d)
+                chg = [r for r in chg if r.get("of") or r["n"] not in left]      # a unique that no longer drops
+                if not chg:
+                    continue
                 by = {r["n"]: r["labels"][1] for r in chg if not r.get("of")}      # a passive's name can be a gem's
                 for r in rows:                           # r75 owner: the entry itself says it changed
                     if r.get("n") in by and not r.get("gone") and r.get("g") in ("Unique Items", "Skill Gems", "Support Gems",
@@ -71,14 +76,13 @@ def load():
                         r["changed_in"] = by[r["n"]]
                 rows = chg + rows
                 order.insert(0, chg[0]["g"])
-            present = {r["n"] for r in rows if not r.get("gone") and not r.get("chg")}
-            rem, review, _renamed = gamesnap.removed_rows(picked=gamesnap.saved_pick(), present=present,
-                                                          gone_rows=[r for r in rows if r.get("gone")])
-            rem = [r for r in rem if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows above
-            _DATA["review"] = review                     # A51: unsure ones, for the owner, never in the group
-            if rem:                                      # A51 owner: Removed in <patch>, first in the list
-                rows = rem + rows
-                order.insert(0, rem[0]["g"])
+            for two in reversed(pairs):
+                rem, review, _renamed = gamesnap.removed_rows(picked=two, present=present, gone_rows=marked)
+                rem = [r for r in rem if not gamesearch_clean.is_dev_name(r.get("n"))]   # same rule as the rows above
+                _DATA["review"] = review                 # A51: unsure ones, for the owner, never in the group
+                if rem:                                  # A51 owner: Removed in <patch>, first in the list
+                    rows = rem + rows
+                    order.insert(0, rem[0]["g"])
         except Exception:
             buglog.caught()
         for g in reversed(db_order):                       # the new categories follow Endgame Items, in the file's order

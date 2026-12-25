@@ -78,17 +78,17 @@ class GameSearchNotes:
             view.pack(fill="both", expand=True)
         terms, _neg = gamesearch.parse(q)
         picked = gamesnap.saved_pick()
-        pair = gamesnap.pick_pair(gamesnap.versions(), picked)
-        rows = [r for r in gamesearch.load().get("changes", ()) if r.get("chg") is not None]
-        if not pair:
-            rows = []
+        pairs = gamesnap.pairs(gamesnap.versions(), picked)
+        pair = next((p for p in pairs if str(self.gs_active or "").endswith(f" in {gamesnap.short(p[1])}")),
+                    pairs[0] if pairs else None)            # "Changed in 1.0" after 1.0.1: that patch's changes
+        rows = [r for r in gamesearch.load().get("changes", ()) if r.get("chg") is not None and r.get("vs") == pair]
         try:
             new, gone = self._gs_notes_chips(pair, tuple(terms)) if pair else ([], [])
         except Exception:
             buglog.caught()
             new, gone = [], []
         group = f"Changed in {gamesnap.short(pair[1])}" if pair else None
-        gone_group = gamesnap.removed_group(picked=picked)
+        gone_group = gamesnap.removed_group(picked=pair)
         cards = patchcards.cards(rows, terms)
         d = gamesearch.load()
         kinds = self._gs_notes_kinds(pair) if pair else {}
