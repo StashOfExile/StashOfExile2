@@ -13,6 +13,7 @@ import mod_off  # noqa: E402
 import searchdata_repoe as SR  # noqa: E402
 
 from soe2 import gamesearch as GS  # noqa: E402
+from soe2 import gamesnap  # noqa: E402
 from soe2 import moneymakers as MM  # noqa: E402
 from soe2.core import removed as RM  # noqa: E402
 
@@ -33,7 +34,8 @@ class Shipped(unittest.TestCase):
             for g, names in groups.items():
                 for n in names:
                     if (n, g) in self.at:
-                        self.assertEqual(self.patch(n, g), {patch}, n)
+                        got = {gamesnap.short(v) if v else v for v in self.patch(n, g)}      # (the data says the build)
+                        self.assertEqual(got, {gamesnap.short(patch)}, n)
 
     def test_what_the_notes_bring_back_is_current(self):
         for n, g in (("Thunderstep", "Unique Items"), ("The Fallen Formation", "Unique Items"),
@@ -108,6 +110,33 @@ class HotfixSnapshot(unittest.TestCase):
         from soe2 import gamesnap
         self.assertEqual(gamesnap.pick_pair(["0.5.5.10", "1.0.0.2.4", "1.0.0.5.3"]), ("0.5.5.10", "1.0.0.5.3"))
         self.assertEqual(gamesnap.pick_pair(["1.0.0.2.4", "1.0.0.5.3"]), ("1.0.0.2.4", "1.0.0.5.3"), "nothing older")
+
+    def test_a_point_patch_keeps_the_big_patchs_lists(self):
+        """Owner, 25 Dec 2026: "keep both lists"."""
+        vs = ["0.5.5.10", "1.0.0.2.4", "1.0.0.5.3", "1.0.1.2.2"]
+        both = [("1.0.0.5.3", "1.0.1.2.2"), ("0.5.5.10", "1.0.0.5.3")]
+        self.assertEqual(gamesnap.pairs(vs), both)
+        self.assertEqual(gamesnap.pairs(vs, ["9.9", "1.0.1.2.2"]), both, "a version not there is no pick")
+        self.assertEqual(gamesnap.pairs(vs, ["1.0.0.2.4", "1.0.1.2.2"]), [("1.0.0.2.4", "1.0.1.2.2")], "a pick stays alone")
+        self.assertEqual(gamesnap.pairs(vs[:3]), [("0.5.5.10", "1.0.0.5.3")])
+        self.assertEqual(gamesnap.pairs(vs + ["1.1.0.1"]), [("1.0.1.2.2", "1.1.0.1")], "the next big patch starts over")
+        self.assertEqual(gamesnap.pairs(vs[2:]), [("1.0.0.5.3", "1.0.1.2.2")], "nothing older")
+        self.assertEqual(gamesnap.pairs(["1.0"]), [])
+
+    def test_game_search_has_both_and_a_row_can_be_in_each(self):
+        from soe2.core import gs_tree as GT
+        two = gamesnap.pairs(gamesnap.versions())
+        if len(two) < 2:
+            self.skipTest("the newest data is a big patch's")
+        d = GS.load()
+        new, big = (gamesnap.short(p[1]) for p in two)
+        n = GT.counts(d["rows"])
+        for g in (f"Changed in {new}", f"Changed in {big}", f"Removed in {big}"):
+            self.assertIn(g, d["order"])
+            self.assertGreater(n.get(g, 0), 0, g)
+        self.assertGreater(n[f"Changed in {big}"], n[f"Changed in {new}"])
+        self.assertLess(d["order"].index(f"Changed in {new}"), d["order"].index(f"Changed in {big}"), "the newest first")
+        self.assertEqual({r["vs"] for r in d["changes"] if r.get("vs")}, set(two))
 
     def test_removed_in_1_0_still_has_its_rows(self):
         self.assertGreater(sum(r["g"] == "Removed in 1.0" for r in GS.load()["rows"]), 100)

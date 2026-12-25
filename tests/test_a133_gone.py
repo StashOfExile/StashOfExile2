@@ -238,7 +238,8 @@ class InTheGame(unittest.TestCase):
     def test_the_same_supports_are_current(self):
         for word, seen in self.SEEN.items():
             rows = gamesearch.search(f"kind:support {word}")
-            self.assertEqual({r["n"] for r in rows if not r.get("gone")} - self.DROPS, set(seen), word)
+            later = {r["n"] for r in rows if r.get("added") and gamesnap._vkey(r["added"]) >= [1, 0, 1]}    # new after it
+            self.assertEqual({r["n"] for r in rows if not r.get("gone")} - self.DROPS - later, set(seen), word)
 
 
 if __name__ == "__main__":

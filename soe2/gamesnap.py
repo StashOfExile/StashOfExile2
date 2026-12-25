@@ -264,6 +264,21 @@ def pick_pair(vs, picked=None):
     return tuple(sorted((a, b), key=_vkey))
 
 
+def pairs(vs, picked=None):
+    """The pairs of versions Game Search lists changes for, newest first. After a point patch, 1.0.1, that is two (owner,
+    25 Dec 2026: "keep both lists"): what 1.0.1 changed, and what 1.0 did. A pair you picked stays on its own."""
+    two = pick_pair(vs, picked)
+    if not two:
+        return []
+    chosen = bool(picked) and all(v in vs for v in list(picked)[:2]) and len(picked) > 1
+    first, major = _vkey(two[1]), lambda v: v.split(".")[:2]
+    if chosen or len(first) < 3 or not first[2]:
+        return [two]
+    same = [v for v in vs if major(v) == major(two[1]) and _vkey(v)[2:3] < first[2:3]]
+    before = [v for v in vs if major(v) != major(two[1]) and _vkey(v) < first]
+    return [two, (before[-1], same[-1])] if same and before else [two]
+
+
 def unique_kind(u):
     """"Unique Helmet", "Unique Boots": one item of the group, and Boots and Gloves keep their s, as in the game."""
     g = u.get("group") or "Items"
