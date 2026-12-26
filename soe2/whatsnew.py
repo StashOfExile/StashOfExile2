@@ -45,6 +45,51 @@ BETA_AREAS = ("Wealth", "Money Makers", "Game Search", "Market Insights", "Craft
 # repeats. Someone coming from rollup["since"] or older (or a fresh install) sees it instead of each version; someone
 # on a pre-release already saw them and gets only this version's own lines (notes_between).
 NOTES = {
+    "3.4.14": {
+        "bugs": "B-7 potential, B-9 potential, B-10 potential, B-12 potential, B-13 potential",
+        "lead": [
+            ("✦", "New", [
+                ("•", "Added every stash tab to Scan stash, with each price over its item."),
+                ("•", "Added the inventory and the Titan's extra inventory to Scan stash."),
+                ("•", "Added two Overlay styles, Bloodsteel and Ledger."),
+                ("•", "Added a Hide button to the Overlay."),
+                ("•", "Added item flags to the price check window."),
+                ("•", "Added Show 10 more to the price check window."),
+                ("•", "Added a price check layout with the listings beside the item."),
+                ("•", "Added pictures of every theme and Overlay layout to Setup."),
+                ("•", "Added custom sounds for a finished price check."),
+                ("•", "Added a Join Discord button to the bottom bar."),
+            ]),
+            ("▲", "Improved", [
+                ("•", "Price checks now show every mod on its own line."),
+                ("•", "Broaden Search can now look for any 3 of 4 mods."),
+                ("•", "Price checks now name each mod the trade site does not have."),
+                ("•", "Trade Site now always opens with the picked mods."),
+                ("•", "Every Overlay style now has the same Panel, Split and Bar."),
+                ("•", "Updates now install when the app starts, never while playing."),
+                ("•", "Market Insights is now a tab of Price Checks, and Mod Lab is in Settings › Price checking."),
+                ("•", "The newest league is now the default until another one is picked."),
+                ("•", "The app no longer sends new zone names. The guide now finds them itself."),
+                ("•", "Game data updates now reach the app faster."),
+            ]),
+            ("✓", "Fixes", [
+                ("•", "Fixed a bug where currency, runes and soul cores had no price in Scan stash."),
+                ("•", "Potential fix for a bug where the Scan stash button did nothing."),
+                ("•", "Potential fix for a bug where jewels with Mana on Kill found the wrong listings."),
+                ("•", "Potential fix for a bug where trap weapons and Pale Sovereign's Demand could not be price checked."),
+                ("•", "Potential fix for a bug where a crafted Rarity mod was left out of the price check."),
+                ("•", "Potential fix for a bug where two price check windows stayed on screen."),
+                ("•", "Potential fix for a bug where a unique's flavor text was listed as mods."),
+                ("•", "Potential fix for screen reads on very bright screens."),
+                ("•", "Potential fix for a bug where the Overlay took no clicks on Linux."),
+                ("•", "Boss resistances should no longer be out of date after 1.0.1."),
+            ]),
+            ("✕", "Removed", [
+                ("•", "The Guildhall, Slate and Herald Overlay styles have been removed."),
+                ("•", "The note about a changed mod rating has been removed."),
+            ]),
+        ],
+    },
     "3.4.13": {
         "bugs": "B-3 potential, B-4 potential",
         "lead": [
