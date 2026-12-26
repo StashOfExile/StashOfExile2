@@ -75,7 +75,6 @@ def load(app):
     from .tracker import Tracker
     from .search import Search
     from .settings import Settings
-    from .insights import Insights
     from .money import MoneyMakers
     from .crafthelper import CraftHelper
     from .maps import MapLibrary
@@ -83,11 +82,10 @@ def load(app):
     from .leaderboards import Leaderboards
     from .stats import Stats
     from .bossledger import BossLedger
-    from .ratemods import RateMods
     from .calendar import Calendar
     from .makeitem import MakeItem
     from .craftcost import CraftCost
     from .theorycraft import Theorycraft
     return [cls(app) for cls in (Dashboard, Calendar, PriceCheck, PriceChecks, Wealth, ModBook, Library, Regex, Search, Tracker, Notes,
-                                 Rates, Insights, RateMods, MoneyMakers, CraftHelper, MakeItem, CraftCost, Theorycraft, MapLibrary, Stats, Leaderboards, BossLedger, GamePlan,
+                                 Rates, MoneyMakers, CraftHelper, MakeItem, CraftCost, Theorycraft, MapLibrary, Stats, Leaderboards, BossLedger, GamePlan,
                                  Settings)]

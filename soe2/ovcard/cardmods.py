@@ -99,11 +99,17 @@ class CardMods:
         rar = rows.get("rarity")
         if rar is not None:                             # r134 owner: Item rarity on the overlay too
             self.text("p.rar.t", "Item rarity", (self.body, self._fz(9)), P["muted"])
-            self.window("p.rar.box", rar(self.cv))
-            kids.append(L.Row("p.rar", [_tc("p.rar.t"), L.Cell("p.rar.box", "right")], padl=16, padr=16, mb=2))
+            self.window("p.rar.box", rar(self.cv))      # owner, 25 Dec: as wide as the Min and Max boxes under it,
+            self.refs["_winw"]["p.rar.box"] = 2 * self._box_width() + 4       # its name over theirs
+            tick = self.measure_text("☐", (TICK_FONT, self._fz(10, tick=True)))
+            kids.append(L.Row("p.rar", [_tc("p.rar.t", pad=(tick + 8, 0, 0, 0)), L.Cell("p.rar.box", "right")],
+                              padl=8, padr=8, mt=2, mb=2, mid=True))
         fnt, box_font = (self.body, self._fz(10)), (self.body, self._fz(9))
         self.refs["props_boxes"] = {}
+        flags = [r for r in rows["props"] if r.get("flag")]
         for r in rows["props"]:
+            if r.get("flag"):
+                continue
             key = r["key"]
             t = self._tick(key, r, fnt, P["text"], P["muted"])
             t["texts"] = r.get("texts")
@@ -118,10 +124,25 @@ class CardMods:
                 t["boxes"] = boxes
                 self.refs["props_boxes"][r["prop"]] = boxes
                 self.rows["wire_prop"](boxes, r, t)
-            kids.append(L.Row(key, cells, padl=8, padr=8, mt=1, mb=1))
+            kids.append(L.Row(key, cells, padl=8, padr=8, mt=1, mb=1, mid=True))
+        kids += self._flag_rows(flags, fnt)
         box = L.Box("props", kids, pad=(1, 1, 1, 1), mt=8, mb=2)
         self.nodes["props.rows"] = kids[1:]
         return box
+
+    def _flag_rows(self, flags, font):
+        """The item flags under the properties, in columns of one width, read down the left column first."""
+        cells = []
+        room = max((self.measure_text(w, font) for r in flags for w in (r["text"], r["text"] + " only")), default=0) + 12
+        for r in flags:
+            t = self._tick(r["key"], r, font, self.P["text"], self.P["muted"])
+            t["flag"], t["redraw"], t["drag"] = r["flag"], True, r.get("drag")     # drawn again: the word changes
+            self._flag_mark(t, r)
+            cells.append(L.Row(r["key"] + ".row", [_tc(r["key"] + ".cb"), _tc(r["key"] + ".tl", pad=(4, 0, 0, 0), width=room)]))
+        return [L.Grid("flags", cells, padl=8, padr=8, mt=1, mb=1)]
+
+    def _flag_mark(self, t, r):
+        self.cv.itemconfigure(t["cb"], text={"any": "☐", "yes": "☑", "no": "☒"}[r["state"]])
 
     def _mods_box(self, rows):
         from ..pcpop import MOD_STRIPS, hd
@@ -135,9 +156,16 @@ class CardMods:
             g = r["g"]
             if g != last:
                 last = g
-                kids.append(L.Row(f"s{g}", self._strip(f"s{g}", hd(P, MOD_STRIPS[g]), rows["vals"])))
+                word = MOD_STRIPS[g] if g else " AND ".join(
+                    w for w, k in (("IMPLICIT", False), ("AUGMENT", True))
+                    if any(x["g"] == 0 and bool(x.get("augment")) == k for x in rows["mods"]))
+                cells = self._strip(f"s{g}", hd(P, word), rows["vals"])
+                kids.append(L.Row(f"s{g}", cells))
             key = r["key"]
             t = self._tick(key, r, fnt, r["on_fg"], r["off_fg"], can=r["can"])
+            if t is not None and r.get("added"):
+                self.cv.itemconfigure(t["cb"], text="✕", fill=P["text"])
+                t["added"] = t["redraw"] = True
             cells = [_tc(key + ".cb")]
             if P.get("look") == "card":                 # owner, 5 Dec: your mods' tiers, as the listings show
                 self.text(key + ".tier", r["tier"], tier_font, r["tier_col"])
@@ -191,7 +219,7 @@ class CardMods:
         moved = False
         if rows.get("props") is not None:
             opened = rows["opened"]
-            arrow = ("▾ " if opened else "▸ ") + hd(P, "BASE AND PROPERTIES")
+            arrow = ("▾ " if opened else "▸ ") + hd(P, "BASE, PROPERTIES, AND FLAGS")
             moved = self.set_text("props.h.t", arrow) or moved
             moved = self.set_text("props.n", f"{rows['nset']} set") or moved
             for n in [self.nodes["props.h.min"], self.nodes["props.h.max"]] + self.nodes["props.rows"]:
@@ -205,6 +233,11 @@ class CardMods:
                 if r is not None:
                     t["apply"] = r.get("apply")
                     moved = self._set_tick(t, r["on"], boxes=(r.get("min"), r.get("max"))) or moved
+                    if t.get("flag"):
+                        t["drag"] = r.get("drag")
+                        self.paint(t, r["on"])
+                        self._flag_mark(t, r)
+                        moved = self.set_text(t["key"] + ".tl", r["text"]) or moved
         by_key = {r["key"]: r for r in rows.get("mods") or ()}
         for t in self.ticks:
             r = by_key.get(t["key"])
@@ -255,6 +288,8 @@ class CardMods:
         """A tick's box and text show on or off, in place; -> True when its words changed."""
         P = t["P"]
         cv = self.cv
+        if t.get("added"):                              # (its ✕ takes it off)
+            return False
         try:
             cv.itemconfigure(t["cb"], text="☑" if on else "☐", fill=P["accent"] if on else t["fg"][1])
             if t["tl"] is not None:

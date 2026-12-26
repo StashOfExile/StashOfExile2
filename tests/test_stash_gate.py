@@ -23,6 +23,7 @@ except ImportError:                    # pragma: no cover
 from PIL import ImageDraw  # noqa: E402
 
 from soe2 import buglog, screenread as SR, stashread as S  # noqa: E402
+from soe2.anytab import Pictures  # noqa: E402
 from soe2.stashlayouts import PANEL, TABS  # noqa: E402
 from tests import screenvariants as SV  # noqa: E402
 
@@ -95,7 +96,10 @@ class OnePicture(unittest.TestCase):
         try:
             SR.release("Ctrl+Shift+R")
             self.assertTrue(SR.grant("Ctrl+Shift+R"))
-            got = S.scan((0, 0, 2560, 1440), "currency")
+            first = TABS["currency"]["slots"][0][0]
+            with mock.patch("soe2.anytab.agrees", lambda _b, slots, _p: (9, 9) if slots and slots[0][0] == first else (0, 9)), \
+                    mock.patch.object(S, "filled", lambda *_a: True):
+                got = S.scan((0, 0, 2560, 1440), Pictures())
         finally:
             SR.reset()
             SR.GRABBER[0] = SR.AREA[0] = SR.LOGGER[0] = SR.SAID[0] = None

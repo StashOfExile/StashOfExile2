@@ -1,5 +1,5 @@
 """The utility windows (2.0 beta 7): Chat commands and Notes (the POE2 Overlay, rebuilt, now two separate utilities)
-(the helpers are in Overlay › Helpers: alerts_page.py). The keyboard watcher's listener is here: every key
+(the helpers are in Quick settings: alerts_page.py). The keyboard watcher's listener is here: every key
 you press in the game, and (GGG policy, Nov 2026) the Read Key and copy keys that let the app read once (look_page.py)."""
 import os
 import sys
@@ -571,11 +571,11 @@ class UtilitiesPage:
 
     def notes_open(self):
         """2.114.0 (P9: opening Notes landed on the overlay's settings with no word about the note): the note itself, over
-        the game, and where it lives. Switched off: Overlay › On the Overlay, saying which switch."""
+        the game, and where it lives. Switched off: Quick settings, saying which switch."""
         ov = getattr(self, "overlay", None)
         if ov is None or not ov.cfg.get("notes_enabled"):
             self.ovh_open("On the Overlay")
-            self._say("Notes is switched off: Overlay › On the Overlay › Notes.", 10)
+            self._say("Notes is switched off: Quick settings › Notes.", 10)
             return False
         ov.show_notes()
         self._say("Notes is on the Overlay, under Notes ▾.", 10)

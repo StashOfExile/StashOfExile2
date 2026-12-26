@@ -3,7 +3,7 @@
   * opening Farming Strategies searches nothing; Check cost does; the New strat editor searches nothing while you type
   * the session restore brings queued items back as Not priced - nothing is searched at the start
   * a league change searches nothing: Prices are from <old league> and Re-price all
-  * a mod's rating or a rule changing searches nothing: the items say Rating changed, Re-price N items searches
+  * a mod's rating or a rule changing searches nothing, and says nothing (A157, owner)
   * a 429 stops the searches: one try, no automatic retry, "The trade site asked us to slow down - try again in N s"
   * session.json keeps no seller, whisper or account of a saved listing
 
@@ -190,22 +190,24 @@ class Session(unittest.TestCase):
             SETTINGS["league"] = old
             self.app.records.clear()
 
-    def test_rating_change_marks_and_the_press_searches(self):
+    def test_a_rating_change_searches_and_says_nothing(self):
         self.app.records.clear()
         self.app.records[1] = self.rec(1)
-        self.app.records[2] = self.rec(2)
+        was = self.app.price_status(self.app.records[1])
         added = []
         with mock.patch.object(self.app.engine, "add", lambda *a, **k: added.append(a)):
-            self.app.rating_changed([1, 2])
-            self.assertEqual(added, [], "a rating changing searches nothing")
-            self.assertEqual(self.app.price_status(self.app.records[1]), "↻ Rating changed")
-            text, button, fn = self.app.notes["rating"]
-            self.assertEqual((text, button), ("Rating changed on 2 items", None), "3.4.1: no button for several")
-            self.app.reprice([1])                         # one item's Search again: one press, one item
-        self.assertEqual(len(added), 1)
-        self.assertEqual(self.app.notes["rating"][0], "Rating changed on 1 item")
-        self.assertFalse(self.app.records[1].get("rating_changed"))
+            self.app.rating_changed([1])
+        self.assertEqual(added, [])
+        self.assertEqual(self.app.price_status(self.app.records[1]), was)
+        self.assertNotIn("rating", getattr(self.app, "notes", {}))
         self.app.records.clear()
+
+    def test_a_note_with_no_button_shows_none(self):
+        self.app.notes_set("league", "Prices are from Old League")
+        self.assertEqual([b.winfo_manager() for _f, _l, b, _x in self.app.note_frames], [""] * len(self.app.note_frames))
+        self.app.notes_set("league", "Prices are from Old League", "Go", lambda: None)
+        self.assertEqual({b.winfo_manager() for _f, _l, b, _x in self.app.note_frames}, {"pack"})
+        self.app.notes_set("league")
 
     def test_a_429_pauses_until_a_search(self):
         self.app.engine.paused = self.app.engine.rate_stopped = False

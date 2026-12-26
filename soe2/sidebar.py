@@ -26,10 +26,10 @@ RAIL = 96                              # drawer-look: the Drawer's rail - a bigg
 # gone: a page named in no group is listed under Codex.
 LAST = "Codex"
 GROUPS = ((None, ("dashboard", "tracker")),
-          ("Trade", ("pricecheck", "checks", "rates", "insights")),   # owner, 8 Dec 2026: no Modifiers group
+          ("Trade", ("pricecheck", "checks", "rates")),   # owner, 8 Dec 2026: no Modifiers group; 25 Dec: Market Insights is a Price Checks tab
           ("Stash", ("wealth", "regex")),
           ("League", ("plan", "money", "leaderboards")),
-          (LAST, ("search", "ratemods", "crafthelper", "bossledger", "maps", "stats", "library")))   # owner, 7 Dec 2026: above Map Library
+          (LAST, ("search", "crafthelper", "bossledger", "maps", "stats", "library")))   # owner, 7 Dec 2026: above Map Library
 NO_GROUP = ("settings",)               # pages that live outside the groups (Settings sits at the bottom)
 
 
@@ -159,8 +159,9 @@ class Sidebar(tk.Canvas):
             mod = self.shell.modules.get(k)
             if k == "_update" and self.update_tag():
                 from .config import pretty_version
-                self.shell.app._say(f"Version {self.update_tag()} is out; you have {pretty_version()}. Opens "
-                                    "what's new and asks before updating.", 6)
+                self.shell.app._say(f"Version {self.update_tag()} is " + (
+                    "ready. Installs it now; else it installs at the next start." if self.update_ready() else
+                    f"out; you have {pretty_version()}. Opens what's new and asks before updating."), 6)
             self._rail_tip(k)
             if k == "_goto":
                 self.shell.app._say("Find any page, setting or helper (Ctrl+K).", 4)
@@ -173,7 +174,7 @@ class Sidebar(tk.Canvas):
         if k == "_goto":
             return "Go to anything (Ctrl+K)"
         if k == "_update":
-            return f"Update to {self.update_tag()}" if self.update_tag() else "Update"
+            return self.update_words() if self.update_tag() else "Update"
         mod = sh.modules.get(k)
         if mod is None:
             return ""
@@ -206,7 +207,7 @@ class Sidebar(tk.Canvas):
         if k == "_goto":
             self.shell.goto()
         elif k == "_update":                                  # 2.74.2: see what's new and update (it asks first)
-            self.shell.app.check_updates("ask")
+            self.shell.app.update_go()
         elif k and "::" in k:                                  # one of a page's tabs
             key, title = k.split("::", 1)
             if title:
@@ -411,7 +412,7 @@ class Sidebar(tk.Canvas):
         active = self.shell.active
         rows = self.items()
         upd = self.update_tag()                           # 2.74.2: a new version - above Settings
-        bottom = ([{"key": "_update", "title": f"Update to {upd}", "icon": "⬆"}] if upd else []) + \
+        bottom = ([{"key": "_update", "title": self.update_words(), "icon": "⬆"}] if upd else []) + \
             [{"key": "settings", "title": "Settings", "icon": GEAR}]   # (UI overhaul: no Toolkit row - Go to anything
                                                                          # lists every page; Settings › About has the rest)
         for it in rows + [{"group": None}] + bottom:
@@ -535,6 +536,13 @@ class Sidebar(tk.Canvas):
         from .config import pretty_version
         return pretty_version(tag)
 
+    def update_ready(self):
+        """Is that version downloaded, waiting for a restart?"""
+        return bool(self.update_tag()) and getattr(self.shell.app, "upd_ready", None) == self.shell.app.upd_latest
+
+    def update_words(self):
+        return "Restart to update" if self.update_ready() else f"Update to {self.update_tag()}"
+
     def _update_row(self, y, w, rh, acc, t):
         """A new version: a filled row in the accent color (it was a badge on the bottom bar)."""
         x0, x1 = (6, w - 6) if not self.compact else (4, w - 4)
@@ -548,7 +556,7 @@ class Sidebar(tk.Canvas):
             self.create_text((x0 + x1) // 2, cy, text="⬆", font=("Segoe UI Symbol", 12, "bold"), fill=ink)
         else:
             self.create_text(x0 + 12, cy, text="⬆", anchor="w", font=("Segoe UI Symbol", 11, "bold"), fill=ink)
-            self.create_text(x0 + 40, cy, text=f"Update to {self.update_tag()}", anchor="w", fill=ink,
+            self.create_text(x0 + 40, cy, text=self.update_words(), anchor="w", fill=ink,
                              font=("Segoe UI", 10, "bold"))
         self._rows.append(("_update", y0, y1))
         return y1 + 2

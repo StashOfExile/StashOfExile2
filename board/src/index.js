@@ -25,7 +25,7 @@ import GAMEWORDS from "./gamewords.json";           // 3.3.0: the game's own wor
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
 import { linkCheck, linkOk, linkTextOk, scanProblem, OK as LINK_OK } from "./links.js";   // A34: one link checker
 import { linkProblem } from "./fieldrule.js";   // 3.5.0 owner: no links in typed text, URL fields aside
-import { groupUnmatched, unmatchedByText, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
+import { groupUnmatched, unmatchedKey, unmatchedShown, unmatchedWeek, REVIEW_MIN, REVIEW_DAYS } from "./unmatched.js";   // n20261130zi: the Review list
 import USAGE_NAMES from "./usage_names.json";      // Usage Statistics: the page and tool names the app sends
 import { addReport as usageAdd, totals as usageTotals, isoWeek } from "./usagestats.js";
 import { sendReport, botCode, CODES_TABLE } from "./discordpost.js";   // A82: reports into the Discord forums, B-n and S-n
@@ -1358,9 +1358,7 @@ const BATCH_EVERY = 45 * 60;                 // one summary per install per 45 m
 const MAX_VOTES = 400;
 const KEY = /^.{2,200}$/s, VOTE = ["high", "normal", "ignore"];
 const MAP_RANKS = ["S", "A", "B", "C", "D", "Avoid"];
-const ZONE_TEXT = /^[\p{L}\p{N} ',.\-]{1,80}$/u;
 const UNMATCHED_TEXT = /^[\p{L}\p{N}_ #%+\-.,'():/]{3,100}$/u, BASE_TEXT = /^[\p{L}\p{N} ',.\-]{1,60}$/u;
-const okText = (t, n = 80) => typeof t === "string" && t.length > 0 && t.length <= n;
 // 2.137.0: a base name is plain words (letters, digits, ' , . - and spaces; "pool:" in front for pooled rows)
 
 // owner 2026-11-30, Leave and delete my data, for what an install shared without an account. What it shared stays,
@@ -1419,16 +1417,7 @@ async function modBatch(req, env) {
     else if (MAP_RANKS.includes(v.rank)) stmts.push(env.DB.prepare(`INSERT INTO map_votes (name, cid, rank, updated)
       VALUES (?1, ?2, ?3, ?4) ON CONFLICT(name, cid) DO UPDATE SET rank = ?3, updated = ?4`).bind(name, cid, v.rank, t));
   }
-  for (const z of (Array.isArray(body.zones) ? body.zones : []).slice(0, 100)) {   // 2.77.0: campaign zones
-    const act = String(z?.act ?? ""), zone = String(z?.zone ?? "").trim(), after = String(z?.after ?? "").trim();
-    const level = Math.floor(Number(z?.level) || 0);
-    // 2.89.3: a zone name is letters, digits, spaces and ' , . - only (it can reach the guide pack)
-    if (!/^(\d|i\d)$/.test(act) || !okText(zone) || !ZONE_TEXT.test(zone) || (after && !ZONE_TEXT.test(after)) ||
-        after.length > 80 || level < 0 || level > 100) continue;
-    stmts.push(env.DB.prepare(`INSERT INTO campaign_zones (act, zone, cid, after, level, updated)
-      VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(act, zone, cid) DO UPDATE SET after = ?4, level = ?5, updated = ?6`)
-      .bind(act, zone, cid, after, level, t));
-  }
+  // Owner, 25 Dec 2026: campaign zones are not shared any more. An older app still sends body.zones; they are not kept.
   for (const u of (Array.isArray(body.unmatched) ? body.unmatched : []).slice(0, 100)) {   // 2.121.1
     const text = String(u?.text ?? "").trim(), base = String(u?.base ?? "").trim();
     if (!UNMATCHED_TEXT.test(text) || (base && !BASE_TEXT.test(base))) continue;
@@ -1448,11 +1437,15 @@ async function modBatch(req, env) {
   return json({ ok: true, prices: 0, votes });
 }
 
-// 3.4.1 owner (compliance): no pooled prices any more - only how many installs share, for Settings › About
+// 3.4.1 owner (compliance): no pooled prices any more. Owner, 25 Dec 2026: how many installs share is part of /usage/count;
+// this answer stays for apps up to 3.4.13, which read no shared ratings without it
+async function sharers(env) {
+  const active = (await env.DB.prepare("SELECT COUNT(*) AS n FROM contributors WHERE last >= ?").bind(now() - 7 * 86400).first()).n;
+  return { players: (await env.DB.prepare("SELECT COUNT(*) AS n FROM contributors").first()).n, active };
+}
 async function modStats(url, env) {
   const league = String(url.searchParams.get("league") || "").slice(0, 60);
-  const active = (await env.DB.prepare("SELECT COUNT(*) AS n FROM contributors WHERE last >= ?").bind(now() - 7 * 86400).first()).n;
-  return json({ league, stats: [], players: (await env.DB.prepare("SELECT COUNT(*) AS n FROM contributors").first()).n, active });
+  return json({ league, stats: [], ...await sharers(env) });
 }
 
 // UI overhaul: the usage count. The app sends a random id made on that PC (not an account, name or address);
@@ -1460,7 +1453,7 @@ async function modStats(url, env) {
 // 3.3.0: an honest count - only the app at 3.1 or newer counts: those versions ping only after you say yes.
 // 3.3.0: the download count. One row per day, kind and app version; no id, no address, so it can't point at anyone.
 const DOWNLOADS = { "/mods/stats": "mod prices", "/mods/ratings": "mod ratings", "/maps/ratings": "map ranks",
-  "/gems": "gem prices", "/official": "official strats", "/campaign/zones": "campaign zones", "/lb": "leaderboards", "/events": "calendar events" };
+  "/official": "official strats", "/lb": "leaderboards", "/events": "calendar events" };
 const DOWNLOAD_DAYS = 90, DOWNLOAD_VERSIONS = 40;      // made-up version names can't fill the table
 function appVersion(ua) {
   const m = /^StashOfExile2\/(\d{1,2}\.\d{1,3}\.\d{1,3})(?!\d)/.exec(String(ua ?? ""));
@@ -2076,7 +2069,7 @@ async function usageCountNow(env) {
   const t = now();
   const online = (await env.DB.prepare("SELECT COUNT(*) AS n FROM usage_pings WHERE ok = 1 AND last >= ?").bind(t - 15 * 60).first()).n;
   const week = (await env.DB.prepare("SELECT COUNT(*) AS n FROM usage_pings WHERE ok = 1 AND last >= ?").bind(t - 7 * 86400).first()).n;
-  return json({ online, week });
+  return json({ online, week, ...await sharers(env) });
 }
 
 // Usage Statistics, owner 14 Dec 2026: one week's counts, no ID. See usagestats.js.
@@ -2101,27 +2094,6 @@ async function mapRatings(env) {
   for (const r of rows.results) (by[r.name] ??= {})[r.rank] = r.n;
   const enough = (ranks) => Object.values(ranks).reduce((a, b) => a + b, 0) >= MAP_MIN_VOTERS;
   return json({ maps: Object.entries(by).filter(([, ranks]) => enough(ranks)) });
-}
-
-// 2.77.0: zones players' logs showed that their guide pack didn't have - pooled for tools/build_guide.py
-async function campaignZones(env) {
-  const rows = await env.DB.prepare(`SELECT act, zone, COUNT(*) AS n, ROUND(AVG(level)) AS level FROM campaign_zones
-    GROUP BY act, zone HAVING COUNT(*) >= 3`).all();
-  const after = await env.DB.prepare(`SELECT act, zone, after, COUNT(*) AS n FROM campaign_zones GROUP BY act, zone, after
-    ORDER BY n DESC`).all();
-  const best = {};
-  for (const a of after.results) best[a.act + "|" + a.zone] ??= a.after;
-  return json({ zones: rows.results.map((r) => ({ act: r.act, zone: r.zone, n: r.n, level: r.level,
-    after: best[r.act + "|" + r.zone] || "" })) });
-}
-
-// 2.121.1: the mod lines installs couldn't match, pooled (2 or more installs, last 90 days). No workflow reads it; admins
-// see the Review list at /admin/unmatched. Wording and base type only. Owner, 13 Dec 2026: each line lists every base
-// type it was sent on, most installs first; base stays, the most-seen one, for readers older than bases.
-async function unmatchedMods(env) {
-  const rows = await env.DB.prepare(`SELECT text, base, COUNT(*) AS n, MAX(updated) AS last
-    FROM unmatched_mods WHERE updated > ?1 GROUP BY text, base LIMIT 20000`).bind(now() - 90 * 86400).all();
-  return json({ unmatched: unmatchedByText(rows.results) });
 }
 
 // ------------------------------------------------------------------ unmatched review
@@ -2230,8 +2202,7 @@ async function errorList(env, me, url) {
 }
 
 // A82, owner 22 Dec 2026: the app's Report a Bug and Suggest a Feature or Improvement post into the Discord forums
-// through discordpost.js, with the board's own guards. 24 Dec 2026: old versions post to /bugs, which is closed.
-const OLD_REPORTS = "Update the app to report bugs.";
+// through discordpost.js, with the board's own guards.
 const REPORT_DEPS = { readBody, typedProblem, scrubText, allowance, ipKey, json, fail, fetch: (...a) => fetch(...a) };
 
 // ------------------------------------------------------------------ 2.78.0: atlas screenshots for strats
@@ -2319,17 +2290,13 @@ export default {
       if (path === "/install/leave" && req.method === "POST") return installLeave(req, env);   // owner 2026-11-30
       if (path === "/mods/stats") { const k = `/mods/stats?league=${String(url.searchParams.get("league") || "").slice(0, 60)}`;
         return cached(k, CACHE_SECS, () => snapshot(env, k, 3600, () => modStats(url, env))); }
-      if (path === "/gems") return json({ league: String(url.searchParams.get("league") || "").slice(0, 60), gems: [] });   // 3.4.1
       if (path === "/mods/ratings") return cached("/mods/ratings", CACHE_SECS, () => snapshot(env, "/mods/ratings", 3600, () => modRatings(env)));
-      if (path === "/mods/unmatched") return unmatchedMods(env);
       if (path === "/maps/ratings") return cached("/maps/ratings", CACHE_SECS, () => snapshot(env, "/maps/ratings", 3600, () => mapRatings(env)));
-      if (path === "/campaign/zones") return campaignZones(env);
       if (path === "/events" && req.method === "GET") return tradeStamp(await cached("/events", CACHE_SECS, () => eventList(env)), env);   // 3.3.0: no account needed
       if (path === "/patchnotes" && req.method === "GET" && !req.headers.get("Authorization"))
         return tradeStamp(await cached("/patchnotes", CACHE_SECS, () => snapshot(env, "/patchnotes", PATCH_SNAP_SECS, () => patchList(env, null))), env);
       if (path === "/reports" && req.method === "POST") return reportSend(req, env);          // 3.3.0: no account needed
       if (path === "/reports/hidden" && req.method === "GET") return reportHidden(env);
-      if (path === "/bugs" && req.method === "POST") return fail(410, OLD_REPORTS);
       if (path === "/bugs/post" && req.method === "POST") return sendReport(req, env, REPORT_DEPS);   // A82
       if (path === "/bugs/code" && req.method === "POST") return botCode(req, env, REPORT_DEPS);      // A82: the SoE2 bot only
       if (path === "/patchnotes/bot" && req.method === "POST") return patchBotSend(req, env);   // A91: the SoE2 bot only
@@ -2380,8 +2347,6 @@ export default {
       if (path === "/review" && req.method === "GET") return reviewQueue(env, me);
       if (me.banned) return fail(403, "This account can't post on the board.");
       if (path === "/posts" && req.method === "POST") return createPost(req, env, me);
-      // 3.4.1 owner (compliance): strat pictures are no longer posted or shown
-      if (path === "/images" && req.method === "POST") return fail(410, "Strat pictures can't be posted any more. Post the strat without its screenshot.");
       if (m && !m[2] && req.method === "PUT") return updatePost(req, env, me, Number(m[1]));
       if (m && !m[2] && req.method === "DELETE") return deletePost(env, me, Number(m[1]));
       if (m && m[2] === "vote" && req.method === "POST") return vote(req, env, me, Number(m[1]));

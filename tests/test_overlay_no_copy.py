@@ -42,7 +42,7 @@ class NoCopy(unittest.TestCase):
         return [w for w in _ALL if w.winfo_exists() and w._title == "Session" and w.on_lock is not None]
 
     def setUp(self):
-        self.app.tracker_cfg()["mlocked"] = True
+        self.app.tracker_cfg().update(mlocked=True, look="bloodsteel", layout="panel")        # (Split is two windows)
         self.app.merged_build()
         self.root.update()
 

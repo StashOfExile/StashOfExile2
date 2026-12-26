@@ -28,3 +28,5 @@ one click	one click: done	cut it
 once [a-z ]{1,20} has	once the board has read it	cut it
 over the game	a card over the game	on the Overlay
 like [\w-]+\.(re|com|net|io|gg|tw|org|ninja|app|dev)	-	say what it does
+made by	Sound: the app's, made by Aeske	name the choice: Default. Credits go in About
+use the app's	Use the app's sound	name the choice: Default

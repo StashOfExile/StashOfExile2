@@ -2,7 +2,7 @@
 small card over the game in the overlay's Style - a colored edge, a mark (! or
 ✓) and a word, a line of detail, a click anywhere to close it early (2.138.2: was ×) and a thin line counting down its time. No flashing: it fades in
 once. Where it shows (Top center - the default since 2.137.1 -, Center, Above the bar, Top right) and its size (Small, Medium, Large) are settings
-(Overlay › Helpers › Alerts). Every helper's alert and the break reminders use it.
+(Settings › Overlay › Alerts show). Every helper's alert and the break reminders use it.
 2.131.4: alerts that come together share one card - a row each, most urgent on top, one countdown."""
 import re
 import tkinter as tk

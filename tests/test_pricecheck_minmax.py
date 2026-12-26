@@ -250,6 +250,49 @@ HELMET_LADDER = [({"min": 81, "max": 81}, {"min": 29}, {"min": 2}, "3days"),
                  ({"min": 80, "max": 82}, {"max": 20}, {"min": 2}, "1week")]
 
 
+class EveryPressOneSearch(unittest.TestCase):
+    """The PM's compliance check, 26 Dec 2026: "one press sends ONE trade search", the count search too."""
+
+    def test_every_item_down_to_its_last_step(self):
+        GOLD.build_all()
+        counts = 0
+        for name, text in GOLD.load_items().items():
+            route, it = GOLD.route_of(text)
+            if not route.startswith(("gear", "waystone")):
+                continue
+            rec = {"id": 1, "item": it, "src": "pc", "ov": {}, "opts": None, "raw": ""}
+            eng = EN.Engine({1: rec}, queue.Queue())
+            eng.table = GOLD.TABLE
+            sent, ran = [], []
+
+            def nothing(league, q, _s=sent):
+                _s.append(q)
+                return 0, [], None
+            page = types.SimpleNamespace(reprice=ran.append, search_busy=lambda rid: False)
+            page.toggle_mod = lambda r, m, on: r["ov"].__setitem__(T.ov_key(m), "ignore")
+            page.search_opt_set = lambda r, k, v, redraw=True: r.__setitem__("opts", {**(r.get("opts") or default_opts(r["item"])), k: v})
+            with mock.patch.object(EN, "MARKET", GOLD._Market()), mock.patch.object(G, "run_search", nothing), \
+                    mock.patch.object(EN, "search_ids", lambda *a, **k: self.fail("another search")):
+                eng.resolve_rec(rec)
+                for press_n in range(16):
+                    sent.clear()
+                    offer = dict(rec.get("broaden") or {})
+                    if press_n:
+                        PriceCheckPage.pc_search_go(page, rec)
+                    eng.price_rec(rec, lambda: None)
+                    rec["state"] = "done"
+                    self.assertLessEqual(len(sent), 1, f"{name}, press {press_n}")
+                    if offer.get("count"):
+                        counts += 1
+                        g = [x for x in sent[0]["stats"] if x["type"] == "count" and x["value"]["min"] > 1]
+                        self.assertEqual(f"any {g[0]['value']['min']} of your {g[0]['value']['min'] + 1} mods", offer["next"])
+                    if not broaden_offer(rec):
+                        break
+                else:
+                    self.fail(f"{name}: Broaden Search never ends")
+        self.assertGreater(counts, 3)
+
+
 class Widening(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

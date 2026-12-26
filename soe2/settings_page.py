@@ -19,6 +19,7 @@ from .style import C, MONO, SegBook, KeyCapture, Tooltip, autowrap, shown_while
 from .ui.dropdown import dropdown
 from .ui.sortable import sortable
 from .chrome import section as chrome_section
+from .names import PAGES
 from .ui import fieldmark
 
 
@@ -28,7 +29,6 @@ UNMATCHED_NOT_LISTED = "Not on the trade site's filter list"      # 3.4.0: Unmat
 UNMATCHED_SHARED = "Shared"                                 # r188 owner: safe to clear, the board has it
 UNMATCHED_WAITING = "Not shared yet"                         # sharing is on: it goes with the next hourly batch
 UNMATCHED_NOT_SHARED = "Not shared"                          # sharing is off, or the line has nothing to share
-PC_SHOW = {"both": "Price check overlay", "front": "In the app only"}
 
 
 
@@ -58,88 +58,45 @@ class SettingsPage:
         PC, BP, CARD = "Price Checks", "Bulk Pricing", "Overlay"      # (2.125.5: was "Card over the game")
         self.set_anchors["pc_all"] = self.settings_group("Price checking", "ALL PRICE CHECKS", top=True,
                                                          used=(PC, BP, CARD))
-        row = section("Price checking", "Listings to price from", "Which trade listings count. Older listings are often "
-                                                                   "stale or from players who are gone. New items use a "
-                                                                   "change immediately; Search again refreshes one.")
-        tk.Label(row, text="Listings", **lab).pack(side="left", padx=(0, 8))
-        combo(row, self.status_var, [l for l, _ in STATUS_OPTIONS], self.on_listing_rules, 22).pack(side="left")
-        tk.Label(row, text="Listed within", **lab).pack(side="left", padx=(16, 8))
-        combo(row, self.age_var, [a[0] for a in AGE_OPTIONS], self.on_listing_rules, 10).pack(side="left")
+        # (which listings count: the price check card's bottom row. Your last pick there is every price check's)
+        row = section("Price checking", "Search Options", "The currency prices show in, and how close to your item's "
+                                                          "rolls a search asks for.")
+        g = tk.Frame(row, bg=P2)
+        g.pack(fill="x")
+        tk.Label(g, text="Show prices in", anchor="w", **lab).grid(row=0, column=0, sticky="w", pady=2)
+        combo(g, self.unit_var, [t for _k, t in PRICE_UNITS], self.on_price_unit, 22).grid(row=0, column=1, sticky="w", pady=2)
+        tk.Label(g, text="Price Checks, Bulk Pricing, Wealth, Market Insights, the timer", bg=P2, fg=C["muted"],
+                 font=("Segoe UI", 9)).grid(row=0, column=2, sticky="w", padx=(8, 0))
         # 2.125.5 (feedback: they added nothing): no Valuable mods amount - the app's own (GOOD_DIV)
         # 2.125.6 (feedback): Prices in joins "How searches are made", now called Search Options; the Mod Book's
         # re-check and background learning rows are gone from Settings (the app's own behavior - players would not
         # know what they mean)
-        row = section("Price checking", "Search Options", "The currency prices show in, how close to your item's "
-                                                          "rolls a search asks for, and how many listings a price "
-                                                          "needs.")
-        pr = tk.Frame(row, bg=P2)
-        pr.pack(fill="x", pady=(0, 8))
-        tk.Label(pr, text="Prices in", **lab).pack(side="left", padx=(0, 8))
-        combo(pr, self.unit_var, [t for _k, t in PRICE_UNITS], self.on_price_unit, 22).pack(side="left")
-        tk.Label(pr, text="Price Checks, Bulk Pricing, Wealth, Market Insights, the timer", bg=P2, fg=C["muted"],
-                 font=("Segoe UI", 9)).pack(side="left", padx=(12, 0))
-        self.build_fine_tuning(row, keys=("range_factor", "min_results", "spread_warn"))
+        fine = self.build_fine_tuning(row, keys=("range_factor", "min_results", "spread_warn"))
+        for f in (g, fine):
+            f.columnconfigure(0, minsize=192)
 
         from .overlay import key_label
         pck = key_label(SETTINGS.get("pc_key") or "Ctrl+D")
         self.set_anchors["pc_single"] = self.settings_group("Price checking", f"SINGLE PRICE CHECKS · {pck.upper()}",
                                                             used=(PC, CARD))
-        row = section("Price checking", "Where the price shows", "Hover an item in game and press your price check "
-                                                                  "key. In the app only: the Drawer opens on Price Checks, "
-                                                                  "the game keeps the keyboard. Price check overlay: a "
-                                                                  "card on the Overlay.")
+        row = section("Price checking", "Item pictures", "Quick settings on the Overlay sets where the price shows and its "
+                                                          "sound.")
         self.pc_set_vars = getattr(self, "pc_set_vars", None) or {}
-        self.pc_set_vars["pc_popup"] = self.pc_pop_var()
-        tk.Label(row, text=f"{pck} shows it", **lab).pack(side="left", padx=(0, 8))
-        from .style import SegBar
-        self.pc_show_var = tk.StringVar(value=PC_SHOW.get(self.pc_show_get(), "In the app only"))
-        self.pc_show_seg = SegBar(row, list(self.PC_WHERE), value=self.pc_show_var.get(), size=9, pad=(12, 4),
-                                  command=lambda v: (self.pc_show_var.set(v), self._pc_where_pick(v)))
-        self.pc_show_seg.pack(side="left")
-        self.pc_set_vars["pc_show"] = self.pc_show_var
-
-        def follow():                                     # (Price Checks' own switch and the overlay's ⚙ set it too)
-            v = PC_SHOW.get(self.pc_show_get(), "In the app only")
-            try:
-                self.pc_show_var.set(v)
-                self.pc_show_seg.pick(v, notify=False)
-            except (tk.TclError, AttributeError):
-                pass
-        self.pc_pop_var().trace_add("write", lambda *_a: self.root.after_idle(follow))
         v = tk.BooleanVar(value=bool(SETTINGS.get("pc_art", True)))
         self.pc_set_vars["pc_art"] = v
         ttk.Checkbutton(row, text="Show the items' pictures", variable=v, style="Card.TCheckbutton",
                         command=lambda: (SETTINGS.__setitem__("pc_art", bool(v.get())),
-                                         save_json("settings.json", SETTINGS))).pack(side="left", padx=(16, 0))
-        v2 = tk.BooleanVar(value=bool(SETTINGS.get("pc_sound", True)))
-        self.pc_set_vars["pc_sound"] = v2
-        ttk.Checkbutton(row, text="Play a sound when a price check finishes", variable=v2, style="Card.TCheckbutton",
-                        command=lambda: (SETTINGS.__setitem__("pc_sound", bool(v2.get())),
-                                         save_json("settings.json", SETTINGS))).pack(side="left", padx=(16, 0))
-        from .style import flowify
-        flowify(row)                                      # i0502: the tick boxes wrap in the Drawer, never cut off
+                                         save_json("settings.json", SETTINGS))).pack(side="left")
         # 2.125.5 (feedback): the overlay's close key lives on Keys only (it was shown here too)
-        # 2.131.2 (feedback: asking to rate mods needs an opt-in): off until you say
-        row = section("Price checking", "Mods you haven't rated", "Your ratings tune every price check of items like "
-                                                                  "it. Off until you turn it on.")
-        self.ask_unrated_var = getattr(self, "ask_unrated_var", None) or tk.BooleanVar(
-            value=bool(SETTINGS.get("ask_unrated")))
-        ttk.Checkbutton(row, text="Ask me about mods I haven't rated", variable=self.ask_unrated_var,
-                        style="Card.TCheckbutton",
-                        command=lambda: self.ask_unrated_set(bool(self.ask_unrated_var.get()))).pack(side="left")
-        tk.Label(row, text="A price check asks you to grade one such mod, S to F, as in Mod Lab.", bg=P2,
-                 fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(12, 0))
-
         self.set_anchors["pc_bulk"] = self.settings_group("Price checking", "BULK PRICING · CTRL+ALT+C", used=(BP,))
         # 2.125.5 (feedback: they added nothing or did not work): no Skip cheap items - every item is searched
-        row = section("Price checking", "The list", "What happens in Bulk Pricing's list as items are priced.")
-        ttk.Checkbutton(row, text="Play a sound when Bulk Pricing finishes", variable=self.snd_var,
-                        command=self.on_toggles).pack(side="left")
+        row = section("Price checking", "The list", "Bulk Pricing's list, and the + that marks each item you copied.")
         ttk.Checkbutton(row, text="Copy an item's name when I click it", variable=self.copy_var,
-                        command=self.on_toggles).pack(side="left", padx=(16, 0))
-        row = section("Price checking", "Copy marker", "After Ctrl+Alt+C, a small + shows where your mouse was, so you "
-                                                       "can see which items you've already copied. It only draws on the "
-                                                       "screen: nothing is sent to the game.")
+                        command=self.on_toggles).pack(side="left")
+        ttk.Checkbutton(row, text="Play a sound when Bulk Pricing finishes", variable=self.snd_var, command=self.on_toggles).pack(
+            side="left", padx=(16, 0))
+        row = tk.Frame(row.master, bg=P2)
+        row.pack(fill="x", pady=(8, 0))
         self.mark_var = tk.BooleanVar(value=SETTINGS.get("copy_marker", True))
         ttk.Checkbutton(row, text="Mark where I pressed Ctrl+Alt+C", variable=self.mark_var,
                         command=self.on_copy_marker).pack(side="left")
@@ -157,6 +114,38 @@ class SettingsPage:
                         command=self.on_copy_marker).pack(side="left")
         shown_while(self.mark_var, mf)
         # 2.125.6 (feedback): no Shortcuts (skip a search the Mod Book agrees on / the model prices by itself) - off
+        # (a group of its own: the ratings change every price check)
+        self.set_anchors["modlab"] = self.settings_group("Price checking", PAGES["ratemods"].upper(), used=(PC, BP, CARD))
+        # 2.131.2 (feedback: asking to rate mods needs an opt-in): off until you say
+        row = section("Price checking", "Mods you haven't rated", "Your ratings tune every price check of items like "
+                                                                  "it. Off until you turn it on.")
+        self.ask_unrated_var = getattr(self, "ask_unrated_var", None) or tk.BooleanVar(
+            value=bool(SETTINGS.get("ask_unrated")))
+        ttk.Checkbutton(row, text="Ask me about mods I haven't rated", variable=self.ask_unrated_var,
+                        style="Card.TCheckbutton",
+                        command=lambda: self.ask_unrated_set(bool(self.ask_unrated_var.get()))).pack(side="left")
+        tk.Label(row, text="A price check asks you to grade one such mod, S to F, as in Mod Lab.", bg=P2,
+                 fg=C["muted"], font=("Segoe UI", 9)).pack(side="left", padx=(12, 0))
+        # Owner, 25 Dec 2026, Mod Lab: "Yes, it could be put with "MODS YOU HAVEN'T RATED"". The whole page, in a box as tall as
+        # the window shows; built when this tab first shows (ratemods_page.rm_in_settings)
+        from .ratemods_page import INTRO, INTRO_TIP
+        head = tk.Frame(row.master, bg=P2)
+        head.pack(fill="x", pady=(12, 4))
+        rep = tk.Label(head, text="⚑ Report a Problem", bg=P2, fg=C["accent"], cursor="hand2",
+                       font=("Segoe UI", 9))
+        rep.pack(side="right")
+        rep.bind("<Button-1>", lambda _e: self.dr_report_page("ratemods"))
+        how, vote = INTRO_TIP.split(" Your ", 1)
+        info = tk.Label(head, text="ⓘ", bg=P2, fg=C["muted"], cursor="question_arrow")
+        info.pack(side="right", padx=(8, 12))
+        Tooltip(info, how)
+        about = tk.Label(head, text=INTRO, bg=P2, fg=C["text"], font=("Segoe UI", 9), anchor="w", justify="left")
+        about.pack(side="left", fill="x", expand=True)
+        autowrap(about)
+        Tooltip(about, "Your " + vote)
+        self.rm_host = tk.Frame(row.master, bg=C["panel"], height=640)
+        self.rm_host.pack_propagate(False)
+        self.rm_host.pack(fill="x")
 
     def settings_group(self, page, text, top=False, used=()):
         """2.120.0 (UX pass 2: hierarchy): a group title over the sections that belong together - brighter and bigger
@@ -183,9 +172,6 @@ class SettingsPage:
             return "both"                                  # 2.123.3: the card always comes with the app
         return "front"                                     # (2.125.5: "behind the game" is gone)
 
-    def on_pc_show(self):
-        self.pc_show_set(next((k for k, t in PC_SHOW.items() if t == self.pc_show_var.get()), "front"))
-
     def pc_show_set(self, k):
         """Where your price check key shows the price (over / front / behind / off) - one setting; Settings, the
         Price Checks row and the card's ⚙ all set it here and follow it."""
@@ -200,9 +186,6 @@ class SettingsPage:
             self.pc_pop_var().set(bool(SETTINGS.get("pc_popup")))
         if not SETTINGS.get("pc_popup"):
             self.pcpop_close()
-        var = getattr(self, "pc_show_var", None)
-        if var is not None and var.get() != PC_SHOW.get(self.pc_show_get(), "In the app only"):
-            var.set(PC_SHOW.get(self.pc_show_get(), "In the app only"))
         self.pc_where_paint()
 
     def greet_switch(self):
@@ -255,6 +238,7 @@ class SettingsPage:
         if defaults:
             ttk.Button(row.master, text="Defaults", style="Quiet.TButton",
                        command=lambda: self.fine_defaults([f[0] for f in spec])).pack(anchor="w", pady=(8, 0))
+        return g
 
     @staticmethod
     def _fine_on(kind, lo, value):
@@ -292,6 +276,47 @@ class SettingsPage:
             v.set(str(int(n)))
         save_json("settings.json", SETTINGS)
 
+    # ---- A157: Search Options in Quick settings and on the price card's cog too - one saved value each
+    def search_options(self):
+        """[(key, its name in Settings, {value: words})]: what a list offers, the value in use always in it."""
+        from .pricefmt import PRICE_UNITS
+        name = {f[0]: f[1] for f in self.FINE}
+        mins = [round(1 - p / 100, 2) for p in range(0, 31, 5)]
+        few, warn = list(range(1, 21)), [0, 5, 10, 15, 20, 30, 50, 100, 200]
+        for key, vals in (("range_factor", mins), ("min_results", few), ("spread_warn", warn)):
+            now = self.search_option(key)
+            if now not in vals:
+                vals.append(now)
+                vals.sort()
+        return [("range_factor", name["range_factor"], {v: self._below_text(v) for v in reversed(mins)}),
+                ("price_unit", "Show prices in", dict(PRICE_UNITS)),
+                ("min_results", name["min_results"], {v: str(v) for v in few}),
+                ("spread_warn", name["spread_warn"], {v: f"{v} times the lowest" if v else "Off" for v in warn})]
+
+    @staticmethod
+    def search_option(key):
+        from .pricefmt import PRICE_UNITS
+        v = SETTINGS.get(key, DEFAULTS.get(key))
+        return (v if v in dict(PRICE_UNITS) else "auto") if key == "price_unit" else v
+
+    def search_option_set(self, key, value):
+        """Saved, and shown on the Settings page; the next price check uses it."""
+        if value is None or value == self.search_option(key):
+            return
+        if key == "price_unit":
+            from .pricefmt import PRICE_UNITS
+            self.unit_var.set(dict(PRICE_UNITS)[value])
+            self.on_price_unit()
+            rec = self.records.get(getattr(self, "pp_rid", None))
+            if rec is not None and getattr(self, "pp_win", None) is not None:      # the open card, in that currency
+                self.pcpop_refresh(rec)
+            return
+        v = (getattr(self, "fine_vars", None) or {}).get(key)
+        if v is not None:
+            v.set(self._below_text(value) if key == "range_factor" else str(value))
+        SETTINGS[key] = value
+        save_json("settings.json", SETTINGS)
+
     def fine_defaults(self, keys=None):
         for key, _n, kind, lo, *_r in self.FINE:
             if keys is not None and key not in keys:
@@ -325,7 +350,7 @@ class SettingsPage:
         self.set_nb.pack(fill="both", expand=True, padx=8, pady=(8, 0))
         pages = {}
         # (2.98.3: no Tools tab - its one switch is on Exchange rates; 2.116.0, P10: Hotkeys + Chat commands = Keys)
-        for name in ("General", "Features", "Appearance", "Keybinds", "Price checking", "Privacy & community", "Advanced",
+        for name in ("General", "Features", "Overlay", "Appearance", "Keybinds", "Price checking", "Privacy & community", "Advanced",
                      "About"):
             sa = ScrollArea(self.set_nb, P1)
             wrap = tk.Frame(sa.inner, bg=P1, padx=8, pady=4)
@@ -344,6 +369,7 @@ class SettingsPage:
 
         self.build_about(pages["About"][1])                      # 2.10.0
         self.set_anchors = {}
+        self.build_ov_settings(pages["Overlay"][1])
         self.build_pc_settings(section)                          # 2.59.0: Settings › Price checking
         # (2.98.3, feedback: Settings › Tools › Exchange rates is gone - "Check for new rates every hour" sits on the
         # Exchange rates page, by Refresh now)
@@ -430,7 +456,7 @@ class SettingsPage:
         cb = dropdown(row, self.clock_var, ["12-hour, 3:45 PM", "24-hour, 15:45"], width=20,
                       on_pick=lambda _v: self.on_clock())
         cb.pack(side="left")
-        # (2.120.0: the clock on the overlay's bar is switched in Overlay › On the Overlay, with the other
+        # (2.120.0: the clock on the overlay's bar is switched in Quick settings, with the other
         # parts; this is the one place for how every clock reads)
 
 
@@ -453,11 +479,6 @@ class SettingsPage:
         # 2.119.0 (UX pass): Accent color, Text size and the start-up screen switch are gone - a theme keeps its
         # own colors and the start-up screen always shows
 
-        # 2.58.0 - 2.143.0: the overlay's look was here too. Nav phase 2: it lives on Overlay › Appearance (one place);
-        # Appearance is the app's own look - this line points the way
-        self.ov_look_top = self.settings_group("Appearance", "OVERLAY")
-        row = section("Appearance", "Overlay", "The overlay's Layout, Style and Opacity are on Overlay › Layout and Style.")
-        ttk.Button(row, text="Open Overlay › Layout and Style", command=lambda: self.ovh_open("Layout and Style")).pack(side="left")
 
         # ======== Keys (2.116.0, P10: Hotkeys and Chat commands on one tab)
         row = section("Keybinds", "Hotkeys", "Every key the app listens for. Click a box and press the key, with Ctrl, "
@@ -484,7 +505,7 @@ class SettingsPage:
         # ======== Advanced
         # 2.59.0: settings that had no place in the app (only in settings.json)
         # 2.120.0 (UX pass 2: settings most players never need, in one place): the game's window title (was General ›
-        # Game) (2.132.0: Hide the overlay from screen captures went back to Overlay › Options)
+        # Game) (2.132.0: Hide the overlay from screen captures went back to Settings › Overlay)
         row = section("Advanced", "Game window", "The overlay and the in-game keys work only while the game's window "
                                                    "is in front. With the game open, Detect finds its window. You can "
                                                    "also pick any open window from the list.")
@@ -509,7 +530,7 @@ class SettingsPage:
         self.game_title_msg = tk.Label(g, text="", bg=P2, fg=C["muted"], anchor="w")
         self.game_title_msg.grid(row=1, column=0, columnspan=3, sticky="w", pady=(4, 0))
         # (2.132.0, feedback: it was in the wrong place: Hide the overlay from screen captures is
-        # in Overlay › Options now, beside Lock position and Click-through)
+        # in Settings › Overlay now, beside Lock position and Click-through)
         # 2.74.0: Under the hood (with the Mod book inside it) is hidden unless you want it - both keep working
         row = section("Advanced", "Under the Hood", "How the price checker reads an item, and what the Mod Book has learned. "
                                                     "It covers the item's base, which bases it is compared with, and "
@@ -596,6 +617,8 @@ class SettingsPage:
         except (TypeError, IndexError):
             return
         self.shell.new_where()                                   # 3.0.0: a NEW chip on this tab counts as opened
+        if t == "Price checking":
+            self.rm_in_settings()
         if SETTINGS.get("settings_tab") != t:
             SETTINGS["settings_tab"] = t
             save_json("settings.json", SETTINGS)
@@ -839,16 +862,19 @@ class SettingsPage:
         self._theme_dim = None
         try:
             from .style import center_over
-            over = self.dlg_parent()
+            setup = getattr(self, "feat_win", None)            # r236 owner: over Setup the dim was a black box, so none
+            setup = setup if setup is not None and setup.winfo_exists() and setup.winfo_viewable() else None
+            over = setup or self.dlg_parent()
             try:                                               # the app dimmed behind the box
-                dim = tk.Toplevel(self.root, bg="#000000")
-                dim.withdraw()
-                dim.overrideredirect(True)
-                top = over.winfo_toplevel()
-                dim.geometry(f"{top.winfo_width()}x{top.winfo_height()}+{top.winfo_rootx()}+{top.winfo_rooty()}")
-                dim.attributes("-alpha", 0.55)
-                dim.attributes("-topmost", True)
-                dim.deiconify()
+                dim = None if setup else tk.Toplevel(self.root, bg="#000000")
+                if dim is not None:
+                    dim.withdraw()
+                    dim.overrideredirect(True)
+                    top = over.winfo_toplevel()
+                    dim.geometry(f"{top.winfo_width()}x{top.winfo_height()}+{top.winfo_rootx()}+{top.winfo_rooty()}")
+                    dim.attributes("-alpha", 0.55)
+                    dim.attributes("-topmost", True)
+                    dim.deiconify()
                 self._theme_dim = dim
             except tk.TclError:
                 buglog.caught()
@@ -932,11 +958,11 @@ class SettingsPage:
 
     def _paint_look_cards(self):
         cur = SETTINGS.get("theme")
-        for name in ("theme_pick", "ov_style_pick"):                  # 2.118.0: the pickers (the Classic overlay
+        for name in ("theme_pick",):                                  # 2.118.0: the pickers (the Classic overlay
             pk = getattr(self, name, None)                           # style takes the theme's colors too)
             if pk is not None:
                 try:
-                    pk.set(cur if name == "theme_pick" else pk.current, redraw=name == "ov_style_pick")
+                    pk.set(cur)
                 except tk.TclError:
                     pass
         for cards in getattr(self, "look_card_sets", {}).values():
@@ -965,81 +991,6 @@ class SettingsPage:
         if getattr(self, "tk_overlay", None) is not None:              # 2.39.0: the timer's clock follows it too
             self.tracker_overlay_draw(self.tracker_numbers())
 
-    # ---- 2.43.0: the look of the windows over the game (2.44.0: Overlays › Appearance; 2.49.0: › Appearance; nav phase 2:
-    # Overlay › Appearance again - Layout, Style and Opacity, one section each)
-    def build_overlay_look(self, parent):
-        """Overlay › Appearance. Layout = Bar | Panel | Split (the overlay's shape), Style = how it looks (the 12 overlay styles),
-        Opacity. Theme is the app's own look (Settings › Appearance). Notes, the calculator and the remnant price tags
-        use the theme's colors."""
-        P2 = C["panel2"]
-
-        def section(title, note):
-            outer, f = chrome_section(parent, title, note)            # 2.69.0: header strip + sunken frame
-            outer.pack(fill="x", pady=(0, 8))
-            row = tk.Frame(f, bg=P2)
-            row.pack(fill="x")
-            return row
-        from .merged_page import LAYOUTS
-        from .ovlight import STYLES
-        from .style import SegBar
-        # 2.124.0 (feedback: the previews only showed the bar): the Layout first, then the Style - its preview
-        # shows the layout picked (2.111.0: no Colors - each style keeps its own)
-        row = section("Layout", "The overlay's shape: Bar, Panel or Split. Bar rests on the game's XP bar. Unlocked, "
-                                "you can drag it, and picking it again puts it back. Panel is a card like the game's "
-                                "vendor windows, placed anywhere. Split is two halves by the orbs, with the middle clear.")
-        names = list(LAYOUTS.values())
-        self.ov_layout_var = tk.StringVar(value=LAYOUTS.get(self.merged_layout(), LAYOUTS["xpbar"]))
-
-        def layout_picked(v):
-            self.ov_layout_var.set(v)
-            self.merged_set(layout=next((k for k, t in LAYOUTS.items() if t == v), "xpbar"))
-            try:
-                self.ov_style_pick.set(self.ov_look(), redraw=True)
-            except Exception:
-                buglog.caught()
-        self.ov_layout_seg = SegBar(row, names, value=self.ov_layout_var.get(), command=layout_picked, size=9,
-                                    pad=(16, 4))
-        self.ov_layout_seg.pack(side="left")
-        # 2.116.0 (P10, feedback: a visual indicator for each style): the names beside a live preview of the
-        # overlay in the style under the mouse - was a dropdown over ten lines describing all fourteen
-        row = section("Style", "How the overlay looks. Point at one to see it; click it and the overlay changes at "
-                               "once.")
-        self.ov_look_var = tk.StringVar(value=STYLES[self.ov_look()])     # (the cog's Style list keeps it in step)
-        from .ovstylepick import StylePicker
-        self.ov_style_pick = StylePicker(row, self.ov_look(), lambda st: (self.ov_look_var.set(STYLES[st]),
-                                                                         self.on_ov_look(style=st)), self.ov_preview)
-        self.ov_style_pick.pack(anchor="w")
-        # 2.56.1: ONE opacity for everything over the game (it was one slider each)
-        from .overlaywin import OPACITY_MIN             # 3.4.1 owner (r120): 100% to 50%, the whole window
-        row = section("Opacity", "How see-through the overlay windows are: 100% is solid.")
-        v = tk.IntVar(value=max(OPACITY_MIN, self.ov_opacity_get("session")))
-        self.ov_op_vars = {"all": v}
-        sc = ttk.Scale(row, from_=OPACITY_MIN, to=255, variable=v, orient="horizontal", length=260,
-                       command=lambda _v: self.on_ov_opacity())
-        sc.pack(side="left")
-        from .ui.slider import as_percent
-        as_percent(sc)
-        pct = tk.Label(row, text=f"{round(v.get() * 100 / 255)}%", bg=P2, fg=C["muted"], font=(MONO, 9), width=5,
-                       anchor="e")
-        pct.pack(side="left", padx=(8, 0))
-        self.ov_op_pct = {"all": pct}
-        # (2.120.0: Click-through is on Overlay › Options, beside Lock position)
-        # (2.135.1: no Motion section - nothing fades any more, so Reduce motion is gone)
-
-    def on_ov_look(self, style=None, colors=None):
-        """2.101.0: Overlay › Appearance › Style - saved and shown immediately."""
-        self.ov_look_set(style=style, colors=colors)
-        self._ov_look_paint()
-
-    def _ov_look_paint(self):
-        """Keep Overlay › Appearance's style picker in step (2.116.0: picked from the cog's list too)."""
-        pk = getattr(self, "ov_style_pick", None)
-        if pk is not None:
-            try:
-                pk.set(self.ov_look(), redraw=True)          # (2.118.0: Colors change the preview too)
-            except tk.TclError:
-                pass
-
     @staticmethod
     def marker_colour():
         """2.58.0: the copy marker's color comes from the overlay style (its warm color; a bright one for the
@@ -1048,29 +999,18 @@ class SettingsPage:
         P = pal()
         return "#e0a352" if P.get("texture") else P.get("warn") or "#ffd25a"
 
-    def appearance_open(self):
-        """2.58.0: the overlay's look (nav phase 2: Overlay › Appearance - it was Settings › Appearance › Over the game)."""
-        self.ovh_open("Layout and Style")
-
     def ov_opacity_get(self, key="session"):
         """The opacity of the windows over the game (2.56.1: one for all; the timer's is the one kept)."""
         return int(self.tracker_cfg().get("opacity", OPACITY_DEFAULT))
 
-    def on_ov_opacity(self, _key=None, value=None):
-        """The one opacity, from Overlay › Appearance's slider or Quick settings': both sliders and their
-        percent read the same after either moves."""
-        vars_ = getattr(self, "ov_op_vars", None) or {}
-        v = int(float(value if value is not None else vars_["all"].get()))
-        text = f"{round(v * 100 / 255)}%"
-        for var, pct in ((vars_.get("all"), (getattr(self, "ov_op_pct", None) or {}).get("all")),
-                         (getattr(self, "ovq_op_var", None), getattr(self, "ovq_op_pct", None))):
-            try:
-                if var is not None and int(float(var.get())) != v:
-                    var.set(v)
-                if pct is not None and pct.winfo_exists():
-                    pct.config(text=text)
-            except tk.TclError:
-                pass
+    def on_ov_opacity(self, value):
+        """The one opacity, from Quick settings' slider."""
+        v = int(float(value))
+        try:
+            if getattr(self, "ovq_op_pct", None) is not None and self.ovq_op_pct.winfo_exists():
+                self.ovq_op_pct.config(text=f"{round(v * 100 / 255)}%")
+        except tk.TclError:
+            pass
         t = self.tracker_cfg()
         t["opacity"] = t["hopacity"] = v
         self.overlay.cfg["notes_opacity"] = v
@@ -1110,10 +1050,16 @@ class SettingsPage:
             self.auto_check_var.set(True)
         if which == "check" and not self.auto_check_var.get():   # no checking = no installing either
             self.auto_update_var.set(False)
+        was = SETTINGS.get("auto_update")
         SETTINGS["auto_check_updates"] = bool(self.auto_check_var.get())
         SETTINGS["auto_update"] = bool(self.auto_update_var.get())
+        if was and not SETTINGS["auto_update"]:      # turned off: one already fetched doesn't install
+            from .config import APP_DIR
+            from .core import readyupdate
+            readyupdate.drop(APP_DIR)
+            self.upd_ready = None
         save_json("settings.json", SETTINGS)
-        self._say("Saved: " + ("updates install by themselves when the app starts." if SETTINGS["auto_update"] else
+        self._say("Saved: " + ("updates download by themselves and install when the app starts." if SETTINGS["auto_update"] else
                                "the app looks for updates when it starts." if SETTINGS["auto_check_updates"] else
                                "updates only when you press Check for updates."), 8)
 
@@ -1437,18 +1383,7 @@ class SettingsPage:
         self.pop_var = tk.BooleanVar(value=SETTINGS["popups"])
         self.snd_var = tk.BooleanVar(value=SETTINGS["sound"])
         self.copy_var = tk.BooleanVar(value=SETTINGS["auto_copy"])
-        self.status_var = tk.StringVar(value=SETTINGS["status"])
-        self.age_var = tk.StringVar(value=SETTINGS["age"])
         self.unit_var = tk.StringVar(value=dict(PRICE_UNITS).get(SETTINGS.get("price_unit") or "auto", PRICE_UNITS[0][1]))
-
-    def pc_rules_text(self):
-        lbl = getattr(self, "pc_rules_lbl", None)
-        if lbl is None:
-            return
-        try:
-            lbl.config(text=f"Pricing from {SETTINGS['status']} · listed within {SETTINGS['age']}")  # (2.125.5: no
-        except tk.TclError:                                                                        # valuable-mod amount)
-            pass
 
     def settings_open(self, page, anchor=None):
         """Settings at a page, scrolled to a part of it (anchor: a key in self.set_anchors) which is lit for a moment."""

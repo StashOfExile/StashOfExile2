@@ -1,0 +1,27 @@
+Item Class: Rings
+Rarity: Rare
+Empyrean Coil
+Prismatic Ring
+--------
+Quality (Lightning Modifiers): +18% (augmented)
+--------
+Requires: Level 60
+--------
+Item Level: 80
+--------
+{ Implicit Modifier — Elemental, Fire, Cold, Lightning, Resistance — 18% Increased }
++8(7-10)% to all Elemental Resistances
+--------
+{ Prefix Modifier "Hoarder's" (Tier: 1) }
+18(16-19)% increased Rarity of Items found
+{ Prefix Modifier "Electrocuting" (Tier: 1) — Damage, Elemental, Lightning, Attack — 18% Increased }
+Adds 2(1-4) to 63(60-71) Lightning damage to Attacks
+{ Prefix Modifier "Virile" (Tier: 1) — Life }
++122(120-139) to maximum Life
+{ Suffix Modifier "of Magma" (Tier: 2) — Elemental, Fire, Resistance }
++38(36-40)% to Fire Resistance
+{ Desecrated Suffix Modifier "of Exile" (Tier: 2) — Chaos, Resistance }
++20(20-23)% to Chaos Resistance
+{ Crafted Suffix Modifier "of Archaeology" (Tier: 1) }
+16(15-18)% increased Rarity of Items found
+--------

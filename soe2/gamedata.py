@@ -300,12 +300,13 @@ PROP_RE = {
 }
 CORRUPTION_HEADER = re.compile(r"^\{\s*(?:Corruption\s+)?Enhancement\b[^}]*\}\s*$", re.I)   # 2.105.0: "{ Enhancement }"
 _BRACED = re.compile(r"^[\{｛].*[\}｝]\s*$")
-_EMPTY_PARENS = re.compile(r"\(\s*\)")
+_EMPTY_PARENS = re.compile(r"\(\s*(?:\.{3}|\u2026)?\s*\)")
 
 
 def _clean_line(l):
     """A mod line as the stat lists word it: no "(Amethyst-Topaz)" range, no "— Unscalable Value", and (2.138.4)
-    no empty "()" - the game prints "Allocates Overwhelm()" on a Megalomaniac."""
+    no empty "()" - the game prints "Allocates Overwhelm()" on a Megalomaniac. B-10: nor "(...)", which it prints
+    after a Pale Sovereign's Demand affinity."""
     l = _WRANGE.sub("", l)
     l = re.sub(r"\s+[—-]\s+Unscalable Value.*$", "", l)
     return _EMPTY_PARENS.sub("", l).strip()
@@ -364,10 +365,23 @@ def _lore(sec):
     sec = [l for l in sec if l not in FLAG_LINES and not l.startswith(("Note:", "Place into", "Right click"))]
     if not sec:
         return None
+    if any(l.startswith("Grants Skill:") for l in sec):      # A157 review: a mod with no header of its own
+        return False
     # 2.138.4 (feedback: a Megalomaniac priced by name only - its "{ Enhancement }" / "Allocates Overwhelm()" lines
     # were read as lore): any { ... } header line means the section holds mods
     return not any(MOD_HEADER.match(l) or _NUM.search(l) or _BRACED.match(l) for l in sec) and \
         not any(stat_for(_clean_line(l))[0] for l in sec)
+
+
+def _quote(sec, marked):
+    """A157: a unique's lore with a number in it ("- Serle, c. 399 BIC", The Wanderer) was read as mods. marked: the copy
+    names every mod above its line, so words with no such name are lore; else words in quotes, or signed with a dash."""
+    sec = [l for l in sec if l not in FLAG_LINES and not l.startswith(("Note:", "Place into", "Right click"))]
+    if not sec or any(l.startswith("Grants Skill:") or MOD_HEADER.match(l) or _BRACED.match(l) or _TAGS.search(l) for l in sec):
+        return False
+    if any(stat_for(_clean_line(l))[0] for l in sec):
+        return False
+    return marked or sec[0][:1] in "\"\u201c\u2018'" or any(re.match(r"[-\u2013\u2014]\s*[A-Z]", l) for l in sec[1:])
 
 
 def flavour_sections(sections, mods_from, unique=False):
@@ -376,7 +390,8 @@ def flavour_sections(sections, mods_from, unique=False):
     shell one day becomes its tomb." was read as a mod: a section after it)."""
     out = set()
     if unique:
-        return {i for i in range(mods_from, len(sections)) if _lore(sections[i])}
+        marked = any(MOD_HEADER.match(l) for sec in sections[mods_from:] for l in sec)
+        return {i for i in range(mods_from, len(sections)) if _lore(sections[i]) or _quote(sections[i], marked)}
     for i in range(len(sections) - 1, mods_from - 1, -1):
         lo = _lore(sections[i])
         if lo is None:

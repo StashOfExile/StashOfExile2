@@ -100,7 +100,7 @@ class NewChip(unittest.TestCase):
             self.assertTrue(n in names.FEATURES or n in names.PAGES.values(), n)
 
     def test_open_clears_rail_now_row_on_leave(self):
-        self.assertTrue(newchip.page_new("settings") and newchip.page_new("tracker"))
+        self.assertTrue(newchip.page_new("settings") and newchip.page_new("bossledger"))
         newchip.at("settings", "Keybinds")
         self.assertFalse(newchip.is_new("Read Key"))
         self.assertTrue(newchip.row_shown("Read Key"))          # still on Keybinds: the row keeps it
@@ -108,6 +108,8 @@ class NewChip(unittest.TestCase):
         self.assertIn("Drawer", newchip.page_tip("settings"))
         newchip.at("settings", "General")
         self.assertFalse(newchip.row_shown("Read Key"))         # left Keybinds: gone
+        self.assertTrue(newchip.page_new("settings"))           # the Overlay's helpers are on its Overlay tab
+        newchip.at("settings", "Overlay")
         self.assertFalse(newchip.page_new("settings"))
         self.assertEqual(self.S["new_seen"]["Read Key"], "3.0.0")
         self.assertTrue(self.save.called)

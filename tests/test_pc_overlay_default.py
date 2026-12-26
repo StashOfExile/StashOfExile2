@@ -3,7 +3,6 @@ import unittest
 
 from soe2 import config
 from soe2.pricecheck_page import PriceCheckPage
-from soe2.settings_page import PC_SHOW
 
 
 class Default(unittest.TestCase):
@@ -20,14 +19,6 @@ class Default(unittest.TestCase):
 
     def test_the_words_and_their_order(self):
         self.assertEqual(PriceCheckPage.PC_WHERE, ("Price check overlay", "In the app only"))
-        self.assertEqual(PC_SHOW, {"both": "Price check overlay", "front": "In the app only"})
-
-    def test_the_card_menu_uses_the_same_words(self):
-        import inspect
-        from soe2 import pcpop
-        src = inspect.getsource(pcpop)
-        self.assertIn('"In the app only": "In the app only"', src)
-        self.assertNotIn('else "In the app"\n', src)
 
 
 if __name__ == "__main__":

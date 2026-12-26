@@ -21,9 +21,9 @@ class Shared(unittest.TestCase):
     def test_words(self):
         sent = {"unmatched": [CM.unmatched_line("9% chance to Daze on Hit")["text"]]}
         with mock.patch.object(CM, "sent_state", lambda: sent), mock.patch.object(CM, "sharing", lambda: True):
-            got = PAGE.unmatched_shared_words(["9% chance to Daze on Hit", "Grants Skill: Spear Throw x"])
+            got = PAGE.unmatched_shared_words(["9% chance to Daze on Hit", "12% more Teapot Damage"])
         self.assertEqual(got["9% chance to Daze on Hit"], "✓ Shared")
-        self.assertEqual(got["Grants Skill: Spear Throw x"], "Not shared yet")
+        self.assertEqual(got["12% more Teapot Damage"], "Not shared yet")
 
     def test_sharing_off(self):
         with mock.patch.object(CM, "sent_state", lambda: {}), mock.patch.object(CM, "sharing", lambda: False):

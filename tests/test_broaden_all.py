@@ -94,6 +94,29 @@ class Loosen(unittest.TestCase):
             b = engine.broaden_step(rec, [life, arm])
         self.assertIn("drop", b)
 
+    def test_any_but_one_comes_before_a_mod_goes(self):
+        mods = [vmod(f"+{n} to Thing {n}", n, sid=f"explicit.stat_{n}") for n in (11, 12, 13, 14)]
+        rec = {"item": {"mods": mods, "gear": True}, "loosen": 20}
+        with mock.patch.object(ratemods, "key_for", lambda r, m: m["text"]), mock.patch.object(ratemods, "current", lambda k: None):
+            self.assertEqual(engine.broaden_step(rec, mods), {"next": "any 3 of your 4 mods", "count": 1})
+            rec["any_but"] = 1
+            self.assertIn("drop", engine.broaden_step(rec, mods))
+            self.assertIsNone(engine.broaden_step(rec, mods[:3]), "any 1 of 2 says nothing: next, listings further back")
+            self.assertIn("drop", engine.broaden_step({"item": {"mods": mods, "gear": True}, "loosen": 20}, mods[:2]))
+            self.assertIsNone(engine.count_offer({"item": {"mods": mods, "gear": True, "waystone": True}}, mods))
+
+    def test_a_pick_of_yours_ends_the_count_search(self):
+        """Enter in a Min box goes to reprice, not through the orange button: it asks for every ticked mod again."""
+        import types
+        from soe2.app import App
+        for keep, want in ((True, 1), (None, None)):
+            rec = {"id": 1, "any_but": 1, "any_keep": keep, "changed": True, "resolved": True, "src": "pc"}
+            app = types.SimpleNamespace(engine=types.SimpleNamespace(add=lambda *a: None), records={1: rec}, batch_ids=set(),
+                                        update_row=lambda r: None, refresh_detail_if_selected=lambda r: None)
+            App.reprice(app, [1])
+            self.assertEqual(rec.get("any_but"), want)
+            self.assertNotIn("any_keep", rec)
+
     def test_typed_value_is_yours(self):
         life = vmod("+144 to maximum Life", 144)
         life["uval"] = {"min": 100.0, "max": None}

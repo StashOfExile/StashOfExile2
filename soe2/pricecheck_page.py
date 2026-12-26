@@ -26,6 +26,8 @@ from .style import C, Splitter, flowify, scroll_region, trade_icon
 from .trade import ago, RAW_LISTINGS, strip_markup
 from .net import rate_blocked_text, SLOW_DOWN
 from .ratewatch import RL_WHY, RL_WORD
+from .core import searchwhy
+from .core.searchforms import left_out
 from . import cleanguard as _cleanguard
 from .listkit import _menu as menu_theme   # 3.3.0 owner: one menu look across the app
 from .ui.dropdown import dropdown
@@ -625,7 +627,12 @@ class PriceCheckPage:
             self.status_text, self.status_until = said, time.time() + 8
             return
         b = broaden_offer(rec)
-        if b and b.get("loosen"):                        # 3.0.6 (owner): values 10%, then 20% looser, before a mod goes
+        if rec.get("changed"):
+            rec.pop("any_but", None)                     # (your picks changed: this search asks for all of them again)
+        if b and b.get("count"):                         # A158: any of the ticked mods but one, one search
+            rec["broaden"], rec["any_but"] = None, 1
+            self.status_text, self.status_until = f"Searched {b['next']}", time.time() + 6
+        elif b and b.get("loosen"):                        # 3.0.6 (owner): values 10%, then 20% looser, before a mod goes
             from .engine import apply_loosen
             rec["broaden"] = None
             apply_loosen(rec, b)
@@ -646,7 +653,9 @@ class PriceCheckPage:
             from .gear import broadened_opts
             rec["opts"] = broadened_opts(rec.get("opts"), b)
             rec["broaden"] = None
-        self.reprice([rec["id"]])
+        rec["any_keep"] = bool(rec.get("any_but"))         # (app.reprice drops the count search without this)
+        rec["open_any"] = True                             # owner, 25 Dec 2026: nothing ticked is searched too, by the
+        self.reprice([rec["id"]])                          # item type: what the Trade Site button opens. One press, one search
 
     def pc_search_button(self, parent, rec, again="Search again"):
         """The card's one orange button (search_word), with its one-line tip."""
@@ -693,12 +702,13 @@ class PriceCheckPage:
         from .style import SegBar
         from .pclist import PCList
         page = body
-        self.pc_view = SegBar(page, ["Check", "History", "Favorites"],                # 3.3.0 owner: Favorites is a tab
+        self.pc_view = SegBar(page, ["Check", "History", "Favorites", "Market Insights"],     # owner: Favorites and Market Insights are tabs
                               command=lambda v: self.pc_view_show())                    # (not shown:
         if getattr(self, "shell", None) is not None:                                              # the sidebar is)
             self.shell.register_tabs("pricecheck", self.pc_view, home="Check")
         self.pc_hist_page = tk.Frame(page, bg=C["panel"])
         self.pc_fav_page = tk.Frame(page, bg=C["panel"])          # built the first time the tab opens
+        self.pc_ins_page = tk.Frame(page, bg=C["panel"])          # (this one too)
         self.pc_listcol = PCList(self.pc_hist_page, self)
         self.pc_listcol.pack(fill="both", expand=True, padx=12, pady=(0, 12))
         body = self.pc_check_page = tk.Frame(page, bg=C["panel"])
@@ -709,7 +719,7 @@ class PriceCheckPage:
         cw = max(360, int(SETTINGS.get("pc_card_w", 520) or 520))
         wrap = Splitter(body, width=cw, lo=360, keep=380, on_set=self._pc_pane_saved, bg=C["panel"])
         self.limit_banner(body, wrap)                # 2.103.3: the "Staying under the limits" line
-        self.notes_banner(body, wrap)                # 3.0.7: Prices are from ... / Rating changed, one button
+        self.notes_banner(body, wrap)                # 3.0.7: Prices are from ...
         wrap.pack(fill="both", expand=True, padx=12, pady=(0, 8))
         self.pc_pane = wrap
         left, right = wrap.left, wrap.right
@@ -977,10 +987,10 @@ class PriceCheckPage:
         self.pc_recent_paint()
 
     def pc_view_show(self):
-        """UI overhaul: Price Checks (the check), Price Checks › History or, 3.3.0, Price Checks › Favorites."""
+        """UI overhaul: Price Checks (the check), Price Checks › History or Favorites or Market Insights."""
         v = self.pc_view.get()
         pages = {"Check": self.pc_check_page, "History": self.pc_hist_page,
-                 "Favorites": getattr(self, "pc_fav_page", None)}
+                 "Favorites": getattr(self, "pc_fav_page", None), "Market Insights": getattr(self, "pc_ins_page", None)}
         for name, fr in pages.items():
             if fr is not None and name != v:
                 fr.pack_forget()
@@ -993,6 +1003,10 @@ class PriceCheckPage:
                 self._pc_fav_built = True
                 self.build_favorites(self.pc_fav_page)
             self.fav_fill()
+        elif v == "Market Insights" and hasattr(self, "build_insights_window"):
+            if not hasattr(self, "ins_tables"):
+                self.build_insights_window(self.pc_ins_page)
+            self.refresh_insights()
 
     def pc_hist_open(self, rec):
         """A row in History: back to the check, showing that item."""
@@ -1197,7 +1211,7 @@ class PriceCheckPage:
             try:
                 self.pc_search_paint(self.pc_search_btn, rec)
                 self._pc_foot_show(self.pc_fewer_btn, fewer)
-                self.pc_open_btn.config(state="normal" if rec.get("qid") else "disabled")
+                self.pc_open_btn.config(state="normal")
             except tk.TclError:
                 pass
             return
@@ -1225,7 +1239,7 @@ class PriceCheckPage:
         try:                                             # the footer's buttons follow the check
             self.pc_search_paint(self.pc_search_btn, rec)
             self._pc_foot_show(self.pc_fewer_btn, fewer)
-            self.pc_open_btn.config(state="normal" if rec.get("qid") else "disabled")
+            self.pc_open_btn.config(state="normal")
         except tk.TclError:
             pass
 
@@ -1298,7 +1312,11 @@ class PriceCheckPage:
             from .cardscale import font_size
             ns.big.config(text="○ No matching listings" if not rec.get("manual") else "Check by hand",
                           fg=C["text"], font=("Segoe UI", font_size(14, ns.k), "bold"))
-            why = "Untick a mod or lower a Min." if not rec.get("manual") else ""
+            why = left_out(rec) or "Untick a mod or lower a Min." if not rec.get("manual") else ""
+            said = searchwhy.why(rec)
+            if said and not rec.get("single_only"):      # owner, 25 Dec 2026: a Search that couldn't run says why
+                ns.big.config(text="○ Not searched")
+                why = said
             if rec.get("single_only"):                   # owner, 8 Dec 2026: a skipped row says why, where you look
                 ns.big.config(text=rec.get("label") or "")
                 why = ""
@@ -1345,7 +1363,8 @@ class PriceCheckPage:
                     ns.info.pack(side="left", before=ns.why)
             else:
                 ns.info.pack_forget()
-            ns.why.config(text=(" · " + why) if info and why else why)
+            left = left_out(rec) if st == "done" else ""     # (a mod left out: an alert, in red)
+            ns.why.config(text=(" · " + why) if info and why else why, fg=C["red"] if left and left in why else C["muted"])
             from .pricefmt import ESTIMATE
             priced = st == "done" and rec.get("est") is not None and not rec.get("nomatch")
             if priced:
@@ -1482,11 +1501,12 @@ class PriceCheckPage:
     def pc_more(self, rec, btn=None):
         from .trade import more_ids, fetch_rich, collapse_sellers
         st = self._pc_stage(rec)
-        if not st:
+        if not st or st.get("more_busy"):
             return
         ids = more_ids(st.get("qid"), st.get("more_at", 0))
         if not ids:
             return
+        st["more_busy"] = True
         if btn is not None:
             btn.configure(state="disabled", text="Loading…")
         st["more_at"] = st.get("more_at", 0) + len(ids)
@@ -1503,6 +1523,7 @@ class PriceCheckPage:
 
         def done(out):                               # window thread: Tk is only touched here
             rich, err = out
+            st.pop("more_busy", None)
             if err:
                 st["more_at"] = max(0, st.get("more_at", 0) - len(ids))     # the next click asks for the same 10
                 if err == "fail":
@@ -1514,7 +1535,22 @@ class PriceCheckPage:
                 merge_more(st.setdefault("ids", []), rich)
             if self.records.get(self.pc_rid) is rec:
                 self.pc_redraw_keep_scroll(rec)
+            if rec.get("id") is not None and rec.get("id") == getattr(self, "pp_rid", None):
+                self.pcpop_refresh(rec)
         self.run_bg(work, done)
+
+    def pc_more_word(self, rec):
+        """The price check Overlay's button under its listings: "" when the search has no more."""
+        from .trade import more_ids
+        st = self._pc_stage(rec)
+        entries, total, _n = self.pc_entries(rec)
+        if not st or not entries or self._pc_loaded(entries) >= total:
+            return ""
+        if st.get("more_busy"):
+            return "Loading…"
+        if not more_ids(st.get("qid"), st.get("more_at", 0)):
+            return ""
+        return "Unable to load more. Try again." if st.get("more_err") else "Show 10 more"
 
     def pc_redraw_keep_scroll(self, rec):
         """Show 10 more: the listings are drawn again with the new rows under the old ones, and the list stays where
@@ -2168,7 +2204,7 @@ class PriceCheckPage:
         self.pc_fav_state(rec)
 
     def pcv_list(self, v, rec):
-        v.open_btn.config(state="normal" if rec and rec.get("qid") else "disabled")
+        v.open_btn.config(state="normal" if rec else "disabled")
         if rec is None:
             return self.pcv_entries(v, None, 0, 0, "")
         st = rec["state"]

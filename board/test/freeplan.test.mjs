@@ -152,21 +152,21 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
     cut("const DOWNLOADS", "function countedVersion") + "; return { countDownload };")(json, null, () => DAY);
   const get = (ua) => ({ method: "GET", headers: { get: (k) => (k === "User-Agent" ? ua : null) } });
   const reads = () => log.filter((q) => /^\s*SELECT/.test(q)).length, writes = () => log.filter((q) => /^\s*INSERT/.test(q)).length;
-  for (let i = 0; i < 5; i++) await countDownload(get("StashOfExile2/3.4.0"), env, "/gems");
+  for (let i = 0; i < 5; i++) await countDownload(get("StashOfExile2/3.4.0"), env, "/official");
   assert.deepEqual([reads(), writes()], [1, 5], "five downloads: one read, five counted");
-  await countDownload(get("StashOfExile2/3.3.3"), env, "/gems");
+  await countDownload(get("StashOfExile2/3.3.3"), env, "/official");
   await countDownload(get("StashOfExile2/3.4.0"), env, "/events");
   assert.equal(reads(), 3, "another version or kind is checked once too");
-  assert.equal(count(raw, "SELECT n FROM downloads WHERE day = ? AND what = 'gem prices' AND v = '3.4.0'", DAY), 5);
+  assert.equal(count(raw, "SELECT n FROM downloads WHERE day = ? AND what = 'official strats' AND v = '3.4.0'", DAY), 5);
   DAY = "2026-12-02";
-  await countDownload(get("StashOfExile2/3.4.0"), env, "/gems");
+  await countDownload(get("StashOfExile2/3.4.0"), env, "/official");
   assert.equal(reads(), 4, "a new day checks again");
   assert.equal(count(raw, "SELECT n FROM downloads WHERE day = ? AND v = '3.4.0'", DAY), 1);
   // the cap on versions per day still holds when most rows are already known to the isolate
-  for (let i = 0; i < 60; i++) await countDownload(get(`StashOfExile2/9.${i}.0`), env, "/gems");
-  for (let i = 0; i < 60; i++) await countDownload(get(`StashOfExile2/9.${i}.0`), env, "/gems");
-  assert.equal(count(raw, "SELECT COUNT(*) AS n FROM downloads WHERE day = ? AND what = 'gem prices' AND v <> 'other'", DAY), 40);
-  assert.equal(count(raw, "SELECT SUM(n) AS n FROM downloads WHERE day = ? AND what = 'gem prices'", DAY), 121, "none lost");
+  for (let i = 0; i < 60; i++) await countDownload(get(`StashOfExile2/9.${i}.0`), env, "/official");
+  for (let i = 0; i < 60; i++) await countDownload(get(`StashOfExile2/9.${i}.0`), env, "/official");
+  assert.equal(count(raw, "SELECT COUNT(*) AS n FROM downloads WHERE day = ? AND what = 'official strats' AND v <> 'other'", DAY), 40);
+  assert.equal(count(raw, "SELECT SUM(n) AS n FROM downloads WHERE day = ? AND what = 'official strats'", DAY), 121, "none lost");
 }
 
 // ---------------------------------------------------------------- 3: shared answers kept for 10 minutes
@@ -199,9 +199,9 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
   assert.deepEqual(await ask("/mods/stats?league=B"), [200, '{"n":4}', "no-store"], "another league has its own answer");
   assert.deepEqual(await ask("/mods/stats?league=A"), [200, '{"n":3}', "no-store"]);
   status = 500;
-  assert.equal((await ask("/gems?league=A"))[0], 500);
+  assert.equal((await ask("/mods/ratings?x=A"))[0], 500);
   status = 200;
-  assert.deepEqual((await ask("/gems?league=A")).slice(0, 2), [200, '{"n":6}'], "an error is not kept");
+  assert.deepEqual((await ask("/mods/ratings?x=A")).slice(0, 2), [200, '{"n":6}'], "an error is not kept");
   await uncache("/mods/ratings");
   assert.equal((await ask())[1], '{"n":7}', "an admin's change drops the kept answer here");
   delete globalThis.caches;
@@ -215,7 +215,6 @@ const count = (raw, sql, ...a) => raw.prepare(sql).get(...a).n;
     assert.ok(at >= 0, `${path} is answered before who()`);
     return anon.slice(at, anon.indexOf("\n      if (path", at + 1));
   };
-  assert.match(line("/gems"), /gems: \[\] \}\)/, "/gems: answers empty (3.4.1: no pooled prices)");
   for (const path of ["/mods/stats", "/mods/ratings", "/maps/ratings", "/events", "/official", "/patchnotes"]) {
     const l = line(path);
     assert.match(l, /return (tradeStamp\(await )?cached\([^,]+, CACHE_SECS, \(\) =>/, `${path}: kept 10 minutes`);   // /events also carries the trade word

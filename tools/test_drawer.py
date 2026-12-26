@@ -506,7 +506,7 @@ def _closeall(app):
 
 
 def a_T9(ctx):
-    """T9 (D4): Setup has 5 steps with the Overlay, 4 without, sharing last; the window screen asks Drawer / Full window and shows
+    """T9 (D4): Setup has 7 steps with the Overlay, 5 without, sharing last; the window screen asks Drawer / Full window and shows
     the key; Done with Drawer -> shape drawer, shown as the Drawer (and Full -> shape full)."""
     from soe2.config import SETTINGS
     app, root = ctx.app, ctx.root
@@ -519,27 +519,27 @@ def a_T9(ctx):
     st["overlay"].set("yes")
     w.setup_go(0)
     yield 100
-    ctx.check(_label_text(w, "Step 1 of 5"), "with the Overlay: Step 1 of 5")
+    ctx.check(_label_text(w, "Step 1 of 8"), "with the Overlay: Step 1 of 8")
     st["overlay"].set("no")
     w.setup_go(0)
     yield 100
-    ctx.check(_label_text(w, "Step 1 of 4"), "without the Overlay: Step 1 of 4")
-    w.setup_go(3)
+    ctx.check(_label_text(w, "Step 1 of 5"), "without the Overlay: Step 1 of 5")
+    w.setup_go(6)
     yield 100
     ctx.check(_label_text(w, "How should the app sit with the game?"), "the last screen asks how the app sits")
     ctx.check(_label_text(w, "Ctrl+Shift+Space"), "the last screen shows the key")
-    ctx.check(_label_text(w, "Step 3 of 4"), "the window screen is Step 3 of 4 with no Overlay")
+    ctx.check(_label_text(w, "Step 4 of 5"), "the window screen is Step 4 of 5 with no Overlay")
     st["overlay"].set("yes")
-    w.setup_go(3)
+    w.setup_go(6)
     yield 100
-    ctx.check(_label_text(w, "Step 4 of 5"), "the window screen is Step 4 of 5 with the Overlay")
+    ctx.check(_label_text(w, "Step 7 of 8"), "the window screen is Step 7 of 8 with the Overlay")
     st["shape"].set("full")
     w.setup_done()
     yield 800
     ctx.check(SETTINGS["drawer"]["shape"] == "full" and app.drawer_st.eff == "full", "Done with Full window: shape full")
     w = app.features_picker()
     yield 300
-    w.setup_go(3)
+    w.setup_go(6)
     w.setup_state["shape"].set("drawer")
     w.setup_done()
     yield from _until(lambda: root.state() == "normal" and app.drawer_st.as_drawer(), 4000)

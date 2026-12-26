@@ -26,9 +26,10 @@ class Cell:
     pad: (left, top, right, bottom)."""
 
     def __init__(self, key, side="left", align="w", wrap=False, maxw=None, width=None, box=None,
-                 pad=(0, 0, 0, 0), hidden=False, optional=False):
+                 pad=(0, 0, 0, 0), hidden=False, optional=False, roomy=0):
         self.key, self.side, self.align, self.wrap, self.maxw = key, side, align, wrap, maxw
         self.width, self.box, self.pad, self.hidden = width, box, tuple(pad), hidden
+        self.roomy = roomy               # a fill cell: optional cells leave the row before it gets narrower than this
         self.optional = optional         # left out of a row too narrow for the fill cells' longest word
 
 
@@ -41,8 +42,9 @@ class Box(Node):
 class Row(Node):
     """center: the left cells sit as a group in the middle of the row."""
 
-    def __init__(self, key, cells=(), padl=0, padr=0, mt=0, mb=0, minh=0, hidden=False, center=False):
+    def __init__(self, key, cells=(), padl=0, padr=0, mt=0, mb=0, minh=0, hidden=False, center=False, mid=False):
         super().__init__(key, mt, mb, hidden)
+        self.mid = mid                   # its cells sit on one middle line, a text beside a taller box
         self.cells, self.padl, self.padr, self.minh, self.center = list(cells), padl, padr, minh, center
 
 
@@ -50,6 +52,14 @@ class Rule(Node):
     def __init__(self, key, h=1, padl=0, padr=0, mt=0, mb=0, hidden=False):
         super().__init__(key, mt, mb, hidden)
         self.h, self.padl, self.padr = h, padl, padr
+
+
+class Grid(Node):
+    """Rows in up to cols columns of one width, read down each column first; fewer columns on a narrow card."""
+
+    def __init__(self, key, cells=(), cols=3, padl=0, padr=0, mt=0, mb=0, gap=2, hidden=False):
+        super().__init__(key, mt, mb, hidden)
+        self.cells, self.cols, self.padl, self.padr, self.gap = list(cells), cols, padl, padr, gap
 
 
 class Table(Node):
@@ -150,7 +160,7 @@ def _row(node, x0, x1, y, measure, out):
     a, b = x0 + node.padl, x1 - node.padr
     cells = _shown(node.cells)
     fixed = sum(natural_width(c, measure) for c in cells if c.side != "fill")
-    need = sum(min_width(c, measure) for c in cells if c.side == "fill")
+    need = sum(max(min_width(c, measure), c.roomy) for c in cells if c.side == "fill")
     for c in [c for c in cells if c.optional]:       # r215 owner: text never runs under the range on a narrow card
         if b - a - fixed >= need:
             break
@@ -187,7 +197,7 @@ def _row(node, x0, x1, y, measure, out):
             hmax = max(hmax, h + c.pad[1] + c.pad[3])
     for c, s0, s1 in spans:
         w, h = sizes[id(c)]
-        _place(c, s0, s1, top, w, h, out)
+        _place(c, s0, s1, top + ((hmax - h - c.pad[1] - c.pad[3]) // 2 if node.mid else 0), w, h, out)
     h = max(hmax, node.minh)
     out[node.key] = (x0, top, x1, top + h)
     return top + h + node.mb
@@ -240,12 +250,30 @@ def _table(node, x0, x1, y, measure, out):
     return yy + node.mb
 
 
+def _grid(node, x0, x1, y, measure, out):
+    a, b = x0 + node.padl, x1 - node.padr
+    top = yy = y + node.mt
+    if node.cells:
+        widest = max(natural_width(c, measure) for c in node.cells)
+        n = max(1, min(node.cols, (b - a) // max(1, widest)))
+        rows = -(-len(node.cells) // n)
+        for r in range(rows):
+            low = yy
+            for i, c in enumerate(node.cells[r::rows]):
+                low = max(low, _lay(c, a + i * (b - a) // n, a + (i + 1) * (b - a) // n, yy, measure, out))
+            yy = low + node.gap
+    out[node.key] = (x0, top, x1, yy)
+    return yy + node.mb
+
+
 def _lay(node, x0, x1, y, measure, out):
     """Lays node out between x0 and x1 from y down; -> the y under it."""
     if node.hidden:
         return y
     if isinstance(node, Row):
         return _row(node, x0, x1, y, measure, out)
+    if isinstance(node, Grid):
+        return _grid(node, x0, x1, y, measure, out)
     if isinstance(node, Table):
         return _table(node, x0, x1, y, measure, out)
     if isinstance(node, Rule):

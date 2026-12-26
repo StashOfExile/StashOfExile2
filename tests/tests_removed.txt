@@ -34,3 +34,88 @@ test_campaign.test_keys_follow_the_area_ids: game version 1.0 has no interludes 
 test_campaign.test_kingsmarch_is_a_hub: game version 1.0 has no interludes (1487361); test_kingsmarch_is_act_4_again took over
 test_campaign.test_one_interlude_never_closes_another: game version 1.0 has no interludes (1487361); test_acts_close_in_order_and_ask_in_town took over
 test_league_start_kit.test_a_league_still_listed_asks_once: only a picked league asks now; test_a_picked_league_still_listed_asks_once and test_a_player_who_never_picked_moves_with_no_question took over
+test_setup_a115.test_step_3_lines_and_map_boss_tip: Setup has 7 steps, helpers are step 5 (A151); test_step_5_lines_and_map_boss_tip took over
+test_setup_a115.test_step_4_one_switch_preselected_on: updates moved to the last step (A151); test_step_7_one_switch_preselected_on took over
+test_a152_items.test_both_rarity_mods_are_searched_each_on_its_own_id: the total of both is searched now, each on its own row (A153); tests/test_a153_rows.py took over
+test_crafted_own_id.test_crafted_searches_its_own_id: a crafted mod under a total is searched only when ticked (A153); test_the_crafted_one_ticked_too_is_searched_as_crafted took over
+test_ovframed.test_ledger_is_small_and_bloodsteel_in_between: Bloodsteel's size is Ledger's two pieces together (A153); test_bloodsteel_is_as_big_as_ledgers_two_pieces took over
+test_bar_1610_r191.test_micro_on_16_9_with_icons_keeps_everything: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_bar_1610_r191.test_micro_stays_on_the_xp_bar: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_bar_map_name_size.test_340_profit_leaves_before_session: every style's Bar has the new styles' layout (A153); its map name, Session and profit parts are gone; test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_bar_map_name_size.test_340_profit_leaves_before_the_map_part: every style's Bar has the new styles' layout (A153); its map name, Session and profit parts are gone; test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_bar_map_name_size.test_341_profit_shortens_before_it_leaves: every style's Bar has the new styles' layout (A153); its map name, Session and profit parts are gone; test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_bar_map_name_size.test_map_name_matches_the_values: every style's Bar has the new styles' layout (A153); its map name, Session and profit parts are gone; test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_bar_map_name_size.test_r191_the_this_map_label_with_its_star_ranks_the_map: every style's Bar has the new styles' layout (A153); its map name, Session and profit parts are gone; test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_bar_map_name_size.test_r92_session_stays_while_the_name_can_shorten: every style's Bar has the new styles' layout (A153); its map name, Session and profit parts are gone; test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_bar_map_name_size.test_the_size_is_ten: every style's Bar has the new styles' layout (A153); its map name, Session and profit parts are gone; test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_camp_session_a140.test_it_stays_when_the_bar_gets_narrow_and_then_has_its_own_window: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_the_session_on_its_own_leaves_the_bar_in_the_campaign_too and test_every_style_is_one_layout_on_every_screen took over
+test_camp_session_a140.test_its_switches_count_in_the_campaign_too: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_the_session_on_its_own_leaves_the_bar_in_the_campaign_too and test_every_style_is_one_layout_on_every_screen took over
+test_camp_session_a140.test_the_bar_has_it_in_every_style: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_the_session_on_its_own_leaves_the_bar_in_the_campaign_too and test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_all_three_at_2560_with_icons: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_narrowest_no_text_crosses_a_divider: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_narrowest_session_never_hidden: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_no_text_crosses_a_divider: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_on_its_own_leaves_the_bar: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_profit_stays_in_a_wide_font: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_session_always_on_the_bar: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_the_left_side_ends_before_the_tools: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_overlay_bar_dividers.test_the_rating_and_the_timer_are_shown: every style's Bar has the new styles' layout (A153); test_every_bar_a153.test_every_style_is_one_layout_on_every_screen took over
+test_ovframed.test_a_new_install_starts_with_bloodsteel_as_a_panel_and_a_pick_stays: a new install starts with Split (A153); test_a_new_install_starts_with_bloodsteel_as_split_and_a_pick_stays took over
+test_split_layout.test_places_by_the_orbs: Split goes beside the army bar where it fits (A153); test_a_half_too_wide_for_beside_the_army_bar_goes_by_the_orb took over
+test_owner_fixes_r67.test_app_wires_it: the update no longer covers the screen while it downloads (A153); test_update_waits_a153 took over
+test_owner_fixes_r67.test_bar_follows_the_download: the update no longer covers the screen while it downloads (A153); test_update_waits_a153 took over
+test_update_splash_close.test_a_gone_window_is_logged_not_raised: the update no longer covers the screen while it downloads (A153); test_update_waits_a153 took over
+test_update_splash_close.test_close_shows_the_app_through_app_show: the update no longer covers the screen while it downloads (A153); test_update_waits_a153 took over
+test_update_splash_close.test_no_splash_does_nothing: the update no longer covers the screen while it downloads (A153); test_update_waits_a153 took over
+test_card_design2_a153.test_add_mod_and_its_way_off: owner, 25 Dec 2026: Rate and + Add mod left the price check Overlay (A154); test_card_a154.test_rate_add_mod_and_clear_are_gone took over
+test_card_design2_a153.test_rate_opens_the_apps_menu_for_that_mod: owner, 25 Dec 2026: Rate and + Add mod left the price check Overlay (A154); test_card_a154.test_rate_add_mod_and_clear_are_gone took over
+test_bar_map_name_size.test_r92_the_panels_map_name_is_the_size_of_session: every style's Split and Panel are drawn by ovframes now (A153 27); test_every_bar_a153.test_every_style_has_the_same_parts_in_the_same_places and test_ovframes took over
+test_camp_session_a140.test_split_has_it_in_every_style: every style's Split and Panel are drawn by ovframes now (A153 27); test_every_bar_a153.test_every_style_has_the_same_parts_in_the_same_places and test_ovframes took over
+test_camp_session_a140.test_the_panels_card_has_it: every style's Split and Panel are drawn by ovframes now (A153 27); test_every_bar_a153.test_every_style_has_the_same_parts_in_the_same_places and test_ovframes took over
+test_every_bar_a153.test_the_name_badge_is_as_small_as_the_older_styles: renamed: test_the_other_layouts_say_it_too and test_the_name_badge_stays_small cover every style (A153 27)
+test_every_bar_a153.test_the_other_layouts_of_the_new_styles_say_it_too: renamed: test_the_other_layouts_say_it_too and test_the_name_badge_stays_small cover every style (A153 27)
+test_one_lit_color.test_lit_tool_and_badge_match_everywhere: test_every_bar_a153.test_a_lit_tool_is_the_badges_color took over (A153 27)
+test_split_layout.test_every_style_builds_both_halves_within_384_by_72: every style's Split and Panel are drawn by ovframes now (A153 27); test_every_bar_a153.test_every_style_has_the_same_parts_in_the_same_places and test_ovframes took over
+test_split_layout.test_run_half_says_it_all: every style's Split and Panel are drawn by ovframes now (A153 27); test_every_bar_a153.test_every_style_has_the_same_parts_in_the_same_places and test_ovframes took over
+test_split_layout.test_tools_half_has_tools_clock_lock_gear_with_tips: every style's Split and Panel are drawn by ovframes now (A153 27); test_every_bar_a153.test_every_style_has_the_same_parts_in_the_same_places and test_ovframes took over
+test_card_a154.test_a_link_too_long_for_windows_is_not_made: the link is always made now, test_it_opens_even_when_the_link_is_too_long_or_cannot_be_made
+test_a153_unmatched.test_a_board_that_does_not_answer_stops_nothing: apps send no unmatched lines any more, tools/mod_watch.py reads the game data (owner, 25 Dec); its own tests took over
+test_a153_unmatched.test_a_line_one_more_player_met_today_is_said: apps send no unmatched lines any more, tools/mod_watch.py reads the game data (owner, 25 Dec); its own tests took over
+test_a153_unmatched.test_a_mapped_line_is_quiet: apps send no unmatched lines any more, tools/mod_watch.py reads the game data (owner, 25 Dec); its own tests took over
+test_a153_unmatched.test_players_text_is_filtered: apps send no unmatched lines any more, tools/mod_watch.py reads the game data (owner, 25 Dec); its own tests took over
+test_a153_unmatched.test_what_no_search_can_use_is_not_sent: apps send no unmatched lines any more, tools/mod_watch.py reads the game data (owner, 25 Dec); its own tests took over
+test_learnedmods.test_a_banned_word_is_dropped: the board list is not read any more (owner, 25 Dec)
+test_learnedmods.test_a_mod_line_passes: the board list is not read any more (owner, 25 Dec)
+test_learnedmods.test_not_a_list_is_nothing: the board list is not read any more (owner, 25 Dec)
+test_learnedmods.test_only_our_board: the board list is not read any more (owner, 25 Dec)
+test_learnedmods.test_the_cap: the board list is not read any more (owner, 25 Dec)
+test_learnedmods.test_untrusted_text_is_dropped: the board list is not read any more (owner, 25 Dec)
+test_overlay_bar_dividers.test_340_quick_settings_and_the_overlay_page_agree: the Session timer's own window went (owner, 25 Dec, A156 23)
+test_overlay_bar_dividers.test_340_quick_settings_has_session_timer_on_its_own: the Session timer's own window went (owner, 25 Dec, A156 23)
+test_overlay_bar_dividers.test_340_title_and_time_centered_and_clear_of_the_buttons: the Session timer's own window went (owner, 25 Dec, A156 23)
+test_overlay_bar_dividers.test_a_dragged_place_is_kept: the Session timer's own window went (owner, 25 Dec, A156 23)
+test_overlay_bar_dividers.test_built_with_its_time: the Session timer's own window went (owner, 25 Dec, A156 23)
+test_overlay_bar_dividers.test_the_panel_ignores_on_its_own: the Session timer's own window went (owner, 25 Dec, A156 23)
+test_overlay_bar_dividers.test_the_switch_on_again_opens_it: the Session timer's own window went (owner, 25 Dec, A156 23)
+test_overlay_bar_dividers.test_x_turns_the_switch_off: the Session timer's own window went (owner, 25 Dec, A156 23)
+test_ownsound_a153.test_settings_shows_which_sound_plays: the sound is picked in Quick settings now, test_quick_settings_picks_the_sound
+test_pc_overlay_default.test_the_card_menu_uses_the_same_words: the card's own menu went, its gear opens Quick settings (A156 23)
+test_quick_opacity_346.test_either_slider_moves_both: one slider now, test_the_one_slider
+test_ritual_helper.test_sections_like_features: the Helpers table is Quick settings and Settings > Overlay now (A156 3)
+test_split_layout.test_names_has_split_and_swap: Swap sides went (owner, 25 Dec, A156 10)
+test_split_layout.test_quick_settings_has_swap_only_in_split: Swap sides went (owner, 25 Dec, A156 10)
+test_split_layout.test_swap_sides_flips_them: Swap sides went (owner, 25 Dec, A156 10)
+test_a153_unmatched.test_a_mod_the_site_does_not_list_is_written_and_sent_nowhere: owner, 25 Dec, "A": they are shared again, test_a_mod_the_site_does_not_list_is_written_and_sent_as_wording_only
+test_a153_unmatched.test_the_privacy_words_no_longer_name_them: owner, 25 Dec, "A": they are shared again, test_the_words_name_what_is_sent
+test_no_auto_search.test_rating_change_marks_and_the_press_searches: the rating change alert went (owner, 25 Dec), test_a_rating_change_searches_and_says_nothing
+test_every_bar_a153.test_a_bar_picked_again_goes_back_to_its_place: one position for every style (owner, 25 Dec), test_a_bar_picked_again_keeps_your_place
+test_mod_lab_opt_in_a103.test_a_player_with_ratings_keeps_it: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_mod_lab_opt_in_a103.test_a_player_without_ratings_loses_it_once: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_mod_lab_opt_in_a103.test_fresh_settings_start_with_it_off: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_mod_lab_opt_in_a103.test_new_install_hides_it: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_mod_lab_opt_in_a103.test_off_hides_it_from_the_sidebar: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_mod_lab_opt_in_a103.test_settings_features_switch: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_mod_lab_opt_in_a103.test_setup_opt_in_shows_it: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_mod_lab_opt_in_a103.test_setup_skip_leaves_it_off: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_mod_lab_opt_in_a103.test_still_under_codex: Mod Lab is part of Settings › Price checking now, with no switch of its own (owner, 25 Dec); test_merged_pages_a157
+test_scan_fixes_a160.test_a_click_in_the_middle_of_a_square_takes_the_prices_off: a click anywhere over the game does it now (owner, 25 Dec); test_a_click_anywhere_over_the_game_takes_the_prices_off

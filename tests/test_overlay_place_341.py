@@ -149,10 +149,12 @@ class Places(unittest.TestCase):
         except tk.TclError:
             self.skipTest("no display")
         try:
-            from tkinter import font as tkfont
-            from soe2.ova8 import longest_map
-            f = tkfont.Font(root=r, family="DejaVu Sans", size=10, weight="bold")
-            self.assertGreaterEqual(longest_map(f), f.measure("The Patriarch Halls"))
+            from soe2 import ovframes as F, ovlight as OL
+            from soe2.maplib import library
+            name = max(list(library()) + ["The Patriarch Halls"], key=len)
+            p = F.draw_bar(tk.Canvas(r), "micro", 1.0, dict(F.MAP, step=name, brief=f"{name} · ★ A"),
+                           P=dict(OL.palette("micro", OL.DEFAULT_COLORS), font="DejaVu Sans"))
+            self.assertIn(f"{name} · ★ A", [s for _it, s in p.words])
         finally:
             r.destroy()
 

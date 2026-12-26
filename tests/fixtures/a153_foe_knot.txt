@@ -1,0 +1,18 @@
+Item Class: Rings
+Rarity: Rare
+Foe Knot
+Prismatic Ring
+--------
+Requires: Level 35 (unmet)
+--------
+Item Level: 58
+--------
+{ Implicit Modifier — Elemental, Fire, Cold, Lightning, Resistance }
++10(7-10)% to all Elemental Resistances
+--------
+{ Prefix Modifier "Collector's" (Tier: 2) }
+14(12-15)% increased Rarity of Items found
+{ Suffix Modifier "of Archaeology" (Tier: 1) }
+18(15-18)% increased Rarity of Items found
+{ Suffix Modifier "of the Remora" (Tier: 1) — Life, Physical, Attack }
+Leech 7.12(7-7.9)% of Physical Attack Damage as Life

@@ -122,11 +122,10 @@ class OwnPlace(unittest.TestCase):
 
     def test_every_build_puts_it_at_its_own_place_once_laid_out(self):
         import inspect
-        src = inspect.getsource(MergedOverlay._merged_build)
-        self.assertIn('if "mx" not in cfg:', src)
-        self.assertNotIn('if "mx" not in cfg and self.ov_spot() == "right"', src)
-        from soe2 import ovlight
-        self.assertIn("self.ov_panel_xy(W, H)", inspect.getsource(ovlight))
+        from soe2.ovframed import FramedOverlay
+        src = inspect.getsource(FramedOverlay.fr_place)
+        self.assertIn("self.ov_panel_xy(max(w for w, _h in size), tall)", src)
+        self.assertIn('if "mx" in cfg:', src)
 
     def test_kept_on_screen_saves_only_a_dragged_place(self):
         import inspect

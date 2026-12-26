@@ -41,6 +41,7 @@ EMBED = PAGES
 # 2.131.0 (plan: Settings as a window over the app): these open over the page you're on - it stays under a dim
 # layer; Esc, × or a click on the dim layer closes them and you're back where you were
 OVER = ("settings",)
+PC_TABS = {"favorites": "Favorites", "insights": "Market Insights"}
 OLD_TABS = {"mapprofit": "Map Profit", "playtime": "Play Time"}   # A54: their pages are My Stats tabs
 DRAG_POLL_MS = 60                # 3.4.1: while a resize drag holds the mouse, how often its release is checked
 
@@ -2001,14 +2002,17 @@ class Shell:
             self.app.calc_ov_toggle(True)
             self._note_tool("Calculator")
             return
-        if key == "favorites" and "pricecheck" in self.windows:   # 3.3.0: Favorites is a Price Checks tab
-            self.open_tab("pricecheck", "Favorites")
+        if key in PC_TABS and "pricecheck" in self.windows:       # 3.3.0: Favorites is a Price Checks tab, Market Insights
+            self.open_tab("pricecheck", PC_TABS[key])             # too since 25 Dec 2026 (owner)
+            return
+        if key == "ratemods" and hasattr(self.app, "rm_open"):    # owner, 25 Dec 2026: Mod Lab is in Settings now
+            self.app.rm_open()
             return
         if key in OLD_TABS and "stats" in self.windows:    # A54: Map Profit, Play Time and the Boss Ledger are Stats
             self.open_tab("stats", OLD_TABS[key])           # tabs now (an old saved page, link or button)
             return
         if key == "ovset" and "tracker" in self.windows:   # nav phase 2: that page is gone - the Overlay page's tabs
-            self.open_tab("tracker", "Helpers")            # (an old saved page or link)
+            self.app.ovh_open("Helpers")                   # (an old saved page or link)
             return
         win = self.windows.get(key)
         if not win:
@@ -2028,6 +2032,7 @@ class Shell:
                     w.geo = w.current_geo()
                     w.withdraw()
                     w.state_ = "closed"
+        self.app._pc_open_later = False           # A157: the page asked for now, not Price Checks once the app has the keyboard
         win.open()
         self.focus(key)
         self._opened_at = time.time()             # a click that opened this window mustn't bring its own window back on top

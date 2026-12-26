@@ -1,7 +1,7 @@
 """2.91.0: Exchange rates over the game - a small window in the overlay's own look with the rates of the currencies
 you pick, in your order, as "how many : how many div" (418 : 1 div, 1 : 1.98 div). Pick currencies, in Overlay settings or the window's empty state, opens the picker; unlocked, drag a row's ⋮⋮
 grip to change the order (ovrates_pick.py). Off until
-you turn it on (Overlay › On the Overlay); drag it where you like (the overlay's lock locks it too). The numbers
+you turn it on (Quick settings); drag it where you like (the overlay's lock locks it too). The numbers
 are the Exchange rates table the app already keeps (poe.ninja, once an hour) - nothing extra is fetched.
 GGG ToS: a window on top that only shows numbers; nothing is sent to the game."""
 from .pricefmt import sig

@@ -88,30 +88,3 @@ export function unmatchedWeek(groups, resolved, t, days = WEEK_DAYS) {
   return { since, unmatched, resolved: closed, review,
     line: `This week: ${unmatched} unmatched mods, ${closed} resolved, ${review} to review` };
 }
-
-// rows: { text, base, n, last } from unmatched_mods grouped by text and base (n installs each). -> the board's public
-// list: lines 2 or more installs sent, most first, at most max, each { text, n, base, bases, last }. Counts only.
-export const PUBLIC_MIN = 2, PUBLIC_MAX = 1000;
-
-export function unmatchedByText(rows, min = PUBLIC_MIN, max = PUBLIC_MAX) {
-  const by = new Map();
-  for (const r of rows || []) {
-    if (typeof r?.text !== "string" || !r.text) continue;
-    let g = by.get(r.text);
-    if (!g) by.set(r.text, g = { text: r.text, n: 0, last: 0, bases: [] });
-    const n = Number(r.n) || 0;
-    g.n += n;
-    g.last = Math.max(g.last, Number(r.last) || 0);
-    const base = typeof r.base === "string" ? r.base.trim() : "";
-    if (base) g.bases.push({ base, installs: n });
-  }
-  const out = [];
-  for (const g of by.values()) {
-    if (g.n < min) continue;
-    g.bases.sort((a, b) => b.installs - a.installs || (a.base < b.base ? -1 : a.base > b.base ? 1 : 0));
-    g.bases = g.bases.slice(0, BASES_MAX);
-    out.push({ text: g.text, n: g.n, base: g.bases[0]?.base || "", bases: g.bases, last: g.last });
-  }
-  out.sort((a, b) => b.n - a.n || b.last - a.last || (a.text < b.text ? -1 : a.text > b.text ? 1 : 0));
-  return out.slice(0, max);
-}

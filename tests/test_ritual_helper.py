@@ -137,8 +137,7 @@ class Panel(unittest.TestCase):
         cls.root.geometry("1500x1000+0+0")
         cls.box = tk.Frame(cls.root)
         cls.box.pack(fill="both", expand=True)
-        cls.panel = cls.app.build_alerts_panel(cls.box)
-        cls.panel.pack(fill="both", expand=True)
+        cls.app.build_helper_options(cls.box)
         cls.root.update()
 
     @classmethod
@@ -148,45 +147,19 @@ class Panel(unittest.TestCase):
         except tk.TclError:
             pass
 
-    def row(self):
-        for key, _group, words, ws in self.app.al_find:
-            if key == "ritual":
-                return words, ws
-        self.fail("no Ritual row")
-
     def test_the_ritual_row(self):
-        words, (_rl, _sw, cell, oc, tbt) = self.row()
-        said = " ".join(texts(cell) + texts(oc)).lower()
-        self.assertIn("favours window open", said)
+        rest = self.app.al_options[self.app.HELPER_NAMES["ritual"]]
+        said = " ".join(texts(rest)).lower()
         self.assertIn("filter in the ritual window", said)
         for gone in ("counter", "identifier", "on screen", "tribute", "rituals done", "not done"):
-            self.assertNotIn(gone, said + " " + words)
+            self.assertNotIn(gone, said)
         self.assertEqual(self.app.al_rows["ritual"]["chips"], [], "Favours prices is the helper itself: no 2nd switch")
         for name in ("Favours prices", "Ritual Identifier", "On screen"):
             self.assertNotIn(name, self.app.al_chips, name)
-        self.assertFalse(isinstance(tbt, ttk.Button), "nothing to test: no Test button")
-
-    def test_sections_like_features(self):
-        """Owner, 8 Dec 2026: Overlay › Helpers looks like Settings › Features: a titled section a group, each helper
-        the app's switch with one gray line. A search hides in place."""
-        from soe2.alerts_page import AlertsPage
-        app = self.app
-        self.assertEqual(list(app.al_heads), [g for g, _k in AlertsPage.HELPER_GROUPS])
-        for key, r in app.al_rows.items():
-            self.assertEqual(r["switch"].winfo_class(), "TCheckbutton", key)
-            self.assertTrue(r["line"].cget("text"), key)
-        cells = {k: r["row"] for k, r in app.al_rows.items()}
-        app.al_q.set("ritual")
-        self.root.update()
-        self.assertEqual([k for k, c in cells.items() if c.winfo_manager()], ["ritual"])
-        self.assertEqual([g for g, (o, _g) in app.al_heads.items() if o.winfo_manager()], ["In maps"])
-        app.al_q.set("")
-        self.root.update()
-        self.assertTrue(all(c.winfo_manager() for c in cells.values()))
-        self.assertEqual({k: r["row"] for k, r in app.al_rows.items()}, cells, "the same widgets: nothing rebuilt")
+        self.assertNotIn("ritual", self.app.al_tests, "nothing to test: not in the Test list")
 
     def test_helpers_table_has_no_remind_column(self):
-        said = [t for t in texts(self.app.al_table)]
+        said = texts(self.box)
         self.assertNotIn("Remind", said)
         self.assertNotIn("leave_reminder", self.app.breach_cfg())
         self.assertFalse(hasattr(self.app, "al_leave"))

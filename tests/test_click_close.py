@@ -107,7 +107,7 @@ class ClickToClose(unittest.TestCase):
         self.assertNotIn("click_to_close", source("pcpop.py"))
         self.assertNotIn("click_to_close", source("stashscan_page.py"))
         self.assertNotIn("click_to_close", source("campaign_ui.py"))
-        self.assertIn("click_through(t)", source("favours_page.py"))       # (price tags on the window's cells)
+        self.assertIn("click_through(t)", source("pricetags.py"))       # (price tags on the window's cells)
 
 
 if __name__ == "__main__":

@@ -141,8 +141,8 @@ class Opening(unittest.TestCase):
     """c: the card opens 80% of the game's height tall, centered on it, until you move or resize it."""
 
     def test_centered_geo(self):
-        self.assertEqual(pcpop.centered_geo((0, 0, 2560, 1440)), (1065, 144, 430, 1152))
-        self.assertEqual(pcpop.centered_geo((1920, 0, 1920, 1080)), (2665, 108, 430, 864))
+        self.assertEqual(pcpop.centered_geo((0, 0, 2560, 1440)), (1020, 144, 520, 1152))
+        self.assertEqual(pcpop.centered_geo((1920, 0, 1920, 1080)), (2620, 108, 520, 864))
 
     def test_an_older_saved_size_is_not_used(self):
         page = next(c for c in vars(pcpop).values() if isinstance(c, type) and hasattr(c, "pcpop_geo"))
@@ -153,7 +153,7 @@ class Opening(unittest.TestCase):
             SETTINGS["pc_pop_geo"] = [10, 10, 300, 300]
             from unittest import mock
             with mock.patch("soe2.alerts_page.game_rect", lambda *a, **k: (0, 0, 2560, 1440)):
-                self.assertEqual(me.pcpop_geo(), (1065, 144, 430, 1152))
+                self.assertEqual(me.pcpop_geo(), (1020, 144, 520, 1152))
                 SETTINGS[page.GEO_KEY] = [5, 6, 400, 500]
                 self.assertEqual(me.pcpop_geo(), (5, 6, 400, 500))
         finally:

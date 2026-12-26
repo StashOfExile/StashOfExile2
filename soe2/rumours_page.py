@@ -1,4 +1,4 @@
-"""2.83.0: Island Rumors in the app (part of the Expedition helper, Remnant's row in Overlay › Helpers) and the
+"""2.83.0: Island Rumors in the app (part of the Expedition helper, Remnant's row in Quick settings) and the
 Remnant watcher's places: it watches only where remnants can be (feedback: it popped up in random areas).
   * Island Rumors: only in your hideout (Client.txt; feedback: watch only in the hideout). GGG policy (Nov 2026): on a
     Read Key press, the press's one picture is checked for the Uncharted Waters card's parchment; only then its part

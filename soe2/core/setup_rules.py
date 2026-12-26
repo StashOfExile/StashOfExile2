@@ -7,7 +7,6 @@ PAGE_LINES = {
     "pricecheck": "Price the item under your mouse with {pc_key}.",
     "checks": "Price many items you queue with Ctrl+Alt+C.",
     "rates": "See what each currency is worth now.",
-    "insights": "See your priciest checks and listings.",
     "wealth": "Track your stash's worth over time.",
     "regex": "Get stash search text, ready to paste.",
     "plan": "Set league goals and a farm plan.",
@@ -16,13 +15,12 @@ PAGE_LINES = {
     "money": "Pick a community strat, run it, see profit.",
     "leaderboards": "Compare your run times with everyone's.",
     "search": "Search the game's skills, items and mods.",
-    "ratemods": "Rate mods S to F.",
     "crafthelper": "Grade a tablet or jewel's mods S to F.",
     "maps": "Rank every map you run, S to Avoid.",
 }
 NO_PC_KEY = "your price check key"
 
-# Step 3: one line for each helper. Desecration Helper keeps the line Overlay › Helpers shows.
+# Step 3: one line for each helper. Desecration Helper keeps the line Quick settings shows.
 HELPER_LINES = {
     "breach": "Warns you when your Hiveblood store fills up.",
     "ritual": "Prices the Favours window on a Read Key press.",
@@ -47,13 +45,25 @@ WINDOW_HEAD = "Window"
 UPDATES_HEAD = "Updates"
 UPDATES_NAME = "Automatic updates"
 UPDATES_LINE = "Installs each new version when the app starts."
-UPDATES_TIP_INSTALLS = "At each start, downloads a new version, checks it, then restarts the app."
+UPDATES_TIP_INSTALLS = "Downloads a new version while the app runs. It installs at the next start."
 UPDATES_TIP_ASKS = "At each start, downloads a new version; you start the new file."
 
 # Step 5
-SHARE_TITLE = "Share with the community?"
+UPDATE_HEAD = "Don't skip this. There are new options to pick from."
+UPDATE_LINE = "New: themes by picture, and 2 new Overlay styles. Go through every step. Your current picks are already set."
+UPDATE_SKIP = "Skip - keep my current picks"
+SHARE_TITLE = "Updates and sharing"
+SHARE_LINE = "Sharing is off until you turn it on. Nothing is sold or used for ads."
+SHARE_HEAD = "Sharing"
 SHARE_ALL_NAME = "Share info"
-SHARE_ALL_LINE = "Sends counts, ratings, times and error reports."
+SHARE_ALL_LINE = "Sends the 5 things below from this PC to the app's own server."
+# Owner, 23 Dec 2026: "Too vague, a new user has no idea what any of this means". Each: what is sent, what it is for.
+SHARE_PLAIN = (("The app is open", "Counts how many people use the app. Sent with a random ID, not your name."),
+               ("Pages and tools you used", "Shows which parts of the app get used, once a week."),
+               ("Your ratings and new finds", "Your mod ratings, map ranks and mods the app doesn't know. They build the lists every player sees."),
+               ("Your best run times", "For Leaderboards, with your class, level and deaths, under a name you make up."),
+               ("Error reports", "Where the app broke, so it can be fixed."))
+SHARE_NEVER = "Never sent: your account name, character names, stash or wealth."
 SHARE_FOLD = "Show the 5 switches"
 
 # X or Esc on the first Setup: nobody chose, so updates are looked for but not installed
@@ -68,7 +78,7 @@ def page_line(key, pc_key=""):
 
 
 def helper_line(key, fallback=""):
-    """A helper's line on Setup's step 3; fallback for a helper that keeps its Overlay › Helpers line."""
+    """A helper's line on Setup's step 3; fallback for a helper that keeps its Quick settings line."""
     return HELPER_LINES.get(key, fallback)
 
 

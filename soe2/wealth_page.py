@@ -58,9 +58,8 @@ class WealthPage:
 
     def build_wealth_page(self, tab):
         """2.75.0 (feedback: this page needs a major pass to improve UX): two pages, listed in the sidebar -
-        Wealth ↳ Overview (the total, what moved it, every item) and ↳ Snapshots (look back, compare two). Scan stash
-        and More ▾ sit on top of every page. The first time, the setup steps are cards on the Overview (no pop-up);
-        once done they fold into one status line."""
+        Wealth ↳ Overview (the total, what moved it, every item) and ↳ Snapshots (look back, compare two). More ▾
+        sits on top of every page. Scan stash and Count by hand are cards on the Overview (no pop-up)."""
         P1, P2 = C["panel"], C["panel2"]
         lab = dict(bg=P1, fg=C["muted"])
         self.w_tabfilter, self.w_snap_sel, self.w_mv_item = None, None, None
@@ -83,12 +82,6 @@ class WealthPage:
         more.configure(command=lambda: mm.tk_popup(more.winfo_rootx(), more.winfo_rooty() + more.winfo_height()))
         more.pack(side="right")
         self.w_price_btn = _MenuItem(None, 0)               # (no menu line any more: config does nothing)
-        # P3 (2.105.1): no synced stash tabs - Scan stash is the main button
-        self.w_scan_btn = ttk.Button(abar, text="Scan stash", command=self.stash_scan_start,    # 2.102.0
-                                     style="Primary.TButton")                                    # (2.135.0: the main one)
-        self.w_scan_btn.pack(side="right", padx=(0, 8))
-        Tooltip(self.w_scan_btn, "Reads your currency-type stash tabs from the screen; you check the numbers "
-                                  "before saving.")
         self.w_msg = tk.Label(tab, text="", anchor="w", justify="left", bg=P1, fg=C["muted"], padx=12,
                               font=("Segoe UI", 10, "bold"))
         self.w_msg.pack(fill="x", pady=(4, 0))
@@ -438,8 +431,8 @@ class WealthPage:
 
     WEALTH_GUIDE = [
         ("What Wealth is", "Tracks and logs your overall net worth, converts all currency items to Divine values."),
-        ("Scan stash", "Reads your Currency, Abyss, Delirium, Breach, Expedition, Ritual, Essence, Fragments and "
-                       "Socketables tabs from the screen. You check the numbers before they're saved. Only looks: no keys, no clicks; the "
+        ("Scan stash", "Open any stash tab in the game and press your Read Key: every item gets its price, and the line "
+                       "under the stash adds the tab up. Finish shows the counts to check before they're saved. The "
                        "picture is never kept."),
         ("Count by hand", "For a currency Scan stash can't read, under More ▾: press it, then hover each stack in game "
                          "and press Ctrl+C - stacks of the same currency add up. Double-click a quantity to change "
@@ -820,47 +813,30 @@ class WealthPage:
     def wealth_steps_done(self):
         return self.wealth_step_state()
 
-    def wealth_steps_again(self):
-        SETTINGS["wealth_steps_hidden"] = False
-        SETTINGS["wealth_steps_force"] = True
-        save_json("settings.json", SETTINGS)
-        self.wealth_show_page("Overview")
-        self.wealth_steps_refresh()
-
-    def wealth_steps_hide(self):
-        SETTINGS["wealth_steps_hidden"] = True
-        SETTINGS["wealth_steps_force"] = False
-        save_json("settings.json", SETTINGS)
-        self.wealth_steps_refresh()
-
     def wealth_steps_refresh(self):
         top = self.w_steps_top
         for w in top.winfo_children():
             w.destroy()
-        steps = (SETTINGS.get("wealth_steps_force") or not self.wealth_steps_done()) and \
-            not SETTINGS.get("wealth_steps_hidden")
-        self.w_steps_shown = bool(steps)
-        if steps:
-            self._wealth_steps(top)
-        else:
-            self._wealth_status(top)
+        self._wealth_steps(top)                           # A157: always here, the only Scan stash and Count by hand
+        self._wealth_status(top)
         if not top.winfo_children():
             top.configure(height=1)                       # an emptied frame keeps its old height otherwise
         if getattr(self, "w_cards", None) is not None:
             self.wealth_min_height()                      # A110: the steps or the status line changed the page
 
     def _wealth_steps(self, top):
-        """P3 (2.105.1): the first time - two ways to fill it, side by side (use either or both)."""
+        """P3 (2.105.1): two ways to fill it, side by side (use either or both). A157: they stay once it's filled."""
         P1, P2 = C["panel"], C["panel2"]
         box = tk.Frame(top, bg=P2, padx=16, pady=12, highlightthickness=1, highlightbackground=C["line"])
         box.pack(fill="x")
         self.w_steps = box
         tk.Label(box, text="See everything you own, in divines", bg=P2, fg=C["text"], font=("Segoe UI", 12, "bold"),
                  anchor="w").pack(fill="x")
-        tk.Label(box, text="Two ways to fill it - use either or both. Everything stays on your PC.", bg=P2,
-                 fg=C["muted"], anchor="w", font=("Segoe UI", 9)).pack(fill="x", pady=(2, 8))
+        if not self.wealth_steps_done():                  # (once: Items gets the room after)
+            tk.Label(box, text="Two ways to fill it - use either or both. Everything stays on your PC.", bg=P2,
+                     fg=C["muted"], anchor="w", font=("Segoe UI", 9)).pack(fill="x", pady=(2, 0))
         row = tk.Frame(box, bg=P2)
-        row.pack(fill="x")
+        row.pack(fill="x", pady=(8, 0))
         row.columnconfigure(0, weight=1, uniform="w")
         row.columnconfigure(1, weight=1, uniform="w")
         self.w_step_btns = {}
@@ -877,28 +853,20 @@ class WealthPage:
             autowrap(tk.Label(mid, text=text, bg=P1, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left",
                               wraplength=300), minw=80).pack(fill="x")
             self.w_step_btns[(col + 1, label)] = b
-        card(0, "Scan stash", "Reads your Currency, Abyss, Delirium, Breach, Expedition, Ritual, Essence and Fragments "
-                              "tabs from the screen. You check the numbers before they're saved.", "Scan stash…",
+        card(0, "Scan stash", "Open any stash tab and press your Read Key: every item gets its price. You check the "
+                              "counts before they're saved.", "Scan stash…",
              self.stash_scan_start, True)
         card(1, "Count by hand", "For a currency Scan stash can't read: press it, then Ctrl+C each stack in game.",
              "Finish counting" if self.w_counting else "Count by hand…", self.wealth_count_toggle, False)
-        try:                                     # 2.120.0 (UX pass 2: one orange button a page): the card's Scan
-            self.w_scan_btn.config(style="TButton")    # stash is the one while the setup cards show
-        except (AttributeError, tk.TclError):
-            pass
 
     def _wealth_status(self, top):
         """After the first count: one line - items with no price found; clickable."""
-        try:                                     # 2.135.0: no setup cards - Scan stash is the page's orange button
-            self.w_scan_btn.config(style="Primary.TButton")
-        except (AttributeError, tk.TclError):
-            pass
         if not WEALTH.holdings:
             return
         P1 = C["panel"]
         rows = getattr(self, "w_rows", [])
         self.w_status = tk.Frame(top, bg=P1)
-        self.w_status.pack(fill="x")
+        self.w_status.pack(fill="x", pady=(8, 0))
         self.w_status_chips = {}
 
         def chip(key, mark, col, text, sub, link, fn):
@@ -1203,7 +1171,7 @@ class WealthPage:
         self.w_count.config(text=f"{len(shown)} shown, worth {fmt_div(shown_total)}.   Click an item for its week; "
                                  f"double-click a quantity to change it. Select rows and press Delete to remove them. "
                                  f"Ctrl+Z undoes.")
-        if rows or getattr(self, "w_steps_shown", False):
+        if rows or getattr(self, "w_step_btns", None):
             self.w_empty.place_forget()
         else:
             self.w_empty.place(relx=0.5, y=40, anchor="n")

@@ -53,6 +53,21 @@ class Twins(unittest.TestCase):
         count = [g for g in q["stats"] if g["type"] == "count"]
         self.assertEqual(sorted(f["id"] for f in count[0]["filters"]), sorted([a, b]))
 
+    def test_a_skills_level_is_its_own_count_search(self):
+        """Owner, 24 Dec 2026: "+# to Level of all <skill> Skills" as the Charged Dirk's crit is."""
+        one, a, b = (f"explicit.stat_448592698|{n}" for n in (7001, 7002, 7003))
+        M.DUPS.update({a: [a, b], b: [a, b]})
+        for sid, want in ((one, [one]), (a, [a, b])):
+            m = {"sid": sid, "ids": [sid], "flags": set(), "kind": "Suffix", "value": 3}
+            life = {"sid": "explicit.stat_3299347043", "ids": ["explicit.stat_3299347043"], "flags": set(),
+                    "kind": "Prefix", "value": 60}
+            q = G.build_query({"search": {}}, [m, life], [], 0, {id(m): {"min": 3}, id(life): {"min": 55}})
+            count = [g for g in q["stats"] if g["type"] == "count"]
+            self.assertEqual([(sorted(f["id"] for f in g["filters"]), g["value"]) for g in count], [(want, {"min": 1})])
+            self.assertTrue(all(f["value"] == {"min": 3} for f in count[0]["filters"]))
+            ands = [f["id"] for g in q["stats"] if g["type"] == "and" for f in g["filters"]]
+            self.assertEqual(ands, ["explicit.stat_3299347043"])
+
 
 if __name__ == "__main__":
     unittest.main()

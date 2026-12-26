@@ -351,6 +351,14 @@ def foreign_foreground():
         return None
 
 
+OVER_GAME = []                 # the app's boxes over the game that aren't OverlayWindows: Quick settings, Card settings
+
+
+def over_game(w):
+    """While box w is in front, the Overlay stays on screen as it does over the game."""
+    OVER_GAME[:] = [x for x in OVER_GAME if _alive(x)] + [w]
+
+
 def foreground_ok():
     """May over-the-game windows show right now? Yes while Path of Exile 2 is the window in front, or one of these
     windows itself is (you clicked the note to type in it). 2.0 beta 17: not just because the app is in front - they
@@ -366,7 +374,7 @@ def foreground_ok():
                 return linsys.game_active(GAME_TITLE[0] or "Path of Exile 2") or bool(linsys.app_in_front())
         return True
     try:
-        from .overlay import game_active
+        from .overlay import game_active, game_open
         if game_active(GAME_TITLE[0] or "Path of Exile 2"):
             LAST_OK[0] = True
             return True
@@ -375,6 +383,11 @@ def foreground_ok():
         fg = _fg_hwnd()
         for w in _LIVE:
             if _alive(w) and (u.GetParent(w.winfo_id()) or w.winfo_id()) == fg:
+                LAST_OK[0] = True
+                return True
+        for w in OVER_GAME:                         # owner, 25 Dec 2026: Quick settings hid the Overlay it sets
+            if _alive(w) and ((u.GetParent(w.winfo_id()) or w.winfo_id()) == fg or fg in _child_hwnds(w)) \
+                    and game_open(GAME_TITLE[0] or "Path of Exile 2"):
                 LAST_OK[0] = True
                 return True
         # 2.125.3 (feedback: the route card disappeared to the background until clicked again and again): a
@@ -463,7 +476,7 @@ def grip_clear(cv):
 OPACITY_MIN = 128       # 3.4.1 owner (r120): one slider fades the whole window, text too, from 100% to 50%
 OPACITY_DEFAULT = 242   # 95%
 # 3.4.1 owner (Finish Line 7): one opacity and one lock for every overlay window but the price check card
-CURRENT_OPACITY = [None]            # the slider's value (Overlay › Appearance), set by the app
+CURRENT_OPACITY = [None]            # the slider's value (Quick settings), set by the app
 UNLOCKED = [False]                  # the one lock (🔒 on the Bar) is off
 OWN_LOOK = ("Price check", "Drawer", "How Wealth works")     # keep their own opacity and lock
 _ALL = weakref.WeakSet()
@@ -517,7 +530,7 @@ def alpha(opacity):
 class OverlayWindow(tk.Toplevel):
     keeps_round = True                              # 3.3.0: the overlay keeps its own corners in every theme
     def set_opacity(self, opacity):
-        """2.43.0: Overlay › Appearance: applied immediately."""
+        """2.43.0: Quick settings: applied immediately."""
         self.opacity_value = opacity
         try:
             self.attributes("-alpha", alpha(opacity))

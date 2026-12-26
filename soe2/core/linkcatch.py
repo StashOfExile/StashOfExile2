@@ -15,7 +15,7 @@ import time
 from . import links as LK
 from .tlds import TLDS
 
-KEY = "linkcatch"                    # Overlay › Helpers row, features.HELPER_SWITCHES
+KEY = "linkcatch"                    # Quick settings row, features.HELPER_SWITCHES
 SETTING = "link_catcher"             # settings.json
 DEFAULTS = {"on": False}
 MAX = 500                            # links kept in the history; the oldest goes first
@@ -173,7 +173,8 @@ def chat_links(text, level="INFO"):
 # ---------------------------------------------------------------- a row
 def site_of(url):
     """The site name of a link, lowercased, without a user name or trailing dot."""
-    rest = str(url or "").split("://", 1)[-1]
+    # read as a browser reads it
+    rest = str(url or "").split("://", 1)[-1].replace("\\", "/").lstrip("/")
     net = re.split(r"[/?#]", rest, maxsplit=1)[0]
     return net.rsplit("@", 1)[-1].lower().rstrip(".")
 

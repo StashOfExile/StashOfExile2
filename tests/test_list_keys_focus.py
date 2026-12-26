@@ -82,11 +82,9 @@ class Wiring(unittest.TestCase):
         self.assertIn("e.place(in_=tv, relx=0.5, rely=0.5", inspect.getsource(favorites_page))
 
     def test_helpers_has_one_how_to_row(self):
-        src = inspect.getsource(tracker_page)
-        self.assertEqual(src.count('text="Your Read Key is"'), 1)
-        self.assertIn('text="Change key"', src)
-        self.assertIn("self.look_key_open()", src)
-        self.assertNotIn("flowify(box)", src, "no box of its own: one plain line")
+        from soe2 import alerts_page
+        src = inspect.getsource(alerts_page.AlertsPage.build_helper_options)
+        self.assertEqual(src.count("self.look_needed(box, P2)"), 1, "one line, and only while no key is set")
 
     def test_change_key_lights_the_read_key_row(self):
         from soe2 import settings_page

@@ -17,11 +17,11 @@ from soe2.wellsouls import clean, fingerprint, fp_pack, NUM, template  # noqa: E
 
 # RePoE 1.0 splits Shield into TowerShield, CrestShield and Targe. The app keeps one Shield class, as all three are
 # still shields, like tools/build_gamedata.py.
-SAME_CLASS = {"TowerShield": "Shield", "CrestShield": "Shield", "Targe": "Shield"}
+SAME_CLASS = {"TowerShield": "Shield", "CrestShield": "Shield", "Targe": "Shield", "TrapTool": "Trap", "Map": "Waystone"}
 CLASSES = {"Gloves", "Boots", "Helmet", "Body Armour", "Shield", *SAME_CLASS, "Buckler", "Focus", "Quiver", "Belt", "Ring", "Amulet",
            "Jewel", "One Hand Mace", "Two Hand Mace", "Warstaff", "Spear", "Bow", "Crossbow", "Talisman",
            "One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "Dagger", "Flail", "Staff", "Wand",
-           "Sceptre", "Claw"}
+           "Sceptre", "Claw"}             # (TrapTool, 1.0's trap weapons, and Map, the waystones, are in SAME_CLASS)
 
 
 def ranges(text):

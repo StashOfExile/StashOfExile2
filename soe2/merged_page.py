@@ -4,13 +4,11 @@ plate, stats in a grid, the switches) and the Bar (on the XP bar, in the HUD's o
 switches are in both whenever the timer shows. Notes opens as its own window from Notes ▾.
 
 Which parts show: the timer while a session runs (2.70.1: each part - the timer, each number, where you are, the clock,
-Notes, the switches - has its switch in Overlay › Options › On the overlay), the switches while their switch is on. One window holds whatever is on; when nothing is, it's gone. ToS: it only shows
+Notes, the switches - has its switch in Quick settings), the switches while their switch is on. One window holds whatever is on; when nothing is, it's gone. ToS: it only shows
 things - the same reading as the separate windows."""
 import tkinter as tk
-from tkinter import font as tkfont
 from tkinter import ttk
 
-from .overlaywin import OPACITY_DEFAULT
 from . import buglog
 from .config import SETTINGS, save_json
 from .overlaywin import CanvasText, OverlayWindow, pal
@@ -22,7 +20,6 @@ from .overlaywin import CanvasText, OverlayWindow, pal
 # style). Layout and Style are separate choices.
 LAYOUTS = {"xpbar": "Bar", "panel": "Panel", "split": "Split"}     # 2.74.0: "Bar"
 TOOL_GAP = 8                     # 3.4.0 owner (room for SESSION on the Bar): the space after each tool (was 12)
-HUD = ("xpbar",)                 # 2.65.0: fitted to the game's own bottom bar, in its look
 
 # Where the game's bottom bar leaves room, as parts of the game window's height (PoE2 at 16:9, UI scale 100 %;
 # the orbs' panels are anchored to the left and right edges, the XP bar runs between them). (x0, x1, bottom, h)
@@ -113,98 +110,6 @@ def when_laid_out(w, fn, inner=None, tries=0):
         pass
 
 
-class _Trunc(CanvasText):
-    """Strip: a long area name is cut so it never runs into Maps / Avg."""
-    limit = 16
-
-    def config(self, **kw):
-        if "text" in kw and len(kw["text"]) > self.limit:
-            kw["text"] = kw["text"][:self.limit - 1].rstrip() + "…"
-        super().config(**kw)
-    configure = config
-
-
-class _MapPart(CanvasText):
-    """2.90.0: "Map 3:12  Arcane Isle" - the map's time and the area as one text, fitted whole into its part."""
-    width, font, show, muted = 200, ("Segoe UI", 10), (True, True, True), None
-
-    def __init__(self, *a, **k):
-        super().__init__(*a, **k)
-        self.parts = {"map": "", "where": "", "rank": ""}
-
-    def set_part(self, key, text):
-        self.parts[key] = " ".join(str(text or "").split())
-        m = self.parts["map"] if self.show[0] else ""
-        wh = self.parts["where"] if self.show[1] else ""
-        rk = self.parts["rank"] if self.show[2] else ""
-        fam, size = self.font[0], int(self.font[1])
-        rest = tuple(self.font[2:])
-
-        def join(where):
-            return "  ".join(t for t in (m, where, rk) if t and t != "-")
-        text = join(wh)
-        try:
-            fnt = tkfont.Font(root=self.canvas, family=fam, size=size, weight=rest[0] if rest else "normal")
-            # 2.124.1 (feedback: map time, name and session crammed): the area's name is cut first, the time and
-            # rank kept whole at the bar's size; only then one size smaller, then cut
-            cut = wh
-            while cut and fnt.measure(text) > self.width:
-                cut = cut[:-2].rstrip()
-                text = join(cut + "…" if cut else "")
-            if fnt.measure(text) > self.width and size > 8:
-                size -= 1
-                fnt = tkfont.Font(root=self.canvas, family=fam, size=size, weight=rest[0] if rest else "normal")
-            while len(text) > 4 and fnt.measure(text) > self.width:     # (only a very narrow bar cuts it)
-                text = text[:-2].rstrip() + "…"
-            self.canvas.itemconfigure(self.item, font=(fam, size) + rest)
-            for h, _dx, _dy in self.halos:
-                self.canvas.itemconfigure(h, font=(fam, size) + rest)
-        except tk.TclError:
-            pass
-        CanvasText.config(self, text=text)
-        self.shown_size = size
-
-
-class _PartOf:
-    """One of _MapPart's two parts, answering like a label (config(text=...), cget("text"))."""
-
-    def __init__(self, part, key):
-        self.part, self.key = part, key
-
-    @property
-    def item(self):
-        return self.part.item
-
-    @property
-    def canvas(self):
-        return self.part.canvas
-
-    def config(self, **kw):
-        if "text" in kw:
-            self.part.set_part(self.key, kw["text"])
-        if "fg" in kw and self.key == "map":
-            CanvasText.config(self.part, fg=kw["fg"])
-    configure = config
-
-    def cget(self, key):
-        return self.part.parts.get(self.key, "") if key == "text" else self.part.cget(key)
-
-
-class _Num(CanvasText):
-    """The Panel's numbers: the value only - its icon says what it is ("Maps 7" -> "7", "Avg 6:01" -> "6:01")."""
-
-    def config(self, **kw):
-        if "text" in kw:
-            import re
-            m = re.match(r"^\s*(?:Maps:?|Map:?|Zone:?|Avg\.?:?|★)\s*(.*)$", str(kw["text"]))
-            if m:
-                kw["text"] = m.group(1)
-            elif "tracking" in str(kw["text"]):              # (no session running)
-                kw["text"] = "--:--"
-        super().config(**kw)
-    configure = config
-
-
 class _Time(CanvasText):
     """2.69.2: the session time. "(paused)" is not part of the big number any more (it ran into Map / the next
     cell): a small muted PAUSED tag sits beside it (XP bar) or under it (Panel)."""
@@ -245,10 +150,6 @@ class MergedOverlay:
     """Mixed into App (with TrackerPage, which builds the separate windows)."""
 
     # ---------------------------------------------------------------- settings
-    def merged_on(self):
-        """2.59.0: always one window - the separate windows of 2.54 are gone."""
-        return True
-
     def merged_layout(self):
         v = self.tracker_cfg().get("layout", "xpbar")      # 2.74.0: the Bar by default
         return v if v in LAYOUTS else "panel"            # (2.67.0: an old Strip / Minimal is the Panel now)
@@ -292,12 +193,12 @@ class MergedOverlay:
         if not self.ov_enabled():                         # 2.92.2: the master switch is off - nothing over the game
             return {"bar": False, "timer": False, "helpers": False, "notes": False}
         # 2.118.0 (feedback: the helpers' switches were screen clutter): no switches on the bar - every helper
-        # is on or off in Settings › Overlay › Helpers. The bar itself (menus, clock, lock, ⚙) shows while the
+        # is on or off in Quick settings. The bar itself (menus, clock, lock, ⚙) shows while the
         # overlay is on; "helpers" stays False for the drawing code that used to lay the switches out.
         return {"bar": True, "timer": bool(getattr(self, "mg_timer", False)), "helpers": False,
                 "notes": self.merged_embeds_notes() and bool(oc.get("notes_enabled")) and bool(oc.get("notes_visible"))}
 
-    # 2.73.0: what sits on the overlay's bar - each menu has an "on the bar" switch (Overlay › On the Overlay).
+    # 2.73.0: what sits on the overlay's bar - each menu has an "on the bar" switch (Quick settings).
     # 2.118.0: menus only - the helpers' switches are gone (their old keys are left as they were, unread).
     def bar_cfg(self):
         b = self.tracker_cfg().setdefault("bar", {})
@@ -312,15 +213,6 @@ class MergedOverlay:
 
     def notes_on_bar(self):
         return bool(self.overlay.cfg.get("notes_enabled")) and bool(self.bar_cfg().get("notes", True))
-
-    def _rank_click(self, cv, rt):
-        """2.76.0: a click on the map's rank ranks the map you're in."""
-        try:
-            cv.tag_bind(rt.item, "<Button-1>", lambda e=None: e is not None and self.maprank_click())
-            cv.tag_bind(rt.item, "<Enter>", lambda e=None: cv.configure(cursor="hand2"))
-            cv.tag_bind(rt.item, "<Leave>", lambda e=None: cv.configure(cursor=""))
-        except (AttributeError, tk.TclError):
-            pass
 
     def _focus_click(self, cv, ft):
         """2.73.4: a click on the focus line opens Game Plan (where its goal is set)."""
@@ -376,9 +268,8 @@ class MergedOverlay:
                 pass
             self.overlay.notes = None
         if layout in LAYOUTS:
-            if layout != cfg.get("layout"):                 # 2.66.0: a Bar layout picked again starts fitted
-                (cfg.get("hud_pos") or {}).pop(layout, None)
-                cfg.pop("lt_pos", None)                      # 2.101.0: the light looks' bars too
+            if layout != cfg.get("layout"):                 # (A157: the place you dragged it to stays, in fr_xy. An older
+                cfg.pop("lt_pos", None)                      # build's was used, and saved there, as it was drawn)
             cfg["layout"] = layout
         self.tracker_save()
         self.mg_timer = timer
@@ -441,7 +332,7 @@ class MergedOverlay:
     # ---------------------------------------------------------------- the window
     def merged_destroy(self):
         lines_h = getattr(self, "_gb_h", 0)                           # (2.124.0: the lines on top - the bar is under them)
-        self.ses_piece_close()
+        self.fr_wins = []
         self.goalbar_destroy(keep_place=False)
         w2, self.mg_win2 = getattr(self, "mg_win2", None), None      # 2.65.0: the second Bar half
         if w2 is not None:
@@ -485,7 +376,7 @@ class MergedOverlay:
         rebuild and every × clears any Session or SESSION window with the overlay's lock that the app no longer holds, so
         a copy can never outlive the one overlay. The end-of-session ask window has no lock of its own and stays."""
         from .overlaywin import _ALL
-        keep = {id(getattr(self, k, None)) for k in ("mg_win", "mg_win2", "ses_win")}
+        keep = {id(getattr(self, k, None)) for k in ("mg_win", "mg_win2")}
         for w in list(_ALL):
             try:
                 if (getattr(w, "_title", "") in ("Session", "SESSION") and getattr(w, "on_lock", None) is not None
@@ -498,7 +389,6 @@ class MergedOverlay:
         """(Re)build the one window from what's on. -> the window, or None when nothing is on. 2.74.0: then
         click-through, as the lock says."""
         w = self._merged_build()
-        self.ses_piece_sync()                                # 3.4.0: SESSION in its own window, when the Bar left it out
         if w is not None:                                    # 2.124.0: the NOW / Campaign lines, on top -
             def gb():                                        # 2.133.1: once the window is laid out (after_idle), so
                 if getattr(self, "mg_win", None) is not w:   # nothing forces a layout flush (a theme change froze
@@ -523,7 +413,7 @@ class MergedOverlay:
         return bool(self.tracker_cfg().get("click_through", False))
 
     def overlay_hide_capture(self):
-        """Overlay › Options › Hide all overlay information from screen captures (3.0.6: one switch for every window
+        """Settings › Overlay › Hide all overlay information from screen captures (3.0.6: one switch for every window
         over the game; off = screenshots, recordings and streams show it all. A Read Key read sees through the
         overlay by itself - screenread.see_through - so no area hides it any more)."""
         cfg = self.tracker_cfg()
@@ -602,63 +492,12 @@ class MergedOverlay:
         cfg = self.tracker_cfg()
         self.merged_destroy()
         self._ov_camp_built = self.ov_camp_mode()
-        self._a8_short_label = False                        # (set again by the Bar that has to shorten its label)
-        self._a8_ses_away = False                           # (set again by the Bar that leaves SESSION out)
         self.mg_built_layout = self.merged_layout()          # (merged_destroy: the layout this window was built for)
         want = self.merged_wants()
         self.mg_built = dict(want)
         if not any(want.values()):
             return None
-        if self.merged_layout() == "split":                 # two halves by the orbs, in any style (ovsplit.py)
-            return self._sp_build(want)
-        if self.ov_light():                                 # 2.101.0: Hairline, Slate or Micro (ovlight.py)
-            return self._mg_light_build(want)
-        if self.merged_layout() in HUD:                     # 2.65.0
-            return self._mg_hud_build(want)
-        from . import hudart, themes as TH
-        from .overlaywin import _seed
-        P = hudart.panel_palette(pal())                     # 2.124.1: the Bar's look (2.67.0: a vendor window)
-        _seed(TH, P)
-        self.mg_P = P
-        self.hud_spots("xpbar")                             # (sizes follow the game window's height)
-        dx, dy = self.ov_panel_xy()                         # 2.130.0: its own place (Quick settings › Place)
-        x, y = cfg.get("mx", dx), cfg.get("my", dy)
-
-        def moved(nx, ny, _ww, _hh):
-            cfg.update(mx=nx, my=ny + getattr(self, "_gb_h", 0))     # (2.124.0: where the bar is, under the lines)
-            self.tracker_save()
-        w = OverlayWindow(self.root, "Session", "⏱", (x, y, None, None), opacity=int(cfg.get("opacity", OPACITY_DEFAULT)),
-                          locked=bool(cfg.get("mlocked")), min_size=(120, 30), on_close=self.merged_close,
-                          on_lock=lambda on: self.overlay_lock(on), on_moved=moved, follow_game=True,
-                          no_activate=True, resizable=False, titlebar=False, palette=P)
-        w.withdraw()
-        self.mg_win = w
-        cv = w.canvas_body()
-        self.tk_ov_cv = cv
-        self.tk_ov_lbls, self.tk_ov_alerts, self.tk_ov_clock = {}, {}, None
-        if not cfg.get("mlocked"):
-            w.draggable(cv)
-        self._mg_classic_panel(w, cv, P, want)
-        self.tk_overlay = w if want["timer"] else None
-        self.tk_helpers = None
-        self.tracker_overlay_draw(self.tracker_numbers())
-        self.tracker_helpers_paint()
-        if getattr(self, "mg_hidden", False):               # hidden with F6: built, kept out of sight
-            w.hide()
-            return w
-        w.show()
-        if "mx" not in cfg:                                 # (its own place needs its size, known once laid out -
-            def own_place():                                # 2.133.1: after the waiting layout jobs, not a forced
-                try:                                        # flush that can spin forever on a theme change)
-                    if w.winfo_exists():
-                        rx, ry = self.ov_panel_xy(max(w.winfo_width(), w.winfo_reqwidth()),
-                                                  max(w.winfo_height(), w.winfo_reqheight()))
-                        w.geometry(f"+{rx}+{ry}")
-                except tk.TclError:
-                    pass
-            when_laid_out(w, own_place)
-        self._mg_on_screen(w)
-        return w
+        return self._fr_build(want)
 
     def overlay_hide_toggle(self):
         """2.59.0: F6 (Settings › Keybinds) hides the whole overlay - timer, switches, Notes - and shows it
@@ -666,7 +505,7 @@ class MergedOverlay:
         self.mg_hidden = not getattr(self, "mg_hidden", False)
         w = getattr(self, "mg_win", None)
         note = self.overlay.notes if getattr(self.overlay, "notes", None) is not None else None
-        for win in (w, getattr(self, "mg_win2", None), note, getattr(self, "ses_win", None)):
+        for win in (w, getattr(self, "mg_win2", None), note):
             if win is None:
                 continue
             try:
@@ -701,7 +540,7 @@ class MergedOverlay:
 
     def merged_close(self):
         """× on the one window: everything in it goes (the timer, the switches' bar, the note) - each comes back from
-        its own place (the next session, Overlay › Options › On the overlay)."""
+        its own place (the next session, Quick settings)."""
         cfg = self.tracker_cfg()
         cfg["overlay"] = False                     # (2.96.1: the helpers' switches stay as they are)
         self.mg_timer = False
@@ -711,25 +550,11 @@ class MergedOverlay:
         self.tracker_save()
         self.merged_destroy()
         self._say("Overlay closed. The numbers come back with your next session; the Mechanic Helper switches with "
-                  "their switch in Overlay › Options › On the overlay.", 8)
+                  "their switch in Quick settings.", 8)
 
     # ---------------------------------------------------------------- pieces
     def _mg_halo(self, P):
         return P.get("halo") if (P.get("texture") or P.get("boxless")) else None     # 2.101.0: box-less looks
-
-    def _hud_map_part(self, cv, P, x0, x1, y, font, show_map=True, show_where=True, show_rank=True):
-        """2.90.0: the map's time and where you are, as one centered text between x0 and x1. The area's name is shown
-        whole: the type gets smaller (down to 7 pt) before anything is cut."""
-        it = cv.create_text((x0 + x1) // 2, y, text="", anchor="center", fill=P["text"], font=font, tags=("mg",))
-        part = _MapPart(cv, it, P["bg"], halo=self._mg_halo(P))
-        part.width, part.font, part.show = max(20, x1 - x0 - 8), font, (show_map, show_where, show_rank)
-        part.muted = P["muted"]
-        self.tk_ov_lbls["map"] = _PartOf(part, "map")
-        self.tk_ov_lbls["where"] = _PartOf(part, "where")
-        self.tk_ov_lbls["rank"] = _PartOf(part, "rank")
-        self._rank_click(cv, part)
-        self.tk_ov_map_part = part
-        return part
 
     def _mg_text(self, cv, P, x, y, key, font, fill=None, anchor="w", cls=CanvasText):
         it = cv.create_text(x, y, text="", anchor=anchor, fill=fill or P["text"], font=font, tags=("mg",))
@@ -737,50 +562,6 @@ class MergedOverlay:
         self.tk_ov_lbls[key] = t
         return t
 
-
-    def _mg_clock(self, w, cv, P, x, y, anchor="ne", on_bar=True):
-        clk = cv.create_text(x, y, text="", anchor=anchor, fill=P["muted"], font=(P["font"], self._hf(9)), justify="right",
-                             tags=("mg", "mg_clock"))
-
-        class _Clock:
-            text = ""
-
-            def cget(self_, key):
-                return self_.text if key == "text" else ""
-
-            def config(self_, text="", **_kw):
-                self_.text = text
-                one = " · ".join(text.splitlines())
-                fits = on_bar and w.bar_note(one)
-                if on_bar and not fits:
-                    w.bar_note("")
-                try:
-                    cv.itemconfigure(clk, text="" if fits else (one if not on_bar else text))
-                except tk.TclError:
-                    pass
-        self.tk_ov_clock = _Clock()
-        return clk
-
-    def _mg_glyphs(self, w, cv, P, x, y):
-        """The lock drawn on the canvas (Minimal and Strip have no title bar). -> x left of it. (2.59.0: no
-        × - it was easy to hit by mistake and the overlay vanished; F6 shows / hides it.)"""
-        locked = bool(self.tracker_cfg().get("mlocked"))
-        from . import gearicon
-        for txt, cmd, tag in (("🔒" if locked else "🔓", lambda: w._toggle_lock(), "mg_lock"),
-                              (gearicon.GEAR, None, "mg_cog")):     # 2.119.0: the gear = Quick settings (either click)
-            if txt == gearicon.GEAR:                     # (UI overhaul: drawn - the ⚙ glyph looked like a flower)
-                gearicon.draw(cv, x, y, 14, P["muted"], anchor="e", tags=("mg", tag))
-            else:
-                cv.create_text(x, y, text=txt, anchor="e", fill=P["muted"], font=("Segoe UI Symbol", 10, "bold"),
-                               tags=("mg", tag))
-            if tag == "mg_cog":                          # (its All settings… opens Overlay › Helpers in the app)
-                for b in ("<Button-1>", "<Button-3>"):
-                    cv.tag_bind(tag, b, lambda e=None: e is not None and self.ov_quick_toggle(e))
-            else:
-                cv.tag_bind(tag, "<Button-1>", lambda e=None, c=cmd: e is not None and c())
-            self.ov_tip(cv, tag, "Quick settings" if tag == "mg_cog" else "Lock or unlock the overlay")
-            x -= 20
-        return x
 
     # ---------------------------------------------------------------- 2.92.2: the master switch
     def ov_enabled(self):
@@ -830,31 +611,12 @@ class MergedOverlay:
 
 
     def overlay_settings_go(self):
-        """2.89.1 (feedback): the app comes forward on the Overlay page (Helpers)."""
+        """2.89.1 (feedback): the app comes forward on Settings › Overlay."""
         try:
             self.app_show(focus=True, why="overlay")
-            self.ovh_open("Settings")
+            self.ovh_open("Helpers")
         except Exception:
             self.log_error("opening the overlay's settings")
-
-    def _mg_notes_button(self, w, cv, P, x, y, anchor="e", peek=False, chars=28):
-        """Minimal / Strip: Notes opens the note as its own window right under this one."""
-        oc = self.overlay.cfg
-        if not oc.get("notes_enabled"):
-            return x
-        if not peek:                                       # 2.139.0 Grouped: an icon, its name on hover
-            return self._mg_tool(cv, P, x, y, "notes", self.overlay.notes_shown(), self.merged_notes_drop, anchor)
-        tabs = self.overlay.note_tabs()
-        first = (tabs[self.overlay.note_index()]["text"].strip().splitlines() or [""])[0]
-        first = first if len(first) <= chars else first[:max(1, chars - 1)].rstrip() + "…"
-        txt = ("NOTES  " if P.get("caps") else "Notes  ") + (first or "-")
-        txt += "  ▾" if not self.overlay.notes_shown() else "  ▴"
-        cv.create_text(x, y, text=txt, anchor=anchor, fill=P["muted"], font=(P["font"], self._hf(9)), tags=("mg", "mg_notes"))
-        cv.tag_bind("mg_notes", "<Button-1>", lambda e=None: e is not None and self.merged_notes_drop())
-        cv.tag_bind("mg_notes", "<Enter>", lambda e=None: cv.configure(cursor="hand2"))
-        cv.tag_bind("mg_notes", "<Leave>", lambda e=None: cv.configure(cursor=""))
-        bb = cv.bbox("mg_notes")
-        return (bb[0] if bb else x) - 12
 
     # ---------------------------------------------------------------- 2.139.0 Grouped (the mockup the user picked:
     # "A. grouped looks sick"): the tools are icons - their name on hover - and an open one carries ▴
@@ -866,62 +628,11 @@ class MergedOverlay:
     TOOL_NAMES = {"notes": "Notes", "calc": "Calc", "stopwatch": "Stopwatch", "regex": "Regex", "rates": "Rates", "vendor": "Vendor",
                   "linkcatch": "Link Catcher", "app": "App ▸"}                              # (drawer build: words, not an icon font)
 
-    def _mg_icon_family(self):
-        """Windows' own icon font (Segoe MDL2 Assets), or None - then the tools keep their names."""
-        fam = getattr(type(self), "_mg_icon_fam", False)
-        if fam is False:
-            try:
-                fam = "Segoe MDL2 Assets" if "Segoe MDL2 Assets" in tkfont.families(self.root) else None
-            except tk.TclError:
-                fam = None
-            type(self)._mg_icon_fam = fam
-        return fam
-
-    def _mg_tool_face(self, what, P):
-        """-> (text, font) a tool is drawn with."""
-        fam, size = self._mg_icon_family(), self._hf(10)
-        if what == "regex" and fam:
-            return ".*", ("Consolas", self._hf(10), "bold")
-        if fam and self.TOOL_ICONS.get(what):
-            return self.TOOL_ICONS[what], (fam, size)
-        return self.TOOL_NAMES[what], (P["font"], self._hf(9))
-
-    def mg_tools_w(self, cv, P, keys=None):
-        """How wide the tools are, drawn as icons."""
-        keys = self.bar_buttons() if keys is None else keys
-        out = 0
-        for k in keys:
-            text, font = self._mg_tool_face(k, P)
-            out += tkfont.Font(root=cv, font=font).measure(text) + TOOL_GAP
-        return out
-
-    def _mg_tool(self, cv, P, x, y, what, shown, click, anchor="e"):
-        """One tool on the bar: its icon (r74 owner: in the accent color while its window is open - no ▴ mark), its
-        name on hover, a click opens / closes it. -> the next x."""
-        tag = "mg_notes" if what == "notes" else "mg_" + what
-        text, font = self._mg_tool_face(what, P)
-        mark = ""
-        fill = P.get("accent", P["text"]) if shown else P["muted"]
-        if anchor == "e":
-            if mark:
-                it = cv.create_text(x, y, text=mark, anchor="e", fill=fill, font=(P["font"], self._hf(8)), tags=("mg", tag))
-                bb = cv.bbox(it)
-                x = bb[0] if bb else x
-            cv.create_text(x, y, text=text, anchor="e", fill=fill, font=font, tags=("mg", tag))
-        else:
-            it = cv.create_text(x, y, text=text, anchor="w", fill=fill, font=font, tags=("mg", tag))
-            if mark:
-                bb = cv.bbox(it)
-                cv.create_text(bb[2] if bb else x, y, text=mark, anchor="w", fill=fill, font=(P["font"], self._hf(8)),
-                               tags=("mg", tag))
-        cv.tag_bind(tag, "<Button-1>", lambda e=None: e is not None and (self.ov_tip_hide(), click()))
-        self.ov_tip(cv, tag, lambda: self.mg_tool_tip(what))
-        bb = cv.bbox(tag)
-        return (bb[0] if bb else x) - TOOL_GAP
-
     def merged_tool_mark(self, what):
         """r75 owner (a click made the whole overlay flicker): a tool opened or closed - only its icon's color
         changes, in place. Falls back to drawing the bar again when the icon isn't there or shows ▾ / ▴ in words."""
+        if getattr(self, "fr_wins", None):
+            return self.fr_paint()
         tag = "mg_notes" if what == "notes" else "mg_" + what
         shown = {"notes": lambda: self.overlay.notes_shown(), "calc": lambda: self.calc_ov_shown(),
                  "stopwatch": lambda: self.sw_shown(),
@@ -1090,63 +801,12 @@ class MergedOverlay:
         except Exception:
             return False
 
-    def _mg_bar_buttons(self, w, cv, P, x, y, anchor="e", right=None, step=0):
-        """2.74.0: Notes ▾ and Calc ▾ side by side (each only when it's on the bar); 2.92.2: Regex ▾ and Vendor ▾
-        too. -> the far edge. 2.124.0 (feedback: Vendor ▾ ran off the Panel): left-anchored with right / step, a menu
-        that would pass `right` goes on a new line step px lower (self._mg_menu_rows: how many lines)."""
-        order = (["start"] if self.start_on_bar() else []) + self.bar_buttons()
-        if anchor == "e":
-            order.reverse()                               # drawn right to left
-        x0, first, self._mg_menu_rows = x, True, 1
-        for what in order:
-            tag = "mg_notes" if what == "notes" else "mg_" + what
-            if what == "notes":
-                nx = self._mg_notes_button(w, cv, P, x, y, anchor=anchor)
-            elif what == "start":
-                nx = self._mg_start_button(cv, P, x, y, anchor=anchor)
-            else:
-                nx = self._mg_menu_button(cv, P, x, y, what, anchor=anchor)
-            bb = cv.bbox(tag)
-            if anchor == "w" and right is not None and step and bb and bb[2] > right and not first:
-                cv.move(tag, x0 - bb[0], step)            # (a new line)
-                y += step
-                self._mg_menu_rows += 1
-                bb = cv.bbox(tag)
-            first = False
-            x = nx if anchor == "e" else ((bb[2] if bb else x) + TOOL_GAP)
-        return x
-
     START_TEXT = "Start session"
 
-    def start_on_bar(self):
-        """2.131.1 (feedback: no way to start session tracking from the overlay at startup): while no session
-        runs, ▶ Start session sits first on the bar; the timer takes its place once one starts."""
-        # 2.139.0 Map First: the state chip starts one (▶ START) - no separate Start session on the bar
-        return False
-
-    def _mg_start_button(self, cv, P, x, y, anchor="w"):
-        """▶ Start session: the ▶ (the timer's own button) and its words, one click target. -> the next x."""
-        f = (P["font"], self._hf(9), "bold")
-        if anchor == "e":
-            it = cv.create_text(x, y, text=self.START_TEXT, anchor="e", fill=P.get("accent", P["text"]), font=f,
-                                tags=("mg", "mg_start"))
-            bb = cv.bbox(it)
-            d = self._hf(9) + 6
-            self._mg_play(cv, P, (bb[0] if bb else x) - 6 - d, y, anchor="w", size=9)
-        else:
-            d = self._mg_play(cv, P, x, y, anchor="w", size=9)
-            it = cv.create_text(x + d + 6, y, text=self.START_TEXT, anchor="w", fill=P.get("accent", P["text"]),
-                                font=f, tags=("mg", "mg_start"))
-        cv.addtag_withtag("mg_start", "mg_play")
-        cv.tag_bind("mg_start", "<Button-1>", lambda e=None: e is not None and self.tracker_play_click())
-        cv.tag_bind("mg_start", "<Enter>", lambda e=None: cv.configure(cursor="hand2"))
-        cv.tag_bind("mg_start", "<Leave>", lambda e=None: cv.configure(cursor=""))
-        bb = cv.bbox("mg_start")
-        return (bb[0] if bb else x) - 12
-
-    def _mg_menu_button(self, cv, P, x, y, what, anchor="e"):
-        """Calc ▾, Regex ▾ or Vendor ▾: a click opens / closes its small window."""
-        name, shown, click = {
+    def mg_tool_table(self):
+        """{tool: (name, is its window open?, what a click does)}"""
+        return {
+            "notes": ("Notes", self.overlay.notes_shown, self.merged_notes_drop),
             "calc": ("Calc", self.calc_ov_shown, self.calc_ov_toggle),
             "stopwatch": ("Stopwatch", lambda: self.sw_shown(), lambda: self.sw_toggle()),
             "regex": ("Regex", self.rx_ov_shown, self.rx_ov_toggle),
@@ -1155,8 +815,7 @@ class MergedOverlay:
             "linkcatch": ("Link Catcher", lambda: self._lc_bar()[0](self), lambda: self._lc_bar()[1](self)),
             # drawer build: our process got the click, so the app may take the keyboard (focus=True)
             "app": ("App", lambda: False, lambda: self.app_show(focus=True, why="app")),
-        }[what]
-        return self._mg_tool(cv, P, x, y, what, shown(), click, anchor)
+        }
 
     # 2.92.2 (feedback): your Regex favorites over the game, beside Notes and Calc
     def rx_ov_shown(self):
@@ -1252,22 +911,6 @@ class MergedOverlay:
         running = s is not None and s.ended is None and s.paused_at is None
         return "⏸" if running else "▶"
 
-    def _mg_play(self, cv, P, x, y, anchor="w", size=12):
-        """The session timer's ⏸ / ▶: pause, resume - or start, when it isn't tracking. Drawn as shapes (a font's
-        ⏸ isn't there on every PC), in a small round button. -> its width."""
-        d = self._hf(size) + 6                              # the button's size
-        x0 = x - d // 2 if anchor == "center" else x
-        y0 = y - d // 2
-        cv.create_oval(x0, y0, x0 + d, y0 + d, fill=P.get("cell_bg", P["bg"]), outline=P.get("line", P["muted"]),
-                       tags=("mg", "mg_play"))
-        self._play_spots = [sp for sp in getattr(self, "_play_spots", []) if sp[0] is not cv or sp[1:3] != (x0, y0)]
-        self._play_spots.append((cv, x0, y0, d, P.get("head", P["text"])))
-        self._play_draw(cv, x0, y0, d, P.get("head", P["text"]))
-        cv.tag_bind("mg_play", "<Button-1>", lambda e=None: e is not None and self.tracker_play_click())
-        cv.tag_bind("mg_play", "<Enter>", lambda e=None: cv.configure(cursor="hand2"))
-        cv.tag_bind("mg_play", "<Leave>", lambda e=None: cv.configure(cursor=""))
-        return d
-
     def _play_draw(self, cv, x0, y0, d, col):
         tag = f"mg_play_g{x0}_{y0}"
         cv.delete(tag)
@@ -1305,9 +948,6 @@ class MergedOverlay:
         self._play_spots = live
         self._play_drawn = len(live)
 
-    def bar_buttons_on(self):
-        return bool(self.bar_buttons())
-
     def merged_notes_drop(self):
         """The note under the strip / Minimal card (opened there each time, so it drops down from it)."""
         ov = self.overlay
@@ -1329,78 +969,7 @@ class MergedOverlay:
             self.merged_tool_mark("notes")                   # (r75: its icon only - no flicker)
 
     # ---------------------------------------------------------------- 2.66.1: the Panel (the game's Treasurer window)
-    def _mg_classic_panel(self, w, cv, P, want):
-        """2.124.1 (feedback: the classic panel look should match the bar): the Slate Panel's parts on the
-        Bar's stone and pewter frame, in its colors and type. (2.67.0-2.124.0: a vendor-window card, _mg_card.)"""
-        from . import hudart
-        spot = self.hud_spots("xpbar")[0]
-        W, H = self._lt_slate_panel(w, cv, P, want, spot, "all")
-        cv.configure(width=W, height=H)
-        art = hudart.panel(cv, W, H)
-        if art is not None:
-            cv.create_image(0, 0, image=art, anchor="nw", tags=("hudbg",))
-            cv.tag_lower("hudbg")
-            cv._card_imgs = [art]
-        return W, H
-
     # ---------------------------------------------------------------- 2.65.0: Bar (on the XP bar / beside the orbs)
-    def _mg_hud_build(self, want):
-        """One window resting on the XP bar, or two - right of the life orb (the timer) and left of the mana orb
-        (the switches, Notes, the clock) - in the game's own bar look. Fitted to the game window; drag them while
-        unlocked if your UI scale puts the bar elsewhere."""
-        from . import hudart, themes as TH
-        from .overlaywin import _seed
-        cfg = self.tracker_cfg()
-        layout = self.merged_layout()
-        P = hudart.palette(pal())                           # 2.66.0: the game's own HUD look, in every theme
-        _seed(TH, P)
-        self.mg_P = P
-        spots = self.hud_spots(layout)
-        parts = [("all", spots[0])]
-        self.tk_ov_lbls, self.tk_ov_alerts, self.tk_ov_clock, self.tk_ov_cv = {}, {}, None, None
-        wins = []
-        for part, (x, y, ww, hh) in parts:
-            slot = 0 if part in ("all", "timer") else 1
-
-            def moved(nx, ny, _w, _h, slot=slot):
-                pos = cfg.setdefault("hud_pos", {}).setdefault(layout, [None] * len(HUD_SPOTS[layout]))
-                while len(pos) < len(HUD_SPOTS[layout]):
-                    pos.append(None)
-                pos[slot] = [nx, ny + (getattr(self, "_gb_h", 0) if slot == 0 else 0)]     # (the bar, under the lines)
-                cfg["hud_one_row"] = True                    # (2.118.0: placed for the one-row bar)
-                from .alerts_page import game_rect
-                r = game_rect() or (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
-                cfg.setdefault("hud_res", {})[layout] = [int(r[2]), int(r[3])]       # 2.79.1: kept for this size
-                self.tracker_save()
-            w = OverlayWindow(self.root, "Session", "⏱", (x, y, ww, hh), opacity=int(cfg.get("opacity", OPACITY_DEFAULT)),
-                              locked=bool(cfg.get("mlocked")), min_size=(120, 24), on_close=self.merged_close,
-                              on_lock=lambda on: self.overlay_lock(on), on_moved=moved, follow_game=True,
-                              no_activate=True, resizable=False, titlebar=False, palette=P)
-            w.withdraw()
-            cv = w.canvas_body()
-            cv.configure(width=ww - 2, height=hh - 2)
-            if not cfg.get("mlocked"):
-                w.draggable(cv)
-            W, H = ww - 2, hh - 2
-            self._hud_ends = ("gold", "gold")
-            self._hud_row(w, cv, P, want, W, H)
-            wins.append(w)
-            if self.tk_ov_cv is None:
-                self.tk_ov_cv = cv
-        self.mg_win = wins[0]
-        self.mg_win2 = wins[1] if len(wins) > 1 else None
-        self.mg_notes_host = wins[-1]
-        self.tk_overlay = self.mg_win if want["timer"] else None
-        self.tk_helpers = None
-        self.tracker_overlay_draw(self.tracker_numbers())
-        self.tracker_helpers_paint()
-        for w in wins:
-            if getattr(self, "mg_hidden", False):
-                w.hide()
-            else:
-                w.show()
-        return self.mg_win
-
     # 2.78.3: the cards over the game (map rank, campaign, feature tips) follow the game's size too
     def ov_k(self):
         from .alerts_page import game_rect
@@ -1504,64 +1073,3 @@ class MergedOverlay:
         cv.create_line(1, 1, W - 1, 1, fill=P["rim_hi"], tags=("hudbg",))
         cv.create_line(0, H - 1, W, H - 1, fill=P["rim_lo"], tags=("hudbg",))
         return 16, W - 16
-
-    def _hud_sep(self, cv, P, x, H, cy=None, h=None):
-        from . import hudart
-        h = h or max(10, H - 14)
-        cy = H // 2 if cy is None else cy
-        img = hudart.divider(cv, h, P)
-        if img is not None:
-            cv.create_image(x, cy, image=img, tags=("mg",))
-        else:
-            cv.create_line(x, cy - h // 2, x, cy + h // 2, fill=P["line"], tags=("mg",))
-
-
-    def _hud_gap(self):
-        return 6                                             # 2.73.5: back to 2.73.3's spacing (room goes up / down)
-
-    def _hud_clock(self, w, cv, P, x, y):
-        self._mg_clock(w, cv, P, x, y, anchor="e", on_bar=False)
-        self.tk_ov_clock.config = (lambda fn: (lambda text="", **kw: fn(text=text.splitlines()[0]
-                                                                        if text else "")))(self.tk_ov_clock.config)
-
-    def _hud_row(self, w, cv, P, want, W, H):
-        """On the XP bar, one row (2.118.0: no helper switches above it): the time | the map and where you are |
-        Maps · Avg ... Notes ▾ / Calc ▾ … | the clock, the lock and ⚙."""
-        cfg = self.tracker_cfg()
-        lft, rgt = self._hud_frame(cv, P, W, H)
-        mid = H // 2 + 1
-        f = (P["font"], self._hf(10))
-        fm = tkfont.Font(root=cv, family=P["font"], size=self._hf(10))
-        # ---- row 2 (or the only row): the numbers - 2.73.5: a divider between each part (feedback: more visual
-        # division between the areas of text)
-        SW = self._hf(14)                                    # a divider's slot (2.118.0: 20 -> 14, one row holds more)
-        sh = None
-        drawn = []
-
-        def lead(x):
-            """Before the next part: a divider, when something came before it."""
-            if not drawn:
-                return x
-            self._hud_sep(cv, P, x + SW // 2, H, cy=mid, h=sh)
-            return x + SW
-
-        gx = self._mg_glyphs(w, cv, P, rgt, mid)
-        right = gx
-        cfm = self._lt_fm(cv, P, 9, family=P["font"])
-
-        def clock_at(cx, cy):
-            self._hud_clock(w, cv, P, cx, cy)
-            return cfm.measure("00:00 PM")
-        used = self.ov_clock_badge(cv, P, gx - 2, H / 2, clock_at, family=P["font"],   # the clock, the Name badge under it
-                                   clock=bool(want["timer"] and cfg.get("clock", True)))
-        right = gx - 2 - used - 4 - SW
-        self._hud_sep(cv, P, right + SW // 2, H, cy=mid, h=sh)
-        if want["timer"] and self.bar_buttons_on():         # 2.118.0: one row - Notes ▾ … before the clock
-            right = self._mg_bar_buttons(w, cv, P, right - 4, mid, anchor="e") - SW
-            self._hud_sep(cv, P, right + SW // 2, H, cy=mid, h=sh)
-        x = lft
-        self.mg_dropped = []                                 # 2.139.0 Map First (ova8): chip | map | SESSION | profit
-        x = self.a8_bar(w, cv, P, want, x, right, mid, lambda sx: self._hud_sep(cv, P, sx, H, cy=mid, h=sh),
-                        spread=(max(5, min(self._u(6), H // 4 - 2)), max(5, min(self._u(7), H // 4))))
-        if not want["timer"] and self.bar_buttons_on():
-            self._mg_bar_buttons(w, cv, P, x, mid, anchor="w")

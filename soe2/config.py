@@ -260,7 +260,8 @@ STATUS_OPTIONS = [("Instant Buyout", "securable"), ("Instant Buyout and In Perso
 # "Listed within": label, value the API wants, hours (we also double-check the age of every listing ourselves)
 AGE_OPTIONS = [("1 hour", "1hour", 1), ("3 hours", "3hours", 3), ("12 hours", "12hours", 12),
                ("1 day", "1day", 24), ("2 days", "3days", 48), ("3 days", "3days", 72),
-               ("1 week", "1week", 168), ("Any time", None, None)]
+               ("1 week", "1week", 168), ("2 weeks", "2weeks", 336), ("1 month", "1month", 720),
+               ("2 months", "2months", 1440), ("Any time", None, None)]
 
 
 VIEWS = ["Not yet listed", "Listed", "Sold", "Removed", "All"]

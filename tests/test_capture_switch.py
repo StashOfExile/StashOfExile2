@@ -37,9 +37,10 @@ class OneHome(unittest.TestCase):
         # settings, beside Click-through; one setting, hide_capture)
         import inspect
         from soe2 import alerts_page, ovquick, tracker_page
-        self.assertIn("tk_hidecap = tk.BooleanVar", inspect.getsource(tracker_page))
+        self.assertIn("self.tk_hidecap = var(self.click_through_on()), var(cfg.get(\"hide_capture\", False))",
+                      inspect.getsource(tracker_page))
         self.assertNotIn("al_hidecap", inspect.getsource(alerts_page))
-        self.assertIn("row(HIDECAP, self.overlay_hide_capture(), self.ov_hidecap_set)", inspect.getsource(ovquick))
+        self.assertIn("_ovq_row(body, HIDECAP, self.overlay_hide_capture(), self.ov_hidecap_set)", inspect.getsource(ovquick))
         tip = ovquick.QUICK_TIPS[HIDECAP]
         self.assertLessEqual(len(tip.split()), 15)
 

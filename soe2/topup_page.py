@@ -1,5 +1,5 @@
 """2.131.0 Top Up Reminders - the read, the reminder card and the Items list (topup.py reads the pictures; an item's
-picture is the app's own Currency Exchange picture - nothing is taught). Overlay › Helpers has its switch. GGG policy (Nov 2026): it reads once when you press your Read Key with
+picture is the app's own Currency Exchange picture - nothing is taught). Quick settings has its switch. GGG policy (Nov 2026): it reads once when you press your Read Key with
 your inventory open in a hideout or town - it used to look every 1.5 s by itself.
 Owner decision: Top Up and Map profit share one flow - back from a map (the game's log says so), one card asks you to
 open your inventory and press the Read Key (back_card). That one press is Map profit's count for the map and Top
@@ -41,7 +41,7 @@ class TopUpPage:
     # ---------------------------------------------------------------- on / off
     def topup_on(self):
         from . import features as FEAT
-        return bool(TU.cfg().get("on")) and FEAT.on("overlay")      # (its one switch: Overlay › Helpers)
+        return bool(TU.cfg().get("on")) and FEAT.on("overlay")      # (its one switch: Quick settings)
 
     def topup_set(self, on):
         TU.cfg()["on"] = bool(on)
@@ -367,8 +367,8 @@ class TopUpPage:
                 added.append(n)
         if names:
             save_json("settings.json", SETTINGS)
-            self.status_text, self.status_until = (f"League Plan's map supplies are in Top Up Reminders now "
-                                                   f"({len(names)}) - Overlay › Helpers › Items…"), \
+            self.status_text, self.status_until = (f"{len(names)} of League Plan's map supplies are in Top Up "
+                                                   f"Reminders now: Settings › Overlay › Top Up Reminders › Items…"), \
                 time.time() + 12
             self.topup_paint_list()
         return added

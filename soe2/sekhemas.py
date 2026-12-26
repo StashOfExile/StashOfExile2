@@ -237,7 +237,8 @@ def hover_names(lines, d=None):
             continue
         for kind, e in names:
             n = _norm(e["name"])
-            if n and e["name"] not in seen and (t == n or (n in t and len(n) >= 8)):
+            whole = r"(?<![a-z])" + r"\W*".join(re.findall(r"[a-z]+", e["name"].lower())) + r"(?![a-z])"
+            if n and e["name"] not in seen and (t == n or (len(n) >= 8 and re.search(whole, str(text).lower()))):
                 seen.add(e["name"])
                 out.append((kind, e))
     return out

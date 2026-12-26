@@ -188,6 +188,9 @@ def mark_mods(mods, mine):
         idx = []
         for s_ in sh:
             j = next((i for i, x in enumerate(shapes_) if x == s_ and i not in used and i not in idx), None)
+            if j is None and kind == "explicit" and any(
+                    x == s_ and i in used and mods[i][2] == "explicit" for i, x in enumerate(shapes_)):
+                continue                      # r237: the trade site shows two normal mods of one stat as one line
             if j is None:
                 idx = None
                 break

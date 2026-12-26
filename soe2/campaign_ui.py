@@ -11,7 +11,7 @@
        copies one; you paste it in the shop's search box (the app never types into the game).
   * P  A zone the guide doesn't know: added to your route where you went, with a note, or Mark optional.
   * Q  Act splits - this run against your best (per league).
-  * R  Its settings (Overlay › Options › Campaign); S, T: its switches in "On the overlay" and "On the bar".
+  * R  Its settings (Settings › Overlay › Campaign); S, T: its switches in "On the overlay" and "On the bar".
 
 Mixed into App. GGG ToS: windows, the clipboard and the game's log only."""
 import re
@@ -27,7 +27,7 @@ from .ui import fieldmark
 PAGES = ("Route", "Rewards", "Act times")
 # the pop-ups' edge colors (the Alert card): done, left a fight, too low - each also has its mark and its words
 POP_GOOD, POP_BAD, POP_WARN = "#7fd9a0", "#e05a4f", "#ffb347"
-# The Campaign Helper's switches (Overlay › Options › Campaign Helper and the route card's Options ▾ - one setting each)
+# The Campaign Helper's switches (Settings › Overlay › Campaign Helper and the route card's Options ▾ - one setting each)
 CAMP_OPTS = (("ask_route", "Ask which route when a campaign starts"),          # 2.89.0
              ("optional", "Optional zones"), ("tips", "Tips"),
              ("warn", "Ask about rewards in town: Got it or Not yet"),
@@ -150,7 +150,7 @@ class CampaignUI:
         if kind == "scene" and getattr(self, "_camp_town", False) and CP.cfg()["warn"] and CP.asks():
             self.camp_ask_show()                                   # in town: the rewards to answer
         if out == "maps" and CP.cfg()["off_at_maps"]:
-            self._say("Maps! The campaign line hides in maps and comes back in campaign zones (Overlay › Options › "
+            self._say("Maps! The campaign line hides in maps and comes back in campaign zones (Settings › Overlay › "
                       "Campaign Helper).", 6)
         self.camp_events()
         if out or CP.line_text() != before:
@@ -258,7 +258,7 @@ class CampaignUI:
         tk.Checkbutton(body, text="Use this every time", variable=self.camp_rq_keep, bg=bg,
                        fg=P["text"], activebackground=bg, activeforeground=P["text"], selectcolor=P["bg"],
                        font=(P["font"], self.ov_font(9)), anchor="w", highlightthickness=0).pack(anchor="w", pady=(8, 0))
-        tk.Label(body, text="Change it any time: Overlay › Options › Campaign › Route.", bg=bg, fg=P["muted"],
+        tk.Label(body, text="Change it any time: Settings › Overlay › Campaign Helper › Route.", bg=bg, fg=P["muted"],
                  font=(P["font"], self.ov_font(8)), anchor="w").pack(fill="x", pady=(2, 0))
         self.camp_rq_win = w
         w.show()
@@ -307,11 +307,11 @@ class CampaignUI:
         self._camp_line_job = None
         try:
             if self.camp_in_card() and self.camp_on_bar():     # the Panel: the line is part of its card
-                if getattr(self, "mg_win", None) is not None and CP.line_text() != getattr(self, "_camp_card_was", None):
+                if getattr(self, "fr_wins", None):
+                    self.fr_paint()
+                elif getattr(self, "mg_win", None) is not None and CP.line_text() != getattr(self, "_camp_card_was", None):
                     self.merged_build()
                 return
-            if self.camp_on_bar() and getattr(self, "mg_win", None) is not None and self.camp_bar_replan():
-                return self.merged_build()                  # (a zone name of another length: the bar's parts again)
             if not self.camp_line_redraw():
                 self.goalbar_build()
         except Exception:
@@ -364,7 +364,7 @@ class CampaignUI:
     def camp_in_card(self):
         """The Panel layout: the Campaign Bar's line is one card with the rest (never twice); the Bar: over it."""
         try:
-            return self.merged_layout() == "panel"          # (Split: over its run half, as over the Bar)
+            return self.merged_layout() == "panel" or self.ov_framed()   # (Split: over its run half, as over the Bar)
         except Exception:
             return False
 
@@ -1351,9 +1351,9 @@ class CampaignUI:
             except tk.TclError:
                 pass
 
-    # ================================================================ R: its settings (Overlay › Options)
+    # ================================================================ R: its settings (Settings › Overlay)
     def camp_options(self, po, into=None):
-        """Its options (route, splits ...). 2.82.0: into = the Campaign Helper card on Overlay › Options."""
+        """Its options (route, splits ...). 2.82.0: into = the Campaign Helper card on Settings › Overlay."""
         from .chrome import section as chrome_section
         from .style import C, SegBar
         c = CP.cfg()
@@ -1419,7 +1419,7 @@ class CampaignUI:
         self.camp_refresh(line_later=True)
 
     def camp_opt(self, k, value=None):
-        """One Campaign option (Overlay › Options or the card's Options ▾ - the same setting, kept in step)."""
+        """One Campaign option (Settings › Overlay or the card's Options ▾ - the same setting, kept in step)."""
         if value is None:
             value = bool(self.tk_camp_vars[k].get())
         CP.cfg()[k] = bool(value)

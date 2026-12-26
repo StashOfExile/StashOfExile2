@@ -19,13 +19,14 @@ from soe2.core import linkcatch as LC  # noqa: E402
 from soe2.helpers import linkcatch_box as LB  # noqa: E402
 from soe2.helpers import linkcatch_win as LCW  # noqa: E402
 from soe2.merged_page import MergedOverlay  # noqa: E402
+from soe2.ovframed import FramedOverlay  # noqa: E402
 
 
-class App(T.FakeApp):
+class App(FramedOverlay, T.FakeApp):
     """The real bar_buttons, with every other tool switched off."""
 
     def __init__(self, root):
-        super().__init__(root, "slate", layout="xpbar")
+        super().__init__(root, "micro", layout="xpbar")
         self.mg_win = None
         self.br_reader = object()
 
@@ -97,27 +98,27 @@ class LinkCatcherOnTheBar(unittest.TestCase):
         SETTINGS.pop(LC.SETTING, None)
 
     def draw(self):
-        """The tools on a small canvas, as the Bar draws them. -> the canvas."""
-        from soe2.overlaywin import OverlayFrame, _seed, pal
-        from soe2 import themes as TH
-        P = pal()
-        _seed(TH, P)
-        f = OverlayFrame(self.root, P)
-        cv = f.canvas_body()
-        cv.configure(width=300, height=40)
-        self.app._mg_bar_buttons(f, cv, P, 280, 20)
-        self.app.mg_win = f
-        f.pack()
-        self.root.deiconify()
+        """The Bar as the running Overlay draws it. -> its canvas."""
+        a = self.app
+        a.tracker_helpers_paint = a.merged_close = a.overlay_lock = lambda *x: None
+        a.rx_ov_shown = lambda: False
+        a.cfg["layout"] = "xpbar"
+        a.hud_spots = lambda layout=None: [(573, 1024, 774, 40)]
+        a._fr_build({"timer": True})
+        a.mg_win.deiconify()
         self.root.update()
-        return cv
+        return a.fr_wins[0][2]
 
     def click(self, cv):
-        bb = cv.bbox("mg_linkcatch")
-        x, y = (bb[0] + bb[2]) // 2, (bb[1] + bb[3]) // 2
-        cv.event_generate("<Motion>", x=x, y=y)
-        cv.event_generate("<Button-1>", x=x, y=y)
+        x0, y0, x1, y1 = cv._fr_at["mg_linkcatch"]
+        at = {"x": (x0 + x1) // 2, "y": (y0 + y1) // 2, "rootx": 500, "rooty": 500}
+        cv.event_generate("<ButtonPress-1>", **at)
+        cv.event_generate("<ButtonRelease-1>", **at)
         self.root.update()
+
+    def lit(self):
+        self.app.fr_paint()
+        return "linkcatch" in self.app.fr_wins[0][2]._fr_said["on"]
 
     def test_the_button_shows_only_while_link_catcher_is_on(self):
         self.assertIn("linkcatch", self.app.bar_buttons())
@@ -138,11 +139,11 @@ class LinkCatcherOnTheBar(unittest.TestCase):
         self.assertNotEqual(box.w.state(), "withdrawn")
         self.assertEqual(box.note.cget("text"), LC.WORDS["empty"], "no links yet: the empty line")
         win, frames, note = box.w, [s["frame"] for s in box.slots], box.note
-        lit = cv.itemcget(cv.find_withtag("mg_linkcatch")[0], "fill")
+        self.assertTrue(self.lit())
         self.click(cv)
         self.assertFalse(box.shown())
         self.assertEqual(box.w.state(), "withdrawn")
-        self.assertNotEqual(cv.itemcget(cv.find_withtag("mg_linkcatch")[0], "fill"), lit, "the icon is no longer lit")
+        self.assertFalse(self.lit(), "the icon is no longer lit")
         self.click(cv)
         self.assertTrue(box.shown())
         self.assertIs(self.app._lc_box, box)

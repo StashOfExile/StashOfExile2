@@ -137,16 +137,10 @@ def _bracket(d, x, y, sx, sy, n, t):
     _rivet(d, x + sx * n * 0.45, y + sy * n * 0.45, t * 1.3)
 
 
-def plate(root, w, h, P=None, ends=("gold", "gold"), cap=None):
-    """The whole bar: stone, pewter frame with a gold inner line, corner brackets, end caps with gems, a crest on top,
-    the recessed well between the caps. -> PhotoImage (None without Pillow)."""
-    key = ("plate", w, h, ends, cap)
-    if key in _CACHE:
-        return _CACHE[key]
-    try:
-        from PIL import Image, ImageDraw
-    except Exception:
-        return None
+def plate_image(w, h, ends=("gold", "gold"), cap=None):
+    """The whole bar: stone, pewter frame with a gold inner line, corner brackets, end caps, a crest on top, the
+    recessed well between the caps. -> a PIL image."""
+    from PIL import Image, ImageDraw
     W, H, t = w * SS, h * SS, SS
     img = _stone(W, H, w * 7 + h)
     d = ImageDraw.Draw(img, "RGBA")
@@ -176,20 +170,24 @@ def plate(root, w, h, P=None, ends=("gold", "gold"), cap=None):
         d.polygon(crest, fill=PEWTER_MID, outline=K)
         d.line(crest[:3], fill=PEWTER_HI, width=t)
         _gem(d, mx, cr * 0.85, cr * 0.55, AMBER, t)
-    img = img.resize((w, h), Image.LANCZOS)
-    return _photo(img, root, key)
+    return img.resize((w, h), Image.LANCZOS)
 
 
-def panel(root, w, h):
-    """2.124.1 (feedback: the classic panel look should match the bar): the Bar's stone, pewter frame
-    and corner brackets for the Panel - no end caps or crest, the recessed well filling the inside. -> PhotoImage."""
-    key = ("panel", w, h)
+def plate(root, w, h, P=None, ends=("gold", "gold"), cap=None):
+    """plate_image as a PhotoImage, kept (None without Pillow)."""
+    key = ("plate", w, h, ends, cap)
     if key in _CACHE:
         return _CACHE[key]
     try:
-        from PIL import Image, ImageDraw
-    except Exception:
+        return _photo(plate_image(w, h, ends, cap), root, key)
+    except ImportError:
         return None
+
+
+def panel_image(w, h):
+    """2.124.1 (feedback: the classic panel look should match the bar): the Bar's stone, pewter frame
+    and corner brackets for the Panel - no end caps or crest, the recessed well filling the inside. -> a PIL image."""
+    from PIL import Image, ImageDraw
     W, H, t = w * SS, h * SS, SS
     img = _stone(W, H, w * 5 + h)
     d = ImageDraw.Draw(img, "RGBA")
@@ -205,14 +203,24 @@ def panel(root, w, h):
     for (x, y, sx, sy) in ((7 * t, 5 * t, 1, 1), (W - 7 * t, 5 * t, -1, 1), (7 * t, H - 5 * t, 1, -1),
                            (W - 7 * t, H - 5 * t, -1, -1)):
         _bracket(d, x, y, sx, sy, n, t)
-    img = img.resize((w, h), Image.LANCZOS)
-    return _photo(img, root, key)
+    return img.resize((w, h), Image.LANCZOS)
+
+
+def panel(root, w, h):
+    """panel_image as a PhotoImage, for the note over the game. None without Pillow."""
+    key = ("panel", w, h)
+    if key in _CACHE:
+        return _CACHE[key]
+    try:
+        return _photo(panel_image(w, h), root, key)
+    except ImportError:
+        return None
 
 
 def panel_palette(base):
-    """The Classic Panel's colors: the light Slate layout's parts in the Bar's colors and type."""
+    """The Classic Panel's colors: the light styles' parts in the Bar's colors and type."""
     from .ovlight import palette as light_palette, DEFAULT_COLORS
-    P = light_palette("slate", DEFAULT_COLORS, boxed=True)
+    P = light_palette("micro", DEFAULT_COLORS, boxed=True)
     bar = palette(base)
     P.update({k: bar[k] for k in ("bg", "field", "text", "muted", "big", "head", "line", "on", "off", "warn",
                                   "cell_bg", "cell_line", "rim", "rim_hi", "rim_lo", "bg_top", "font", "hfont")})

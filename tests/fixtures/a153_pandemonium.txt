@@ -1,0 +1,24 @@
+Item Class: Rings
+Rarity: Rare
+Pandemonium Finger
+Pearl Ring
+--------
+Requires: Level 60 (unmet)
+--------
+Item Level: 80
+--------
+{ Implicit Modifier — Caster, Speed }
+7(7-10)% increased Cast Speed
+--------
+{ Prefix Modifier "Hoarder's" (Tier: 1) }
+19(16-19)% increased Rarity of Items found
+{ Prefix Modifier "Vaporous" (Tier: 3) — Evasion }
++156(142-174) to Evasion Rating
+{ Desecrated Prefix Modifier "Smiting" (Tier: 1) — Damage, Elemental, Lightning }
+35(35-40)% increased Lightning Damage
+{ Suffix Modifier "of Sortilege" (Tier: 2) — Caster, Speed }
+18(17-18)% increased Cast Speed
+{ Suffix Modifier "of the Thunderhead" (Tier: 5) — Elemental, Lightning, Resistance }
++22(21-25)% to Lightning Resistance
+{ Crafted Suffix Modifier "of Archaeology" (Tier: 1) }
+17(15-18)% increased Rarity of Items found

@@ -214,6 +214,13 @@ def _helpers_one_switch(S):
     S.pop("ask_unrated_asked", None)
 
 
+def _setup_again_a151(S):
+    """Owner, 23 Dec 2026: Setup comes back once for players who have the app, with their own picks set: the themes
+    and Overlay styles by picture are new. A new install gets the first Setup and never this one."""
+    if S.get("seen_version"):
+        S["setup_again"] = True
+
+
 def _no_dev_options(S):
     """Owner: Settings › Advanced › Developer options and its Show developer options switch are gone - Debug mode
     sits in Problems on its own. Debug mode only worked with that switch on, so it stays off for anyone who had the
@@ -511,23 +518,21 @@ def _plan_whispers_off_a100(S):
         off.append("plan")
 
 
-def uses_mod_lab(S, tiers, roll_by):
-    """Has this player rated mods: a rating, a Doesn't affect price mark or a roll group they set?"""
-    return bool(S.get("rated_n") or S.get("rm_not_price") or tiers or roll_by)
-
-
-def _mod_lab_opt_in_a103(S):
-    """A103, Worm: "taking mod lab off the sidebar and having an opt-in setup on the setup cards". Once, for new and
-    existing installs: Mod Lab leaves the sidebar unless the player has rated mods. Setup's first step and
-    Settings › Features tick it back on."""
-    from .config import load_json
-    if uses_mod_lab(S, load_json("mod_tiers.json", {}), load_json("roll_groups.json", {})):
-        return
+def _merged_pages_a157(S):
+    """Owner, 25 Dec 2026: Mod Lab is part of Settings › Price checking and Market Insights a tab of Price Checks, so
+    neither has a switch of its own any more."""
     off = S.get("pages_off")
-    if not isinstance(off, list):
-        off = S["pages_off"] = []
-    if "ratemods" not in off:
-        off.append("ratemods")
+    if isinstance(off, list):
+        S["pages_off"] = [k for k in off if k not in ("ratemods", "insights")]
+
+
+def _one_place_a157(S):
+    """A157, owner: one position for every Overlay style. Each style kept its own; the one in use now stays."""
+    t = S.get("tracker")
+    xy = t.get("fr_xy") if isinstance(t, dict) else None
+    if isinstance(xy, dict):
+        style = str(t.get("look") or "classic") + ":"
+        t["fr_xy"] = {k[len(style):]: v for k, v in xy.items() if k.startswith(style)}
 
 
 def _link_catcher_ask_a113(S):
@@ -588,8 +593,10 @@ STEPS = (
     ("drawer_handle_off_r193", "r193", "settings", _drawer_handle_off_r193, None),
     ("plan_whispers_off_a100", "A100", "settings", _plan_whispers_off_a100, None),
     ("card_c_only_3412", "3.4.12", "settings", _card_c_only_3412, None),
-    ("mod_lab_opt_in_a103", "A103", "settings", _mod_lab_opt_in_a103, None),
     ("link_catcher_ask_a113", "A113", "settings", _link_catcher_ask_a113, None),
+    ("setup_again_a151", "A151", "settings", _setup_again_a151, None),
+    ("one_place_a157", "A157", "settings", _one_place_a157, None),
+    ("merged_pages_a157", "A157", "settings", _merged_pages_a157, None),
 )
 
 

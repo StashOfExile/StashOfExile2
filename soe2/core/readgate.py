@@ -10,6 +10,7 @@ from .. import buglog
 
 LOW, HIGH = 2.0, 98.0          # the percentiles the contrast stretch maps to black and white
 MID = 0.5                      # where the mid-tone gamma puts the median light
+WHITE = 190.0                  # where level() puts the picture's light end
 GAMMA_MIN, GAMMA_MAX = 0.35, 3.0
 
 
@@ -53,6 +54,16 @@ def _mid_gamma(np, a):
         return a
     g = min(GAMMA_MAX, max(GAMMA_MIN, float(np.log(MID) / np.log(med))))
     return np.power(a, g)
+
+
+def level(img):
+    """A PIL picture -> a new RGB picture with its dark end at black and its light end at WHITE, the three colors moved
+    alike. For a test that needs the color itself, such as Vaal Lens' gold frames: normalize's white balance grays it."""
+    np = _np()
+    from PIL import Image
+    a = np.asarray(img.convert("RGB"), dtype=np.float32)
+    lo, hi = np.percentile(a.mean(axis=2), (1.0, 99.7))
+    return Image.fromarray(np.clip((a - lo) / max(1.0, hi - lo) * WHITE, 0, 255).astype(np.uint8), "RGB")
 
 
 def hint(test, img):

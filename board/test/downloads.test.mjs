@@ -63,7 +63,7 @@ assert.equal((await downloadList(env, null)).status, 403);
 
 assert.equal(appVersion("StashOfExile2/9999.1.1"), "other", "a made-up version is not a version");
 DAYNAME = "2026-11-26";
-for (let i = 0; i < 60; i++) await countDownload(req(`StashOfExile2/3.3.${i}`), env, "/gems");
+for (let i = 0; i < 60; i++) await countDownload(req(`StashOfExile2/3.3.${i}`), env, "/official");
 const day = raw.prepare("SELECT v, n FROM downloads WHERE day = '2026-11-26'").all();
 assert.equal(day.length, 41, "at most 40 versions a day and kind, the rest count as other");
 assert.equal(day.find((r) => r.v === "other").n, 20);

@@ -1,0 +1,25 @@
+Item Class: Traps
+Rarity: Rare
+Vengeance Contraption
+Clay Trap
+--------
+Physical Damage: 15-26 (augmented)
+Cold Damage: 8-11 (cold)
+Critical Hit Chance: 10.00%
+Attacks per Second: 1.75
+--------
+Requires: Level 11, 9 Dex, 9 Int
+--------
+Item Level: 14
+--------
+Grants Skill: Shrapnel Trap
+--------
+{ Prefix Modifier "Journeyman's" (Tier: 7) — Damage, Physical, Attack }
+20(20-24)% increased Physical Damage
++31(21-46) to Accuracy Rating
+{ Prefix Modifier "Serrated" (Tier: 7) — Damage, Physical, Attack }
+64(50-64)% increased Physical Damage
+{ Prefix Modifier "Chilled" (Tier: 9) — Damage, Elemental, Cold, Attack }
+Adds 8(5-8) to 11(8-13) Cold Damage
+{ Suffix Modifier "of Ire" (Tier: 6) — Damage, Attack, Critical }
++10(10-11)% to Critical Damage Bonus

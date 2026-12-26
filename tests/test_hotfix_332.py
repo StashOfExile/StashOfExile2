@@ -157,7 +157,10 @@ class SetupCounts(unittest.TestCase):
                 return True
 
             def merged_layout(self):
-                return "xpbar"
+                return "panel"
+
+            def ov_look(self):
+                return "bloodsteel"
 
             def drawer_cfg(self):
                 return {}
@@ -217,14 +220,14 @@ class SetupCounts(unittest.TestCase):
     def test_helpers_count_follows_the_ticks(self):
         w, root = self._setup()
         with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
-            w.setup_go(2)
+            w.setup_go(4)
         hv = w.setup_state["helpers"]
         self.assertEqual(self._count_line(w), ["✓ 3 of 3 helpers on"])
         hv["ritual"].set(False)
         self.assertEqual(self._count_line(w), ["✓ 2 of 3 helpers on"])
         w.setup_go(0)                                   # back to step 1 and on again: one line, the same ticks
         with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
-            w.setup_go(2)
+            w.setup_go(4)
         self.assertEqual(self._count_line(w), ["✓ 2 of 3 helpers on"])
 
     def test_titles(self):
@@ -275,13 +278,13 @@ class SetupTitleOnlyWhenAllOn(SetupCounts):
     def test_helpers_page_all_on_and_some_off(self):
         w, root = self._setup()
         with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
-            w.setup_go(2)
+            w.setup_go(4)
         self.assertEqual(self._title(w), ["Everything is on. Untick what you don't need."])
         w.setup_state["helpers"]["music"].set(False)
         self.assertEqual(self._title(w), ["Untick what you don't need."])
         w.setup_go(0)                                   # a re-run with a helper already off: no "Everything is on"
         with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
-            w.setup_go(2)
+            w.setup_go(4)
         self.assertEqual(self._title(w), ["Untick what you don't need."])
 
 

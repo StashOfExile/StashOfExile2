@@ -83,7 +83,7 @@ def delete_rows(app, ids):
 
 
 def set_on(app, want):
-    """Overlay › Helpers' switch, Quick settings and the prompt. On starts the helpers' Client.txt reader."""
+    """Quick settings' switch, Quick settings and the prompt. On starts the helpers' Client.txt reader."""
     LC.cfg()["on"] = bool(want)
     save_json("settings.json", SETTINGS)
     try:
@@ -307,7 +307,7 @@ class LinkWindow:
 
 
 def open_window(app):
-    """Overlay › Helpers' Open: the list, built once."""
+    """Quick settings' Open: the list, built once."""
     try:
         win = getattr(app, "_lc_win", None)
         if win is None or not win.w.winfo_exists():

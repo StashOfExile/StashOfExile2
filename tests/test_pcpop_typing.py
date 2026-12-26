@@ -122,6 +122,9 @@ class Pop(PricePopup, SearchOptsPage):
 
     busy = ()
 
+    def ov_quick_prices(self, e=None):
+        self.calls.append(("quick settings",))
+
     def search_press(self, ids):                       # d66 A: the app's one-press gate, as App.search_press
         todo = [i for i in ids if i not in self.busy]
         if todo:

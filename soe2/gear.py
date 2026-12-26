@@ -87,6 +87,9 @@ def _loose_id(k):
 KIND_QUALIFIER = {"weapon": "Weapons", "jewellery": "Jewellery", "armour": "Armour"}   # game text
 
 
+ANY_KIND = ("explicit", "fractured", "desecrated", "crafted")      # the kinds of id an item's prefix or suffix can have
+
+
 def live_ids(text, kind=None):
     """2.79.0: a mod the game data doesn't know -> its id on the trade site's own stat list (the daily download),
     trying the wording as it is, then with the item kind the trade site adds, then a granted skill without its
@@ -120,11 +123,68 @@ def live_ids(text, kind=None):
     return []
 
 
+def site_id(text, kind):
+    """The id the trade site's own list has for exactly this wording and this kind of mod, or None."""
+    from .mods import norm
+    from .trade import SITE_IDS
+    k = norm(text)
+    tries = [k, k.replace("+#", "#")] + (["-" + k] if text.lstrip().startswith("-") else [])
+    return next((SITE_IDS[x][kind] for x in tries if kind in SITE_IDS.get(x, ())), None)
+
+
+def own_first(m):
+    """r238: the site's own wording for this kind of mod comes first, on m: "+#% of Armour also applies to Lightning
+    Damage" had only a rune's id."""
+    ids = m["ids"]
+    flags = [f for f in ("crafted", "desecrated", "fractured") if f in (m.get("flags") or ())]
+    for grp in (["explicit"] + flags if m["kind"] in AFFIX_KINDS else [m["group"]]):
+        own = site_id(m["text"], grp)
+        if own and own.split("|")[0] not in [i.split("|")[0] for i in ids]:
+            ids = [own] + [i for i in ids if i.split(".")[0] in ANY_KIND] if grp == "explicit" or not ids else ids + [own]
+            m.update(sid=ids[0], ids=ids)
+
+
+# The site lists these as "reduced" or "less", so 20% reduced is 20 there, not -20: Exiled Exchange 2's stat list, the
+# game data's own source, marks them inverted. Flask and Charm Charges used, Chill, Ignite and Shock on you, less Damage.
+REDUCED = {"stat_644456512", "stat_1570770415", "stat_1478653032", "stat_1269971728", "stat_3801067695", "stat_1274947822"}
+
+
+def site_choice(m, opt):
+    """r238, on m: "+3 to Level of all Tornado Shot Skills" is one choice of a stat and has a number too, so the choice
+    goes in the id. A wording the site lists with "-#" has no minus in its number there."""
+    from .trade import SIDTEXT
+    ids = list(m["ids"])
+    for n, i in enumerate(ids):
+        own = site_id(m["text"], i.split(".")[0])
+        if own and "|" not in i and own.split("|")[0] == i and own != search_sid({"option": opt, "sid": i}):
+            ids[n] = own
+    if not ids:
+        return
+    m.update(sid=ids[0], ids=ids)
+    v, lo, hi = m["value"], m["lo"], m["hi"]
+    if m.get("as_site") or v is None:
+        return
+    if v < 0 and SIDTEXT.get(ids[0], "").startswith("-#") or ids[0].split(".")[-1] in REDUCED:
+        m.update(as_site=True, value=-v, lo=None if hi is None else -hi, hi=None if lo is None else -lo)
+
+
+def on_site(m):
+    """Does the trade site's own list have this mod? True while the list isn't loaded."""
+    from .trade import SIDTEXT
+    ids = list(m.get("ids") or ([m["sid"]] if m.get("sid") else []))
+    opt = m.get("option")
+    return not SIDTEXT or any(i in SIDTEXT or (opt is not None and f"{i}|{opt}" in SIDTEXT) for i in ids)
+
+
 def relink(item):
     """2.79.0: mods left without a trade id when the item was read (the trade list wasn't downloaded yet) -> try
     again. -> how many were found."""
     n = 0
-    for m in item.get("mods") or []:
+    for m in item.get("mods") or []:                       # r238: read before the list was there: the site's own ids
+        if m.get("kind") != "Total" and not m.get("skill") and not m.get("joined") and "group" in m:
+            m["ids"] = m.get("ids") or []
+            own_first(m)
+            site_choice(m, m.get("option"))
         if m.get("sid") or m.get("kind") == "Total":
             continue
         ids = live_ids(m["text"])
@@ -133,9 +193,10 @@ def relink(item):
             opt = option_for(ids[0], m["text"])
             if opt is not None:
                 m.update(option=opt, novalue=True)
-                if item.get("rarity") == "Unique" and m.get("covered", "").startswith("uniques are searched"):
+                if item.get("rarity") == "Unique" and (m.get("covered") or "").startswith("uniques are searched"):
                     m.update(covered=None, auto="high", note="which one it has decides the price - searched")
             n += 1
+    join_lines(item.get("mods") or [])
     return n
 _PAIR = re.compile(r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)")
 # 2.72.0: mods that buyers hardly pay for on a rare - searching on them only hides the comparable listings. Left out
@@ -280,45 +341,102 @@ def _pseudo_id(ref):
     return None
 
 
-def _merge_same_stat(mods, refs_of):
-    """2.98.5 (feedback: a rare with a Rarity prefix AND a Rarity suffix found listings without them): the game and
-    the trade site add two mods with the same stat into one line ("34% increased Rarity of Items found"), so two
-    filters on one stat don't match the way the card shows. Two affixes with one stat -> one mod, the values added.
-    Fractured / desecrated / crafted ones stay apart (Fractured only searches the mod on its own)."""
-    first = {}
+def join_lines(mods):
+    """r237: a mod written over two or more lines, Redemption's Explosive Rhythm, is one entry on the trade site, and
+    no line alone is on its list. The first line carries the id, the others are part of it."""
+    from .trade import SIDTEXT
+    if not SIDTEXT:
+        return
     i = 0
     while i < len(mods):
-        m = mods[i]
-        k = m.get("sid")
-        if (not k or m["kind"] not in AFFIX_KINDS or m["value"] is None or m["flags"] or m.get("option") is not None
-                or m.get("skill")):
-            i += 1
+        m, n = mods[i], 0
+        if not any(search_sid(m, x) in SIDTEXT or x in SIDTEXT for x in m.get("ids") or ()) and not m.get("skill"):
+            for n in range(min(5, len(mods) - i), 1, -1):
+                run = mods[i:i + n]
+                if len({x["kind"] for x in run}) > 1:
+                    continue
+                own = site_id(" ".join(x["text"] for x in run), m["group"])
+                if own:
+                    one = SIDTEXT.get(own, "").count("#") == 1        # several numbers: which one the site compares
+                    m.update(sid=own, ids=[own], novalue=not one, value=m["value"] if one else None,   # isn't known
+                             note=None, option=None)
+                    for x in run[1:]:
+                        x.update(joined=True, sid=own, ids=[own], value=None, novalue=True, option=None, auto=None,
+                                 covered="part of the line above", note="part of the line above")
+                    break
+            else:
+                n = 0
+        i += n or 1
+
+
+_ANY_NUM = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def name_twins(mods):
+    """Two mods with the same words, a Rarity prefix and suffix: the second is numbered, so a tick or a Min on one
+    never lands on the other (trade.ov_key)."""
+    seen = {}
+    for m in mods:
+        if m["kind"] in AFFIX_KINDS:
+            k = norm(m["text"])
+            seen[k] = seen.get(k, 0) + 1
+            if seen[k] > 1:
+                m["twin"] = seen[k]
+
+
+def _total_words(words, cols, value):
+    """The words of two or more mods of one stat -> their total's: the rolls added up, "per 100 maximum Mana" kept, and
+    a reduced one taken off an increased one."""
+    base = words[0]
+    if len({"reduced" in w for w in words}) > 1:
+        base = next(w for w in words if ("reduced" in w) == (value < 0))
+        sums = [abs(value)] + [c for c in cols[words.index(base)][1:]]
+    else:
+        sums = [sum(c) for c in zip(*cols)]
+    left = iter(sums)
+
+    def put(m):
+        n = next(left)
+        return m[0] if re.search(r"\b(?:per|every|last|for|within)\s+$", base[:m.start()]) else f"{round(n, 2):g}"
+    out = _ANY_NUM.sub(put, base)
+    if not re.match(r"[+-]?\d", out):
+        return f"Total: {out}"
+    return re.sub(r"(\d%?)\s+", r"\1 total ", out, count=1)
+
+
+def same_stat_totals(mods):
+    """r237 owner: every mod keeps its own row, and what two add up to stands only in the pseudo rows.
+    The trade site adds up every mod of a stat, whatever its kind: on 24 Dec 2026 a search for Rarity 28 or more
+    found rings with a normal 18 and a crafted 16. So the total is what's searched, on the stat's normal id."""
+    groups, out = {}, []
+    for m in mods:
+        ids = [i for i in m.get("ids") or () if str(i).startswith("explicit.")]
+        if (ids and m["kind"] in AFFIX_KINDS and m["value"] is not None and m.get("option") is None
+                and not m.get("skill") and not m["covered"]):
+            groups.setdefault(ids[0], []).append(m)
+    for sid, ms in groups.items():
+        if len({m["mid"] for m in ms}) < 2:
+            continue                                       # (one mod, or the two lines of a hybrid)
+        words = [str(m["shown"]) for m in ms]
+        cols = [[float(x) for x in _ANY_NUM.findall(w)] for w in words]
+        if len({len(c) for c in cols}) > 1 or not cols[0]:
             continue
-        j = first.get(k)
-        if j is None or mods[j]["mid"] == m["mid"]:
-            first.setdefault(k, i)
-            i += 1
-            continue
-        a = mods[j]
-        parts = a.get("parts") or [a["value"]]
-        parts.append(m["value"])
-        a["value"] = sum(parts)
-        if a["lo"] is not None and m["lo"] is not None and a["hi"] is not None and m["hi"] is not None:
-            a["lo"], a["hi"] = a["lo"] + m["lo"], a["hi"] + m["hi"]
-        else:
-            a["lo"] = a["hi"] = None
-        a["parts"] = parts
-        a["roll"] = roll_pct(a)
-        nums = " + ".join(f"{p:g}" for p in parts)
-        a["shown"] = re.sub(r"-?\d+(?:\.\d+)?", f"{a['value']:g}", a["shown"], count=1) + f"  ({nums})"
-        tiers = [t for t in (a["tier"], m["tier"]) if t]
-        a["tier"] = min(tiers, key=lambda t: int(t) if t.isdigit() else 99) if tiers else None
-        if a.get("auto") == "ignore" and m.get("auto") != "ignore":
-            a.pop("auto", None)
-            a["note"] = None
-        a["note"] = (a["note"] + "; " if a["note"] else "") + f"two mods add up ({nums}): searched as one line, like the trade site"
-        del mods[i]
-        del refs_of[i]
+        nums = " + ".join(f"{m['value']:g}" for m in ms).replace("+ -", "- ")
+        shown = _total_words(words, cols, sum(m["value"] for m in ms))
+        text = re.sub(r"\s+", " ", _ANY_NUM.sub("#", shown))
+        t = _total(text, f"{shown}  ({nums})", 0, sid,
+                   f"{nums}: the trade site counts these {len(ms)} mods as one")
+        t.update(value=round(sum(m["value"] for m in ms), 2), group="pseudo", same_stat=True,
+                 ids=[i for i in ms[0]["ids"] if str(i).startswith("explicit.")])
+        if all(m["lo"] is not None and m["hi"] is not None for m in ms):
+            t.update(lo=sum(m["lo"] for m in ms), hi=sum(m["hi"] for m in ms))
+            t["roll"] = roll_pct(t)
+        if all(m.get("auto") == "ignore" for m in ms):     # both low tier: neither is worth searching
+            t["auto"] = "ignore"
+        for m in ms:
+            m["covered"] = f"counted in the total, {nums}"
+        out.append(t)
+    return out
 
 
 # 2.114.0 (feedback: the 5 types of wombgifts do exist on the trade site): currency-like items that the
@@ -476,6 +594,8 @@ def _parse_gear(text):
         m["roll"] = roll_pct(m)
         if v is not None and neg and m["roll"] is not None:
             m["roll"] = 1 - m["roll"]
+        own_first(m)
+        ids = m["ids"]
         if not ids:                                          # 2.79.0: the game data doesn't know it - the trade site's
             ids = live_ids(clean, cinfo.get("kind"))          # own list (downloaded daily) might (Mageblood, new skills)
             if ids:
@@ -486,6 +606,7 @@ def _parse_gear(text):
             if not m["sid"]:
                 m["note"] = "its skill isn't on the trade site's list yet"
         opt = option_for(ids[0], clean) if ids else None     # 2.74.1: a stat with a choice (Legacy of Gold ...)
+        site_choice(m, opt)
         if opt is not None:
             m.update(option=opt, novalue=True)
         if not stat and not m["sid"]:
@@ -535,7 +656,8 @@ def _parse_gear(text):
                 m["roll_key"] = gear_key(cls, clean)        # group (weighed once the totals are known)
         mods.append(m)
         refs_of.append(stat["ref"] if stat else None)
-    _merge_same_stat(mods, refs_of)
+    join_lines(mods)
+    name_twins(mods)
     _tablet_uses(mods)
     if unique:
         _exact_rolls(g["name"], mods)
@@ -639,6 +761,7 @@ def _parse_gear(text):
             for m in feeding:
                 m["covered"] = f"counted in the {name}"
         totals += hybrid_split(mods, totals)
+        totals += same_stat_totals(mods)
     from .ratemods import apply_roll
     for m in mods:
         apply_roll(m)                                        # owner: By roll in Rate Mods - an F group is left out
@@ -861,6 +984,14 @@ def _dup_ids(ids):
     return out
 
 
+SKILL_LEVEL = "stat_448592698"             # "+# to Level of all <skill> Skills": one stat, each skill its own choice
+
+
+def _own_count(ids):
+    """Owner, 24 Dec 2026: a skill's level is searched as a count of 1, as a mod the site lists twice is."""
+    return len(ids) > 1 or ids[0].partition(".")[2].partition("|")[0] == SKILL_LEVEL
+
+
 def _ids(m, plain):
     ids = m.get("search_ids") or m.get("ids") or [m["sid"]]
     if plain:                                   # r131 owner: the plain explicit id only, the form that priced a
@@ -913,7 +1044,7 @@ def build_query(item, must, optional, count_min, values, plain=False):
         if "crafted" in (m.get("flags") or ()) and set(ids) & plain_ids:
             continue                                         # B-2: a crafted mod on an id another mod searches is left
             # out - added into that mod's Min it asked for more than any listing has; r131: still one id per mod
-        if len(ids) > 1:                                     # 5-mod rare with every id was "Query is too complex" and
+        if _own_count(ids):                                  # 5-mod rare with every id was "Query is too complex" and
             # nothing retries it now.
             query["stats"].append({"type": "count", "value": {"min": 1}, "filters": [_stat_filter({"sid": i}, v) for i in ids]})
         else:                                                # (2.105.0: its own id - "fractured only" too)
@@ -968,6 +1099,8 @@ def build_query(item, must, optional, count_min, values, plain=False):
 
 def run_search(league, query):
     """One trade search -> (total, first 10 ids, query id). The same search within 10 minutes is free."""
+    from .trade import building
+    building(query)
     key = "gear" + league + json.dumps(query, sort_keys=True)
     hit = _cached(_search_cache, key)
     if hit is None:

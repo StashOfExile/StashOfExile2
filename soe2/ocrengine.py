@@ -172,7 +172,7 @@ def tesseract(img, timeout=8.0, psm=None, prepped=False):
     return parse_tsv(_run(args, buf.getvalue(), timeout), scale)
 
 
-# ---------------------------------------------------------------- the helpers' rows (Overlay › Helpers, Linux)
+# ---------------------------------------------------------------- the helpers' rows (Quick settings, Linux)
 FULL = ("remnant", "desecrate", "temple")          # read text only: nothing works without OCR
 PART = ("sekhemas",)                              # matches pictures too: its text reads need OCR
 

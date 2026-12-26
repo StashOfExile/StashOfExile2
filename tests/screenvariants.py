@@ -1,6 +1,6 @@
 """R-A122 step 3: test frames for the screen read gates. Each reader's window, real or drawn from its own known title
 and rows, is pasted into map ground at each game size, then given a screen look: dim, high gamma, a cool tint or low
-color. OCR is stubbed in the tests that use this, so the drawn words only need to sit where the reader looks."""
+color, and, since r238, too bright. OCR is stubbed in the tests that use this, so the drawn words only need to sit where the reader looks."""
 from PIL import Image, ImageDraw, ImageEnhance
 
 FRAMES = ((1920, 1080), (2560, 1440), (3840, 2160), (3440, 1440), (5120, 1440))
@@ -21,7 +21,12 @@ LOOKS = {
     "gamma 1.4": lambda i: _gamma(i, 1.4),
     "cool tint": lambda i: _tint(i, (0.9, 1.0, 1.12)),
     "color 0.4": lambda i: ImageEnhance.Color(i).enhance(0.4),
+    # r238: a player's very bright screen, whose Kalguuran Runes tab was called the Runes tab
+    "brightness 1.6": lambda i: ImageEnhance.Brightness(i).enhance(1.6),
+    "gamma 0.55": lambda i: _gamma(i, 0.55),
+    "HDR wash": lambda i: _gamma(i, 0.8).point(lambda v: min(255, 38 + int(v * .95))),
 }
+BRIGHT = ("brightness 1.6", "gamma 0.55", "HDR wash")
 
 
 def ground(size, seed=7):
@@ -56,5 +61,5 @@ def frame(size, look, window=None, at=(0, 0), seed=7):
 
 
 def grid():
-    """Every look at every size: [(look, size)]."""
-    return [(look, size) for look in LOOKS for size in FRAMES]
+    """Every look at every size, the bright ones at two: [(look, size)]."""
+    return [(look, size) for look in LOOKS for size in FRAMES if look not in BRIGHT or size in FRAMES[::3]]

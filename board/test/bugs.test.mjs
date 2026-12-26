@@ -17,11 +17,10 @@ const lib = new Function("RegExpMatcher", "englishDataset", "englishRecommendedT
   `${code}; return { typedProblem, textProblem, nameProblem, postProblem };`)(RegExpMatcher, englishDataset,
   englishRecommendedTransformers, linkProblem);
 
-// the route old versions post to is closed: it answers with one line they show, and nothing is sent anywhere
+// the route old versions posted to is gone (owner, 25 Dec 2026)
 assert.ok(!/api\.github\.com\/repos\/[^"`]*\/issues/.test(src), "the board opens no issue");
 assert.ok(!/GITHUB_TOKEN/.test(src), "the board uses no GitHub token");
-assert.match(src, /path === "\/bugs" && req\.method === "POST"\) return fail\(410, OLD_REPORTS\)/);
-assert.match(src, /const OLD_REPORTS = "Update the app to report bugs\.";/);
+for (const gone of ["/bugs", "/images", "/gems", "/campaign/zones"]) assert.ok(!src.includes(`path === "${gone}"`), gone);
 console.log("bugs.test.mjs: ok");
 
 // 3.2.0 owner: inappropriate words are refused, like usernames - in the title and the typed words, never in the log

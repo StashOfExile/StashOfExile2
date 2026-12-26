@@ -76,149 +76,120 @@
      "key": "ovpc",
      "t": "Price check overlay",
      "src": "roadmap",
-     "in_code": true
+     "in_code": true,
+     "parent": "tracker.quick-settings"
     },
     {
      "key": "read",
      "t": "Read Key",
      "src": "roadmap",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "mapboss",
      "t": "Map Boss",
      "src": "roadmap+helper",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "calc",
      "t": "Calculator",
      "src": "roadmap",
      "in_code": true,
-     "parent": "tracker.on-the-overlay"
+     "parent": "tracker.quick-settings"
     },
     {
      "key": "notes",
      "t": "Notes",
      "src": "roadmap+child page",
      "in_code": true,
-     "parent": "tracker.on-the-overlay"
+     "parent": "tracker.quick-settings"
     },
     {
      "key": "ovrates",
      "t": "Rates on the overlay",
      "src": "roadmap",
      "in_code": true,
-     "parent": "tracker.on-the-overlay"
+     "parent": "tracker.quick-settings"
     },
     {
      "key": "chat",
      "t": "Chat commands",
      "src": "roadmap",
      "in_code": true,
-     "parent": "tracker.on-the-overlay"
+     "parent": "tracker.quick-settings"
     },
     {
      "key": "breaks",
      "t": "Break reminders",
      "src": "roadmap+helper",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "topup",
      "t": "Top Up Reminders",
      "src": "roadmap+helper",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "music",
      "t": "Music Controls",
      "src": "roadmap+helper",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "camp",
      "t": "Campaign Helper",
      "src": "roadmap+heading",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "alerts",
      "t": "Alerts",
      "src": "roadmap",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "remnant",
      "t": "Remnant price tags",
      "src": "roadmap",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "tracker.mapprofit",
      "t": "Map profit",
      "src": "helper",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "tracker.temple",
      "t": "Temple Helper",
      "src": "helper",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "tracker.sekhemas",
      "t": "Trial of the Sekhemas",
      "src": "helper",
      "in_code": true,
-     "parent": "tracker.helpers"
+     "parent": "tracker.helper-options"
     },
     {
      "key": "tracker.linkcatch",
      "t": "Link Catcher",
      "src": "helper",
      "in_code": true,
-     "parent": "tracker.helpers"
-    },
-    {
-     "key": "tracker.helpers",
-     "t": "Helpers",
-     "src": "tab",
-     "in_code": true
-    },
-    {
-     "key": "tracker.on-the-overlay",
-     "t": "On the Overlay",
-     "src": "tab",
-     "in_code": true
-    },
-    {
-     "key": "tracker.layout-and-style",
-     "t": "Layout and Style",
-     "src": "tab",
-     "in_code": true
-    },
-    {
-     "key": "tracker.options",
-     "t": "Options",
-     "src": "tab",
-     "in_code": true
-    },
-    {
-     "key": "tracker.sessions",
-     "t": "Sessions",
-     "src": "tab",
-     "in_code": true
+     "parent": "tracker.helper-options"
     },
     {
      "key": "tracker.session",
@@ -242,18 +213,34 @@
      "parent": "tracker.sessions"
     },
     {
+     "key": "tracker.quick-settings",
+     "t": "Quick settings",
+     "src": "heading",
+     "in_code": true
+    },
+    {
      "key": "tracker.numbers",
      "t": "Numbers",
      "src": "heading",
-     "in_code": true,
-     "parent": "tracker.on-the-overlay"
+     "in_code": true
     },
     {
-     "key": "tracker.tools",
-     "t": "Tools",
+     "key": "tracker.helper-options",
+     "t": "Helper options",
      "src": "heading",
-     "in_code": true,
-     "parent": "tracker.on-the-overlay"
+     "in_code": true
+    },
+    {
+     "key": "tracker.sessions",
+     "t": "Sessions",
+     "src": "heading",
+     "in_code": true
+    },
+    {
+     "key": "tracker.position",
+     "t": "Position",
+     "src": "heading",
+     "in_code": true
     }
    ]
   },
@@ -274,6 +261,12 @@
      "key": "whisper",
      "t": "Trade Whisper Watcher",
      "src": "roadmap",
+     "in_code": true
+    },
+    {
+     "key": "insights",
+     "t": "Market Insights",
+     "src": "roadmap+tab",
      "in_code": true
     },
     {
@@ -345,21 +338,6 @@
     {
      "key": "rates.convert",
      "t": "Convert",
-     "src": "heading",
-     "in_code": true
-    }
-   ]
-  },
-  {
-   "key": "insights",
-   "t": "Market Insights",
-   "g": "Trade",
-   "beta": false,
-   "self": "insights",
-   "features": [
-    {
-     "key": "insights.item",
-     "t": "Item",
      "src": "heading",
      "in_code": true
     }
@@ -529,21 +507,6 @@
      "key": "search.results",
      "t": "Results",
      "src": "heading",
-     "in_code": true
-    }
-   ]
-  },
-  {
-   "key": "ratemods",
-   "t": "Mod Lab",
-   "g": "Codex",
-   "beta": false,
-   "self": "modlab",
-   "features": [
-    {
-     "key": "weights",
-     "t": "Mod weights",
-     "src": "roadmap",
      "in_code": true
     }
    ]
@@ -763,6 +726,20 @@
    "self": "settings",
    "features": [
     {
+     "key": "modlab",
+     "t": "Mod Lab",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
+     "key": "weights",
+     "t": "Mod weights",
+     "src": "roadmap",
+     "in_code": true,
+     "parent": "settings.price-checking"
+    },
+    {
      "key": "setup",
      "t": "Setup",
      "src": "roadmap",
@@ -802,6 +779,12 @@
      "in_code": true
     },
     {
+     "key": "settings.overlay",
+     "t": "Overlay",
+     "src": "settings tab",
+     "in_code": true
+    },
+    {
      "key": "settings.appearance",
      "t": "Appearance",
      "src": "settings tab",
@@ -832,13 +815,6 @@
      "in_code": true
     },
     {
-     "key": "settings.price-checking.listings-to-price-from",
-     "t": "Price checking › Listings to price from",
-     "src": "settings",
-     "in_code": true,
-     "parent": "settings.price-checking"
-    },
-    {
      "key": "settings.price-checking.search-options",
      "t": "Price checking › Search Options",
      "src": "settings",
@@ -846,15 +822,8 @@
      "parent": "settings.price-checking"
     },
     {
-     "key": "settings.price-checking.where-the-price-shows",
-     "t": "Price checking › Where the price shows",
-     "src": "settings",
-     "in_code": true,
-     "parent": "settings.price-checking"
-    },
-    {
-     "key": "settings.price-checking.mods-you-haven-t-rated",
-     "t": "Price checking › Mods you haven't rated",
+     "key": "settings.price-checking.item-pictures",
+     "t": "Price checking › Item pictures",
      "src": "settings",
      "in_code": true,
      "parent": "settings.price-checking"
@@ -867,8 +836,8 @@
      "parent": "settings.price-checking"
     },
     {
-     "key": "settings.price-checking.copy-marker",
-     "t": "Price checking › Copy marker",
+     "key": "settings.price-checking.mods-you-haven-t-rated",
+     "t": "Price checking › Mods you haven't rated",
      "src": "settings",
      "in_code": true,
      "parent": "settings.price-checking"
@@ -904,13 +873,6 @@
     {
      "key": "settings.appearance.theme",
      "t": "Appearance › Theme",
-     "src": "settings",
-     "in_code": true,
-     "parent": "settings.appearance"
-    },
-    {
-     "key": "settings.appearance.overlay",
-     "t": "Appearance › Overlay",
      "src": "settings",
      "in_code": true,
      "parent": "settings.appearance"
@@ -980,7 +942,7 @@
   "checks": "bulk",
   "crafthelper": "craft",
   "drawer": "settings.general.window",
-  "helpers": "tracker.helpers",
+  "helpers": "tracker.helper-options",
   "hotkeys": "settings.keybinds.hotkeys",
   "keys": "settings.keybinds.hotkeys",
   "leaderboards": "lb",
@@ -992,7 +954,6 @@
   "playtime": "play",
   "price_checks": "pc",
   "pricecheck": "pc",
-  "ratemods": "modlab",
   "search": "gs",
   "strat": "money.strat-tracker",
   "theme": "settings.appearance.theme",

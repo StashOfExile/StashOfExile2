@@ -154,6 +154,8 @@ def main(argv):
             league_watch.post(text)
         else:
             print("Nothing to say today.")
+        import mod_watch                       # mods the trade site's list doesn't have, in the same daily step of the job
+        mod_watch.run(True)
         return 0
     print(f"Newest game version in the app: {newest}")
     for name, (kept, src, _k) in FILES.items():

@@ -69,16 +69,16 @@ class Build(unittest.TestCase):
             self.assertIn("settings." + B.slug(tab), feats, tab)
         self.assertNotIn("parent", feats["about"])
         self.assertEqual(feats["settings.advanced.game-log"]["parent"], "settings.advanced")
-        self.assertEqual(feats["settings.price-checking.copy-marker"]["parent"], "settings.price-checking")
+        self.assertEqual(feats["settings.price-checking.search-options"]["parent"], "settings.price-checking")
         self.assertEqual(feats["setup"]["parent"], "settings.features")
         self.assertNotIn("parent", feats["settings.advanced"])
 
     def test_overlay_parts_sit_under_their_tab(self):
         feats = {f["key"]: f for f in self.pages["tracker"]["features"]}
-        self.assertEqual(feats["tracker.temple"]["parent"], "tracker.helpers")
-        self.assertEqual(feats["breaks"]["parent"], "tracker.helpers")
+        self.assertEqual(feats["tracker.temple"]["parent"], "tracker.helper-options")
+        self.assertEqual(feats["breaks"]["parent"], "tracker.helper-options")
         self.assertEqual(feats["tracker.leaderboard"]["parent"], "tracker.sessions")
-        self.assertEqual(feats["tracker.numbers"]["parent"], "tracker.on-the-overlay")
+        self.assertEqual(feats["notes"]["parent"], "tracker.quick-settings")
 
     def test_every_parent_is_a_feature_of_the_same_page(self):
         self.assertEqual(C.map_problems(self.m), [])

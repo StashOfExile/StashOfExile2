@@ -12,7 +12,7 @@ class MusicPage:
     """Mixed into App."""
 
     def music_wanted(self):
-        """Its switch (Overlay › Helpers) is on, and the Overlay feature."""
+        """Its switch (Quick settings) is on, and the Overlay feature."""
         from . import features as FEAT
         return bool(MU.cfg().get("on")) and FEAT.on("overlay")
 
@@ -29,7 +29,7 @@ class MusicPage:
             v.set(bool(on))
 
     def music_open(self):
-        """Overlay › Helpers' Open: on, and its window in front (3.0.6 audit: when it was on already, Open did nothing)."""
+        """Quick settings' Open: on, and its window in front (3.0.6 audit: when it was on already, Open did nothing)."""
         self.music_set(True)
         w = getattr(self, "mu_win", None)
         try:

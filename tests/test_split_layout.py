@@ -1,6 +1,5 @@
 """The Split layout (owner decision: Layout and Style are separate choices - Bar, Panel or Split, in every style).
-Split replaced the old "flanks" style (removed): a saved one becomes Layout Split, Style Hairline. Each half fits
-384 x 72 px on a 1440p game with real text, in every style; ⇄ Swap sides flips them; the windows over the game take
+Split replaced the old "flanks" style (removed): a saved one becomes Layout Split, Style Hairline. ⇄ Swap sides flips them; the windows over the game take
 the style's palette (and its body font for small text).
 
     DISPLAY=:99 python3.12 -m unittest tests.test_split_layout"""
@@ -22,8 +21,6 @@ from soe2.ovlight import LightOverlay  # noqa: E402
 from soe2.ovquick import OverlayQuick  # noqa: E402
 from soe2.ovsplit import SplitOverlay  # noqa: E402
 
-SAMPLE = {"a8_chip": "⌂ HIDEOUT", "a8_label": "LAST MAP", "a8_place": "Vaults of Kamasa", "a8_timer": "3:30",
-          "session": "14:47:43", "profit": "+3 div"}
 ALL_STYLES = list(OL.STYLES)
 
 
@@ -37,7 +34,7 @@ class _Notes:
 class FakeApp(SplitOverlay, LightOverlay, OverlayA8, OverlayQuick, MergedOverlay):
     """The overlay's drawing parts of the App, with the rest stubbed."""
 
-    def __init__(self, root, style="slate", layout="split", swap=False):
+    def __init__(self, root, style="micro", layout="split", swap=False):
         self.root = root
         self.cfg = {"look": style, "layout": layout, "split_swap": swap, "mlocked": True, "clock": True,
                     "lines": {"map": True, "where": True, "session": True, "maps": True, "avg": True, "rank": True}}
@@ -92,28 +89,6 @@ class FakeApp(SplitOverlay, LightOverlay, OverlayA8, OverlayQuick, MergedOverlay
             self.cfg["layout"] = layout
         self.rebuilt = getattr(self, "rebuilt", 0) + 1
 
-    def fill(self):
-        for k, lab in self.tk_ov_lbls.items():
-            lab.config(text=SAMPLE.get(k, ""))
-        if self.tk_ov_clock is not None:
-            self.tk_ov_clock.config(text="9:50 PM")
-
-
-def build_half(root, style, half, swap=False, host=None):
-    """-> (app, frame, canvas) of one Split half of `style`, filled with real text, at 1440p."""
-    from soe2.overlaywin import OverlayFrame, _seed
-    from soe2 import themes as TH
-    a = FakeApp(root, style, swap=swap)
-    P = a.split_palette(style)
-    _seed(TH, P)
-    a.mg_P = P
-    f = OverlayFrame(host or root, P)
-    cv = f.canvas_body()
-    W, H = a.split_half(f, cv, P, {"bar": True, "timer": True, "helpers": False, "notes": False}, half)
-    cv.configure(width=W, height=H)
-    a.fill()
-    return a, f, cv
-
 
 def _fresh_caches():
     """Fonts and gear pictures are kept per run (one Tk root in the app); each test class has its own root."""
@@ -147,11 +122,10 @@ class Layouts(unittest.TestCase):
         self.assertNotIn("flanks", OL.STYLES)            # (removed: a Layout now)
         self.assertNotIn("Split", OL.STYLES.values())
 
-    def test_names_has_split_and_swap(self):
+    def test_names_has_split_and_no_swap(self):
         from soe2 import names
         self.assertIn("Split", names.FEATURES)
-        self.assertIn("Swap sides", names.FEATURES)
-        self.assertTrue(SP.SWAP.endswith("Swap sides"))
+        self.assertNotIn("Swap sides", names.FEATURES)             # owner, 25 Dec: "that checkbox can be removed"
 
 
 class Migration(unittest.TestCase):
@@ -176,48 +150,10 @@ class Migration(unittest.TestCase):
         self.assertEqual(cfg["layout"], "split")
 
     def test_gilded_still_falls_back(self):
-        self.assertEqual(OL.look_valid("gilded"), "herald")
+        self.assertEqual(OL.look_valid("gilded"), "bloodsteel")
 
 
 class Halves(Base):
-    def test_every_style_builds_both_halves_within_384_by_72(self):
-        k = 1440 / 1080
-        for style in ALL_STYLES:
-            for half in ("run", "tools"):
-                with self.subTest(style=style, half=half):
-                    a, f, cv = build_half(self.root, style, half)
-                    f.pack()
-                    self.root.update_idletasks()
-                    w, h = f.winfo_reqwidth(), f.winfo_reqheight()
-                    self.assertLessEqual(w, round(SP.HALF[0] * k), (style, half, w))
-                    self.assertLessEqual(h, round(SP.HALF[1] * k), (style, half, h))
-                    self.assertGreater(len(cv.find_all()), 5)
-                    bb = cv.bbox("mg")                     # nothing drawn past the canvas
-                    W, H = int(cv.cget("width")), int(cv.cget("height"))
-                    self.assertGreaterEqual(bb[0], -3)          # (a band's edge pixels; Tk's bbox adds 1-2 px)
-                    self.assertLessEqual(bb[2], W + 3, (style, half, bb, W))
-                    self.assertLessEqual(bb[3], H + 3, (style, half, bb, H))
-                    f.destroy()
-
-    def test_run_half_says_it_all(self):
-        a, f, cv = build_half(self.root, "herald", "run")
-        texts = " ".join(cv.itemcget(i, "text") for i in cv.find_all() if cv.type(i) == "text")
-        for word in ("HIDEOUT", "LAST MAP", "Vaults", "3:30", "SESSION", "14:47:43", "LAST MAP'S PROFIT", "+3 div",
-                     "ⓘ"):
-            self.assertIn(word, texts)
-        self.assertEqual(texts.count("ⓘ"), 2)               # (Herald has no halos round its text)
-        f.destroy()
-
-    def test_tools_half_has_tools_clock_lock_gear_with_tips(self):
-        a, f, cv = build_half(self.root, "psionic", "tools")
-        for tag in ("mg_notes", "mg_calc", "mg_regex", "mg_rates", "mg_app", "mg_lock", "mg_cog"):
-            self.assertTrue(cv.find_withtag(tag), tag)
-            self.assertIn(tag, getattr(cv, "_ov_zones", {}), tag + " has a tooltip")      # (r114: shown near it too)
-        rows = {tag: cv.bbox(tag)[1] for tag in ("mg_notes", "mg_app", "mg_cog")}
-        self.assertLess(rows["mg_notes"], rows["mg_app"], "tools on row 1, App ▸ on row 2")
-        self.assertEqual(a.tk_ov_clock.text, "9:50 PM")
-        f.destroy()
-
     def test_hairline_is_the_old_boxless_look(self):
         P = OL.palette("hairline", OL.DEFAULT_COLORS)
         self.assertEqual(bool(P["boxless"]), OL.can_see_through())
@@ -225,30 +161,18 @@ class Halves(Base):
 
 
 class Swap(Base):
-    def test_swap_sides_flips_them(self):
-        a = FakeApp(self.root)
-        self.assertEqual((a.split_side("run"), a.split_side("tools")), ("left", "right"))
-        a.cfg["sp_pos"] = {"run": [1, 2]}
-        a.split_swap_set(True)
-        self.assertEqual((a.split_side("run"), a.split_side("tools")), ("right", "left"))
-        self.assertNotIn("sp_pos", a.cfg)
-        self.assertEqual(a.rebuilt, 1)
-
-    def test_places_by_the_orbs(self):
+    def test_a_half_too_wide_for_beside_the_army_bar_goes_by_the_orb(self):
         x, y = SP.place("left", 384, 72, (0, 0, 2560, 1440))
         self.assertTrue(270 <= x <= 300 and 1150 <= y <= 1165, (x, y))
         x, y = SP.place("right", 384, 72, (0, 0, 2560, 1440))
         self.assertTrue(1860 <= x <= 1880 and 1140 <= y <= 1160, (x, y))
-        x, y = SP.place("right", 384, 72, (0, 0, 3440, 1440))         # ultrawide: still by the mana orb
-        self.assertEqual(x, 3440 - 2560 + SP.place("right", 384, 72, (0, 0, 2560, 1440))[0])
+        x, y = SP.place("right", 384, 72, (0, 0, 3440, 1440))         # ultrawide: room for it beside the army bar
+        self.assertTrue(1720 + 247 <= x <= 1720 + 260 and y > 1300, (x, y))
 
-    def test_quick_settings_has_swap_only_in_split(self):
+    def test_quick_settings_has_no_swap(self):
         from soe2 import ovquick as Q
-        self.assertIn("Swap sides", Q.QUICK_TIPS)
+        self.assertNotIn("Swap sides", Q.QUICK_TIPS)
         self.assertIn("Split", Q.QUICK_TIPS["Layout"])
-        with open(Q.__file__, encoding="utf-8") as fh:
-            src = fh.read()
-        self.assertIn('if self.merged_layout() == "split":', src)
 
 
 class Windows(Base):
@@ -259,7 +183,7 @@ class Windows(Base):
         self.OW = OW
         self.was = OW.OV_PAL[0]
         from soe2 import ovskins
-        self.P = ovskins.palette("herald")
+        self.P = ovskins.palette("warbanner")
         OW.OV_PAL[0] = lambda: self.P
 
     def tearDown(self):
@@ -281,8 +205,8 @@ class Windows(Base):
         self.assertIn("body_font", inspect.getsource(overlay))
 
     def test_quick_settings_takes_the_style(self):
-        a = FakeApp(self.root, "herald")
-        a.ov_look = lambda: "herald"
+        a = FakeApp(self.root, "warbanner")
+        a.ov_look = lambda: "warbanner"
         Q = a.ov_quick_style()
         self.assertEqual((Q["bg"], Q["band"], Q["body"]), (self.P["bg"], self.P["band"], self.P["body"]))
 

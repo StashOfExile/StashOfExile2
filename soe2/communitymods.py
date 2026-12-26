@@ -1,7 +1,7 @@
 """The community Mod book (2.31.0): players' Mod Book ratings and map ranks, pooled.
 
 Once an hour (and when the app closes) the app sends the Community board the Mod book rules you set (High / Normal /
-Ignore count as your vote), your map ranks, campaign zones and unrecognized mod lines. 3.4.1 owner (compliance): no
+Ignore count as your vote), your map ranks and unrecognized mod lines. Campaign zones: not shared (owner, 25 Dec 2026). 3.4.1 owner (compliance): no
 prices from trade-site searches are sent or pooled any more - the board would be redistributing a dataset built from
 GGG's website (Terms of Use 7.1, 7.6). 2.69.1: off until you say yes - the first run asks (Settings › General › Community data sharing,
 "share_prices"; "share_asked" once answered). The same switch covers putting strats on the Money Makers board.
@@ -28,20 +28,20 @@ _lock = threading.Lock()
 # FINAL_LINES_V2 (owner, 2026-11-30). Best times need Community data sharing, a community name and Leaderboard times
 # (leaderboard.sharing_on: "lb_share", off until you tick it), so the lines name that box.
 SHARE_LINE = ("About once an hour, sends the StashOfExile2 community server your Mod "
-              "Book ratings, map ranks, campaign zones missing from the built-in guide, and unrecognized mod lines. "
+              "Book ratings, map ranks and unrecognized mod lines. "
               "With a community name and Leaderboard times on, it also sends your best times, with class, level and "
               "deaths. Each send carries a random install ID, never your name, character or account. Turn it off any "
               "time in Settings › Privacy & community.")
 # r97 (owner): Settings › Privacy & community is where you already are, so its line drops the "Turn it off" sentence
 SHARE_LINE_HERE = SHARE_LINE.replace(" Turn it off any time in Settings › Privacy & community.", "")
-SHARE_TITLE = "Share ratings, map ranks, new zones and unrecognized mod lines with the community?"
+SHARE_TITLE = "Share ratings, map ranks and unrecognized mod lines with the community?"
 # Settings › Data sharing and Setup's last page: every box, Leaderboard times included, is off until you tick it
 # (owner's line; an install from before keeps Leaderboard times on: migrations.lb_share_kept_340).
 SHARE_SUB_SETTINGS = ("Each box is off until you tick it. Nothing is sold or used for ads. You get shared ratings and "
                       "map ranks either way.")
 ON_SAY = "Community data sharing is on. You can turn it off any time in Settings › Privacy & community."
 OFF_SAY = "Community data sharing is off. Nothing more is sent. You still get shared ratings and map ranks."
-SHORT = ("Ratings, map ranks, new zones, unrecognized mod lines and, with a community name and Leaderboard "
+SHORT = ("Ratings, map ranks, unrecognized mod lines and, with a community name and Leaderboard "
          "times on, best times, about once an hour, with a random install ID. Never your name, character or account.")
 
 # 2.69.1: what "Community data sharing" sends - said the same way in Settings and in the first-run question
@@ -55,8 +55,6 @@ DETAILS = (
     ("Your map ranks", "the rank you gave a map", "the community map ranks"),
     ("Your best times", "map, boss, trial and act times with your class, level, deaths and league - under your "
      "community name, never your character's", "the Leaderboards, which you can turn off on their own"),
-    ("Campaign zones the guide doesn't know", "the zone's name, its act and level", "the next update of the campaign "
-     "guide"),
     ("Unrecognized mod lines", "the wording only, numbers as #, and the item's base type like Solar Amulet",
      "fixing them in the next update"),
     ("Strats you upload yourself", "only when you press Upload / Post - with rates in div per hour, never your totals",
@@ -96,7 +94,7 @@ def install_key():
 
 def leave(call=None):
     """Leave and delete my data, for this install: what it shared stays on the board, cut loose from it (prices, Mod
-    Book ratings, map ranks, campaign zones, unrecognized mod lines); its Count me ID and error reports go.
+    Book ratings, map ranks, unrecognized mod lines, and campaign zones an older version sent); its Count me ID and error reports go.
     Then this PC gets new ids, so nothing sent later links back. -> (ok, d)"""
     if not B.configured():
         return False, "The community board isn't set up."
@@ -125,8 +123,7 @@ def sent_state():
 
 # 2.121.1 (feedback: send unmatched_mods.txt to the cloud in a way that needs no input from anyone): the mod lines
 # your price checks couldn't match ride on the same switch and the same hourly batch - no new option. Only the wording
-# with every number as #, and the base type; never the item's name, never a note. The board publishes a line once
-# two installs sent it (GET /mods/unmatched). n20261130zi: admins see
+# with every number as #, and the base type; never the item's name, never a note. n20261130zi: admins see
 # the lines 3 or more installs sent on a read-only Review list; nothing matches them by itself.
 _UM_OK = re.compile(r"^[\w #%+\-.,'():/]{3,100}$")
 _UM_BASE = re.compile(r"^[\w ',.\-]{1,60}$")
@@ -177,17 +174,11 @@ def vote_changes(rules, before):
 
 def drop_waiting():
     """d11 (owner, 2026-11-30): sharing turned off or back on - what was seen before now is never sent. Unrecognized
-    mod lines and campaign zones collected so far are marked as handled, so turning sharing back on
+    mod lines collected so far are marked as handled, so turning sharing back on
     sends only what is seen after that. Ratings and ranks are your current choices and are sent as they stand."""
     st = sent_state()
     st["unmatched"] = (list(st.get("unmatched") or []) + [u["text"] for u in unmatched_unsent(st, limit=10000)])[-2000:]
     save_json(SENT, st)
-    try:
-        from . import campaign as CP
-        CP.pooled(CP.to_pool())
-    except Exception:
-        from . import buglog
-        buglog.caught()
 
 
 def push(market, rules, call=None):
@@ -205,20 +196,17 @@ def push(market, rules, call=None):
     before = st.get("maps", {})
     maps = [{"name": k, "rank": v} for k, v in mine_maps.items() if before.get(k) != v]
     maps += [{"name": k, "rank": None} for k in before if k not in mine_maps]
-    from . import campaign as CP                          # 2.77.0: campaign zones the guide pack didn't know
-    zones = CP.to_pool()
     unmatched = unmatched_unsent(st)                      # 2.121.1
-    if not votes and not maps and not zones and not unmatched:
+    if not votes and not maps and not unmatched:
         return True, 0
     ok, d = (call or B.call)("POST", "/mods/batch", body={"cid": cid(), "key": install_key(), "league": league,
-                                                         "votes": votes, "maps": maps[:400], "zones": zones,
+                                                         "votes": votes, "maps": maps[:400],
                                                          "unmatched": unmatched})
     if not ok:
         if "too soon" not in str(d):                      # 3.3.0: a refused send is written down, never silent
             from . import buglog
             buglog.record("net", "community data send", str(d)[:200])
         return False, d
-    CP.pooled(zones)
     st["pushed"] = time.time()
     st["votes"] = {k: v for k, v in dict(rules).items() if v in ("high", "normal", "ignore")}
     st["maps"] = dict(mine_maps)
@@ -278,16 +266,18 @@ def pull(call=None):
     if not B.configured():
         return False, "off"
     league = SETTINGS.get("league") or ""
-    ok, s = (call or B.call)("GET", "/mods/stats", {"league": league})
-    if not ok:
-        return False, s
     ok2, r = (call or B.call)("GET", "/mods/ratings")
+    if not ok2:
+        return False, r
     ok3, mp = (call or B.call)("GET", "/maps/ratings")
+    ok, s = (call or B.call)("GET", "/usage/count")           # owner, 25 Dec 2026: how many share is in the one count
+    was = cached()
+    s = s if ok and isinstance(s, dict) and "players" in s else was
     num = lambda x: x if isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < 1e9 else 0   # noqa: E731
     d = {"league": league, "players": num(s.get("players", 0)),
          "active": num(s.get("active")) if s.get("active") is not None else None,
-         "ratings": safe_rows(r.get("ratings", [])) if ok2 else cached().get("ratings", []),
-         "maps": safe_rows(mp.get("maps", [])) if ok3 else cached().get("maps", []), "ts": time.time()}
+         "ratings": safe_rows(r.get("ratings", [])),
+         "maps": safe_rows(mp.get("maps", [])) if ok3 else was.get("maps", []), "ts": time.time()}
     save_json(FILE, d)
     return True, d
 

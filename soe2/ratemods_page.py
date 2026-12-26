@@ -423,18 +423,28 @@ class RateModsPage:
             self.rm_pick(last if last in sets else next(iter(sets)))
         else:
             self.rm_load(keep=True)
-        try:
-            self.rm_page.focus_set()
-        except (AttributeError, tk.TclError):
-            pass
+
+    def rm_in_settings(self):
+        """Owner, 25 Dec 2026: Mod Lab sits in Settings › Price checking with "Mods you haven't rated". Built the first time
+        that tab shows; its counts are worked out again each time."""
+        host = getattr(self, "rm_host", None)
+        if host is None:
+            return
+        host.configure(height=max(520, self.settings_pages["Price checking"][0].canvas.winfo_height() - 140))
+        if getattr(self, "rm_page", None) is None:
+            self.build_ratemods_page(host)
+        self.rm_on_show()
 
     def rm_open(self, set_name=None):
-        """Mods › Rate Mods (set_name: straight to that set - the Mod Book's button)."""
-        if getattr(self, "rm_page", None) is None:
-            return None
-        self.shell.open("ratemods")
+        """Settings › Price checking › Mod Lab (set_name: straight to that set - the Mod Book's button)."""
+        self.rm_in_settings()
+        self.settings_open("Price checking", "modlab")
         if set_name:
             self.rm_pick(set_name)
+        try:
+            self.rm_page.focus_set()                         # (its letter keys)
+        except tk.TclError:
+            pass
         return self.rm_page
 
     def _rm_recount_all(self):
@@ -1287,7 +1297,7 @@ class RateModsPage:
         self._rm_roll_changed(key)
 
     def _rm_roll_changed(self, key):
-        """By roll changed: the items you priced are marked Rating changed (Bulk Pricing prices them again on Re-price)."""
+        """By roll changed: the items you priced show it."""
         affected = []
         for rid, rec in self.records.items():
             hit = False
@@ -1299,7 +1309,7 @@ class RateModsPage:
                 affected.append(rid)
         if affected:
             try:
-                self.rating_changed(affected)          # (marked Rating changed - Re-price N items searches them)
+                self.rating_changed(affected)
             except Exception:
                 buglog.caught()
         self.rm_cardcv.later(0)
@@ -1958,7 +1968,7 @@ class RateModsPage:
             b = ttk.Button(row, text=label, style=style, command=lambda k=k: pick(k))
             b.pack(side="left", padx=4)
             self.rm_ask_btns[k] = b
-        tk.Label(box, text="Not now asks once more in a few days. Either way, it's always in Codex › Mod Lab.",
+        tk.Label(box, text="Not now asks once more in a few days. Either way, it's always in Settings › Price checking.",
                  bg=P2, fg=C["muted"], font=("Segoe UI", 9), wraplength=440, justify="center").pack(pady=(12, 0))
         w.protocol("WM_DELETE_WINDOW", lambda: pick("not_now"))
         self.rm_ask_pick = pick

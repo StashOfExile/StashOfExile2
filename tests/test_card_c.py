@@ -46,8 +46,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(MD.value_range({"lo": 5, "hi": 5}), "")
 
     def test_strips(self):
-        self.assertEqual([pcpop.strip_of({"kind": k}) for k in ("Implicit", "Prefix", "Suffix", "Unique", "Total")],
-                         [0, 1, 2, 3, 4])
+        self.assertEqual([pcpop.strip_of({"kind": k}) for k in ("Implicit", "Rune", "Prefix", "Suffix", "Unique", "Total")],
+                         [0, 0, 1, 2, 3, 4])
         self.assertEqual(pcpop.strip_of({"kind": "Explicit", "skill": "Burning Effigy"}), 0,
                          "r214 owner: Grants Skill sits under Implicit, never Mods Searched")
 
@@ -62,14 +62,14 @@ class Card(unittest.TestCase):
         texts = [t for _i, t in TY.canvas_texts(p)] + [lb.cget("text") for lb in labels(p.pp_tail)]
         self.assertIn("PREFIXES", texts)
         self.assertIn("SUFFIXES", texts)
-        self.assertTrue(any(t.endswith(" mods") or " mods, " in t for t in texts), "the mod count")
+        self.assertTrue(any(" mods" in t for t in texts), "the mod count")
         rng = [t for t in texts if "–" in t and t.replace("–", "").replace(".", "").isdigit()]
         self.assertTrue(rng, "a tier range beside a value")
         self.assertTrue(any(t.startswith("✓ Can be modified") or t.startswith("✕ ") for t in texts))
         for w in ("Listed within", "Price in", "Listings"):
             self.assertIn(w, texts)
         self.assertIn(p.pp_card.refs["opts_slot"].master.master, (p.pp_tail,), "options fixed above the buttons")
-        self.assertIn("▾ BASE AND PROPERTIES", texts)
+        self.assertIn("▾ BASE, PROPERTIES, AND FLAGS", texts)
         self.assertEqual(set(p.pp_opts), {"listed", "currency", "status"})
 
     def test_a_pick_marks_changed_without_a_rebuild(self):

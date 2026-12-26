@@ -164,6 +164,62 @@ class GameAsk(unittest.TestCase):
         self.assertEqual(self.buttons()[0], ("End session", "Primary.TButton"))
         self.assertEqual(self.buttons()[1][0], "Resume")
 
+    def test_a_new_session_does_not_start_in_the_old_map_while_the_game_is_closed(self):
+        a = self.app
+        a.tk_last_area, a.tk_last_scene = ("area", 900.0, {"name": "Bluff"}), None
+        self.closed()
+        with mock.patch.object(a, "tk_sessions"), mock.patch.object(a, "tracker_fill_history"), \
+                mock.patch.object(a, "tracker_overlay_show"), mock.patch.object(a, "tracker_open_log"):
+            a.tracker_game_new()
+        self.assertEqual(a.tk_session.maps, [])
+        self.assertIsNone(a.tk_last_area)
+
+    def ask(self, toast=False):
+        """The question about a kept session. -> {button: what it does}, from the page's strip or the card."""
+        a, got = self.app, []
+        self.s = a.tk_session = type(self.s)(now=time.time() - 100)
+        self.s.pause(time.time() - 40)
+        a.tk_game = None
+        with mock.patch.object(a, "app_toast", lambda text, *b, actions=(), **k: got.append(dict(actions))):
+            a.tracker_game_ask(seen=False)
+        return got[0] if toast else {w.cget("text"): w.invoke for w in a.tk_strip_btns.winfo_children()}
+
+    def test_the_three_buttons(self):
+        """Owner, 24 Dec 2026: "3rd button option, start new session, and behave accordingly."."""
+        a = self.app
+        for toast in (False, True):
+            with self.subTest(card=toast), mock.patch.object(a, "tk_sessions") as kept, \
+                    mock.patch.object(a, "tracker_fill_history"), mock.patch.object(a, "tracker_overlay_show"):
+                self.assertEqual(list(self.ask(toast)), ["End session", "Resume", "Start new session"])
+                old = self.s
+                self.ask(toast)["End session"]()
+                old = self.s
+                kept.add.assert_called_once_with(old)
+                self.assertIsNotNone(old.ended)
+                self.assertIs(a.tk_session, old)
+                kept.add.reset_mock()
+
+                self.ask(toast)["Resume"]()
+                kept.add.assert_not_called()
+                self.assertIsNone(self.s.ended)
+                self.assertIsNone(self.s.paused_at)
+                self.assertIs(a.tk_session, self.s)
+
+                self.ask(toast)["Start new session"]()
+                kept.add.assert_called_once_with(self.s)
+                self.assertIsNotNone(self.s.ended, "the old one is ended")
+                self.assertAlmostEqual(self.s.elapsed(), 60, delta=2, msg="and the paused time isn't counted")
+                new = a.tk_session
+                self.assertIsNot(new, self.s)
+                self.assertIsNone(new.ended)
+                self.assertIsNone(new.paused_at)
+                self.assertLess(new.elapsed(), 5)
+                self.assertEqual(a.tk_strip.winfo_manager(), "", "nothing left to answer")
+                self.assertIsNone(a.tk_game_ask_job)
+                self.assertEqual(a.tk_pause_btn.cget("text"), "Pause")
+                self.assertEqual(a.tk_start_btn.cget("text"), "Stop")
+                self.assertEqual(a.tracker_game_watch(now=time.time() + 500, is_open=False), "waiting", "and not asked again")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,6 +15,7 @@ thin round scroll bar that stays quiet until the mouse is on it. Tk has no borde
   caps placed over the frame's corners - opaque pictures, so nothing is blended while the page moves.
 - Windows over the app (tooltips, toasts): Windows 11 rounds them itself (DWM); elsewhere they stay square.
 Without Pillow everything stays as it was (polygons, square faces)."""
+import itertools
 import os
 import sys
 import tkinter as tk
@@ -1217,8 +1218,27 @@ def _hide_caps():
     M._soe2_caps_hidden = True
 
 
+def _own_names():
+    """Tkinter names a callback by its memory address. A closed window can leave a timer waiting, and a new callback at
+    the same address got its name: the old timer then ran the new button's action. A count makes every name its own."""
+    M = tk.Misc
+    if M.__dict__.get("_soe2_own_names"):
+        return
+    o_register = M._register
+    count = itertools.count(1)
+
+    def _register(self, func, subst=None, needcleanup=1):
+        def call(*args):
+            return func(*args)
+        call.__name__ = f"{getattr(func, '__name__', '')}_{next(count)}"
+        return o_register(self, call, subst, needcleanup)
+    M._register = M.register = _register
+    M._soe2_own_names = True
+
+
 def install():
-    """At start-up (style.setup_style): the canvas calls and the frame caps."""
+    """At start-up (style.setup_style): callback names, the canvas calls and the frame caps."""
+    _own_names()
     if pil() is None:
         return False
     _install()
