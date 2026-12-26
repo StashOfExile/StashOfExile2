@@ -456,7 +456,7 @@ class Bloodsteel:
             p.spot("fr_session", L, y2 + 6, R, y2 + 44)
         for i, n in enumerate(tools):
             x, y = 56 + (i % 4) * 60, y3 + 8 + (i // 4) * 58
-            p.text(x, y + 45, TOOLS[n][0], self.BODY, 12, self.GLOW if n in d["on"] else self.SOFT, "center", room=56)
+            p.text(x, y + 45, TOOLS[n][0], self.BODY, 12, self.GLOW if n in d["on"] else self.SOFT, "center", room=58)
             p.spot("mg_" + n, x - 28, y, x + 28, y + 53)
         p.text(W / 2, H - 26, d["button"], self.FAM, 14, self.TEXT, "center", bold=True, room=W - 70)
         p.spot("fr_play", 26, H - 42, W - 26, H - 10)
