@@ -14,6 +14,7 @@ every caller checks sys.platform first. See linux/README.md.
   Lutris prefixes for the standalone client.
 
 When nothing can tell: game_active() is False, game_open() is True (don't block anything) and game_rect() is None."""
+import contextlib
 import json
 import os
 import re
@@ -313,7 +314,7 @@ def _xcall(fn, default=None):
 
 # ---- click-through: an empty input area, X Shape extension through libXext; X11 and XWayland, Tk's own windows
 _XS = {"lib": None, "x11": None, "dpy": None, "tried": False}
-SHAPE_INPUT, SHAPE_SET = 2, 0
+SHAPE_BOUNDING, SHAPE_INPUT, SHAPE_SET = 0, 2, 0
 
 
 def _xshape():
@@ -349,6 +350,24 @@ def _xshape():
         return None
 
 
+@contextlib.contextmanager
+def _no_exit(x11, dpy):
+    """What is sent for a window in here is finished before it ends. Tk may have closed that window already, over its own
+    connection: X then answers BadWindow, and Xlib's own answer to that ends the whole app. Here it is passed over."""
+    import ctypes
+    quiet = _XS.get("quiet")
+    if quiet is None:
+        quiet = _XS["quiet"] = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)(lambda _d, _e: 0)
+        x11.XSetErrorHandler.restype, x11.XSetErrorHandler.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+        x11.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    was = x11.XSetErrorHandler(ctypes.cast(quiet, ctypes.c_void_p))
+    try:
+        yield
+        x11.XSync(dpy, 0)
+    finally:
+        x11.XSetErrorHandler(was)
+
+
 def x_click_through(wid, on):
     """Window wid, Tk's wm_frame of an Overlay window: on, no input area, so clicks reach the window under it; off,
     its whole area again. -> True when it was set."""
@@ -356,12 +375,26 @@ def x_click_through(wid, on):
     if xs is None or not wid:
         return False
     ext, x11, dpy = xs
-    with _XLOCK:
+    with _XLOCK, _no_exit(x11, dpy):
         if on:
             ext.XShapeCombineRectangles(dpy, wid, SHAPE_INPUT, 0, 0, None, 0, SHAPE_SET, 0)
         else:
             ext.XShapeCombineMask(dpy, wid, SHAPE_INPUT, 0, 0, 0, SHAPE_SET)     # no mask: the default area
-        x11.XFlush(dpy)
+    return True
+
+
+def x_region(wid, rects):
+    """Window wid shows only in these rectangles, (left, top, right, bottom) each; the rest of it isn't there. -> True
+    when it was set."""
+    xs = _xshape()
+    if xs is None or not wid:
+        return False
+    import ctypes
+    ext, x11, dpy = xs
+    flat = [v for x0, y0, x1, y1 in rects for v in (int(x0), int(y0), int(x1 - x0), int(y1 - y0))]
+    area = (ctypes.c_short * len(flat))(*flat)           # (XRectangle: x, y, width, height, 16 bits each)
+    with _XLOCK, _no_exit(x11, dpy):
+        ext.XShapeCombineRectangles(dpy, wid, SHAPE_BOUNDING, 0, 0, ctypes.byref(area), len(rects), SHAPE_SET, 0)
     return True
 
 
@@ -373,7 +406,7 @@ def x_input_rects(wid):
     import ctypes
     ext, x11, dpy = xs
     n, order = ctypes.c_int(0), ctypes.c_int(0)
-    with _XLOCK:
+    with _XLOCK, _no_exit(x11, dpy):
         p = ext.XShapeGetRectangles(dpy, wid, SHAPE_INPUT, ctypes.byref(n), ctypes.byref(order))
         if p:
             x11.XFree(p)

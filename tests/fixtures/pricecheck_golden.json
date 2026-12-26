@@ -451,6 +451,9 @@
    {
     "group": "explicit",
     "hi": 4,
+    "ids": [
+     "explicit.stat_210067635"
+    ],
     "impact": "high",
     "kind": "Prefix",
     "lo": 2,
@@ -467,6 +470,9 @@
    {
     "group": "explicit",
     "hi": 10,
+    "ids": [
+     "explicit.stat_3759663284"
+    ],
     "impact": "high",
     "kind": "Suffix",
     "lo": 5,
@@ -487,15 +493,15 @@
     "count_min": null,
     "filters": [
      {
-      "id": "explicit.stat_3759663284",
-      "value": {
-       "min": 7
-      }
-     },
-     {
       "id": "explicit.stat_210067635",
       "value": {
        "min": 3
+      }
+     },
+     {
+      "id": "explicit.stat_3759663284",
+      "value": {
+       "min": 7
       }
      }
     ]
@@ -813,6 +819,9 @@
    {
     "group": "explicit",
     "hi": 100,
+    "ids": [
+     "explicit.stat_267210597"
+    ],
     "impact": "ignore",
     "kind": "Suffix",
     "lo": 70,
@@ -938,6 +947,9 @@
    {
     "group": "explicit",
     "hi": 12,
+    "ids": [
+     "explicit.stat_3917489142"
+    ],
     "impact": "high",
     "kind": "Prefix",
     "lo": 8,
@@ -2462,6 +2474,22 @@
     "value": 58
    },
    {
+    "group": "pseudo",
+    "ids": [
+     "pseudo.pseudo_total_life"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "min_max": {
+     "min": 99
+    },
+    "note": "2 mods add up to this total maximum Life",
+    "shown": "+110 total maximum Life",
+    "sid": "pseudo.pseudo_total_life",
+    "text": "# total maximum Life",
+    "value": 110
+   },
+   {
     "covered": "socketed rune: can be swapped",
     "group": "rune",
     "ids": [
@@ -2537,23 +2565,44 @@
     "value": 40
    },
    {
+    "covered": "counted in the total maximum Life",
     "group": "explicit",
-    "hi": 115,
+    "hi": 31,
     "ids": [
      "explicit.stat_3299347043"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Prefix",
-    "lo": 96,
+    "lo": 26,
     "min_max": {
-     "min": 99
+     "min": 27
     },
-    "note": "two mods add up (30 + 80): searched as one line, like the trade site",
-    "shown": "+110 to maximum Life  (30 + 80)",
+    "note": "counted in the total maximum Life",
+    "shown": "+30 to maximum Life",
     "sid": "explicit.stat_3299347043",
     "text": "+30(26-31) to maximum Life",
     "tier": "2",
-    "value": 110
+    "value": 30
+   },
+   {
+    "covered": "counted in the total maximum Life",
+    "group": "explicit",
+    "hi": 84,
+    "ids": [
+     "explicit.stat_3299347043"
+    ],
+    "impact": "ignore",
+    "kind": "Prefix",
+    "lo": 70,
+    "min_max": {
+     "min": 72
+    },
+    "note": "counted in the total maximum Life",
+    "shown": "+80 to maximum Life",
+    "sid": "explicit.stat_3299347043",
+    "text": "+80(70-84) to maximum Life",
+    "tier": "4",
+    "value": 80
    },
    {
     "covered": "counted in the total Elemental Resistance",
@@ -2657,7 +2706,7 @@
         }
        },
        {
-        "id": "explicit.stat_3299347043",
+        "id": "pseudo.pseudo_total_life",
         "value": {
          "min": 99
         }
@@ -4375,6 +4424,9 @@
    {
     "group": "explicit",
     "hi": 15,
+    "ids": [
+     "explicit.stat_3962278098"
+    ],
     "impact": "high",
     "kind": "Prefix",
     "lo": 10,
@@ -4391,6 +4443,9 @@
    {
     "group": "explicit",
     "hi": 15,
+    "ids": [
+     "explicit.stat_1002362373"
+    ],
     "impact": "high",
     "kind": "Prefix",
     "lo": 10,
@@ -4407,6 +4462,9 @@
    {
     "group": "explicit",
     "hi": 6,
+    "ids": [
+     "explicit.stat_280731498"
+    ],
     "impact": "normal",
     "kind": "Suffix",
     "lo": 4,
@@ -4427,12 +4485,6 @@
     "count_min": null,
     "filters": [
      {
-      "id": "explicit.stat_280731498",
-      "value": {
-       "min": 4
-      }
-     },
-     {
       "id": "explicit.stat_3962278098",
       "value": {
        "min": 12
@@ -4442,6 +4494,12 @@
       "id": "explicit.stat_1002362373",
       "value": {
        "min": 10
+      }
+     },
+     {
+      "id": "explicit.stat_280731498",
+      "value": {
+       "min": 4
       }
      }
     ]
@@ -4553,6 +4611,9 @@
      "mutated"
     ],
     "hi": 15,
+    "ids": [
+     "explicit.stat_3291658075"
+    ],
     "impact": "high",
     "kind": "Prefix",
     "lo": 10,
@@ -4572,6 +4633,9 @@
      "shimmering"
     ],
     "hi": 6,
+    "ids": [
+     "explicit.stat_280731498"
+    ],
     "impact": "normal",
     "kind": "Explicit",
     "lo": 4,
@@ -4587,6 +4651,9 @@
    {
     "group": "explicit",
     "hi": 10,
+    "ids": [
+     "explicit.stat_3759663284"
+    ],
     "impact": "high",
     "kind": "Suffix",
     "lo": 5,
@@ -4607,12 +4674,6 @@
     "count_min": null,
     "filters": [
      {
-      "id": "explicit.stat_3759663284",
-      "value": {
-       "min": 7
-      }
-     },
-     {
       "id": "explicit.stat_3291658075",
       "value": {
        "min": 12
@@ -4622,6 +4683,12 @@
       "id": "explicit.stat_280731498",
       "value": {
        "min": 4
+      }
+     },
+     {
+      "id": "explicit.stat_3759663284",
+      "value": {
+       "min": 7
       }
      }
     ]
@@ -7524,6 +7591,25 @@
   "label": "no listings match - not priced (searched by base type (gold ring))",
   "mods": [
    {
+    "group": "pseudo",
+    "hi": 40,
+    "ids": [
+     "explicit.stat_3917489142",
+     "explicit.stat_2306002879"
+    ],
+    "impact": "high",
+    "kind": "Total",
+    "lo": 30,
+    "min_max": {
+     "min": 30
+    },
+    "note": "18 + 16: the trade site counts these 2 mods as one",
+    "shown": "34% total increased Rarity of Items found  (18 + 16)",
+    "sid": "explicit.stat_3917489142",
+    "text": "#% total increased Rarity of Items found",
+    "value": 34
+   },
+   {
     "covered": "implicit: comes with the base",
     "group": "implicit",
     "hi": 15,
@@ -7543,24 +7629,46 @@
     "value": 10
    },
    {
+    "covered": "counted in the total, 18 + 16",
     "group": "explicit",
-    "hi": 40,
+    "hi": 20,
     "ids": [
      "explicit.stat_3917489142",
      "explicit.stat_2306002879"
     ],
-    "impact": "normal",
+    "impact": "ignore",
     "kind": "Prefix",
-    "lo": 30,
+    "lo": 15,
     "min_max": {
-     "min": 30
+     "min": 16
     },
-    "note": "two mods add up (18 + 16): searched as one line, like the trade site",
-    "shown": "34% increased Rarity of Items found  (18 + 16)",
+    "note": "counted in the total, 18 + 16",
+    "shown": "18% increased Rarity of Items found",
     "sid": "explicit.stat_3917489142",
     "text": "18(15-20)% increased Rarity of Items found",
     "tier": "2",
-    "value": 34
+    "value": 18
+   },
+   {
+    "covered": "counted in the total, 18 + 16",
+    "group": "explicit",
+    "hi": 20,
+    "ids": [
+     "explicit.stat_3917489142",
+     "explicit.stat_2306002879"
+    ],
+    "impact": "ignore",
+    "kind": "Suffix",
+    "lo": 15,
+    "min_max": {
+     "min": 15
+    },
+    "note": "counted in the total, 18 + 16",
+    "shown": "16% increased Rarity of Items found",
+    "sid": "explicit.stat_3917489142",
+    "text": "16(15-20)% increased Rarity of Items found",
+    "tier": "2",
+    "value": 16
    },
    {
     "auto": "ignore",
@@ -8831,6 +8939,9 @@
    {
     "group": "explicit",
     "hi": 30,
+    "ids": [
+     "explicit.stat_1210760818"
+    ],
     "impact": "normal",
     "kind": "Prefix",
     "lo": 20,
@@ -8847,6 +8958,9 @@
    {
     "group": "explicit",
     "hi": 12,
+    "ids": [
+     "explicit.stat_3917489142"
+    ],
     "impact": "high",
     "kind": "Prefix",
     "lo": 8,
@@ -8863,6 +8977,9 @@
    {
     "group": "explicit",
     "hi": 40,
+    "ids": [
+     "explicit.stat_2777224821"
+    ],
     "impact": "normal",
     "kind": "Suffix",
     "lo": 30,
@@ -8883,9 +9000,9 @@
     "count_min": null,
     "filters": [
      {
-      "id": "explicit.stat_2777224821",
+      "id": "explicit.stat_1210760818",
       "value": {
-       "min": 34
+       "min": 22
       }
      },
      {
@@ -8895,9 +9012,9 @@
       }
      },
      {
-      "id": "explicit.stat_1210760818",
+      "id": "explicit.stat_2777224821",
       "value": {
-       "min": 22
+       "min": 34
       }
      },
      {
@@ -9040,6 +9157,9 @@
    {
     "group": "explicit",
     "hi": 30,
+    "ids": [
+     "explicit.stat_1210760818"
+    ],
     "impact": "normal",
     "kind": "Prefix",
     "lo": 20,
@@ -9056,6 +9176,9 @@
    {
     "group": "explicit",
     "hi": 12,
+    "ids": [
+     "explicit.stat_3917489142"
+    ],
     "impact": "high",
     "kind": "Prefix",
     "lo": 8,
@@ -9072,6 +9195,9 @@
    {
     "group": "explicit",
     "hi": 40,
+    "ids": [
+     "explicit.stat_2777224821"
+    ],
     "impact": "normal",
     "kind": "Suffix",
     "lo": 30,
@@ -9092,9 +9218,9 @@
     "count_min": null,
     "filters": [
      {
-      "id": "explicit.stat_2777224821",
+      "id": "explicit.stat_1210760818",
       "value": {
-       "min": 34
+       "min": 22
       }
      },
      {
@@ -9104,9 +9230,9 @@
       }
      },
      {
-      "id": "explicit.stat_1210760818",
+      "id": "explicit.stat_2777224821",
       "value": {
-       "min": 22
+       "min": 34
       }
      },
      {

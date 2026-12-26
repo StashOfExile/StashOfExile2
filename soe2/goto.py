@@ -14,23 +14,23 @@ from .ui import fieldmark
 
 MAX_ROWS = 9
 KIND_ORDER = {"Page": 0, "Feature": 1, "Tab": 2, "Part": 3, "Setting": 4}
-OV = ("tracker", "Helpers")          # nav phase 2: Overlay › Helpers (was the Overlay Settings page)
+OV, QUICK = ("settings", "Overlay"), ("quick", None)     # Settings › Overlay; the ⚙ on the Overlay
 # where each named feature (names.FEATURES) lives: (page key, its tab or None) - a "settings" key means a Settings tab
 FEATURE_AT = {
-    "Alert card": OV, "Temple Helper": OV, "Music Controls": OV, "Vaal Lens": OV,
-    "Map profit": OV, "Alerts show": OV, "Top Up Reminders": OV, "Break reminders": OV,
-    "Campaign Helper": OV, "Desecration Helper": OV, "Exchange Helper": ("rates", "Exchange Helper"), "Mechanic Helper": OV,
+    "Alert card": OV, "Temple Helper": OV, "Music Controls": QUICK, "Vaal Lens": OV,
+    "Map profit": QUICK, "Alerts show": OV, "Top Up Reminders": OV, "Break reminders": OV,
+    "Campaign Helper": OV, "Desecration Helper": QUICK, "Exchange Helper": ("rates", "Exchange Helper"), "Mechanic Helper": OV,
     "Favours prices": OV, "Filter in the Ritual window": OV,
-    "Session timer": ("tracker", "Sessions"), "Session timer on its own": ("tracker", "On the Overlay"),
-    "Trade Whisper Watcher": OV, "Quick settings": OV, "Reset position": ("tracker", "Options"),
-    "Layout": ("tracker", "Layout and Style"), "Style": ("tracker", "Layout and Style"), "Theme": ("settings", "Appearance"),
+    "Session timer": ("tracker", None),
+    "Trade Whisper Watcher": QUICK, "Quick settings": QUICK, "Reset position": OV,
+    "Layout": QUICK, "Style": QUICK, "Theme": ("settings", "Appearance"),
     "Regex keys": ("regex", None), "Data pack": ("crafthelper", None),
     "Scan stash": ("wealth", None), "Clear All": ("checks", None), "Manually Add": ("checks", None),
     "Keybinds": ("settings", "Keybinds"), "Read Key": ("settings", "Keybinds"), "Features": ("settings", "Features"), "Setup": ("settings", "Features"),
     "Data folder": ("settings", "Advanced"), "Search Options": ("settings", "Price checking"),
     "Help improve Stash of Exile": ("settings", None), "Community data sharing": ("settings", None),
     "Drawer": ("settings", "General"), "Full window": ("settings", "General"), "Put away": ("settings", "General"),
-    "Drawer key": ("settings", "Keybinds"), "Price check overlay": ("settings", "Price checking"),
+    "Drawer key": ("settings", "Keybinds"), "Price check overlay": QUICK,
 }
 
 
@@ -161,6 +161,8 @@ class GoTo:
             if key == "settings":
                 out.append(("Feature", name, f"Settings › {tab}" if tab else "Settings", name,
                             lambda t=tab: self.app.open_settings_tab(t) if t else sh.open("settings")))
+            elif key == "quick":
+                out.append(("Feature", name, "Overlay › Quick settings", name, self.app.ov_quick_show))
             elif key in sh.modules and sh.visible(sh.modules[key]):
                 m = sh.modules[key]
                 place = f"{where_of(key)} › {m.title}".lstrip(" ›") + (f" › {tab}" if tab else "")

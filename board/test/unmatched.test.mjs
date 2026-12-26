@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { unmatchedKey, unmatchedShown, groupUnmatched, unmatchedWeek, unmatchedByText, topBases, REVIEW_MIN, REVIEW_DAYS, REVIEW_MAX, WEEK_DAYS,
-  BASES_MAX, PUBLIC_MIN, PUBLIC_MAX } from "../src/unmatched.js";
+import { unmatchedKey, unmatchedShown, groupUnmatched, unmatchedWeek, topBases, REVIEW_MIN, REVIEW_DAYS, REVIEW_MAX, WEEK_DAYS,
+  BASES_MAX } from "../src/unmatched.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, "../src/index.js"), "utf8");
@@ -93,19 +93,9 @@ assert.equal(groupUnmatched(many).length, REVIEW_MAX, "capped");
   assert.deepEqual(top[0], { base: "Base o", installs: 15 });
   assert.deepEqual(topBases(null), []);
 }
-// ---- the public list: every base a line was sent on, the most-seen one as base for older readers
-{
-  const list = unmatchedByText([
-    { text: "+# to Spirit", base: "Gold Ring", n: 3, last: 10 }, { text: "+# to Spirit", base: "Ruby Ring", n: 1, last: 20 },
-    { text: "+# to Spirit", base: "", n: 1, last: 5 }, { text: "Lone line", base: "Iron Ring", n: 1, last: 30 },
-    { text: "Two lines", base: "Jade Amulet", n: 2, last: 1 }]);
-  assert.deepEqual(list.map((g) => [g.text, g.n]), [["+# to Spirit", 5], ["Two lines", 2]], "2 installs or more, most first");
-  assert.deepEqual(list[0], { text: "+# to Spirit", n: 5, base: "Gold Ring", last: 20,
-    bases: [{ base: "Gold Ring", installs: 3 }, { base: "Ruby Ring", installs: 1 }] });
-  assert.ok(PUBLIC_MIN === 2 && PUBLIC_MAX === 1000);
-  assert.equal(unmatchedByText(null).length, 0);
-  assert.ok(/GROUP BY text, base/.test(src) && /unmatchedByText\(rows\.results\)/.test(src), "the route groups by line and base");
-}
+// ---- owner, 25 Dec 2026: apps send their unmatched lines again; the public list stays gone, admins read them
+assert.ok(/INSERT INTO unmatched_mods/.test(src) && /UNMATCHED_TEXT\.test\(text\)/.test(src), "a line in a mod's shape is kept");
+assert.ok(!src.includes('"/mods/unmatched"'), "no public list");
 
 // ---- the board: the hourly job builds the list once a day; admins only read it
 const code = src.slice(src.indexOf("// ------------------------------------------------------------------ unmatched review"),

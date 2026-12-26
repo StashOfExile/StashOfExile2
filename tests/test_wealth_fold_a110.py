@@ -29,7 +29,7 @@ class WealthFold(unittest.TestCase):
             raise unittest.SkipTest(f"no display: {e}")
         from soe2.app import App
         cls.app = App(cls.root)
-        cls.root.geometry("1600x1000")
+        cls.root.geometry("1600x1200")
         cls.app.shell.open("wealth")
         cls.root.update()
 
@@ -48,7 +48,6 @@ class WealthFold(unittest.TestCase):
         p = mock.patch("soe2.wealth_page.save_json")
         p.start()
         self.addCleanup(p.stop)
-        SETTINGS["wealth_steps_hidden"] = True              # the one status line, as once anything is counted
         self.app.wealth_steps_refresh()
         self.app.wealth_layout_apply()
         self.root.update()

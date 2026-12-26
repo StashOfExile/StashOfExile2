@@ -40,7 +40,8 @@ def tc(key, side="left", pad=(0, 0, 0, 0), **kw):
 class CanvasCard(CardMods, CardList):
     """Card C on the canvas cv. app: the price check overlay, for the rows' callbacks."""
 
-    def __init__(self, cv, P, app=None, tail_parent=None, opts_slot=None):
+    def __init__(self, cv, P, app=None, tail_parent=None, opts_slot=None, beside=False):
+        self.beside = beside
         self.cv, self.P, self.app = cv, P, app
         self.body = P.get("body") or P.get("font") or "Segoe UI"
         self.head = P.get("hfont") or self.body
@@ -51,7 +52,8 @@ class CanvasCard(CardMods, CardList):
         self.root = None
         self.key = self._item_id = self._sig = None
         self.open = {0}
-        self._width = 0
+        self.on_more = None
+        self._width = self._tall = self._end = 0
         self._job = None
         self.layouts = 0
         self._fonts = {}
@@ -63,6 +65,7 @@ class CanvasCard(CardMods, CardList):
         cv.tag_bind("tick", "<B1-Motion>", lambda *e: self._on_tick("motion", *e))
         cv.tag_bind("tick", "<ButtonRelease-1>", lambda *_e: self._on_tick("release"))
         cv.tag_bind("lrow", "<Button-1>", lambda *_e: self._on_row())
+        cv.tag_bind("lmore", "<Button-1>", lambda *_e: self.on_more and self.on_more())
         cv.tag_bind("fold", "<Button-1>", lambda *_e: self.rows["fold"]())
 
     # ------------------------------------------------------------------ items
@@ -141,6 +144,24 @@ class CanvasCard(CardMods, CardList):
         self.refs.setdefault("_imgs", {})[key] = img
         return item
 
+    def band(self, key, color, kind="band", at=None, over=0):
+        """A picture as big as the box it is at, in a rarity's color (band.py). over: how far past both sides it runs."""
+        item = self.cv.create_image(0, 0, anchor="nw", state="hidden", tags=("card",))
+        if at:
+            self.at[key] = at
+        self.refs.setdefault("_bands", {})[key] = [color, kind, over, None, None]
+        return self._new(key, "band", item)
+
+    def _band_place(self, key, item, x0, y0, x1, y1):
+        from .band import picture
+        got = self.refs["_bands"][key]
+        x0, x1 = round(x0) - got[2], round(x1) + got[2]
+        size = (max(1, x1 - x0), max(1, round(y1 - y0)))
+        if got[3] != size:
+            got[3], got[4] = size, picture(self.cv, *size, got[0], got[1])
+            self.cv.itemconfigure(item, image=got[4])
+        self.cv.coords(item, x0, y0)
+
     def set_image(self, key, img):
         item = self.it.get(key)
         if item is not None and self.refs.get("_imgs", {}).get(key) is not img:
@@ -157,8 +178,8 @@ class CanvasCard(CardMods, CardList):
     def sink(self, keys):
         """The backgrounds among these items under their texts, in the order they were made: an outer band
         stays under an inner one."""
-        rects = [self.it[k] for k in keys if self.kind.get(k) in ("bg", "box")]
-        rest = [self.it[k] for k in keys if self.kind.get(k) not in ("bg", "box")]
+        rects = [self.it[k] for k in keys if self.kind.get(k) in ("bg", "box", "band")]
+        rest = [self.it[k] for k in keys if self.kind.get(k) not in ("bg", "box", "band")]
         if not rects or not rest:
             return
         low = min(rest)
@@ -221,7 +242,7 @@ class CanvasCard(CardMods, CardList):
             return got
         if kind == "window":
             w = self.refs["_wins"][key]
-            return w.winfo_reqwidth(), w.winfo_reqheight()
+            return self.refs["_winw"].get(key) or w.winfo_reqwidth(), w.winfo_reqheight()
         if kind == "image":
             img = self.refs.get("_imgs", {}).get(key)
             try:
@@ -249,6 +270,8 @@ class CanvasCard(CardMods, CardList):
         w = self._width or max(1, self.cv.winfo_width())
         self.layouts += 1
         out, end = L.layout(self.root, 0, w, self.measure)
+        self._end = out.get("frame", (0, 0, 0, end))[3]
+        self._stretch(out)
         self._out = out
         self._place(out)
         self.height = end
@@ -256,6 +279,15 @@ class CanvasCard(CardMods, CardList):
             self.cv.configure(scrollregion=(0, 0, w, max(end, 1)))
         except tk.TclError:
             buglog.caught()
+
+    def _stretch(self, out):
+        """Owner, 25 Dec 2026: the gold frame runs the whole height of its half, down to the bottom, however short the
+        item is."""
+        tall = self._tall or self.cv.winfo_height()
+        for key, gap in (("frame", 4), ("root", 0)):
+            r = out.get(key)
+            if r is not None:
+                out[key] = (r[0], r[1], r[2], max(self._end + 4 - gap, tall - gap))
 
     def _place(self, out):
         cv = self.cv
@@ -284,8 +316,12 @@ class CanvasCard(CardMods, CardList):
                 cv.coords(item, x0, y0, x1 - 1, y1 - 1)
             elif kind == "image":
                 cv.coords(item, (x0 + x1) / 2, (y0 + y1) / 2)
+            elif kind == "band":
+                self._band_place(key, item, x0, y0, x1, y1)
             elif kind == "window":
                 cv.coords(item, x0, y0)
+                if key in self.refs["_winw"]:
+                    cv.itemconfigure(item, width=self.refs["_winw"][key])
             if key not in self._shown:
                 cv.itemconfigure(item, state="normal")
                 self._shown.add(key)
@@ -306,17 +342,24 @@ class CanvasCard(CardMods, CardList):
                 self.cv.itemconfigure(self.it[f"frame.b{i}"], state="normal")
                 self._shown.add(f"frame.b{i}")
 
-    def resized(self, width):
-        """The canvas is this wide now: laid out again once, at the next idle turn, with the newest width."""
-        self._pending = width
+    def resized(self, width, tall=0):
+        """The canvas is this wide and tall now: laid out again once, at the next idle turn, with the newest size."""
+        self._pending, self._next_tall = width, tall
         if self._job is None:
             self._job = self.cv.after_idle(self.settle)
 
     def settle(self):
         self._job = None
-        width = getattr(self, "_pending", 0)
+        width, tall = getattr(self, "_pending", 0), getattr(self, "_next_tall", 0)
+        moved, self._tall = tall != self._tall, tall
         if width > 1 and width != self._width:
             self.relayout(width)
+        elif moved and self.root is not None:              # (only the frame is taller or shorter)
+            self._stretch(self._out)
+            for key in ("bgpanel", "frame"):
+                x0, y0, x1, y1 = self._out[self.at.get(key, key)]
+                self.cv.coords(self.it[key], x0, y0, x1 - (key == "frame"), y1 - (key == "frame"))
+            self._brackets(self._out["frame"])
 
     def cancel(self):
         if self._job is not None:
@@ -346,8 +389,8 @@ class CanvasCard(CardMods, CardList):
         ok = (item.get("modifiable") or (True, ""))[0]
         return (item.get("id"), item.get("rec"), item.get("name"), item.get("flags"), item.get("rarity_col"), ok,
                 None if props is None else tuple(r["key"] for r in props), rows.get("rarity") is not None,
-                tuple((id(r["mod"]), r["text"], r["tier"], r["range"], r["vals"], bool(r["only"]), r["can"])
-                      for r in mods), rows.get("vals"))
+                tuple((id(r["mod"]), r["text"], r["tier"], r["range"], r["vals"], bool(r["only"]), r["can"],
+                       r.get("added")) for r in mods), rows.get("vals"))
 
     def build(self, item, listings, rows):
         """Every item for this card, made hidden, then laid out and shown in one pass."""
@@ -361,7 +404,7 @@ class CanvasCard(CardMods, CardList):
                 buglog.caught()
         self.it, self.kind, self.txt, self.at, self.align = {}, {}, {}, {}, {}
         self.nodes, self._shown, self._wrapat, self._wrapset = {}, set(), {}, {}
-        self.refs, self.ticks, self.boxes = {"_imgs": {}, "_wins": {}, "_sizes": {}}, [], {}
+        self.refs, self.ticks, self.boxes = {"_imgs": {}, "_wins": {}, "_sizes": {}, "_winw": {}}, [], {}
         self._by_item = {}
         self._gclass = item.get("gclass") or ""
         P = self.P
@@ -370,27 +413,42 @@ class CanvasCard(CardMods, CardList):
         for i in range(8):
             self._new(f"frame.b{i}", "line", cv.create_line(0, 0, 0, 0, fill=T.FRAME_TICK, width=2,
                                                              state="hidden", tags=("card",)))
-        kids = self._head(item) + self._mods_nodes(rows, item) + [self._list_node(listings)]
-        frame = L.Box("frame", kids, pad=(EDGE, EDGE, EDGE, EDGE), mt=4)
+        kids = self._parts(item, listings, rows)
+        frame = L.Box("frame", kids, pad=(EDGE, 1, EDGE, EDGE), mt=4)
         self.root = L.Box("root", [frame, L.Rule("gap8", h=8)], pad=(4, 0, 4, 0))
         self._tail(item)
         self.update(item, listings, rows, built=True)
         self.sink(list(self.it))
         self.relayout()
 
+    def _parts(self, item, listings, rows):
+        """The card's parts from the top. beside: the listings have a pane of their own, listpane.ListPane."""
+        kids = self._head(item) + self._mods_nodes(rows, item)
+        return kids if self.beside else kids + [self._list_node(listings)]
+
     def update(self, item, listings, rows, built=False):
         moved = self._update_head(item)
         moved = self._update_mods(rows) or moved
-        moved = self._update_list(listings) or moved
+        if not self.beside:
+            moved = self._update_list(listings, item) or moved
         if moved and not built:
             self.relayout()
 
     # ------------------------------------------------------------------ the head
     def _head(self, item):
+        """As the game and the trade site show an item: its name and base type in a band of its rarity's color, the
+        item level and requirements in the middle under it, the picture at the left and the price at the right."""
+        from .band import readable
         P = self.P
-        name = item.get("name") or "Item"              # owner, 5 Dec: wraps at a word, never cut mid-word
-        self.text("name", name, self.font(T.NAME_PX if len(name) <= 24 else T.NAME_PX_LONG, bold=True),
-                  self.col(item.get("rarity_col") or P["text"]), wrap=True)
+        rare = item.get("rarity_col") or "#c8c8c8"
+        ink = readable(rare)
+        self.band("titleband", rare, at="title", over=EDGE - 1)
+        self.text("name", item.get("name") or "Item", self.font(T.NAME_PX, bold=True), ink, align="center", wrap=True)
+        base = item.get("type_line") or ""
+        self.text("type_line", base, self.font(T.NAME_PX_LONG), ink, align="center", wrap=True)
+        title = L.Box("title", [L.Row("namerow", [tc("name", "fill", align="center", wrap=True)]),
+                                L.Row("tl", [tc("type_line", "fill", align="center", wrap=True)], hidden=not base)],
+                      pad=(0, 4, 0, 4))
         self.rect("pic", T.BG_CONTROL, outline=T.CONTROL_LINE)
         self.refs["_sizes"]["pic"] = (T.ICON_PX + 2, T.ICON_PX + 2)
         self.refs["pic"] = self.image("picimg", item.get("pic"), at="pic")
@@ -399,8 +457,7 @@ class CanvasCard(CardMods, CardList):
         self.image("price.cur", None)
         self.text("price.msg", "", self.font(T.BODY_PX), P["text"], align="e", wrap=True)
         self.text("price.basis", "", self.font(12), T.MUTED, align="e")
-        self.text("type_line", item.get("type_line") or "", self.font(T.BODY_PX), P["text"], wrap=True)
-        self.text("type_meta", item.get("type_meta") or "", self.font(T.BODY_PX), T.MUTED, wrap=True)
+        self.text("type_meta", item.get("type_meta") or "", self.font(T.BODY_PX), T.MUTED, align="center", wrap=True)
         from ..pccard import flag_words
         flags = set(item.get("flags") or ())
         words = flag_words(flags, P)
@@ -408,7 +465,7 @@ class CanvasCard(CardMods, CardList):
                                    for i, (w, c, b) in enumerate(words)]
         ok, said = item.get("modifiable") or (True, "")
         self.refs["modflag"] = self.text("verdict", said, (self.body, -12, "bold"), T.GOOD if ok else T.CORRUPTED,
-                                         wrap=True)
+                                         align="center", wrap=True)
         self.refs.update(price=self.it["price.num"], price_unit=self.it["price.unit"], basis=self.it["price.basis"],
                          msg=self.it["price.msg"], name=self.it["name"])
         price = L.Box("pricebox", [
@@ -417,14 +474,15 @@ class CanvasCard(CardMods, CardList):
             L.Row("pricemsg", [tc("price.msg", "right", wrap=True, maxw=150)]),
             L.Row("basisrow", [tc("price.basis", "right")])])
         self.nodes.update(priceline=price.children[0], pricemsg=price.children[1])
-        typ = L.Box("typebox", [L.Row("tl", [tc("type_line", "fill", wrap=True)]),
-                                L.Row("tm", [tc("type_meta", "fill", wrap=True)])])
-        verdict = [tc(f"flag{i}", pad=(0, 0, 8, 0)) for i in range(len(words))] + [tc("verdict", "fill", wrap=True)]
-        self.rect("div1", T.DIVIDER)
-        return [L.Row("namerow", [tc("name", "fill", wrap=True)]),
+        typ = L.Box("typebox", [L.Row("tm", [tc("type_meta", "fill", align="center", wrap=True)])])
+        self.band("div1", rare, "line", over=EDGE - 4)
+        return [title,
                 L.Row("strip", [L.Cell("pic", width=T.ICON_PX + 2, pad=(0, 0, 8, 0)),
-                                L.Cell("price", "right", box=price), L.Cell("type", "fill", box=typ)], mt=2),
-                L.Row("verdictrow", verdict, mt=4), L.Rule("div1", mt=4, mb=4)]
+                                L.Cell("price", "right", box=price), L.Cell("type", "fill", box=typ)], mt=6),
+                L.Row("flagrow", [tc(f"flag{i}", pad=(4, 0, 4, 0)) for i in range(len(words))], center=True, mt=4,
+                      hidden=not words),
+                L.Row("verdictrow", [tc("verdict", "fill", align="center", wrap=True)], mt=0 if words else 4),
+                L.Rule("div1", mt=4, mb=4)]
 
     def _update_head(self, item):
         msg = bool(item.get("msg"))
@@ -434,7 +492,7 @@ class CanvasCard(CardMods, CardList):
             moved = True
         self.refs["_msg"] = msg
         if msg:
-            moved = self.set_text("price.msg", item.get("price") or "") or moved
+            moved = self.set_text("price.msg", item.get("price") or "", item.get("msg_ink") or self.P["text"]) or moved
         else:
             num, unit = split_price(item.get("price") or "")
             moved = self.set_text("price.num", num) or moved

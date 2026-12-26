@@ -5,8 +5,8 @@
   * Rewards (passive points, spirit, resistances ...): only what the log can prove ticks by itself (a reward's
     "proof" zones). Leaving an act, a reward whose zone you never entered is "Missed"; one whose zone you entered
     asks "Did you get it?" - Got it, Remind me in town, Skip it. A tick you set by hand always wins.
-  * Zones the guide doesn't know (a new act) are added to your route in the order you went, with their level, and
-    (with Community data sharing on) pooled so the next guide pack has them.
+  * Zones the guide doesn't know (a new act) are added to your route in the order you went, with their level, on
+    this PC only (owner, 25 Dec 2026).
   * Act splits: time in each act (pauses for AFK and long gaps), and your best per league.
   * The game's own dialogue (Campaign Bar): a boss's lines say a fight began and that it is down - the step ticks,
     its reward too when the pack says that line proves it, and the line moves on. Leaving a zone while its boss
@@ -50,7 +50,7 @@ LOW_QUIET = 10 * 60                                # "Too low" pops up at most o
 OLD_IDS = {"i1_risu": "i2_risu", "i1_molten": "i2_molten", "i1_pillars": "i2_pillars", "i2_lythara": "i3_lythara",
            "i2_yeti": "i3_yeti", "i3_oswin": "i1_oswin"}
 DEFAULTS = {
-    "on": True,                   # the feature (Overlay › Options › On the overlay, and the Campaign switch on the bar)
+    "on": True,                   # the feature (Quick settings, and the Campaign switch on the bar)
     "line": True,                 # its line on the goal bar (2.97.0: always - on means it shows)
     "vendor": True,               # Vendor search, in town
     "route": "full",              # the default guide (2.89.0: each character's run keeps its own, run["route"])
@@ -66,7 +66,6 @@ DEFAULTS = {
     "learned": {},                # act key -> [{zone, after, level}] zones the guide didn't know
     "notes": {},                  # zone (norm) -> your note
     "optional_zones": [],         # zones you marked optional
-    "sent": [],                   # learned zones already pooled ("act|zone")
     "pack_checked": 0,
 }
 CAMP_ID = re.compile(r"^(G|P)(\d+)(?:_|$)")
@@ -1185,29 +1184,6 @@ def set_note(zone, text):
         c["notes"][norm(zone)] = text.strip()[:200]
     else:
         c["notes"].pop(norm(zone), None)
-    save()
-
-
-def to_pool():
-    """Learned zones not pooled yet -> [{act, zone, after, level}] (Community data sharing)."""
-    c = cfg()
-    out = []
-    for key, rows in c["learned"].items():
-        for lz in rows:
-            k = f"{key}|{norm(lz['zone'])}"
-            if k not in c["sent"]:
-                out.append({"act": key, "zone": lz["zone"][:80], "after": (lz.get("after") or "")[:80],
-                            "level": int(lz.get("level") or 0)})
-    return out[:100]
-
-
-def pooled(rows):
-    c = cfg()
-    for r in rows:
-        k = f"{r['act']}|{norm(r['zone'])}"
-        if k not in c["sent"]:
-            c["sent"].append(k)
-    c["sent"] = c["sent"][-500:]
     save()
 
 

@@ -1,5 +1,5 @@
 """2.116.0 (P10, feedback: the overlay styles had cards as a visual indicator - a better
-system is welcome): Overlay › Appearance › Style (nav phase 2; was Settings › Appearance) - the
+system is welcome): Quick settings › Style (nav phase 2; was Settings › Appearance) - the
 styles as a list of names
 (grouped: Classic, Light,
 Ornate) beside a big live preview of the bar in the style under the mouse (or the one picked), with one line about it.
@@ -11,21 +11,20 @@ shared with the theme picker.
 GGG ToS: it only draws in the app's own window."""
 from .pickers import ListPreview
 
-GROUPS = (("Classic", ("classic",)), ("Light", ("hairline", "slate", "micro")),
-          ("Ornate", ("herald", "warbanner", "verdant", "gloom", "totem", "hellfire", "psionic", "guildhall")))
+GROUPS = (("New", ("bloodsteel", "ledger")), ("Classic", ("classic",)), ("Light", ("hairline", "micro")),
+          ("Ornate", ("warbanner", "verdant", "gloom", "totem", "hellfire", "psionic")))
 ABOUT = {
+    "bloodsteel": "Dark steel posts and a thin red line.",
+    "ledger": "Flat and purple. Its Panel is two windows.",
     "classic": "Carved stone and bronze, like the game's own bar. Takes your app theme's colors.",
     "hairline": "No box - one thin line under plain text. The lightest on the game and on the PC.",
-    "slate": "A flat, quiet box.",
     "micro": "The smallest: the times, the rank and the menus, only as wide as they are.",
-    "herald": "Crimson plates with gilt bevels.",
     "warbanner": "A gold frame and royal-blue bands.",
     "verdant": "Forest green and aged bronze.",
     "gloom": "Smoky slate and pewter, pale text.",
     "totem": "Timber and red war banners.",
     "hellfire": "Rusted iron and ember gold.",
     "psionic": "Gold over deep-blue glass, cyan light.",
-    "guildhall": "Oak, brass and parchment.",
 }
 WIDTH = 700                       # the preview: a 1440p game's XP bar, scaled to this
 

@@ -45,7 +45,10 @@ CREDIT_FILES = ("soe2/about_page.py",)
 # Strict UI copy limits (owner): no narration of how a feature works or when its data comes
 FILLER = re.compile(r"\b(seamless(ly)?|robust|powerful|simply|just|easily|really|please note|it is important to note|"
                     r"will appear|appears? here|shows? (up )?here|get started|at once|"
-                    r"change (?:it|them|this|these|that) later|can be changed later|you can always|don'?t worry)\b",
+                    r"change (?:it|them|this|these|that) later|can be changed later|you can always|don'?t worry|"
+                    # owner, 25 Dec 2026, on "Sound: the app's, made by Aeske": a choice named by whose it is, with a
+                    # credit in it. No word in the list caught it. A choice says what it is, "Default"; credits are in About
+                    r"use the app['’]?s|made by)\b|:\s*the app['’]?s(?=['\",.]|$)",
                     re.I)
 # 16 Dec 2026 owner: no vague time words, say the real time or nothing; "Click to" is filler. "as soon as" names
 # the moment and "too soon" is the board's own refusal word, matched as a key. REPORT_ONLY: these print but don't fail

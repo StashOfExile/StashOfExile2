@@ -1,7 +1,7 @@
 """Two parts of the overlay that got their own place (2.76.0).
 
   * Map rank - your rank for the map you're in (S A B C D or Avoid; the community's in brackets when you have none)
-    was glued onto "where you are". It's its own part now, with its own switch (Overlay › Options › On the overlay).
+    was glued onto "where you are". It's its own part now, with its own switch (Quick settings).
     Click it to rank the map. "Ask me to rank maps I haven't ranked" (on by default): leaving a map you haven't
     ranked, a small card asks - S A B C D Avoid, Not now, or Never for this map. Feedback: isolate the Map
     Tier / rating piece on the overlay and add an option to prompt a user to rate unrated maps.

@@ -33,3 +33,27 @@ def rescue(bgr, game_h, spot):
     if verdict != "read":
         return bgr, spot
     return norm, dict(got["spot"], sizes=WIDE)
+
+
+BLACK, MIDDLE = 30, 80                 # the open panel's dark end and median light; a normal screen has 15 and 59
+MIDDLE_SHARE = .16
+
+
+def even(bgr, spot):
+    """r238: a held slot is known by its dark-blue backing and a number by its white, both at fixed levels. A very
+    bright screen lifts the blue past its level and slots were skipped. The found panel's own dark end and median say
+    how far the picture is lifted, and the three colors come down alike. A normal or a dim screen stays as it is."""
+    import numpy as np
+    from .. import stashread as S
+    k, x, y = spot["k"], max(0, spot["x"]), max(0, spot["y"])
+    n = round(S.PANEL * k)
+    light = bgr[y:y + n, x:x + n].mean(axis=2)
+    if not light.size:
+        return bgr
+    lo, mid = float(np.percentile(light, 1)), float(np.median(light))
+    if lo < BLACK and mid < MIDDLE:
+        return bgr
+    share = (mid - lo) / max(1.0, 255.0 - lo)
+    g = float(np.log(MIDDLE_SHARE) / np.log(share)) if 0.0 < share < 1.0 else 1.0
+    table = np.clip((np.arange(256, dtype=np.float32) - lo) / max(1.0, 255.0 - lo), 0, 1) ** max(1.0, g) * 255.0
+    return table.astype(np.uint8)[bgr]

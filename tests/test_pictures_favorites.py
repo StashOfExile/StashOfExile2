@@ -112,7 +112,7 @@ class Words(unittest.TestCase):
         self.assertIn('text="☆ Favorite"', src["pricecheck_page.py"])
         self.assertIn('text="☆ Favorite"', src["bulk_page.py"])
         self.assertIn('"★ Favorited" if on else "☆ Favorite"', src["favorites_page.py"])
-        self.assertIn('["Check", "History", "Favorites"]', src["pricecheck_page.py"])
+        self.assertIn('["Check", "History", "Favorites", "Market Insights"]', src["pricecheck_page.py"])
         self.assertNotIn('"favorites"', src["sidebar.py"], "no sidebar row of its own")
         self.assertFalse(os.path.exists(os.path.join(ROOT, "soe2", "modules", "favorites.py")))
 

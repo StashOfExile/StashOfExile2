@@ -19,7 +19,7 @@ ROW_H = 58
 HEAD_H = 34
 KINDS = ("All", "Rare", "Unique", "Other")
 # what the item card keeps on the app while it is drawn: put back after a History card, so the card on Check stays
-CARD_STATE = ("card_rows", "card_vals", "card_opts", "card_tris", "card_onlys", "card_thumbs", "card_paint",
+CARD_STATE = ("card_rows", "card_vals", "card_opts", "card_tris", "card_onlys", "card_paint",
               "card_sections", "detail_card", "_card_order", "_card_quiet", "_card_no_price", "_card_k")
 
 

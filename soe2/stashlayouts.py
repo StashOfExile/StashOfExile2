@@ -165,11 +165,14 @@ FRAGMENTS += _row(695, (306, 387, 468), ("Deadly Fate", "Cowardly Fate", "Victor
 # its picture matched with the item art (poe.ninja's, and the Currency Exchange's icons), an empty slot's faint
 # picture too, and checked by eye; each item once. The same 70 x 70 slots as the other tabs.
 _RUNE_BASES = (("Desert", "Glacial", "Storm"), ("Iron", "Body", "Mind"), ("Rebirth", "Inspiration", "Stone"),
-               ("Robust", "Adept", "Resolve"), ("Vision", "Ward", "Charging"))
+               ("Robust", "Adept", "Resolve"))
 SOCK_RUNES = []                 # each block of three: Lesser, normal, Greater
-for _y, _bases in zip((103, 193, 283, 373, 463), _RUNE_BASES):
+for _y, _bases in zip((103, 193, 283, 373), _RUNE_BASES):
     SOCK_RUNES += _row(_y, (30, 111, 192, 309, 390, 471, 588, 669, 750),
                        [f"{t}{b} Rune" for b in _bases for t in ("Lesser ", "", "Greater ")])
+# A157: 1.0 took the Vision Runes out of this page and moved the last row (his screen of 25 Dec, matched with the item art)
+SOCK_RUNES += _row(463, (171, 252, 333, 449, 530, 611),
+                   [f"{t}{b} Rune" for b in ("Ward", "Charging") for t in ("Lesser ", "", "Greater ")])
 SOCK_RUNES += _row(571, (30, 120, 210, 300, 570, 660, 750),
                    ("Greater Rune of Leadership", "Greater Rune of Tithing", "Greater Rune of Alacrity",
                     "Greater Rune of Nobility", "Farrul's Rune of the Hunt", "Thane Myrk's Rune of Summer",
@@ -186,22 +189,21 @@ SOCK_RUNES += _row(751, _X9, ("Saqawal's Rune of Erosion", "Saqawal's Rune of Me
 
 _WR = "Warding Rune of "
 _AR = "Ancient Rune of "
+# r238: 1.0 moved this page's first six rows and added three Ancient Runes, so an open page was called the Runes page.
+# Every slot of a player's 1.0 screen matched its item's art one to one, faint pictures of empty slots too.
 SOCK_MORE = []
-SOCK_MORE += _row(103, (165, 255, 345, 435, 525, 615),
-                  [_WR + n for n in ("Reinforcement", "Protection", "Disintegration", "Desperation", "Courage",
-                                     "Nourishment")])
-SOCK_MORE += _row(193, (165, 255, 345, 435, 525, 615),
-                  [_WR + n for n in ("Symbiosis", "Stability", "Glancing", "Heart", "Annihilation", "Salvaging")])
-SOCK_MORE += _row(283, (210, 300, 390, 480, 570),
-                  [_WR + n for n in ("Armature", "Obsession", "Equinox", "Bodyguards", "Hollowing")])
-SOCK_MORE += _row(382, _X9, [_AR + n for n in ("Splinters", "Dueling", "the Titan", "Shattering", "Prowess", "Control",
+SOCK_MORE += _row(103, _X9, [_WR + n for n in ("Reinforcement", "Protection", "Disintegration", "Symbiosis", "Stability",
+                                              "Glancing", "Armature", "Obsession", "Equinox")])
+SOCK_MORE += _row(193, _X9[:6] + (615, 705),
+                  [_WR + n for n in ("Desperation", "Courage", "Nourishment", "Heart", "Annihilation", "Salvaging",
+                                     "Bodyguards", "Hollowing")])
+SOCK_MORE += _row(292, _X9, [_AR + n for n in ("Splinters", "Dueling", "the Titan", "Shattering", "Prowess", "Control",
                                                "Discovery", "Decay", "Witchcraft")])
-SOCK_MORE += _row(472, (30, 120, 210, 300, 480, 570, 660, 750),
-                  [_AR + n for n in ("the Horde", "Animosity", "Detonation", "Retaliation")]
-                  + ["Rune of " + n for n in ("Vitality", "the Hunt", "Acrobatics", "Culmination")])
-SOCK_MORE += _row(562, _X9, ["Rune of " + n for n in ("Renown", "Accumulation", "Foundations", "the Prism",
-                                                     "the Blossom", "Consistency", "Reach", "Vital Flame",
-                                                     "Confrontation")])
+SOCK_MORE += _row(382, _X9[:7], [_AR + n for n in ("the Horde", "Animosity", "Detonation", "Retaliation", "Extraction",
+                                                   "Blades", "Mechanism")])
+SOCK_MORE += _row(472, _X9, ["Rune of " + n for n in ("Vitality", "the Hunt", "Liberation", "Culmination", "Renown",
+                                                     "Accumulation", "Foundations", "the Prism", "the Blossom")])
+SOCK_MORE += _row(562, _X9[:4], ["Rune of " + n for n in ("Consistency", "Reach", "Vital Flame", "Confrontation")])
 SOCK_MORE += _row(661, _X9[1:8], ("Passion of Aldur", "Breath of Aldur", "Ire of Aldur", "Betrayal of Aldur",
                                   "Serle's Triumph", "Cadigan's Epiphany", "Astrid's Creativity"))
 SOCK_MORE += _row(751, _X9[:7] + (750,), ("Uhtred's Sidereus", "Kolr's Hunt", "Vorana's Carnage", "Thrud's Might",
@@ -213,7 +215,7 @@ _SC = "Soul Core of "
 SOCK_CORES = []
 SOCK_CORES += _row(117, _X8, [_SC + n for n in ("Topotante", "Tacati", "Opiloti", "Jiquani", "Zalatl", "Citaqualotl",
                                                 "Puhuarte", "Tzamoto")])
-SOCK_CORES += _row(207, _X7, [_SC + n for n in ("Xopec", "Quipolatl", "Ticaba", "Atmohua", "Cholotl", "Zantipi",
+SOCK_CORES += _row(207, _X8[:7], [_SC + n for n in ("Xopec", "Quipolatl", "Ticaba", "Atmohua", "Cholotl", "Zantipi",
                                                 "Azcapa")])
 SOCK_CORES += _row(324, _X8, ("Atmohua's Soul Core of Retreat", "Hayoxi's Soul Core of Heatproofing",
                               "Zalatl's Soul Core of Insulation", "Topotante's Soul Core of Dampening",

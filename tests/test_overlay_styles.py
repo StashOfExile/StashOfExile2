@@ -37,7 +37,7 @@ class ContrastTests(unittest.TestCase):
         names = " ".join(n for n, _f, _b in CC.overlay_pairs())
         for k in OS.ORNATE:
             self.assertIn(k + " ", names)
-        for k in ("hairline", "slate", "micro"):
+        for k in ("hairline", "micro"):
             self.assertIn(k + "/", names)
 
     def test_ornate_muted_reads_six_to_one(self):
@@ -59,14 +59,14 @@ class GildedGone(unittest.TestCase):
         self.assertFalse(any(v.get("light") for v in OS.SKINS.values()))
 
     def test_saved_setting_falls_back(self):
-        self.assertEqual(OL.look_valid("gilded"), "herald")
+        self.assertEqual(OL.look_valid("gilded"), "bloodsteel")
         self.assertIn(OL.look_valid("gilded"), OL.STYLES)
         self.assertEqual(OL.look_valid("nonsense"), "classic")
         self.assertEqual(OL.look_valid("totem"), "totem")
 
     def test_ov_look_reads_through_it(self):
         a = type("A", (OL.LightOverlay,), {"tracker_cfg": lambda self: {"look": "gilded"}})()
-        self.assertEqual(a.ov_look(), "herald")
+        self.assertEqual(a.ov_look(), "bloodsteel")
 
 
 class QuickChips(unittest.TestCase):

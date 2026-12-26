@@ -17,7 +17,8 @@ from .communitymods import SHARE_SUB_SETTINGS as _CM_SUB
 from .core import setup_rules as SR
 from .ui import fieldmark
 
-SETUP_W = 980                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
+SETUP_W = 880                        # Setup's width at 100 % scaling (it grows with the scaling, up to the screen)
+SETUP_H = 700                        # and its height, on any screen (r236 owner: it filled a 1440p screen)
 SETUP_EDGE = 44                      # room kept for the title bar at 100 % scaling (grows with the scaling too)
 SETUP_HELPERS_LINE = "Overlay helpers: each one alerts you or shows something on the Overlay."
 # Policy re-verify 10 Dec: GGG's overlay rules want the player to know what the game's log is read for, so Setup
@@ -27,7 +28,7 @@ GAME_LOG_LINE = ("The app reads the game's log, Client.txt, for zone changes, wh
 
 
 def setup_helper_groups(groups):
-    """Overlay › Helpers' groups as Setup's helpers step shows them: without League Plan, which step 1 asks (A100)."""
+    """Quick settings' groups as Setup's helpers step shows them: without League Plan, which step 1 asks (A100)."""
     return tuple((g, tuple(k for k in ks if k != "focus")) for g, ks in groups if any(k != "focus" for k in ks))
 
 
@@ -95,7 +96,7 @@ class FeaturesPage:
 
     # ---------------------------------------------------------------- Settings › Features (owner, 8 Dec 2026)
     PAGES_INTRO = "Off hides the page and stops it listening."
-    HELPERS_NOTE = "The Overlay's helpers are switched in Overlay › Helpers."
+    HELPERS_NOTE = "The Overlay's helpers are switched in Quick settings on the Overlay."
 
     def features_page_set(self, key, on):
         FEAT.set_page(key, bool(on))
@@ -170,7 +171,8 @@ class FeaturesPage:
     def features_maybe(self):
         """At start-up: Setup, unless answered - after the quick start / What's new card. (Someone updating has it
         answered already - migrations._helpers_one_switch.)"""
-        if FEAT.asked() in ("done", "never") and not getattr(self, "_drawer_setup_due", False):
+        again = bool(SETTINGS.get("setup_again"))                # (migrations._setup_again_a151: once, after the update)
+        if FEAT.asked() in ("done", "never") and not getattr(self, "_drawer_setup_due", False) and not again:
             return None
         if self.drawer_defer(self.features_maybe):
             return None
@@ -189,13 +191,14 @@ class FeaturesPage:
                 return None
         except tk.TclError:
             pass
-        return self.features_picker(first=True)
+        return self.features_picker(first=not again, update=again)
 
-    def features_picker(self, first=False):
-        """Setup: 1 Which features do you want?  2 Do you want the Overlay?  3 Which helpers (only with the Overlay).
-        Each screen one question, one orange button (Next / Done), a quiet Back and Skip - use the defaults. It writes
-        the same settings as Settings › General › Features and Overlay › Helpers. first=True: the start-up one; A115:
-        its × or Esc applies the X-close defaults. Else Settings' Run setup again, where × or Esc cancels."""
+    def features_picker(self, first=False, update=False):
+        """Setup: 1 pages, 2 theme, 3 the Overlay yes or no, 4 its look, 5 helpers, 6 the price check's layout (4 to 6
+        only with the Overlay), 7 window, 8 updates and sharing. Each screen one question, one big button, a quiet Back and Skip. It writes
+        the same settings as Settings › General › Features and Quick settings. first=True: the start-up one; A115:
+        its × or Esc applies the X-close defaults. Else Settings' Run setup again, where × or Esc cancels. update: once for players who already have the
+        app, all steps with their own picks set; step 1 says not to skip, and Skip changes nothing."""
         old = getattr(self, "feat_win", None)
         try:
             if old is not None and old.winfo_exists():
@@ -249,21 +252,24 @@ class FeaturesPage:
         area = None                                    # (a ScrollArea only when even the compact layout can't fit)
         foot = tk.Frame(inner, bg=P2)
         foot.pack(fill="x", pady=(16, 0))
-        skip = tk.Label(foot, text="Skip - use the defaults", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "underline"),
+        skip = tk.Label(foot, text=SR.UPDATE_SKIP if update else "Skip - use the defaults", bg=P2, fg=C["muted"], font=("Segoe UI", 9, "underline"),
                         cursor="hand2")
         skip.pack(side="left")
-        Tooltip(skip, SR.SKIP_TIP)
+        if not update:
+            Tooltip(skip, SR.SKIP_TIP)
         nxt = ttk.Button(foot, text="Next", style="Primary.TButton")      # owner: Back | Next, the orange button in
-        nxt.pack(side="right")                                            # the bottom right corner
+        nxt.pack(side="right", ipadx=24, ipady=8)                                            # the bottom right corner
         back = ttk.Button(foot, text="Back", style="Quiet.TButton")
         back.pack(side="right", padx=(0, 8), after=nxt)
+        where_f = tk.Frame(foot, bg=P2)                # (a short screen: the page's place in the menu, beside Skip)
+        where_f.pack(side="left", padx=(24, 0))
 
         # the answers (what's set now - a new install: everything on)
         from .community_page import share_now, share_rows
         # 3.4.6 owner, 8 Dec: Setup lists every page, as Settings › Features does; the Overlay has its own screen
         feat_keys = [k for k in FEAT.page_keys() if k not in FEAT.ALWAYS_ON and k != "tracker"]
         # A100, Worm, 20 Dec 2026: League Plan showed twice, as a page on step 1 and as a helper on step 3. Setup
-        # asks once, on step 1; its Overlay part keeps its own switch in Overlay › Helpers.
+        # asks once, on step 1; its Overlay part keeps its own switch in Quick settings.
         groups = setup_helper_groups(self.HELPER_GROUPS)
         helpers_on = any(self.helper_switch_on(k) for _g, ks in groups for k in ks)
         shared = share_now()                           # r98: what's on now - a new install: off, but Leaderboard times
@@ -272,18 +278,21 @@ class FeaturesPage:
               "share": {k: tk.BooleanVar(value=shared[k]) for k, *_r in share_rows()}, "name": tk.StringVar(),
               "helpers": {k: tk.BooleanVar(value=self.helper_switch_on(k))
                           for _g, ks in groups for k in ks},
-              "layout": self.merged_layout(),
+              "beside": bool(SETTINGS.get("pc_beside")),
+              "layout": self.merged_layout(), "style": self.ov_look(),   # (a new install: Bloodsteel, Split)
               "shape": tk.StringVar(value=self.drawer_cfg().get("shape", "drawer")),
               # 3.4.1 owner: automatic updates, asked on the same page as the window (Settings › General › Updates)
               # A115 owner: one switch, ON on a first Setup; Run setup again shows what is set now
               "updates": tk.BooleanVar(value=True if first else bool(SETTINGS.get("auto_update"))),
-              "compact": False, "scroll": False}
+              "compact": False, "short": 0, "scroll": False}       # (short: the room in px)
 
         def gap():
             return 2 if st["compact"] else 8
 
         def clear():
-            for c in body.winfo_children():
+            nonlocal P2
+            P2 = C["panel2"]                             # (the theme step can have changed it)
+            for c in body.winfo_children() + where_f.winfo_children():
                 c.destroy()
 
         def head(step, total, title, intro, info, intro_more=""):
@@ -292,6 +301,7 @@ class FeaturesPage:
             intro_l.config(text=intro + ("  ⓘ" if intro_more else ""), cursor="question_arrow" if intro_more else "")
             intro_tip.text = intro_more
             tip.text = info
+            tip_l.pack_forget() if not info else tip_l.pack(side="left", padx=8)
 
         def count_label(row=None):
             """row: compact, the count at the right end of that row (one line less)."""
@@ -324,26 +334,39 @@ class FeaturesPage:
             paint()
 
         def total():
-            return 5 if st["overlay"].get() == "yes" else 4    # (then how the app sits with the game, then sharing)
+            return 8 if st["overlay"].get() == "yes" else 5    # (then how the app sits with the game, then sharing)
 
         def features_screen():
             clear()
             head(1, total(), setup_title(1, 1),
                  "An unticked page leaves the menu. The Overlay is next.",
                  "Your saved data stays on this PC while a page is off. Change these any time: Settings › Features.")
+            if update:                                       # owner, 23 Dec 2026: tell them clearly not to skip it
+                nb = tk.Frame(body, bg=C["accent"])
+                nb.pack(fill="x", pady=(0, 8 if st["compact"] else 12))
+                ink = C["bg"]
+                tk.Label(nb, text=SR.UPDATE_HEAD, bg=C["accent"], fg=ink, font=("Segoe UI", 12 if st["short"] else 17, "bold"),
+                         anchor="w").pack(fill="x", padx=16, pady=(2 if st["short"] else 10, 0))
+                tk.Label(nb, text=SR.UPDATE_LINE, bg=C["accent"], fg=ink, font=("Segoe UI", 9 if st["short"] else 12),
+                         anchor="w").pack(fill="x", padx=16, pady=(0, 2) if st["short"] else (2, 10))
             # 3.4.0 owner: the league, on this page: every league the trade site lists, the current one picked
             lg = tk.Frame(body, bg=P2)
-            lg.pack(fill="x", pady=(0, 4 if st["compact"] else 12))
-            tk.Label(lg, text="League", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold")).pack(side="left",
-                                                                                                padx=(0, 8))
-            w.setup_league = self.league_combo(lg, width=30)
-            w.setup_league.pack(side="left")
-            tk.Label(lg, text="Prices come from this league.", bg=P2, fg=C["muted"], font=("Segoe UI", 9)).pack(
-                side="left", padx=(8, 0))
+            lg.pack(fill="x", pady=(0, 8 if st["compact"] else 12))
+            # Owner, 23 Dec 2026: "League picker should be more visible, it blends in": its own box, in the accent color
+            lb = tk.Frame(lg, bg=C["panel"], highlightthickness=2, highlightbackground=C["accent"])
+            lb.pack(side="left")
+            pad = 1 if st["short"] else 6 if st["compact"] else 10
+            tk.Label(lb, text="League", bg=C["panel"], fg=C["accent"], font=("Segoe UI", 12 if st["short"] else 15, "bold")).pack(
+                side="left", padx=(16, 12), pady=pad)
+            w.setup_league = self.league_combo(lb, width=30)
+            w.setup_league.configure(font=("Segoe UI", 10 if st["short"] else 13, "bold"))
+            w.setup_league.pack(side="left", pady=pad)
+            tk.Label(lb, text="Prices come from this league.", bg=C["panel"], fg=C["text"], font=("Segoe UI", 10)).pack(
+                side="left", padx=(12, 16))
             old_v = st["feats"]
             count_l = count_label(lg if st["compact"] else None)
             shown = self.pages_sections(body, P2, live=False, skip=("tracker",), prefix="setup:",
-                                        flat=st["compact"], cols=4 if cw >= 880 else 3, width=cw - 24,
+                                        flat=st["compact"], cols=4 if cw >= 800 else 3, width=cw - 24,
                                         lines=SR.page_line, pad=4 if st["compact"] else 8)
             st["feats"] = {k: v for k, v in shown.items() if k in feat_keys}
             if old_v:                                        # (back from screen 2: your ticks, not the saved ones)
@@ -353,13 +376,61 @@ class FeaturesPage:
             back.pack_forget()
             nxt.config(text="Next", command=lambda: go(1))
 
+        def big(text, fn):
+            """The step's one big button."""
+            nxt.config(text=text, command=fn)
+
+        def theme_picked(tid):
+            """The theme goes on live; then this step is built again in its colors."""
+            self.pick_theme(tid, wait=True)
+
+            def when_on(tries=0):
+                try:
+                    if not w.winfo_exists():
+                        return
+                    if getattr(self, "_theme_job", None) is not None or getattr(self, "_theme_busy", False):
+                        if tries < 100:
+                            w.after(200, lambda: when_on(tries + 1))
+                        return
+                    w.config(bg=C["accent"])
+                    if st["step"] == 1:
+                        go(1)
+                except tk.TclError:
+                    buglog.caught()
+            w.after(300, when_on)
+
+        def theme_screen():
+            """Owner, 23 Dec 2026: the app's theme, picked by picture."""
+            clear()
+            head(2, total(), "Pick a theme", "It changes the whole app.", "")
+            from . import setup_look as SL, themes as _th
+            w.setup_theme = SL.ThemeStep(body, _th.pick_id(SETTINGS.get("theme")),
+                                         theme_picked, lambda: st["shape"].get(), cw - 8, st["short"])
+            w.setup_theme.pack(fill="x")
+            back.pack(side="right", padx=(0, 8), after=nxt)
+            back.config(command=lambda: go(0))
+            big("Use this theme", lambda: go(2))
+
+        def look_screen():
+            """Owner, 23 Dec 2026: the Overlay's layout and style, picked by picture."""
+            clear()
+            head(4, total(), "Pick your Overlay", "The Overlay is the app's window on top of the game.", "")
+            from . import setup_look as SL
+            w.setup_look = SL.LookStep(body, st["layout"], st["style"], lambda l, s: st.update(layout=l, style=s),
+                                       lambda host, k, width, lay: self.ov_preview(host, k, width, layout=lay), cw - 8,
+                                       st["short"])
+            w.setup_look.pack(fill="both", expand=True)
+            back.pack(side="right", padx=(0, 8), after=nxt)
+            back.config(command=lambda: go(2))
+            big("Use this Overlay", lambda: go(4))
+
         def overlay_screen():
             clear()
-            head(2, total(), "Do you want the Overlay?",
+            head(3, total(), "Do you want the Overlay?",
                  "On the Overlay: a session timer, Notes, Calc, Regex and helpers that warn you in maps.",
                  "Off: the Overlay is hidden. Change it any time: Settings › General › "
-                 "Features › Overlay.")
-            for val, name, what in (("yes", "Yes", "Use the Overlay. Pick its helpers next."),
+                 "Features › Overlay. Its look: Quick settings on the Overlay.")
+            for val, name, what in (("yes", "Yes", "Use the Overlay. Pick its look next."),
                                     ("no", "No", "No Overlay.")):
                 r = tk.Frame(body, bg=P2)
                 r.pack(fill="x", pady=(0, gap()))
@@ -367,29 +438,30 @@ class FeaturesPage:
                                 command=paint_overlay).pack(anchor="w")
                 tk.Label(r, text=what, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w").pack(
                     fill="x", padx=(24, 0))
-            tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
-                     justify="left", wraplength=cw - 40).pack(fill="x", pady=(gap(), 0))
+            st["log_line"] = log_l = tk.Label(body, text=GAME_LOG_LINE, bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=cw - 40)
+            log_l.pack(fill="x", pady=(gap(), 0))
             back.pack(side="right", padx=(0, 8), after=nxt)
-            back.config(command=lambda: go(0))
+            back.config(command=lambda: go(1))
             paint_overlay()
 
         def paint_overlay():
             yes = st["overlay"].get() == "yes"
-            step_l.config(text=f"Step 2 of {total()}")
-            nxt.config(text="Next", command=(lambda: go(2)) if yes else (lambda: go(3)))
+            step_l.config(text=f"Step 3 of {total()}")
+            nxt.config(text="Next", command=(lambda: go(3)) if yes else (lambda: go(6)))
 
         def helpers_screen():
             clear()
-            head(3, total(), setup_title(1, 1),
+            head(5, total(), setup_title(1, 1),
                  SETUP_HELPERS_LINE,                               # owner, 8 Dec 2026: say what these are
-                 "Each helper's switch and options: Overlay › Helpers. Beta helpers still have rough edges.")
+                 "Their switches: Quick settings. Their options: Settings › Overlay. Beta helpers still have rough edges.")
             live_count(count_label(), st["helpers"], "helpers")
             cols = tk.Frame(body, bg=P2)
             cols.pack(fill="x")
             from .alerts_page import helper_blurb
             n3 = 3 if st["compact"] and len(groups) > 2 else 2
             col3 = None
-            for i, (group, ks) in enumerate(groups):     # (Overlay › Helpers' groups, two a row, in
+            for i, (group, ks) in enumerate(groups):     # (Quick settings' groups, two a row, in
                 if n3 == 3 and i >= 2:                                  # its order: In maps, Play / Trading, Misc;
                     if col3 is None:                                    # compact: the small groups one under the
                         col3 = tk.Frame(cols, bg=P2)                    # other in a third column)
@@ -419,8 +491,10 @@ class FeaturesPage:
                         st["helpers"][k].set(False)
                         hcb.state(["disabled"])
                         Tooltip(hcb, TM.OFF_TIP)
-                    line = SR.helper_line(k, helper_blurb(k, self.look_key_text()))
-                    tk.Label(r, text=("Beta · " if k in FEAT.BETA_HELPERS else "") + line, bg=P2,
+                    line = ("Beta · " if k in FEAT.BETA_HELPERS else "") + SR.helper_line(k, helper_blurb(k, self.look_key_text()))
+                    if k == "temple" and TM.TEMPLE_LOCKED:           # owner, 23 Dec 2026: his words
+                        line = "Currently disabled, non working."
+                    tk.Label(r, text=line, bg=P2,
                              fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=(cw - 24 * (n3 - 1)) // n3 - 32).pack(
                         fill="x", padx=(24, 0))
             # GGG policy: the helpers that read the screen need a Read Key - a key just for that (Ctrl+Shift+R as the
@@ -476,30 +550,26 @@ class FeaturesPage:
             w.look_traces = [(st["helpers"][k], st["helpers"][k].trace_add("write", look_row))
                              for k in LOOK_HELPERS if k in st["helpers"]]
             w.look_capture = kc
-            from .merged_page import LAYOUTS
-            from .style import SegBar
-            if col3 is not None:                        # (compact: the Layout row in the third column)
-                lr = tk.Frame(col3, bg=P2)
-                lr.pack(fill="x", pady=(gap() + 8, 0))
-            else:
-                lr = tk.Frame(body, bg=P2)
-                lr.pack(fill="x", pady=(gap() + 4, 0))
+            lr = tk.Frame(body, bg=P2)                   # (the Read Key's row goes above this)
+            lr.pack(fill="x")
             look_row()
-            tk.Label(lr, text="Layout", bg=P2, fg=C["text"], font=("Segoe UI", 10, "bold")).pack(side="left",
-                                                                                                padx=(0, 8))
-
-            def pick(v):
-                st["layout"] = next((k for k, t in LAYOUTS.items() if t == v), "xpbar")
-            seg = SegBar(lr, list(LAYOUTS.values()), value=LAYOUTS.get(st["layout"], LAYOUTS["xpbar"]),
-                         command=pick, size=9, pad=(16, 4))
-            seg.pack(side="left")
-            li = tk.Label(lr, text="ⓘ", bg=P2, fg=C["muted"], font=("Segoe UI", 9), cursor="question_arrow")
-            li.pack(side="left", padx=8)
-            Tooltip(li, "Bar sits on the XP bar, Panel goes anywhere, Split sits beside the orbs.")
-            w.seg_layout = seg
             back.pack(side="right", padx=(0, 8), after=nxt)
-            back.config(command=lambda: go(1))
-            nxt.config(text="Next", command=lambda: go(3))
+            back.config(command=lambda: go(3))
+            nxt.config(text="Next", command=lambda: go(5))
+
+        def price_screen():
+            """Owner, 25 Dec 2026, on listings beside the item: "let's add the selection with a visual example to the
+            startup cards for people to pick from"."""
+            clear()
+            from .pricecheck_page import pc_key_label
+            head(6, total(), "Pick your price check layout",
+                 f"Hover an item in game and press {pc_key_label()}: its price shows on the Overlay.", "")
+            from . import setup_look as SL
+            w.setup_price = SL.PriceStep(body, st["beside"], lambda on: st.update(beside=on), cw - 8, st["short"])
+            w.setup_price.pack(fill="x")
+            back.pack(side="right", padx=(0, 8), after=nxt)
+            back.config(command=lambda: go(4))
+            big("Use this price check", lambda: go(6))
 
         def window_screen():
             """The last question: the Drawer (suggested for one monitor) or a Full window (two or more). Done applies
@@ -525,11 +595,9 @@ class FeaturesPage:
                                  if k else "Set a Drawer key in Settings › Keybinds to use the Drawer."),
                      bg=P2, fg=C["muted"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=cw - 40).pack(
                 fill="x", pady=(gap(), 0))
-            from .updates import FROZEN
-            SP.updates_section(self, body, st["updates"], FROZEN and sys.platform == "win32", gap())
             back.pack(side="right", padx=(0, 8), after=nxt)
-            back.config(command=lambda: go(2 if st["overlay"].get() == "yes" else 1))
-            nxt.config(text="Next", command=lambda: go(4))
+            back.config(command=lambda: go(5 if st["overlay"].get() == "yes" else 2))
+            nxt.config(text="Next", command=lambda: go(7))
 
         def name_box(parent):
             """The community name on Setup's last page: shown only while Community data sharing is ticked."""
@@ -548,6 +616,7 @@ class FeaturesPage:
                     box.pack(fill="x", padx=(8, 0), pady=(gap(), 0))
                 elif not want and box.winfo_manager():
                     box.pack_forget()
+                    parent.configure(height=1)               # an emptied frame keeps its height until it is told
             tr = st["share"]["share"].trace_add("write", paint)
             box.bind("<Destroy>", lambda _e: _untrace(st["share"]["share"], tr))
             paint()
@@ -556,18 +625,30 @@ class FeaturesPage:
         def share_screen():
             """3.4.0 owner: the last page, the data sharing question, each switch as set now. A115 owner: one Share
             info switch sets all 5; Settings › Privacy & community › Data sharing's own 5 rows fold under it."""
-            from .chrome import split_note
             from .pages import setup_parts as SP
+            from .updates import FROZEN
             clear()
-            head(total(), total(), SR.SHARE_TITLE, split_note(_CM_SUB)[0],
+            head(total(), total(), SR.SHARE_TITLE, SR.SHARE_LINE,
                  "Change it any time: Settings › Privacy & community.", intro_more=_CM_SUB)
+            SP.updates_section(self, body, st["updates"], FROZEN and sys.platform == "win32", gap(), head=not st["short"])
+            if not st["short"]:
+                SP.section_head(body, SR.SHARE_HEAD, pady=(gap() + 12, gap()))
             parts = SP.share_step(self, body, st["share"], share_rows(), gap(), cw - 88, name_box)
             w.setup_name_box, w.setup_share = parts["name_box"], parts
             back.pack(side="right", padx=(0, 8), after=nxt)
-            back.config(command=lambda: go(3))
+            back.config(command=lambda: go(6))
             nxt.config(text="Done", command=done)
 
-        screens = (features_screen, overlay_screen, helpers_screen, window_screen, share_screen)
+        screens = (features_screen, theme_screen, overlay_screen, look_screen, helpers_screen, price_screen,
+                   window_screen, share_screen)
+
+        from .setup_look import LOOK_PLACE, THEME_PLACE
+        places = {features_screen: ("Pages are in", ("Settings", "Features")),
+                  theme_screen: ("Themes are in", THEME_PLACE), look_screen: ("Overlay looks are in", LOOK_PLACE),
+                  overlay_screen: ("The Overlay switch is in", ("Settings", "Features")),
+                  helpers_screen: ("Helpers are in", LOOK_PLACE), price_screen: ("This is in", LOOK_PLACE),
+                  window_screen: ("This is in", ("Settings", "General")),
+                  share_screen: ("Sharing is in", ("Settings", "Privacy & community"))}
 
         def go(i):
             st["step"] = i
@@ -576,8 +657,15 @@ class FeaturesPage:
             if st["feats"]:                              # (screen 1's ticks kept while it isn't built)
                 st["feats"] = {k: values(v) for k, v in st["feats"].items()}
             screens[i]()
+            if screens[i] in places:
+                from .setup_look import place_strip
+                what, where = places[screens[i]]
+                if st["short"]:
+                    place_strip(where_f, what, where, P2, small=True).pack()
+                else:
+                    place_strip(body, what, where, P2).pack(side="bottom", fill="x", pady=(4 if st["compact"] else 12, 0))
 
-        def apply(feats, overlay, helpers, layout, shape="drawer", how="Done"):
+        def apply(feats, overlay, helpers, layout, style, shape="drawer", how="Done"):
             lv = st.get("look")
             if how == SR.X_CLOSE_HOW:                            # A115: nobody chose a Read Key, it stays
                 lv = None
@@ -609,14 +697,12 @@ class FeaturesPage:
                             self.alerts_toggle(k, bool(v))
                         except Exception:
                             buglog.caught()
-                from .merged_page import LAYOUTS
-                if layout in LAYOUTS and layout != self.merged_layout():
-                    try:
-                        self.merged_set(layout=layout)
-                    except Exception:
-                        buglog.caught()
+                self.setup_look_apply(layout, style)
             if how == "Done" and not fieldmark.ok_in(w):          # owner, 9 Dec: no links in the name
                 return None
+            from .pcpop import beside_on
+            if how == "Done" and overlay and st["beside"] != beside_on():
+                self.pcpop_beside(st["beside"])
             if how == "Done":                                    # the last page's answers (Skip leaves them unasked)
                 self.setup_updates_apply(SR.updates_settings(st["updates"].get()))     # A115: ON sets both, OFF neither
                 self.setup_share_apply(dict({k: v.get() for k, v in st["share"].items()}, name=st["name"].get().strip()))
@@ -625,7 +711,7 @@ class FeaturesPage:
                 self.setup_share_apply(SR.x_close_share(st["share"]))
             self.setup_log(how)
             self.features_close(w, answered=True)
-            self._say("Saved. Change these any time: Settings › General › Features and Overlay › Helpers.", 8)
+            self._say("Saved. Change these any time: Settings › Features and Quick settings.", 8)
             try:
                 self.drawer_setup_pick(shape)              # (the last screen: the Drawer or a Full window)
             except Exception:
@@ -639,14 +725,14 @@ class FeaturesPage:
         def done():
             feats = {k: values(v) for k, v in (st["feats"] or {}).items()}
             apply(feats, st["overlay"].get() == "yes", {k: v.get() for k, v in st["helpers"].items()}, st["layout"],
-                  st["shape"].get())
+                  st["style"], st["shape"].get())
 
         def defaults():
             feats = {k: FEAT.page_on(k) if k in FEAT.OPT_IN else True for k in feat_keys}     # A103: opt-in stays
             apply(feats, True,
-                  {k: (k not in FEAT.OPT_IN_HELPERS or self.helper_switch_on(k)) for k in st["helpers"]}, "xpbar",
-                  st["shape"].get(), how="Skip")
-        skip.bind("<Button-1>", lambda _e: defaults())
+                  {k: (k not in FEAT.OPT_IN_HELPERS or self.helper_switch_on(k)) for k in st["helpers"]},
+                  self.merged_layout(), self.ov_look(), st["shape"].get(), how="Skip")
+        skip.bind("<Button-1>", lambda _e: self.features_close(w) if update else defaults())
 
         def x_close():
             """A115 owner: the first Setup's X or Esc: Skip's pages, Overlay and helpers, a Full window, updates looked
@@ -656,7 +742,7 @@ class FeaturesPage:
             feats = {k: FEAT.page_on(k) if k in FEAT.OPT_IN else True for k in feat_keys}
             return apply(feats, True,
                          {k: (k not in FEAT.OPT_IN_HELPERS or self.helper_switch_on(k)) for k in st["helpers"]},
-                         "xpbar", SR.X_CLOSE_SHAPE, how=SR.X_CLOSE_HOW)
+                         self.merged_layout(), self.ov_look(), SR.X_CLOSE_SHAPE, how=SR.X_CLOSE_HOW)
         w.setup_x = x_close
 
         def page_heights():
@@ -691,7 +777,7 @@ class FeaturesPage:
             Too tall: the compact layout (two columns of features, less space under each row); still too tall:
             the pages scroll."""
             nonlocal area, body
-            room = mon[3] - mon[1] - int(SETUP_EDGE * ui)
+            room = min(int(SETUP_H * ui), mon[3] - mon[1] - int(SETUP_EDGE * ui))
             st["heights"] = page_heights() or [room]
             if max(st["heights"]) > room:
                 st["compact"] = True
@@ -702,6 +788,12 @@ class FeaturesPage:
                 title_l.config(font=("Segoe UI", 12, "bold"))
                 intro_l.pack_configure(pady=(0, 4))
                 foot.pack_configure(pady=(8, 0))
+                st["heights"] = page_heights() or [room]
+            if max(st["heights"]) > room:                    # (a 720p or 768p screen: smaller pictures, one footer row)
+                st["short"] = room
+                inner.config(pady=4)
+                nxt.pack_configure(ipadx=12, ipady=0)
+                foot.pack_configure(pady=(4, 0))
                 st["heights"] = page_heights() or [room]
             if max(st["heights"]) > room:
                 st["scroll"] = True
@@ -723,6 +815,22 @@ class FeaturesPage:
         w.deiconify()
         self.popup_over_app(w)
         return w
+
+    def setup_look_apply(self, layout, style):
+        """Setup's Overlay step: the layout and style picked, as Quick settings sets them. No change, no
+        rebuild."""
+        from .merged_page import LAYOUTS
+        from .ovlight import STYLES
+        new_style = style in STYLES and style != self.ov_look()
+        if new_style:
+            cfg = self.tracker_cfg()
+            cfg["look"] = style
+            cfg.pop("lt_pos", None)
+        if new_style or (layout in LAYOUTS and layout != self.merged_layout()):
+            try:
+                self.merged_set(layout=layout)
+            except Exception:
+                buglog.caught()
 
     def setup_updates_apply(self, picks):
         """Setup's Automatic updates: writes both settings and an open Settings › General › Updates shows them."""
@@ -831,6 +939,8 @@ class FeaturesPage:
     def features_close(self, w, answered=False):
         if not answered:                                 # 3.3.2: Run setup again's X or Esc, nothing applied
             self.setup_log("X or Esc")
+        if SETTINGS.pop("setup_again", None):            # seen once: done, skipped or closed, it stays away
+            save_json("settings.json", SETTINGS)
         try:
             if w.winfo_exists():
                 w.destroy()

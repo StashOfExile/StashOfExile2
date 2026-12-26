@@ -93,12 +93,16 @@ def tier(t):
 
 
 def type_line(it):
-    """The Card layout's type bar: ("Rare Gloves - Sirenscale Gloves", "iLvl 82 · Q 30%")."""
-    kind = it.get("rarity") or ""               # (the class is plural, "Rings": the base names the item instead)
-    base = it.get("base") if it.get("name") and it.get("base") and it.get("base") != it.get("name") else \
-        it.get("class") or ""
-    meta = [f"iLvl {it['ilvl']}" if it.get("ilvl") else "", f"Q {it['quality']}%" if it.get("quality") else ""]
-    return " — ".join(x for x in (kind, base) if x), " · ".join(x for x in meta if x)
+    """(the base type under the name, "" when the name says it, ["Item Level: 82", "Quality: +20%"])"""
+    base = it.get("base") if it.get("name") and it.get("base") and it["base"] not in it["name"] else ""
+    return base, [f"{word}{it[key]}{end}" for word, key, end in
+                  (("Quality: +", "quality", "%"), ("Item Level: ", "ilvl", "")) if it.get(key)]
+
+
+def requires(raw):
+    """"Requires: Level 75": the item's level requirement, as its copied text says it."""
+    m = re.search(r"^Requires:?\s*Level:?\s*(\d+)|^Requirements:\s*\n\s*Level:\s*(\d+)", str(raw or "").replace("\r", ""), re.M)
+    return f"Requires: Level {m.group(1) or m.group(2)}" if m else ""
 
 
 def item(rec, mods, ticked, price, basis, flags, rarity_col=None, pic=None):
@@ -107,7 +111,7 @@ def item(rec, mods, ticked, price, basis, flags, rarity_col=None, pic=None):
     it = rec.get("item") or {}
     tl, meta = type_line(it)
     from .core.modifiable import mod_count, verdict
-    meta = " · ".join(x for x in (meta, mod_count(mods)) if x)        # card C: "6 mods, 1 crafted"
+    meta = "\n".join(x for x in meta + [requires(rec.get("raw")), mod_count(mods)] if x)        # card C: "6 mods, 1 crafted"
     return {"modifiable": verdict(flags, it.get("gclass"), rec.get("raw")), "gclass": it.get("gclass") or "",
             "id": rec.get("id"), "top": top_line(it), "head": head(rec.get("raw"), it), "mod_count": len(mods),
             "name": it.get("name") or it.get("base") or "Item", "rarity_col": rarity_col, "pic": pic,

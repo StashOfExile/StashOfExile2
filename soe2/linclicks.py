@@ -45,56 +45,16 @@ def stop():
         w.stop()
 
 
-class Clicks:
-    def __init__(self, root):
-        self.root, self.on, self.real = root, False, []
-        self.down = None                                     # the press being handled: {"b", "x", "y", "t", "w", ...}
-        self.ctl = self.data = self.ctx = None
-        self.r = self.w = -1
+class Ear:
+    """What the listening thread holds, and no window: the last one to hold a closed app's window must never be this
+    thread, or Tcl ends the whole program ("async handler deleted by the wrong thread")."""
 
-    # ---------------------------------------------------------------- hearing
-    def open(self):
-        try:
-            from Xlib import X, display
-            from Xlib.ext import record
-            self.ctl, self.data = display.Display(), display.Display()
-            if not self.data.has_extension("RECORD"):
-                return False
-            self.ctx = self.data.record_create_context(0, [record.AllClients], [{
-                "core_requests": (0, 0), "core_replies": (0, 0), "ext_requests": (0, 0, 0, 0),
-                "ext_replies": (0, 0, 0, 0), "delivered_events": (0, 0),
-                "device_events": (X.ButtonPress, X.ButtonRelease), "errors": (0, 0),
-                "client_started": False, "client_died": False}])
-            self.r, self.w = os.pipe()
-            os.set_blocking(self.r, False)
-            self.root.tk.createfilehandler(self.r, tk.READABLE, self._ready)
-            self.root.bind_all("<ButtonPress>", self._seen, add="+")
-            self.root.bind("<Destroy>", lambda e: e.widget is self.root and self.stop(), add="+")
-        except Exception:                                    # no python-xlib, no RECORD, no X: as before
-            buglog.caught()
-            return False
-        self.on = True
-        threading.Thread(target=self._run, name="soe2-clicks", daemon=True).start()
-        return True
+    def __init__(self, ctl, data):
+        self.ctl, self.data, self.ctx, self.w, self.on = ctl, data, None, -1, False
 
-    def stop(self):
-        if not self.on:
-            return
-        self.on = False
+    def run(self):
         try:
-            self.root.tk.deletefilehandler(self.r)
-            os.close(self.r)
-        except (tk.TclError, RuntimeError, OSError):
-            pass
-        try:
-            self.ctl.record_disable_context(self.ctx)
-            self.ctl.flush()
-        except Exception:
-            buglog.caught()
-
-    def _run(self):
-        try:
-            self.data.record_enable_context(self.ctx, self._got)
+            self.data.record_enable_context(self.ctx, self.got)
             self.data.record_free_context(self.ctx)
         except Exception:
             buglog.caught()
@@ -106,7 +66,7 @@ class Clicks:
                 except Exception:                            # already closed
                     pass
 
-    def _got(self, reply):
+    def got(self, reply):
         """The listening thread: each button press and release goes to the window thread, nothing else."""
         from Xlib import X
         from Xlib.ext import record
@@ -123,6 +83,58 @@ class Clicks:
                                                  ev.time & 0xFFFFFFFF))
                 except OSError:
                     return
+
+
+class Clicks:
+    def __init__(self, root):
+        self.root, self.real = root, []
+        self.down = None                                     # the press being handled: {"b", "x", "y", "t", "w", ...}
+        self.ear, self.r = None, -1
+
+    @property
+    def on(self):
+        return self.ear is not None and self.ear.on
+
+    # ---------------------------------------------------------------- hearing
+    def open(self):
+        try:
+            from Xlib import X, display
+            from Xlib.ext import record
+            ear = Ear(display.Display(), display.Display())
+            self.ctl = ear.ctl
+            if not ear.data.has_extension("RECORD"):
+                return False
+            ear.ctx = ear.data.record_create_context(0, [record.AllClients], [{
+                "core_requests": (0, 0), "core_replies": (0, 0), "ext_requests": (0, 0, 0, 0),
+                "ext_replies": (0, 0, 0, 0), "delivered_events": (0, 0),
+                "device_events": (X.ButtonPress, X.ButtonRelease), "errors": (0, 0),
+                "client_started": False, "client_died": False}])
+            self.r, ear.w = os.pipe()
+            os.set_blocking(self.r, False)
+            self.root.tk.createfilehandler(self.r, tk.READABLE, self._ready)
+            self.root.bind_all("<ButtonPress>", self._seen, add="+")
+            self.root.bind("<Destroy>", lambda e: e.widget is self.root and self.stop(), add="+")
+        except Exception:                                    # no python-xlib, no RECORD, no X: as before
+            buglog.caught()
+            return False
+        self.ear, ear.on = ear, True
+        threading.Thread(target=ear.run, name="soe2-clicks", daemon=True).start()
+        return True
+
+    def stop(self):
+        if not self.on:
+            return
+        self.ear.on = False
+        try:
+            self.root.tk.deletefilehandler(self.r)
+            os.close(self.r)
+        except (tk.TclError, RuntimeError, OSError):
+            pass
+        try:
+            self.ctl.record_disable_context(self.ear.ctx)
+            self.ctl.flush()
+        except Exception:
+            buglog.caught()
 
     def _ready(self, _fd, _mask):
         n = struct.calcsize(PACK)

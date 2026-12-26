@@ -93,6 +93,7 @@ class Only(unittest.TestCase):
             self.assertEqual(cv.itemcget(t["cb"], "text"), "☑" if to else "☐")
         seen = []
         for t in crossed:
+            t["drag"] = None                                       # (a flag's own way in a drag: test_card_design2_a153)
             t["apply"] = (lambda tt: (lambda v: seen.append((id(tt), v))))(t)
         p._pcpop_drag_end(rec)
         self.assertEqual(sorted(seen), sorted((id(t), to) for t in crossed))

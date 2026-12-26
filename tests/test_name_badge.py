@@ -12,12 +12,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_split_layout as T  # noqa: E402  (sets HOME first)
 import tkinter as tk  # noqa: E402
 
+from soe2 import ovframes as F  # noqa: E402
+from soe2.ovframed import FramedOverlay  # noqa: E402
+
 from soe2 import hudart, ovlight as OL  # noqa: E402
 
-STYLES = ["classic", "hairline", "slate", "micro"] + list(OL.ORNATE)
+STYLES = ["classic", "hairline", "micro"] + list(OL.ORNATE)
 
 
-class App(T.FakeApp):
+class App(FramedOverlay, T.FakeApp):
     def merged_layout(self):
         return self.cfg["layout"]
 
@@ -56,32 +59,11 @@ class NameBadge(unittest.TestCase):
 
     def check(self, style, layout, clock=True, width=1000):
         host, cvs = self.draw(style, layout, clock, width)
-        try:
-            found = 0
-            for cv in cvs:
-                items = cv.find_withtag("ov_badge")
-                if not items:
-                    continue
-                found += 1
-                texts = [i for i in items if cv.type(i) == "text"]
-                self.assertEqual([cv.itemcget(i, "text") for i in texts], [OL.BADGE])
-                box = cv.bbox([i for i in items if cv.type(i) == "rectangle"][0])
-                W, H = int(cv.cget("width")), int(cv.cget("height"))
-                where = f"{style} {layout} clock={clock} width={width}"
-                self.assertGreaterEqual(box[1], 2, where)            # room above and below, inside the window
-                self.assertLessEqual(box[3], H - 2, where)
-                self.assertGreaterEqual(box[0], 0, where)
-                self.assertLessEqual(box[2], W, where)
-                for c in cv.find_all():                              # the clock: over the badge, not on it
-                    if cv.type(c) == "text" and cv.itemcget(c, "text") == "9:41 PM":
-                        cb = cv.bbox(c)
-                        fm = tk.font.Font(root=cv, font=cv.itemcget(c, "font"))
-                        glyph_bottom = cb[1] + fm.metrics("ascent")   # (the line's baseline: digits stop there)
-                        self.assertLessEqual(glyph_bottom, box[1] + 1, where)
-                        self.assertGreaterEqual(cb[1] + fm.metrics("ascent") * 0.28, 1, where)
-            self.assertEqual(found, 1, f"{style} {layout}: one badge")
-        finally:
-            host.destroy()
+        pages = [cv._page for cv in cvs]
+        self.assertEqual(sum([t for _it, t in p.words].count(OL.BADGE) for p in pages), 1, (style, layout))
+        for p in pages:
+            self.assertEqual(F.clashes(p), [], (style, layout))
+        host.destroy()
 
     def test_every_style_and_layout(self):
         import tkinter.font  # noqa: F401
@@ -93,15 +75,14 @@ class NameBadge(unittest.TestCase):
 
     def test_1080p(self):
         import tkinter.font  # noqa: F401
-        for style in ("classic", "hairline", "slate", "micro"):
+        for style in ("classic", "hairline", "micro"):
             for layout in ("xpbar", "panel", "split"):
                 with self.subTest(style=style, layout=layout):
                     self.check(style, layout, width=773)
 
     def test_gems_are_gold(self):
         self.assertFalse(hasattr(hudart, "CRIMSON") or hasattr(hudart, "SAPPHIRE"))
-        img = hudart.plate(self.root, 600, 44)
-        self.assertIsNotNone(img)
+        self.assertEqual(hudart.plate_image(600, 44).size, (600, 44))
 
 
 if __name__ == "__main__":

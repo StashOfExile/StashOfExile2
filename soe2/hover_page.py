@@ -69,9 +69,9 @@ def read_lines(img, game_h, ocr, want=lambda lines: True):
     """The part round the mouse (one cut of the press's picture) -> its text lines: the tooltip's frame found and read
     on its own, bigger; Round 18: when that isn't what's wanted (no tooltip found, or the frame found was another
     box), the whole part is read too (the same picture - no second screen read)."""
-    import numpy as np
+    from .core import tip_gate
     lines = []
-    tip = find_tooltip(np.asarray(img), game_h)
+    tip = tip_gate.tooltip(img, game_h, "Vaal Lens")
     if tip:
         cut = img.crop(tip)
         k = 2 if cut.height < game_h * 0.25 else 1

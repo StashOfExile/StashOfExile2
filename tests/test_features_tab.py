@@ -27,7 +27,7 @@ class Model(unittest.TestCase):
         F.set_page("pricecheck", False)
         self.assertFalse(F.module_on("pricecheck"))
         self.assertFalse(F.on("price"), "the price check key stops listening")
-        self.assertTrue(F.module_on("ratemods"), "Mod Lab is its own switch")
+        self.assertTrue(F.module_on("modbook") and F.module_on("library"), "its hidden pages stay")
         F.set_page("pricecheck", True)
         self.assertTrue(F.module_on("pricecheck") and F.on("price"))
 
@@ -46,11 +46,11 @@ class Model(unittest.TestCase):
         self.assertFalse(F.page_on("plan") or F.page_on("leaderboards") or F.page_on("stats"))
 
     def test_setup_and_the_tab_agree(self):
-        F.set_page("pricecheck", False)
-        self.assertTrue(F.shown("price"), "Setup still shows Price checking on: Mod Lab is on")
-        F.set_on("price", F.shown("price"))                      # Setup run and left untouched
-        self.assertTrue(F.module_on("ratemods") and F.module_on("modbook") and F.module_on("library"))
-        self.assertFalse(F.module_on("pricecheck"), "an untouched Setup changes nothing")
+        F.set_page("leaderboards", False)
+        self.assertTrue(F.shown("planning"), "Setup still shows League tools on: Map Library is on")
+        F.set_on("planning", F.shown("planning"))                # Setup run and left untouched
+        self.assertTrue(F.module_on("maps") and F.module_on("stats"))
+        self.assertFalse(F.module_on("leaderboards"), "an untouched Setup changes nothing")
         F.set_page("wealth", False)
         self.assertFalse(F.shown("wealth"))
         F.set_on("wealth", True)                                 # ticked on in Setup
@@ -58,9 +58,8 @@ class Model(unittest.TestCase):
 
     def test_pages_with_no_row_are_never_stranded(self):
         F.set_on("price", False)
-        F.set_page("ratemods", True)
+        F.set_page("pricecheck", True)
         self.assertTrue(F.module_on("modbook") and F.module_on("library"), "they follow their feature")
-        self.assertFalse(F.module_on("pricecheck"))
         self.assertTrue(all(k in F.page_keys() for k in self.s.get("pages_off", [])))
 
     def test_overlay_row_is_the_overlay_feature(self):
@@ -221,7 +220,7 @@ class Tab(unittest.TestCase):
                 self.assertEqual(kinds.count("TCheckbutton"), len(F.page_keys()), "the app's tick box, one a page")
                 words = [str(w.cget("text")) for w in walk(box) if w.winfo_class() in ("Label", "TCheckbutton")]
                 for want in ("Off hides the page and stops it listening.", "Always on", "The Forge", "Boss Ledger",
-                             "The Overlay's helpers are switched in Overlay › Helpers."):
+                             "The Overlay's helpers are switched in Quick settings on the Overlay."):
                     self.assertIn(want, words, want)
                 self.assertTrue(any(w.startswith("Beta · ") for w in words))
                 self.assertIn("disabled", p.tk_ov_switches["feat:Dashboard"].state())

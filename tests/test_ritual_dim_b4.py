@@ -138,7 +138,7 @@ class Tags(unittest.TestCase):
         with mock.patch.object(wealth, "WPRICES", Prices()), mock.patch.object(FV, "expensive", lambda *a: dict.fromkeys(dear)), \
                 mock.patch("soe2.core.uniqueprice.lookup", lambda *a: None):
             page.ev_favours((0, 0, 2560, 1440), [dict(x, box=(100 + 90 * i, 100, 200, 70), score=.9) for i, x in enumerate(rows)])
-        out = [w.winfo_children()[0].cget("text") for w in page.fv_wins or ()]
+        out = [w.said for w in page.fv_wins or ()]
         page.favours_hide()
         return out
 

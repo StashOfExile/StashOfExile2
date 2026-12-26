@@ -1,5 +1,4 @@
 # Strings with a parenthesis aside from before tools/check_ui_text.py. Shrink only; never add.
-soe2/app.py	"F - ignore (buyers don't pay for it)"
 soe2/app.py	"It closed by itself while I was ... (what were you doing?)"
 soe2/app.py	"Volume (div)"
 soe2/app.py	"an exchange rate (poe.ninja)"

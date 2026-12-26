@@ -36,7 +36,7 @@ from .util import _amt, _num, mmss
 from .inplace import set_cfg, tv_sync
 from .net import _STATUS_HOOK, fmt_stamp, LIMITER, per_text, rate_blocked_text
 from .updates import clean_env, cleanup_update, download_asset, FROZEN, has_checksum, latest_release, NO_CHECKSUM, \
-    pick_asset, REPO, is_newer
+    pick_asset, REPO, is_newer, UPDATE_NAME
 from .rates import RATES
 from .mods import (
     auto_impact, COMMUNITY, COMMUNITY_ACTIVE, COMMUNITY_DISAGREE, default_impact, impact_key,
@@ -50,7 +50,7 @@ from .trade import ago, mod_impact, CURRENCY_CHOICES, STATUS_CHOICES
 from .market import MARKET
 from .pricefmt import fmt_div, fmt_price, parse_price
 from .wealth import WEALTH, parse_stack, WPRICES
-from .engine import Engine
+from .engine import Engine, pick_choices
 from . import gear, waystone
 from .toasts import Toasts
 from .style import C, MOD_COL, FONT_TITLE, hotkey_blocked, MONO, Plate, SegBook, SegBar, setup_style, Toast, TagTip, Tooltip, flowify, trade_icon, bind_own_configure
@@ -98,7 +98,8 @@ from .feedback_page import FeedbackPage       # 2.48.0: the update badge and Rep
 from .feed_page import FeedPage               # 2.51.0: Mod book › Manual feed
 from .merged_page import MergedOverlay        # 2.55.0: one overlay window for timer, Mechanic Helper and Notes
 from .ovlight import LightOverlay             # 2.101.0: the light looks (Hairline, Slate, Micro)
-from .ovsplit import SplitOverlay             # the Split layout: two halves by the orbs, in every style
+from .ovframed import FramedOverlay
+from .ovsplit import SplitOverlay             # the Split layout: two halves at the bottom, in every style
 from .utilities_page import UtilitiesPage
 from .look_page import LookPage
 from .readmark import ReadMarkPage          # GGG policy: the read mark - each screen / clipboard read shows
@@ -431,7 +432,7 @@ UPDATE_LATER = "Can't check for updates right now. Try again later."
 # A99, Worm, 20 Dec 2026: what a price check says when the trade site sends a web page instead of results.
 TRADE_NO_ANSWER = "The trade site didn't answer the search. Try again in a minute."
 
-class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, StopwatchOverlay, SessionAsk, OverlayGate, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
+class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, PriceCheckPage, PricePopup, FavoritesPage, BoardModPage, LeaderboardPage, WellSoulsPage, RumoursPage, ListKeys, AlertsPage, AboutPage, BulkTabsPage, SearchOptsPage, ExchangePage, WealthPage, LibraryPage, RegexPage, UtilitiesPage, TrackerPage, SearchPage, CalcOverlay, StopwatchOverlay, SessionAsk, OverlayGate, InsightsPage, MoneyMakersPage, MapLibraryPage, RemnantPage, FavoursPage, LedgerPage, FeedbackPage, FeedPage, MergedOverlay, LightOverlay, FramedOverlay, SplitOverlay, GamePlanPage, FocusPokes, OverlayHelp, OverlayParts, CampaignUI, OverlayRates, CommunityPage, RateModsPage, StashScanPage, OverlayQuick, FeaturesPage, TopUpPage, MapProfitPage, TemplePage, SekhemasPage, MapBossPage, HoverPage, SharePage, MusicPage, OverlayA8, LookPage, ReadMarkPage, DrawerHost):
     COLS = [("added", "#", 36, "e"), ("name", "Item", 170, "w"), ("type", "Type", 110, "w"), ("mark", "Status", 104, "w"),
             ("est", "Price", 104, "e"), ("conf", "Confidence", 120, "w"), ("listings", "Listings", 70, "e"), ("priced", "Priced at", 130, "w"),
             ("match", "How it was priced", 300, "w"), ("vmods", "★", 36, "center"),
@@ -456,8 +457,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self._fresh_install = not SETTINGS.get("seen_version")   # 2.90.0: a new install starts with a clean bar
         from .overlay import keep_hideout_key
         keep_hideout_key(SETTINGS, self._fresh_install)  # 3.4.0 owner: F5 for new installs; an existing one keeps F1
-        if self._fresh_install:                          # 2.118.0: every helper starts on (each can go off in
-            self.sounds_off_new()                        # Overlay › Helpers)                        # (owner: sounds start off on a new install)
+        if self._fresh_install:                          # 2.118.0: every helper starts on
+            from .ovlight import new_install_look
+            new_install_look(SETTINGS.setdefault("tracker", {}))
+            self.sounds_off_new()                        # (owner: sounds start off on a new install)
         root.title(APP_TITLE)
         if sys.platform == "win32":      # own taskbar entry with our icon (not python's)
             try:
@@ -873,7 +876,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         _splash_step(i=2)
         self.shell.finish()
         self.shell.set_launcher(self.shell.cfg.get("launcher", "dock"))
-        self.root.after(60, self.restore_zoom)                 # 2.23.1: maximized last time -> maximized again
+        if QUIET[0]:                                           # an update's start, over the game: put away, and
+            self.drawer_quiet_start()                          # maximized again once you open it
+        else:
+            self.root.after(60, self.restore_zoom)             # 2.23.1: maximized last time -> maximized again
         self.root.after(1500, self.show_whatsnew)              # 2.0 beta 12: once per new version
         self.root.after(4000, self.league_notice)              # 2.130.0: the new league's heads-up, once
         self.root.after(2500, self.features_maybe)             # 2.131.0: Setup, asked once (new installs)
@@ -900,7 +906,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return False
         if self.drawer_defer(self.league_notice):              # (put away: asked at the next show)
             return False
-        busy = [getattr(self, "_whatsnew", None)]               # (What's new or the quick start)
+        busy = [getattr(self, "_whatsnew", None), getattr(self, "feat_win", None)]    # (What's new, the quick start, Setup)
         if SPLASH[0] is not None or any(w is not None and w.winfo_exists() for w in busy):
             self.root.after(2000, self.league_notice)
             return False
@@ -1401,16 +1407,16 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         if isinstance(f, dict):
             f.setdefault("pokes", {}).setdefault("sound", False)
 
-    def restart_app(self):
+    def restart_app(self, *more):
         """Close and start again (2.0.0: for Appearance changes). Windows, lists and settings are saved first."""
         import subprocess
         self.save_window_place()                     # (saves settings.json too)
         try:
             from .updates import appimage
             if FROZEN:
-                cmd = [appimage() or sys.executable, "--restarted"]
+                cmd = [appimage() or sys.executable, "--restarted", *more]
             else:
-                cmd = [sys.executable, os.path.join(APP_DIR, "stashofexile2.py"), "--restarted"]
+                cmd = [sys.executable, os.path.join(APP_DIR, "stashofexile2.py"), "--restarted", *more]
             flags = 0x00000008 | 0x00000200 if sys.platform == "win32" else 0     # detached, own process group
             # 2.26.1: a fresh start of the one-file exe. Without this the new copy reused THIS copy's unpacked
             # folder (PyInstaller passes it on to child processes), which is deleted when this one closes - then
@@ -1563,7 +1569,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     # ---------------- updates
     def startup_update_check(self):
-        """2.0 beta 7: Settings > Updates. Auto-update installs a newer version without asking; auto-check only
+        """2.0 beta 7: Settings > Updates. Auto-update fetches a newer version without asking; auto-check only
         tells you (a card with Update now). Both stay quiet when you are up to date or GitHub can't be reached.
         2.100.0: every start looks once (closing and reopening the app checks again) - with both switches off it only
         lights the update badge; the hourly look (feedback_page.quiet_update_check) carries on from there."""
@@ -1584,7 +1590,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
 
     def check_updates(self, mode="ask"):
         """mode: "ask" (the button: tells you the result, asks before downloading), "silent" (at start: only speaks up
-        when there is a new version), "auto" (at start: downloads and installs a new version by itself)."""
+        when there is a new version), "auto" (downloads a new version quietly; it installs at the next start)."""
         if getattr(self, "_upd_busy", False):
             return
         self._upd_busy = True
@@ -1627,10 +1633,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if not has_checksum(asset):
                 self.no_checksum_note(tag)
                 return
-            if mode == "auto":
-                self.info_card(f"Updating to version {pretty_version(tag)} (auto-update is on in Settings). The app restarts "
-                               "by itself when the download is done.", secs=60)
-                self._download_update(asset, tag)
+            if mode == "auto":                             # quietly: it installs at the next start (readyupdate)
+                if not self.update_waiting(tag):
+                    self._download_update(asset, tag)
             else:
                 self.info_card(f"Version {pretty_version(tag)} is available (you have {pretty_version()}).",
                                [("Update now", lambda: self.check_updates("ask")), ("Settings", lambda: self.shell.open("settings"))],
@@ -1646,6 +1651,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.app_toast(f"You are up to date (version {pretty_version()}).", "Check for updates", kind="success")
             self._say("You have the newest version.")
             return
+        if self.update_waiting(tag):
+            self._say(f"Version {pretty_version(tag)} is ready. Restart to update installs it now.", 10)
+            return
         asset = pick_asset(data)
         notes = plain_notes(data.get("body") or "")
         notes = (notes[:700] + " ...") if len(notes) > 700 else notes
@@ -1659,7 +1667,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return
         verify = "GitHub's checksum will be checked."
         from .updates import APPIMAGE_HOW, appimage
-        how = ("The app will close, swap in the new version and start again. Your settings and data are kept."
+        how = ("It installs the next time the app starts. Your settings and data are kept."
                if FROZEN and sys.platform == "win32" else APPIMAGE_HOW if appimage()
                else "The file will be saved next to the app; you start it yourself.")
         if not messagebox.askyesno("Update available", f"Version {pretty_version(tag)} is available (you have {pretty_version()}).\n\n"
@@ -1668,6 +1676,18 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self._say("Update skipped.")
             return
         self._download_update(asset, tag)
+
+    def update_waiting(self, tag):
+        """Is version tag downloaded already? Then its button shows, and it isn't downloaded again."""
+        if getattr(self, "upd_ready", None) == tag:
+            return True
+        if not (FROZEN and sys.platform == "win32"):
+            return False
+        from .core import readyupdate
+        if readyupdate.waiting(APP_DIR, APP_VERSION) != tag:
+            return False
+        self.update_ready(tag)
+        return True
 
     def no_checksum_note(self, tag):
         """A release with no checksum: this update is skipped, the app runs on as it is."""
@@ -1685,9 +1705,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             return
         self._upd_busy = self._upd_downloading = True
         self._upd_offer_tag = tag
+        self.upd_ready = None                         # the file that waited is written over: its button goes back
         self.upd_btn.config(state="disabled")
         base = APP_DIR
-        self._upd_splash_open()
 
         def work():
             use, use_tag = asset, tag
@@ -1700,18 +1720,13 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             except Exception:
                 buglog.caught()
             from .updates import appimage_dest
-            dest = appimage_dest() or os.path.join(base, ("StashOfExile2_update.exe" if FROZEN and sys.platform == "win32"
+            dest = appimage_dest() or os.path.join(base, (UPDATE_NAME if FROZEN and sys.platform == "win32"
                                                           else use["name"]))
-
-            last = [-1]
 
             def prog(got, total):
                 pct = got * 100 // total if total else 0
                 self.status_text = f"Downloading the update... {pct}%"
                 self.status_until = time.time() + 5
-                if pct != last[0]:                         # (the splash's bar: once per percent)
-                    last[0] = pct
-                    self.ui_q.put(("update_progress", pct))
             ok, msg, verified = download_asset(use, dest, prog)
             self.ui_q.put(("update_downloaded", ok, msg, dest, verified, use_tag if use_tag != tag else ""))
         threading.Thread(target=work, daemon=True).start()
@@ -2106,82 +2121,77 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def cm_share_changed(self):
         self.cm_set_sharing(bool(self.cm_share_var.get()), say=False)
 
-    def _upd_splash_open(self):
-        """3.3.0 owner: while the update downloads and installs, the app steps aside for the splash, with a bar.
-        (Windows app only - elsewhere the file is saved for you to start.)"""
-        if not (FROZEN and sys.platform == "win32"):
-            return
-        try:
-            from .splash import Splash
-            self.save_window_place()
-            self._upd_splash = sp = Splash(self.root, ICON_B64, pretty_version(), SETTINGS.get("league") or "")
-            sp.keep_open()
-            sp.progress(0, "Downloading the update…")
-            self.root.withdraw()
-        except Exception:
-            buglog.caught()
-            self._upd_splash = None
-
-    def _upd_splash_close(self):
-        sp = getattr(self, "_upd_splash", None)
-        self._upd_splash = None
-        if sp is not None:
-            sp.close(fade=False)
-            try:
-                self.app_show(focus=True, why="restore")      # the one way forward keeps the Drawer or Full window shape
-            except tk.TclError:
-                buglog.caught()
-
-    def ev_update_progress(self, pct):
-        sp = getattr(self, "_upd_splash", None)
-        if sp is not None:
-            sp.progress(pct / 100, f"Downloading the update… {pct}%")
-
     def ev_update_downloaded(self, ok, msg, dest, verified, newer=""):
+        """Owner, 24 Dec 2026: nothing installs or restarts here. The checked file waits: it installs when the app
+        next starts, or when you press Restart to update."""
         self._upd_downloading = False
-        if not ok:
-            self._upd_splash_close()
-        elif getattr(self, "_upd_splash", None) is not None:
-            self._upd_splash.progress(1.0, "Installing the update…")
-        if newer:
-            self._say(f"Version {pretty_version(newer)} came out meanwhile - installing that one instead.", 10)
-        if ok and FROZEN and sys.platform == "win32":     # (2.125.5: still busy - it's being installed)
-            self._upd_installing = True
-        else:
-            self._upd_done()
+        self._upd_done()
+        tag = newer or getattr(self, "_upd_offer_tag", "")
         if not ok and NO_CHECKSUM in msg:
-            self.no_checksum_note(newer or getattr(self, "_upd_offer_tag", ""))
+            self.no_checksum_note(tag)
             return
         if not ok and getattr(self, "_upd_mode", "ask") == "auto":
             self.info_card("Auto-update: the download failed, nothing was changed. " + msg, secs=60)
             return
         if not ok:
-            messagebox.showerror("Update", msg)
+            self.app_toast(msg, "Update", kind="warning")
             self._say("Update failed - nothing was changed.")
             return
         from .updates import appimage
         if appimage():
-            self._upd_swap_appimage(dest, appimage())
+            self._upd_swap_appimage(dest, appimage(), tag)
             return
         if not (FROZEN and sys.platform == "win32"):
-            messagebox.showinfo("Update", f"Downloaded to:\n{dest}\n\nClose this program and start that file to use the new version.")
+            self.app_toast(f"Downloaded to:\n{dest}\n\nClose this program and start that file to use the new version.", "Update")
             return
-        self.save_window_place()
-        self._upd_start_new(dest, sys.executable, 0)
+        from .core import readyupdate
+        try:
+            readyupdate.save(os.path.dirname(dest), os.path.basename(dest), tag)
+        except OSError as e:
+            self.app_toast(f"The new version was downloaded, but could not be saved: {e}", "Update", kind="warning")
+            return
+        self.update_ready(tag)
 
-    def _upd_swap_appimage(self, new, image):
-        """A117: the AppImage update renames the checked download over the .AppImage file, then asks to restart.
+    def update_ready(self, tag):
+        """A new version waits on this PC: the Restart to update button shows, and that is all."""
+        self.upd_ready = tag
+        self.ev_update_badge(tag)
+        self._say(f"Version {pretty_version(tag)} is ready. It installs the next time the app starts.", 10)
+
+    def update_restart(self):
+        """The Restart to update button: installs it now. The app comes back, and never in front of the game."""
+        if getattr(self, "_upd_installing", False):
+            return
+        from .updates import appimage
+        if appimage():
+            self.restart_app("--after-update")
+            return
+        from .core import readyupdate
+        if readyupdate.waiting(APP_DIR, APP_VERSION) != self.upd_ready:      # changed since its download: fetched again
+            readyupdate.drop(APP_DIR)
+            self.upd_ready = None
+            return self.check_updates("ask")
+        if readyupdate.others(os.path.basename(sys.executable)):
+            self.app_toast("Another StashOfExile2 is open. Close it, then press Restart to update.", "Update", kind="warning")
+            return
+        self._upd_installing = True
+        self.save_window_place()
+        readyupdate.begin(APP_DIR)
+        self._upd_start_new(os.path.join(APP_DIR, UPDATE_NAME), sys.executable, 0)
+
+    def _upd_swap_appimage(self, new, image, tag=""):
+        """A117: the AppImage update renames the checked download over the .AppImage file.
         The running copy keeps working from its own mount until it closes."""
         from .core.appimage import install
         from .updates import APPIMAGE_DONE, APPIMAGE_FAILED
         why = install(new, image)
         name = os.path.basename(image)
         if why:
-            messagebox.showerror("Update", APPIMAGE_FAILED.format(new=new, file=name, why=why))
+            self.app_toast(APPIMAGE_FAILED.format(new=new, file=name, why=why), "Update", kind="warning")
             self._say("Update failed - nothing was changed.")
             return
-        if messagebox.askyesno("Update", APPIMAGE_DONE.format(file=name)):
-            self.restart_app()
+        self.update_ready(tag)
+        self._say(APPIMAGE_DONE.format(file=name), 10)
 
     UPD_TRIES = 40                                   # x 0.5 s
 
@@ -2202,14 +2212,12 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 return
             self._upd_installing = False
             self._upd_done()
-            self._upd_splash_close()
             messagebox.showerror("Update", f"The new version was downloaded to:\n{dest}\n\nbut could not be installed automatically ({e}).\n"
                                            "Close this program and replace the old file with it yourself.")
             return
         except Exception as e:
             self._upd_installing = False
             self._upd_done()
-            self._upd_splash_close()
             messagebox.showerror("Update", f"The new version was downloaded to:\n{dest}\n\nbut could not be installed automatically ({e}).\n"
                                            "Close this program and replace the old file with it yourself.")
             return
@@ -2998,7 +3006,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return False
 
     def esc_hide_tags(self, only=None):
-        """Esc in game: the Expedition and Favours tags go (Esc closes those windows); Space: the Expedition ones.
+        """Esc in game: the Expedition and Favours tags go (Esc closes those windows); Space: the Expedition ones and
+        Scan stash's prices.
         Hides only - nothing is read."""
         for name in only or ("remnant_hide", "favours_hide"):
             try:
@@ -3022,7 +3031,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         sp = getattr(keys, "space_last", 0) if keys else 0
         if sp and sp > getattr(self, "_space_seen", 0):       # 3.0.6: Space closes the Expedition tags too (not the
             self._space_seen = sp                             # Favours ones - Space is often a skill key)
-            self.esc_hide_tags(only=("remnant_hide",))
+            self.esc_hide_tags(only=("remnant_hide", "stash_scan_moved"))    # (r238: Scan stash's prices too)
         dbl = getattr(keys, "esc_double", 0) if keys else 0
         if dbl and dbl > getattr(self, "_esc_double_seen", 0):  # 2.25.0: Esc tapped twice clears every mark
             self._esc_double_seen = dbl
@@ -3376,6 +3385,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         item = self.read_any(text)
         if not item:
             return None
+        pick_choices(item)                     # (B-10: ticked on the card from the start)
         src = src or self.list_src()           # which list it belongs to: the tab shown ("manual" or "tab:<id>")
         rid = self.next_id
         self.next_id += 1
@@ -3736,7 +3746,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if rec.get("src") == "pc" and SETTINGS.get("pc_sound", True) and rec.get("sounded") != rec.get("gen", 0):
                 rec["sounded"] = rec.get("gen", 0)
                 from . import sound
-                sound.play(self.root)
+                sound.play_price(self.root)
                 buglog.debug("price check sound", f"played, search {rec.get('gen', 0)}")
             elif rec.get("src") == "pc":
                 # 3.4.8 owner: no sound on a first check. Debug mode says which rule kept it quiet
@@ -4190,17 +4200,16 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             if pc:                                               # 2.87.0: a new Search replaces its older one
                 rec["gen"] = rec.get("gen", 0) + 1
             rec.pop("changed", None)
-            rec.pop("rating_changed", None)
+            if not rec.pop("any_keep", None):                    # only the card's orange button goes on with "any 3 of
+                rec.pop("any_but", None)                         # your 4 mods"; every other Search asks for all of them
             self.batch_ids.add(rid)
             self.update_row(rid)
             self.refresh_detail_if_selected(rid)
             self.engine.add(0 if pc else (2 if rec["resolved"] else 1), "price" if rec["resolved"] else "resolve", rid)
-        if getattr(self, "notes", {}).get("rating"):              # (one fewer Rating changed)
-            self.rating_note()
 
     # ---------------- 3.0.7: nothing searches by itself (GGG policy) - old prices get a note and a button
     def notes_banner(self, parent, before):
-        """A one-line note with one button above a list (Prices are from <old league> / Rating changed on N items).
+        """A one-line note with one button above a list (Prices are from <old league>).
         Hidden while there is nothing to say."""
         P2 = C["panel2"]
         fr = tk.Frame(parent, bg=P2)
@@ -4231,39 +4240,24 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     continue
                 if lbl.cget("text") != text:
                     lbl.config(text=text)
-                if str(btn.cget("text")) != button:
-                    btn.config(text=button)
-                btn.config(command=fn)
+                if button:
+                    btn.config(text=button, command=fn)
+                    btn.pack(side="right", padx=(8, 12), pady=4, before=lbl)
+                else:                                          # (never an empty button: A157)
+                    btn.pack_forget()
                 if not fr.winfo_ismapped():
                     fr.pack(fill="x", padx=8, pady=(0, 4), before=before)
             except tk.TclError:
                 pass
 
     def rating_changed(self, rids):
-        """A mod's rating or a rule changed: the items that have it are marked Rating changed, and Re-price N items
-        (one press) searches them. Nothing is searched here."""
+        """A mod's rating or a rule changed: the rows that have it show it. Nothing is searched, marked or said (A157, owner:
+        "We don't need rating change alerts")."""
         for rid in rids:
-            rec = self.records.get(rid)
-            if rec is not None:
-                rec["rating_changed"] = True
+            if self.records.get(rid) is not None:
                 self.update_row(rid)
                 self.refresh_detail_if_selected(rid)
-        self.rating_note()
         self.dirty = True
-
-    def rating_note(self):
-        ids = [rid for rid, r in self.records.items() if r.get("rating_changed")]
-        if not ids:
-            return self.notes_set("rating")
-        n = len(ids)                                     # 3.4.1 owner: no button for several items - one search
-        self.notes_set("rating", f"Rating changed on {n} item{'s' if n != 1 else ''}")      # is one press
-
-    def on_listing_rules(self, _e=None):
-        SETTINGS["status"], SETTINGS["age"] = self.status_var.get(), self.age_var.get()
-        save_json("settings.json", SETTINGS)
-        self.pc_rules_text()
-        self.status_text = "Search rules changed. New items use them; Search again refreshes one."
-        self.status_until = time.time() + 25
 
     # ---------------- saving the list between sessions
     _session_lock = threading.Lock()
@@ -4331,8 +4325,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             except Exception:
                 continue
         self.next_id = max([int(data.get("next_id", 1))] + [rid + 1 for rid in self.records])
-        if any(r.get("rating_changed") for r in self.records.values()):
-            self.rating_note()
         self.seen_texts = {hash(r["raw"].strip()): rid for rid, r in self.records.items() if r.get("raw")}
         self.rebuild_tree()
         try:                                                  # 2.87.0 (feedback: Recent was empty after a restart):
@@ -4746,7 +4738,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.refresh_all()
         self.refresh_rules()
         self._say(f"{'Cleared' if tier is None else 'Rated ' + tier} {len(keys)} mod{'s' if len(keys) != 1 else ''}"
-                  + (f"; {len(affected)} item(s) marked Rating changed." if affected else "."), 8)
+                  + ".", 8)
 
     def cycle_rule(self, event, cat="tablet"):
         ns = self.rt[cat]
@@ -4781,8 +4773,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.rating_changed(affected)
         self.refresh_all()
         self.refresh_rules()
-        if affected:
-            self.status_text, self.status_until = f"{len(affected)} item{'s' if len(affected) != 1 else ''} marked Rating changed - press Re-price", time.time() + 8
 
     # ---------------- derived data
     def good_mods(self, rec):
@@ -4868,8 +4858,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def price_status(self, rec):
         """P1 (2.103.0): an item not marked listed / sold / removed - where its pricing is, in words."""
         st = rec["state"]
-        if rec.get("rating_changed") and st not in ("queued", "pricing"):
-            return "↻ Rating changed"
         if st == "idle":
             return "– Not priced"
         if st == "done":
@@ -5021,7 +5009,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             book = f"{book}   ·   debug: {st['requests']} requests ({st['slow_requests']} slow), see the app's log".lstrip(" ·")
             parts.append(f"debug: {st['requests']} requests ({st['slow_requests']} slow)")
         idle = "   ·   ".join(p for p in ("Ready", book) if p)
-        self.status.config(text="   ·   ".join(parts) if (n_items or self.status_text) else idle)
+        from .ratewatch import RL_WORD
+        self.status.config(text="   ·   ".join(parts) if (n_items or self.status_text) else idle,
+                           fg=C["red"] if str(self.status_text or "").startswith(RL_WORD) else C["muted"])
 
     # ---------------- sorting / selection / actions
     def sort_by(self, col):
@@ -5126,7 +5116,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 ("Re-price", lambda: self.search_press(rids[:1]),                # 3.4.1: one item per press;
                  len(rids) == 1 and not self.search_busy(rids[0])),      # r194: gray while it searches
                 ("Copy name", lambda: self.copy_name(one, True), one is not None, "C"),
-                ("Trade Site", self.open_trade, bool(one and one.get("qid")), "O")]   # (2.105.0: no Mark ...)
+                ("Trade Site", self.open_trade, one is not None, "O")]   # (2.105.0: no Mark ...)
 
     # ---------------- 2.73.2: pause / reorder the items waiting to be priced
     def pricing_hold(self, rids, on=True):
@@ -5162,19 +5152,22 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.open_rec_trade(self.records[int(sel[0])])
 
     def open_rec_trade(self, rec):
-        """2.105.1 (feedback: it opened without the changes on the card): filters changed since the last search -
-        search them first, then the trade site opens on that search."""
+        """Owner, 25 Dec 2026: it always opens, with your picks as they are now. The last search's own link while
+        nothing changed; else the picks go in the link itself. The app sends no search."""
         if not rec:
             return
-        if rec.get("changed") or (not rec.get("qid") and rec.get("state") in ("queued", "pricing")):
-            rec["open_after"] = True
-            if rec.get("changed"):
-                self.reprice([rec["id"]])
-            self.status_text, self.status_until = "Searching your changes first - the trade site opens when it's done.", \
-                time.time() + 8
+        if rec.get("changed") or not rec.get("qid"):
+            from .core.searchforms import left_out
+            from .online import tradelink
+            url, left = tradelink.of(self.engine, rec, SETTINGS.get("league"))
+            webbrowser.open(url)
+            said = left_out(rec)
+            if said:
+                self._say(said, 12)
+            if left:
+                self._say(f"The link is too long for Windows: {left} mod{'s' if left != 1 else ''} left out.", 8)
             return
-        if rec.get("qid"):
-            self.open_qid(rec["qid"])
+        self.open_qid(rec["qid"])
 
     def open_qid(self, qid):
         if qid:
@@ -5410,7 +5403,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         s_ = lambda n: _s(cv, n)                                  # noqa: E731
         self.card_rows, self.card_vals, self.card_opts, self.card_tris = {}, {}, {}, {}
         self.card_onlys = {}
-        self.card_thumbs = {}
         self.card_paint = {}
         with _th.raw():
             bg = _card_bg(cv)
@@ -5666,7 +5658,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                     return
                 from .searchopts_page import default_opts
                 cur = {**default_opts(it), **(rec.get("opts") or {})}
-                from .trade import LISTED_CHOICES
+                from .trade import LISTED_CHOICES, listing_default_set
                 # 3.3.0 owner: Listed (the site's own choices) shares Seller's row - the card keeps its height
                 x0, full = (0 if dl else 16), w - s_(126)
                 for row_ in ((("status", "Seller", STATUS_CHOICES), ("listed", "Listed", LISTED_CHOICES)),
@@ -5683,7 +5675,8 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                         var = tk.StringVar(value=next((n for n, v in choices if v == want_), names[0]))
                         cb = dropdown(cv, var, names, width=20, **({"font": _f(cv, 9)} if _k(cv) != 1 else {}))
                         cb.bind("<<ComboboxSelected>>", lambda e, k=key, v=var, c=choices: (
-                            self.search_opt_set(rec, k, dict(c)[v.get()], redraw=False), self._card_mark(rec)))
+                            self.search_opt_set(rec, k, dict(c)[v.get()], redraw=False),
+                            listing_default_set(k, dict(c)[v.get()]), self._card_mark(rec)))
                         cx_ = s_(110) if i == 0 else lx + s_(56)
                         cv.create_window(cx_, y, window=cb, anchor="nw", width=cw if i == 0 else w - s_(16) - cx_,
                                          height=s_(26))
@@ -6264,9 +6257,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         right = (cb2 + s_(16) if self._card_has_vals(rec, m) else 0) + s_(20)     # 2.78.3: Min / Max; 2.79.0: ★
         from .ratemods import key_for
         rkey = key_for(rec, m) if can else None
-        if rkey:
-            right = cb2 + s_(16 + 20 + 30)                   # 2.97.0: Rate ▾; 2.103.1: it sits by the Min / Max column,
-                                                             # so a row without boxes keeps that room too (no overlap)
         fl0 = m.get("flags") or ()
         src0 = next((x for x in ("fractured", "desecrated") if x in fl0 or str(m.get("sid") or "").startswith(x + ".")),
                     None)
@@ -6370,8 +6360,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         elif can:
             self._card_tick_box(cv, rec, tag, lambda mm=m: mod_impact(rec, mm) != "ignore",
                                 lambda on, mm=m: self.card_toggle(rec, mm, on))
-        if rkey:
-            self._card_thumbs(cv, rec, m, rkey, idx, w, y)
         self.card_rows[idx] = (m, on, rect)
         return y1
 
@@ -6468,7 +6456,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
     def play_done_sound(self):
         """Bulk Pricing finished: the app's sound (soe2/sound.py)."""
         from . import sound
-        sound.play(self.root)
+        sound.play_price(self.root)
 
     def card_remove_added(self, rec, m):
         """Take a mod you added with + Add mod off the item again, then price it again."""
@@ -6592,6 +6580,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
                 return
             self.card_set(rec, m, "normal")
             self.show_detail(rec) if getattr(self, "shown_rec", None) is rec else self._card_mark(rec)
+            self.pcpop_refresh(rec)
 
         def move(d):
             sel = lb.curselection()
@@ -6616,9 +6605,10 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         pick_kind("All")
         from .style import place_near                       # stays on the card's monitor, not the main one
         try:
-            bb = cv.bbox("cardaddmod")
+            bb = cv.bbox("cardaddmod") or cv.bbox("addmod")
             if bb:
-                rx, ry = cv.winfo_rootx() + bb[0], cv.winfo_rooty() + bb[3]
+                rx = cv.winfo_rootx() + bb[0] - int(cv.canvasx(0))      # (the card over the game scrolls)
+                ry = cv.winfo_rooty() + bb[3] - int(cv.canvasy(0))
         except tk.TclError:
             pass
         place_near(self.root, win, rx, ry + 4)
@@ -6758,49 +6748,6 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
             self.show_detail(rec)
         return on
 
-    def _card_thumbs(self, cv, rec, m, key, idx, w, y):
-        """2.97.0 (feedback: ▲ / ▼ were a puzzle): "Rate ▾" left of Min - a menu S / A / B / C / D / F (ignore) / Clear,
-        your rule for this mod on every item like it. Rated, it shows your grade ("A ▾"). With Community data sharing
-        on it's your vote too."""
-        if m.get("added"):                                   # 3.3.0 owner: a mod you added isn't on the item to rate
-            return
-        from .ratemods import current
-        cur = current([key])
-        x = _vbox_x(cv, w, 0) - _s(cv, 22)
-        tag = f"cardrate{idx}"
-        label = ("F" if cur == "ignore" else cur) if cur else "Rate"
-        cv.create_text(x + _s(cv, 18), y + 1, text=label + " ▾", anchor="ne", font=_f(cv, 8, "bold" if cur else "normal"),
-                       fill=(C["text"] if _cl(cv) else C["accent"]) if cur else C["muted"], tags=(tag, "cardthumb"))
-        if _cl(cv):
-            TagTip(cv, tag, f"Rated {label}: how much this mod matters - for every item like it." if cur else
-                   "Rate this mod: how much it matters for every item like it. Same grades as Mod Lab.")
-        cv.tag_bind(tag, "<Button-1>", lambda e: self.card_rate_menu(e, rec, m, key, cur))
-        cv.tag_bind(tag, "<Enter>", lambda e: cv.configure(cursor="hand2"))
-        cv.tag_bind(tag, "<Leave>", lambda e: cv.configure(cursor=""))
-        self.card_thumbs[idx] = (m, key, cur)
-
-    def card_rate_menu(self, e, rec, m, key, cur):
-        from .ratemods import set_of
-        s = set_of(rec) or ""
-        what = (rec.get("item") or {}).get("name") if s.startswith("unique:") else \
-            (rec.get("item") or {}).get("class") if s.startswith("gear:") else \
-            {"tablet": "tablet", "jewel": "jewel", "waystone": "waystone", "relic": "relic"}.get(s, "item")
-        menu = menu_theme(self.root)
-        menu.add_command(label=f"Rate this mod for every {str(what).lower()}:", state="disabled")
-        for g, label in (("S", "S - the price hangs on it"), ("A", "A"), ("B", "B - adds a little"), ("C", "C"),
-                         ("D", "D"), ("ignore", "F - ignore (buyers don't pay for it)")):
-            menu.add_command(label=("● " if g == cur else "    ") + label,
-                             command=lambda g=g: self.card_thumb(rec, m, key, g))
-        if cur:
-            menu.add_separator()
-            menu.add_command(label="Clear my rating", command=lambda: self.card_thumb(rec, m, key, None))
-        self.card_rate_open = menu
-        try:
-            menu.tk_popup(e.x_root, e.y_root)
-        finally:
-            menu.grab_release()
-        return menu
-
     def card_thumb(self, rec, m, key, what):
         """▲ (High), ▼ (Ignore) or None (clear) for this mod's rule; the item waits for Search (Price Checks) or is
         priced again (Bulk Pricing)."""
@@ -6811,6 +6758,7 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.card_changed(rec)
         if getattr(self, "shown_rec", None) is rec:
             self.show_detail(rec)
+        self.pcpop_refresh(rec)
         msg = {"up": "This mod matters - searched on every item like it.",
                "down": "F - this mod doesn't matter: left out on every item like it.",
                "ignore": "F - this mod doesn't matter: left out on every item like it.",
@@ -7484,6 +7432,9 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         return save_json("settings.json", kept if kept is not None else SETTINGS)
 
     def on_close(self):
+        from .ui import closingnote
+        if CLOSING_NOTE[0]:                          # owner, 24 Dec 2026: "it needs an "App is shutting down" type of
+            closingnote.show(self.root)              # thing": up until the process is gone
         self.save_widths()
         self.save_session()
         try:                                         # 2.31.0: send this hour's mod prices before going
@@ -7514,10 +7465,30 @@ class App(CalendarPage, DataReportsPage, BulkPage, SettingsPage, GearBookPage, P
         self.tray.hide_icon()
         buglog.record("debug", "app closed normally")
         self._closing = True                         # (poll_events: the window is going - nothing more is drawn)
+        if CLOSING_NOTE[0]:
+            self.root.quit()                         # the note is a window of its own: the loop ends without it
         self.root.destroy()
 
 
 SPLASH = [None]          # the start-up screen while the app is built (2.0.0)
+CLOSING_NOTE = [False]   # the real app only, set in main(): closing shows a small note
+QUIET = [False]          # owner, 24 Dec 2026: this start is an update's, with the game open: the app starts put away
+
+
+def start_quiet(argv=None, game=None):
+    """Owner, 24 Dec 2026: after an update the app never comes to the front over the game."""
+    argv = sys.argv if argv is None else argv
+    if "--after-update" not in argv:
+        return False
+    argv.remove("--after-update")
+    try:
+        from .overlay import game_open
+        return bool(game_open() if game is None else game)
+    except Exception:
+        buglog.caught()
+        return True
+
+
 CRASHED = [False]        # 2.114.3: the app closed by itself last time (crash_report.txt was written)
 
 
@@ -7574,6 +7545,14 @@ def _splash_step(text=None, i=None):
 
 
 def main():
+    from .config import TEST_BUILD
+    if FROZEN and sys.platform == "win32" and not TEST_BUILD and "--after-update" not in sys.argv:
+        from .core import readyupdate                      # owner, 24 Dec 2026: an update installs here, before any
+        try:                                               # window, and never while the app runs
+            if readyupdate.start(APP_DIR, APP_VERSION, sys.executable):
+                return
+        except Exception:
+            buglog.caught()
     if FROZEN and sys.platform == "win32":                # 2.29.1: remove what an update left behind
         threading.Thread(target=cleanup_update, args=(APP_DIR,), daemon=True).start()
         from .updates import note_installed_version        # 3.0.6: an installed copy's version in Settings › Apps
@@ -7589,6 +7568,9 @@ def main():
     except Exception:
         buglog.caught()
     root = tk.Tk(className="StashOfExile2")      # 2.10.0: window managers (Hyprland) see class "Stashofexile2"
+    QUIET[0] = start_quiet()
+    if QUIET[0]:                                 # after an update, with the game open: no window, no start-up screen
+        root.withdraw()
     try:                                         # 3.4.1 owner (monitors): every game / monitor read in this window's
         from . import gamemon as _gm             # pixels, from any thread; the real layout in monitors.txt
         root.update_idletasks()
@@ -7624,7 +7606,7 @@ def main():
         from .splash import Splash
         from .style import apply_look
         apply_look(look_settings(), root)
-        SPLASH[0] = Splash(root, ICON_B64, pretty_version(), SETTINGS.get("league") or "")
+        SPLASH[0] = None if QUIET[0] else Splash(root, ICON_B64, pretty_version(), SETTINGS.get("league") or "")
     except Exception:
         SPLASH[0] = None
     if SPLASH[0] is not None:          # 3.0.6 (loaded behind the start-up): the window is built unseen while
@@ -7640,6 +7622,7 @@ def main():
             actions=[("Report it", lambda: app.bug_report_open(
                 "The app closed by itself", "It closed by itself while I was ... (what were you doing?)")),
                      ("Not now", lambda: None)], kind="warning"))
+    CLOSING_NOTE[0] = True
     root.mainloop()
     # owner, 14 Dec 2026: the window is closed - the process ends too, even if the tray icon's thread is still running
     from .core import exitwait

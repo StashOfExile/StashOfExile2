@@ -163,9 +163,22 @@ def locate(bgr, game_h, tabs=None, sizes=SIZES):
                                 round(sh * p["k"]))))
         scores[tab] = p["score"] * (0.5 + 0.5 * n / max(1, len(slots)))
     best = dict(per[max(scores, key=scores.get)])
-    best["scores"] = scores
+    best["scores"], best["spots"] = scores, per
     best["weighed"] = scores[best["tab"]]
     return best
+
+
+def _settle(bgr, tab, p, reach=8):
+    """A160: locate() works on a small picture, so its place is up to 5 px off, and then the 1 on a single essence was cut
+    and the tab "couldn't be found". The same place again, to the pixel, on the full picture round it."""
+    cv2, _numpy = _np()
+    t = _outline(tab, p["k"], 1.0)
+    x0, y0 = max(0, p["x"] - reach), max(0, p["y"] - reach)
+    e = _edges(bgr[y0:y0 + t.shape[0] + 2 * reach, x0:x0 + t.shape[1] + 2 * reach], 1.0)
+    if e.shape[0] < t.shape[0] or e.shape[1] < t.shape[1]:
+        return p
+    at = cv2.minMaxLoc(cv2.matchTemplate(e, t, cv2.TM_CCORR_NORMED))[3]
+    return dict(p, x=x0 + at[0], y=y0 + at[1])
 
 
 def filled(bgr, rect):
@@ -226,12 +239,12 @@ def _read_run(bgr, rect, k, sure=0.0):
     pad = max(2, round(4 * k))
     x0, y0 = max(0, x - pad), max(0, y - pad)
     band = feature(bgr[y0:y + round(26 * k), x0:x + round(64 * k)])
-    cands = []
+    cands, drawn = [], {}
     for d, g in _glyphs().items():
         gw, gh = max(3, round(g.shape[1] * k)), max(5, round(g.shape[0] * k))
         if gh > band.shape[0] or gw > band.shape[1]:
             return sure, ""
-        t = cv2.resize(g, (gw, gh), interpolation=cv2.INTER_AREA)
+        t = drawn[d] = cv2.resize(g, (gw, gh), interpolation=cv2.INTER_AREA)
         m = cv2.matchTemplate(band, t, cv2.TM_CCOEFF_NORMED)
         col, ys = m.max(axis=0), m.argmax(axis=0)
         for i in range(len(col)):
@@ -251,7 +264,9 @@ def _read_run(bgr, rect, k, sure=0.0):
                 # 3.0.6 (owner's scan: 131 Orbs of Annulment read as 13): a digit drawn over white art loses its
                 # outline and matches faintly. One that sits exactly where the next digit goes - the run's own
                 # spacing, on its baseline - doesn't count against the run (it can't make it win alone).
-                if add < 0 and j in step and abs((cx - px) - step[j]) <= max(1, round(k)) and abs(pb - base) <= 1:
+                # Its strokes must be white (A157: gold art after a 23 read as 237).
+                if add < 0 and j in step and abs((cx - px) - step[j]) <= max(1, round(k)) and abs(pb - base) <= 1 \
+                        and _white(band, drawn[d], cx, base):
                     add = 0.0
                 v = run[j][0] + add
                 if here is None or v > here[0]:
@@ -261,6 +276,16 @@ def _read_run(bgr, rect, k, sure=0.0):
             if here_step is not None:
                 step[i] = here_step
     return best_valid(run, sure)
+
+
+FAINT_WHITE = .6         # A157: a faint digit's strokes that are white: real ones .75 to 1, art .31 to .48
+
+
+def _white(band, digit, x, base):
+    """Is the picture white where this digit has its strokes?"""
+    at = band[base - digit.shape[0]:base, x:x + digit.shape[1]]
+    on = digit[:at.shape[0], :at.shape[1]] > .4
+    return bool(on.any()) and float((at[on] > .3).mean()) >= FAINT_WHITE
 
 
 def _could_be(txt):
@@ -294,10 +319,10 @@ def _value(txt):
     return None
 
 
-def read_tab(bgr, game_h, want):
+def read_tab(bgr, game_h, want, spot=None):
     """Read one tab you were asked to open. -> {"ok", "tab", "seen" (tab it looks like), "items": [(name, qty)],
-    "unread": [names: filled but the number couldn't be read], "why"}"""
-    spot = locate(bgr, game_h)
+    "unread": [names: filled but the number couldn't be read], "why", "placed": [(name, qty or None, its box)]}. spot: where locate() found it."""
+    spot = spot or locate(bgr, game_h)
     if not spot or spot["score"] < FOUND_SCORE:
         from .core import stash_gate          # R-A122: a dim or washed-out screen, matched again evened out
         bgr, spot = stash_gate.rescue(bgr, game_h, spot)
@@ -310,10 +335,12 @@ def read_tab(bgr, game_h, want):
                 "why": f"That looks like the {tab_title(spot['tab'])} tab. Open the {tab_title(want)} tab."}
     if spot["tab"] != want:                       # close call: redo the spot for the tab you named
         spot = locate(bgr, game_h, tabs=(want,), sizes=spot.get("sizes", SIZES))
+    from .core import stash_gate
+    bgr = stash_gate.even(bgr, spot)
     k, ox, oy = spot["k"], spot["x"], spot["y"]
     rects = [(ox + round(x * k), oy + round(y * k), round(w * k), round(h * k)) for _n, (x, y, w, h) in TABS[want]["slots"]]
     dk = digit_scale(bgr, [r for r in rects if filled(bgr, r)], k)
-    items, unread, icons, pics = [], [], {}, {}
+    items, unread, icons, pics, placed, wild_at = [], [], {}, {}, [], []
     for (name, (x, y, w, h)), r in zip(TABS[want]["slots"], rects):
         if filled(bgr, r) and w == h:              # 2.129.0: an item's look, for Favours prices (one-cell slots)
             pics[name] = bgr[r[1]:r[1] + r[3], r[0]:r[0] + r[2]].copy()
@@ -321,8 +348,11 @@ def read_tab(bgr, game_h, want):
             n = read_number(bgr, r, dk, sure=SURE)    # 2.114.2: an item that covers its whole slot (a Weathered
             if n:                                    # Crisis Fragment) hides the backing - a clear number still counts
                 items.append((name, n))
+                placed.append((name, n, r))
             continue
         n = read_number(bgr, r, dk)
+        if n and number_ink(bgr, r) < INK_MIN / 4 * k * k:
+            n = None                                 # (A157: an empty slot's faint blue rune: no white at all)
         if n:
             items.append((name, n))
         elif number_ink(bgr, r) >= INK_MIN * k * k:
@@ -330,6 +360,7 @@ def read_tab(bgr, game_h, want):
         else:
             continue                                 # 3.0.6: no number drawn at all - an empty slot's faint picture
             #                                          (Delirium, Breach, Essence tabs), not a stack to type in
+        placed.append((name, n or None, r))
         icons[name] = _icon(bgr, r)
     # 2.114.3 (feedback: the 1193 divs in the wildcard slot were not counted): a wildcard slot holds anything -
     # what it holds is told by its picture, matched with the tab's own fixed slots in the same shot (Divine Orb's
@@ -346,9 +377,11 @@ def read_tab(bgr, game_h, want):
         slot = bgr[r[1]:r[1] + r[3], r[0]:r[0] + r[2]].copy()
         if n and name is not None:
             items.append((name, n))
+            placed.append((name, n, r))
         else:
             wild.append((n, ic, slot))
-    return {"ok": True, "tab": want, "seen": want, "items": items, "unread": unread, "why": "",
+            wild_at.append(r)
+    return {"ok": True, "tab": want, "seen": want, "items": items, "unread": unread, "why": "", "placed": placed, "wild_at": wild_at,
             "icons": icons, "wild": wild, "pics": pics}
 
 
@@ -444,15 +477,108 @@ def _same_item(icon, icons):
     return (best[1], best[0]) if best[0] >= WILD_MATCH and lead >= 0.05 else (None, best[0])
 
 
-def scan(rect, want, purpose="Scan stash"):
-    """Read the tab `want` from the press's one picture of the game (screenread: a Read Key press) - kept in memory only, then dropped. -> the read, or None when there's no picture for this press."""
-    cv2, np = _np()
+SURE_TAB = .18                                            # (a tab's frame this alike is one: other screens reach .155)
+NOT_FOUND = "Couldn't find an open stash tab. Open one in the game and press again."
+
+
+def _which_tab(bgr, pics):
+    """The tab with fixed slots that shows -> (the picture to read it from, its spot as locate() gives it or None, whether a
+    stash shows: "" for none, "empty", "held", or "known": a tab for sure, with nothing in it known). The frames of these
+    tabs look much alike (a Currency tab: 0.161, the Runes tab on the same picture: 0.161), so what lies in the slots decides: most of it
+    must be what this tab keeps there."""
+    from . import anytab
+    seen = locate(bgr, bgr.shape[0])
+    if not seen or seen["score"] < FOUND_SCORE:
+        from .core import stash_gate                      # (R-A122: a dim or washed-out screen, matched again evened out)
+        bgr, seen = stash_gate.rescue(bgr, bgr.shape[0], seen)
+    if not seen or seen["score"] < FOUND_SCORE:
+        return bgr, None, ""
+    best, h = (0, None), bgr.shape[0]
+    spots = {tab: _settle(bgr, tab, p) for tab, p in seen["spots"].items()}
+    for tab, p in spots.items():
+        k = p["k"]
+        slots = [(n, (p["x"] + round(x * k), p["y"] + round(y * k), round(w * k), round(h * k)))
+                 for n, (x, y, w, h) in TABS[tab]["slots"]]
+        held = [(n, r) for n, r in slots if filled(bgr, r)]
+        # A158: the faint picture of an empty blue slot looks filled (his Essence tab: 22, and only 2 were). A stack
+        # shows its number, so those decide; none with a number (Breachstones, logbooks): every one that looks filled
+        held = [(n, r) for n, r in held if number_ink(bgr, r) >= INK_MIN * (h / 1440.0) ** 2] or held
+        right, of = anytab.agrees(bgr, held, pics)
+        if right > best[0] and (right >= .6 * of):
+            best = (right, dict(p, scores=seen["scores"], weighed=seen["scores"][tab]))
+    p = spots[seen["tab"]]                               # (nothing held on the tab it looks most like: an empty one)
+    held = any(filled(bgr, r) and number_ink(bgr, r) >= INK_MIN / 2 for r in (
+        (p["x"] + round(x * p["k"]), p["y"] + round(y * p["k"]), round(w * p["k"]), round(h_ * p["k"]))
+        for _n, (x, y, w, h_) in TABS[seen["tab"]]["slots"]))
+    if (held and not best[1]) and seen["scores"][seen["tab"]] >= SURE_TAB:
+        return bgr, None, "known"                        # (A160: never "no stash is open" over one that is)
+    return bgr, best[1], "held" if held or best[1] else "empty"
+
+
+def read_any(bgr, pics, which=None):
+    """Whatever stash tab shows (owner, 25 Dec 2026): a normal or quad tab's grid (anytab), else the tab with fixed slots
+    it looks like; and the inventory beside it. A stash with nothing in it is "empty": True. -> {"ok", "why", "grids": [(kind, [anytab.Found])], "tab": read_tab's
+    answer or None}"""
+    from . import anytab
+    h = bgr.shape[0]
+    if h < 1000:                                          # (a small game window: read at twice the size)
+        cv2, _np_ = _np()
+        k = 1440.0 / h
+        out = read_any(cv2.resize(bgr, (int(round(bgr.shape[1] * k)), 1440), interpolation=cv2.INTER_CUBIC), pics, which)
+
+        def back(box):
+            return tuple(int(round(v / k)) for v in box)
+        out["grids"] = [(kind, [f._replace(box=back(f.box)) for f in got]) for kind, got in out["grids"]]
+        if out["tab"]:
+            out["tab"]["placed"] = [(n, q, back(box)) for n, q, box in out["tab"]["placed"]]
+        return out
+    grids = anytab.grids(bgr)
+    out = {"ok": bool(grids), "why": "" if grids else NOT_FOUND, "tab": None,
+           "grids": [(g.kind, anytab.read(bgr, g, pics, which)) for g in grids]}
+    if any(g.kind in ("tab", "quad") for g in grids):
+        return out
+    bgr, spot, there = _which_tab(bgr, pics)
+    res = read_tab(bgr, bgr.shape[0], spot["tab"], spot) if spot else None
+    if res:
+        if res["ok"]:
+            left, res["wild"] = res["wild"], []
+            for w, box in zip(left, res["wild_at"]):      # a slot that holds anything: named like a grid's cell
+                got = anytab.read(bgr, anytab.Grid("wild", box[0], box[1], box[2], 1, 1), pics, which)
+                f = got[0] if got else None
+                if f is None or f.name is None:
+                    res["wild"].append(w)
+                    continue
+                n = w[0] or (1 if f.count is None else f.count)
+                (res["items"].append((f.name, n)) if n else res["unread"].append(f.name))
+                res["placed"].append((f.name, n or None, box))
+            out.update(ok=True, why="", tab=res)
+    known = [r for _n, _q, r in res["placed"]] + res["wild_at"] if out["tab"] else []
+    more = []
+    for x, y, side in anytab.slots(bgr):                  # A157: slots the layout doesn't know, or a tab it doesn't
+        if not any(abs(x - r[0]) < side / 2 and abs(y - r[1]) < side / 2 for r in known):
+            more += [f for f in anytab.read(bgr, anytab.Grid("tab", x, y, side, 1, 1), pics, which) if f.name]
+    if out["tab"]:
+        for f in more:
+            n = 1 if f.count is None else f.count
+            (res["items"].append((f.name, n)) if n else res["unread"].append(f.name))
+            res["placed"].append((f.name, n or None, f.box))
+    elif len(more) >= (1 if there else 3):
+        out.update(ok=True, why="", grids=[("tab", more)] + out["grids"])
+    elif there == "empty" and not anytab.slots(bgr) or there == "known":
+        out.update(ok=True, why="", empty=True)
+    return out
+
+
+def scan(rect, pics, which=None, purpose="Scan stash"):
+    """Read the tab that shows from the press's one picture of the game (screenread: a Read Key press) - kept in memory
+    only, then dropped. -> read_any's answer, or None when there's no picture for this press."""
+    _cv2, np = _np()
     from . import screenread as SR
     pic = SR.capture(rect, purpose)
     if pic is None:
         return None
     bgr = np.ascontiguousarray(np.asarray(pic.convert("RGB"))[:, :, ::-1])
     try:
-        return read_tab(bgr, rect[3] - rect[1], want)
+        return read_any(bgr, pics, which)
     finally:
         del bgr

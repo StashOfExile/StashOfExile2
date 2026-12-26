@@ -80,7 +80,7 @@ class SessionAsk:
                 self.log_error("starting a session")
 
     def session_ask_set(self, on):
-        """Overlay › Options switch and Never ask again: the one setting."""
+        """Settings › Overlay switch and Never ask again: the one setting."""
         self.tracker_cfg()["ask_session"] = bool(on)
         self.tracker_save()
         v = getattr(self, "tk_ask_session", None)

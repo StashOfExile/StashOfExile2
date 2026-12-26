@@ -337,7 +337,7 @@ class Overlay:
             on = bool(self.cfg.pop("enabled"))
             self.cfg["chat_enabled"] = on
         if not self.cfg.get("notes_choice"):   # 2.68.1: Notes is part of the overlay (its Notes ▾); 2.70.1: unless
-            self.cfg["notes_enabled"] = True   # you switched it off in Overlay › Options › On the overlay
+            self.cfg["notes_enabled"] = True   # you switched it off in Quick settings
         self.cfg.pop("notes_key", None)
         if not self.cfg.get("imported_ahk"):
             old = read_ahk_config()

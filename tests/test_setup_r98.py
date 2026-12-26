@@ -240,11 +240,11 @@ class SetupPage(unittest.TestCase):
         self.assertIn(("Data sharing", CM.SHARE_SUB_SETTINGS), notes)
         settings = [str(b.cget("text")) for b in self.boxes(page)][:len(share_rows())]
         w = self.open({})
-        w.setup_go(4)
+        w.setup_go(7)
         self.root.update()
         setup = [str(b.cget("text")) for b in self.boxes(w)]
-        self.assertEqual(setup[0], "Share info", "A115: one switch over the 5")
-        setup = setup[1:]
+        self.assertEqual(setup[:2], ["Automatic updates", "Share info"], "A115: one switch over the 5")
+        setup = setup[2:]
         self.assertEqual(setup, settings)
         self.assertEqual(setup, [r[1] for r in share_rows()])
         texts = []
@@ -257,8 +257,8 @@ class SetupPage(unittest.TestCase):
         labels(w)
         for _k, _n, line, _m in share_rows():
             self.assertIn(line, texts)
-        from soe2.chrome import split_note
-        self.assertIn(split_note(CM.SHARE_SUB_SETTINGS)[0] + "  ⓘ", texts, "the Settings section line, with its ⓘ")
+        from soe2.core import setup_rules as SR
+        self.assertIn(SR.SHARE_LINE + "  ⓘ", texts, "the Settings section line is on the ⓘ")
         self.assertEqual(str(w.setup_next.cget("text")), "Done")
 
     def test_the_same_switch_style_as_settings(self):

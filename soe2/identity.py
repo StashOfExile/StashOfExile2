@@ -7,7 +7,7 @@ players only, never for you. So:
   1. a name the log shows joining or leaving an area is not you;
   2. a level-up, death or reward line from any other name is you - the current character becomes that name;
   3. The Riverbank (where every new character starts) begins a blank run with no name; rule 2 names it;
-  4. a name typed in Overlay › Options wins over all of it;
+  4. a name typed in Settings › Overlay wins over all of it;
   5. Not my character (the YOU list) puts a name on the not-you list - a friend whose areas you always join never
      shows a join line.
 
@@ -67,7 +67,7 @@ def save():
 
 
 def typed():
-    """The name typed in Overlay › Options - it wins over the log."""
+    """The name typed in Settings › Overlay - it wins over the log."""
     return ((SETTINGS.get("tracker") or {}).get("character") or "").strip()
 
 

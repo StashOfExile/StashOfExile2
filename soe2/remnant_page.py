@@ -1,5 +1,5 @@
 """Expedition Remnant Price Checker in the app (2.37.0): the "Remnant" helper next to Delirium, Breach and Ritual -
-its row in Overlay › Helpers, its cell in the timer's Helpers bar, and the price tags over the game.
+its row in Quick settings, its cell in the timer's Helpers bar, and the price tags over the game.
 The reading and matching are in remnant.py. Idea: PoE Ancients Price Helper by Pedro Quitério (no code from it)."""
 import sys
 import threading
@@ -39,7 +39,7 @@ def capture_works():
 
 
 def capture_hidden():
-    """3.0.6 (items show in screen captures unless the hide setting is on): Overlay › Options › Hide all overlay
+    """3.0.6 (items show in screen captures unless the hide setting is on): Settings › Overlay › Hide all overlay
     information from screen captures - one switch for every
     window over the game. (A Read Key read always sees through them: screenread.see_through.)"""
     return bool((SETTINGS.get("tracker") or {}).get("hide_capture", False))
@@ -146,7 +146,7 @@ class RemnantPage:
                 except tk.TclError:
                     pass
                 self.rm_win.remove(w)
-        self._say("Runeshape tips are off. Overlay › Helpers › Expedition › Runeshape tips turns them back on.", 8)
+        self._say("Runeshape tips are off. Settings › Overlay › Expedition › Runeshape tips turns them back on.", 8)
 
     # ---------------- a Read Key press (GGG policy, Nov 2026 - it was a watcher on the book's place)
     def remnant_look_job(self, ctx):
@@ -374,78 +374,40 @@ class RemnantPage:
     # from screen capture (Windows 10 2004+), so the watcher never read its own tags. 2.128.1: they show in captures (as
     # the overlay does); the watcher paints over them (RM.OWN, RM.mask_own) before it reads.
     def remnant_show(self, rect, rows, secs=RM.SHOW_SECS):
-        """2.56.2 (feedback: too bold and large - more compact, less intrusive): smaller, plain-weight tags in
-        the overlay style's own colors (Overlays › Appearance › Style), on its texture when it has one (the runeshape
-        parchment), a thin edge; the best one in the style's warm color with a ★."""
+        """Each reward boxed, its price to the right of it, in the look every price over the game has (pricetags); the
+        best one with a ★ and a thicker box. No price: only the words, in gray."""
         self.remnant_hide()
-        from tkinter import font as tkfont
-        from .overlaywin import pal, skinned, texture
-        P = pal()
-        l_, t, r, b = rect
-        ui = max(0.7, (b - t) / 1440.0)
-        size = -max(11, int(14 * ui))                      # (2.56.2: was 16 * ui, bold)
-        wins = []
-        BG, TXT, MUT = P["bg"], P["text"], P["muted"]
-        BEST = P["warn"] if skinned() else "#ffd25a"
-        EDGE, EDGE_BEST = (P["line"], BEST) if skinned() else ("#3d5582", "#ffd25a")
-        if P.get("texture"):                           # on parchment: dark ink, the warm edge says "best"
-            BEST = P["head"]
-
-        def tag(x, y_mid, text, fg, edge, bold=False):
-            w = tk.Toplevel(self.root)
-            w.withdraw()
-            w.overrideredirect(True)
-            try:
-                w.attributes("-topmost", True)
-            except tk.TclError:
-                pass
-            fnt = ("Segoe UI", size, "bold" if bold else "normal")
-            f = tkfont.Font(root=w, family="Segoe UI", size=size, weight="bold" if bold else "normal")
-            tw, th = f.measure(text) + 12, f.metrics("linespace") + 4
-            img = texture(w, tw, th, seed=5, calm=True) if P.get("texture") else None
-            lab = tk.Label(w, text=text, fg=fg, bg=BG, font=fnt, highlightthickness=1, highlightbackground=edge,
-                           **({"image": img, "compound": "center", "width": tw, "height": th, "padx": 0, "pady": 0}
-                              if img is not None else {"padx": 6, "pady": 1}))
-            lab.image = img
-            lab.pack()
-            w.update_idletasks()
-            hh = w.winfo_reqheight()
-            w.geometry(f"+{int(x)}+{int(y_mid - hh / 2)}")
-            w.rm_x = int(x)                                    # 2.43.0: for the tips' place (winfo_x is 0 until shown)
-            own.append((int(x), int(y_mid - hh / 2), int(x) + w.winfo_reqwidth(), int(y_mid + hh / 2)))
-            w.deiconify()
-            try:
-                from .alerts_page import click_through, force_topmost
-                click_through(w)
-                force_topmost(w)
-            except Exception:
-                buglog.caught()
-            wins.append(w)                                     # (2.128.1: in captures, like the overlay)
-
-        own = []
-        mids = []                                              # 3.4.1 owner (a tag shown twice): one tag a row
+        from . import pricetags as PT
+        l_, t, _r, b = rect
+        size = max(11, int(14 * max(0.7, (b - t) / 1440.0)))    # (2.56.2: was 16 * ui, bold)
+        wins, own, mids, ex = [], [], [], PT.exalted()          # 3.4.1 owner (a tag shown twice): one tag a row
         for row in rows:
             x0, y0, x1, y1 = row["box"]
             if any(abs((y0 + y1) / 2 - m) < max(6, (y1 - y0) / 2) for m in mids):
                 continue
             mids.append((y0 + y1) / 2)
+            kind = "unsure"
             if row.get("could_be") is not None:                 # 3.4.1 owner: a "Unique ..." row - which unique
-                txt, fg = "varies", MUT                         # it is varies
-            elif row.get("gem") and row["total"] is None:      # 3.4.1 owner: gems are never searched
-                txt, fg = self.GEM_MANUAL, MUT
-            elif row["total"] is None:                         # (2.40.0: also a reward poe.ninja doesn't list)
-                txt, fg = "no price", MUT
+                txt = "varies"                                  # it is varies
+            elif row.get("gem") and row["total"] is None:       # 3.4.1 owner: gems are never searched
+                txt = self.GEM_MANUAL
+            elif row["total"] is None:                          # (2.40.0: also a reward poe.ninja doesn't list)
+                txt = "no price"
             else:
                 txt = fmt_short(row["total"])                   # 2.39.0: 16ex, 20c, 29d
                 if row["qty"] > 1 and not txt.startswith("<"):  # (2.129.0: "<1ex" says it all)
                     txt = f"{txt} ({row['qty']}×{fmt_short(row['each'])})"
-                fg = BEST if row.get("best") else TXT
+                kind = PT.look(row.get("name"), row.get("each"), exalted=ex)
             if row.get("best"):
                 txt = "★ " + txt
-            mid = t + (y0 + y1) / 2
-            if row.get("label"):                               # (the Test: an example line to tag)
-                tag(l_ + x0, mid, row["label"], MUT, EDGE)
-            tag(l_ + x1 + 10, mid, txt, fg, EDGE_BEST if row.get("best") else EDGE, bold=bool(row.get("best")))
+            w, parts = PT.row(self.root, l_ + x0, t + y0, l_ + x1, t + y1, txt, kind, size, bool(row.get("best")))
+            wins.append(w)
+            own += parts
+            if row.get("label"):                                # (the Test: an example line to tag)
+                w = PT.tag(self.root, l_ + x0, t + y0, x1 - x0, y1 - y0, row["label"], "unsure", None, size)
+                w.rm_x = int(l_ + x0)
+                wins.append(w)
+        size = -size
         RM.OWN["remnant"] = own                                # (the tips add theirs)
         if wins and self.remnant_cfg().get("tips", True):
             self._remnant_tips(wins, rect, size, no_capture)

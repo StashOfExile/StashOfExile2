@@ -243,7 +243,7 @@ class GearBookPage:
         return keys
 
     def gb_reprice(self, keys):
-        """Mark the not-yet-listed items that have any of these lines Rating changed (a press re-prices them)."""
+        """The not-yet-listed items that have any of these lines show their new rating."""
         from .ratemods import key_for
         keys = set(keys)
         affected = [rid for rid, rec in self.records.items() if rec.get("mark", "new") == "new"

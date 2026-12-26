@@ -42,6 +42,16 @@ def url(path):
     return CDN + path if path.startswith("/") and not path.startswith("//") else None
 
 
+def link(name, path):
+    """An item's picture link: poe.ninja's when it is on the game's own server, else the trade site's for that name.
+    A157: poe.ninja moved its currency, rune and omen pictures to a server of its own, so none of them was used and
+    Scan stash named no currency."""
+    if path and (str(path).startswith(CDN + "/") or not str(path).startswith("https://")):
+        return path
+    from .pricecheck_page import static_icons
+    return static_icons().get(name)
+
+
 def cache_file(u):
     """The art cache's file for this picture URL (Exchange Rates' or Price Checks' name for it), or None when it
     isn't downloaded yet. Only looks."""

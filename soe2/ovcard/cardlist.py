@@ -3,6 +3,8 @@ game draws the item, in its thin frame. Mixed into canvascard.CanvasCard.
 
 More listings add rows; opening or closing one shows or hides its view, made the first time it opens. A listing
 whose content changed has its own items made again; nothing else on the card changes."""
+import re
+
 from ..core import cardlayout as L
 from ..style import C
 from . import tokens as T
@@ -10,7 +12,6 @@ from . import tokens as T
 
 def _avg_hits(text):
     """"Physical Damage: 72-118" -> 95.0; "146-222, 12-339" adds each range's middle."""
-    import re
     return sum((float(a) + float(b)) / 2 for a, b in re.findall(r"(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)", text))
 
 
@@ -20,7 +21,6 @@ def weapon_lines(props):
     aps = next((p for p in props if p.startswith("Attacks per Second")), None)
     if aps is None:
         return None
-    import re
     try:
         speed = float(re.findall(r"[\d.]+", aps.split(":", 1)[1])[0])
     except (IndexError, ValueError):
@@ -62,14 +62,23 @@ class CardList:
         self.text("lhead.t", T.tracked("Similar Listings"), (self.body, -T.HEAD_PX, "bold"), T.HEAD)
         self.text("lhead.c", "cheapest first", (self.body, -T.BODY_PX), T.MUTED)
         self.ltab = L.Table("ltab", [], expand=4)
+        # Owner's 10 listings, then ten more a press, each press one request (A156 19)
+        self.rect("lmorebox", T.SECONDARY[0], outline=T.SECONDARY[1], tags=("lmore", "hand"))
+        self.text("lmore.t", "", (self.body, -T.BODY_PX), T.SECONDARY[2], tags=("lmore", "hand"))
+        self.lmore = L.Row("lmorerow", [L.Cell("lmorebox", box=L.Box("lmorebox", [L.Row("lmorein", [self._tcl("lmore.t", pad=(12, 4, 12, 4))])]))],
+                           center=True, mt=8, mb=4, hidden=True)
         self.lbox = L.Box("list", [L.Rule("ldiv", mt=4, mb=4),
                                    L.Row("lhead", [self._tcl("lhead.t", pad=(8, 0, 0, 0)),
                                                    self._tcl("lhead.c", "right", pad=(0, 0, 8, 0))], mb=2),
-                                   self.ltab], hidden=True)
+                                   self.ltab, self.lmore], hidden=True)
         return self.lbox
 
-    def _update_list(self, listings):
-        moved = False
+    def _update_list(self, listings, item=None):
+        more = str((item or {}).get("more") or "")
+        self.on_more = (item or {}).get("on_more")
+        moved = self.set_text("lmore.t", more)
+        if self.lmore.hidden != (not more):
+            self.lmore.hidden, moved = not more, True
         n_now = len(self._lrows)
         for i in range(len(listings), n_now):          # fewer listings than before: the extra rows go
             self.drop(self._lrows.pop(i, ()))
@@ -173,20 +182,25 @@ class CardList:
         self._wells[i] = self._keys_made(self._well, i, l_)
 
     def _well(self, i, l_):
-        """One listing as the game's item text, centered (owner, 5 Dec): the name in its own title band, then
-        layers a surface step apart with a crisp line between - the base, properties and requirements; the mods,
-        enchants and implicits first; whether it can be modified."""
-        from ..pricecheck_page import RARITY_COL
+        """One listing as the game shows an item (A157, owner: "carry on from the title band to the whole card"): black,
+        the name in its framed band, everything centered, a line in the item's color fading out between its parts, the
+        tiers at the far left and the price at the foot."""
+        from .band import readable
         P, k, tc = self.P, f"w{i}", self._tcl
         sans = T.sans()
-        rcol = self.col(C.get(RARITY_COL.get(l_.get("rarity"), ""), P["text"]))
+        rcol = T.RARITY.get(l_.get("rarity"), P["text"])
         mods = [(tuple(m) + ("explicit", ""))[:4] for m in l_.get("mods") or []]
         name, base = l_.get("name") or "", l_.get("base") or ""
-        self.rect(k, T.BG_PANEL, outline=T.WELL_LINE)
-        self.rect(k + ".t", T.WELL_TITLE_BG)
-        self.text(k + ".name", name or base, (self.body, -T.NAME_PX_LONG, "bold"), rcol, align="center", wrap=True)
-        kids = [L.Box(k + ".t", [L.Row(k + ".tr", [tc(k + ".name", "fill", align="center", wrap=True,
-                                                      pad=(0, 2, 0, 2))])])]
+        self.rect(k, T.BG_PANEL)
+        ink = readable(rcol)
+        self.band(k + ".t", rcol)
+        self.text(k + ".name", name or base, (self.body, -T.NAME_PX_LONG, "bold"), ink, align="center", wrap=True)
+        under = base if name and base and base not in name else ""     # (the base type in the band too, as the game has it)
+        title = [L.Row(k + ".tr", [tc(k + ".name", "fill", align="center", wrap=True, pad=(16, 0, 16, 0))])]
+        if under:
+            self.text(k + ".base", under, (self.body, -T.BODY_PX), ink, align="center", wrap=True)
+            title.append(L.Row(k + ".tb", [tc(k + ".base", "fill", align="center", wrap=True, pad=(16, 0, 16, 0))]))
+        kids = [L.Box(k + ".t", title, pad=(0, 4, 0, 4)), L.Rule(k + ".tg", h=4)]
         n = [0]
 
         def line(text, fg, px=T.SANS_PX, bold=False):
@@ -195,32 +209,37 @@ class CardList:
             self.text(key, text, (sans, -px) + (("bold",) if bold else ()), fg, align="center", wrap=True)
             return L.Row(key + "r", [tc(key, "fill", align="center", wrap=True, pad=(24, 0, 24, 0))])
 
-        def rule(color, **kw):
+        def fade():
             n[0] += 1
             key = f"{k}.r{n[0]}"
-            self.rect(key, color)
-            return L.Rule(key, **kw)
+            self.band(key, rcol, "line")
+            return L.Rule(key, h=2, padl=60, padr=60, mt=4, mb=4)
 
-        def block(bg, children):
+        def value(text):
+            """"Item Level: 48": the label gray, its numbers white. Too long for one line: gray, wrapped."""
+            font = (sans, -T.SANS_PX)
+            if self.measure_text(text, font) > 240:
+                return line(text, T.SANS_MUTED)
             n[0] += 1
-            key = f"{k}.b{n[0]}"
-            self.rect(key, bg)
-            return [rule(T.WELL_RULE), L.Box(key, [L.Rule(key + ".g", h=2)] + children)]
+            key, cells = f"{k}.v{n[0]}", []
+            for j, part in enumerate(x for x in re.split(r"([+-]?\d[\d.,/%-]*)", text) if x):
+                self.text(f"{key}.{j}", part, font, T.VALUE if part.lstrip("+-")[:1].isdigit() else T.LABEL)
+                cells.append(L.Cell(f"{key}.{j}", pad=(0, T.LINE_GAP, 0, T.LINE_GAP)))
+            return L.Row(key, cells, center=True)
 
-        props = [base] if name and base and base not in name else []
+        def part(rows):
+            if rows:
+                kids.extend(([fade()] if len(kids) > 2 else []) + rows)
+
+        # (owner, 6 Dec: a weapon shows its few numbers alone, no class and no requirements)
         weapon = weapon_lines(l_.get("props") or [])
-        props += weapon if weapon is not None else list(l_.get("props") or [])
-        if props or (weapon is None and l_.get("req")):
-            blk = [line(x, T.SANS_TEXT if x == base else T.SANS_MUTED) for x in props]
-            if weapon is None and l_.get("req"):      # owner, 6 Dec: a weapon's few lines, no requirements
-                if props:
-                    blk.append(rule(T.DIVIDER, padl=24, padr=24, mt=2, mb=2))
-                blk.append(line(l_["req"], T.SANS_MUTED))
-            kids += block(T.WELL_BLOCK_BG[0], blk + [L.Rule(f"{k}.pg", h=2)])
-        groups = [[m for m in mods if m[2] == "enchant"], [m for m in mods if m[2] == "implicit"],
-                  [m for m in mods if m[2] not in ("enchant", "implicit")]]
-        if any(groups):
-            kids += block(T.WELL_BLOCK_BG[1], self._well_mods(k, groups, sans) + [L.Rule(f"{k}.mg", h=4)])
+        props = weapon if weapon is not None else list(l_.get("props") or [])
+        part([line(x, T.LABEL) for x in props if ":" not in x])
+        part([value(x) for x in props if ":" in x] + ([value(f"Item Level: {l_['ilvl']}")] if l_.get("ilvl") else [])
+             + ([value(l_["req"])] if weapon is None and l_.get("req") else []))
+        for gi, kinds in enumerate((("enchant",), ("implicit",), None)):
+            g = [m for m in mods if (m[2] in kinds if kinds else m[2] not in ("enchant", "implicit"))]
+            part(self._well_mods(f"{k}.m{gi}", g, sans))
         from ..core.modifiable import verdict
         blk = []                                        # card C: each listing says whether it can be modified
         flags = set(l_.get("flags") or ())
@@ -232,36 +251,31 @@ class CardList:
             for j, (word, col, bold) in enumerate(flag_words(flags, P)):
                 self.text(f"{k}.f{j}", word, (sans, -T.SANS_PX) + (("bold",) if bold else ()), col)
                 cells.append(tc(f"{k}.f{j}", pad=(0, 0, 8, 0)))
-            blk.append(L.Row(k + ".flags", cells, center=True, mt=4))
+            blk.append(L.Row(k + ".flags", cells, center=True))
         ok, said = verdict(l_.get("flags"), getattr(self, "_gclass", ""), l_.get("base") or "")
         self.text(k + ".v", said, (sans, -12, "bold"), T.GOOD if ok else T.CORRUPTED, align="center")
-        blk.append(L.Row(k + ".vr", [tc(k + ".v", "fill", align="center", pad=(0, 4, 0, 4))]))
-        kids += block(T.WELL_BLOCK_BG[2], blk)
+        blk.append(L.Row(k + ".vr", [tc(k + ".v", "fill", align="center")]))
+        part(blk)
+        ask = f"{l_['amt']} {l_.get('cur') or ''}".strip() if l_.get("amt") else str(l_.get("price") or "")
+        if ask:
+            part([line(ask, T.ASK)])
         self.refs["wells"][i] = k
-        self._well_nodes[i] = L.Box(k, kids, pad=(4, 4, 4, 4), mt=2, mb=4)
+        self._well_nodes[i] = L.Box(k, kids, pad=(0, 0, 0, 8), mt=2, mb=4)
 
-    def _well_mods(self, k, groups, sans):
-        """Tiers in a column, mods left-aligned, a line between enchants, implicits and the rest."""
-        out, first, tc = [], True, self._tcl
+    def _well_mods(self, k, mods, sans):
+        """The mods in the middle, each one's tier at the far left (P red, S blue)."""
+        out, tc = [], self._tcl
         tier_font = (sans, -12, "bold")
         tier_w = self.measure_text("000", tier_font)
-        for gi, g in enumerate(groups):
-            if not g:
-                continue
-            if not first:
-                key = f"{k}.gd{gi}"
-                self.rect(key, T.DIVIDER)
-                out.append(L.Rule(key, padl=24, padr=24, mt=2, mb=2))
-            first = False
-            for r_, (text, hit, kind, tier_) in enumerate(g):
-                key = f"{k}.m{gi}.{r_}"
-                self.text(key + ".tier", tier_ or "", tier_font,
-                          self.mod_col("crafted") if tier_ == "C" else T.TIER)
-                crafted = kind == "crafted" or tier_ == "C"   # owner, 6 Dec: crafted keeps its own color
-                ink = self.mod_col("crafted") if crafted else T.MOD if kind in ("explicit", "implicit") \
-                    else self.mod_col(kind)
-                self.text(key, ("✓ " if hit else "") + text, (sans, -T.SANS_PX), ink, wrap=True)
-                self.refs["listing_mods"].append((self.it[key], kind))
-                out.append(L.Row(key + "r", [tc(key + ".tier", width=tier_w, pad=(0, 1, 0, 0)),
-                                             tc(key, "fill", wrap=True, pad=(0, 0, 24, 0))], padl=12, padr=12))
+        for r_, (text, hit, kind, tier_) in enumerate(mods):
+            key = f"{k}.{r_}"
+            at = str(tier_ or "")
+            self.text(key + ".tier", at, tier_font, self.mod_col("crafted") if at == "C" else self.col(C["red"]) if at[:1] == "P"
+                      else self.col(C["blue"]) if at[:1] == "S" else T.TIER)
+            crafted = kind == "crafted" or at == "C"   # owner, 6 Dec: crafted keeps its own color
+            ink = self.mod_col("crafted") if crafted else T.MOD if kind in ("explicit", "implicit") else self.mod_col(kind)
+            self.text(key, ("✓ " if hit else "") + text, (sans, -T.SANS_PX), ink, align="center", wrap=True)
+            self.refs["listing_mods"].append((self.it[key], kind))
+            out.append(L.Row(key + "r", [tc(key + ".tier", width=tier_w, pad=(0, 1, 0, 0)),
+                                         tc(key, "fill", align="center", wrap=True, pad=(0, 0, tier_w + 2 * 2, 0))], padl=12, padr=12))
         return out

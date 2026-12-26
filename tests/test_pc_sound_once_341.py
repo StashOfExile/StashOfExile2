@@ -32,7 +32,7 @@ class Fake:
 class Once(unittest.TestCase):
     def setUp(self):
         self.played = []
-        self.p = mock.patch.object(sound, "play", lambda root=None: self.played.append(1))
+        self.p = mock.patch.object(sound, "play", lambda root=None, own=None: self.played.append(1))
         self.p.start()
         self.s = mock.patch.dict(SETTINGS, {"pc_sound": True, "sound": True, "popups": False})
         self.s.start()

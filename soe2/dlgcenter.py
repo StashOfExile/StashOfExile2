@@ -49,10 +49,16 @@ def _work_rect(rect):
             _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
                         ("dwFlags", wintypes.DWORD)]
         pt = wintypes.POINT((rect[0] + rect[2]) // 2, (rect[1] + rect[3]) // 2)
-        mon = ctypes.windll.user32.MonitorFromPoint(pt, 2)          # (MONITOR_DEFAULTTONEAREST)
+        # B-12: ctypes.windll.user32 is shared, and style and gamemon set GetMonitorInfoW up for their own struct, so
+        # this one was refused with an ArgumentError. Its own handle, set up for its own struct.
+        u = ctypes.WinDLL("user32")
+        u.MonitorFromPoint.restype = ctypes.c_void_p
+        u.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+        u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(MONITORINFO)]
+        mon = u.MonitorFromPoint(pt, 2)                             # (MONITOR_DEFAULTTONEAREST)
         mi = MONITORINFO()
         mi.cbSize = ctypes.sizeof(MONITORINFO)
-        if ctypes.windll.user32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+        if u.GetMonitorInfoW(mon, ctypes.byref(mi)):
             w = mi.rcWork
             return w.left, w.top, w.right, w.bottom
     except Exception:

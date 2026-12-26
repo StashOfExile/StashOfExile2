@@ -19,7 +19,7 @@ DEFAULTS = {"on": True, "lens": False, "notes": "", "pad_x": None, "pad_y": None
 # everyone) and can't be turned on while LENS_LOCKED. The rest of Temple - the crystal count - works as before.
 LENS_LOCKED = True
 # 3.4.8 owner: the whole Temple Helper is off and can't be switched on, on every overlay, in Quick settings, Setup
-# and Overlay › Helpers. Its saved switch is left as it was, so it comes back as you had it once this is False.
+# and Quick settings. Its saved switch is left as it was, so it comes back as you had it once this is False.
 TEMPLE_LOCKED = True
 OFF_TIP = "Temple Helper is off for now."          # owner's OK pending, 3.4.8
 

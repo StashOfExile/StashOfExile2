@@ -248,8 +248,8 @@ def download_asset(asset, dest, progress=None):
 
 
 # A117, 21 Dec: the AppImage update. Drafts, waiting for the owner's OK on the words.
-APPIMAGE_HOW = "The new version will replace this AppImage file. The app then asks you to restart."
-APPIMAGE_DONE = "The new version replaced {file}. Restart now to use it?"
+APPIMAGE_HOW = "The new version will replace this AppImage file. It opens the next time the app starts."
+APPIMAGE_DONE = "The new version replaced {file}. It opens the next time the app starts."
 APPIMAGE_FAILED = ("The new version was downloaded to:\n{new}\n\nbut could not replace {file}: {why}.\n"
                    "Close this program and replace the old file with it yourself.")
 
@@ -325,9 +325,9 @@ def finish_update(old, me=None, tries=240, wait=0.5, run=None, popen=None, sleep
                         f"running the new version from {scrub(me)}\n")
         except OSError:
             pass
-        popen([me], env=clean_env(), close_fds=True)
+        popen([me, "--after-update"], env=clean_env(), close_fds=True)
         return 1
-    popen([old], env=clean_env(), close_fds=True)
+    popen([old, "--after-update"], env=clean_env(), close_fds=True)     # (it opens put away while the game runs)
     return 0
 
 
@@ -337,7 +337,13 @@ def cleanup_update(app_dir, me=None, tries=20, sleep=None):
     import time
     me = os.path.abspath(me or sys.executable)
     sleep = sleep or time.sleep
-    left = [os.path.join(app_dir, n) for n in (UPDATE_NAME, "StashOfExile2_update.bat")]
+    from .config import APP_VERSION
+    from .core import readyupdate
+    if readyupdate.waiting(app_dir, APP_VERSION):         # a checked download waits for the next start: it stays
+        return True
+    left = [os.path.join(app_dir, n) for n in (UPDATE_NAME, readyupdate.NOTE, "StashOfExile2_update.bat")]
+    if is_newer(readyupdate.failed(app_dir) or "", APP_VERSION):        # given up: remembered, so it isn't fetched again
+        left.pop(1)
     left = [p for p in left if os.path.exists(p) and os.path.abspath(p) != me]
     for _ in range(tries):
         for p in list(left):

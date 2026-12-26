@@ -14,6 +14,7 @@ import tkinter as tk
 from . import buglog
 from . import themes as TH
 from .config import APP_UA, P, SETTINGS
+from .gameart import link
 from .style import C
 from .ui import fieldmark
 
@@ -58,12 +59,14 @@ class LocalIcons:
                         continue
                     imgs, names = part.get("images") or {}, part.get("names") or {}
                     for cid, path in imgs.items():
-                        n, u = names.get(cid), image_url(path)
+                        n = names.get(cid)
+                        u = image_url(link(n, path))
                         if n and u:
                             out.setdefault(str(n).lower(), (str(n), u))
                 rn = getattr(RATES, "names", {}) or {}
                 for cid, path in (getattr(RATES, "images", {}) or {}).items():
-                    n, u = rn.get(cid), image_url(path)
+                    n = rn.get(cid)
+                    u = image_url(link(n, path))
                     if n and u:
                         out.setdefault(str(n).lower(), (str(n), u))
                 # owner, 8 Dec 2026: one picture list everywhere - the uniques' links poe.ninja already sent (Price
@@ -136,7 +139,7 @@ def exchange_rows():
         imgs = part.get("images") or {}
         for cid, name, v, vol in part.get("lines", []):
             if v:
-                out.append((typ, cid, name, v / per_div, (vol or 0) / per_div, imgs.get(cid)))
+                out.append((typ, cid, name, v / per_div, (vol or 0) / per_div, link(name, imgs.get(cid))))
     return out
 
 
@@ -254,11 +257,13 @@ def picture_paths():
             continue
         imgs, names = part.get("images") or {}, part.get("names") or {}
         for cid, path in imgs.items():
+            path = link(names.get(cid), path)
             out[cid] = path
             if names.get(cid):
                 out[names[cid].lower()] = path
     names = getattr(RATES, "names", {})
     for cid, path in getattr(RATES, "images", {}).items():
+        path = link(names.get(cid), path)
         out[cid] = path
         if names.get(cid):
             out[names[cid].lower()] = path
@@ -514,7 +519,7 @@ class RatesList(tk.Frame):
         if not allr:                                  # (Wealth's list not fetched yet: the Currency rates)
             names = getattr(RATES, "names", {})
             allr = [("Currency", cid, cur_name(cid, names), v, RATES.vol.get(cid, 0),
-                     getattr(RATES, "images", {}).get(cid)) for cid, v in RATES.table.items() if v]
+                     link(names.get(cid), getattr(RATES, "images", {}).get(cid))) for cid, v in RATES.table.items() if v]
         self._kinds = ["All"] + [k for k in KIND_LABEL if any(r[0] == k for r in allr)]
         q = self.q.get().strip().lower()
         out = []

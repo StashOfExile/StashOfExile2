@@ -76,7 +76,7 @@ def fmt(v):
 class CalcOverlay:
     """Mixed into App (2.74.0): the calculator over the game - a small window of a fixed size, like Notes: dragged
     where you want it, held by the overlay's one lock, in the overlay's look. Opened from Calc on the overlay's bar
-    (Overlay › Options: its own switch, and whether it's on the bar). Feedback: move the calculator into the
+    (Settings › Overlay: its own switch, and whether it's on the bar). Feedback: move the calculator into the
     overlay, so it can be dragged around the screen and locked / unlocked, at a fixed size.
     GGG ToS: a window of the app's own - you type into it, nothing is sent to the game."""
 
@@ -116,7 +116,7 @@ class CalcOverlay:
         """Show / hide it (show None: flip). -> shown."""
         show = (not self.calc_ov_shown()) if show is None else bool(show)
         if show and not self.calc_cfg()["on"]:
-            self._say("The calculator is switched off: Overlay › On the Overlay › Calc.", 8)
+            self._say("The calculator is switched off: Quick settings › Calc.", 8)
             return False
         if show:
             if not self.calc_ov_shown():

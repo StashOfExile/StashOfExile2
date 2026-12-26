@@ -249,3 +249,18 @@ class SharePrompt(Parts):
             self.assertLessEqual(d.bbox("sh_card")[3], bottom + 2)
             items = d.find_all()
             self.assertEqual(d.find_withtag("sh_card")[0], items[0], "the box is under the words")
+
+
+class UsagePrompt(Parts):
+    """r236: the Count me as a user card's line ran under its buttons."""
+    def test_words_stay_left_of_the_buttons(self):
+        for w in self.root.winfo_children():
+            w.destroy()
+        d = self.page()
+        for wide in (1100, 980, 700):
+            d.delete("all")
+            bottom = d._usage_prompt(20, 20, wide, False)
+            words = d.bbox("us_words")
+            self.assertLess(words[2], d.bbox("us_yes")[0], f"width {wide}")
+            self.assertLessEqual(words[3], bottom, "the box holds the words")
+            self.assertEqual(d.find_withtag("us_card")[0], d.find_all()[0], "the box is under the words")

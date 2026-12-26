@@ -24,10 +24,7 @@ PAGES = {
                           {"Lesser Desert Rune": 1, "Desert Rune": 1, "Greater Desert Rune": 31,
                            "Greater Storm Rune": 76, "Greater Iron Rune": 84, "Craiceann's Rune of Recovery": 13},
                           ["Lesser Iron Rune", "Charging Rune"]),
-    "socketables_more": ("b29940b9-image.png",
-                         {"Warding Rune of Reinforcement": 10, "Ancient Rune of Splinters": 12, "Rune of Acrobatics": 25,
-                          "Ancient Rune of Witchcraft": 11, "Breath of Aldur": 5},
-                         ["Warding Rune of Desperation", "Aldur's Legacy"]),
+    # (Kalguuran Runes: 1.0 moved its rows, so the old shot went; tests/test_a153_gates.py has the page)
     "socketables_cores": ("1311cbf2-image.png",
                           {"Soul Core of Topotante": 7, "Soul Core of Tacati": 3, "Soul Core of Citaqualotl": 5,
                            "Tacati's Soul Core of Affliction": 1},

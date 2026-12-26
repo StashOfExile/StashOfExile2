@@ -59,7 +59,7 @@ class RealApp(unittest.TestCase):
         cls.root.geometry("1500x1000+0+0")
         box = tk.Frame(cls.root)
         box.pack(fill="both", expand=True)
-        cls.app.build_alerts_panel(box).pack(fill="both", expand=True)
+        cls.app.build_helper_options(box)
         cls.root.update()
 
     @classmethod
@@ -70,8 +70,7 @@ class RealApp(unittest.TestCase):
             pass
 
     def test_switch_grayed(self):
-        sw = self.app.al_rows["temple"]["switch"]
-        self.assertTrue(sw.instate(["disabled"]))
+        self.assertNotIn("temple", self.app.al_tests)
         self.assertFalse(self.app.al_rows["temple"]["on"].get())
 
     def test_every_route_leaves_it_off(self):

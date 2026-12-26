@@ -1,4 +1,4 @@
-"""Trial of the Sekhemas helper (BETA) - the legend over the game and its row in Overlay › Helpers (sekhemas.py has
+"""Trial of the Sekhemas helper (BETA) - the legend over the game and its row in Quick settings (sekhemas.py has
 the data, the map check and the log's trial status).
 
 On a Read Key press in the trial (the game's log says "Sanctum_..."), the press's one picture of the game is looked
@@ -23,7 +23,7 @@ class SekhemasPage:
 
     def sek_on(self):
         from . import features as FEAT
-        return bool(SK.cfg().get("on")) and FEAT.on("overlay")       # (its one switch: Overlay › Helpers)
+        return bool(SK.cfg().get("on")) and FEAT.on("overlay")       # (its one switch: Quick settings)
 
     def sek_set(self, on):
         SK.cfg()["on"] = bool(on)
@@ -43,7 +43,7 @@ class SekhemasPage:
         return t
 
     def sek_status(self):
-        """Its row's line in Overlay › Helpers: where you are in the trial, or what to press."""
+        """Its row's line in Quick settings: where you are in the trial, or what to press."""
         t = self.sek_state().text()
         if t:
             return "On - " + t
@@ -80,20 +80,23 @@ class SekhemasPage:
             if pic is None:
                 return None
             skip = [(l_ - gx, t - gy, r - gx, b - gy) for l_, t, r, b in own]
-            seen = SK.map_check(pic, skip)
-            names = []
-            if seen["open"] and ocr_ok:
+
+            def names():
+                if not ocr_ok:
+                    return []
                 from . import hover_page as HP
                 box = HP.region(ptr, g)
-                if box[2] > box[0] and box[3] > box[1]:
-                    cut = RM.mask_own(pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy)), box[:2],
-                                      keys=("sekhemas",))
-                    try:
-                        lines = HP.read_lines(cut, gh, RM.ocr, want=lambda ls: bool(SK.hover_names(ls)))
-                    except Exception:
-                        lines = []
-                    names = SK.hover_names(lines)
-            return seen, names
+                if box[2] <= box[0] or box[3] <= box[1]:
+                    return []
+                cut = RM.mask_own(pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy)), box[:2],
+                                  keys=("sekhemas",))
+                try:
+                    lines = HP.read_lines(cut, gh, RM.ocr, want=lambda ls: bool(SK.hover_names(ls)))
+                except Exception:
+                    return []
+                return SK.hover_names(lines)
+            from .core import sekhemas_gate
+            return sekhemas_gate.look(pic, skip, names)
 
         def found(res):
             """(the read mark) Something this helper could use: the trial map, or a name in the tooltip."""
@@ -106,10 +109,10 @@ class SekhemasPage:
             seen, names = res
             buglog.debug("Sekhemas", f"trial map {'open' if seen['open'] else 'not open'} "
                                      f"({seen['parts']} of {seen['of']} frame parts)")
-            if not seen["open"]:
+            if seen["open"]:
+                self.sek_show()
+            else:
                 self.sek_hide()                       # (the map closed: the legend goes)
-                return
-            self.sek_show()
             for kind, e in names[:3]:
                 self.sek_card(kind, e)
         return SK.NAME, work, done
@@ -119,7 +122,7 @@ class SekhemasPage:
         return bool(getattr(self, "sek_wins", None))
 
     def sek_test(self):
-        """Overlay › Helpers › Test: the legend over the game now."""
+        """Settings › Overlay › Test a helper: the legend over the game now."""
         return self.sek_show()
 
     def sek_avoid_rects(self):

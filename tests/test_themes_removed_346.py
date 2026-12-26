@@ -73,5 +73,32 @@ class WaitWindow(unittest.TestCase):
         self.assertEqual(labels, "Please wait while the theme is applied.")
 
 
+class WaitOverSetup(unittest.TestCase):
+    def test_no_dark_box_over_setup(self):
+        """r236 owner: "a transparent giant black box surrounding it"."""
+        import tkinter as tk
+        from soe2 import settings_page as SP
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        self.addCleanup(root.destroy)
+        h = SP.SettingsPage.__new__(SP.SettingsPage)
+        h.root, h.dlg_parent = root, lambda: root
+        root.update()
+        h._theme_wait_show()
+        self.assertIsNotNone(h._theme_dim, "Settings keeps the app dimmed")
+        h._theme_wait_hide()
+        h.feat_win = tk.Toplevel(root)
+        h.feat_win.geometry("400x300+500+300")
+        root.update()
+        h._theme_wait_show()
+        self.assertIsNone(h._theme_dim)
+        w = h._theme_wait
+        x = w.winfo_rootx() + w.winfo_width() // 2
+        self.assertTrue(500 <= x <= 900, "the wait box sits on Setup")
+        h._theme_wait_hide()
+
+
 if __name__ == "__main__":
     unittest.main()

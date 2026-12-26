@@ -30,6 +30,7 @@ def stub(mode):
     s._download_update = lambda asset, tag: calls.append(("download", tag))
     s.info_card = lambda *a, **k: calls.append(("card",))
     s.app_toast = lambda *a, **k: calls.append(("toast",))
+    s.update_waiting = lambda tag: False
     s._say = lambda *a, **k: None
     return s
 

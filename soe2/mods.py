@@ -182,12 +182,15 @@ def hash_singular(key):
 _ROLL_RANGE = re.compile(r"(\d)\(\s*-?\d+(?:\.\d+)?\s*[-\u2013]+\s*-?\d+(?:\.\d+)?\s*\)")
 _NOT_A_MOD = re.compile(r"^(?:[\{\uff5b].*[\}\uff5d]|[-\u2013\u2014=_~*.\s]*)$")
 
+# r238: what the board had on its list that no trade search could ever use
+_NO_STAT = re.compile(r"^(?:desecrated (?:prefix|suffix)$|unidentified\b)", re.I)
+
 
 def unmatched_text(line):
     """A mod line as unmatched_mods.txt keeps it, or None for a header, a separator or an empty line.
     The roll range after a number is dropped, so a copy with and without ranges gives the same line."""
     t = re.sub(r"\s+", " ", _ROLL_RANGE.sub(r"\1", strip_markup(line or ""))).strip()
-    if _NOT_A_MOD.match(t) or t.startswith("--"):
+    if _NOT_A_MOD.match(t) or t.startswith("--") or _NO_STAT.match(t):
         return None
     return t
 

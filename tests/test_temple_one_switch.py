@@ -98,8 +98,7 @@ class HelpersRow(unittest.TestCase):
         cls.root.geometry("1500x1000+0+0")
         cls.box = tk.Frame(cls.root)
         cls.box.pack(fill="both", expand=True)
-        cls.panel = cls.app.build_alerts_panel(cls.box)
-        cls.panel.pack(fill="both", expand=True)
+        cls.app.build_helper_options(cls.box)
         cls.root.update()
 
     @classmethod
@@ -111,7 +110,7 @@ class HelpersRow(unittest.TestCase):
 
     def test_temple_switch_and_the_locked_vaal_lens(self):
         chips = self.app.al_rows["temple"]["chips"]
-        self.assertEqual([c.locked for c in chips], [True], "Vaal Lens' switch: grayed, it can't be turned on")
+        self.assertEqual([c.instate(["disabled"]) for c in chips], [True], "Vaal Lens' switch: grayed, it can't be turned on")
         self.assertIs(self.app.al_chips["Vaal Lens"], chips[0])
         self.assertFalse(hasattr(self.app, "al_tpad"))
 

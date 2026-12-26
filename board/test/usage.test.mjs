@@ -33,23 +33,24 @@ let limited = 0;
 const allowance = async () => { limited += 1; return true; };
 const cached = async (_k, _s, make) => make();                 // the Cloudflare cache: not in tests
 const snapshot = async (_e, _k, _s, make) => make();
+const sharers = async () => ({ players: 9, active: 4 });
 const ipKey = async () => "keyed";             // the hourly row: tests/snapshot below
 const { countedVersion, usagePing, usageCount } =
-  new Function("json", "now", "sha256", "allowance", "cached", "snapshot", "ipKey", "const CACHE_SECS = 600; " + code + "; return { countedVersion, usagePing, usageCount };")(
-    json, now, sha256, allowance, cached, snapshot, ipKey);
+  new Function("json", "now", "sha256", "allowance", "cached", "snapshot", "ipKey", "sharers", "const CACHE_SECS = 600; " + code + "; return { countedVersion, usagePing, usageCount };")(
+    json, now, sha256, allowance, cached, snapshot, ipKey, sharers);
 
 for (const [ua, ok] of [["StashOfExile2/3.1.0 (contact: x)", true], ["StashOfExile2/3.3.0", true],
   ["StashOfExile2/4.0.0", true], ["StashOfExile2/3.0.9", false], ["StashOfExile2/2.143.0", false],
   ["curl/8", false], [null, false]]) assert.equal(countedVersion(ua), ok, String(ua));
 
 const req = (ua, id) => ({ json: async () => ({ id }), headers: { get: (k) => (k === "User-Agent" ? ua : "1.2.3.4") } });
-assert.deepEqual((await usageCount(env)).body, { online: 0, week: 0 }, "a row from an older app is not counted");
-assert.deepEqual((await usagePing(req("StashOfExile2/3.0.5", "a".repeat(32)), env)).body, { online: 0, week: 0 });
-assert.deepEqual((await usagePing(req("StashOfExile2/3.3.0", "b".repeat(32)), env)).body, { online: 1, week: 1 });
+assert.deepEqual((await usageCount(env)).body, { online: 0, week: 0, players: 9, active: 4 }, "a row from an older app is not counted");
+assert.deepEqual((await usagePing(req("StashOfExile2/3.0.5", "a".repeat(32)), env)).body, { online: 0, week: 0, players: 9, active: 4 });
+assert.deepEqual((await usagePing(req("StashOfExile2/3.3.0", "b".repeat(32)), env)).body, { online: 1, week: 1, players: 9, active: 4 });
 const before = limited;
-assert.deepEqual((await usagePing(req("StashOfExile2/3.3.0", "b".repeat(32)), env)).body, { online: 1, week: 1 });
+assert.deepEqual((await usagePing(req("StashOfExile2/3.3.0", "b".repeat(32)), env)).body, { online: 1, week: 1, players: 9, active: 4 });
 assert.equal(limited, before, "Free plan: an id the board already has costs no rate-limit write");
 T += 20 * 60;
-assert.deepEqual((await usageCount(env)).body, { online: 0, week: 1 }, "online is the last 15 minutes");
+assert.deepEqual((await usageCount(env)).body, { online: 0, week: 1, players: 9, active: 4 }, "online is the last 15 minutes");
 assert.equal((await usagePing(req("StashOfExile2/3.3.0", "nope"), env)).status, 400);
 console.log("usage count: ok");

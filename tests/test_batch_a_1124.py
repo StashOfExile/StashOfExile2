@@ -12,8 +12,8 @@ class BatchA(unittest.TestCase):
     def test_overlay_tab_is_appearance_and_old_links_still_land(self):
         T = tracker_page.TrackerPage if hasattr(tracker_page, "TrackerPage") else None
         src = inspect.getsource(tracker_page)
-        self.assertIn('"Layout and Style", "Options", "Sessions")', src)
-        self.assertIn('"Look": "Layout and Style", "Appearance": "Layout and Style"', src)
+        self.assertIn("def ovh_open(self, tab", src)
+        self.assertIn("build_ov_settings", src)                      # 25 Dec: its options are Settings › Overlay
         self.assertNotIn('ovh_areas["Look"]', src)
         del T
 
@@ -61,10 +61,8 @@ class BatchB(unittest.TestCase):
 
     def test_no_helper_word_on_the_helpers_list(self):
         from soe2 import alerts_page as AP
-        self.assertEqual(AP.helper_short("Temple Helper"), "Temple")
-        self.assertEqual(AP.helper_short("Campaign Helper"), "Campaign")
-        self.assertEqual(AP.helper_short("Trial of the Sekhemas"), "Trial of the Sekhemas")
-        self.assertIn("items.append((helper_short(names[key])", inspect.getsource(AP))
+        self.assertFalse(hasattr(AP, "helper_short"))                  # 25 Dec: the list is Quick settings, by full name
+        self.assertTrue(hasattr(AP.AlertsPage, "build_helper_options"))
 
     def test_regex_option_is_named_for_what_it_gives(self):
         from soe2 import regex_page, regex

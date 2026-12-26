@@ -82,12 +82,15 @@ def make_app(root):
         _alive, newest_league = staticmethod(App._alive), staticmethod(App.newest_league)
         on_league = lambda self, e=None: self.picked.append(self.league_var.get())     # noqa: E731
         helper_switch_on = lambda self, k: True                                         # noqa: E731
-        merged_layout = lambda self: "xpbar"                                            # noqa: E731
+        merged_layout, ov_look = (lambda self: "panel"), (lambda self: "bloodsteel")
         drawer_cfg = lambda self: {}                                                    # noqa: E731
+        pcpop_beside = lambda self, on=None: False                                      # noqa: E731
         look_key = look_key_text = lambda self: "Ctrl+Shift+R"                          # noqa: E731
         look_key_others = lambda self, *a, **k: []                                      # noqa: E731
         popup_over_app = lambda self, w: None                                           # noqa: E731
         drawer_key_label = lambda self: "F3"                                            # noqa: E731
+    from soe2 import lineicons
+    lineicons._CACHE.clear()                         # (icons belong to the last test's window)
     a = A()
     a.root, a.picked = root, []
     a.league_var = tk.StringVar(root, value="")
@@ -129,7 +132,7 @@ class OneWindow(unittest.TestCase):
         sw, sh = self.w.winfo_screenwidth(), self.w.winfo_screenheight()
         self.assertLessEqual(abs(first[2] - (sw - first[0]) // 2), 12)
         self.assertLessEqual(abs(first[3] - (sh - first[1]) // 2), 40)
-        for i in range(5):
+        for i in range(7):
             self.w.setup_go(i)
             self.assertEqual(self.place(), first, f"page {i + 1}")
 
@@ -138,7 +141,7 @@ class OneWindow(unittest.TestCase):
         st = self.w.setup_state
         self.assertFalse(st["scroll"])
         self.assertEqual(st["size"][1], max(st["heights"]))
-        for i in range(5):
+        for i in range(7):
             self.w.setup_go(i)
             self.root.update()
             inner = self.w.winfo_children()[0]
@@ -148,7 +151,7 @@ class OneWindow(unittest.TestCase):
             self.assertLessEqual(foot.winfo_rooty() + foot.winfo_height(), self.w.winfo_rooty() + self.w.winfo_height() + 1)
 
     def test_back_is_left_of_next_and_the_orange_button_in_the_corner(self):
-        for i in range(1, 5):
+        for i in range(1, 7):
             self.w.setup_go(i)
             self.root.update()
             nxt, back = self.w.setup_next, self.w.setup_back
@@ -169,8 +172,8 @@ class OneWindow(unittest.TestCase):
         self.assertTrue(self.w.winfo_exists(), "picking doesn't close Setup")
 
     def test_the_last_page_is_sharing_with_nothing_ticked(self):
-        """A new install: nothing ticked. A115: one Share info switch first, today's 5 rows folded under it."""
-        self.w.setup_go(4)
+        """A new install: nothing ticked. A115: one Share info switch, today's 5 rows folded under it."""
+        self.w.setup_go(7)
         self.root.update()
         boxes = []
 
@@ -181,7 +184,7 @@ class OneWindow(unittest.TestCase):
                 walk(c)
         walk(self.w)
         self.assertEqual([str(b.cget("text")) for b in boxes],
-                         ["Share info", "Count me as a user", "Usage Statistics", "Community data sharing", "Leaderboard times",
+                         ["Automatic updates", "Share info", "Count me as a user", "Usage Statistics", "Community data sharing", "Leaderboard times",
                           "Help improve Stash of Exile"])
         self.assertEqual({k: v.get() for k, v in self.w.setup_state["share"].items()},
                          {"usage": False, "stats": False, "share": False, "lb": False, "errors": False},
@@ -205,7 +208,7 @@ class OneWindow(unittest.TestCase):
     def test_the_name_box_shows_only_while_sharing_is_ticked(self):
         from soe2 import board as BRD
         with mock.patch.object(BRD, "configured", lambda: True), mock.patch.object(BRD, "signed_in", lambda: None):
-            self.w.setup_go(4)
+            self.w.setup_go(7)
             self.root.update()
             box = self.w.setup_name_box
             self.assertFalse(box.winfo_manager(), "hidden while sharing is off")

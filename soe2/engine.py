@@ -2,6 +2,7 @@
 
 Part of StashOfExile2. Split out of the single-file app in 1.37 (see the launcher's VERSION HISTORY)."""
 
+import copy
 import json
 import os
 import queue
@@ -10,11 +11,12 @@ import statistics
 import threading
 import time
 from . import buglog
+from .core import searchforms, searchwhy
 from .config import BASE, load_json, P, save_json, SETTINGS
 from .util import mmss
 from .net import call, STATUS, RateLimited, Refused
 from .rates import RATES
-from .mods import DUPS, OPTS, find_stat, norm, pretty, unmatched_text, vfilter
+from .mods import DUPS, OPTS, find_stat, norm, pretty, strip_markup, unmatched_text, vfilter
 from . import gear, waystone
 from .gear import only_source
 from .trade import (FEW,
@@ -166,9 +168,37 @@ def apply_loosen(rec, offer):
     return n
 
 
+def countable(mods):
+    """The ticked mods a count search may do without one of: not a defence or DPS filter, and never a choice that decides
+    what the item is, such as a Megalomaniac's passive."""
+    return [m for m in mods if m.get("sid") and not str(m["sid"]).startswith(("equip:", "map:"))
+            and not (m.get("option") is not None and m.get("auto") == "high")]
+
+
+def count_offer(rec, ticked):
+    """A158: Broaden Search's count search - all but one of the ticked mods, whichever they are. None under 3 mods, on a
+    waystone, or once it is on. One press sends this one search (GGG ToS)."""
+    n = len(countable(ticked))
+    if n < 3 or rec.get("any_but") or not (rec.get("item") or {}).get("gear") or rec["item"].get("waystone"):
+        return None
+    return {"next": any_words(n), "count": 1}
+
+
+def any_words(n):
+    return f"any {n - 1} of your {n} mods"
+
+
 def broaden_step(rec, ticked):
-    """3.0.6: Broaden Search's next step for an item with mods - loosen the values (10%, then 20%), then one mod fewer."""
-    return loosen_offer(rec, ticked) or fewer_offer(rec, ticked)
+    """3.0.6: Broaden Search's next step for an item with mods - loosen the values (10%, then 20%), then (A158) any of them
+    but one, then one mod fewer. With the count search on, a mod goes only while 3 are left: any 1 of 2 says nothing."""
+    step = loosen_offer(rec, ticked) or count_offer(rec, ticked)
+    if step or rec.get("any_but") and len(countable(ticked)) < 4:
+        return step
+    return fewer_offer(rec, ticked)
+
+
+def pretty_line(m):
+    return str(m.get("shown") or strip_markup(m.get("text") or ""))
 
 
 def listed_offer(rec):
@@ -190,6 +220,60 @@ def listed_offer(rec):
 def broaden_any(rec, ticked):
     """Every price check's next Broaden Search step: looser values, one mod fewer, then further back in time."""
     return broaden_step(rec, ticked) or listed_offer(rec)
+
+
+def pick_choices(item):
+    """B-10, Pale Sovereign's Demand: the trade site lists each affinity as one choice of a stat, "stat_1867001943|3".
+    Which ones a unique has sets its price, so each is searched, like a Mageblood's Legacies."""
+    if item.get("rarity") != "Unique":
+        return
+    for m in item.get("mods") or ():
+        choice = str(m.get("sid") or "").partition("|")[2]
+        if choice and m.get("option") is None and m.get("value") is None and \
+                m.get("kind") not in ("Implicit", "Rune", "Enchant"):      # (a timeless jewel's seed is a number)
+            m.update(option=int(choice) if choice.isdigit() else choice, novalue=True, auto="high", covered=None,
+                     note="which one it has decides the price - searched")
+
+
+def comes_with_base(m):
+    """B-7: a skill written with no level comes with the base (every trap weapon: Shrapnel Trap)."""
+    return bool(m.get("skill") and not m.get("sid") and not re.search(r"\bLevel \d", m["text"]))
+
+
+def low_only(rec):
+    """B-7: a rare or magic item with mods the app itself leaves unticked, each low tier or one that rarely pays. Its
+    price is its base's. Not in Bulk Pricing, and not when you unticked a mod yourself."""
+    from .gear import AFFIX_KINDS
+    from .trade import SINGLE_SRC, ov_key
+    item, ov = rec["item"], rec.get("ov") or {}
+    own = [m for m in item["mods"] if m.get("kind") in AFFIX_KINDS and not comes_with_base(m)]
+    return bool(rec.get("src") in SINGLE_SRC and (item.get("search") or {}).get("type")
+                and any(m.get("low_tier") for m in own)
+                and all(m.get("auto") == "ignore" and ov_key(m) not in ov for m in own))
+
+
+def one_stat_once(must, opt):
+    """r237: mods that share a stat. A normal id counts every mod of its stat, crafted.stat_3917489142 only the
+    crafted one. So beside their ticked total a normal mod adds nothing and is left out, and a crafted, desecrated
+    or fractured one is searched on its own id. (B-2)"""
+    ticked = must + opt
+    totals = {i for m in ticked if m.get("same_stat") for i in m["ids"]}
+
+    def flag(m):
+        return next((f for f in ("crafted", "desecrated", "fractured") if f in (m.get("flags") or ())), None)
+    plain = {i for m in ticked if not flag(m) and m.get("kind") != "Total" for i in m.get("ids") or ()}
+    for lst in (must, opt):
+        lst[:] = [m for m in lst if not m.get("joined")]    # (a mod's further lines: its first line is searched)
+        for m in list(lst):
+            ids = set(m.get("ids") or ())
+            if m.get("same_stat") or not ids & (totals | plain):
+                continue
+            f = flag(m)
+            own = [i for i in m.get("search_ids") or m.get("ids") or () if f and str(i).startswith(f + ".")]
+            if own:
+                m["search_ids"] = own[:1]
+            elif ids & totals:
+                lst.remove(m)
 
 
 class Superseded(Exception):
@@ -259,6 +343,8 @@ def fetch_leagues():
         return []
 
 
+LIST_AGE = 2 * 3600                  # seconds: how old the trade site's mod list may be when a mod isn't on it
+
 class Engine(threading.Thread):
     """One background thread does all network work. Lower priority number = sooner."""
 
@@ -269,6 +355,7 @@ class Engine(threading.Thread):
         self.seq = 0
         self.table = None
         self.logged_unmatched = set()
+        self.list_asked, self.no_net = 0.0, False
         self.paused = False
         self.rate_stopped = False                  # 3.0.7: paused by a 429 (a new Search goes on)
         self.lock = threading.Lock()
@@ -545,14 +632,28 @@ class Engine(threading.Thread):
         if item.get("gear"):                     # 1.41: gear mods were matched from the game-data library already
             from .gear import relink
             relink(item)                          # 2.79.0: what the library didn't know - the trade site's own list
+            if any(self.unknown(m) for m in item["mods"]) and self.newer_list():
+                relink(item)
+            pick_choices(item)
             for m in item["mods"]:
-                if not m.get("sid") and not m.get("covered"):
+                # r238: one with an id the site doesn't list was marked "not on the trade site" and never written down
+                if self.unknown(m):
                     self.log_unmatched(m["text"], f"{item.get('name')} ({item.get('base')})")
                 m["key"] = f"{item['base']}|{m['sid']}" if m.get("sid") else None
             rec["resolved"] = True
             return
+        if any(not find_stat(m["text"], m["flags"], self.table)[0] and not _game_data_id(m["text"]) for m in item["mods"]):
+            self.newer_list()
         for m in item["mods"]:
             m["sid"], m["group"], flipped, info = find_stat(m["text"], m["flags"], self.table, ranged=m["lo"] is not None)
+            own = searchforms.own_wording(norm(m["text"]), searchforms.item_word(item), self.table.get)
+            if own and (own.get("explicit") or m["group"] in own):     # B-13: "... on Kill (Jewel)" is another stat
+                m["group"] = m["group"] if m["group"] in own else "explicit"      # than the gear's, and jewels had
+                m["sid"], flipped, info = own[m["group"]], False, None             # the gear's
+            if m["sid"] and m["group"] in searchforms.ADDED:           # (a fractured mod is listed as explicit too)
+                m["ids"] = [m["sid"], "explicit." + m["sid"].split(".", 1)[1]]
+            else:
+                m["ids"] = [m["sid"]] if m["sid"] else []
             if not m["sid"]:                     # A60: a line players sent, mapped by hand
                 lid = _learned_id(m["text"], self.table)
                 if lid:
@@ -561,6 +662,7 @@ class Engine(threading.Thread):
                 gid = _game_data_id(m["text"])   # the game data's wordings know it - their trade-site id
                 if gid:
                     m["sid"], m["group"], flipped, info = gid, gid.split(".", 1)[0], False, "matched by the game data"
+            m["ids"] = m["ids"] or ([m["sid"]] if m["sid"] else [])
             m["guess"], m["note"] = (None, info) if m["sid"] else (info, None)
             m["key"] = f"{item['base']}|{m['sid']}" if m["sid"] else None
             m["novalue"] = bool(m["sid"] and info and info.startswith("singular wording"))   # no number to filter on
@@ -573,6 +675,35 @@ class Engine(threading.Thread):
         from .core import legacy_mods
         legacy_mods.mark(item, SETTINGS.get("league"))
         rec["resolved"] = True
+
+    @staticmethod
+    def unknown(m):
+        """A mod of gear the trade site's list doesn't have, as far as this PC's copy of the list goes."""
+        from .gear import on_site
+        return m["kind"] not in ("Total", "Rune") and not m.get("skill") and not (m.get("sid") and on_site(m))
+
+    def newer_list(self):
+        """Owner, 25 Dec 2026: before a mod is called "not on the trade site", the site's own mod list is asked for once
+        more when this PC's copy is over LIST_AGE old. Only as part of the player's own price check. -> True when a
+        newer list came."""
+        try:
+            if time.time() - max(os.path.getmtime(P("stats_cache.json")), self.list_asked) < LIST_AGE:
+                return False
+        except OSError:
+            return False                             # (never downloaded: the ordinary download does it)
+        from . import net
+        st = net.LIMITER.state()
+        if self.no_net or st["blocked"] > 0 or st["wait"] > 0:   # (as _stats_refresh: a list request would wait out a
+            return False                                         # block, and the search would follow with no new press)
+        self.list_asked = time.time()
+        try:
+            self.table = self._load_stats(force=True)
+            return True
+        except RateLimited:
+            raise
+        except Exception:                            # no internet: the copy stays, and is asked again in LIST_AGE
+            buglog.caught()
+            return False
 
     def log_unmatched(self, text, where):
         """A mod the trade site's list didn't match -> one line in unmatched_mods.txt, once per session.
@@ -640,6 +771,39 @@ class Engine(threading.Thread):
         finally:
             use_opts(None)
 
+    def query_of(self, rec):
+        """What a Search would send for this item with your picks now, or None. Nothing is sent: it is for the
+        browser link, so an item the app won't price, one with nothing ticked too, still opens on the trade site."""
+        from .trade import built_by, use_opts
+        r = dict(rec, item=copy.deepcopy(rec["item"]), src="pc", open_any=True)
+        if rec.get("changed"):
+            r.pop("any_but", None)                                   # (your picks changed: they count as they are)
+        item = r["item"]
+        if not rec.get("resolved") and self.table is not None:       # still in the queue: its mods have no ids yet
+            self.no_net = True                                       # (the link never sends a request)
+            try:
+                self.resolve_rec(r)
+            finally:
+                self.no_net = False
+
+        def build():
+            if item.get("gear"):
+                return self._price_gear(r, 0, 1)
+            pick = [(m, i) for m, i in ((m, mod_impact(r, m)) for m in item["mods"]) if i != "ignore"]
+            valid = self._valid_ids()
+            r["left_out"] = [pretty_line(m) for m, _i in pick if searchforms.fit(m, item, valid) == searchforms.NONE]
+            pick = [(m, i) for m, i in pick if m.get("search_ids")]
+            extra = uses_filter(self.table, item.get("class") == "Tablet", item.get("uses"))[0]
+            if not pick and item.get("class") == "Tablet":
+                return self._price_tablet_base(r, extra, 0, 1)
+            return self._price_item(r, pick, extra, 0, 1)
+        use_opts(rec.get("opts"))
+        try:
+            return built_by(build)
+        finally:
+            use_opts(None)
+            rec["left_out"] = r.get("left_out") or []
+
     def _stats_refresh(self, rec):
         """After a search refused with code 2, this Search press first downloads the trade site's mod list again,
         unless it is under STATS_FRESH_S old, and matches the item's mods to it. A stat the site no longer knows is
@@ -696,7 +860,8 @@ class Engine(threading.Thread):
         rec.pop("single_only", None)             # (priced after all: a league switch, a rarity set to a base)
         rec["state"] = "pricing"
         tell()
-        lost = [m for m in item["mods"] if m.get("skill") and not m.get("sid")] if item.get("gear") else []
+        lost = [m for m in item["mods"] if m.get("skill") and not m.get("sid")
+                and not comes_with_base(m)] if item.get("gear") else []
         if lost:                                 # 2.79.0: the skill sets the price - the base alone would mislead
             rec.update(state="done", total=0, prices=[], est=None, qid=None, manual=True, nomatch=False, stages=[],
                        manual_why=f"its skill ({lost[0]['skill']}) isn't on the trade site's list, and the price "
@@ -711,9 +876,12 @@ class Engine(threading.Thread):
             tell()
             return
         impacts = [(m, mod_impact(rec, m)) for m in item["mods"]]
+        valid = self._valid_ids()
+        rec["left_out"] = [pretty_line(m) for m, i in impacts if i != "ignore" and
+                           searchforms.fit(m, item, valid) == searchforms.NONE]
         ignored = sum(1 for m, i in impacts if i == "ignore" and not m.get("unknown"))
-        searchable = [(m, i) for m, i in impacts if i != "ignore" and m.get("sid")]
-        unmatched = sum(1 for m, i in impacts if i != "ignore" and not m.get("sid"))
+        searchable = [(m, i) for m, i in impacts if i != "ignore" and m.get("search_ids")]
+        unmatched = len(rec["left_out"])
         note = f" · {ignored} low-impact mod{'s' if ignored != 1 else ''} ignored" if ignored else ""
         if not searchable and item.get("class") == "Tablet":
             # 3.0.6 (owner): every tablet gets a price - a white one, or one with nothing worth a mod search, is
@@ -727,7 +895,7 @@ class Engine(threading.Thread):
             rec.update(state="done", label=label + note + uses_note, priced_at=time.time(), skip=False, **out)
             tell()
             return
-        if not searchable:
+        if not searchable and not rec.get("open_any"):
             low = bool(ignored) and not unmatched
             rec.update(state="done", total=0, prices=[], est=None, qid=None, partial=False, skip=low, thin=False,
                        nomatch=False, stages=[], priced_at=time.time(),
@@ -803,7 +971,7 @@ class Engine(threading.Thread):
         stages, verify_tot = [], {"bad": 0, "unverifiable": False}
         for name, gs in plan:
             self._turn(rec)
-            fs = [_flt(m) for g in gs for m in g["mods"]]
+            fs = [_flt(m) for m, _i in searchable]             # (two mods of one stat: search_ids adds them up)
             total, ids, qid = search_ids(league, item["base"], fs + extra, None, flags)
             st = self._stage(item["base"], name, gs, total, ids, qid, hours, league, verify_tot)
             stages.append(st)
@@ -847,7 +1015,7 @@ class Engine(threading.Thread):
                          f"worth a look by hand · " + label)
                 rough = True
         if doubled:
-            label += " · " + ", ".join(doubled[:2]) + " is the same trade-site stat as another mod: searched once"
+            label += " · " + ", ".join(doubled[:2]) + " is the same trade-site stat as another mod: searched as one total"
         conflict = bool(mem and est is not None and est < 0.5 * mem["floor"])
         if conflict:
             label += f" · ⚠ earlier searches for these mods found listings from {fmt_div(mem['floor'])}"
@@ -914,43 +1082,33 @@ class Engine(threading.Thread):
         item, league = rec["item"], SETTINGS["league"]
         valid = self._valid_ids()
         must, opt, unknown, ignored = [], [], 0, 0
+        out_ = rec["left_out"] = []
         for m in item["mods"]:
             imp = mod_impact(rec, m)
             if imp == "ignore":
                 ignored += 1
                 continue
-            if not m.get("sid"):
-                unknown += 1
-                continue
             m.pop("search_ids", None)                       # (worked out fresh each time - ticks change)
-            if valid and not str(m["sid"]).startswith(("equip:", "map:")):  # 1.42: only ids the trade site's own list has
-                # 2.139.0 (feedback: a Megalomaniac found 10,000 listings - its passives were left out): the trade
-                # site lists a stat with a choice as one id per choice ("enchant.stat_2954116742|20686"), so an id
-                # with its option counts as on the list
-                opt_ = m.get("option")
-                m["search_ids"] = [i for i in (m.get("ids") or [m["sid"]])
-                                   if i in valid or (opt_ is not None and f"{i}|{opt_}" in valid)]
-                if not m["search_ids"] and m.get("option") is not None:    # 2.127.0: a Legacy whose game-data id
-                    from .mods import option_live                          # isn't the trade site's - its own, by
-                    hit = option_live(m["text"], valid)                    # the wording
-                    if hit:
-                        m["search_ids"], m["option"] = [hit[0]], hit[1]
-                if not m["search_ids"]:
+            if searchforms.fit(m, item, valid) == searchforms.NONE:      # A158: the one ladder (core/searchforms.py)
+                if not comes_with_base(m):
                     unknown += 1
-                    m["note"] = "not on the trade site's list of mods - left out of the search"
-                    continue
+                    out_.append(pretty_line(m))
+                continue
             src = only_source(rec, m)
             if src:                                          # 2.93.0: this mod as fractured / desecrated only
-                ids = [i for i in (m.get("search_ids") or m.get("ids") or [m["sid"]]) if str(i).startswith(src + ".")]
+                ids = searchforms.only_as(m, src, valid)
                 if ids:
                     m["search_ids"] = ids
             (must if imp == "high" else opt).append(m)
+        one_stat_once(must, opt)
         blank = dict(total=0, prices=[], est=None, qid=None, partial=False, thin=False, nomatch=False, stages=[],
                      wide=False, manual=False, conf="-", conf_why=[], memory="", skip=False, broaden=None)
         if not must and not opt and item["rarity"] not in ("Unique", "Normal", "Currency", "Gem") and not (
-                item["rarity"] == "Magic" and (item.get("search") or {}).get("ilvl_min")) and not as_base(rec):
+                item["rarity"] == "Magic" and (item.get("search") or {}).get("ilvl_min")) and not as_base(rec) and \
+                not rec.get("open_any") and not searchwhy.picked(rec) and (
+                unknown or not low_only(rec)):
             # (2.114.0: a magic base; Item rarity Normal / Magic on a rare: searched as its base, no mods)
-
+            # (B-7: a low trap weapon, every mod low tier so none ticked: searched by its base type)
             return dict(blank, label="nothing ticked to search on" + (f" · {unknown} mods not on the trade site" if unknown else ""))
         values = {id(m): vfilter(m) for m in must + opt}
         check = [m for m in must if m.get("group") not in ("total", "pseudo") and m.get("option") is None]
@@ -964,6 +1122,14 @@ class Engine(threading.Thread):
         if base_steps:
             it_one = base_steps[0][1]
         steps = [("what you ticked", must, opt, len(opt), values, it_one)]
+        ticked = must + opt
+        ticked_n = len(countable(ticked))
+        any_one = bool(rec.get("any_but")) and ticked_n >= 3 and not item.get("waystone")
+        if any_one:                                             # Broaden Search's count search: any of them but one
+            pool = countable(ticked)
+            keep = [m for m in ticked if not any(m is x for x in pool)]
+            steps, check = [("what you ticked", keep, pool, len(pool) - 1, values, it_one)], []
+            opt = pool
         if item.get("waystone"):                                # (a waystone: its first step, your exact numbers)
             steps = [tuple(waystone.first_search(must, opt)) + (it_one,)]
         for step_ in steps:
@@ -988,10 +1154,12 @@ class Engine(threading.Thread):
         widened, broaden = gear.widen_state(item, base_o, default_opts(item), hours, not enough)   # owner: the card's
         # Widened line, and its Broaden Search (the ladder's next step - one search a click) while too few are found
         if broaden is None and not enough and not base_steps:
-            broaden = broaden_any(rec, must + opt)            # 3.0.6 (owner): every item - values looser, a mod out,
+            broaden = broaden_any(rec, ticked)            # 3.0.6 (owner): every item - values looser, a mod out,
             # then A109: further back in time, so a rare unique with nothing ticked can still find a price
         if not widened and rec.get("loosen") and not base_steps:   # (the card says how far the values were loosened)
             widened = f"values {int(rec['loosen'])}% looser than your item's"
+        if any_one:
+            widened = ", ".join(x for x in (widened, any_words(ticked_n)) if x)
         if not some:
             return dict(blank, label=f"no listings match - not priced ({how.lower()})", widened="", broaden=broaden,
                         qid=stages[0]["qid"] if stages else None, nomatch=True, stages=stages)
@@ -1038,7 +1206,7 @@ class Engine(threading.Thread):
             why = list(why) + ["Listings: Any - offline sellers' asks count too"]
         if item.get("waystone") and thin and conf == "High":         # (a handful of listings is never "High")
             conf = "Medium"
-        if rough:
+        if rough or not (must or opt) and (low_only(rec) or rec.get("open_any")):      # (the base's price: this item's mods weren't searched)
             conf = "Low"
         out = dict(blank, label=label, total=chosen["total"], prices=chosen["prices"], qid=chosen["qid"], est=est,
                    partial=False, thin=thin, stages=stages, wide=wide, manual=wide, conf=conf, conf_why=why,

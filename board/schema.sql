@@ -55,10 +55,10 @@ CREATE TABLE IF NOT EXISTS map_votes (
   PRIMARY KEY (name, cid)
 );
 
--- 2.48.0: bug reports from the app (POST /bugs) - only a per-address count per day, to stop floods
+-- 2.48.0: bug reports from the app - only a per-address count per day, to stop floods
 CREATE TABLE IF NOT EXISTS bug_limits (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, day TEXT NOT NULL);
 
--- 2.77.0: campaign zones a player's guide pack didn't know (POST /mods/batch "zones"); GET /campaign/zones pools them
+-- Not written or read any more (owner, 25 Dec 2026): campaign zones older apps shared
 CREATE TABLE IF NOT EXISTS campaign_zones (
   act TEXT NOT NULL, zone TEXT NOT NULL, cid TEXT NOT NULL, after TEXT NOT NULL DEFAULT '', level INTEGER NOT NULL DEFAULT 0,
   updated INTEGER NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS campaign_zones (
 );
 
 -- 2.121.1: mod lines an install's price checks couldn't match (POST /mods/batch "unmatched": wording with numbers as #,
--- and the base type - nothing else); GET /mods/unmatched pools those seen by 2 or more installs
+-- and the base type - nothing else); admins read them on the Review list
 CREATE TABLE IF NOT EXISTS unmatched_mods (
   text TEXT NOT NULL, cid TEXT NOT NULL, base TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL,
   PRIMARY KEY (text, cid)

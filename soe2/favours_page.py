@@ -1,12 +1,11 @@
 """2.128.0 Favours prices in the app (what the Ritual helper does): the read on a Read Key press (GGG policy, Nov 2026 -
 it was a watcher thread), the price tags over the game, and learning a reward's picture when you price check it. The
 reading itself is in favours.py. (The tribute reminder needed the window watched until it closed: it's gone.)
-Switch: Overlay › Helpers › Ritual (3.0.6: Favours prices is not a switch of its own - the helper on is it on)."""
+Switch: Quick settings › Ritual (3.0.6: Favours prices is not a switch of its own - the helper on is it on)."""
 import os
 import threading
 import time
 import tkinter as tk
-from tkinter import font as tkfont
 
 from . import buglog
 from . import favours as FV
@@ -283,62 +282,32 @@ class FavoursPage:
         self.favours_show(g, priced, best)
 
     def favours_show(self, g, rows, best=None):
-        """One small click-through tag per known reward, at the foot of its cell, in the overlay style's colors (like
-        the Expedition helper's); the most valuable one in the warm color with a ★."""
+        """Each known reward boxed, with its price at the foot of its cell (pricetags: the one look of every price over
+        an item); the most valuable one with a ★ and a thicker box."""
         self.favours_hide()
-        from .overlaywin import pal, skinned
-        P_ = pal()
+        from . import pricetags as PT
         gx, gy, _gw, gh = g
-        ui = max(0.7, gh / 1440.0)
-        size = -max(10, int(12 * ui))
-        BG, TXT, MUT = P_["bg"], P_["text"], P_["muted"]
-        WARM = P_["warn"] if skinned() else "#ffd25a"
-        EDGE = P_["line"] if skinned() else "#3d5582"
+        px, ex = max(10, int(12 * max(0.7, gh / 1440.0))), PT.exalted()
         wins = []
         for row in rows:
             x, y, w, h = row["box"]
-            if row.get("belt") and FV.starred(row.get("each")):  # Worm, 20 Dec: the ★ from 5 divines up
-                txt, fg, edge = "★ " + fmt_short(row["each"]), WARM, WARM
-            elif row.get("belt") and row.get("each") is not None:  # a cheaper unique: its price, plain
-                txt, fg, edge = fmt_short(row["each"]), TXT, EDGE
+            each, short = row.get("each"), None
+            kind = PT.look(row.get("name"), each, unique=bool(row.get("belt")), exalted=ex)
+            if row.get("belt") and FV.starred(each):         # Worm, 20 Dec: the ★ from 5 divines up
+                txt = "★ " + fmt_short(each)
             elif row.get("unread"):
-                txt, fg, edge = UNREAD, MUT, EDGE
-            elif row.get("belt") and not row.get("plain"):   # 2.129.0: Mageblood / Headhunter - worth a look, no price
-                txt, fg, edge = "★ " + row["name"], WARM, WARM
-            elif row.get("upto") is not None:             # 3.0.6: a look-alike - check it before you defer it
-                txt, fg, edge = "? check · up to " + fmt_short(row["upto"]), WARM, WARM
-            elif row["each"] is None:
-                txt, fg, edge = "no price", MUT, EDGE
+                txt, kind = UNREAD, "unsure"
+            elif row.get("belt") and each is None and not row.get("plain"):   # 2.129.0: Mageblood / Headhunter - worth a
+                txt, kind = "★ " + row["name"], "top"                          # look, no price
+            elif row.get("upto") is not None:                # 3.0.6: a look-alike - check it before you defer it
+                txt, short, kind = "? check · up to " + fmt_short(row["upto"]), "? " + fmt_short(row["upto"]), "unsure"
+            elif each is None:
+                txt, kind = "no price", "unsure"
             else:
-                txt, fg, edge = fmt_short(row["each"]), TXT, EDGE
-            if row is best and not row.get("belt"):
-                txt, fg, edge = "★ " + txt, WARM, WARM
-            t = tk.Toplevel(self.root)
-            t.withdraw()
-            t.overrideredirect(True)
-            try:
-                t.attributes("-topmost", True)
-            except tk.TclError:
-                pass
-            bold = row is best
-            f = tkfont.Font(root=t, family="Segoe UI", size=size, weight="bold" if bold else "normal")
-            # 3.4.6 owner, 6 Dec: a tag never covers the next cell - smaller type first, then the short form
-            short = "? " + fmt_short(row["upto"]) if row.get("upto") is not None and not row.get("belt") else None
-            txt, px = tag_fit(txt, short, w - 10, -size, f.measure, lambda n: f.configure(size=-n))
-            tk.Label(t, text=txt, fg=fg, bg=BG, font=f, padx=4, pady=0, highlightthickness=1,
-                     highlightbackground=edge).pack()
-            t.update_idletasks()
-            tw, th = t.winfo_reqwidth(), t.winfo_reqheight()
-            t.geometry(f"+{int(gx + x + (w - tw) / 2)}+{int(gy + y + h - th - 2)}")
-            t.deiconify()
-            try:
-                from .alerts_page import click_through, force_topmost
-                click_through(t)
-                force_topmost(t)
-            except Exception:
-                buglog.caught()
+                txt = fmt_short(each)
+            best_ = row is best and not row.get("belt")
             # (2.128.1, feedback: show up in screenshots, screen share and streaming: not left out of captures)
-            wins.append(t)
+            wins.append(PT.tag(self.root, gx + x, gy + y, w, h, "★ " + txt if best_ else txt, kind, short, px, best=row is best))
         self.fv_wins = wins or None
 
     def favours_hide(self):

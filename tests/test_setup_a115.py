@@ -119,7 +119,7 @@ class SetupSteps(unittest.TestCase):
     def texts(self):
         return [str(c.cget("text")) for c in walk(self.w) if c.winfo_class() == "Label" and c.winfo_ismapped()]
 
-    # ---- step 1 and step 3: the lines show on every row
+    # ---- step 1 and step 5: the lines show on every row
     def test_step_1_shows_each_page_line_on_its_row(self):
         self.w.setup_go(0)
         self.root.update()
@@ -136,9 +136,9 @@ class SetupSteps(unittest.TestCase):
         self.assertIn(SR.PAGE_LINES["wealth"], shown)
         self.assertIn(SR.PAGE_LINES["maps"], shown)
 
-    def test_step_3_lines_and_map_boss_tip(self):
+    def test_step_5_lines_and_map_boss_tip(self):
         from soe2.style import Tooltip
-        self.w.setup_go(2)
+        self.w.setup_go(4)
         self.root.update()
         shown = self.texts()
         self.assertIn("Beta · " + SR.HELPER_LINES["mapboss"], shown)
@@ -152,21 +152,21 @@ class SetupSteps(unittest.TestCase):
             return real(t, widget, text, *a, **k)
         with mock.patch.object(Tooltip, "__init__", grab), \
                 mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
-            self.w.setup_go(2)
+            self.w.setup_go(4)
         self.assertIn(SR.HELPER_TIPS["mapboss"], tips)
 
-    # ---- step 4: Automatic updates
-    def test_step_4_one_switch_preselected_on(self):
-        self.w.setup_go(3)
+    # ---- step 7: Automatic updates
+    def test_step_7_one_switch_preselected_on(self):
+        self.w.setup_go(7)
         self.root.update()
         boxes = [c for c in walk(self.w) if isinstance(c, ttk.Checkbutton)]
-        self.assertEqual([str(b.cget("text")) for b in boxes], [SR.UPDATES_NAME])
+        self.assertEqual([str(b.cget("text")) for b in boxes][:2], [SR.UPDATES_NAME, SR.SHARE_ALL_NAME])
         self.assertTrue(self.w.setup_state["updates"].get(), "ON on a first Setup")
         self.assertNotIn("On", [str(c.cget("text")) for c in walk(self.w) if isinstance(c, ttk.Radiobutton)])
         self.assertIn(SR.UPDATES_LINE, self.texts())
 
     def _done(self, on):
-        self.w.setup_go(3)
+        self.w.setup_go(7)
         self.w.setup_state["updates"].set(on)
         self.w.setup_done()
 
@@ -179,9 +179,9 @@ class SetupSteps(unittest.TestCase):
         self._done(False)
         self.assertEqual((SETTINGS["auto_check_updates"], SETTINGS["auto_update"]), (False, False))
 
-    # ---- step 5: Share info
+    # ---- step 7: Share info
     def share(self):
-        self.w.setup_go(4)
+        self.w.setup_go(7)
         self.root.update()
         return self.w.setup_share
 
@@ -194,6 +194,21 @@ class SetupSteps(unittest.TestCase):
         sw.invoke()
         self.root.update()
         self.assertEqual({k: v.get() for k, v in self.w.setup_state["share"].items()}, {k: False for k in SHARE})
+
+    def test_share_info_off_leaves_no_gap_where_the_name_box_was(self):
+        """r237 owner's screenshots: on, then off, left the community name's space empty."""
+        from soe2 import board as BRD
+        with mock.patch.object(BRD, "configured", lambda: True), mock.patch.object(BRD, "signed_in", lambda: None):
+            parts = self.share()
+            slot = parts["name_box"].master
+            off = slot.winfo_height()
+            for _again in range(2):
+                parts["switch"].invoke()
+                self.root.update()
+                self.assertGreater(slot.winfo_height(), off + 40, "on: the name box shows")
+                parts["switch"].invoke()
+                self.root.update()
+                self.assertEqual(slot.winfo_height(), off)
 
     def test_a_mix_shows_mixed(self):
         parts = self.share()
@@ -231,7 +246,7 @@ class SetupSteps(unittest.TestCase):
         after = walk(self.w)
         self.assertTrue(set(before) <= set(after), "a pick, a mix and a fold change widgets in place")
         self.assertTrue(all(c.winfo_exists() for c in before))
-        self.w.setup_go(3)
+        self.w.setup_go(7)
         before = walk(self.w)
         self.w.setup_state["updates"].set(False)
         self.root.update()
@@ -241,7 +256,7 @@ class SetupSteps(unittest.TestCase):
     def test_x_applies_the_x_close_defaults(self):
         from soe2 import features as FEAT
         SETTINGS.pop("features_asked", None)
-        was = FEAT.page_on("ratemods")
+        was = FEAT.page_on("plan")
         with mock.patch.object(FEAT, "set_page", lambda k, v: self.got.setdefault("pages", {}).__setitem__(k, v)), \
                 mock.patch.object(FEAT, "set_on", lambda k, v: self.got.__setitem__("overlay", v)):
             self.w.tk.call(self.w.protocol("WM_DELETE_WINDOW"))
@@ -253,7 +268,7 @@ class SetupSteps(unittest.TestCase):
         self.assertEqual(self.got["shape"], "full")
         self.assertEqual(self.got["asked"], 0, "no sharing window afterward")
         self.assertTrue(self.got["overlay"])
-        self.assertEqual(self.got["pages"]["ratemods"], was, "same as Skip: an opt-in page stays as it is")
+        self.assertEqual(self.got["pages"]["plan"], was, "same as Skip: an opt-in page stays as it is")
         self.assertTrue(self.got["pages"]["pricecheck"])
         self.assertEqual(self.got["log"], [SR.X_CLOSE_HOW])
 
@@ -307,8 +322,8 @@ class RunAgain(SetupSteps):
         self.root.update()
         self.assertIsNone(self.got["share"])
 
-    def test_step_4_one_switch_preselected_on(self):
-        self.w.setup_go(3)
+    def test_step_7_one_switch_preselected_on(self):
+        self.w.setup_go(7)
         self.assertFalse(self.w.setup_state["updates"].get(), "Run setup again: what is set now")
 
     def test_skip_is_unchanged_but_its_tip(self):

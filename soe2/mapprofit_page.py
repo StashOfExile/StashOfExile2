@@ -39,7 +39,7 @@ class MapProfitPage:
     # ---------------------------------------------------------------- on / off
     def mp_on(self):
         from . import features as FEAT
-        return bool(MP.cfg().get("on")) and FEAT.on("overlay")      # (its one switch: Overlay › Helpers)
+        return bool(MP.cfg().get("on")) and FEAT.on("overlay")      # (its one switch: Quick settings)
 
     def mp_set(self, on):
         MP.cfg()["on"] = bool(on)

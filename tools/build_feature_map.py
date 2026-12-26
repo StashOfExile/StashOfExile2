@@ -57,7 +57,7 @@ ROADMAP_KEYS = {
     "whisper": ("pricecheck", "Trade Whisper Watcher", "names.py", "Trade Whisper Watcher"),
     "bulk": ("checks", "Bulk Pricing", "names.py", "Bulk Pricing"),
     "rates": ("rates", "Exchange Rates", "names.py", "Exchange Rates"),
-    "insights": ("insights", "Market Insights", "names.py", "Market Insights"),
+    "insights": ("pricecheck", "Market Insights", "names.py", "Market Insights"),
     "craft": ("crafthelper", "The Forge", "names.py", "The Forge"),
     "forge": ("crafthelper", "Make an Item", "names.py", "Make an Item"),
     "theory": ("crafthelper", "Theorycraft", "names.py", "Theorycraft"),
@@ -70,8 +70,8 @@ ROADMAP_KEYS = {
     "lb": ("leaderboards", "Leaderboards", "names.py", "Leaderboards"),
     "gs": ("search", "Game Search", "names.py", "Game Search"),
     "bosses": ("search", "Boss list", "bosses.py", "boss"),
-    "modlab": ("ratemods", "Mod Lab", "names.py", "Mod Lab"),
-    "weights": ("ratemods", "Mod weights", "makeitem.py", "weightdata"),
+    "modlab": ("settings", "Mod Lab", "names.py", "Mod Lab"),
+    "weights": ("settings", "Mod weights", "makeitem.py", "weightdata"),
     "maps": ("maps", "Map Library", "names.py", "Map Library"),
     "hood": ("library", "Under the Hood", "names.py", "Under the Hood"),
     "engine": ("library", "Pricing engine", "engine.py", "def "),
@@ -90,14 +90,14 @@ ROADMAP_KEYS = {
     "about": ("settings", "About", "settings_page.py", "About"),
 }
 # the Roadmap key that is the page itself, where there is one
-PAGE_SELF = {"pricecheck": "pc", "checks": "bulk", "rates": "rates", "insights": "insights", "crafthelper": "craft",
+PAGE_SELF = {"pricecheck": "pc", "checks": "bulk", "rates": "rates", "crafthelper": "craft",
              "wealth": "wealth", "regex": "regex", "plan": "plan", "stats": "stats", "money": "strats",
-             "leaderboards": "lb", "search": "gs", "ratemods": "modlab", "maps": "maps", "library": "hood",
+             "leaderboards": "lb", "search": "gs", "maps": "maps", "library": "hood",
              "bossledger": "ledger"}
 # Other keys Roadmap items carry for a feature already on the map: each points at the map's own key. A page's module
 # key, such as settings or mapprofit, points at the page without being listed here.
 # Older keys for a place the code names itself point at that place: a Settings section, or a page's tab.
-ALIASES = {"overlay": "tracker", "helpers": "tracker.helpers", "price_checks": "pc",
+ALIASES = {"overlay": "tracker", "helpers": "tracker.helper-options", "price_checks": "pc",
            "drawer": "settings.general.window", "look": "settings.appearance.theme",
            "theme": "settings.appearance.theme", "themes": "settings.appearance.theme",
            "hotkeys": "settings.keybinds.hotkeys", "keys": "settings.keybinds.hotkeys",
@@ -107,12 +107,12 @@ ALIASES = {"overlay": "tracker", "helpers": "tracker.helpers", "price_checks": "
 # Overlay parts and Roadmap keys that sit under one tab of their page: key -> the tab's feature key. Settings
 # sections get their tab from the code; these are the parts the code builds inside one tab's view.
 PARENTS = {
-    "tracker.helpers": ["topup", "breaks", "tracker.mapprofit", "tracker.temple", "music", "tracker.sekhemas", "mapboss",
+    "tracker.helper-options": ["topup", "breaks", "tracker.mapprofit", "tracker.temple", "music", "tracker.sekhemas", "mapboss",
                         "read", "alerts", "remnant", "camp", "tracker.linkcatch"],
-    "tracker.on-the-overlay": ["tracker.numbers", "tracker.tools", "calc", "notes", "ovrates", "chat"],
+    "tracker.quick-settings": ["calc", "notes", "ovrates", "chat", "ovpc"],
     "tracker.sessions": ["session", "tracker.session", "tracker.leaderboard", "tracker.maps-per-day-last-14-days"],
     "settings.features": ["setup", "labs"],
-    "settings.price-checking": ["sound"],
+    "settings.price-checking": ["sound", "modlab", "weights"],
 }
 # keys for work on the whole project, no page: tooling and compliance. Their items sit in their status branch only.
 NO_PAGE = ["tests", "tos"]

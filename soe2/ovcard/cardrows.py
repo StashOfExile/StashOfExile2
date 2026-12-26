@@ -31,7 +31,7 @@ def mod_rows(app, rec, mods, P):
             col = MOD_COL["crafted"]
         if P.get("mod_ink") and not flags & {"fractured", "desecrated", "crafted"} and m.get("kind") != "Enchant":
             col = P["mod_ink"]                        # owner, 5 Dec: one mod color in the Card look
-        word = "" if PC.strip_of(m) == 0 else PC.KIND_WORD.get(m.get("kind") or "")
+        word = "" if PC.strip_of(m) == 0 and m.get("kind") != "Rune" else PC.KIND_WORD.get(m.get("kind") or "")
         shown = m.get("shown") or m["text"]
         at = PC.affix_tier(m) if P.get("look") == "card" else ""
         tcol = MOD_COL["crafted"] if at == "C" else PC.ink(C["red"], P["bg"]) if at.startswith("P") else \
@@ -41,11 +41,31 @@ def mod_rows(app, rec, mods, P):
         if src and can:
             only = {"src": src, "on": bool((rec.get("only") or {}).get(norm(m["text"]))),
                     "col": PC.ink(MOD_COL[src], P["bg"]), "word": f"{src.capitalize()} only"}
-        out.append({"key": f"m{i}", "g": PC.strip_of(m), "mod": m, "on": on, "can": can, "tier": at,
+        out.append({"key": f"m{i}", "added": bool(m.get("added")), "augment": m.get("kind") == "Rune",
+                    "g": PC.strip_of(m), "mod": m, "on": on, "can": can, "tier": at,
                     "tier_col": tcol, "text": f"{word} · {shown}" if word else shown,
                     "on_fg": PC.ink(col, P["bg"]), "off_fg": P["muted"], "range": value_range(m),
                     "vals": can and app._card_has_vals(rec, m), "only": only})
     return out, vals
+
+
+FLAG_NEXT = {"any": "yes", "yes": "no", "no": "any"}
+FLAG_SHORT = {"cultivated": "Cultivated"}
+
+
+def flag_rows(rec, it, keys):
+    """The item flags inside Base, Properties, and Flags -> ([row], how many are searched). keys: app._card_misc_keys.
+    A flag has three states: any, only these, none of these. The word changes with the box."""
+    from ..searchopts_page import default_opts
+    cur = {**default_opts(it), **(rec.get("opts") or {})}
+    rows = []
+    for key, label in keys:
+        now = cur.get(key) if cur.get(key) in ("yes", "no") else "any"
+        word = FLAG_SHORT.get(key, label)
+        text = {"any": word, "yes": f"{word} only", "no": f"Not {word.lower()}"}[now]
+        rows.append({"key": "f." + key, "flag": key, "on": now != "any", "state": now, "next": FLAG_NEXT[now],
+                     "text": text, "vals": False})
+    return rows, sum(1 for r in rows if r["on"])
 
 
 def mod_box_values(m):

@@ -48,43 +48,42 @@ class Saved(unittest.TestCase):
 
 class Sidebar(unittest.TestCase):
     def test_no_modifiers_group(self):
-        """Owner, 8 Dec 2026: Market Insights is in Trade under Exchange Rates; The Forge is in Codex."""
+        """Owner, 8 Dec 2026: The Forge is in Codex; 25 Dec 2026: Market Insights is a tab of Price Checks."""
         names = [g for g, _k in SB.GROUPS]
         self.assertNotIn("Modifiers", names)
         self.assertEqual(names.index("Stash"), names.index("Trade") + 1)
         groups = dict(SB.GROUPS)
-        self.assertEqual(groups["Trade"], ("pricecheck", "checks", "rates", "insights"))
+        self.assertEqual(groups["Trade"], ("pricecheck", "checks", "rates"))
         self.assertEqual(groups["Stash"], ("wealth", "regex"))
 
     def test_codex_holds_the_places_to_look_things_up(self):
-        """3.3.0 owner: Game Search, Mod Lab, Map Library and Under the Hood belong together; owner, 7 Dec 2026: the
+        """3.3.0 owner: Game Search, Map Library and Under the Hood belong together; owner, 7 Dec 2026: the
         Boss Ledger too, above Map Library."""
         names = [g for g, _k in SB.GROUPS]
         self.assertEqual(names[-1], "Codex")
         self.assertNotIn("Tools", names)
-        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "ratemods", "crafthelper", "bossledger", "maps", "stats", "library"))
+        self.assertEqual(dict(SB.GROUPS)["Codex"], ("search", "crafthelper", "bossledger", "maps", "stats", "library"))
         self.assertEqual(SB.group_of("a page nobody listed"), "Codex")
         from soe2.modules.library import Library
         self.assertIsNone(Library.parent, "its own row, not under Price Checks")
         self.assertTrue(Library.advanced, "still hidden until Settings turns it on")
 
     def test_caption_follows_the_group(self):
-        self.assertEqual(SB.group_of("insights"), "Trade")
-        for k in ("search", "ratemods", "crafthelper", "bossledger", "maps", "library"):
+        self.assertEqual(SB.group_of("rates"), "Trade")
+        for k in ("search", "crafthelper", "bossledger", "maps", "library"):
             self.assertEqual(SB.group_of(k), "Codex")
 
 
 class Intro(unittest.TestCase):
     def test_one_line_with_its_tip(self):
-        from soe2.modules.ratemods import RateMods
-        from soe2 import ratemods_page as RP
-        self.assertEqual(RateMods.blurb, "Bored, have a few minutes to kill? Rate some mods: it builds community mod "
-                                         "data so everyone's price checks get more accurate.")
-        self.assertEqual(RateMods.title, "Mod Lab", "owner, after 3.1.0: was Rate Mods")
-        self.assertEqual([t for t, key in RateMods.blurb_rich if key],
+        from soe2 import names, ratemods_page as RP
+        self.assertEqual(RP.INTRO, "Bored, have a few minutes to kill? Rate some mods: it builds community mod "
+                                   "data so everyone's price checks get more accurate.")
+        self.assertEqual(names.PAGES["ratemods"], "Mod Lab", "owner, after 3.1.0: was Rate Mods")
+        self.assertEqual([t for t, key in RP.INTRO_RICH if key],
                          ["a few minutes", "Rate some mods", "everyone's price checks"], "bold and in the accent")
         self.assertEqual(RP.QUESTION, "How valuable is each roll?")
-        self.assertEqual(RateMods.blurb_tip(None), "S and A count as High, B, C and D as Normal, F is left out of "
+        self.assertEqual(RP.INTRO_TIP, "S and A count as High, B, C and D as Normal, F is left out of "
                          "searches. Your ratings change your price checks immediately. With Community data sharing on, "
                          "they're your vote too.")
         with open(RP.__file__, encoding="utf-8") as f:
@@ -99,7 +98,7 @@ class RichIntro(unittest.TestCase):
     def test_wraps_and_the_header_grows(self):
         import tkinter as tk
         import types
-        from soe2.modules.ratemods import RateMods
+        from soe2 import ratemods_page as RP
         from soe2.shell import PageBar
         try:
             root = tk.Tk()
@@ -107,7 +106,7 @@ class RichIntro(unittest.TestCase):
             self.skipTest("no display")
         try:
             root.withdraw()
-            mod = types.SimpleNamespace(blurb_rich=RateMods.blurb_rich, blurb=RateMods.blurb, blurb_tip=lambda: "tip",
+            mod = types.SimpleNamespace(blurb_rich=RP.INTRO_RICH, blurb=RP.INTRO, blurb_tip=lambda: "tip",
                                         title="Mod Lab")
             win = types.SimpleNamespace(key="ratemods", title="Mod Lab",
                                         shell=types.SimpleNamespace(modules={"ratemods": mod}, where=lambda k: "Modifiers",

@@ -1,6 +1,6 @@
 """3.3.0 owner: Map Boss (BETA helper) - press the Read Key in a map: a card over the game names its boss, from the
 boss list (bosses.py). Where you are comes from the game's log (the area you entered), so the card needs nothing
-from the screen. Its one switch: Overlay › Helpers."""
+from the screen. Its one switch: Quick settings."""
 from .config import SETTINGS
 
 NAME = "Map Boss"

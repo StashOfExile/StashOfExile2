@@ -1,5 +1,5 @@
-"""Unknown mods from players: board text is untrusted, only MAIN's mapped lines ship, and the app uses an id only
-while its trade list has it. A60, owner's A, 12 Dec 2026. No network: the board's answer is a fixture."""
+"""Mod lines mapped by hand to a trade-site id: only good ones ship, and the app uses an id only while its trade list has
+it. A60, owner's A, 12 Dec 2026."""
 import json
 import os
 import sys
@@ -15,46 +15,13 @@ from soe2.core import learnedmods as LM  # noqa: E402
 from soe2.mods import norm  # noqa: E402
 
 
-def board(*rows):
-    return {"unmatched": [{"text": t, "n": n, "base": "", "last": 0} for t, n in rows]}
-
-
 class Filter(unittest.TestCase):
-    def test_a_mod_line_passes(self):
-        lines, drops = B.board_lines(board(("#% chance to Daze on Hit", 3)))
-        self.assertEqual(lines, ["#% chance to Daze on Hit"])
-        self.assertEqual(drops, {})
-
-    def test_untrusted_text_is_dropped(self):
-        bad = [("visit www.example.com for #% more", 5), ("<script>alert(1)</script>", 5), ("x" * 101, 5),
-               ("buy cheap divines discord #1", 5), ("🙂 #% increased Life", 5), ("ab", 5), ("12 34 56", 5),
-               ("#% increased Mana", 1)]
-        lines, drops = B.board_lines(board(*bad))
-        self.assertEqual(lines, [])
-        self.assertEqual(sum(drops.values()), len(bad))
-
-    def test_a_banned_word_is_dropped(self):
+    def test_only_a_mods_shape_ships(self):
+        self.assertIsNone(B.why_not("#% chance to Daze on Hit"))
+        for bad in ("visit www.example.com for #% more", "<script>alert(1)</script>", "x" * 101, "buy cheap divines discord #1", "ab", "12 34 56"):
+            self.assertTrue(B.why_not(bad), bad)
         with mock.patch.object(B, "banned", return_value=True):
-            self.assertEqual(B.board_lines(board(("#% increased Life", 3)))[0], [])
-
-    def test_the_cap(self):
-        rows = [(f"+# to Thing {chr(65 + i // 26)}{chr(65 + i % 26)}", 2) for i in range(B.MAX_NEW + 5)]
-        with mock.patch.object(B, "banned", return_value=False):   # made-up letters can spell a banned word
-            lines, drops = B.board_lines(board(*rows))
-        self.assertEqual(len(lines), B.MAX_NEW)
-        self.assertEqual(drops.get("over the cap"), 5)
-
-    def test_not_a_list_is_nothing(self):
-        for data in (None, [], {"unmatched": "x"}, {"unmatched": [1, "a", None]}):
-            self.assertEqual(B.board_lines(data)[0], [])
-
-
-class Fetch(unittest.TestCase):
-    def test_only_our_board(self):
-        for url in ("file:///etc/passwd", "http://soe2-board.stashofexile2.workers.dev/mods/unmatched",
-                    "https://example.com/mods/unmatched"):
-            with self.assertRaises(ValueError):
-                B.fetch(url)
+            self.assertEqual(B.why_not("#% increased Life"), "a banned word")
 
 
 class Mapped(unittest.TestCase):
@@ -66,16 +33,12 @@ class Mapped(unittest.TestCase):
 
     def test_build_writes_only_mapped_lines(self):
         with tempfile.TemporaryDirectory() as d:
-            src, out, brd = (os.path.join(d, n) for n in ("src.json", "out.json", "board.json"))
+            src, out = (os.path.join(d, n) for n in ("src.json", "out.json"))
             json.dump({"map": {"#% chance to Daze on Hit": {"id": "explicit.stat_1234567"}}}, open(src, "w"))
-            json.dump(board(("#% chance to Daze on Hit", 2), ("+# to Level of all Projectile Skills", 4)), open(brd, "w"))
-            with mock.patch("sys.stdout") as so:
-                B.main(["x", "--board", brd, "--src", src, "--out", out])
-            said = "".join(c.args[0] for c in so.write.call_args_list)
+            with mock.patch("sys.stdout"):
+                B.main(["x", "--src", src, "--out", out])
             data = json.load(open(out))
         self.assertEqual(data, {"version": 1, "map": {norm("#% chance to Daze on Hit"): "explicit.stat_1234567"}})
-        self.assertIn("NEW unknown mod from players, not mapped yet: +# to Level of all Projectile Skills", said)
-        self.assertNotIn("Daze", said.split("NEW", 1)[-1])
 
 
 class Lookup(unittest.TestCase):

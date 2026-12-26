@@ -6,7 +6,6 @@ soe2/app.py	(old copies kept as .bak).
 soe2/app.py	(some are hidden by the Show filter)
 soe2/app.py	({…} times)
 soe2/app.py	({…})
-soe2/app.py	; {…} item(s) marked Rating changed.
 soe2/app.py	Couldn't restart by itself ({…}); close and open the app to see the change.
 soe2/app.py	Download {…} ({…} MB) now?\n{…}\n{…}
 soe2/app.py	Exported {…} {…} rules ({…} high, {…} normal, {…} ignored)
@@ -16,7 +15,6 @@ soe2/app.py	Imported {…} rule(s) into your Mod Book
 soe2/app.py	Problem ({…}): {…}
 soe2/app.py	Something went wrong ({…}) - Report a bug sends the details
 soe2/app.py	The new version was downloaded to:\n{…}\n\nbut could not be installed automatically ({…}).\n
-soe2/app.py	Updating to version {…} (auto-update is on in Settings). The app restarts
 soe2/app.py	Version {…} is available (you have {…}).
 soe2/app.py	Version {…} is available (you have {…}).\n\n
 soe2/app.py	You are up to date (version {…}).
@@ -41,7 +39,6 @@ soe2/boardmod_page.py	(empty)
 soe2/boardmod_page.py	(none written)
 soe2/boardmod_page.py	{…} (by {…}) · change by
 soe2/buglog.py	(detail left out)
-soe2/bulk_page.py	(click ⓘ to go there).
 soe2/bulk_tabs.py	(
 soe2/bulk_tabs.py	Close {…} and remove its {…} item(s) from the list?
 soe2/calc.py	(
@@ -104,7 +101,6 @@ soe2/gear.py	by name ({…})
 soe2/gear.py	item level {…}+ (82 and up roll the same)
 soe2/gear.py	low tier (T{…}) - rarely adds to the price, not searched - tick it to
 soe2/gear.py	sockets not searched ({…} is not exceptional)
-soe2/gear.py	two mods add up ({…}): searched as one line, like the trade site
 soe2/gear.py	well rolled ({…} of its range): searched at least this high
 soe2/hangwatch.py	(no reason given)
 soe2/hangwatch.py	slow {…} ({…} s)
@@ -217,9 +213,6 @@ soe2/screenread.py	{…} ({…})
 soe2/screenread.py	{…} pressed: nothing to read here ({…}) - the screen wasn't read
 soe2/searchopts_page.py	(desecrated)
 soe2/sekhemas_page.py	({…} of {…} frame parts)
-soe2/stashscan_page.py	({…} page)
-soe2/stashscan_page.py	({…} page, button {…} of {…})
-soe2/stashscan_page.py	Finish ({…})
 soe2/stratnew.py	(History shows it waiting).
 soe2/stratnew.py	(only Cities have a 4th slot)
 soe2/stratnew.py	Waystone (Tier {…})
@@ -229,7 +222,6 @@ soe2/temple_page.py	(medallion)
 soe2/temple_page.py	Path to {…} ({…}){…}
 soe2/temple_page.py	Spare paths as filler ({…}): lost first when rooms destabilize
 soe2/temple_page.py	{…} ({…}/{…})
-soe2/topup_page.py	({…}) - Overlay › Helpers › Items…
 soe2/tracker_page.py	(app closed)
 soe2/tracker_page.py	({…})
 soe2/tracker_page.py	({…}) · fastest: {…} in {…}

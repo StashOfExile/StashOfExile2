@@ -14,7 +14,7 @@ os.environ["HOME"] = os.environ["APPDATA"] = HOME
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from soe2 import gear as G  # noqa: E402
+from soe2 import engine as E, gear as G  # noqa: E402
 
 RARITY = "stat_3917489142"
 
@@ -23,22 +23,22 @@ class Crafted(unittest.TestCase):
     def setUp(self):
         with open(os.path.join(ROOT, "tests", "fixtures", "b2_crafted_rarity_helmet.txt"), encoding="utf-8") as f:
             self.it = G.parse_gear(f.read())
-        self.rar = [m for m in self.it["mods"] if "Rarity" in m["text"]]
+        self.rar = [m for m in self.it["mods"] if "Rarity" in m["text"] and m["kind"] != "Total"]
+        self.total = [m for m in self.it["mods"] if "Rarity" in m["text"] and m["kind"] == "Total"]
 
     def test_two_rarity_mods_stay_two(self):
-        self.assertEqual(len(self.rar), 2)
+        self.assertEqual([m["value"] for m in self.rar], [18, 10])
+        self.assertEqual([m["value"] for m in self.total], [28])
 
-    def test_crafted_searches_its_own_id(self):
-        for search_ids in (False, True):                 # (the engine keeps only ids on the trade site's list)
-            for m in self.rar:
-                m.pop("search_ids", None)
-                if search_ids:
-                    m["search_ids"] = [i for i in m["ids"] if RARITY in i]
-            vals = {id(m): {"min": m["value"]} for m in self.rar}
-            q = G.build_query(self.it, self.rar, [], 0, vals)
-            flat = [(f["id"], f["value"]["min"]) for grp in q["stats"] for f in grp["filters"]]
-            rar = [f for f in flat if RARITY in f[0]]
-            self.assertEqual(rar, [("explicit." + RARITY, 18)], (search_ids, q["stats"]))
+    def test_the_total_is_one_search_on_the_normal_id(self):
+        """24 Dec 2026, the trade site's own replies: the normal id counts the crafted roll too."""
+        must = self.total + self.rar[:1]
+        E.one_stat_once(must, [])
+        vals = {id(m): {"min": m["value"]} for m in must}
+        q = G.build_query(self.it, must, [], 0, vals)
+        rar = {(f["id"], f["value"]["min"]) for grp in q["stats"] for f in grp["filters"] if RARITY in f["id"]}
+        self.assertEqual(rar, {("explicit." + RARITY, 28)}, q["stats"])
+
 
 if __name__ == "__main__":
     unittest.main()

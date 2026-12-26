@@ -117,13 +117,24 @@ def tiers_for(tpl, tags):
 
 
 def fits(e, vals):
+    """The numbers read are in this entry's ranges. The game writes a "reduced" mod's range from high to low, and
+    "-(8-5)%" as 8 to 5; a mod with no number fits by its words."""
     rs = e["r"]
-    if len(vals) < len(rs) or not rs:
+    if len(vals) < len(rs):
         return False
-    return all(lo - 0.05 <= v[0] <= hi + 0.05 for v, (lo, hi) in zip(vals, rs))
+    return all(any(min(r) - 0.05 <= n <= max(r) + 0.05 for n in (v[0], -v[0])) for v, r in zip(vals, rs))
 
 
 HEART_TAG = "heart_unique_jewel_prefix"
+
+
+def no_base(e):
+    """This desecrated entry rolls only on tags that no base in the data carries: Kulemak's and the Watcher's uniques,
+    and the Genesis Tree's belts."""
+    tags = {t for t, w in e["s"] if w > 0}
+    if "base_tags" not in _DATA:
+        _DATA["base_tags"] = {t for b in data()["bases"] for t in b["t"]}
+    return bool(e.get("a") and tags) and not tags & _DATA["base_tags"]
 
 
 def heart_base():
@@ -187,13 +198,15 @@ def rate(text, bases):
         for e, tier, of in tiers_for(tpl, set(b["t"])):
             if fits(e, vals):
                 res.append((e, tier, of))
+    if not res:                                          # an option of an item the data has no base for
+        res = [(e, 1, 1) for e in data()["mods"].get(tpl) or [] if no_base(e) and fits(e, vals)][:1]
     if not res:
         return {"tpl": tpl, "tier": None}
     if any(not r[0].get("a") for r in res):              # the item pool first; a lord's mod only when nothing else fits
         res = [r for r in res if not r[0].get("a")]
     e, tier, of = min(res, key=lambda x: x[1])
     hi = max(r[1] for r in res)
-    lo_r, hi_r = e["r"][0] if e["r"] else (None, None)
+    lo_r, hi_r = sorted(e["r"][0]) if e["r"] else (None, None)
     roll = None
     if vals and lo_r is not None and hi_r != lo_r:
         roll = max(0.0, min(1.0, (vals[0][0] - lo_r) / (hi_r - lo_r)))
@@ -330,5 +343,7 @@ def label(r):
         lo, hi = r["range"]
         fmt = (lambda v: f"{v:g}")
         what = "Heart" if r.get("heart") else "Abyss"            # 2.130.3: a Heart of the Well's own mod
+        if lo is None:
+            return what                                          # (a mod with no number)
         return f"{what}  {fmt(lo)}–{fmt(hi)}"                   # A105, Worm 20 Dec, option A: the range only
     return f"T{r['tier']}" if r["tier"] == r["tier_hi"] else f"T{r['tier']}–{r['tier_hi']}"   # 2.81.1: no "of N"

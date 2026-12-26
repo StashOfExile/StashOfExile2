@@ -59,19 +59,19 @@ FEATURES = (
                                 # Boons, Afflictions (✓ Take / ✕ Avoid / ! Mild); a hovered affliction or boon gets
                                 # a one-line card
     "Map Boss",                 # 3.3.0 BETA helper: the Read Key in a map - a card names its boss (bosses.py)
-    "Map profit",               # 2.132.0 what each map earned, from your inventory (Overlay › Helpers)
-    "Alerts show",              # 2.131.0 Overlay › Helpers: where and how big the alert card is
+    "Map profit",               # 2.132.0 what each map earned, from your inventory (Quick settings)
+    "Alerts show",              # 2.131.0 Settings › Overlay: where and how big the alert card is
     "Hide from Windows Screen Capture",   # 3.0.6 one setting: its switch is in Overlay › Options and Quick
                                 # settings; d63 owner B renamed it
     "Data folder",              # 2.131.0 where your settings and lists live (Settings › Advanced)
     "Setup",                    # the first start's questions, one a screen: features, the Overlay, its helpers
                                 # (2.131.0 - UI overhaul: the Feature Picker; Settings › General › Run setup again)
-    "Top Up Reminders",         # 2.131.0 what's running low in your inventory (Overlay › Helpers)
+    "Top Up Reminders",         # 2.131.0 what's running low in your inventory (Quick settings)
     "Back from a map",          # owner decision: the one card back home after a map - one Read Key press counts the
                                 # map's loot (Map profit) and checks your top ups (Top Up Reminders)
     "Features",                 # 2.131.0 Settings › General: one switch per app feature, plus the BETA ones (the
                                 # overlay's helpers are switched in Overlay › Helpers only)
-    "Break reminders",          # 2.131.0 Overlay › Helpers: a kind nudge in long sessions
+    "Break reminders",          # 2.131.0 Settings › Overlay: a kind nudge in long sessions
     "Campaign Helper",
     "Campaign Bar",             # the overlay in campaign zones: the line over the bar (what to do now) and the bar's
                                 # Zone · You · Rewards · Act time (the Panel: one card)
@@ -93,21 +93,17 @@ FEATURES = (
     "Filter in the Ritual window",   # the Ritual helper: the game's hidden setting that applies your filter there
     "Mechanic Helper",
     "Quick settings",           # the overlay's ⚙
-    "Reset position",           # Overlay › Options: the overlay back in its own place
+    "Reset position",           # Settings › Overlay: the overlay back in its own place
     # nav phase 2 (the owner's words): Layout = the overlay's shape, Style = how the overlay looks, Theme = the whole
     # app's look. "Style" is never the app's look, "Theme" never the overlay's.
-    "Layout",                   # Overlay › Appearance and Quick settings: Bar | Panel | Split
-    "Split",                    # the Layout of two halves by the orbs (the run half, the tools half) - any Style
+    "Layout",                   # Quick settings: Bar | Panel | Split
+    "Split",                    # the Layout of two halves at the bottom (the run half, the tools half) - any Style
                                 # (was the "flanks" style, shown as Split)
-    "Swap sides",               # Quick settings, shown only while the Layout is Split: shown as "⇄ Swap sides" -
-                                # the run half by the mana orb, the tools half by the life orb
-    "Style",                    # Overlay › Appearance: the overlay styles (Classic, Light, Ornate)
+    "Style",                    # Quick settings: the overlay styles (Classic, Light, Ornate)
     "Theme",                    # Settings › Appearance: the app's look
     "Scan stash",
     "Search Options",           # Settings › Price checking
     "Session timer",
-    "Session timer on its own",   # 3.4.0 owner: the Session timer in a small window of its own over the game, not on
-                                # the Bar (Overlay › On the Overlay and Quick settings: one setting, two boxes)
     "Manually Add",             # Bulk Pricing: Ctrl+Alt+C on each item in game, into the tab shown (was "Copy items";
                                 # 3.0.7: the only way - Add from stash tab is removed, so there is no switch)
     "Trade Whisper Watcher",
@@ -208,7 +204,7 @@ OLD = {
     "Overlay Settings": "Overlay",
     "Overlay ↳ Settings": "Overlay",
     "Overlay › Settings": "Overlay",
-    "Overlay appearance": "Overlay › Layout and Style",          # (the button that opened Settings › Appearance › Overlay)
+    "Overlay appearance": "Quick settings",
     # page names before Title Case (2.120.0) and before their renames
     "Price checks": "Price Checks",
     "Mod book": "Mod Book",
@@ -251,7 +247,6 @@ OLD = {
     "Stash scan": "Scan stash",
     "Quick Settings": "Quick settings",
     "Flanks": "Split",                  # the Split layout was the "flanks" style
-    "Swap halves": "Swap sides",
     "Community Data Sharing": "Community data sharing",
     "How searches are made": "Search Options",
     "dearest": "most valuable",          # 2.129.0 (feedback): nobody uses that word
@@ -263,7 +258,7 @@ OLD = {
     "Screen key": "Read Key",
     "Look key": "Read Key",             # 3.0.1 (owner: Ctrl+Shift+R = Read, R for Read)
     "Hide the overlay from screen captures": "Hide from Windows Screen Capture",   # 3.0.6
-    "Overlay › Appearance": "Overlay › Layout and Style",   # d63 owner: the Overlay tab; Settings keeps Appearance for the Theme
+    "Overlay › Appearance": "Quick settings",
     "Hide all overlay information from screen captures": "Hide from Windows Screen Capture",   # d63 owner B
     "Lucrative Strats": "Quick tips",   # 3.0.6 Farming Strategies: the tab folded into Find
     "Lucrative strats": "Quick tips",

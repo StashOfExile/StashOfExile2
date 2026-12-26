@@ -127,6 +127,22 @@ class DrawerHost:
             return self.drawer_redock(force=True)
         self.drawer_start_shown()
 
+    def drawer_quiet_start(self):
+        """Owner, 24 Dec 2026: started by an update while the game is open: put away in its own shape, with no focus
+        taken. Your key, the taskbar or the tray opens it as always."""
+        self._drawer_started = True
+        self.drawer_st.away()
+        self._drawer_away_now("start")
+        if sys.platform != "win32":                  # no window manager, or one without minimize: X maps it anyway
+            self.root.after(300, lambda: None if self._drawer_user_shown or self.root.state() != "normal" else (
+                self.drawer_st.away(), self.root.withdraw()))
+
+        def opened(e):
+            if e.widget is self.root and self.root.state() != "iconic":
+                self.root.unbind("<Map>", bound)
+                self.restore_zoom()
+        bound = self.root.bind("<Map>", opened, add="+")
+
     def drawer_start_shown(self):
         """The Drawer shape starts shown on the game's edge. The game keeps the keyboard when it is open."""
         self.app_show(focus=not D.GAME_OPEN[0], why="restore")

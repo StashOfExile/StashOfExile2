@@ -65,7 +65,7 @@ class TokenSafety(unittest.TestCase):
             self.assertNotIn("Authorization", kw["headers"], f"{method} {address}")
             return _Reply()
         for method, path in (("POST", "/bugs"), ("POST", "/mods/batch"), ("GET", "/mods/ratings"),
-                             ("GET", "/maps/ratings"), ("GET", "/campaign/zones"), ("POST", "/usage/ping"),
+                             ("GET", "/maps/ratings"), ("POST", "/usage/ping"),
                              ("GET", "/events"), ("GET", "/patchnotes"), ("POST", "/reports"),
                              ("GET", "/reports/hidden")):
             ok, _ = B.call(method, path, body={"x": 1} if method == "POST" else None, get=get)

@@ -30,7 +30,7 @@ class RefusedSend(unittest.TestCase):
                 mock.patch.object(CM, "vote_changes", lambda *a: [{"key": "k", "value": "high"}]), \
                 mock.patch.object(CM, "unmatched_unsent", lambda *a: []), \
                 mock.patch.object(CM, "sent_state", lambda: {}), mock.patch.object(CM, "cid", lambda: "a" * 32), \
-                mock.patch("soe2.maplib.ranks", lambda: {}), mock.patch("soe2.campaign.to_pool", lambda: []), \
+                mock.patch("soe2.maplib.ranks", lambda: {}), \
                 mock.patch("soe2.buglog.record", lambda *a, **k: seen.append(a)):
             got = CM.push({}, {}, call=lambda *a, **k: answer)
         return got, seen
@@ -53,8 +53,8 @@ class NoPrices(unittest.TestCase):
                 mock.patch.object(CM, "vote_changes", lambda *a: [{"key": "k", "value": "high"}]), \
                 mock.patch.object(CM, "unmatched_unsent", lambda *a: []), \
                 mock.patch.object(CM, "sent_state", lambda: {}), mock.patch.object(CM, "cid", lambda: "a" * 32), \
-                mock.patch("soe2.maplib.ranks", lambda: {}), mock.patch("soe2.campaign.to_pool", lambda: []), \
-                mock.patch.object(CM, "save_json", lambda *a: None), mock.patch("soe2.campaign.pooled", lambda *a: None):
+                mock.patch("soe2.maplib.ranks", lambda: {}), \
+                mock.patch.object(CM, "save_json", lambda *a: None):
             CM.push({}, {}, call=lambda *a, **k: (sent.append(k.get("body")), (True, {"ok": True}))[1])
         self.assertTrue(sent)
         self.assertFalse({"prices", "bases", "gems"} & set(sent[0]))

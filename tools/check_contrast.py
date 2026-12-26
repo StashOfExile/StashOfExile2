@@ -130,7 +130,7 @@ def overlay_pairs():
                 (f"{t} big on bg", s["big"], s["bg"])]
         for i, g in enumerate(s["band_grad"] or ()):
             out.append((f"{t} head on band stop {i}", s["head"], g))
-    for style in ("hairline", "slate", "micro"):
+    for style in ("hairline", "micro"):
         for cid in OL.COLORS:
             if cid == "theme":
                 continue

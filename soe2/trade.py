@@ -67,6 +67,8 @@ def ov_key(mod):
     Resistance" and a fractured "+37% to Lightning Resistance" are different lines)."""
     k = norm(mod["text"])
     kind = str(mod.get("kind") or "")
+    if mod.get("twin"):                      # r237: a second mod with the same words has its own tick
+        k = f"{k} #{mod['twin']}"
     return f"{kind.lower()}:{k}" if kind in ("Rune", "Implicit", "Enchant") else k
 
 
@@ -154,9 +156,22 @@ COLLAPSE_CHOICES = [("No", None), ("Yes", "true")]
 
 
 def listed_default():
-    """The Listed choice that matches Settings' Listed within (the trade site has no "2 days": its 3 days)."""
+    """The Listed choice every price check starts from: your last pick (an older "2 days" is the site's 3 days)."""
     api = next((a for lab, a, _h in AGE_OPTIONS if lab == SETTINGS.get("age")), "3days")
     return api or "any"
+
+
+def listing_default_set(key, value):
+    """Listed within or Listings picked on a price check card: every price check starts from your last pick, Bulk Pricing
+    too. value: the trade site's own word for it."""
+    from .config import save_json
+    if key == "listed":
+        SETTINGS["age"] = next((lab for lab, a, _h in reversed(AGE_OPTIONS) if a == (None if value == "any" else value)), SETTINGS["age"])
+    elif key == "status":
+        SETTINGS["status"] = next((lab for lab, v in STATUS_OPTIONS if v == value), SETTINGS["status"])
+    else:
+        return
+    save_json("settings.json", SETTINGS)
 
 
 def trade_filters(api_age):
@@ -353,12 +368,46 @@ def apply_opts(query, item=None, opts=None):
     return query
 
 
+_ONLY = threading.local()
+
+
+class Built(Exception):
+    """The search as it would be sent: the Trade Site button opens it in the browser, and nothing is searched."""
+
+    def __init__(self, query):
+        super().__init__("built")
+        self.query = query
+
+
+def built_by(fn):
+    """fn up to its first search -> the query it built, or None when it came to no search. Nothing is sent."""
+    _ONLY.on = True
+    try:
+        fn()
+    except Built as b:
+        return b.query
+    finally:
+        _ONLY.on = False
+    return None
+
+
+def building(query):
+    if getattr(_ONLY, "on", False):
+        raise Built(query)
+
+
 def search_ids(league, base, filters, count_min, corrupted=None, rarity=None):
     """One trade search. Returns (total matches, first listing ids, query id). Same search twice = free.
     corrupted: True / False (corrupted only / uncorrupted only), None (either), or the item's flags (a set: only
     listings with the same flags - owner decision A)."""
     plain, extra = [], []
-    for f in filters:
+    for f in merge_dups(filters):                     # (two mods of one stat: their total)
+        any_ = f.get("any")
+        if any_ or f.get("own") and f["id"] in DUPS:
+            f = {k: v for k, v in f.items() if k not in ("own", "any")}
+            ids = list(dict.fromkeys(j for i in any_ or [f["id"]] for j in [i, *DUPS.get(i, ())]))
+            extra.append({"type": "count", "value": {"min": 1}, "filters": [{**f, "id": i} for i in ids]})
+            continue
         if f.get("own"):                              # 1.43: a count mod the trade site words in the singular
             f = {k: v for k, v in f.items() if k != "own"}
             extra.append({"type": "count", "value": {"min": 1}, "filters": [f]})
@@ -391,6 +440,7 @@ def search_ids(league, base, filters, count_min, corrupted=None, rarity=None):
     if flt:
         query["filters"] = flt
     apply_opts(query)                                 # 2.4.1: this item's own search filters
+    building(query)
     key = league + json.dumps(query, sort_keys=True)
     hit = _cached(_search_cache, key)
     if hit is None:
@@ -534,10 +584,15 @@ def fetch_prices(qid, ids, max_hours=None):
     return [r["price"] for r in fetch_rich(qid, ids, max_hours)]
 
 
+SITE_IDS = {}                                   # wording -> {kind: id}, the trade site's own list (r237)
+
+
 def build_sidtext(table):
     SIDTEXT.clear()
     TEXT2SID.clear()
+    SITE_IDS.clear()
     for k, groups in table.items():
+        SITE_IDS[k] = dict(groups)
         for g, sid in groups.items():
             SIDTEXT[sid] = k
         TEXT2SID[k] = groups.get("explicit") or next(iter(groups.values()))
@@ -552,7 +607,8 @@ def acceptable_texts(sid):
     t = SIDTEXT.get(sid)
     if not t:
         return None
-    out = {t} | plural_wordings(t)                   # 1.43: "an additional time" is listed as "3 additional times"
+    bare = re.sub(r" \((?:local|global|gold piles|jewel|jewellery|weapons|armour|flask|charm|tablets)\)$", "", t)      # game text
+    out = {t, bare} | plural_wordings(t)             # (the site's own word for a kind of item isn't on the item) 1.43: "an additional time" is listed as "3 additional times"
     for a, b in FLIP_PAIRS:                         # a "reduced" mod is listed under the "increased" stat with a minus
         if re.search(rf"\b{b}\b", t):
             out.add(re.sub(rf"\b{b}\b", a, t, count=1))
@@ -598,7 +654,10 @@ def verify_listings(rich, mods):
 
 
 def _flt(m, with_roll=True):
-    f = {"id": search_sid(m)}
+    ids = [search_sid(m, i) for i in m.get("search_ids") or [m["sid"]]]
+    f = {"id": ids[0]}
+    if len(ids) > 1:                                  # A158: several stats with one wording: at least 1 of them
+        f["any"] = ids
     if m.get("novalue"):                              # no number on the trade site's wording: its own "at least 1" group
         f["own"] = True
     vf = vfilter(m) if with_roll else None

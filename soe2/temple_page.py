@@ -1,7 +1,7 @@
 """2.132.1 Temple Helper - its read (GGG policy, Nov 2026: once per Read Key press - the Temple Console in a temple
 area, temple_console_job), Vaal Lens (the card in Vaal Ruins and the temple: the crystals, the plan - 3.4.0: off and
 locked, TM.LENS_LOCKED; the crystals show on an alert card) and its row in
-Overlay › Helpers (temple.py parses). Owner decision: the Vaal Beacon tooltip read in maps, the crystals on the
+Quick settings (temple.py parses). Owner decision: the Vaal Beacon tooltip read in maps, the crystals on the
 overlay's line and the "crystals full" alert are gone."""
 import time
 import tkinter as tk
@@ -19,7 +19,7 @@ class TemplePage:
         from . import features as FEAT
         if TM.TEMPLE_LOCKED:                                       # 3.4.8 owner: off for now, everywhere
             return False
-        return bool(TM.cfg().get("on")) and FEAT.on("overlay")     # (its one switch: Overlay › Helpers)
+        return bool(TM.cfg().get("on")) and FEAT.on("overlay")     # (its one switch: Quick settings)
 
     def vaal_lens_on(self):
         """3.4.0 owner: Vaal Lens - the room plan, its card and marks, the medallion reads - is "Off and locked"
@@ -27,7 +27,7 @@ class TemplePage:
         return self.temple_on() and not TM.LENS_LOCKED and bool(TM.cfg().get("lens"))
 
     def vaal_lens_set(self, on):
-        """Vaal Lens' own switch (Overlay › Helpers › Temple). -> whether it is on now: never while it's locked."""
+        """Vaal Lens' own switch (Quick settings › Temple). -> whether it is on now: never while it's locked."""
         on = bool(on) and not TM.LENS_LOCKED
         TM.cfg()["lens"] = on
         save_json("settings.json", SETTINGS)
@@ -187,7 +187,8 @@ class TemplePage:
                 buglog.caught()
             if got or lens_any:
                 try:
-                    board = V.read(V.frame(full))
+                    from .core import board_gate
+                    board = board_gate.read(full)
                     # 2.141.0: a card picked (the game lights its tiles) - its name, from the card list
                     # (2.142.0: several cards there - the picked one glows)
                     # (2.142.0: every card in the list is read - the hand's plan uses them all)
@@ -917,7 +918,7 @@ class TemplePage:
                      wraplength=wrap).pack(fill="x")
 
     def temple_pad_test(self):
-        """Overlay › Helpers › Temple › Test: the Vaal Lens card now, wherever you are (its × closes it).
+        """Settings › Overlay › Test a helper: the Vaal Lens card now, wherever you are (its × closes it).
         3.4.0: Vaal Lens off - the crystal count's card."""
         if not self.vaal_lens_on():
             return self.temple_count_card()

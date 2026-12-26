@@ -3,7 +3,7 @@ enable or disable them - a disabled feature does not listen for its hotkey): the
 groups, each one switch. Off: its pages leave the menu and its keys do nothing (the game gets them); its data is
 kept. Setup asks on a new install, one question a screen (features_page.py): closed without choosing, it comes back
 at the next start. The same switches live in Settings › General › Features (one place in Settings). The beta features are a cluster of their own - this replaces the single "Show beta features" switch.
-Only app pages and features are here; every overlay helper's one switch is in Overlay › Helpers (HELPER_SWITCHES)."""
+Only app pages and features are here; every overlay helper's one switch is in Quick settings (HELPER_SWITCHES)."""
 from .config import SETTINGS
 from .names import PAGES
 
@@ -11,7 +11,7 @@ GROUPS = (
     {"key": "price", "name": "Price checking", "keys": "pc_key",
      "what": "Hover an item in game and press the key: its price from the trade site's listings. Pages: "
              "Price Checks, Mod Lab, Mod Book.",
-     "modules": ("pricecheck", "modbook", "ratemods", "library")},
+     "modules": ("pricecheck", "modbook", "library")},
     {"key": "bulk", "name": "Bulk Pricing", "keys": "Ctrl+Alt+C",
      "what": "Add many items in game with Ctrl+Alt+C, under Manually Add: they're priced as a list, in the "
              "background. Best for tablets, waystones and jewels; price expensive gear with Price Checks.",
@@ -34,10 +34,6 @@ GROUPS = (
      "what": "What your stash is worth in divines: Scan stash reads your currency and league tabs from the screen; "
              "each scan adds a point to your worth over time.",
      "modules": ("wealth",)},
-    {"key": "insights", "name": "Market Insights",
-     "what": "From your own price checks: your most valuable items and the priciest listings seen - by kind of "
-             "item. Nothing extra is searched.",
-     "modules": ("insights",)},
     {"key": "search", "name": "Game Search",                  # (2.143.0: these three out of BETA)
      "what": "Look up any skill, item, mod or keyword in the game's own data, on your PC.", "modules": ("search",)},
 )
@@ -52,7 +48,7 @@ BETA = (
 )
 # Features owner feedback (the overlay-related helpers do not belong in this features menu: group them with the
 # overlay settings helpers and only there): these helpers are no features - each has ONE switch,
-# its own row in Overlay › Helpers (the helper's own setting below). Their old feature keys are gone
+# its own row in Quick settings (the helper's own setting below). Their old feature keys are gone
 # (migrations._helpers_one_switch).
 HELPER_SWITCHES = {       # Helpers-table key -> (its settings dict, its on key, its name - names.FEATURES)
     "topup": ("topup", "on", "Top Up Reminders"),
@@ -64,7 +60,7 @@ HELPER_SWITCHES = {       # Helpers-table key -> (its settings dict, its on key,
     "mapboss": ("map_boss", "on", "Map Boss"),                     # 3.3.0 the map's boss on a Read Key press (BETA)
     "linkcatch": ("link_catcher", "on", "Link Catcher"),           # BETA: web links from chat, core/linkcatch.py
 }
-# the BETA helpers (Overlay › Helpers and Setup say "Beta · " in their gray line). (Owner: Break reminders, Top Up
+# the BETA helpers (Quick settings and Setup say "Beta · " in their gray line). (Owner: Break reminders, Top Up
 # Reminders and Music Controls are out of beta.)
 BETA_HELPERS = ("temple", "mapprofit", "sekhemas", "mapboss", "linkcatch")
 # helpers Setup's Skip leaves as they are: off by default, turned on only by the player
@@ -110,7 +106,7 @@ def module_on(module_key):
 
 
 def helper_on(key):
-    """One of HELPER_SWITCHES' helpers: its own switch (Overlay › Helpers) - its one setting (defaults filled in)."""
+    """One of HELPER_SWITCHES' helpers: its own switch (Quick settings) - its one setting (defaults filled in)."""
     import importlib
     d, k, _name = HELPER_SWITCHES[key]
     if key == "temple":                                  # 3.4.8 owner: locked off (temple.TEMPLE_LOCKED)
@@ -167,8 +163,7 @@ PAGE_ROWS = (
               ("tracker", "Timer, Notes, Calc, Regex and the helpers"))),
     ("TRADE", (("pricecheck", "{pc_key} prices the item under your mouse"),
                ("checks", "Ctrl+Alt+C adds items to a priced list"),
-               ("rates", "Currency worth in divines, from poe.ninja"),
-               ("insights", "Your priciest checks, by kind of item"))),
+               ("rates", "Currency worth in divines, from poe.ninja"))),
     ("STASH", (("wealth", "Your stash's worth over time"),
                ("regex", "Stash search strings, pasted by a key"))),
     ("LEAGUE", (("plan", "Your goals and farm plan"),
@@ -177,15 +172,14 @@ PAGE_ROWS = (
                 ("money", "Pick a strat, run it, see what it made"),
                 ("leaderboards", "Your fastest runs"))),
     ("CODEX", (("search", "Any skill, item or mod in the game's data"),
-               ("ratemods", "Rate mods S to F"),
                ("crafthelper", "A letter, S to F, for each mod"),
                ("maps", "Rank every map"))),
 )
 ALWAYS_ON = ("dashboard",)
 # A103: pages a player ticks on. Setup's Skip leaves them as they are; migrations._mod_lab_opt_in_a103 starts them off
-OPT_IN = ("ratemods", "plan")                 # A100: League Plan starts off
+OPT_IN = ("plan",)                             # A100: League Plan starts off
 # a feature with a key of its own listens only while this page is on
-PRIMARY = {"price": "pricecheck", "bulk": "checks", "rates": "rates", "wealth": "wealth", "insights": "insights",
+PRIMARY = {"price": "pricecheck", "bulk": "checks", "rates": "rates", "wealth": "wealth",
            "search": "search", "money": "money", "crafthelper": "crafthelper"}
 
 

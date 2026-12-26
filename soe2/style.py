@@ -970,7 +970,7 @@ def _setup_style(root, TH):
     # owner, 8 Dec 2026: in a grid of switches the name is the heading of its cell - bold, the gray line under it
     s.configure("Strong.Card.TCheckbutton", background=C["panel2"], foreground=C["text"], font=("Segoe UI", 10, "bold"))
     s.map("Strong.Card.TCheckbutton", background=[("active", C["panel2"])])
-    # ... and on a row band (Overlay › Helpers, Settings › Features): a control takes its surface's background
+    # ... and on a row band (Quick settings, Settings › Features): a control takes its surface's background
     s.configure("Row.Strong.Card.TCheckbutton", background=C["odd"], foreground=C["text"],
                 font=("Segoe UI", 10, "bold"))
     s.map("Row.Strong.Card.TCheckbutton", background=[("active", C["odd"])])

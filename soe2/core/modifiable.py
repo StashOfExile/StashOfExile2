@@ -28,8 +28,12 @@ def verdict(flags, gclass="", text=""):
 
 
 def mod_count(mods):
-    """"6 mods" or "6 mods, 1 crafted": the item's prefixes and suffixes."""
-    affixes = [m for m in mods or () if m.get("kind") in ("Prefix", "Suffix")]
+    """"6 mods" or "6 mods, 1 crafted": the item's prefixes and suffixes. A hybrid's two lines are one mod."""
+    affixes, seen = [], set()
+    for m in mods or ():
+        if m.get("kind") in ("Prefix", "Suffix") and (m.get("mid") is None or m["mid"] not in seen):
+            seen.add(m.get("mid"))
+            affixes.append(m)
     if not affixes:
         return ""
     crafted = sum(1 for m in affixes if "crafted" in (m.get("flags") or ())

@@ -78,7 +78,7 @@ class FeedbackPage:
         tb = "#111b30"
         self.upd_badge = tk.Label(self.shell.task_right, text="", bg=C["accent"], fg="#1a1206", padx=8, pady=4,
                                   cursor="hand2", font=("Segoe UI", 9, "bold"))
-        self.upd_badge.bind("<Button-1>", lambda e: self.check_updates("ask"))
+        self.upd_badge.bind("<Button-1>", lambda e: self.update_go())
         self.bug_btn = tk.Label(self.shell.task_right, text="🐞 Report a bug", bg=tb, fg="#cfdaf0", padx=8, pady=4,
                                 cursor="hand2", font=("Segoe UI", 9), highlightthickness=1,
                                 highlightbackground="#3d5582")
@@ -103,7 +103,7 @@ class FeedbackPage:
     def quiet_update_check(self):
         """Every hour: is there a newer release? Shows the badge. 2.100.0 (feedback): it follows Preview builds (it
         only ever looked at full releases, so with previews on it never found one), and with Settings' update
-        switches on, a newer version also gets a card - Install now, or it installs when the app next starts."""
+        switches on, a newer version also gets a card, or is fetched quietly and installs when the app next starts."""
         from .config import SETTINGS, TEST_BUILD
         if TEST_BUILD:                                  # 3.3.0: a test build never updates itself
             return
@@ -126,10 +126,19 @@ class FeedbackPage:
         if not (SETTINGS.get("auto_update") or SETTINGS.get("auto_check_updates")):
             return False
         self._upd_told = tag
-        later = "Later" if not SETTINGS.get("auto_update") else "When I next start the app"
+        from .config import APP_DIR
+        from .core import readyupdate
+        if SETTINGS.get("auto_update") and readyupdate.failed(APP_DIR) != tag:   # owner, 24 Dec 2026: fetched quietly, no card; it installs
+            self.check_updates("auto")                   # when the app next starts
+            return True
         self.info_card(f"Version {pretty_version(tag)} is out - you have {pretty_version()}.",
-                       [("Install now", lambda: self.check_updates("ask")), (later, lambda: None)], secs=120)
+                       [("Update now", lambda: self.check_updates("ask")), ("Later", lambda: None)], secs=120)
         return True
+
+    def update_go(self):
+        """The update button: Restart to update once the new version is downloaded, else what's new and Update now."""
+        ready = getattr(self, "upd_ready", None)
+        return self.update_restart() if ready and ready == getattr(self, "upd_latest", None) else self.check_updates("ask")
 
     def ev_update_badge(self, tag):
         from .updates import is_newer
@@ -141,7 +150,8 @@ class FeedbackPage:
                 self.update_found(tag)
             except Exception:
                 buglog.caught()
-            self.upd_badge.config(text=f"⬆ Update {pretty_version(tag)}")
+            ready = getattr(self, "upd_ready", None) == tag
+            self.upd_badge.config(text="⬆ Restart to update" if ready else f"⬆ Update {pretty_version(tag)}")
             if sb is not None:                               # 2.74.2: in the sidebar, above Settings
                 sb.redraw()
                 return
@@ -149,7 +159,8 @@ class FeedbackPage:
                 self.upd_badge.pack(in_=self.shell.task_right, side="left", padx=4,
                                     before=getattr(self, "idea_btn", None) or self.bug_btn)
             from .style import Tooltip
-            Tooltip(self.upd_badge, f"Version {pretty_version(tag)} is out; opens what's new and asks before updating.")
+            Tooltip(self.upd_badge, f"Version {pretty_version(tag)} is ready. Installs it now; else it installs at the next start."
+                    if ready else f"Version {pretty_version(tag)} is out; opens what's new and asks before updating.")
         else:
             self.upd_latest = None
             self.upd_badge.pack_forget()

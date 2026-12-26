@@ -79,7 +79,7 @@ class Clearing(unittest.TestCase):
 
     def test_unique_rows_say_varies(self):
         src = open(RP.__file__, encoding="utf-8").read()
-        self.assertIn('txt, fg = "varies", MUT', src)
+        self.assertIn('txt = "varies"', src)
 
 
 if __name__ == "__main__":

@@ -34,6 +34,8 @@ from .config import SETTINGS, save_json
 from .style import C, MOD_COL, trade_icon
 from .net import SLOW_DOWN, rate_blocked_text
 from .ratewatch import RL_WORD
+from .core import searchwhy
+from .core.searchforms import left_out
 
 def ilvl_matters(it):
     """Round 18: does a listing's item level matter for this item (gear, jewels, bases)? Not for waystones (their
@@ -50,10 +52,10 @@ def socket_words(it):
     return f" ({', '.join(parts)})" if parts else ""
 
 
-KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Rune"}   # (as the item card in the app says it)
+KIND_WORD = {"Implicit": "Implicit", "Enchant": "Enchant", "Rune": "Augment"}   # (as the item card in the app says it)
 KIND_COL = {"Implicit": "implicit", "Rune": "rune", "Enchant": "enchant", "Prefix": "explicit", "Suffix": "explicit",
             "Total": "pseudo"}
-W0, H0 = 430, 600                 # the first size (then yours)
+W0, H0 = 520, 600                 # the first size (then yours)
 
 
 def affix_tier(m):
@@ -68,14 +70,14 @@ def affix_tier(m):
     return {"Prefix": "P", "Suffix": "S"}.get(m.get("kind") or "", "T") + str(t)
 
 
-MOD_STRIPS = ("IMPLICIT", "PREFIXES", "SUFFIXES", "MODS SEARCHED", "PSEUDO, ADDED UP")   # card C's strips, in order
+MOD_STRIPS = ("IMPLICIT", "PREFIXES", "SUFFIXES", "MODS SEARCHED", "PSEUDO TOTALS")   # card C's strips, in order
 from .ovcard.tokens import WELL_TITLE_BG as STRIP_BG   # the strip's band: the design system's title band
 
 
 def strip_of(m):
     """Which of card C's strips a mod goes under: its index in MOD_STRIPS."""
     k = m.get("kind")
-    if k in ("Implicit", "Enchant") or m.get("skill"):  # r214 owner: Grants Skill is the base's implicit
+    if k in ("Implicit", "Enchant", "Rune") or m.get("skill"):  # r214 owner: Grants Skill is the base's implicit
         return 0
     if k == "Prefix":
         return 1
@@ -120,6 +122,11 @@ def card_layout():
     return "card"
 
 
+def beside_on():
+    """Do the listings sit beside the item? Else under it. Quick settings › Listings."""
+    return bool(SETTINGS.get("pc_beside"))
+
+
 def pop_on():
     return bool(SETTINGS.get("pc_popup", False))
 
@@ -148,7 +155,7 @@ PAST = {"1hour": "the past hour", "3hours": "the past 3 hours", "12hours": "the 
 
 
 def listed_now(rec):
-    """This item's Listed choice (the trade site's value): its own, else the one Settings' Listed within gives."""
+    """This item's Listed choice (the trade site's value): its own, else your last pick."""
     from .trade import listed_default
     return (rec.get("opts") or {}).get("listed") or listed_default()
 
@@ -180,6 +187,7 @@ def none_found(rec):
 
 
 WHEEL_TAG = "SoePcPopWheel"
+CARD_TITLE = "Price check"          # its window's title: the one window there is
 
 
 class PricePopup:
@@ -187,11 +195,15 @@ class PricePopup:
 
     # ---------------------------------------------------------------- the window
     GEO_KEY = "pc_pop_geo_341"           # 3.4.1: a new key, so a size saved by an older build is not used
+    GEO_BESIDE = "pc_pop_geo_beside"     # each layout keeps its own place and size
+
+    def _pcpop_geo_key(self):
+        return self.GEO_BESIDE if beside_on() else self.GEO_KEY
 
     def pcpop_geo(self):
         """Where the card opens. Owner, 3.4.1: 80% of the game's (else the screen's) height, centered on it, until
         you move or resize the card; then where you left it."""
-        g = SETTINGS.get(self.GEO_KEY)
+        g = SETTINGS.get(self._pcpop_geo_key())
         if isinstance(g, (list, tuple)) and len(g) == 4 and int(g[3]) > 0:
             return tuple(int(v) for v in g)
         try:
@@ -201,7 +213,7 @@ class PricePopup:
             r = None
         if not r:
             r = (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
-        geo = centered_geo(r)
+        geo = centered_geo(r, width=min(2 * W0 + 100, r[2]) if beside_on() else None)
         try:                                              # owner, 5 Dec: 80% of the monitor's height, not the game's
             from .ovplace import monitor
             l_, t_, r_, b_ = monitor(self.root, r[0] + r[2] // 2, r[1] + r[3] // 2)
@@ -214,20 +226,34 @@ class PricePopup:
         return geo
 
     def pcpop_close(self):
-        self.pcpop_settings_close()
         self._pcpop_cancel()
         w, self.pp_win = getattr(self, "pp_win", None), None
         self.pp_rid, self.pp_up = None, False
         back, self._pp_back = getattr(self, "_pp_back", None), None
         self._pp_typed, self._pp_refocus = False, None
         card, self.pp_card = getattr(self, "pp_card", None), None
-        if card is not None:
-            card.cancel()
-        if w is not None:
+        pane, self.pp_list = getattr(self, "pp_list", None), None
+        for part in (card, pane):
             try:
-                if back:                                  # 3.0.1: you typed in a box - the game gets the keyboard back
-                    w.give_keyboard_back(back)
-                w.destroy()
+                if part is not None:
+                    part.cancel()
+            except Exception:
+                buglog.caught()
+        try:
+            if w is not None and back:                    # 3.0.1: you typed in a box - the game gets the keyboard back
+                w.give_keyboard_back(back)
+        except Exception:
+            buglog.caught()
+        self._pcpop_one()                                 # (last, and always: whatever failed above, it goes)
+
+    def _pcpop_one(self):
+        """Owner, 25 Dec 2026: pressing Ctrl+D twice left two price check windows. There is one price check
+        window, the one the app holds. A second press while the first window was still being made, or a close that failed
+        halfway, left one behind that nothing could reach: every window but the held one goes here."""
+        for w in getattr(self.root, "winfo_children", list)():               # (overlaywin's own list leaves the price card out)
+            try:
+                if getattr(w, "_title", "") == CARD_TITLE and w is not getattr(self, "pp_win", None) and w.winfo_exists():
+                    w.destroy()
             except tk.TclError:
                 pass
 
@@ -241,6 +267,8 @@ class PricePopup:
         self.pp_rid = rec["id"]
         self._pcpop_cancel()                              # (a refresh asked for the item before: not over this one)
         w = self._pcpop_window()
+        if getattr(self, "pp_rid", None) != rec["id"]:
+            return w                                      # (a newer press filled it while this window was made)
         self.pcpop_fill(rec)
         return self._pcpop_up(w)
 
@@ -292,10 +320,10 @@ class PricePopup:
 
     def _pcpop_settle_now(self, width):
         """The card lays out at this width now, with no wait; nothing is left to lay out later."""
-        card = getattr(self, "pp_card", None)
-        if card is not None:
-            card.cancel()
-            card.relayout(width)
+        for card, cv in ((getattr(self, "pp_card", None), None), (getattr(self, "pp_list", None), getattr(self, "pp_cv2", None))):
+            if card is not None:
+                card.cancel()
+                card.relayout(cv.winfo_width() if cv is not None else width)
 
     def pcpop_palette(self):
         """The card's colors in the overlay style now: the Card layout has its own look, owner 5 Dec."""
@@ -313,23 +341,28 @@ class PricePopup:
         if w is not None:
             try:
                 if not w.winfo_exists():
-                    w = None
+                    w = self.pp_win = None
             except tk.TclError:
-                w = None
+                w = self.pp_win = None
         if w is None:
             P = self.pcpop_palette()
 
             def moved(x, y, ww, hh):
-                SETTINGS[self.GEO_KEY] = [int(x), int(y), int(ww), int(hh)]
+                SETTINGS[self._pcpop_geo_key()] = [int(x), int(y), int(ww), int(hh)]
                 save_json("settings.json", SETTINGS)
-            w = OverlayWindow(self.root, "Price check", "⚖", self.pcpop_geo(), opacity=255, locked=False,
+            w = OverlayWindow(self.root, CARD_TITLE, "⚖", self.pcpop_geo(), opacity=255, locked=False,
                               min_size=(320, 260), on_close=self.pcpop_close, on_moved=moved, follow_game=True,
                               no_activate=False, resizable=True, lockable=False, palette=P,   # (Min / Max: typing)
-                              extra=[(gearicon.GEAR, self.pcpop_settings_toggle, "Card settings")],
+                              extra=[(gearicon.GEAR, self.ov_quick_prices, "Price check settings")],
                               composited=False, outline_resize=False,   # r215 owner: the outline looked generic;
                               resize_sync=True)
                               # composited painting clashes with a see-through window, so neither is used
+            other = getattr(self, "pp_win", None)
+            if other is not None:                         # (a second press made one while this one was being made)
+                w.destroy()
+                return other
             self.pp_win, self.pp_P = w, P
+            self._pcpop_one()
             w.bind("<Escape>", lambda _e: self._pcpop_esc(), add="+")    # (the card has the keyboard: Min / Max)
             w.resize_mode, w.resize_step = "sync30", 24    # r218 owner: D felt best; steps cut the reflow jitter
             self._pcpop_frame(w, P)
@@ -352,6 +385,9 @@ class PricePopup:
         card, self.pp_card = getattr(self, "pp_card", None), None
         if card is not None:
             card.clear()
+        if self.pp_side:                                 # (a currency has no listings here)
+            self.pp_right.grid_remove()
+            self.pp_win.body.columnconfigure(1, weight=0, uniform="")
         old = getattr(self, "pp_rates", None)
         if old is not None:
             old.destroy()
@@ -367,6 +403,9 @@ class PricePopup:
         if rates is not None:
             rates.destroy()
             self.pp_cv.delete("rates")
+            if self.pp_side:
+                self.pp_win.body.columnconfigure(1, weight=1, uniform="halves")
+                self.pp_right.grid()
 
     def pcpop_rates_fill(self, name, qty, each, src):
         from .pricefmt import fmt_div
@@ -427,8 +466,8 @@ class PricePopup:
         return True
 
     def ev_pcclose(self):
-        if getattr(self, "pcs_win", None) is not None:   # Card settings open: that goes first
-            return self.pcpop_settings_close()
+        if getattr(self, "ov_quick_win", None) is not None:      # Quick settings open over it: that goes first
+            return self.ov_quick_close()
         self.pcpop_close()
 
     def _pcpop_esc(self):
@@ -437,140 +476,16 @@ class PricePopup:
         if parse_key(SETTINGS.get("pc_close_key", "Esc") or "") == (0x1B, False, False, False):
             self.ev_pcclose()
 
-    # ---------------------------------------------------------------- ⚙ Card settings (2.121.1)
-    def pcpop_settings_toggle(self):
-        if getattr(self, "pcs_win", None) is not None:
-            return self.pcpop_settings_close()
-        self.pcpop_settings_show()
-
-    def pcpop_settings_close(self, _e=None):
-        w, self.pcs_win = getattr(self, "pcs_win", None), None
-        if w is not None:
-            try:
-                w.destroy()
-            except tk.TclError:
-                pass
-
-    def pcpop_settings_show(self):
-        """A small box under the ⚙, over the game: where the price shows (In the app | Price check overlay - the same setting as
-        Settings and Price Checks), the close key (2.125.5: shown here, set on Keybinds only), All price check settings….
-        2.125.5 (feedback: everything over the game follows the overlay's style): in the overlay's colors and font."""
-        from .style import CAPTURING, Tooltip
-        from .overlay import key_label
-        self.pcpop_settings_close()
-        card = getattr(self, "pp_win", None)
-        if card is None:
+    def pcpop_beside(self, on):
+        """Quick settings › Listings: the open card changes to that layout."""
+        if on == beside_on():
             return
-        Q = self.ov_quick_style()
-        P1, P2, F = Q["bg"], Q["band"], Q["font"]
-        w = tk.Toplevel(self.root, bg=Q["line"])
-        w.withdraw()
-        w.overrideredirect(True)
-        try:
-            w.attributes("-topmost", True)
-        except tk.TclError:
-            pass
-        self.pcs_win = w
-        box = tk.Frame(w, bg=P1)
-        box.pack(padx=1, pady=1)
-        head = tk.Frame(box, bg=P2, padx=12, pady=8)
-        head.pack(fill="x")
-        tk.Label(head, text="Price check overlay", bg=P2, fg=Q["text"], font=(Q["hfont"], 12, "bold")).pack(side="left")
-        x_ = tk.Label(head, text="✕", bg=P2, fg=Q["muted"], font=(F, 11), cursor="hand2", padx=4)
-        x_.pack(side="right")
-        x_.bind("<Button-1>", lambda _e: self.pcpop_settings_close())
-        Tooltip(x_, "Close")
-        body = tk.Frame(box, bg=P1, padx=12, pady=8)
-        body.pack(fill="x")
-        tk.Label(body, text="Price shows", bg=P1, fg=Q["text"], font=(F, 10), anchor="w").pack(fill="x")
-        chips = tk.Frame(body, bg=P1)
-        chips.pack(fill="x", pady=(4, 8))
-        cur = "Price check overlay" if self.pc_show_get() == "both" else "In the app only"
-        self.pcs_chips = {}
-        # 2.125.6: over the game the app is named. Drawer build: the same two words as everywhere (one place each)
-        words = {"In the app only": "In the app only", "Price check overlay": "Price check overlay"}
-        for name in self.PC_WHERE:
-            on = name == cur
-            c = tk.Label(chips, text=("✓ " if on else "") + words[name], bg=Q["field"] if on else P1,
-                         fg=Q["text"] if on else Q["muted"], font=(F, 10, "bold" if on else "normal"), padx=8, pady=4,
-                         cursor="hand2", highlightthickness=1, highlightbackground=Q["accent"] if on else Q["line"])
-            c.pack(side="left", padx=(0, 8))
-            c.bind("<Button-1>", lambda _e, n=name: (self._pc_where_pick(n), self.pcpop_settings_show()))
-            self.pcs_chips[name] = c
-        k = SETTINGS.get("pc_close_key", "Esc")
-        r = tk.Frame(body, bg=P1)
-        r.pack(fill="x")
-        tk.Label(r, text=f"Close key: {key_label(k)}" if k else "Close key: none", bg=P1, fg=Q["text"],
-                 font=(F, 10)).pack(side="left")
-        go = tk.Label(r, text="Change in Keybinds ›", bg=P1, fg=Q["accent"], font=(F, 9, "underline"), cursor="hand2")
-        go.pack(side="right")
-        go.bind("<Button-1>", lambda _e: (self.pcpop_settings_close(), self._pcs_keys()))
-        foot = tk.Frame(box, bg=P1, padx=12, pady=8)
-        foot.pack(fill="x")
-        allb = tk.Label(foot, text="All price check settings…", bg=Q["field"], fg=Q["text"], font=(F, 10), pady=4,
-                        cursor="hand2", highlightthickness=1, highlightbackground=Q["line"])
-        allb.pack(fill="x")
-        allb.bind("<Button-1>", lambda _e: self._pcs_all())
-        allb.bind("<Enter>", lambda _e: allb.config(highlightbackground=Q["accent"]))
-        allb.bind("<Leave>", lambda _e: allb.config(highlightbackground=Q["line"]))
-        w.bind("<Escape>", lambda e: None if CAPTURING[0] is not None else self.pcpop_settings_close())
-        w.update_idletasks()
-        ww, wh = w.winfo_reqwidth(), w.winfo_reqheight()
-        try:
-            cx, cy, cw = card.winfo_rootx(), card.winfo_rooty(), card.winfo_width()
-        except tk.TclError:
-            cx, cy, cw = self.root.winfo_pointerx(), self.root.winfo_pointery(), ww
-        try:
-            from .alerts_page import game_rect
-            g = game_rect()
-        except Exception:
-            g = None
-        if not g:
-            g = (0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
-        gx, gy, gw, gh = g
-        x = min(max(gx, cx + cw - ww), gx + gw - ww)              # (under the ⚙, on the game's monitor)
-        y = min(cy + 34, gy + gh - wh)
-        w.geometry(f"+{int(x)}+{int(y)}")
-        w.deiconify()
-        try:
-            w.focus_force()
-        except tk.TclError:
-            pass
-        w.bind("<FocusOut>", lambda _e: self.root.after(150, self._pcs_focus_gone))
-
-    def _pcs_focus_gone(self):
-        w = getattr(self, "pcs_win", None)
-        if w is None:
-            return
-        from .style import CAPTURING
-        if CAPTURING[0] is not None:                       # (the key box is waiting for a key)
-            return
-        try:
-            f = str(w.tk.call("focus"))
-        except tk.TclError:
-            f = ""
-        if not f.startswith(str(w)):
-            self.pcpop_settings_close()
-
-    def _pcs_keys(self):
-        """The overlay's close key is set on Keys (2.125.5: one place)."""
-        try:
-            self.app_show(focus=True, why="pcpop")
-            self.hotkeys_open("checks:pc_close_key")
-        except Exception:
-            from . import buglog
-            buglog.caught()
-
-    def _pcs_all(self):
-        """r140 owner: it opened Price Checks - the app's show put its last page back over Settings. Settings is the
-        page asked for, and Price checking is picked once the app is up."""
-        self.pcpop_settings_close()
-        try:
-            self.app_show("settings", focus=True, why="pcpop")
-            self.root.after(300, lambda: self.settings_open("Price checking", "pc_single"))
-        except Exception:
-            from . import buglog
-            buglog.caught()
+        rec = self.records.get(getattr(self, "pp_rid", None))
+        self.pcpop_close()
+        SETTINGS["pc_beside"] = bool(on)
+        save_json("settings.json", SETTINGS)
+        if rec is not None:
+            self.pcpop_show(rec)
 
     def _pcpop_frame(self, w, P):
         """The scrolling body, one canvas the card is drawn on (its bar in the style's colors), and the button row
@@ -584,31 +499,59 @@ class PricePopup:
         soft.scrollbar_style(self.root, st, name, soft.rgb(self.root, P["muted"]), ns="pcpop",
                              strong=soft.rgb(self.root, P["accent"]))
         base = P.get("bg_base", P["bg"])                   # owner, 5 Dec: the Card look's window color
-        foot = tk.Frame(w.body, bg=base)
+        self.pp_side = beside_on()                         # owner, 24 Dec: the item at the left, its listings at the right
+        left = w.body
+        if self.pp_side:
+            for c in (0, 1):
+                w.body.columnconfigure(c, weight=1, uniform="halves")
+            w.body.rowconfigure(0, weight=1)
+            left, right = tk.Frame(w.body, bg=base), tk.Frame(w.body, bg=base)
+            left.grid(row=0, column=0, sticky="nsew")
+            right.grid(row=0, column=1, sticky="nsew")
+            self.pp_right = right
+        foot = tk.Frame(left, bg=base)
         foot.pack(fill="x", side="bottom", padx=8, pady=8)
         self.pp_foot = foot
-        tail = tk.Frame(w.body, bg=base)                   # card C: the price and listing options, fixed above
+        lines = tk.Frame(left, bg=base, height=1)        # owner, 25 Dec: a press that can't search says why, here
+        lines.pack(fill="x", side="bottom", padx=8)
+        from .core.changemark import legible                 # Worm, 25 Dec 2026: "make it red so it stands out as an alert,
+        self.pp_alert = legible(C["red"], base, P["text"])    # set please wait to orange and the rate limited message to red"
+        for name_, ink_ in (("pp_why", P["text"]), ("pp_wait", legible(C["orange"], base, P["text"]))):
+            lab = tk.Label(lines, text="", bg=base, fg=ink_, font=(P.get("body") or P["font"], fz(P, 9)), anchor="w", justify="left",
+                           wraplength=460)
+            lab._pack = {"fill": "x", "pady": (8, 0)}
+            setattr(self, name_, lab)
+        tail = tk.Frame(left, bg=base)                   # card C: the price and listing options, fixed above
         tail.pack(fill="x", side="bottom", padx=8)         # the buttons, outside the scrolling body
         self.pp_tail = tail
-        tk.Frame(w.body, bg=P.get("divider", P["line"]), height=1).pack(fill="x", side="bottom")
-        box = tk.Frame(w.body, bg=base)
+        tk.Frame(left, bg=P.get("divider", P["line"]), height=1).pack(fill="x", side="bottom")
+        box = tk.Frame(left, bg=base)
         box.pack(fill="both", expand=True)
-        cv = tk.Canvas(box, bg=base, highlightthickness=0, bd=0)
-        sb = ttk.Scrollbar(box, orient="vertical", command=cv.yview, style=name)
-        cv.configure(yscrollcommand=sb.set)
-        sb.pack(side="right", fill="y")
-        cv.pack(side="left", fill="both", expand=True)
-        cv.bind("<Configure>", lambda e: self._pcpop_resized(e.width))   # resize-ok: keeps the newest width, lays out once per idle turn
+
+        def scroller(box):
+            cv = tk.Canvas(box, bg=base, highlightthickness=0, bd=0)
+            sb = ttk.Scrollbar(box, orient="vertical", command=cv.yview, style=name)
+            cv.configure(yscrollcommand=sb.set)
+            sb.pack(side="right", fill="y")
+            cv.pack(side="left", fill="both", expand=True)
+            return cv, sb
+        cv, sb = scroller(box)
+        cv.bind("<Configure>", lambda e: self._pcpop_resized(e.width, e.height))   # resize-ok: keeps the newest width, lays out once per idle turn
+        cv2 = scroller(right)[0] if self.pp_side else None
+        if cv2 is not None:
+            cv2.bind("<Configure>", lambda e: self.pp_list and self.pp_list.resized(e.width, e.height))   # resize-ok: as the left half
 
         def wheel(e):
             d = -1 if (getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4) else 1
-            if cv.yview() != (0.0, 1.0):                   # Tk moves a card shorter than its window past its top
-                cv.yview_scroll(d * 3, "units")
+            at = cv2 if cv2 is not None and str(e.widget).startswith(str(right)) else cv
+            if at.yview() != (0.0, 1.0):                   # Tk moves a card shorter than its window past its top
+                at.yview_scroll(d * 3, "units")
             return "break"
         for ev in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             w.bind_class(WHEEL_TAG, ev, wheel)
         self._pcpop_wheel_tags(w)
         self.pp_cv, self.pp_sb, self.pp_card, self.pp_rates = cv, sb, None, None
+        self.pp_cv2, self.pp_list = cv2, None
 
     @staticmethod
     def _pcpop_wheel_tags(wdg):
@@ -631,11 +574,11 @@ class PricePopup:
         except (tk.TclError, AttributeError):
             return False
 
-    def _pcpop_resized(self, width):
+    def _pcpop_resized(self, width, tall=0):
         """The body's width changed: the card lays out again at the next idle turn, with the newest width only."""
         card = getattr(self, "pp_card", None)
         if card is not None:
-            card.resized(width)
+            card.resized(width, tall)
         rates = getattr(self, "pp_rates", None)
         if rates is not None:
             try:
@@ -692,7 +635,8 @@ class PricePopup:
     def _pcpop_buttons(self, rec, top):
         """Search, Trade Site and Open in app under the card (both layouts)."""
         from .pricecheck_page import search_tip, search_word
-        sig = (rec.get("id"), search_word(rec), bool(rec.get("qid")))
+        self._pcpop_say(rec)
+        sig = (rec.get("id"), search_word(rec))
         if self.pp_foot.winfo_children() and getattr(self, "_pp_foot_sig", None) == sig:
             self.root.after_idle(lambda: self._pcpop_after(top))     # the same buttons: kept, no redraw
             return
@@ -704,14 +648,32 @@ class PricePopup:
         go.pack(side="left")                                                             # Search - one step a click)
         go._search_tip = Tooltip(go, search_tip(rec))
         self.pp_go = go
-        self.search_buttons.add(go, lambda: rec if self.records.get(rec["id"]) is rec else None, search_word)   # d66 A
-        tb = self._pcpop_btn("Trade Site", self.pc_open_trade, enabled=bool(rec.get("qid")))
+        self.search_buttons.add(go, lambda: rec if self.records.get(rec["id"]) is rec else None, search_word, line=self.pp_wait)
+        tb = self._pcpop_btn("Trade Site", lambda: (self.open_rec_trade(rec), self._pcpop_say(rec)))
         trade_icon(tb, color=tb.cget("fg"), size=14).pack(side="left", padx=(8, 0))
         self._pcpop_btn("Open in app", lambda: self._pcpop_in_app(rec)).pack(side="right")
+        fav = self._pcpop_btn("☆", lambda: (self.pc_add_fav(rec, fav), self._pcpop_star(rec, fav)))
+        fav.pack(side="left", padx=(8, 0))
+        self._pcpop_star(rec, fav)
         self.root.after_idle(lambda: self._pcpop_after(top))
         want, self._pp_refocus = getattr(self, "_pp_refocus", None), None
         if want:
             self._pcpop_refocus(*want)
+
+    def _pcpop_say(self, rec):
+        """One line over the buttons: why this item wasn't searched, or, in red, the mods that were left out."""
+        lab, why = self.pp_why, searchwhy.why(rec)
+        text = why or left_out(rec)
+        lab.config(text=f"! {text}" if text else "", fg=self.pp_P["text"] if why else self.pp_alert)
+        if text:
+            lab.pack(**lab._pack)
+        else:
+            lab.pack_forget()
+
+    def _pcpop_star(self, rec, btn):
+        """☆ Favorite as on Price Checks, the star alone here."""
+        on = bool(rec.get("fav") and self.favs().get(rec["fav"]))
+        btn.config(text="★" if on else "☆", state="normal")
 
     def _pcpop_fill_card(self, rec, P):
         """Card C: the item, its price, its rows and the listings, as the canvas card shows them. A price refresh,
@@ -723,7 +685,8 @@ class PricePopup:
         from .pricefmt import fmt_div
         from .trade import ago, mod_impact
         it = rec.get("item") or {}
-        mods = [m for m in it.get("mods") or [] if m.get("text") and m.get("kind") != "Rune"]
+        shown = [m for m in it.get("mods") or [] if m.get("text")]
+        mods = [m for m in shown if m.get("kind") != "Rune"]         # (the head counts the item's own)
         ticked = {id(m) for m in self.pc_ticked(rec)} or {
             id(m) for m in mods if m.get("sid") and mod_impact(rec, m) != "ignore"}
         st, listings = rec.get("state"), []
@@ -732,7 +695,7 @@ class PricePopup:
             price, basis = "≈ " + fmt_div(rec["est"]), f"{min(n, 5) or n} cheapest of {total}"
         else:
             price = {"pricing": waiting_text() if "s" in waiting_text()[-2:] else "Searching the trade site…", "error": rec.get("label") or "Couldn't search",
-                     "done": none_found(rec)}.get(st, waiting_text())
+                     "done": "Not searched" if searchwhy.why(rec) else none_found(rec)}.get(st, waiting_text())
             if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN):    # rate limited
                 price = rate_blocked_text() or RL_WORD
             basis = ""
@@ -747,8 +710,9 @@ class PricePopup:
                     from .listingcard import cur_icon
                     row.update(amt=f"{amt:g}", cur=cur_label(cur), cur_img=cur_icon(self, cur, 1.2))
                 listings.append(row)
-        from .pricecheck_page import RARITY_COL, art_url
-        rcol = C.get(RARITY_COL.get(it.get("rarity"), ""))  # owner, 4 Dec: the name in its rarity color, the picture
+        from .ovcard import tokens as T
+        from .pricecheck_page import art_url
+        rcol = T.RARITY.get(it.get("rarity"))  # owner, 4 Dec: the name in its rarity color, the picture
         pic = None
         if SETTINGS.get("pc_art", True) and hasattr(self, "pc_art"):
             pic = self.pc_art(art_url(it.get("name") if str(it.get("rarity") or "").lower() == "unique"
@@ -758,6 +722,7 @@ class PricePopup:
             basis = f"{basis}\n{warn}" if basis else warn
         item = feed.item(rec, mods, ticked, price, basis, own_flags(rec), rcol, pic)
         item["msg"] = not basis
+        item["msg_ink"] = self.pp_alert if st == "error" and str(rec.get("label") or "").startswith(SLOW_DOWN) else None
         item["estimate"] = st == "done" and rec.get("est") is not None
         if not item["msg"]:                                # owner, 5 Dec: the price's currency at the right
             from .listingcard import cur_icon
@@ -765,12 +730,20 @@ class PricePopup:
             cur = {"div": "divine", "exalted": "exalted", "chaos": "chaos"}.get(unit)
             item["cur_img"] = cur_icon(self, cur, 2.0) if cur else None
         item["id"], item["rec"] = rec.get("id"), id(rec)
-        self._pp_compact = (rec, mods)                       # (what the card's callbacks act on: this fill's item)
+        item["more"] = self.pc_more_word(rec) if st == "done" and hasattr(self, "pc_more_word") else ""
+        item["on_more"] = lambda: (self.pc_more(rec), self.pcpop_fill(rec))
+        self._pp_compact = (rec, shown)                       # (what the card's callbacks act on: this fill's item)
         card = getattr(self, "pp_card", None)
         if card is None:
             card = self.pp_card = CanvasCard(self.pp_cv, P, app=self, tail_parent=getattr(self, "pp_tail", None),
-                                             opts_slot=lambda slot: self._pcpop_options(slot, self._pp_compact[0]))
-        rows = self._pcpop_rows(rec, mods)
+                                             opts_slot=lambda slot: self._pcpop_options(slot, self._pp_compact[0]),
+                                             beside=self.pp_side)
+        if self.pp_side:
+            from .ovcard.listpane import ListPane
+            if self.pp_list is None:
+                self.pp_list = ListPane(self.pp_cv2, P, app=self)
+            self.pp_list.show(item, listings, {})
+        rows = self._pcpop_rows(rec, shown)
         if card.signature(item, rows) != card._sig:      # built again: a box you're in keeps the keyboard
             if getattr(self, "_pp_refocus", None) is None:
                 self._pp_refocus = self._pcpop_box_focused()
@@ -800,8 +773,15 @@ class PricePopup:
             def changed():
                 rec["changed"] = True
                 self.dirty = True
+            flags, nflags = cardrows.flag_rows(rec, it, self._card_misc_keys(it))
+            props, nset = props + flags, nset + nflags
             for r in props:
-                if r["key"] == "p.base":
+                if r.get("flag"):                            # a click goes any, only, none, and any again
+                    r["drag"] = lambda to, k=r["flag"]: (
+                        self.search_opt_set(rec, k, "yes" if to else "any", redraw=False), changed())
+                    r["apply"] = lambda _to, k=r["flag"], n=r["next"]: (
+                        self.search_opt_set(rec, k, n, redraw=False), changed())
+                elif r["key"] == "p.base":
                     r["apply"] = lambda to: (self.search_opt_set(rec, "base", "same" if to else "class", redraw=False),
                                              changed())
                 else:
@@ -809,7 +789,8 @@ class PricePopup:
                         self.search_opt_set(rec, k, {"min": h} if to else None, redraw=False), changed()))
         rows, vals = cardrows.mod_rows(self, rec, mods, P) if mods else ([], False)
         for r in rows:
-            r["apply"] = lambda to, mm=r["mod"]: self.toggle_mod(rec, mm, to)
+            r["apply"] = (lambda _to, mm=r["mod"]: self.card_remove_added(rec, mm)) if r["added"] else \
+                lambda to, mm=r["mod"]: self.toggle_mod(rec, mm, to)
             if r["only"]:
                 r["only"]["apply"] = lambda to, mm=r["mod"]: self.card_only(rec, mm, to)
         return {"rec": rec, "props": props, "nset": nset, "mods": rows, "vals": vals,
@@ -847,7 +828,7 @@ class PricePopup:
     def _pcpop_options(self, slot, rec):
         """Card C: Listed within, Price in and Listings above Search, the trade site's own choices. A pick marks
         the card changed; Search runs it."""
-        from .trade import CURRENCY_CHOICES, LISTED_CHOICES, STATUS_CHOICES
+        from .trade import CURRENCY_CHOICES, LISTED_CHOICES, STATUS_CHOICES, listing_default_set
         if (rec.get("item") or {}).get("rarity") == "Currency":
             return
         P = self.pp_P
@@ -871,6 +852,7 @@ class PricePopup:
 
             def pick(_e=None, k=key, v_=var, ch=choices):
                 self.search_opt_set(rec, k, dict(ch)[v_.get()], redraw=False)
+                listing_default_set(k, dict(ch)[v_.get()])
                 self._pcpop_changed(rec)
             cb.bind("<<ComboboxSelected>>", pick)
             self.pp_opts[key] = var
@@ -1122,7 +1104,9 @@ class PricePopup:
         if not d or card is None:
             return
         t = card.tick_at(x, y)
-        if t is not None and all(t is not u for u in d["set"]) and t["on"] != d["to"]:
+        if t is None or t.get("added") or d["set"][0].get("added"):
+            return                                       # (an added mod's ✕ takes a click of its own)
+        if all(t is not u for u in d["set"]) and t["on"] != d["to"]:
             d["set"].append(t)
             self._pcpop_drag_paint(t, d["to"])
 
@@ -1135,10 +1119,12 @@ class PricePopup:
             return
         self._card_quiet = True                          # (the app's card redraws itself when it's shown)
         try:
-            for t in changed:
-                t["apply"](d["to"])
+            for t in changed:                            # (a flag in a drag is searched or not; its click has 3 states)
+                (t.get("drag") if len(changed) > 1 and t.get("drag") else t["apply"])(d["to"])
         finally:
             self._card_quiet = False
+        if changed[0].get("added"):                      # (taken off and searched again: nothing waits for Search)
+            return self.pcpop_fill(rec)
         self._pp_own_change = True                       # 3.0.6 (owner round 17: the overlay still flickered on a
         try:                                             # tick): the app's card follows, but its pcpop_refresh would
             self.card_changed(rec)                       # draw this card again - it's already painted

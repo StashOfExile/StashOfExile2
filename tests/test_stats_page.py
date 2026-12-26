@@ -33,6 +33,7 @@ class Overview(unittest.TestCase):
                                     build_map_profit=lambda body: None, mp_list_refresh=lambda: None)
         body = tk.Frame(self.root)
         with mock.patch("soe2.pages.stats_page.StatsView._build_tab", lambda self, name: None), \
+                mock.patch.dict("soe2.config.SETTINGS", {"league": ""}), \
                 mock.patch("soe2.mapprofit.log_read", lambda since=0: list(runs)):
             v = SP.StatsView(app, body)
         return v

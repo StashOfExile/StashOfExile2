@@ -679,13 +679,14 @@ def learn(name, bgr, inside=None):
 def ninja_items(parts):
     """poe.ninja's exchange answers (WPRICES.parts) -> {id: (name, picture path)} for every exchange item - never a
     unique."""
+    from .gameart import link
     out = {}
     for typ, p in (parts or {}).items():
         if str(typ).startswith("Unique"):
             continue
         names = (p or {}).get("names") or {}
         for nid, name in names.items():
-            out[nid] = (name or nid, ((p or {}).get("images") or {}).get(nid))
+            out[nid] = (name or nid, link(name or nid, ((p or {}).get("images") or {}).get(nid)))
     return out
 
 

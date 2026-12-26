@@ -1,5 +1,5 @@
 """3.3.0 owner: the app's one sound (soe2/sounds/app_sound.wav, made for the app by Aeske). Every place that plays a
-sound plays this one; each place keeps its own on/off switch. Never blocks: it plays in the background."""
+sound plays this one; each place keeps its own on/off switch. A finished price check can play a file of yours. Never blocks: it plays in the background."""
 import os
 import shutil
 import subprocess
@@ -18,9 +18,15 @@ def path():
     return p
 
 
-def play(root=None):
-    """Play the sound. root: a Tk window to beep with when the file or a player is missing."""
-    p = path()
+def play_price(root=None):
+    """A finished price check: your own sound where you picked one, else the app's."""
+    from .core import ownsound
+    play(root, ownsound.path() if ownsound.have() else None)
+
+
+def play(root=None, own=None):
+    """Play the sound. root: a Tk window to beep with when the file or a player is missing. own: another file."""
+    p = own or path()
     try:
         if sys.platform == "win32":
             import winsound

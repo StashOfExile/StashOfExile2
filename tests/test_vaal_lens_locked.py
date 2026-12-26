@@ -164,8 +164,7 @@ class HelpersRow(unittest.TestCase):
         cls.root.geometry("1500x1000+0+0")
         cls.box = tk.Frame(cls.root)
         cls.box.pack(fill="both", expand=True)
-        cls.panel = cls.app.build_alerts_panel(cls.box)
-        cls.panel.pack(fill="both", expand=True)
+        cls.app.build_helper_options(cls.box)
         cls.root.update()
 
     @classmethod
@@ -178,14 +177,12 @@ class HelpersRow(unittest.TestCase):
     def test_grayed_and_cant_be_turned_on(self):
         from soe2.alerts_page import LENS_LOCKED_LINE
         c = self.app.al_chips["Vaal Lens"]
-        self.assertTrue(c.locked)
-        self.assertEqual(c.cget("text"), "○ Vaal Lens")
-        self.assertEqual(c.cget("cursor"), "arrow")
-        c.event_generate("<Button-1>")
+        self.assertTrue(c.instate(["disabled"]))
+        self.assertEqual(c.cget("text"), "Vaal Lens")
+        c.invoke()
         self.root.update()
         self.assertFalse(c.var.get())
         self.assertFalse(SETTINGS["temple"].get("lens"))
-        self.assertEqual(c.cget("text"), "○ Vaal Lens")
         self.assertEqual(self.app.al_lens_note.cget("text"), LENS_LOCKED_LINE)
         self.assertEqual(LENS_LOCKED_LINE, "Not available yet.")
         self.assertIs(self.app.al_lens_note.master, c.master)           # (beside the switch)
@@ -198,9 +195,8 @@ class HelpersRow(unittest.TestCase):
         self.assertFalse(self.app.temple_pad_shown(), "no Vaal Lens card")
 
     def test_temple_still_switches(self):
-        self.assertTrue(self.app.al_rows["temple"]["switch"].winfo_exists())
-        locked = "disabled" in self.app.al_rows["temple"]["switch"].state()
-        self.assertEqual(locked, TM.TEMPLE_LOCKED, "3.4.8 owner: the whole Temple Helper locked off for now")
+        self.app.temple_set(True)
+        self.assertEqual(TM.cfg()["on"], not TM.TEMPLE_LOCKED, "3.4.8 owner: the whole Temple Helper locked off for now")
 
 
 if __name__ == "__main__":

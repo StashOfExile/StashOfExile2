@@ -1,5 +1,6 @@
 """Linux: the Overlay answers clicks while the game holds the mouse, as Proton does when its window fills the screen.
 A stand-in for the game makes the same X calls as Wine's grab_clipping_window; XTest presses the button."""
+import gc
 import os
 import subprocess
 import sys
@@ -33,6 +34,9 @@ class Clicks(unittest.TestCase):
             from Xlib.ext import xtest  # noqa: F401
         except ImportError:
             self.skipTest("python-xlib is missing")
+        gc.collect()                                         # an earlier test's Tk goes here, on its own thread: collected
+        gc.disable()                                         # on the click reader's, Tcl stops the whole run
+        self.addCleanup(gc.enable)
         try:
             self.root = tk.Tk()
         except tk.TclError:

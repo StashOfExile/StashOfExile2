@@ -195,7 +195,7 @@ WORTH = (
     ("craftcost", None, "receipt", "Craft Cost Tracker", "What did that craft *cost you*?",
      "Log each step as you go. The tracker adds up the *currency you spent* at today's prices.",
      "The whole craft, step by step, with a total."),
-    ("tracker", "Helpers", "layers", "Map Boss", "Which boss is *at the end of this map*?",
+    ("tracker", "Quick settings", "layers", "Map Boss", "Which boss is *at the end of this map*?",
      "Press your Read Key in a map. A card on the Overlay *names its boss*, from the game's own log.",
      "No alt-tabbing to a wiki mid-map."),
     ("wealth", None, "coins", "Wealth", "How much is your stash *actually worth*?",
@@ -247,9 +247,9 @@ def worth_items():
                 if (key == "temple" and _temple_locked()) or key in FEAT.OPT_IN_HELPERS:
                     continue                             # Link Catcher BETA: its own one prompt asks
                 if not FEAT.helper_on(key):
-                    out.append({"page": "tracker", "tab": "Helpers", "icon": "layers", "name": name,
+                    out.append({"page": "tracker", "tab": "Quick settings", "icon": "layers", "name": name,
                                 "head": f"{name} is switched off.", "body": "A helper on the Overlay.",
-                                "punch": "Its switch is in Overlay › Helpers.", "button": "Open Helpers"})
+                                "punch": "Its switch is in Quick settings.", "button": "Open Quick settings"})
             except Exception:
                 buglog.caught()
     return out
@@ -630,14 +630,19 @@ class Dashboard(tk.Canvas):
         from .usage import SHORT as US_SHORT
         t = TH.ST.theme
         h = 132 if narrow else 84
-        self._card(x0, y, x1, y + h)
-        self.create_text(x0 + 20, y + 16, text="Count me as a user?", anchor="nw",
-                         font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
-        self.create_text(x0 + 20, y + 44, text=US_SHORT, anchor="nw", font=("Segoe UI", 10), fill=t.c("text_muted"),
-                         width=(x1 - x0 - 40) if narrow else 0)
+        mark = self.create_line(x0, y, x0, y)               # the box goes under everything drawn after this
         by = y + h - 44 - 20 if narrow else y + 20
         bx = self._button(x1 - 20, by, "No thanks", "us_no", lambda: (usage_prompt_answer(False), self.later())) - 12
-        self._button(bx, by, "Yes, count me", "us_yes", lambda: (usage_prompt_answer(True), self.later()))
+        bx = self._button(bx, by, "Yes, count me", "us_yes", lambda: (usage_prompt_answer(True), self.later()))
+        self.create_text(x0 + 20, y + 16, text="Count me as a user?", anchor="nw",
+                         font=("Segoe UI", 12, "bold"), fill=t.c("text_strong"))
+        line = self.create_text(x0 + 20, y + 44, text=US_SHORT, anchor="nw", font=("Segoe UI", 10), tags=("us_words",),
+                                fill=t.c("text_muted"), width=max(120, x1 - x0 - 40 if narrow else bx - 16 - x0 - 20))
+        if not narrow:                                      # (two lines beside the buttons: the card grows with them)
+            h = max(h, self.bbox(line)[3] + 16 - y)
+        self._card(x0, y, x1, y + h, tag="us_card")
+        self.tag_lower("us_card", mark)
+        self.delete(mark)
         return y + h
 
     # ---- 3.3.0 owner: the one-time sharing question
@@ -901,7 +906,7 @@ class Dashboard(tk.Canvas):
         sh = getattr(self.app, "shell", None)
         foot = UPNEXT_H if stack else 0                       # (a narrow page: Up next is a row along the bottom)
         self._button(fx1 - 20, y + h - foot - 44 - 16, it["button"], "wl_go", strong=True, fn=
-                     (lambda p=it["page"], tab=it["tab"]: (sh.open_tab(p, tab) if tab else sh.open(p)) if sh else None))
+                     (lambda p=it["page"], tab=it["tab"]: (sh.app.ovh_open(tab) if p == "tracker" and tab else sh.open_tab(p, tab) if tab else sh.open(p)) if sh else None))
         # the time left: a thin line along the bottom, moved by _worth_tick - nothing else is redrawn for it
         self._wl_bar = self.create_line(x0 + 12, y + h - 2, x0 + 12, y + h - 2, fill=acc, width=2)
         self._wl_span = (x0 + 12, fx1 - 12, y + h - 2)
@@ -1156,7 +1161,7 @@ class Dashboard(tk.Canvas):
                               "by poe.ninja.", "mapprofit"))
             else:
                 tiles.append(("Last map", "—", "Shows after your next map", mut,
-                              "Map profit: your inventory after a map, minus before. Its switch: Overlay › Helpers.",
+                              "Map profit: your inventory after a map, minus before. Its switch: Quick settings.",
                               "mapprofit"))
         if vis["price"]:
             priced = [r for r in today if r.get("est") is not None and not r.get("skip")]
@@ -1307,10 +1312,10 @@ class Dashboard(tk.Canvas):
         if vis["overlay"]:
             self._card(hx0, y, hx0 + hw, y + LIST_H)
             _hid, up = self._head(hx0, y, hx0 + hw, "Helpers")
-            # nav phase 2: every helper is on Overlay › Helpers (was the Overlay Settings page)
+            # every helper's switch is in Quick settings
             self.create_text(hx0 + hw - 20, y + 22 - up, text="All helpers", anchor="ne", font=("Segoe UI", 10),
                              fill=acc if self.hover == "ovhelpers" else brass, tags=("ovhelpers",))
-            self.acts["ovhelpers"] = (lambda: sh.open_tab("tracker", "Helpers") if sh else None)
+            self.acts["ovhelpers"] = (lambda: sh.app.ov_quick_show() if sh else None)
             hy = y + 56
             for name, on in hs[:4]:
                 self.create_line(hx0 + 20, hy, hx0 + hw - 20, hy, fill=t.c("border"))

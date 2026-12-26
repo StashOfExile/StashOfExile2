@@ -1,23 +1,19 @@
 """The Campaign Helper's guide pack, campaign.json (2.77.0).
 
     py tools/build_guide.py --check            check the layout (run on every pull request that touches it)
-    py tools/build_guide.py --pull [board url] add the zones players' logs found that the pack doesn't have yet
-                                               (pooled by the community board, seen by 3 or more installs), and
-                                               raise the revision - the app downloads the new pack by itself
 
-Hand-written: each step's "do", the tips, the rewards and the vendor searches. The route's zones are learned."""
+Hand-written: each step's "do", the tips, the rewards and the vendor searches. tools/guide_watch.py checks its zones
+against the game files every day. Zones from players' logs are not shared (owner, 25 Dec 2026)."""
 import json
 import os
 import re
 import sys
-import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from soe2.core.datafiles import repo_file  # noqa: E402 - after the path setup above
 FILE = repo_file(ROOT, "campaign.json")
 KINDS = {"points", "spirit", "res_cold", "res_fire", "res_lightning", "life", "life_pct", "mana", "other"}
-MIN_SEEN = 3
 MAX_LINE = 70                    # style 2: a step's line is written whole (verb, target, gain, → next) - at most this
 CUE_KINDS = {"s", "d", "q"}      # a boss fight began / the boss is down / a quest moved on
 
@@ -75,31 +71,6 @@ def problems(d):
     return out
 
 
-def merge(d, zones):
-    """Pooled zones -> added to their act after the zone players came from. -> how many were added."""
-    added = 0
-    for z in sorted(zones, key=lambda z: -int(z.get("n") or 0)):
-        if int(z.get("n") or 0) < MIN_SEEN:
-            continue
-        if not all(re.fullmatch(r"[\w ',.\-]{0,80}", str(z.get(k) or "")) for k in ("zone", "after")) or not z.get("zone"):
-            continue                                           # 2.89.3: odd text never reaches the guide pack
-        a = next((x for x in d["acts"] if x["key"] == z.get("act")), None)
-        if a is None:
-            if not re.match(r"^(\d|i\d)$", str(z.get("act"))):
-                continue
-            n = z["act"]
-            a = {"key": n, "name": f"Interlude {n[1:]}" if n.startswith("i") else f"Act {n}", "prefix": "", "town": "",
-                 "steps": []}
-            d["acts"].append(a)
-        steps = a.setdefault("steps", [])
-        if any(norm(s["zone"]) == norm(z["zone"]) for s in steps):
-            continue
-        at = next((i for i, s in enumerate(steps) if norm(s["zone"]) == norm(z.get("after"))), len(steps) - 1)
-        steps.insert(at + 1, {"zone": z["zone"], "do": "", "learned": True})
-        added += 1
-    return added
-
-
 def main(argv):
     with open(FILE, encoding="utf-8") as f:
         d = json.load(f)
@@ -108,22 +79,6 @@ def main(argv):
         print("PROBLEM", p)
     if bad:
         return 1
-    if "--pull" in argv:
-        i = argv.index("--pull")
-        url = argv[i + 1] if len(argv) > i + 1 else open(os.path.join(ROOT, "board", "url.txt")).read().strip()
-        req = urllib.request.Request(url.rstrip("/") + "/campaign/zones", headers={"User-Agent": "soe2-build-guide"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            zones = json.load(r).get("zones") or []
-        n = merge(d, zones)
-        if n:
-            d["revision"] = int(d.get("revision", 0)) + 1
-            with open(FILE, "w", encoding="utf-8", newline="\n") as f:
-                json.dump(d, f, indent=1, ensure_ascii=False)
-                f.write("\n")
-            import check_root_copies                     # A118: the top folder copy for 3.4.12 and older
-            check_root_copies.fix()
-        print(f"campaign.json: {n} zones added, revision {d.get('revision')}")
-        return 0
     print(f"campaign.json: {len(d['acts'])} acts, {len(d.get('rewards') or [])} rewards - OK")
     return 0
 

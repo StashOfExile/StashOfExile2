@@ -1,4 +1,4 @@
-"""2.81.0: the Desecration Helper in the app - its switch (Overlay › Mechanic Helper, Overlay › Options; 2.81.1: not
+"""2.81.0: the Desecration Helper in the app - its switch (Overlay › Mechanic Helper, Settings › Overlay; 2.81.1: not
 on the bar - it turns itself on at the Well), the notice over the game when you arrive, the read (GGG policy, Nov 2026: once per Look
 key press, only while you're at The Well of Souls - Client.txt says when) and the tier tags.
 The reading and rating are in wellsouls.py. GGG ToS: it looks at your screen and draws on top - nothing is sent."""
@@ -103,7 +103,7 @@ class WellSoulsPage:
         tk.Label(body, text="You're at The Well of Souls: show each revealed option's tier?", bg=bg, fg=P["text"], font=(P["font"], self.ov_font(10)),
                  justify="left", anchor="w", wraplength=self.ov_px(420)).pack(fill="x")
         tk.Label(body, text=f"It reads your screen once each time you press {self.look_key_text()}, only while you're "
-                            f"here. Change it any time: Overlay › Helpers.", bg=bg, fg=P["muted"], font=(P["font"], self.ov_font(9)),
+                            f"here. Change it any time: Quick settings.", bg=bg, fg=P["muted"], font=(P["font"], self.ov_font(9)),
                  justify="left", anchor="w", wraplength=self.ov_px(420)).pack(fill="x", pady=(4, 0))
         row = tk.Frame(body, bg=bg)
         row.pack(fill="x", pady=(8, 0))

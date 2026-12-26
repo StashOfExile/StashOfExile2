@@ -65,9 +65,9 @@ class Feed(unittest.TestCase):
     def test_type_line(self):
         it = {"rarity": "Rare", "class": "Rings", "name": "Doom Grasp", "base": "Sapphire Ring", "ilvl": 82,
               "quality": 20}
-        self.assertEqual(F.type_line(it), ("Rare — Sapphire Ring", "iLvl 82 · Q 20%"))
-        self.assertEqual(F.type_line({"rarity": "Normal", "class": "Gloves", "base": "Sirenscale Gloves"})[0],
-                         "Normal — Gloves")
+        self.assertEqual(F.type_line(it), ("Sapphire Ring", ["Quality: +20%", "Item Level: 82"]))
+        self.assertEqual(F.type_line({"rarity": "Normal", "class": "Gloves", "base": "Sirenscale Gloves"})[0], "",
+                         "its name is the base: not said twice")
 
     def test_tier_word(self):
         self.assertEqual((F.tier(3), F.tier("C"), F.tier(None)), ("T3", "C", ""))
@@ -164,10 +164,10 @@ class CardFrame(Card):
         card, cv = TY.bare_card(self.root, self._P(), item, [row, dict(row, name="B", props=["Quality: +2%"])])
         self.addCleanup(cv.destroy)
         texts = [t for _i, t in TY.canvas_texts(cv)]
-        self.assertLess(texts.index("≈ 1"), texts.index("Quality: +1%"), "r212 owner: the price at the top")
+        said = "".join(texts)                                    # (a value is drawn apart, in white: A157)
+        self.assertLess(said.index("≈ 1"), said.index("Quality: +1%"), "r212 owner: the price at the top")
         self.assertIn("div", texts, "owner, 5 Dec: the currency word drawn apart")
-        self.assertIn("Quality: +1%", texts)
-        self.assertNotIn("Quality: +2%", texts, "only the first listing is open")
+        self.assertNotIn("Quality: +2%", said, "only the first listing is open")
         self.assertEqual(texts.count("2"), 2, "the number, big, its currency beside it")
 
     def test_r140_near_limit_and_wait(self):
@@ -209,8 +209,9 @@ class CardFrame(Card):
         from soe2.ovcard.tokens import tracked
         self.assertLess(texts.index("MODS SEARCHED") if "MODS SEARCHED" in texts else 0,
                         texts.index(tracked("Similar Listings")))
-        for want in ("Sirenscale Gloves", "Quality: +20%", "S9", "✓ +1 to Strength", "P5"):
+        for want in ("Sirenscale Gloves", "S9", "✓ +1 to Strength", "P5"):
             self.assertIn(want, texts)
+        self.assertIn("Quality: +20%", "".join(texts))
         self.assertEqual(texts.count("Gale Grip"), 1, "r141 owner: no name on the rows; owner 5 Dec: the open one shows it in its title band")
         self.assertLess(texts.index("✓ +1 to Strength"), texts.index("+9 to maximum Mana"), "the game's order")
 
@@ -227,8 +228,8 @@ class CardFrame(Card):
         self.addCleanup(cv.destroy)
         texts = [t for _i, t in TY.canvas_texts(cv)]
         for want in ("iLvl 82", "iLvl 79", "Q 20%", "Requires: Level 60"):
-            self.assertIn(want, texts)
-        order = [texts.index(t) for t in ("Amulet", "Requires: Level 60", "Allocates Paragon",
+            self.assertIn(want, "".join(texts))
+        order = ["".join(texts).index(t) for t in ("Amulet", "Requires: Level 60", "Allocates Paragon",
                                           "-1 Prefix Modifier allowed", "✓ +50 to Spirit")]
         self.assertEqual(order, sorted(order), "the game's section order")
         self.assertEqual(texts.count("Absent Amulet"), 1, "only the first listing is open")

@@ -77,7 +77,7 @@ class SetupEndToEnd(unittest.TestCase):
         """To the last page with the Next buttons, then Done - the buttons' own commands."""
         w = self.w
         with mock.patch("soe2.alerts_page.helper_blurb", lambda k, key: "", create=True):
-            for _ in range(6):
+            for _ in range(9):
                 if str(w.setup_next.cget("text")) == "Done":
                     break
                 w.setup_next.invoke()
@@ -115,7 +115,7 @@ class SetupEndToEnd(unittest.TestCase):
         self.app.breach_cfg()["on"] = True
         w = self.open()
         w.setup_state["overlay"].set("yes")
-        w.setup_go(2)
+        w.setup_go(4)
         w.setup_state["helpers"]["breach"].set(False)
         self.done()
         self.assertFalse(self.app.helper_switch_on("breach"))
@@ -177,7 +177,7 @@ class SetupEndToEnd(unittest.TestCase):
         save_json("settings.json", SETTINGS)
         for close in ("x", "esc"):
             w = self.open()
-            w.setup_go(4)
+            w.setup_go(7)
             for v in w.setup_state["share"].values():
                 v.set(not v.get())
             if close == "x":

@@ -66,8 +66,8 @@ class MapBossPage:
                 cut = pic.crop((box[0] - gx, box[1] - gy, box[2] - gx, box[3] - gy))
                 # 3.4.1 owner: in your hideout or a town it reads only a tooltip under the mouse - no tooltip frame
                 # found, nothing is read (no text reading of the whole part round the mouse)
-                import numpy as np
-                tip = HP.find_tooltip(np.asarray(cut), gh)
+                from .core import tip_gate
+                tip = tip_gate.tooltip(cut, gh, MB.NAME)
                 if not tip:
                     return None
                 name, read, band_read = None, [], None
@@ -121,6 +121,6 @@ class MapBossPage:
                               tag=MB.NAME, rank=4, elements=True)
 
     def mb_test(self):
-        """Overlay › Helpers › Test: the card as it shows in Sump."""
+        """Settings › Overlay › Test a helper: the card as it shows in Sump."""
         got = MB.card_for(SAMPLE_AREA)
         return self.mb_card(*got) if got else None

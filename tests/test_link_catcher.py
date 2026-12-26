@@ -63,7 +63,7 @@ class OffByDefault(unittest.TestCase):
 
     def test_its_row_is_in_overlay_helpers(self):
         from soe2.alerts_page import AlertsPage
-        self.assertIn(LC.KEY, dict(AlertsPage.HELPER_GROUPS)["Trading"])
+        self.assertIn(LC.KEY, dict(AlertsPage.HELPER_GROUPS)["Misc"])
         self.assertEqual(AlertsPage.HELPER_NAMES[LC.KEY], LC.WORDS["name"])
 
     def test_the_switch_turns_it_on_and_starts_the_reader(self):
@@ -133,6 +133,13 @@ class Catching(unittest.TestCase):
         for i in range(5):
             c.add(f"https://s{i}.example.com", f"https://s{i}.example.com", "Global", ts=i)
         self.assertEqual([r["site"] for r in c.rows], ["s2.example.com", "s3.example.com", "s4.example.com"])
+
+
+class SiteShown(unittest.TestCase):
+    def test_the_site_shown_is_where_the_browser_goes(self):
+        for url in ("https://example.com\\@pathofexile.com/trade", "https:///example.com/a",
+                    "https://pathofexile.com@example.com/x", "https://example.com\\x"):
+            self.assertEqual(LC.site_of(url), "example.com", url)
 
 
 class NoSafetyMarks(unittest.TestCase):

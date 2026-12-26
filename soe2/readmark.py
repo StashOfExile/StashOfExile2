@@ -129,12 +129,12 @@ class ReadMarkPage:
         return mark.show(title, rect, secs)
 
     # Round 18 (feedback): Esc in the game clears what the Read Key drew over it. The game still gets Esc.
-    LOOK_DRAWN = ("remnant_hide", "favours_hide", "ru_hide", "ws_hide", "temple_pad_close", "sek_hide")
+    LOOK_DRAWN = ("remnant_hide", "favours_hide", "ru_hide", "ws_hide", "temple_pad_close", "sek_hide", "stash_scan_moved")
 
     def ev_look_clear(self):
         """Esc while the game is in front: every tag, card and mark the Read Key put over the game goes - Expedition
         prices and Runeshapes, Favours, Island Rumors, Desecration tiers, the Vaal Lens card and its marks, the
-        Trial of the Sekhemas legend and the read mark."""
+        Trial of the Sekhemas legend, Scan stash's prices and the read mark."""
         for fn in self.LOOK_DRAWN:
             try:
                 getattr(self, fn)()
