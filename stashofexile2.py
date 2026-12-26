@@ -2,7 +2,7 @@ r"""
 StashOfExile2 - a Path of Exile 2 price checker for tablets and jewels, with a window instead of a text dump.
 Free software under the GNU AGPL v3.0 (see LICENSE; up to 2.129.4: GNU GPL v3.0). Written by an AI (Claude, by Anthropic) under a human's direction.
 
-VERSION 3.4.13
+VERSION 3.4.14
   How versions are numbered (from 2.0.0 on):
     MAJOR.MINOR.PATCH.  The 22 betas ended here: this build is 2.0.0. From now on every build gets a plain number:
       2.0.1, 2.0.2 ...  fixes (nothing new to learn)
@@ -19,6 +19,9 @@ VERSION 3.4.13
   version (settings.json, session.json, modbook.json, mod_rules.json, wealth.json, tabs.txt ...).
 
 VERSION HISTORY
+  3.4.14
+       - Scan stash: any stash tab and the inventory, each price over its item; price checks: a line a mod, one search a press, any 3 of 4 mods, item flags, listings beside the item
+       - Overlay: Bloodsteel and Ledger, one Panel, Split and Bar for every style, a Hide button; Setup by picture; updates install at the start; Market Insights and Mod Lab moved
   3.4.13
        - Game Search: every passive, Atlas passives, Map Modifiers, search operators and a category tree; each map's boss in Map Library
        - Report a Bug and Suggest send from the app; the Session clock pauses when the game closes; Calendar bars; a portable and an AppImage download
@@ -4047,7 +4050,7 @@ import sys
 import time
 
 T0 = time.perf_counter()        # A141: the start's speed numbers, soe2/core/speed.py
-APP_VERSION = "3.4.13"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
+APP_VERSION = "3.4.14"  # bump this and __version__ in soe2/__init__.py together (see VERSION above)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
