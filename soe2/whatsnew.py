@@ -69,7 +69,7 @@ NOTES = {
                 ("•", "Updates now install when the app starts, never while playing."),
                 ("•", "Market Insights is now a tab of Price Checks, and Mod Lab is in Settings › Price checking."),
                 ("•", "The newest league is now the default until another one is picked."),
-                ("•", "Campaign zones are no longer shared with the community."),
+                ("•", "The app no longer sends new zone names. The guide now finds them itself."),
                 ("•", "Game data updates now reach the app faster."),
             ]),
             ("✓", "Fixes", [
