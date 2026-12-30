@@ -29,6 +29,8 @@ POB = "Path of Building"
 
 # file -> (kept current, source, the keys that hold its game version, or () when it has none)
 FILES = {
+    "notices.json": (OWN, "tools/send_notice.py, sent by Worm", ()),
+    "notices.json.sig": (OWN, "tools/send_notice.py, sent by Worm", ()),
     "anointdata.json": (DAILY, f"{POB} and {REPOE}", ("version",)),
     "atlasdata.json": (DAILY, REPOE, ("game_version",)),
     "atlasmasters.json": (HAND, "poe2db.tw and GGG's patch notes", ("game_version",)),
