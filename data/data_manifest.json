@@ -2,8 +2,8 @@
  "files": {
   "anointdata.json": {
    "path": "data/anointdata.json",
-   "sha256": "0907b21c9f0632df975f7b3724bb4c9ce8dab9fe7414f55ba0d1906049ffc0d4",
-   "version": 5
+   "sha256": "14e8ce7c94da7cf34c1eeb282d9a472eff89ccc4c5a6453fa4d1aa8a15211f29",
+   "version": 6
   },
   "atlasmasters.json": {
    "path": "data/atlasmasters.json",
@@ -27,13 +27,13 @@
   },
   "gamedata.json": {
    "path": "data/gamedata.json",
-   "sha256": "d491bdd5055d3e8f4377ac84231693b2199642b1ceb0b927f89498a3f53a5f92",
-   "version": 4
+   "sha256": "5bc97300b14cc5c2a758c432da553a51da6b940867969f8e939700e2ba29c948",
+   "version": 5
   },
   "gamedb.json": {
    "path": "data/gamedb.json",
-   "sha256": "f62328a354c27c3eebb8faa394abcb695bc53227d6e2e6a5dda232c9b1c90d7f",
-   "version": 21
+   "sha256": "65ef6a36d0f40cd075c4bd07e52e2f66325193e59a70d957da7a33c28e56248f",
+   "version": 22
   },
   "gamedb_hide.json": {
    "path": "data/gamedb_hide.json",
@@ -47,18 +47,18 @@
   },
   "modlists.json": {
    "path": "data/modlists.json",
-   "sha256": "330d7fecd0bbb226626ac605ccbbb76ba7d2a0990a40f26318767bf52ba38372",
-   "version": 6
+   "sha256": "41eecb0b4c8747c8e4b68e884c7d44b310d8218abb674c98b5476b242ff7c011",
+   "version": 7
   },
   "regexdata.json": {
    "path": "data/regexdata.json",
-   "sha256": "e49123b674c62e202a7389c688a35d171eedde139dceed899b1aa298ec213af1",
-   "version": 13
+   "sha256": "cdb26345d6a5931b1ff5d3ceb55df619e5aceef1e6a9859ba6ab983b23532060",
+   "version": 14
   },
   "searchdata.json": {
    "path": "data/searchdata.json",
-   "sha256": "6377c685278961c827e6cfd151a539c4cfaa040c07b61cbf79a1d349c278e86e",
-   "version": 10
+   "sha256": "ef85f34df643045b47cb8abd643452bc4c0fe59d9727f37f7387a00953b26100",
+   "version": 11
   },
   "uniquedata.json": {
    "path": "data/uniquedata.json",
@@ -75,6 +75,7 @@
   "poe2-0.5.5.10.json.gz": "ab6fc9bf06bc085dc5c573366b6ec251a696181ac3d959397b13969b1277a9c9",
   "poe2-1.0.0.2.4.json.gz": "2095e4be50978a40af2b3a09e2316a5a878928bfd2353031c5ce6f718375afab",
   "poe2-1.0.0.5.3.json.gz": "dfc98907025cb7d80cd89ba94bbab68933f1a5cf64ab3b569a8cf0487aa28b01",
-  "poe2-1.0.1.2.2.json.gz": "39fc08dd4b43e1aba5c430e187c3cec0d21e19ad465311e8a682e1746f566899"
+  "poe2-1.0.1.2.2.json.gz": "39fc08dd4b43e1aba5c430e187c3cec0d21e19ad465311e8a682e1746f566899",
+  "poe2-1.0.1.2.3.json.gz": "bc99fa1cd9e4e64c216178b3d1f5d48634124c00d4d07c705d3018ced011685b"
  }
 }
